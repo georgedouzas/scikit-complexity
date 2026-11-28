@@ -240,7 +240,9 @@ class BaseSystem(BaseComponent[Sequence[Observable]]):
 
             initial_state:
                 Initial values by dotted state name, such as `{'ball.x': 20.0}`, or `None` for the tuned or the declared
-                ones.
+                ones. A state of a group of agents takes one value per agent or one shared value, such as
+                `{'voters.opinion': [1, 0, 1]}`, and the state that places an agent, such as `walkers.node` on a
+                network or `walkers.x` on a lattice, sets where it starts.
 
             random_state:
                 The seed or the generator of the random numbers of the run, or `None` for fresh entropy. It seeds the

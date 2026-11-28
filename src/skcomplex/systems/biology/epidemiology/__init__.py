@@ -4,7 +4,14 @@ The systems are compartmental, network, metapopulation, and agent-based.
 """
 
 from ..common.networks import HostElement, SpreadingInteraction
-from ._adaptive import ActiveHostElement, ActivityDrivenEpidemicsSystem, AdaptiveSISSystem, QuenchedMeanFieldSISSystem
+from ._adaptive import (
+    ActiveHostElement,
+    ActivityDrivenEpidemicsSystem,
+    AdaptiveSISSystem,
+    ContactHostElement,
+    ContactNetworkEpidemicSystem,
+    QuenchedMeanFieldSISSystem,
+)
 from ._agents import (
     AgentBasedSIRSystem,
     NetworkSIRSystem,
@@ -57,6 +64,8 @@ __all__: list[str] = [
     'CaseCountInteraction',
     'ColocationInteraction',
     'CommuterElement',
+    'ContactHostElement',
+    'ContactNetworkEpidemicSystem',
     'CovidAgentElement',
     'CovidTransmissionInteraction',
     'DegreeClassElement',

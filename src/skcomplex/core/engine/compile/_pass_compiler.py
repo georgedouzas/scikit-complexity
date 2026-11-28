@@ -529,6 +529,50 @@ class PassCompiler(BaseCompiler):
         )
 
     @staticmethod
+    def _get_agent_state_names(problem: BaseProblemSpec) -> dict[str, tuple[int, str]]:
+        """Return the group index and the state of every dotted agent state name.
+
+        A name joins the path of a group and one of its states, such as `voters.opinion` or `walkers.node`.
+        """
+        return {
+            f'{spec.path}.{state}': (index, state) for index, spec in enumerate(problem.agents) for state in spec.states
+        }
+
+    @staticmethod
+    def _copy_with_agent_values(problem: BaseProblemSpec, values: Mapping[str, object]) -> BaseProblemSpec:
+        """Return a problem whose agent groups take given initial values of some states.
+
+        Args:
+            problem:
+                The compiled problem.
+
+            values:
+                The initial values by dotted agent state name, one per agent or one shared value.
+
+        Returns:
+            problem:
+                The problem with the new values of its agent groups.
+
+        Raises:
+            ValidationError:
+                A value has neither one entry per agent nor one shared value.
+        """
+        names = PassCompiler._get_agent_state_names(problem)
+        agents = list(problem.agents)
+        for name, value in values.items():
+            index, state = names[name]
+            spec = agents[index]
+            entries = np.asarray(value, dtype=object)
+            if entries.ndim > 0 and len(entries) != spec.size:
+                error_msg = (
+                    f'The initial value of {name} has {len(entries)} entries, but the group {spec.path} has '
+                    f'{spec.size} agents. Give one value per agent or one shared value.'
+                )
+                raise ValidationError(error_msg)
+            agents[index] = dataclasses.replace(spec, values={**spec.values, state: value})
+        return dataclasses.replace(problem, agents=tuple(agents))
+
+    @staticmethod
     def _copy_with_initial_state(problem: BaseProblemSpec, initial_state: Mapping[str, object]) -> BaseProblemSpec:
         """Return a problem whose initial state takes given values of some states.
 
@@ -537,7 +581,8 @@ class PassCompiler(BaseCompiler):
                 The compiled problem.
 
             initial_state:
-                The initial values by dotted state name.
+                The initial values by dotted state name. The states of agent groups, such as `voters.opinion`, take
+                one value per agent or one shared value.
 
         Returns:
             problem:
@@ -550,15 +595,20 @@ class PassCompiler(BaseCompiler):
         if not initial_state:
             return problem
         names = problem.states.names
-        unknown = set(initial_state) - set(names)
+        agent_names = PassCompiler._get_agent_state_names(problem)
+        unknown = set(initial_state) - set(names) - set(agent_names)
         if unknown:
             error_msg = (
                 f'The initial state names {", ".join(sorted(unknown))}, which are not states of the system. Use the '
-                f'dotted names of states, such as {", ".join(list(names)[:3])}.'
+                f'dotted names of states, such as {", ".join([*names, *agent_names][:3])}.'
             )
             raise ValidationError(error_msg)
+        given = {name: value for name, value in initial_state.items() if name in agent_names}
+        problem = PassCompiler._copy_with_agent_values(problem, given)
         state = problem.initial_state.copy()
         for name, value in initial_state.items():
+            if name in given:
+                continue
             entry = problem.states.get_entry(name)
             try:
                 state[entry.indices] = entry.encode(value)

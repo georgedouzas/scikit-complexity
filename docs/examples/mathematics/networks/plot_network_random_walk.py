@@ -17,6 +17,7 @@ import numpy as np
 import rerun as rr
 import rerun.blueprint as rrb
 
+from skcomplex.core.analysis import passage
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.mathematics.networks import NetworkRandomWalkSystem
 
@@ -77,4 +78,33 @@ ax.set_xlabel(r'degree share $k_i / 2m$')
 ax.set_ylabel('share of walker-steps')
 ax.set_title('Walkers visit nodes in proportion to their degree')
 ax.legend()
+plt.show()
+
+# %%
+# Master equation and return times
+# --------------------------------
+# With `mode='master'` the system evolves the probability `p_i` of one walker at every node by `p(t + 1) = p(t) P`
+# with `P = D^-1 A`, here started at node 0 with `start=0`. It should forget its start and tend to `k_i / 2m`, the law
+# the walkers sampled above. The mean time between two visits of a node is then `2m / k_i`, which `passage` gives
+# exactly from the graph, and walkers started together at node 0 should come back to it after that time on average.
+
+master = NetworkRandomWalkSystem(graph, mode='master', start=0).prepare().simulate(until=60)
+ranks = master.get_values('nodes.rank')
+stationary = degree / (2 * graph.number_of_edges())
+returns = passage(graph, kind='mean-return-times').mean_return_times
+walk = NetworkRandomWalkSystem(graph, n_walkers=500, start=0).prepare().simulate(until=400, random_state=1)
+visits = np.asarray(walk.get_values('walkers.node'))[1:] == 0
+first = np.where(visits.any(axis=0), visits.argmax(axis=0) + 1, np.nan)
+fig, (law, back) = plt.subplots(1, 2, figsize=(11, 4))
+law.semilogy(master.times, np.abs(ranks - stationary).sum(axis=1))
+law.set_xlabel('step t')
+law.set_ylabel(r'$\sum_i |p_i(t) - k_i / 2m|$')
+law.set_title('The master equation forgets its start')
+back.bar(degree, returns, width=0.6, color='tab:blue', label=r'$2m / k_i$ of passage')
+back.axhline(np.nanmean(first), color='k', linestyle='--', label=f'walkers back at node 0: {np.nanmean(first):.1f}')
+back.set_xlabel('degree k_i')
+back.set_ylabel('mean return time')
+back.set_title('Mean return times of the karate club')
+back.legend()
+fig.tight_layout()
 plt.show()

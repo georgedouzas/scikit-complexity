@@ -699,6 +699,24 @@ def test_agents_on_a_network_start_at_the_node_their_value_gives_and_move_by_cha
     assert trajectory.get_agents('walkers', 1).values['node'].tolist() == ['Dale', 'Dale', 'Esgaroth', 'Bree']
 
 
+def test_initial_state_places_agents_on_the_nodes_it_names():
+    """Test that the initial state of the value `node` places the walkers of a network, which then hop from there."""
+    ring = NetworkSpace(nx.cycle_graph(TOWNS))
+    walkers = Element('walkers', values={'node': ['Bree', 'Bree', 'Dale', 'Esgaroth']}, size=4, space=ring)
+    system = System(elements=[walkers], interactions=[Hop('hop')], space=ring).prepare()
+    trajectory = system.simulate(until=1, initial_state={'walkers.node': ['Dale', 'Esgaroth', 'Esgaroth', 'Bree']})
+    assert trajectory.get_agents('walkers', 0).locations.tolist() == ['Dale', 'Esgaroth', 'Esgaroth', 'Bree']
+    assert trajectory.get_agents('walkers', 1).locations.tolist() == ['Esgaroth', 'Bree', 'Bree', 'Dale']
+
+
+def test_initial_state_places_agents_on_the_cells_it_names():
+    """Test that the initial states of the coordinates place the walkers of a lattice on the cells they name."""
+    walkers, wander = _walkers(3, LatticeSpace((5, 5), boundary='fixed'), x=0, y=0)
+    system = System(elements=[walkers], interactions=[wander]).prepare()
+    first = system.simulate(until=0, initial_state={'walkers.x': [1, 2, 3], 'walkers.y': 4}).get_agents('walkers', 0)
+    assert first.locations.tolist() == [[1, 4], [2, 4], [3, 4]]
+
+
 def test_reference_beyond_the_referenced_group_raises():
     """Test that an initial position beyond the members of the referenced group raises an error."""
     with pytest.raises(SimulationError, match='position 3'):

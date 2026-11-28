@@ -22,10 +22,12 @@ from ....core.components.spaces import BaseSpace, LatticeSpace, NetworkSpace, Ra
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, IntArray, Role
 
 MAJORITY = 5
+SCHEDULES = ('random-sequential', 'single')
 MOORE = RadiusNeighborhood(1, metric='chebyshev', center=True)
 
 
@@ -237,9 +239,10 @@ class VariantVotingInteraction(Interaction):
 class VoterImitationInteraction(Interaction):
     """Imitation of the voter system.
 
-    Every voter in turn adopts the opinion of a random neighbour. The voters update one after the other in a new random
-    order every step, each reading the opinions the voters before it set. A voter without a neighbouring voter keeps its
-    opinion.
+    A voter adopts the opinion of a random neighbour. Under the schedule `'random-sequential'` every voter updates once
+    per step, one after the other in a new random order, each reading the opinions the voters before it set. Under
+    `'single'` one voter drawn uniformly updates per step, so a step is one update. A voter without a neighbouring voter
+    keeps its opinion.
 
     Args:
         label:
@@ -248,32 +251,51 @@ class VoterImitationInteraction(Interaction):
         target:
             The path of the group of voters.
 
+        schedule:
+            `'random-sequential'` for a sweep of every voter per step, or `'single'` for one voter drawn per step.
+
+    Raises:
+        ValidationError:
+            The schedule is unknown.
+
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import VoterImitationInteraction
-        >>> VoterImitationInteraction('imitation', target='voters').target
-        'voters'
+        >>> VoterImitationInteraction('imitation', target='voters', schedule='single').schedule
+        'single'
     """
 
     law_classes = (UpdateLaw,)
     draws = True
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: Role, schedule: str = 'random-sequential') -> None:
         super().__init__(label)
         self.target = target
+        self.schedule = schedule
 
     def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the opinion of the agents, one after the other in a new random order, as the rule of the system.
+        """Set the opinion of the agents, by the schedule, as the rule of the system.
 
         Args:
             context:
                 The namespace of the elements a binding of the roles names.
+
+        Raises:
+            ValidationError:
+                The schedule is unknown.
         """
         super()._prepare(context)
+        if self.schedule not in SCHEDULES:
+            error_msg = f'Unknown schedule {self.schedule!r}. Use one of {", ".join(SCHEDULES)}.'
+            raise ValidationError(error_msg)
         self.laws_: list[BaseLaw] = [UpdateLaw(context, self._update)]
 
     def _update(self, system: SystemView) -> None:
-        """Set the opinion of the agents one after the other in a new random order."""
+        """Set the opinion of one voter drawn uniformly, or of every voter one after the other in a new random order."""
         agents = cast(list[VoterView], system.get_agents('target'))
+        if self.schedule == 'single':
+            agent = agents[int(system.rng.integers(len(agents)))]
+            agent.opinion = float(self._get_opinion(agent, system))
+            return
         for index in system.rng.permutation(len(agents)):
             agent = agents[int(index)]
             if agent.alive:
@@ -414,7 +436,9 @@ class MajorityRuleSystem(BaseSystem):
 class VoterSystem(BaseSystem):
     """A voter system with one voter per node of a network.
 
-    The system has the group `voters`.
+    Every voter adopts the opinion of a random neighbour once per step, in a new random order. The system has the group
+    `voters`, whose opinions are the state `voters.opinion` in node order, so `simulate(initial_state={'voters.opinion':
+    x0})` starts them from chosen opinions.
 
     Args:
         graph:
@@ -440,6 +464,10 @@ class VoterSystem(BaseSystem):
         >>> from skcomplex.systems.social.opinion_dynamics import VoterSystem
         >>> VoterSystem(nx.cycle_graph(8), random_state=0).prepare().system_.elements[0].size
         8
+        >>> system = VoterSystem(nx.star_graph(3)).prepare()
+        >>> trajectory = system.simulate(until=1, initial_state={'voters.opinion': [1.0, 0.0, 0.0, 1.0]})
+        >>> trajectory.get_agents('voters', 0).values['opinion'].tolist()
+        [1.0, 0.0, 0.0, 1.0]
     """
 
     field = 'social/opinion_dynamics'

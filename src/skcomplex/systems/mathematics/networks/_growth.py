@@ -6,7 +6,7 @@ The module covers preferential attachment, fitness, triad formation, copying, gr
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -31,6 +31,7 @@ SMALLEST_DEGREE = 1e-9
 JOINING_AGE = 0.5
 SMALLEST_ANGLE = 1e-12
 MIN_EXPONENT = 2.0
+ATTACHMENTS = ('preferential', 'uniform')
 
 
 class CopyingVertexElement(VertexElement):
@@ -220,6 +221,11 @@ class BarabasiAlbertSystem(BaseSystem):
     overtakes older ones. The system has the groups `nodes` and `links` and the arrival `growth`, and with `fitness` the
     state `nodes.fitness`.
 
+    With `offset` a new edge joins a node with probability proportional to `k + offset`, times `eta` with `fitness`,
+    and the degrees follow `P(k) ~ (k + offset)^-(3 + offset / edges)`. With `attachment='uniform'` the ends of a new
+    node are drawn uniformly among the nodes present, the Model A of Barabási (2016), and the degrees fall
+    exponentially. Uniform attachment reads neither `offset` nor the fitness.
+
     Args:
         edges:
             The number of edges of every new node.
@@ -229,6 +235,12 @@ class BarabasiAlbertSystem(BaseSystem):
 
         fitness:
             Whether the nodes draw a fitness that scales their attachment, the Bianconi-Barabási model.
+
+        offset:
+            The constant `C` added to the degree in the weight `k + C` of preferential attachment.
+
+        attachment:
+            `'preferential'` to draw the ends of a new node by weight, or `'uniform'` to draw them uniformly.
 
         random_state:
             The seed or generator of the fitness of the seed nodes.
@@ -241,6 +253,10 @@ class BarabasiAlbertSystem(BaseSystem):
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+
+    Raises:
+        ValidationError:
+            The attachment is unknown, or the offset leaves `k + offset` not positive for the smallest degree.
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import BarabasiAlbertSystem
@@ -312,6 +328,8 @@ class BarabasiAlbertSystem(BaseSystem):
         edges: int = 2,
         seed_nodes: int = 3,
         fitness: bool = False,
+        offset: float = 0.0,
+        attachment: str = 'preferential',
         random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
@@ -321,11 +339,50 @@ class BarabasiAlbertSystem(BaseSystem):
         self.edges = edges
         self.seed_nodes = seed_nodes
         self.fitness = fitness
+        self.offset = offset
+        self.attachment = attachment
         self.random_state = random_state
 
+    def _check_attachment(self) -> None:
+        """Raise an error for an unknown attachment or an offset that leaves a weight not positive.
+
+        Raises:
+            ValidationError:
+                The attachment is unknown, or `k + offset` is not positive for the smallest degree a node holds when it
+                can be drawn.
+        """
+        if self.attachment not in ATTACHMENTS:
+            error_msg = f'Unknown attachment {self.attachment!r}. Use one of {", ".join(ATTACHMENTS)}.'
+            raise ValidationError(error_msg)
+        smallest = min(self.edges, self.seed_nodes - 1)
+        if self.attachment == 'preferential' and self.offset <= -smallest:
+            error_msg = (
+                f'The offset {self.offset!r} leaves the weight k + offset of the smallest degree {smallest} not '
+                f'positive. Give an offset above {-smallest}.'
+            )
+            raise ValidationError(error_msg)
+
+    def _get_weight(self) -> Callable[[SimpleNamespace], object] | None:
+        """Return the weight of a candidate node for a new edge, or `None` for uniform attachment.
+
+        It is `k + offset`, times the fitness of the node with `fitness`.
+        """
+        if self.attachment == 'uniform':
+            return None
+        offset = self.offset
+        if self.fitness:
+            return lambda node: node.fitness * (neighbors(1) + offset)
+        return BarabasiAlbertSystem._get_degree if offset == 0 else lambda node: neighbors(1) + offset
+
     def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set `system_` to Barabási-Albert growth, whose degrees follow a power law `P(k) ~ k^-3`."""
+        """Set `system_` to Barabási-Albert growth, whose degrees follow a power law `P(k) ~ k^-3`.
+
+        Args:
+            context:
+                The observables to compile with the problem, or `None` for none.
+        """
         super()._prepare(context)
+        self._check_attachment()
         space = NetworkSpace(nx.complete_graph(self.seed_nodes))
         if not self.fitness:
             nodes = VertexElement('nodes', age=1.0, space=space)
@@ -333,7 +390,7 @@ class BarabasiAlbertSystem(BaseSystem):
                 'add-node',
                 edges=self.edges,
                 values=(('age', 0.0),),
-                toward=BarabasiAlbertSystem._get_degree,
+                toward=self._get_weight(),
             )
             growth = Interaction('growth', laws=[UpdateLaw(request, 1)])
             self.system_ = BarabasiAlbertSystem._get_grown(nodes, growth, label=self.label)
@@ -344,7 +401,7 @@ class BarabasiAlbertSystem(BaseSystem):
             'add-node',
             edges=self.edges,
             values=(('age', 0.0), ('fitness', lambda rng: rng.uniform(0.0, 1.0))),
-            toward=lambda node: node.fitness * neighbors(1),
+            toward=self._get_weight(),
         )
         growth = Interaction('growth', laws=[UpdateLaw(request, 1)])
         self.system_ = BarabasiAlbertSystem._get_grown(nodes, growth, label=self.label)

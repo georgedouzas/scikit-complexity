@@ -167,7 +167,16 @@ def test_small_world_measures():
     small_world = _network('summary', nx.watts_strogatz_graph(500, 10, 0.05, seed=0))
     assert small_world.path_length[0] < ring.path_length[0] / 2
     assert small_world.clustering[0] > 0.5 * ring.clustering[0]
-    assert ring.components == [[500]]
+    assert [sizes.tolist() for sizes in ring.components] == [[500]]
+
+
+def test_summary_components_are_integer_arrays_largest_first():
+    """Test that the components of a summary are one integer array per frame, the sizes largest first."""
+    graph = nx.disjoint_union(nx.path_graph(3), nx.cycle_graph(5))
+    (sizes,) = network_measures(graph, kind='summary').components
+    assert isinstance(sizes, np.ndarray)
+    assert sizes.dtype == np.int64
+    assert sizes.tolist() == [5, 3]
 
 
 def test_centralities():

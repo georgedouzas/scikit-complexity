@@ -3,18 +3,26 @@
 import networkx as nx
 import numpy as np
 import pytest
+from scipy.optimize import brentq
 
+from skcomplex.core.errors import ValidationError
 from skcomplex.systems import all_systems
 from skcomplex.systems.biology.epidemiology import (
     ActivityDrivenEpidemicsSystem,
     AdaptiveSISSystem,
+    ContactNetworkEpidemicSystem,
     QuenchedMeanFieldSISSystem,
 )
 
 from ..conftest import _run
 
 SYSTEMS = {
-    'biology/epidemiology': {'QuenchedMeanFieldSISSystem', 'AdaptiveSISSystem', 'ActivityDrivenEpidemicsSystem'},
+    'biology/epidemiology': {
+        'QuenchedMeanFieldSISSystem',
+        'AdaptiveSISSystem',
+        'ActivityDrivenEpidemicsSystem',
+        'ContactNetworkEpidemicSystem',
+    },
     'biology/ecology': {'SequentiallyLinearEcosystemSystem'},
     'biology/evolution': {'JainKrishnaSystem', 'SoleManrubiaSystem'},
 }
@@ -57,3 +65,48 @@ def test_activity_driven_edges_last_one_step_and_spread_above_threshold():
     first, second = above.get_network(50), above.get_network(51)
     assert first.sources.size > 0
     assert not set(first.edges.tolist()) & set(second.edges.tolist())
+
+
+def test_contact_network_epidemic_spreads_along_a_path_from_the_chosen_node():
+    """Test that an epidemic started at node 0 of a path infects at every frame a path of nodes from node 0."""
+    start = np.zeros(10)
+    start[0] = 1.0
+    system = ContactNetworkEpidemicSystem(nx.path_graph(10), compartments='sir', gamma=0.0).prepare()
+    states = system.simulate(until=20.0, initial_state={'hosts.state': start}, random_state=0).get_values('hosts.state')
+    counts = (states == 1).sum(axis=1)
+    assert counts[-1] > 1
+    for row, count in zip(states, counts, strict=True):
+        assert (row[:count] == 1).all()
+        assert (row[count:] == 0).all()
+
+
+def test_contact_network_sir_final_size_follows_the_transmissibility():
+    """Test that large SIR outbreaks remove the share `S` that solves `S = 1 - exp(-5 T S)` with `T = 1 / 3`."""
+    graph = nx.gnp_random_graph(1000, 5 / 999, seed=0)
+    system = ContactNetworkEpidemicSystem(graph, beta=0.5, gamma=1.0).prepare()
+    start = np.zeros(1000)
+    start[0] = 1.0
+    shares = []
+    for seed in range(200):
+        last = system.simulate(until=60.0, initial_state={'hosts.state': start}, random_state=seed)
+        final = last.get_values('hosts.state')[-1]
+        assert not (final == 1).any()
+        shares.append((final == 2).mean())
+    shares = np.asarray(shares)
+    expected = brentq(lambda share: share - 1 + np.exp(-5 * share / 3), 1e-6, 1.0)
+    assert shares[shares > 0.1].mean() == pytest.approx(expected, abs=0.05)
+
+
+def test_contact_network_sis_settles_at_an_endemic_state():
+    """Test that SIS above its threshold on a random regular graph removes no host and keeps infected ones."""
+    graph = nx.random_regular_graph(6, 500, seed=0)
+    system = ContactNetworkEpidemicSystem(graph, compartments='sis', infected=0.1).prepare()
+    states = system.simulate(until=30.0, random_state=0).get_values('hosts.state')
+    assert not (states == 2).any()
+    assert (states[-20:] == 1).mean() > 0.3
+
+
+def test_contact_network_epidemic_rejects_unknown_compartments():
+    """Test that unknown compartments raise an error that lists the compartments."""
+    with pytest.raises(ValidationError, match='Use one of sir, sis'):
+        ContactNetworkEpidemicSystem(compartments='seir').prepare()

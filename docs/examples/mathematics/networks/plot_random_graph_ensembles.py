@@ -13,6 +13,7 @@ import matplotlib.pyplot as plt
 import networkx as nx
 import numpy as np
 import rerun.blueprint as rrb
+from scipy.stats import poisson
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.mathematics.networks import RandomGraphEnsemblesSystem
@@ -75,5 +76,27 @@ small.semilogx(shares, clustering, 's-', label='C(p) / C(0)')
 small.set_xlabel('rewired share p')
 small.set_title('Watts-Strogatz small world')
 small.legend()
+fig.tight_layout()
+plt.show()
+
+# %%
+# Directed graphs
+# ---------------
+# With `directed=True` every node adds out-edges to random nodes, so the mean out-degree and the mean in-degree both
+# reach `mean_degree`. Both degrees of a node should follow the Poisson law of mean 4 in a large sparse graph.
+
+directed = RandomGraphEnsemblesSystem(1000, directed=True, mean_degree=4.0, steps=20).prepare()
+network = directed.simulate(until=20, random_state=0).get_network(-1)
+out_degrees = np.bincount(network.sources, minlength=1000)
+in_degrees = np.bincount(network.targets, minlength=1000)
+k = np.arange(13)
+fig, ax = plt.subplots(figsize=(6, 4))
+ax.plot(k, np.bincount(out_degrees, minlength=13)[:13] / 1000, 'o', label='out-degree')
+ax.plot(k, np.bincount(in_degrees, minlength=13)[:13] / 1000, 's', label='in-degree')
+ax.plot(k, poisson.pmf(k, 4.0), 'k--', label='Poisson, mean 4')
+ax.set_xlabel('degree k')
+ax.set_ylabel('share of nodes')
+ax.set_title('Directed Erdős-Rényi degrees')
+ax.legend()
 fig.tight_layout()
 plt.show()

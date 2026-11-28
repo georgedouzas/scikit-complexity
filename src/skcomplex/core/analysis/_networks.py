@@ -160,7 +160,8 @@ class NetworkMeasuresResult:
             `'summary'`.
 
         components:
-            The sizes of the connected components of every frame, largest first, for `'summary'`.
+            The sizes of the connected components of every frame, one integer array per frame, largest first, for
+            `'summary'`. The arrays differ in length when the number of components changes between frames.
 
         reciprocity:
             The share of the edges of every frame whose reverse edge is present, `nan` for an undirected frame, for
@@ -206,7 +207,7 @@ class NetworkMeasuresResult:
     transitivity: Array | None = None
     path_length: Array | None = None
     diameter: npt.NDArray[np.int64] | None = None
-    components: list[list[int]] | None = None
+    components: list[npt.NDArray[np.int64]] | None = None
     reciprocity: Array | None = None
 
 
@@ -514,7 +515,11 @@ def _summarize(
         path_length=_column(rows, 'path_length', float),
         diameter=_column(rows, 'diameter', int),
         components=(
-            [components for row in rows if isinstance(components := row['components'], list)]
+            [
+                np.asarray(components, dtype=np.int64)
+                for row in rows
+                if isinstance(components := row['components'], list)
+            ]
             if 'components' in measures
             else None
         ),

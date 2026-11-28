@@ -6,6 +6,7 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+import networkx as nx
 import numpy as np
 import numpy.typing as npt
 from pydtmc import MarkovChain
@@ -19,7 +20,15 @@ from ._base import _check_choice, _check_settings, _read_path, _read_series
 from ._markov import _stationary_distribution, _transition_matrix
 from .types import DataSource
 
-KINDS = ('first-passage', 'hitting', 'return-times', 'committor', 'mean-first-passage')
+KINDS = (
+    'first-passage',
+    'hitting',
+    'return-times',
+    'committor',
+    'mean-first-passage',
+    'mean-first-passage-matrix',
+    'mean-return-times',
+)
 DIRECTIONS = ('up', 'down')
 SETTINGS = {
     'first-passage': {'threshold', 'target', 'direction', 'dt'},
@@ -27,8 +36,11 @@ SETTINGS = {
     'return-times': {'level', 'dt'},
     'committor': {'origin', 'target', 'lag'},
     'mean-first-passage': {'origin', 'target', 'lag', 'dt'},
+    'mean-first-passage-matrix': {'lag', 'dt'},
+    'mean-return-times': {'lag', 'dt'},
 }
-MATRIX_KINDS = ('committor', 'mean-first-passage')
+MATRIX_KINDS = ('committor', 'mean-first-passage', 'mean-first-passage-matrix', 'mean-return-times')
+SET_KINDS = ('committor', 'mean-first-passage')
 TAGS = AnalysisTags(DataKind.PATH)
 KIND_TAGS = {
     'return-times': AnalysisTags(DataKind.SERIES),
@@ -72,6 +84,13 @@ class PassageResult:
         mean_first_passage_time:
             The mean first-passage time, of `'mean-first-passage'`.
 
+        mean_first_passage_matrix:
+            The mean first-passage time from every state, by row, to every state, by column, with the mean return
+            times on the diagonal, of `'mean-first-passage-matrix'`.
+
+        mean_return_times:
+            The mean return time `1 / pi_i` of every state, of `'mean-return-times'`.
+
     See Also:
         passage: Returns this result.
 
@@ -90,6 +109,8 @@ class PassageResult:
     return_times: Array | None = None
     committor: Array | None = None
     mean_first_passage_time: float | None = None
+    mean_first_passage_matrix: Array | None = None
+    mean_return_times: Array | None = None
 
 
 def passage(
@@ -117,7 +138,8 @@ def passage(
     Args:
         source:
             The trajectory, an array of paths, one row per path, a series for `'return-times'`, or a transition
-            matrix for the matrix kinds.
+            matrix for the matrix kinds. A NetworkX graph stands for the matrix `P = D^-1 A` of the random walk on it,
+            in node order.
 
         kind:
             What to return. `'first-passage'` gives the first time every path reaches `threshold`, from below for
@@ -127,6 +149,9 @@ def passage(
             committor of a transition matrix, the probability that the chain reaches the `target` states before the
             `origin` states. `'mean-first-passage'` gives the mean first passage time of a transition matrix at `lag`
             from the `origin` states, started in their stationary weights, to the `target` states.
+            `'mean-first-passage-matrix'` gives the mean first-passage time between every pair of states of an
+            irreducible chain, with the mean return times on the diagonal, and `'mean-return-times'` the mean return
+            time `1 / pi_i` of every state, which is `2 L / k_i` for the walk on a connected graph of `L` edges.
 
         variables:
             The discrete state of a trajectory to read, or the series for `'return-times'`, or `None` for the first.
@@ -194,8 +219,12 @@ def passage(
         if isinstance(source, Trajectory):
             states = np.asarray(_read_path(source, name).states, dtype=np.int64)
             matrix = _transition_matrix(states, lag=lag)
+        elif isinstance(source, nx.Graph):
+            matrix = _walk_matrix(source)
         else:
             matrix = np.asarray(source, dtype=float)
+        if kind in {'mean-first-passage-matrix', 'mean-return-times'}:
+            return _mean_passage_times(matrix, kind, lag * dt)
         if kind == 'committor':
             chain = MarkovChain(matrix)
             committor = chain.committor_probabilities('forward', _get_indices(origin), _get_indices(target))
@@ -238,7 +267,7 @@ def _check(
     if kind == 'hitting' and target is None:
         error_msg = f'passage of kind {kind!r} needs the absorbing target states.'
         raise AnalysisError(error_msg)
-    if kind in MATRIX_KINDS and (origin is None or target is None):
+    if kind in SET_KINDS and (origin is None or target is None):
         error_msg = f'passage of kind {kind!r} needs the origin and the target states.'
         raise AnalysisError(error_msg)
     if lag < 1 or dt <= 0:
@@ -302,6 +331,66 @@ def _mean_first_passage(
     start = _get_indices(origin)
     weights = _stationary_distribution(matrix)[start]
     return float(weights @ times[start] / weights.sum() * lag * dt)
+
+
+def _walk_matrix(graph: nx.Graph) -> Array:
+    """Return the matrix `P = D^-1 A` of the random walk on a graph, in node order.
+
+    Args:
+        graph:
+            The graph.
+
+    Returns:
+        matrix:
+            The transition matrix.
+
+    Raises:
+        AnalysisError:
+            A node has no edge, so its row has no step.
+    """
+    adjacency = nx.to_numpy_array(graph, weight=None)
+    degrees = adjacency.sum(axis=1)
+    if not degrees.all():
+        error_msg = (
+            'passage reads a graph as the random walk on it, which needs an edge at every node. Remove the isolated '
+            'nodes or give a transition matrix.'
+        )
+        raise AnalysisError(error_msg)
+    return adjacency / degrees[:, None]
+
+
+def _mean_passage_times(matrix: Array, kind: str, step: float) -> PassageResult:
+    """Return the mean first-passage matrix or the mean return times of a chain.
+
+    Args:
+        matrix:
+            The transition matrix.
+
+        kind:
+            `'mean-first-passage-matrix'` or `'mean-return-times'`.
+
+        step:
+            The time of one step of the chain.
+
+    Returns:
+        result:
+            The matrix and the mean times of the kind.
+
+    Raises:
+        AnalysisError:
+            The chain is reducible.
+    """
+    chain = MarkovChain(matrix)
+    if not chain.is_irreducible:
+        error_msg = 'passage needs an irreducible transition matrix, but the chain is reducible.'
+        raise AnalysisError(error_msg)
+    returns = np.asarray(chain.recurrence_times('mean'), dtype=float) * step
+    if kind == 'mean-return-times':
+        return PassageResult(matrix=matrix, mean_return_times=returns)
+    columns = [np.asarray(chain.first_passage_times_to('mean', [state]), dtype=float) for state in range(len(matrix))]
+    times = np.column_stack(columns) * step
+    np.fill_diagonal(times, returns)
+    return PassageResult(matrix=matrix, mean_first_passage_matrix=times)
 
 
 def _rows(paths: npt.ArrayLike) -> Array:

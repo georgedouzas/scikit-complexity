@@ -111,6 +111,22 @@ predation the hares grow at the rate 0.55 a year and reach 5735.6 thousand in te
 lynx hold back. A ramp works the same way: `schedule={'growth.r': lambda t: 0.55 + 0.01 * t}` raises the birth rate
 from 0.55 to 0.75 over twenty years.
 
+The states of agents take initial values the same way, one per agent or one shared value. Here the hub and five leaves
+of a star of eleven voters start with opinion 1.
+
+```python continuation
+import networkx as nx
+
+from skcomplex.systems.social.opinion_dynamics import VoterSystem
+
+opinions = [1.0] * 6 + [0.0] * 5
+voters = VoterSystem(nx.star_graph(10)).prepare().simulate(until=1, initial_state={'voters.opinion': opinions})
+voters.get_agents('voters', 0).values['opinion'].tolist()
+```
+
+The first frame holds the given opinions. The node of an agent on a network, such as `walkers.node`, and the
+coordinates of an agent on a lattice are states too, so the same mapping chooses where the agents start.
+
 A changed [model parameter](glossary.md#model-parameter), such as `LotkaVolterraSystem(r=0.65)` or `set_params(r=0.65)`,
 builds a new set of components, which compile again. A schedule changes a value of the built components, so it names
 them by their path, such as `growth.r`.
