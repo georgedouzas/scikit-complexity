@@ -18,11 +18,14 @@ from ....core.components.elements import Element, VisualSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.spaces import NetworkSpace
-from ....core.components.types import AgentViewProtocol
+from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
+
+UPDATES = ('random-sequential', 'synchronous')
 
 
 class ThresholdNodeView(AgentViewProtocol, Protocol):
@@ -39,8 +42,10 @@ class ThresholdActivationInteraction(Interaction):
     """Activation of the Watts cascade system.
 
     A node becomes active for good once the share of active nodes among its neighbouring nodes reaches its threshold.
-    The nodes update one after the other in a new random order every step, each reading the activations the nodes before
-    it set, so a cascade can cross several nodes in one step.
+    Under the update `'random-sequential'` the nodes update one after the other in a new random order every step, each
+    reading the activations the nodes before it set, so a cascade can cross several nodes in one step. Under
+    `'synchronous'` every node reads the activations at the start of the step, so a cascade moves one neighbour per
+    step.
 
     Args:
         label:
@@ -49,47 +54,64 @@ class ThresholdActivationInteraction(Interaction):
         target:
             The path of the group of nodes.
 
+        update:
+            `'random-sequential'` for one node after the other, or `'synchronous'` for every node at once.
+
+    Raises:
+        ValidationError:
+            The update is unknown.
+
     Examples:
         >>> from skcomplex.systems.social.spreading import ThresholdActivationInteraction
-        >>> ThresholdActivationInteraction('activation', target='nodes').target
-        'nodes'
+        >>> ThresholdActivationInteraction('activation', target='nodes', update='synchronous').update
+        'synchronous'
     """
 
     law_classes = (UpdateLaw,)
     draws = True
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: Role, update: str = 'random-sequential') -> None:
         super().__init__(label)
         self.target = target
+        self.update = update
 
     def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the activation of the nodes, one after the other in a random order, as the rule of the system.
+        """Set the activation of the nodes, by the update, as the rule of the system.
 
         Args:
             context:
                 The namespace of the elements a binding of the roles names.
+
+        Raises:
+            ValidationError:
+                The update is unknown.
         """
         super()._prepare(context)
+        if self.update not in UPDATES:
+            error_msg = f'Unknown update {self.update!r}. Use one of {", ".join(UPDATES)}.'
+            raise ValidationError(error_msg)
         self.laws_: list[BaseLaw] = [UpdateLaw(context, self._activate)]
 
     def _activate(self, system: SystemView) -> None:
-        """Activate the nodes one after the other in a new random order."""
-        nodes = cast(list[ThresholdNodeView], system.get_agents('target'))
-        for index in system.rng.permutation(len(nodes)):
-            node = nodes[int(index)]
-            if node.alive:
-                node.active = self._get_active(node)
+        """Activate the nodes all at once or one after the other in a new random order."""
+        self._update_agents(system, self.update, self._get_active, self._set_active)
 
     @staticmethod
-    def _get_active(agent: ThresholdNodeView) -> float:
+    def _get_active(agent: AgentViewProtocol, system: SystemViewProtocol) -> float:
         """Return 1 for a node that is or becomes active.
 
         It returns 0 for one that stays inactive.
         """
-        neighbors = cast(list[ThresholdNodeView], [item for item in agent.get_neighbors() if item.group == agent.group])
-        if agent.active or not neighbors:
-            return float(agent.active)
-        return float(sum(neighbor.active for neighbor in neighbors) / len(neighbors) >= agent.threshold)
+        node = cast(ThresholdNodeView, agent)
+        neighbors = cast(list[ThresholdNodeView], [item for item in node.get_neighbors() if item.group == node.group])
+        if node.active or not neighbors:
+            return float(node.active)
+        return float(sum(neighbor.active for neighbor in neighbors) / len(neighbors) >= node.threshold)
+
+    @staticmethod
+    def _set_active(agent: AgentViewProtocol, active: float) -> None:
+        """Set whether a node is active."""
+        cast(ThresholdNodeView, agent).active = active
 
 
 class ThresholdNodeElement(Element):
@@ -135,7 +157,13 @@ class ThresholdNodeElement(Element):
 class WattsCascadesSystem(BaseSystem):
     """The Watts threshold system of global cascades started by a few random seeds.
 
-    The system has the group `nodes`.
+    A node becomes active for good once the share of its active neighbours reaches the threshold, and a frame holds the
+    activations at the end of a step. Under the default update `'random-sequential'` the nodes update one after the
+    other in a new random order every step, each reading the activations the nodes before it set, so a cascade can
+    cross several nodes in one step. Under `'synchronous'` every node reads the activations at the start of the step,
+    so on a cycle with the threshold 0.5 one active node gives the active counts 1, 3, 5 and 7 in the first frames,
+    where the sequential update grows faster by a random number of nodes per step, such as 1, 5, 9 and 14. The system
+    has the group `nodes` and the states `nodes.active`.
 
     Args:
         graph:
@@ -146,6 +174,9 @@ class WattsCascadesSystem(BaseSystem):
 
         seeds:
             The number of nodes active at the start.
+
+        update:
+            `'random-sequential'` for one node after the other, or `'synchronous'` for every node at once.
 
         random_state:
             The seed or generator of the default graph and of the seeds.
@@ -177,6 +208,7 @@ class WattsCascadesSystem(BaseSystem):
         *,
         threshold: float = 0.18,
         seeds: int = 1,
+        update: str = 'random-sequential',
         random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
@@ -186,6 +218,7 @@ class WattsCascadesSystem(BaseSystem):
         self.graph = graph
         self.threshold = threshold
         self.seeds = seeds
+        self.update = update
         self.random_state = random_state
 
     def _prepare(self, context: Sequence[Observable] | None = None) -> None:
@@ -201,6 +234,6 @@ class WattsCascadesSystem(BaseSystem):
         self.system_ = System(
             self.label,
             elements=[nodes],
-            interactions=[ThresholdActivationInteraction('activation', target='nodes')],
+            interactions=[ThresholdActivationInteraction('activation', target='nodes', update=self.update)],
             space=NetworkSpace(graph),
         )

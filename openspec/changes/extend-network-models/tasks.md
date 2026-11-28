@@ -70,7 +70,7 @@
 
 ## 9. Cascades and outputs (#74)
 
-- [ ] 9.1 Add `update='synchronous'` to `ThresholdActivationInteraction` and `WattsCascadesSystem` through
+- [x] 9.1 Add `update='synchronous'` to `ThresholdActivationInteraction` and `WattsCascadesSystem` through
   `_update_agents`, document both orders, and test the counts 1, 3, 5, 7 on a cycle in
   `tests/systems/social/spreading/test_cascades.py`
 - [ ] 9.2 Set `liabilities_` and `capital_` in `DebtrankSystem._prepare`, and test that they reproduce the cascade in
