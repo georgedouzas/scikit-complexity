@@ -1,5 +1,6 @@
 """Test the passage analysis of first passages, absorption, returns, and committors."""
 
+import networkx as nx
 import numpy as np
 import pytest
 
@@ -132,3 +133,36 @@ def test_committor_and_mean_first_passage_time_of_a_walk():
     assert (
         _passage('mean-first-passage', [[0.5, 0.5], [0.5, 0.5]], origin=[0], target=[1]).mean_first_passage_time == 2.0
     )
+
+
+def test_mean_first_passage_matrix_of_a_ring_of_five_nodes():
+    """Test that the walk on a ring of five takes 4 steps to a neighbour, 6 to a node two apart, and 5 to return."""
+    times = _passage('mean-first-passage-matrix', nx.cycle_graph(5)).mean_first_passage_matrix
+    for start in range(5):
+        np.testing.assert_allclose(times[start, (start + 1) % 5], 4.0)
+        np.testing.assert_allclose(times[start, (start + 2) % 5], 6.0)
+        np.testing.assert_allclose(times[start, start], 5.0)
+
+
+def test_mean_first_passage_matrix_of_a_transition_matrix_scales_with_the_step():
+    """Test that a transition matrix gives the times of its graph, in units of `dt` per step."""
+    graph = nx.cycle_graph(5)
+    matrix = nx.to_numpy_array(graph) / 2
+    times = _passage('mean-first-passage-matrix', matrix, dt=0.5).mean_first_passage_matrix
+    np.testing.assert_allclose(times, _passage('mean-first-passage-matrix', graph).mean_first_passage_matrix / 2)
+
+
+def test_mean_return_times_of_the_karate_club_are_twice_the_edges_over_the_degree():
+    """Test that every node of Zachary's karate club returns after `2 L / k_i` steps, with `L = 78`."""
+    graph = nx.karate_club_graph()
+    degrees = np.array([degree for _, degree in graph.degree()], dtype=float)
+    returns = _passage('mean-return-times', graph).mean_return_times
+    assert graph.number_of_edges() == 78
+    np.testing.assert_allclose(returns, 2 * 78 / degrees, atol=1e-9)
+
+
+@pytest.mark.parametrize('kind', ['mean-first-passage-matrix', 'mean-return-times'])
+def test_mean_passage_times_refuse_a_reducible_chain(kind):
+    """Test that the walk on two disjoint edges raises an error that says the chain is reducible."""
+    with pytest.raises(AnalysisError, match='reducible'):
+        _passage(kind, nx.Graph([(0, 1), (2, 3)]))
