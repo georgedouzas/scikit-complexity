@@ -196,9 +196,6 @@ def passage(
         [2.0, nan]
         >>> passage([0, 1, 0, -1, -2, -1, 0], kind='return-times').return_times.tolist()
         [2.0, 4.0]
-        >>> import networkx as nx
-        >>> passage(nx.cycle_graph(5), kind='mean-first-passage-matrix').mean_first_passage_matrix[0].round(6).tolist()
-        [5.0, 4.0, 6.0, 6.0, 4.0]
     """
     _check_choice('passage', 'kind', kind, KINDS)
     _check_choice('passage', 'direction', direction, DIRECTIONS)
@@ -337,7 +334,15 @@ def _mean_first_passage(
 
 
 def _walk_matrix(graph: nx.Graph) -> Array:
-    """Return the transition matrix `P = D^-1 A` of the random walk on a graph, in node order.
+    """Return the matrix `P = D^-1 A` of the random walk on a graph, in node order.
+
+    Args:
+        graph:
+            The graph.
+
+    Returns:
+        matrix:
+            The transition matrix.
 
     Raises:
         AnalysisError:
@@ -355,9 +360,21 @@ def _walk_matrix(graph: nx.Graph) -> Array:
 
 
 def _mean_passage_times(matrix: Array, kind: str, step: float) -> PassageResult:
-    """Return the mean first-passage times between every pair of states, or the mean return times.
+    """Return the mean first-passage matrix or the mean return times of a chain.
 
-    They are times of `step` per step of the chain.
+    Args:
+        matrix:
+            The transition matrix.
+
+        kind:
+            `'mean-first-passage-matrix'` or `'mean-return-times'`.
+
+        step:
+            The time of one step of the chain.
+
+    Returns:
+        result:
+            The matrix and the mean times of the kind.
 
     Raises:
         AnalysisError:

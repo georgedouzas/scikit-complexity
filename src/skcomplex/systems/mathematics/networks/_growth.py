@@ -222,9 +222,9 @@ class BarabasiAlbertSystem(BaseSystem):
     state `nodes.fitness`.
 
     With `offset` a new edge joins a node with probability proportional to `k + offset`, times `eta` with `fitness`,
-    and the degrees follow `P(k) ~ k^-(3 + offset / edges)`. With `attachment='uniform'` the ends of a new node are drawn
-    uniformly among the nodes present, the Model A of Barabási (2016), and the degrees fall exponentially. Uniform
-    attachment reads neither `offset` nor the fitness.
+    and the degrees follow `P(k) ~ (k + offset)^-(3 + offset / edges)`. With `attachment='uniform'` the ends of a new
+    node are drawn uniformly among the nodes present, the Model A of Barabási (2016), and the degrees fall
+    exponentially. Uniform attachment reads neither `offset` nor the fitness.
 
     Args:
         edges:
@@ -386,7 +386,12 @@ class BarabasiAlbertSystem(BaseSystem):
         space = NetworkSpace(nx.complete_graph(self.seed_nodes))
         if not self.fitness:
             nodes = VertexElement('nodes', age=1.0, space=space)
-            request = TopologyRequestSpec('add-node', edges=self.edges, values=(('age', 0.0),), toward=self._get_weight())
+            request = TopologyRequestSpec(
+                'add-node',
+                edges=self.edges,
+                values=(('age', 0.0),),
+                toward=self._get_weight(),
+            )
             growth = Interaction('growth', laws=[UpdateLaw(request, 1)])
             self.system_ = BarabasiAlbertSystem._get_grown(nodes, growth, label=self.label)
             return

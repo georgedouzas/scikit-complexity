@@ -53,7 +53,11 @@ def test_single_voter_updates_keep_the_degree_weighted_magnetisation_a_martingal
 def test_voter_imitation_rejects_an_unknown_schedule():
     """Test that an unknown schedule raises an error that lists the schedules."""
     imitation = VoterImitationInteraction('imitation', target='voters', schedule='parallel')
-    system = System(elements=[VoterElement('voters', size=3)], interactions=[imitation], space=NetworkSpace(nx.path_graph(3)))
+    system = System(
+        elements=[VoterElement('voters', size=3)],
+        interactions=[imitation],
+        space=NetworkSpace(nx.path_graph(3)),
+    )
     with pytest.raises(ValidationError, match='random-sequential, single'):
         system.prepare()
 

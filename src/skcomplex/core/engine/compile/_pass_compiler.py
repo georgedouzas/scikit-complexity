@@ -530,7 +530,7 @@ class PassCompiler(BaseCompiler):
 
     @staticmethod
     def _get_agent_state_names(problem: BaseProblemSpec) -> dict[str, tuple[int, str]]:
-        """Return the index of the agent group and the state that every dotted agent state name names.
+        """Return the group index and the state of every dotted agent state name.
 
         A name joins the path of a group and one of its states, such as `voters.opinion` or `walkers.node`.
         """

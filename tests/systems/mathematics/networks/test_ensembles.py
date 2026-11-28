@@ -113,7 +113,7 @@ def test_directed_erdos_renyi_construction_refuses_too_few_steps():
 
 def test_random_graph_ensembles_refuse_a_directed_ring():
     """Test that only the Erdős-Rényi ensemble takes `directed`."""
-    with pytest.raises(ValidationError, match="'watts_strogatz'.*`directed`"):
+    with pytest.raises(ValidationError, match=r"'watts_strogatz'.*`directed`"):
         RandomGraphEnsemblesSystem(ensemble='watts_strogatz', directed=True).prepare()
 
 

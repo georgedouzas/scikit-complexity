@@ -209,12 +209,12 @@ class NetworkRandomWalkSystem(BaseSystem):
 
     The walkers visit every node of a connected graph in proportion to its degree.
 
-    The system has the group `walkers`, whose node is the state `walkers.node`, so `simulate(initial_state={'walkers.node':
-    nodes})` also chooses where they start. With `mode='master'` the system evolves instead the probability `p_i` of a
-    walker at every node by the master equation `p(t + 1) = p(t) P` with `P = D^-1 A`, the PageRank iteration without
-    jumps, and the probability is the state `nodes.rank` of the group `nodes`. It starts at `start` and tends to `k_i /
-    2 L` on a connected graph that is not bipartite. The master equation needs an undirected graph without isolated
-    nodes, so that `P` is stochastic, and it reads no `n_walkers`.
+    The system has the group `walkers`, whose node is the state `walkers.node`, so
+    `simulate(initial_state={'walkers.node': nodes})` also chooses where they start. With `mode='master'` the system
+    evolves instead the probability `p_i` of a walker at every node by the master equation `p(t + 1) = p(t) P` with
+    `P = D^-1 A`, the PageRank iteration without jumps, and the probability is the state `nodes.rank` of the group
+    `nodes`. It starts at `start` and tends to `k_i / 2 L` on a connected graph that is not bipartite. The master
+    equation needs an undirected graph without isolated nodes, so that `P` is stochastic, and it reads no `n_walkers`.
 
     Args:
         graph:
@@ -290,6 +290,14 @@ class NetworkRandomWalkSystem(BaseSystem):
     def _get_start_nodes(self, graph: nx.Graph) -> list[object]:
         """Return the node every walker starts at.
 
+        Args:
+            graph:
+                The graph of the walk.
+
+        Returns:
+            nodes:
+                One start node per walker.
+
         Raises:
             ValidationError:
                 A sequence of start nodes has not one node per walker.
@@ -323,6 +331,14 @@ class NetworkRandomWalkSystem(BaseSystem):
 
     def _get_master_system(self, graph: nx.Graph) -> System:
         """Return the master equation `p(t + 1) = p(t) P` of the probability of a walker at every node.
+
+        Args:
+            graph:
+                The graph of the walk.
+
+        Returns:
+            system:
+                The system of the probabilities and their iteration.
 
         Raises:
             ValidationError:

@@ -26,7 +26,7 @@ def test_synchronous_watts_cascade_grows_by_two_nodes_per_step_on_a_cycle():
 
 
 def test_sequential_watts_cascade_crosses_several_nodes_in_one_step():
-    """Test that nodes reading the activations set before them in the step grow the cascade faster than synchronously."""
+    """Test that nodes reading the activations set before them in a step grow the cascade faster than at once."""
     system = WattsCascadesSystem(nx.cycle_graph(30), threshold=0.5).prepare()
     trajectory = system.simulate(until=3, random_state=0)
     assert int(trajectory.get_agents('nodes', 3).values['active'].sum()) > 7

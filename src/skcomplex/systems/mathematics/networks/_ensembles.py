@@ -794,7 +794,7 @@ class ConfigurationModelSystem(BaseSystem):
         raise ValidationError(error_msg)
 
     def _get_drawn_degrees(self, rng: np.random.Generator) -> npt.NDArray[np.int64]:
-        """Return degrees drawn from the power law `P(k) ~ k^-exponent` for `k >= min_degree`, cut at `sqrt(n_nodes)`."""
+        """Return degrees drawn from the power law `P(k) ~ k^-exponent` from `min_degree` up to `sqrt(n_nodes)`."""
         support = np.arange(self.min_degree, max(self.min_degree, int(np.sqrt(self.n_nodes))) + 1)
         weights = support.astype(float) ** -self.exponent
         return np.asarray(rng.choice(support, size=self.n_nodes, p=weights / weights.sum()), dtype=np.int64)
@@ -820,6 +820,14 @@ class ConfigurationModelSystem(BaseSystem):
         """Return the in-degrees and the out-degrees, given or drawn, of equal sums.
 
         Drawn sequences gain one stub at random nodes of the smaller sum until the sums agree.
+
+        Args:
+            rng:
+                The generator of the drawn degrees.
+
+        Returns:
+            degrees:
+                The in-degrees and the out-degrees.
 
         Raises:
             ValidationError:
