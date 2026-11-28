@@ -2,14 +2,60 @@
 
 import networkx as nx
 import numpy as np
+import pytest
 
+from skcomplex.core.components.spaces import NetworkSpace
+from skcomplex.core.errors import ValidationError
+from skcomplex.core.systems import System
 from skcomplex.systems.social.opinion_dynamics import (
     MajorityRuleSystem,
+    VoterElement,
+    VoterImitationInteraction,
     VoterSystem,
     VoterVariantsSystem,
 )
 
 from ..conftest import _run, _values
+
+STAR_OPINIONS = [1.0] * 6 + [0.0] * 5
+
+
+def test_voter_system_starts_from_the_initial_opinions():
+    """Test that `initial_state` gives the opinions of the first frame, in node order."""
+    system = VoterSystem(nx.star_graph(10)).prepare()
+    trajectory = system.simulate(until=1, initial_state={'voters.opinion': STAR_OPINIONS})
+    assert trajectory.get_agents('voters', 0).values['opinion'].tolist() == STAR_OPINIONS
+
+
+def test_voter_system_refuses_initial_opinions_of_the_wrong_length():
+    """Test that opinions of the wrong length raise an error that names the state and the 11 voters."""
+    system = VoterSystem(nx.star_graph(10)).prepare()
+    with pytest.raises(ValidationError, match=r'voters\.opinion has 2 entries.*11 agents'):
+        system.simulate(until=1, initial_state={'voters.opinion': [1.0, 0.0]})
+
+
+@pytest.mark.slow
+def test_single_voter_updates_keep_the_degree_weighted_magnetisation_a_martingale():
+    """Test that one update per step on a star reaches consensus at 1 with the weighted start `(10 + 5) / 20`."""
+    voters = VoterElement('voters', opinion=np.asarray(STAR_OPINIONS), size=11)
+    imitation = VoterImitationInteraction('imitation', target='voters', schedule='single')
+    system = System(elements=[voters], interactions=[imitation], space=NetworkSpace(nx.star_graph(10))).prepare()
+    ends = np.array(
+        [
+            system.simulate(until=400, dt=400, random_state=seed).get_agents('voters', -1).values['opinion'].mean()
+            for seed in range(4000)
+        ],
+    )
+    assert np.isin(ends, [0.0, 1.0]).all()
+    assert ends.mean() == pytest.approx(0.75, abs=0.03)
+
+
+def test_voter_imitation_rejects_an_unknown_schedule():
+    """Test that an unknown schedule raises an error that lists the schedules."""
+    imitation = VoterImitationInteraction('imitation', target='voters', schedule='parallel')
+    system = System(elements=[VoterElement('voters', size=3)], interactions=[imitation], space=NetworkSpace(nx.path_graph(3)))
+    with pytest.raises(ValidationError, match='random-sequential, single'):
+        system.prepare()
 
 
 def test_voter_system_reaches_consensus():
