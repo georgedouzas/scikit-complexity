@@ -37,9 +37,9 @@
 
 ## 5. Small fixes (#70)
 
-- [ ] 5.1 Return the summary `components` as one integer array per frame, and update the docstring of
+- [x] 5.1 Return the summary `components` as one integer array per frame, and update the docstring of
   `NetworkMeasuresResult`, tested in `tests/core/analysis/test_networks.py`
-- [ ] 5.2 Say in the docstring of `NetworkSuperpositionSystem` that the subgraphs are disjoint, and verify the doctest
+- [x] 5.2 Say in the docstring of `NetworkSuperpositionSystem` that the subgraphs are disjoint, and verify the doctest
 
 ## 6. Individual epidemics on a given graph (#71)
 

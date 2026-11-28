@@ -66,11 +66,12 @@ class SuperposedNodeElement(Element):
 class NetworkSuperpositionSystem(BaseSystem):
     """The network superposition model.
 
-    It is a union of Erdős-Rényi graphs whose linking probabilities are drawn.
+    It joins Erdős-Rényi graphs whose linking probabilities are drawn.
 
     Every one of `n_subgraphs` subgraphs of `n_nodes` nodes draws one linking probability `p` from `Q(p) ~ p^-exponent`
-    on `[low, high]` and links each pair of its nodes with probability `p`, and the network is their union (Thurner et
-    al. 2018, section 4.5.2). Its degrees mix the Poisson laws of the subgraphs, `P(k) = ∫ dp P(k | N p) Q(p)`, Eq.
+    on `[low, high]` and links each pair of its nodes with probability `p`, and the network is the disjoint union of the
+    subgraphs (Thurner et al. 2018, section 4.5.2). The subgraphs share no node, so the network has `n_nodes *
+    n_subgraphs` nodes in at least `n_subgraphs` components. Its degrees mix the Poisson laws of the subgraphs, `P(k) = ∫ dp P(k | N p) Q(p)`, Eq.
     4.34, so a power law of the probabilities gives a power law of the degrees up to the largest mean degree `N high`.
     The book draws `p` for every attempted link, which gives one Erdős-Rényi graph of the mean probability, so the
     probability is drawn once per subgraph, the reading of Eq. 4.34, like the cells of superstatistics. The system has
