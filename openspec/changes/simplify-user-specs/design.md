@@ -2,53 +2,146 @@
 
 ## Context
 
-Outside the engine, 74 spec classes are public. About 24 are built by users in the docs or examples. The rule
-"variants are specs, algorithms private methods" and the constitution rule that every dataclass is a `BaseSpec` made
-each variant and each group of values its own class. On 2026-11-28 the user replaced that rule with the scikit-learn
-convention: variants are string options, records are plain parameters, tuples or dicts, validation lives in the
-owner, results are arrays or named results, and a class exists only when it has behaviour.
+The audit of 2026-11-28 walked every module of `skcomplex` and listed the classes of each `__all__` whose name ends in
+`Spec`. Outside `core/engine` it found 62, of which 28 in the core and 34 in `systems`, and the engine re-exports seven
+more that users build or receive. The rule "variants are specs, algorithms private methods" and the constitution rule
+that every dataclass is a `BaseSpec` made each variant and each group of values its own class. On 2026-11-28 the user
+replaced that rule with the scikit-learn convention: variants are string options, records are plain parameters,
+tuples or dicts, validation lives in the owner, results are arrays or named results, and a class exists only when it
+has behaviour.
 
 ## Goals / Non-Goals
 
 **Goals:** fewer public classes, options a user can read in one signature, and errors that name the owner.
 
-**Non-Goals:** the internal records, done in `privatize-engine-records`. The laws, which stay values. Any change of
-behaviour or of results.
+**Non-Goals:** the internal records, done in `privatize-engine-records`. The laws, which stay values. The contract of
+solvers, backends and observers, which stays public. Any change of behaviour or of results.
 
 ## Decisions
 
-- **Proposed treatment.** The first task checks every public spec against the rule and records the final treatment
-  here before any code changes. The starting proposal:
+- **Treatment.** Every public spec outside the engine, and every engine value users build or receive, has the
+  treatment of the table below. The counts are the calls `Name(` in `src`, docstring examples included, in `tests`
+  and in `docs`. The README builds none of them. A row marked **for the user** waits for the answer of task 1.3,
+  and its two options are listed under "Rows for the user".
 
-  | Treatment | Specs |
-  |---|---|
-  | String option on the owner | the matching specs (batch, continuous, iterative, partner, partner switch, queue, random search, stable), `WienerProcessSpec`, `TotalisticSpec`, `OuterTotalisticSpec`, `LinearRuleSpec`, `TableSpec`, `SamplerSpec`, `ObjectiveSpec`, `LinearObjectiveSpec`, `FiniteVolumeSpec`, `ScheduleSpec` |
-  | Plain parameters, tuples or dicts | `AxisSpec`, `LayerSpec`, `VisualSpec`, `ScenarioSpec`, `ModuleSpec`, `PrototileSpec`, `GeometrySpec`, `AffineSpec`, `RequirementSpec`, `DrawSpec`, `MoveSpec`, `PartnerSpec`, `MatchSpec`, `DatasetSpec`, `ReactionSpec`, `StructureSpec`, `SymmetrySpec`, `HilbertSpec`, `SectorSpec` |
-  | Kept, it has behaviour | `Observable`, `CallSpec`, `RoleSpec`, `TopologyRequestSpec`, `MatrixGroupSpec`, `PowerSeriesSpec`, `TensorSpec`, `SubshiftSpec`, the rewriting structures |
-  | Private, no user reads it | `EntrySpec`, `SignatureSpec` |
-  | Named results | `NetworkSnapshotSpec`, `AgentSnapshotSpec`, `StructureStateSpec` |
-  | To decide in 1.1, a value user callbacks receive | `LammpsFixSpec`, the fix that `LammpsSolver(fixes=...)` functions read |
-  | To decide in 1.1, a value a public method returns | `_InteractionRequirementSpec`, which `get_requirements()` returns |
+  | Spec | Treatment | Owner that takes it over | src / tests / docs |
+  |---|---|---|---|
+  | `BatchMatchingSpec`, `ContinuousMatchingSpec`, `IterativeMatchingSpec`, `PartnerMatchingSpec`, `PartnerSwitchSpec`, `QueueSpec`, `RandomSearchSpec`, `StableMatchingSpec` | option `rule=`, **for the user** (flagged) | `MatchingInteraction` | 49 / 36 / 13 |
+  | `TableSpec`, `TotalisticSpec`, `OuterTotalisticSpec`, `LinearRuleSpec` | option of the local rule, **for the user** (flagged) | `UpdateLaw` with `neighborhood` | 17 / 69 / 11 |
+  | `TopologyRequestSpec` | **for the user** (flagged) | `UpdateLaw` and the changes of `JumpLaw` | 36 / 42 / 16 |
+  | `WienerProcessSpec` | **for the user** | the interaction argument that binds the processes | 6 / 14 / 2 |
+  | `DifferentialEvolutionSpec`, `ParticleSwarmSpec`, `EvolutionStrategySpec`, `CovarianceAdaptationSpec` | option `algorithm=`, whose strings already exist in `ALGORITHMS` (flagged) | `OptimizationInteraction`, `EvolutionaryOptimisersSystem` | 13 / 6 / 0 |
+  | `FiniteVolumeSpec` | keywords `limiter`, `riemann`, `speed` (flagged, 13) | `LatticeSpace` | 9 / 14 / 1 |
+  | `ScheduleSpec`, `PhasesScheduleSpec` | removed: no public owner takes them, since `_DiscreteTime` is private and phases reach a run through `phases=` of the solvers | `_DiscreteTime` keeps its string schedules | 4 / 9 / 0 |
+  | `PhaseSpec` | dict keyed by name of dicts of the settings, `{'trade': {'repeat': 3}}` | `MesaSolver`, `IterationSolver` | 69 / 51 / 7 |
+  | `AxisSpec` | list of tuples `(name, size, low, high, periodic)` | `PhaseSpace(axes=)` | 20 / 61 / 9 |
+  | `LayerSpec` | dict `{label: graph}`, and `over=` of the reductions takes `AdjacencyNeighborhood(layer=)` only | `NetworkSpace(layers=)` | 7 / 12 / 3 |
+  | `VisualSpec` | tuple `(kind, options)` | the class attribute `visual` of elements, `RerunObserver(visuals=)` | 197 / 22 / 6 |
+  | `PartnerSpec` | keywords `candidates`, `choice`, `fallback`, `capacity`, `score` | `pairs`, the `partners` argument of interactions, `MatchingInteraction(rule='partner')` | 14 / 16 / 2 |
+  | `DatasetSpec` | `data` takes the mapping of values, plus keywords `weights` and `times` (flagged, 15) | `TrainingInteraction` | 5 / 10 / 4 |
+  | `ScenarioSpec` | dict keyed by name of dicts with `overrides`, `schedule` and `system` | `compare_scenarios(scenarios=)` | 10 / 10 / 5 |
+  | `ClampSpec` | keywords `max_angle`, `min_norm`, `max_norm` | `ZoneCouplingInteraction` | 4 / 2 / 0 |
+  | `RadiusSpec` | list of tuples `(radius, function, reduce, priority)` | `ZoneCouplingInteraction(radii=)` | 9 / 9 / 0 |
+  | `RowScoreSpec` | `objective` takes the function, plus keyword `proposals` | `SequenceSamplingInteraction` | 6 / 10 / 0 |
+  | `RegionScoreSpec` | keywords `contact`, `volume`, `surface`, `hits` | `RegionSamplingInteraction` | 4 / 12 / 0 |
+  | `AtomMapSpec`, `FragmentSpec`, `LabelMeasurementSpec` | lists of tuples in the order of the fields, `origins` and `label` become private helpers | `labelling` | 18 / 16 / 0 |
+  | `TracerSpec` | dict `{metabolite: fractions}` per experiment | `labelling(tracers=)` | 7 / 6 / 0 |
+  | `ReactionSpec` | tuple `(coefficients, lower, upper, rule)` in the dict of reactions | `FluxBalanceInteraction(reactions=)` | 38 / 32 / 0 |
+  | `ClauseSpec`, `CardinalitySpec` | keywords `clauses`, a list of tuples of literals, and `cardinalities`, a list of `(literals, bound, sense)` | `SatisfiabilityInteraction` | 6 / 2 / 0 |
+  | `AffineSpec` | dict of its keywords in every piece, `get_matrix_at` becomes a private method of its reader | `SubstitutionLaw(pieces=)` | 10 / 14 / 9 |
+  | `GeometrySpec` | keywords `angle`, `step`, `contraction`, `symbols`, `dimension`, `heading` (12, at the limit) | `WordElement` | 4 / 12 / 2 |
+  | `ModuleSpec` | tuple `(name, parameters)`, `parse_word` becomes a private method of the word kernel | `WordElement`, the word structure | 5 / 16 / 5 |
+  | `PrototileSpec` | dict `{name: vertices}` | `PatchElement(prototiles=)` | 8 / 7 / 7 |
+  | `SymmetrySpec` | parameters `generator` and `label` | `noether` | 3 / 5 / 0 |
+  | `SectorSpec` | tuple `(operator, value)` | `operator_measures(sector=)` | 2 / 3 / 1 |
+  | `HilbertSpec` | **for the user** | `ModeElement`, `QubitElement`, `mode_space`, the spin systems | 6 / 7 / 0 |
+  | `MatchSpec` | keyword arguments of the callback, `on_match(requester, provider, quantity, value, system)` | `MatchingInteraction(on_match=)` | 4 / 2 / 0 |
+  | `LammpsFixSpec` | keyword arguments of the callback, `command(name, group, value, mass, seed)` | `LammpsSolver(fixes=)` | 3 / 0 / 0 |
+  | `DrawSpec`, `MoveSpec`, `ObjectiveSpec`, `SamplerSpec`, `LinearObjectiveSpec` | private: the compiler builds them from a law or from the string options of `MetropolisSolver`, and only the engine reads them | the passes and kernels that build them | 25 / 23 / 0 |
+  | `HolonomyScoreSpec` | private: `WilsonSamplingInteraction` builds it from its `group` and `hits` | `WilsonSamplingInteraction` | 3 / 2 / 0 |
+  | `PricingGameSpec` | private: `OligopolyEquilibriaSystem` builds and reads it | `OligopolyEquilibriaSystem` | 3 / 0 / 0 |
+  | `NetworkSnapshotSpec` | `NetworkSnapshotResult` | `Trajectory.get_network` | 5 / 1 / 1 |
+  | `AgentSnapshotSpec` | `AgentSnapshotResult` | `Trajectory.get_agents`, `FrameSpec.agents` | 2 / 13 / 0 |
+  | `SignatureSpec` | `SignatureResult`: users read it in `SignaturesResult.signatures` | `signatures` | 9 / 0 / 0 |
+  | `RequirementSpec`, `_InteractionRequirementSpec` | one `RequirementsResult` with `time`, `space`, `sites`, `roles` and `laws` | `get_requirements()` of laws and interactions | 23 / 4 / 2 |
+  | `CallSpec` | kept: a law operand that stands where an expression goes, in several fields of one law and as values of the resets of `EventLaw` | the laws | 14 / 16 / 9 |
+  | `RoleSpec` | kept: it has `accepts` and annotates a role as a type does | interactions | 10 / 17 / 0 |
+  | `MatrixGroupSpec`, `PowerSeriesSpec`, `TensorSpec`, `SubshiftSpec` | kept: mathematical values with methods | states, elements, analyses | 39 / 47 / 4 |
+  | `StructureSpec` | kept: it has `residues` and `effective_atoms`, `read_structure` returns it and the folding systems take it | `FuzzyOilDropSystem` | 5 / 4 / 0 |
+  | `EntrySpec` | kept: the public field records `LayoutSpec` and `ReferenceSpec` hold it, so custom solvers read it, and it has methods | the solver contract | 32 / 26 / 0 |
+  | `FrameSpec` | kept: an observer is run with it, as a solver is run with a `StepSpec`, and it has `get_value` and `get_lattice` | the observer contract | 2 / 18 / 0 |
+  | `StructureStateSpec` | kept: an external solver sets it as `snapshot_`, as `RewritingSolver` does, and no user receives it | the solver contract | 4 / 0 / 0 |
 
-- **Options.** The option takes the name of what it chooses, such as `rule='stable'` or `noise='wiener'`, with the
-  values in a module constant beside the owner, and the parameters of every variant are plain keywords of the owner.
-  A keyword that does not apply to the chosen option raises in `_check`, as `RandomWalkSystem` does for `absorbing`
-  in continuous time.
+  `Observable` and the rewriting structures `WordStructureSpec` and `PatchStructureSpec`, which are not re-exported,
+  keep their classes. `PartnerMatchingSpec` derives from `PartnerSpec`, so both go in one step.
+- **`LammpsFixSpec` settled.** The functions of `LammpsSolver(fixes=...)` take the values as keyword arguments,
+  `command(name, group, value, mass, seed)`, and take `**kwargs` for those they ignore, as the functions of local
+  rules do. The functions of `pairs=` already take the plain function `value`, so both callbacks read the same way,
+  and no record is left for a user to learn.
+- **`_InteractionRequirementSpec` settled.** `get_requirements()` of a law and of an interaction returns one public
+  frozen `RequirementsResult`, whose `roles` and `laws` are empty for a law. It replaces `RequirementSpec` too. A law
+  written outside the library builds it in `_get_requirements`, as a scikit-learn estimator builds its `Tags` in
+  `__sklearn_tags__`. A private class returned by a public method cannot be documented or imported, and a result
+  of each kind would hold the same three fields twice.
+- **Options.** The option takes the name of what it chooses, such as `rule='stable'` or `algorithm='particle-swarm'`,
+  with the values in a module constant beside the owner, and the parameters of every variant are plain keywords of
+  the owner. A keyword that does not apply to the chosen option raises in `_check`, as `RandomWalkSystem` does for
+  `absorbing` in continuous time.
 - **Tuples and dicts.** When an owner takes many records, such as the axes of a phase space or the scenarios of an
   experiment, it takes a list of tuples or a dict keyed by name, in the order of the old fields, as
-  `ColumnTransformer` does. A single record becomes keywords of the owner.
+  `ColumnTransformer` does. A record of many optional settings, such as a phase or a scenario, is a dict keyed by name
+  whose values are dicts of the settings. A single record becomes keywords of the owner.
+- **Callbacks.** A function the user passes receives plain arguments, never a record, as `LammpsSolver(pairs=...)`
+  and the local rules already do.
 - **Results.** A value returned to users is a frozen `*Result` dataclass, like `DefectsResult`, whose docstring
   lists its fields. scipy returns results the same way, and the analyses already do.
 - **Values with behaviour keep `Spec`.** They are immutable mathematical values with methods, such as a matrix group
-  or a ring of power series, so they keep deriving from `BaseSpec` and keep their names.
+  or a ring of power series, so they keep deriving from `BaseSpec` and keep their names. A law operand, a value that
+  stands in a field of a law where a symbol or an expression goes, such as `CallSpec`, keeps its class too, because
+  one law can hold several of them and a dict of changes can be keyed by one.
+- **Contract stays.** What a solver, a backend or an observer written outside the library is run with or hands back,
+  and the records those hold as fields, stay public specs, whether or not they have methods.
 - **Constitution.** The rule on public values and the rule "variants are specs" are rewritten to the convention, and
   the version rises by a minor step.
+
+## Rows for the user
+
+Each of these rows is a breaking change with two reasonable answers. Task 1.3 asks the user and records the answer
+here.
+
+- **The matching specs.** `MatchingInteraction` takes ten parameters, and the eight variants add seventeen distinct
+  keywords, 27 in all. (a) `rule='stable'` with every keyword of every variant on the interaction, checked in
+  `_check`. (b) `rule='stable'` with the settings of the variant in one dict, `rule_params={'tolerance': 0.01}`, as
+  `NearestNeighbors(metric=..., metric_params=...)` does.
+- **The rule specs.** `UpdateLaw` takes fourteen parameters, and a local rule would add `rule`, `default`, `states`
+  and `field`, 18 in all. (a) `UpdateLaw(x, mapping, neighborhood=MOORE, rule='outer-totalistic', default=0)`.
+  (b) Keep the four specs as law operands that stand in `value`, as `CallSpec` does, adding a public property where
+  one is missing, since `TableSpec` and `LinearRuleSpec` already have one and the rule codes return a `TableSpec`
+  from `get_table()`.
+- **`TopologyRequestSpec`.** It has sixteen fields and no public method, and it is both the target of an `UpdateLaw`
+  and a key of the changes of a `JumpLaw`, such as `JumpLaw(rate, {request: 1})`. Folding it into `UpdateLaw` would
+  give 29 keywords and leave `JumpLaw` without a key. (a) Keep it as a law operand, renamed or not. (b) The target
+  becomes the kind as a string, `UpdateLaw('rewire', 0.1, request={'keep': 'target'})`, and `JumpLaw` takes the
+  request as a pair of the kind and the dict of its settings.
+- **`WienerProcessSpec`.** One value is given to several interactions, which share the processes by its label. (a) A
+  tuple `(label, dimension, covariance)`, where interactions given the same label share the processes and a second
+  tuple of the same label with other settings raises in `_check`. (b) Keep it as the value a role of noise binds, as
+  an element is bound by a role.
+- **`HilbertSpec`.** Elements hold it, `mode_space()` returns it, and constants such as `QUBIT` share it. (a) Plain
+  keywords `dimension`, `operators`, `basis` and `display` of the quantum elements, with `mode_space()` returning the
+  dict to unpack into them. (b) Keep it as the vector space of the quantum family, adding the property that the
+  readers compute from it.
+- **The other flagged owners.** `OptimizationInteraction` reaches 15 keywords, `TrainingInteraction` 15 and
+  `LatticeSpace` 13. (a) The keywords of the table. (b) A dict of the settings of the variant, `algorithm_params`,
+  `data` as a dict with `values`, `weights` and `times`, and `scheme` as a dict of the finite volume settings.
 
 ## Risks / Trade-offs
 
 - This is the largest breaking change since the core API redesign. Every example and guide page that builds a
   removed spec changes. The release notes list each old spec and its replacement.
 - Many keywords on one owner can make a signature long. Where an owner would take more than about a dozen
-  keywords, the first task flags it, and the owner may keep a spec for that group if the user agrees.
+  keywords, the audit flags it, and the owner may keep a spec for that group if the user agrees.
 - String options lose the static type of a spec class. `Literal` types on the keywords and the checks in `_check`
   keep the errors early and readable.
+- `VisualSpec` has 197 calls in 147 modules of `src`, mostly class attributes of elements. The change is mechanical
+  but wide, so it goes in one task of its own.

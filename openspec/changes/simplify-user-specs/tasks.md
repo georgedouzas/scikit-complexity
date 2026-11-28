@@ -1,28 +1,45 @@
 ## 1. Treatment
 
-- [ ] 1.1 Check every public spec outside the engine against the rule and record its final treatment in design.md,
+- [x] 1.1 Check every public spec outside the engine against the rule and record its final treatment in design.md,
       flagging owners that would take more than about a dozen keywords
-- [ ] 1.2 Rewrite the constitution rules on public values and variants and raise its version
+- [x] 1.2 Rewrite the constitution rules on public values and variants and raise its version
+- [ ] 1.3 Ask the user the rows of design.md marked for the user and record each answer there before section 2
 
 ## 2. Variants to options
 
-- [ ] 2.1 Replace the matching specs with options of the matching interactions in `systems/general/matching`
-- [ ] 2.2 Replace the rule specs, `SamplerSpec` and the objective specs with options of their laws
-- [ ] 2.3 Replace `WienerProcessSpec`, `FiniteVolumeSpec` and `ScheduleSpec` with options of their owners
+- [ ] 2.1 Replace the matching specs with the option `rule` of `MatchingInteraction` in `systems/general/matching`,
+      as the user answers in 1.3
+- [ ] 2.2 Replace the rule specs with an option of the local rules of `UpdateLaw`, or keep them as law operands, as
+      the user answers in 1.3
+- [ ] 2.3 Replace `FiniteVolumeSpec` with keywords of `LatticeSpace`, and `WienerProcessSpec` as the user answers in
+      1.3, and remove `ScheduleSpec` and `PhasesScheduleSpec`
+- [ ] 2.4 Replace the optimiser specs of `computer_science/evolutionary_computation` with the option `algorithm` of
+      `OptimizationInteraction` and `EvolutionaryOptimisersSystem`
 
 ## 3. Records to plain values
 
-- [ ] 3.1 Replace `AxisSpec`, `LayerSpec` and `VisualSpec` with parameters of spaces and elements
-- [ ] 3.2 Replace the record specs of the laws, `DrawSpec`, `MoveSpec`, `PartnerSpec`, `MatchSpec`, `RequirementSpec`
-      and `DatasetSpec`, with parameters or tuples
-- [ ] 3.3 Replace `ScenarioSpec` and the record specs of rewriting, biology and physics with parameters, tuples or
-      dicts
-- [ ] 3.4 Move every check of a removed spec to the `_check` of its owner, with errors that name the owner
+- [ ] 3.1 Replace `AxisSpec` and `LayerSpec` with tuples and dicts of the spaces, and drop the `LayerSpec` branch of
+      `over` in the reductions
+- [ ] 3.2 Replace `VisualSpec` with a tuple in the class attribute `visual` of every element and in the visuals of
+      `RerunObserver`
+- [ ] 3.3 Replace `PartnerSpec` and `PartnerMatchingSpec` with keywords of `pairs`, the `partners` argument and
+      `MatchingInteraction`, `DatasetSpec` with parameters of `TrainingInteraction`, and `TopologyRequestSpec` as the
+      user answers in 1.3
+- [ ] 3.4 Replace `ScenarioSpec` and `PhaseSpec` with dicts of `compare_scenarios` and of the solvers
+- [ ] 3.5 Replace the record specs of rewriting, `AffineSpec`, `GeometrySpec`, `ModuleSpec` and `PrototileSpec`,
+      with parameters, tuples or dicts
+- [ ] 3.6 Replace the record specs of the fields, `ClampSpec`, `RadiusSpec`, `RowScoreSpec`, `RegionScoreSpec`,
+      `AtomMapSpec`, `FragmentSpec`, `LabelMeasurementSpec`, `TracerSpec`, `ReactionSpec`, `ClauseSpec`,
+      `CardinalitySpec`, `SymmetrySpec` and `SectorSpec`, and `HilbertSpec` as the user answers in 1.3
+- [ ] 3.7 Replace `LammpsFixSpec` and `MatchSpec` with keyword arguments of the callbacks that receive them
+- [ ] 3.8 Move every check of a removed spec to the `_check` of its owner, with errors that name the owner
 
 ## 4. Private and results
 
-- [ ] 4.1 Make `EntrySpec` and `SignatureSpec` private
-- [ ] 4.2 Turn `NetworkSnapshotSpec`, `AgentSnapshotSpec` and `StructureStateSpec` into frozen `*Result` classes
+- [ ] 4.1 Make `DrawSpec`, `MoveSpec`, `ObjectiveSpec`, `SamplerSpec`, `LinearObjectiveSpec`, `HolonomyScoreSpec` and
+      `PricingGameSpec` private records of the modules that build them
+- [ ] 4.2 Turn `NetworkSnapshotSpec`, `AgentSnapshotSpec` and `SignatureSpec` into frozen `*Result` classes, and
+      `RequirementSpec` with `_InteractionRequirementSpec` into one public `RequirementsResult`
 
 ## 5. Docs and close
 

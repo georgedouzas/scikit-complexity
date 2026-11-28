@@ -286,12 +286,21 @@ to fill in as the project takes shape.
   `laws_` for interactions, `problem_` for compilers, `state_` for solvers,
   and `values_` for kernels. The verbs call the private hooks `_check`, `_prepare`, and `_run`, which `BaseConfig`
   declares abstract and every class MUST implement, returning `None`; `_release` is optional and does nothing by
-  default. No family MUST add a verb of its own. Domains, problems, terms, and laws are values: frozen specs
-  deriving from `BaseSpec`, the only base whose hooks have defaults, whose only hook they usually implement is `_check`.
+  default. No family MUST add a verb of its own. Domains, problems, terms, laws, law operands, which stand in a field
+  of a law where a symbol or an expression goes, such as `CallSpec`, and the values with behaviour of their own, such
+  as a matrix group, are values: frozen specs named with the suffix `Spec` and deriving from `BaseSpec`, the only base
+  whose hooks have defaults, whose only hook they usually implement is `_check`.
+  Any other value a user passes MUST NOT be a class of its own, in the way of scikit-learn. A variant MUST be a string
+  option of its owner, named after what it chooses, such as `rule='stable'`, with the parameters of every variant as
+  plain keywords of the owner. A group of values MUST be plain keywords of its owner, or a list of tuples or a dict
+  keyed by name when the owner takes many, as `ColumnTransformer` takes its transformers. The owner MUST check them in
+  `_check` when it is prepared, with an error that names the owner and the parameter. A function the user passes MUST
+  receive plain arguments, not a record, and a value a public function or method returns to users MUST be a frozen
+  dataclass named with the suffix `Result` whose docstring lists its fields.
   A record that only the library builds and reads is no spec but a private frozen dataclass with no base and no
   `_check`, defined in the module that builds or reads it, and a record of three fields or fewer with no methods and
-  one reader MUST be plain arguments or a tuple. Only the problem forms a solver receives, what a backend is run with,
-  and the records they hold as fields are public. A system is
+  one reader MUST be plain arguments or a tuple. Only the problem forms a solver receives, what a solver, a backend,
+  or an observer is run with or hands back, and the records they hold as fields are public. A system is
   defined by its components, which are elements, groups, interactions, spaces, and nested systems, and which derive from
   `BaseComponent`. A law is no component but a frozen value with its fields, with no `prepare`, component label, or
   cloning, and the interactions hold their laws in `laws_`. Elements and groups derive from
@@ -375,7 +384,8 @@ to fill in as the project takes shape.
   paradigm, such as a variational principle, a conservation law, a Markov jump process, a reaction network, or
   imitation dynamics, that applies in principle to other domains than the one that first needs it. Laws are values
   that interactions state, of seven kinds, `RateLaw`, `NoiseLaw`, `JumpLaw`, `UpdateLaw`, `ConstraintLaw`,
-  `EventLaw`, and `ObjectiveLaw`, and a variant of an operation is a value of its law, not a class of its own.
+  `EventLaw`, and `ObjectiveLaw`, and a variant of an operation is a string option of its owner, not a class of its
+  own.
 - Model library: `skcomplex.systems` is organised by scientific field and subfield, as
   `skcomplex.systems.<field>.<subfield>`, and every model registers under the field path `<field>/<subfield>`. Models
   are examples built only from the public names of `core`, `engine`, `analysis`, and `experiments`. Realizations
@@ -400,4 +410,4 @@ to fill in as the project takes shape.
   `BaseObserver`, and `BaseVisual`. Forms, space kinds, and traits are open vocabularies, and the law kinds are the
   seven above.
 
-**Version**: 1.14.0 | **Ratified**: 2023-01-01 | **Last Amended**: 2026-11-28
+**Version**: 1.15.0 | **Ratified**: 2023-01-01 | **Last Amended**: 2026-11-28

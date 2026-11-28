@@ -1,10 +1,10 @@
 ## MODIFIED Requirements
 
 ### Requirement: Values carry fields and validate when prepared
-A public value of the library outside the systems SHALL be a class only when it has behaviour of its own, is a law,
-or is a result returned to users. A variant SHALL be a string option of its owner, a group of values SHALL be plain
-parameters of its owner or a tuple or a dict, and the owner SHALL check them in `_check` when it is prepared. A
-remaining value SHALL be a frozen spec that derives from `BaseSpec` and is named with the suffix `Spec`.
+A public value outside the systems SHALL be a class only when it has behaviour, is a law or a law operand, belongs
+to the contract of solvers, backends and observers, or is a returned result. A variant SHALL be a string option of
+its owner, a group of values SHALL be plain parameters, a tuple or a dict, and the owner SHALL check them in `_check`
+when it is prepared. A remaining value SHALL be a frozen `BaseSpec` named with the suffix `Spec`.
 
 #### Scenario: Invalid law
 - **WHEN** a component returns a `RateLaw` whose value is a NumPy array, and the system is prepared
@@ -22,12 +22,26 @@ remaining value SHALL be a frozen spec that derives from `BaseSpec` and is named
 
 ### Requirement: Public specs have behaviour
 Every public class of `skcomplex` whose name ends with `Spec` SHALL define a public method or property of its own
-besides reading its fields, or be a law, and every value a trajectory returns to users SHALL be a frozen `*Result`.
+besides reading its fields, be a law or a law operand that stands in a field of a law where a symbol or an
+expression goes, such as `CallSpec`, or be part of the contract of solvers, backends and observers. Every value a
+trajectory or a public method returns to users SHALL be a frozen `*Result`.
 
 #### Scenario: No record specs
-- **WHEN** a test lists the public classes of `skcomplex` that end with `Spec`
+- **WHEN** a test lists the public classes of `skcomplex` that end with `Spec`, leaving out the law operands and the
+  contract of solvers, backends and observers
 - **THEN** each defines a public method or property of its own or derives from `BaseLaw`
 
 #### Scenario: Trajectory results
 - **WHEN** `get_network` of a run of `IsingSystem(5)` is called
 - **THEN** it returns a `NetworkSnapshotResult` with the nodes and the edges
+
+#### Scenario: Requirements result
+- **WHEN** `get_requirements()` of `UpdateLaw` and of an interaction is called
+- **THEN** both return a `RequirementsResult`, whose `roles` are empty for the law
+
+### Requirement: Callbacks receive plain arguments
+A function the user passes to the library SHALL receive plain arguments, not a record.
+
+#### Scenario: Callback arguments
+- **WHEN** `LammpsSolver(fixes={DampingInteraction: command})` runs a damped gas
+- **THEN** `command` is called with the keyword arguments `name`, `group`, `value`, `mass` and `seed`
