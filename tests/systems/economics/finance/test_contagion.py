@@ -27,3 +27,14 @@ def test_debtrank_spreads_distress_once_through_the_loans():
     assert np.all(np.diff(network.get_values('value_at_risk')) >= 0)
     assert network.get_values('value_at_risk')[-1] <= 1.0
     assert set(_agents(network, 'banks', 10)['status'].tolist()) <= {0.0, 2.0}
+
+
+def test_debtrank_exposes_the_drawn_exposures_that_reproduce_its_cascade():
+    """Test that `liabilities_` and `capital_` given back to DebtRank give the same distress at every frame."""
+    drawn = DebtrankSystem(random_state=1).prepare()
+    assert drawn.liabilities_.shape == (10, 10)
+    assert drawn.capital_.shape == (10,)
+    given = DebtrankSystem(drawn.liabilities_.tolist(), drawn.capital_.tolist()).prepare()
+    first, second = drawn.simulate(until=10, random_state=0), given.simulate(until=10, random_state=0)
+    for frame in range(len(first.times)):
+        np.testing.assert_array_equal(_agents(first, 'banks', frame)['h'], _agents(second, 'banks', frame)['h'])

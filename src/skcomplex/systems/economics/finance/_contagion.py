@@ -186,10 +186,19 @@ class DebtrankSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    Attributes:
+        liabilities_:
+            The interbank liabilities the cascade uses, given or drawn, set by `prepare`.
+
+        capital_:
+            The capital of every bank the cascade uses, given or drawn, set by `prepare`.
+
     Examples:
         >>> from skcomplex.systems.economics.finance import DebtrankSystem
         >>> DebtrankSystem([[0.0, 5.0], [0.0, 0.0]], [10.0, 10.0]).prepare().system_.elements[0].size
         2
+        >>> DebtrankSystem(random_state=1).prepare().liabilities_.shape
+        (10, 10)
     """
 
     field = 'economics/finance'
@@ -252,6 +261,7 @@ class DebtrankSystem(BaseSystem):
             )
         else:
             matrix, capitals = np.asarray(self.liabilities, dtype=float), np.asarray(self.capital, dtype=float)
+        self.liabilities_, self.capital_ = matrix, capitals
         size = len(matrix)
         h = np.zeros(size)
         h[list(self.distressed)] = self.psi

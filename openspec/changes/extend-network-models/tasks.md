@@ -73,7 +73,7 @@
 - [x] 9.1 Add `update='synchronous'` to `ThresholdActivationInteraction` and `WattsCascadesSystem` through
   `_update_agents`, document both orders, and test the counts 1, 3, 5, 7 on a cycle in
   `tests/systems/social/spreading/test_cascades.py`
-- [ ] 9.2 Set `liabilities_` and `capital_` in `DebtrankSystem._prepare`, and test that they reproduce the cascade in
+- [x] 9.2 Set `liabilities_` and `capital_` in `DebtrankSystem._prepare`, and test that they reproduce the cascade in
   `tests/systems/economics/finance/test_contagion.py`
 - [ ] 9.3 Document the frames of `NetworkDiffusionSystem` and `nodes.giant` of `MotterLaiOverloadSystem`, and verify the
   doctests of both modules
