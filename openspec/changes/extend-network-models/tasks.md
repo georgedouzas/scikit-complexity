@@ -80,10 +80,10 @@
 
 ## 10. Checks
 
-- [ ] 10.1 Run `black` and `ruff check` on the changed files and fix every finding
-- [ ] 10.2 Run `mypy`, `pydoclint` and `interrogate` on the changed packages and fix every finding
-- [ ] 10.3 Run `lint-imports` and `python openspec/scripts/check_conventions.py` and fix every finding
-- [ ] 10.4 Run the tests of the touched modules with the thread variables set to 1: `tests/core/engine/compile`,
+- [x] 10.1 Run `black` and `ruff check` on the changed files and fix every finding
+- [x] 10.2 Run `mypy`, `pydoclint` and `interrogate` on the changed packages and fix every finding
+- [x] 10.3 Run `lint-imports` and `python openspec/scripts/check_conventions.py` and fix every finding
+- [x] 10.4 Run the tests of the touched modules with the thread variables set to 1: `tests/core/engine/compile`,
   `tests/core/engine/solvers/test_mesa.py`, `tests/core/analysis/test_networks.py`,
   `tests/core/analysis/test_passage.py`, `tests/systems/mathematics/networks`,
   `tests/systems/biology/epidemiology/test_adaptive.py`, `tests/systems/social/opinion_dynamics/test_voters.py`,
