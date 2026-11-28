@@ -23,11 +23,17 @@ from ....core.components.laws.utils import neighbors, uniform, where
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Array
 from ...general.dynamics import NetworkDynamicalSystem
 from ...general.dynamics.types import Equations
 from ..common.networks import HostElement, SpreadingInteraction
+
+COMPARTMENTS = ('sir', 'sis')
+REMOVED = 2.0
+DEFAULT_HOSTS = 200
+DEFAULT_DEGREE = 6.0
 
 
 class AdaptiveHostElement(HostElement):
@@ -93,6 +99,40 @@ class ActiveHostElement(Element):
         self.a = a
         self.lam = lam
         self.mu = mu
+
+
+class ContactHostElement(Element):
+    """Host on a node of a contact network, susceptible, infected, or removed.
+
+    The host is susceptible at `state = 0`, infected at `state = 1`, and removed at `state = 2`.
+
+    Args:
+        label:
+            The label of the host or of the group of hosts.
+
+        state:
+            The compartment of the host, one per host or shared.
+
+        space:
+            The network whose nodes hold one host each, or `None` for one host.
+
+    Examples:
+        >>> from skcomplex.systems.biology.epidemiology import ContactHostElement
+        >>> ContactHostElement('hosts', state=1.0).state
+        1.0
+    """
+
+    visual = VisualSpec('sites', {'states': ['state'], 'low': 0, 'high': 2})
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        state: Annotated[float | Array, RealSet.closed(0, 2)] = 0.0,
+        space: BaseSpace | None = None,
+    ) -> None:
+        super().__init__(label, space=space)
+        self.state = state
 
 
 class QuenchedMeanFieldSISSystem(NetworkDynamicalSystem):
@@ -443,4 +483,121 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
                 Interaction('infection', roles={'target': 'hosts'}, laws=self._get_infection),
                 Interaction('recovery', roles={'target': 'hosts'}, laws=self._get_recovery),
             ],
+        )
+
+
+class ContactNetworkEpidemicSystem(BaseSystem):
+    """The SIR or SIS epidemic of one host per node of a given network.
+
+    A susceptible host is infected at the rate `beta` per infected neighbour, and an infected host recovers at the rate
+    `gamma`, removed for good under `'sir'` and susceptible again under `'sis'`. Every infection and recovery is a jump
+    at its rate, so the epidemic runs in continuous time, the exact individual process on the network. On a large
+    network an SIR outbreak infects the share of the hosts that bond percolation gives for the transmissibility
+    `T = beta / (beta + gamma)`, and an SIS epidemic above its threshold settles at an endemic share of infected hosts.
+    The system has the states `hosts.state` of the group `hosts` on the nodes, 0 for susceptible, 1 for infected, and
+    2 for removed, so `simulate(initial_state={'hosts.state': x0})` starts it from chosen infected nodes.
+
+    Args:
+        graph:
+            The NetworkX graph, or `None` for an Erdős-Rényi graph of 200 nodes and mean degree 6.
+
+        compartments:
+            `'sir'` for hosts that are removed after they recover, or `'sis'` for hosts that become susceptible again.
+
+        beta:
+            The infection rate per infected neighbour.
+
+        gamma:
+            The recovery rate.
+
+        infected:
+            The share of hosts drawn infected when the system is prepared.
+
+        random_state:
+            The seed of the default graph and of the initial infections.
+
+        label:
+            The label of the system, which names it when it is nested in another one.
+
+        solver:
+            The solver of the problem, or `'auto'` for the one the system chooses.
+
+        backend:
+            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+
+    Raises:
+        ValidationError:
+            The compartments are unknown.
+
+    Examples:
+        >>> import networkx as nx
+        >>> from skcomplex.systems.biology.epidemiology import ContactNetworkEpidemicSystem
+        >>> system = ContactNetworkEpidemicSystem(nx.path_graph(5), gamma=0.0).prepare()
+        >>> start = [1.0, 0.0, 0.0, 0.0, 0.0]
+        >>> trajectory = system.simulate(until=50.0, initial_state={'hosts.state': start}, random_state=0)
+        >>> trajectory.get_values('hosts.state')[-1].tolist()
+        [1.0, 1.0, 1.0, 1.0, 1.0]
+    """
+
+    field = 'biology/epidemiology'
+    topics = ('network', 'sir', 'sis', 'jumps', 'epidemic threshold')
+    references = ('Pastor-Satorras et al. 2015', 'Newman 2002', 'Datseris and Parlitz 2022')
+    until = 30.0
+    dt = 0.25
+
+    def __init__(
+        self,
+        graph: nx.Graph | None = None,
+        *,
+        compartments: str = 'sir',
+        beta: float = 0.5,
+        gamma: float = 1.0,
+        infected: float = 0.05,
+        random_state: int | None = 0,
+        label: str = 'system',
+        solver: BaseSolver | str = 'auto',
+        backend: BaseBackend | str = 'auto',
+    ) -> None:
+        super().__init__(label, solver=solver, backend=backend)
+        self.graph = graph
+        self.compartments = compartments
+        self.beta = beta
+        self.gamma = gamma
+        self.infected = infected
+        self.random_state = random_state
+
+    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+        """Set the system of the epidemic on the network.
+
+        Args:
+            context:
+                The observables to compile with the problem, or `None` for none.
+
+        Raises:
+            ValidationError:
+                The compartments are unknown.
+        """
+        super()._prepare(context)
+        if self.compartments not in COMPARTMENTS:
+            error_msg = f'Unknown compartments {self.compartments!r}. Use one of {", ".join(COMPARTMENTS)}.'
+            raise ValidationError(error_msg)
+        space = (
+            AdaptiveSISSystem._get_random_network(DEFAULT_HOSTS, DEFAULT_DEGREE, self.random_state)
+            if self.graph is None
+            else NetworkSpace(self.graph)
+        )
+        size = space.graph.number_of_nodes()
+        initial = (np.random.default_rng(self.random_state).random(size) < self.infected).astype(float)
+        spreading = SpreadingInteraction(
+            'spreading',
+            target='hosts',
+            state='state',
+            beta=self.beta,
+            gamma=self.gamma,
+            removed=REMOVED if self.compartments == 'sir' else None,
+        )
+        self.system_ = System(
+            self.label,
+            elements=[ContactHostElement('hosts', state=initial, space=space)],
+            interactions=[spreading],
         )

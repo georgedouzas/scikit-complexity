@@ -43,12 +43,12 @@
 
 ## 6. Individual epidemics on a given graph (#71)
 
-- [ ] 6.1 Add `ContactHostElement` and `ContactNetworkEpidemicSystem` with `compartments='sir'` and `'sis'` to
+- [x] 6.1 Add `ContactHostElement` and `ContactNetworkEpidemicSystem` with `compartments='sir'` and `'sis'` to
   `systems/biology/epidemiology/_adaptive.py`, re-export them, and register the system with its field, topics and
   references
-- [ ] 6.2 Test the start from chosen nodes, the SIR final size and the endemic SIS state in
+- [x] 6.2 Test the start from chosen nodes, the SIR final size and the endemic SIS state in
   `tests/systems/biology/epidemiology/test_adaptive.py`
-- [ ] 6.3 Add a gallery example `docs/examples/biology/epidemiology/plot_contact_network_epidemic.py` and verify that it
+- [x] 6.3 Add a gallery example `docs/examples/biology/epidemiology/plot_contact_network_epidemic.py` and verify that it
   runs and that the inventory check of the documentation build passes
 
 ## 7. Walks on networks (#72)
