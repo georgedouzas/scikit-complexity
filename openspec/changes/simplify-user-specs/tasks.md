@@ -3,7 +3,7 @@
 - [x] 1.1 Check every public spec outside the engine against the rule and record its final treatment in design.md,
       flagging owners that would take more than about a dozen keywords
 - [x] 1.2 Rewrite the constitution rules on public values and variants and raise its version
-- [ ] 1.3 Ask the user the rows of design.md marked for the user and record each answer there before section 2
+- [x] 1.3 Ask the user the rows of design.md marked for the user and record each answer there before section 2
 
 ## 2. Variants to options
 

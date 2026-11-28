@@ -145,3 +145,19 @@ here.
   keep the errors early and readable.
 - `VisualSpec` has 197 calls in 147 modules of `src`, mostly class attributes of elements. The change is mechanical
   but wide, so it goes in one task of its own.
+
+## Answers of the user (2026-11-28)
+
+- **Owners with many settings.** Settings go in `*_params` dicts next to a string option, as scikit-learn pairs
+  `metric=` with `metric_params=`. Examples are `MatchingInteraction(rule=..., rule_params=...)`,
+  `OptimizationInteraction(algorithm=..., algorithm_params=...)`, `TrainingInteraction` with its data and fit settings
+  as dicts, and `LatticeSpace(scheme=..., scheme_params=...)` for the finite volume settings. The owner checks the keys
+  of each dict in `_check` and names the owner, the dict and the unknown key.
+- **Lattice rules and topology requests.** The rule specs and `TopologyRequestSpec` are replaced by options of
+  `UpdateLaw`, following the same `*_params` pattern so `UpdateLaw` stays short: a lattice rule is `rule=` with
+  `rule_params=`, and a topology request is a kind string target with `request_params=`. `JumpLaw` changes take a pair
+  `(kind, params)` where they took a `TopologyRequestSpec`.
+- **Wiener processes.** `WienerProcessSpec` becomes a tuple `(label, dimension, covariance)`, matched by its label
+  across interactions.
+- **Hilbert spaces.** `HilbertSpec` is replaced by plain keywords on the quantum elements, and `mode_space()` returns a
+  dict to unpack into them.
