@@ -2,17 +2,17 @@
 
 ## 1. Start
 
-- [ ] 1.1 Check that `fix-network-model-bugs` is applied and merged into `development`, so its `_ensembles.py` and
+- [x] 1.1 Check that `fix-network-model-bugs` is applied and merged into `development`, so its `_ensembles.py` and
   `_growth.py` are the base, and verify with `git log development -- src/skcomplex/systems/mathematics/networks`
 
 ## 2. Agent initial states (#72, #73)
 
-- [ ] 2.1 Let `PassCompiler._copy_with_initial_state` set the states and position states of agent groups by dotted
+- [x] 2.1 Let `PassCompiler._copy_with_initial_state` set the states and position states of agent groups by dotted
   name in `_CompiledAgents.values`, with the length check and an error that lists the agent state names, and
   verify with tests in `tests/core/engine/compile/test_pass_compiler.py`
-- [ ] 2.2 Check that the Mesa solver creates and places the agents from the replaced values, with a test of a group on
+- [x] 2.2 Check that the Mesa solver creates and places the agents from the replaced values, with a test of a group on
   a network and one on a grid in `tests/core/engine/solvers/test_mesa.py`
-- [ ] 2.3 Document agent initial states in the docstring of `BaseSystem.simulate` and in
+- [x] 2.3 Document agent initial states in the docstring of `BaseSystem.simulate` and in
   `docs/overview/user_guide/simulate.md`, and verify that the examples run under the doctest and markdown test sessions
 
 ## 3. Random graph ensembles (#66, #70)

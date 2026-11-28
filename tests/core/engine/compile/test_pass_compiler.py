@@ -360,6 +360,37 @@ def test_compiler_prepares_its_report_and_runs_to_the_problem():
     assert problem.initial_state.tolist() == [20.0]
 
 
+def _traders():
+    """Return a group of three traders whose rule spends one unit of wealth per step."""
+    traders = Element('traders', values={'wealth': 1.0}, size=3)
+    spend = Interaction(
+        'spend',
+        roles={'target': 'traders'},
+        laws=lambda s: [UpdateLaw(s.target, lambda agent, system: None)],
+    )
+    return System(elements=[traders], interactions=[spend])
+
+
+def test_compiler_run_sets_the_initial_values_of_an_agent_group():
+    """Test that `run` replaces the initial values of an agent state by its dotted name, per agent or shared."""
+    compiler = PassCompiler().prepare(_traders())
+    problem = compiler.run({'traders.wealth': [1.0, 2.0, 3.0]}).problem_
+    assert problem.agents[0].values['wealth'] == [1.0, 2.0, 3.0]
+    assert compiler.run({'traders.wealth': 5.0}).problem_.agents[0].values['wealth'] == 5.0
+
+
+def test_compiler_run_refuses_agent_values_of_the_wrong_length():
+    """Test that a value with neither one entry per agent nor one shared value names the state and the group size."""
+    with pytest.raises(ValidationError, match=r'traders\.wealth has 2 entries.*3 agents'):
+        PassCompiler().prepare(_traders()).run({'traders.wealth': [1.0, 2.0]})
+
+
+def test_compiler_run_lists_the_agent_states_for_an_unknown_name():
+    """Test that an unknown name raises an error that lists the dotted names of the agent states."""
+    with pytest.raises(ValidationError, match=r'traders\.cash.*such as traders\.wealth'):
+        PassCompiler().prepare(_traders()).run({'traders.cash': 1.0})
+
+
 def test_compiler_run_raises_the_errors_of_its_report():
     """Test that `run` raises the errors that `prepare` found, after `prepare` reported them."""
     compiler = PassCompiler(solver=GillespieSolver()).prepare(_growth())
