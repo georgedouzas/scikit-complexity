@@ -6,9 +6,9 @@ The module covers random walks, diffusion, and PageRank on graphs.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
-from typing import Annotated, Protocol
+from typing import Annotated, Protocol, cast
 
 import networkx as nx
 import numpy as np
@@ -24,10 +24,13 @@ from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Array, Role
 from ...general.dynamics import NetworkDynamicalSystem
 from ...general.dynamics.types import Equations
+
+WALK_MODES = ('walkers', 'master')
 
 
 class NodeRankElement(Element):
@@ -127,8 +130,15 @@ class NetworkWalkerElement(Element):
         steps:
             The initial number of steps taken, one per walker or shared.
 
+        values:
+            Further values by name, such as the node `node` of every walker, or `None` for none.
+
         size:
             The number of walkers, or `None` for one.
+
+        space:
+            The network the walkers live on, which their values `node` place them in, or `None` for the space of the
+            system.
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import NetworkWalkerElement
@@ -143,9 +153,11 @@ class NetworkWalkerElement(Element):
         label: str,
         *,
         steps: Annotated[object, NN] = 0.0,
+        values: Mapping[str, object] | None = None,
         size: int | None = None,
+        space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, values=values, size=size, space=space)
         self.steps = steps
 
 
@@ -197,14 +209,30 @@ class NetworkRandomWalkSystem(BaseSystem):
 
     The walkers visit every node of a connected graph in proportion to its degree.
 
-    The system has the group `walkers`.
+    The system has the group `walkers`, whose node is the state `walkers.node`, so `simulate(initial_state={'walkers.node':
+    nodes})` also chooses where they start. With `mode='master'` the system evolves instead the probability `p_i` of a
+    walker at every node by the master equation `p(t + 1) = p(t) P` with `P = D^-1 A`, the PageRank iteration without
+    jumps, and the probability is the state `nodes.rank` of the group `nodes`. It starts at `start` and tends to `k_i /
+    2 L` on a connected graph that is not bipartite. The master equation needs an undirected graph without isolated
+    nodes, so that `P` is stochastic, and it reads no `n_walkers`.
 
     Args:
         graph:
             The undirected NetworkX graph, or `None` for Zachary's karate club.
 
         n_walkers:
-            The number of walkers, started at random nodes.
+            The number of walkers.
+
+        start:
+            The node every walker starts at, a sequence of one node per walker, or `None` for nodes drawn uniformly. In
+            the master equation a node gives the probability 1 at that node, a sequence the share of its entries at
+            every node, and `None` the uniform law.
+
+        mode:
+            `'walkers'` for walkers that step at random, or `'master'` for the probability of a walker at every node.
+
+        random_state:
+            The seed or generator of the nodes the walkers start at when `start` is `None`.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -215,15 +243,23 @@ class NetworkRandomWalkSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    Raises:
+        ValidationError:
+            The mode is unknown, a sequence of start nodes has not one node per walker, or the master equation runs on
+            a directed graph or one with an isolated node.
+
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.mathematics.networks import NetworkRandomWalkSystem
         >>> NetworkRandomWalkSystem(nx.cycle_graph(6), n_walkers=3).prepare().system_.elements[0].size
         3
+        >>> trajectory = NetworkRandomWalkSystem(nx.cycle_graph(6), n_walkers=2, start=0).prepare().simulate(until=1)
+        >>> trajectory.get_values('walkers.node')[0].tolist()
+        [0, 0]
     """
 
     field = 'mathematics/networks'
-    topics = ('network', 'random walk', 'agents')
+    topics = ('network', 'random walk', 'agents', 'master equation')
     references = ('Thurner et al. 2018', 'Jensen 2023')
     until = 100
 
@@ -237,6 +273,9 @@ class NetworkRandomWalkSystem(BaseSystem):
         graph: nx.Graph | None = None,
         *,
         n_walkers: int = 50,
+        start: object = None,
+        mode: str = 'walkers',
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -244,15 +283,97 @@ class NetworkRandomWalkSystem(BaseSystem):
         super().__init__(label, solver=solver, backend=backend)
         self.graph = graph
         self.n_walkers = n_walkers
+        self.start = start
+        self.mode = mode
+        self.random_state = random_state
+
+    def _get_start_nodes(self, graph: nx.Graph) -> list[object]:
+        """Return the node every walker starts at.
+
+        Raises:
+            ValidationError:
+                A sequence of start nodes has not one node per walker.
+        """
+        nodes = list(graph.nodes)
+        if self.start is None:
+            drawn = np.random.default_rng(self.random_state).integers(len(nodes), size=self.n_walkers)
+            return [nodes[int(index)] for index in drawn]
+        if self.start in graph:
+            return [self.start] * self.n_walkers
+        given = list(cast(Sequence[object], self.start))
+        if len(given) != self.n_walkers:
+            error_msg = (
+                f'The walkers start at {len(given)} nodes, but there are {self.n_walkers} walkers. Give one start node '
+                'per walker, or one node for all of them.'
+            )
+            raise ValidationError(error_msg)
+        return given
+
+    def _get_master_start(self, graph: nx.Graph) -> Array:
+        """Return the probability of a walker at every node at the start of the master equation.
+
+        It is 1 at a start node, the share of the entries of a sequence of start nodes, or uniform without a start.
+        """
+        nodes = list(graph.nodes)
+        if self.start is None:
+            return np.full(len(nodes), 1 / len(nodes))
+        given = [self.start] if self.start in graph else list(cast(Sequence[object], self.start))
+        counts = np.array([given.count(node) for node in nodes], dtype=float)
+        return counts / counts.sum()
+
+    def _get_master_system(self, graph: nx.Graph) -> System:
+        """Return the master equation `p(t + 1) = p(t) P` of the probability of a walker at every node.
+
+        Raises:
+            ValidationError:
+                The graph is directed or has an isolated node, so `P` is not stochastic.
+        """
+        degrees = np.array([degree for _, degree in graph.degree()], dtype=float)
+        if graph.is_directed() or not degrees.all():
+            error_msg = (
+                'The master equation of a walk needs an undirected graph without isolated nodes, so that every row of '
+                'the transition matrix sums to 1. Give such a graph, or use mode="walkers".'
+            )
+            raise ValidationError(error_msg)
+        size = graph.number_of_nodes()
+        nodes = NodeRankElement('nodes', rank=self._get_master_start(graph), degree=degrees, space=NetworkSpace(graph))
+        return System(
+            self.label,
+            elements=[nodes],
+            interactions=[PagerankInteraction('links', target='nodes', damping=1.0, n_nodes=size)],
+        )
 
     def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the walkers on the network and their steps."""
+        """Set the system of the walkers on the network and their steps, or of the master equation.
+
+        Args:
+            context:
+                The observables to compile with the problem, or `None` for none.
+
+        Raises:
+            ValidationError:
+                The mode is unknown.
+        """
         super()._prepare(context)
+        if self.mode not in WALK_MODES:
+            error_msg = f'Unknown mode {self.mode!r}. Use one of {", ".join(WALK_MODES)}.'
+            raise ValidationError(error_msg)
+        graph = NetworkRandomWalkSystem._get_graph_or_default(self.graph)
+        if self.mode == 'master':
+            self.system_ = self._get_master_system(graph)
+            return
+        space = NetworkSpace(graph)
+        walkers = NetworkWalkerElement(
+            'walkers',
+            values={'node': self._get_start_nodes(graph)},
+            size=self.n_walkers,
+            space=space,
+        )
         self.system_ = System(
             self.label,
-            elements=[NetworkWalkerElement('walkers', size=self.n_walkers)],
+            elements=[walkers],
             interactions=[NetworkStepInteraction('walk', target='walkers')],
-            space=NetworkSpace(NetworkRandomWalkSystem._get_graph_or_default(self.graph)),
+            space=space,
         )
 
 

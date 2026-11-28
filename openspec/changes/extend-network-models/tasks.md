@@ -53,9 +53,9 @@
 
 ## 7. Walks on networks (#72)
 
-- [ ] 7.1 Add `start` and `random_state` to `NetworkRandomWalkSystem` and record `walkers.node`, tested in
+- [x] 7.1 Add `start` and `random_state` to `NetworkRandomWalkSystem` and record `walkers.node`, tested in
   `tests/systems/mathematics/networks/test_processes.py`
-- [ ] 7.2 Add `mode='master'` on `NodeRankElement` and `PagerankInteraction(damping=1.0)`, with its errors, and test
+- [x] 7.2 Add `mode='master'` on `NodeRankElement` and `PagerankInteraction(damping=1.0)`, with its errors, and test
   the stationary law of the karate club in `tests/systems/mathematics/networks/test_processes.py`
 - [ ] 7.3 Add `kind='mean-first-passage-matrix'` and `kind='mean-return-times'` to `passage`, with graphs as sources,
   and test the ring of five nodes, the karate club and the reducible error in `tests/core/analysis/test_passage.py`
