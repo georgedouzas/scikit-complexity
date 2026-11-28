@@ -30,9 +30,9 @@
 
 ## 4. Growth variants (#70)
 
-- [ ] 4.1 Add `offset` to `BarabasiAlbertSystem`, with and without `fitness`, and its check, and test the exponent
+- [x] 4.1 Add `offset` to `BarabasiAlbertSystem`, with and without `fitness`, and its check, and test the exponent
   `3 + C / m` and the error in `tests/systems/mathematics/networks/test_growth.py`
-- [ ] 4.2 Add `attachment='uniform'` and its check, and test the exponential degree tail in
+- [x] 4.2 Add `attachment='uniform'` and its check, and test the exponential degree tail in
   `tests/systems/mathematics/networks/test_growth.py`
 
 ## 5. Small fixes (#70)

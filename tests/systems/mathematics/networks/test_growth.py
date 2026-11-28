@@ -175,6 +175,46 @@ def test_bianconi_barabasi_fitness_lets_fit_nodes_win_edges():
     assert np.nanmax(fitness) <= 1
 
 
+@pytest.mark.slow
+def test_barabasi_albert_offset_shifts_the_degree_exponent():
+    """Test that attachment by `k + C` gives the exponent `3 + C / m = 4` of the law of `k + C` within 0.3."""
+    graph, _ = _final_graph(BarabasiAlbertSystem(edges=2, offset=2.0), 20000)
+    shifted = np.array([degree for _, degree in graph.degree], dtype=float) + 2.0
+    tail = shifted[shifted >= 17]
+    exponent = 1 + tail.size / np.log(tail / 16.5).sum()
+    assert graph.number_of_edges() == 3 + 2 * 20000
+    assert exponent == pytest.approx(4, abs=0.3)
+
+
+def test_barabasi_albert_offset_with_fitness_grows_two_edges_per_step():
+    """Test that an offset with fitness keeps the growth of one node with two edges per step."""
+    graph, _ = _final_graph(BarabasiAlbertSystem(fitness=True, offset=1.0), 200)
+    assert graph.number_of_edges() == 3 + 2 * 200
+
+
+def test_barabasi_albert_rejects_an_offset_below_the_smallest_degree():
+    """Test that an offset that leaves `k + C` not positive for the smallest degree names the offset and the degree."""
+    with pytest.raises(ValidationError, match=r'offset -2\.0.*smallest degree 2'):
+        BarabasiAlbertSystem(edges=2, offset=-2.0).prepare()
+
+
+@pytest.mark.slow
+def test_uniform_attachment_gives_an_exponential_degree_tail():
+    """Test that uniform attachment gives the geometric law `(m / (m + 1))^(k - m) / (m + 1)` of Model A."""
+    graph, _ = _final_graph(BarabasiAlbertSystem(edges=2, attachment='uniform'), 10000)
+    degrees = np.array([degree for _, degree in graph.degree])
+    k = np.arange(3, 11)
+    shares = np.bincount(degrees, minlength=11)[3:11] / degrees.size
+    assert degrees.max() < 40
+    np.testing.assert_allclose(shares, (2 / 3) ** (k - 2) / 3, rtol=0.2)
+
+
+def test_barabasi_albert_rejects_an_unknown_attachment():
+    """Test that an unknown attachment raises an error that lists the attachments."""
+    with pytest.raises(ValidationError, match='preferential, uniform'):
+        BarabasiAlbertSystem(attachment='random').prepare()
+
+
 @pytest.mark.parametrize('alpha', [0.0, 0.3, 1.0])
 def test_graphlet_arrival_grows_a_tree_with_the_degree_shares_of_filkov(alpha):
     """Test that graphlets grow a tree with the degree shares `2 (2 - alpha) / 5` and `alpha (7 - alpha) / 15`."""
