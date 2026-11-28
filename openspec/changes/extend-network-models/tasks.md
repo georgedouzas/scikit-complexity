@@ -75,7 +75,7 @@
   `tests/systems/social/spreading/test_cascades.py`
 - [x] 9.2 Set `liabilities_` and `capital_` in `DebtrankSystem._prepare`, and test that they reproduce the cascade in
   `tests/systems/economics/finance/test_contagion.py`
-- [ ] 9.3 Document the frames of `NetworkDiffusionSystem` and `nodes.giant` of `MotterLaiOverloadSystem`, and verify the
+- [x] 9.3 Document the frames of `NetworkDiffusionSystem` and `nodes.giant` of `MotterLaiOverloadSystem`, and verify the
   doctests of both modules
 
 ## 10. Checks

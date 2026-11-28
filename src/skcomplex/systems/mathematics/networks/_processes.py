@@ -383,7 +383,8 @@ class NetworkDiffusionSystem(NetworkDynamicalSystem):
     The diffusion spreads a unit mass to every node.
 
     The total is conserved, and on a connected graph the content of every node tends to `1 / n`. The system has the
-    contents `nodes.u`.
+    contents `nodes.u`. The frames come every `dt = 0.1` units of time by default, so a frame index is not a time, and
+    `trajectory.times` gives the time of every frame.
 
     Args:
         graph:

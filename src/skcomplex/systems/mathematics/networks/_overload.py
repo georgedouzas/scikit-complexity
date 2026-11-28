@@ -121,7 +121,10 @@ class MotterLaiOverloadSystem(BaseSystem):
     largest degree, or a random node. Every later step the loads are those of the network present, and every node whose
     load exceeds its capacity fails at once, until no node is overloaded. A heterogeneous network loses most of its
     largest component after an attack on a node of large load and a low tolerance, and keeps it after a random failure.
-    The system has the nodes `nodes`, their `load`, `capacity`, and the size of the largest component `giant`.
+    The system has the nodes `nodes`, their `load`, `capacity`, and the size of the largest component `giant`. Every
+    node present holds in `nodes.giant` the size of the largest component of the network at the start of the step, the
+    same for all of them, and a node that has failed reads `nan`, so the size at a frame is the largest value of its
+    row of `trajectory.get_values('nodes.giant')`.
 
     Args:
         graph:
