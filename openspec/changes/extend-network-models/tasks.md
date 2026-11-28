@@ -59,7 +59,7 @@
   the stationary law of the karate club in `tests/systems/mathematics/networks/test_processes.py`
 - [x] 7.3 Add `kind='mean-first-passage-matrix'` and `kind='mean-return-times'` to `passage`, with graphs as sources,
   and test the ring of five nodes, the karate club and the reducible error in `tests/core/analysis/test_passage.py`
-- [ ] 7.4 Show the start node, the master equation and the return times in
+- [x] 7.4 Show the start node, the master equation and the return times in
   `docs/examples/mathematics/networks/plot_network_random_walk.py`, and verify that it runs
 
 ## 8. Voters (#73)
