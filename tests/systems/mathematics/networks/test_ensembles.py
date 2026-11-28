@@ -94,6 +94,29 @@ def test_erdos_renyi_construction_reaches_its_mean_degree_or_refuses():
         RandomGraphEnsemblesSystem(1000, mean_degree=10.0, steps=1).prepare()
 
 
+def test_directed_erdos_renyi_construction_reaches_its_mean_in_and_out_degrees():
+    """Test that the directed Erdős-Rényi graph reaches the mean out-degree and in-degree `mean_degree`."""
+    system = RandomGraphEnsemblesSystem(500, directed=True, mean_degree=4.0, steps=20).prepare()
+    network = system.simulate(until=20, random_state=0).get_network(-1)
+    links = set(zip(network.sources.tolist(), network.targets.tolist(), strict=True))
+    assert system.system_.space.graph.is_directed()
+    assert any((target, source) in links for source, target in links)
+    assert np.bincount(network.sources, minlength=500).mean() == pytest.approx(4, rel=0.1)
+    assert np.bincount(network.targets, minlength=500).mean() == pytest.approx(4, rel=0.1)
+
+
+def test_directed_erdos_renyi_construction_refuses_too_few_steps():
+    """Test that a node adding one out-edge per step needs at least `mean_degree` steps."""
+    with pytest.raises(ValidationError, match='at least 4 steps'):
+        RandomGraphEnsemblesSystem(100, directed=True, mean_degree=4.0, steps=3).prepare()
+
+
+def test_random_graph_ensembles_refuse_a_directed_ring():
+    """Test that only the Erdős-Rényi ensemble takes `directed`."""
+    with pytest.raises(ValidationError, match="'watts_strogatz'.*`directed`"):
+        RandomGraphEnsemblesSystem(ensemble='watts_strogatz', directed=True).prepare()
+
+
 def test_random_graph_ensembles_reject_an_unknown_ensemble():
     """Test that an unknown ensemble raises an error that lists the ensembles."""
     with pytest.raises(ValidationError, match='watts_strogatz'):
@@ -117,6 +140,30 @@ def test_configuration_model_keeps_the_degree_sequence_in_a_simple_graph():
     graph = ConfigurationModelSystem(degrees, random_state=3).prepare().system_.space.graph
     assert sorted(dict(graph.degree).values(), reverse=True) == degrees
     assert nx.number_of_selfloops(graph) == 0
+
+
+def test_directed_configuration_model_keeps_the_in_and_out_degrees_in_a_simple_graph():
+    """Test that the directed pairing and rewiring keep every in-degree and out-degree with no loop."""
+    graph = ConfigurationModelSystem(([1, 2, 1, 0], [2, 0, 1, 1]), directed=True).prepare().system_.space.graph
+    assert graph.is_directed()
+    assert [degree for _, degree in graph.in_degree] == [1, 2, 1, 0]
+    assert [degree for _, degree in graph.out_degree] == [2, 0, 1, 1]
+    assert nx.number_of_selfloops(graph) == 0
+
+
+def test_directed_configuration_model_draws_sequences_of_equal_sums():
+    """Test that drawn in-degrees and out-degrees agree in their sums and keep a simple graph."""
+    graph = ConfigurationModelSystem(n_nodes=500, directed=True, random_state=2).prepare().system_.space.graph
+    assert graph.number_of_nodes() == 500
+    assert min(degree for _, degree in graph.out_degree) >= 2
+    assert min(degree for _, degree in graph.in_degree) >= 2
+    assert nx.number_of_selfloops(graph) == 0
+
+
+def test_directed_configuration_model_refuses_unequal_sums():
+    """Test that in-degrees and out-degrees of different sums raise an error that names both sums."""
+    with pytest.raises(ValidationError, match='in-degrees sum to 4 and the out-degrees to 5'):
+        ConfigurationModelSystem(([1, 2, 1, 0], [2, 1, 1, 1]), directed=True).prepare()
 
 
 def test_configuration_model_shows_the_friendship_paradox():

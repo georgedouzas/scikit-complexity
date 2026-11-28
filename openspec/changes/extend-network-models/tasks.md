@@ -17,12 +17,12 @@
 
 ## 3. Random graph ensembles (#66, #70)
 
-- [ ] 3.1 Add `directed=True` to the Erdős-Rényi ensemble of `RandomGraphEnsemblesSystem`, with the step check
+- [x] 3.1 Add `directed=True` to the Erdős-Rényi ensemble of `RandomGraphEnsemblesSystem`, with the step check
   `steps >= ceil(mean_degree)` and the error for other ensembles, tested in
   `tests/systems/mathematics/networks/test_ensembles.py`
 - [ ] 3.2 Add `ensemble='newman_watts'`, with the `added` mark on the lattice links, and test that the ring stays and
   the shortcut count matches `rewiring` in `tests/systems/mathematics/networks/test_ensembles.py`
-- [ ] 3.3 Add `directed=True` to `ConfigurationModelSystem`, with given and drawn in and out degrees and the directed
+- [x] 3.3 Add `directed=True` to `ConfigurationModelSystem`, with given and drawn in and out degrees and the directed
   rewiring, tested for kept degrees, simplicity and the sum error in
   `tests/systems/mathematics/networks/test_ensembles.py`
 - [ ] 3.4 Update the docstrings and the gallery example `docs/examples/mathematics/networks/plot_random_graph_ensembles.py`

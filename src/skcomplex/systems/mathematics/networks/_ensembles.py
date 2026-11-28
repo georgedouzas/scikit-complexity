@@ -9,7 +9,7 @@ The robustness is that of networks.
 import math
 from collections.abc import Sequence
 from types import SimpleNamespace
-from typing import Annotated
+from typing import Annotated, cast
 
 import networkx as nx
 import numpy as np
@@ -378,7 +378,9 @@ class RandomGraphEnsemblesSystem(BaseSystem):
 
     The Erdős-Rényi graph starts empty and every node adds an edge to a random node with a probability that brings the
     mean degree to `mean_degree` after `steps` steps, so a giant component emerges when the mean degree passes 1. A node
-    adds at most one edge per step, so the construction takes at least `mean_degree / 2` steps. The Watts-Strogatz
+    adds at most one edge per step, so the construction takes at least `mean_degree / 2` steps. With `directed` the
+    Erdős-Rényi graph is directed and every node adds an out-edge to a random node, so `mean_degree` is the mean
+    out-degree, equal to the mean in-degree, and the construction takes at least `mean_degree` steps. The Watts-Strogatz
     graph starts as a ring where every node `i` joins its `mean_degree` nearest nodes, and every edge from `i` to
     `i + j` not yet rewired keeps `i` and moves its other end to a random node at a rate that rewires a fraction
     `rewiring` of the edges after `steps` steps, as `nx.watts_strogatz_graph` does. Every edge is rewired at most once,
@@ -401,6 +403,9 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         steps:
             The number of steps of the construction.
 
+        directed:
+            Whether the Erdős-Rényi graph is directed. Only the Erdős-Rényi ensemble takes it.
+
         label:
             The label of the system, which names it when it is nested in another one.
 
@@ -412,7 +417,8 @@ class RandomGraphEnsemblesSystem(BaseSystem):
 
     Raises:
         ValidationError:
-            The ensemble is unknown, or the Erdős-Rényi mean degree needs more than `steps` steps.
+            The ensemble is unknown, an ensemble other than Erdős-Rényi is directed, or the Erdős-Rényi mean degree
+            needs more than `steps` steps.
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import RandomGraphEnsemblesSystem
@@ -435,6 +441,7 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         mean_degree: float = 4.0,
         rewiring: float = 0.2,
         steps: int = 100,
+        directed: bool = False,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -445,6 +452,7 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         self.mean_degree = mean_degree
         self.rewiring = rewiring
         self.steps = steps
+        self.directed = directed
 
     @staticmethod
     def _get_degree() -> Interaction:
@@ -460,36 +468,50 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         """Return the groups on the nodes and the edges of a network, which grow and shrink with it."""
         return [EnsembleNodeElement('nodes', rate=rate, space=space), Element('links', space=space, on='edges')]
 
+    def _check_ensemble(self) -> None:
+        """Raise an error for an unknown ensemble, a directed ensemble other than Erdős-Rényi, or too few steps.
+
+        Raises:
+            ValidationError:
+                The ensemble is unknown, an ensemble other than Erdős-Rényi is directed, or the Erdős-Rényi mean degree
+                needs more than `steps` steps.
+        """
+        if self.ensemble not in ENSEMBLES:
+            error_msg = f'Unknown ensemble {self.ensemble!r}. Use one of {", ".join(ENSEMBLES)}.'
+            raise ValidationError(error_msg)
+        if self.directed and self.ensemble != 'erdos_renyi':
+            error_msg = (
+                f'The ensemble {self.ensemble!r} builds an undirected graph, so it takes no `directed`. Use '
+                "`ensemble='erdos_renyi'` for a directed graph."
+            )
+            raise ValidationError(error_msg)
+        if self.ensemble != 'erdos_renyi':
+            return
+        fewest = math.ceil(self.mean_degree if self.directed else self.mean_degree / 2)
+        if self.steps < fewest:
+            error_msg = (
+                f'A node adds at most one edge per step, so a mean degree of {self.mean_degree!r} needs at least '
+                f'{fewest} steps, not {self.steps!r}. Give `steps` of at least {fewest}.'
+            )
+            raise ValidationError(error_msg)
+
     def _prepare(self, context: Sequence[Observable] | None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters.
 
         Args:
             context:
                 The observables to compile with the problem, or `None` for none.
-
-        Raises:
-            ValidationError:
-                The ensemble is unknown, or the Erdős-Rényi mean degree needs more than `steps` steps.
         """
         super()._prepare(context)
-        if self.ensemble not in ENSEMBLES:
-            error_msg = f'Unknown ensemble {self.ensemble!r}. Use one of {", ".join(ENSEMBLES)}.'
-            raise ValidationError(error_msg)
+        self._check_ensemble()
         if self.ensemble == 'erdos_renyi':
-            fewest = math.ceil(self.mean_degree / 2)
-            if self.steps < fewest:
-                error_msg = (
-                    f'A node adds at most one edge per step, so a mean degree of {self.mean_degree!r} needs at least '
-                    f'{fewest} steps, not {self.steps!r}. Give `steps` of at least {fewest}.'
-                )
-                raise ValidationError(error_msg)
-            space = NetworkSpace(nx.empty_graph(self.n_nodes))
-            rate = self.mean_degree / 2 / self.steps
+            space = NetworkSpace(nx.empty_graph(self.n_nodes, create_using=nx.DiGraph if self.directed else nx.Graph))
+            rate = self.mean_degree / self.steps if self.directed else self.mean_degree / 2 / self.steps
             groups = RandomGraphEnsemblesSystem._get_variable_network(space, rate)
             linking = Interaction(
                 'linking',
                 roles={'target': 'nodes'},
-                laws=lambda s: [UpdateLaw(TopologyRequestSpec('add-edge'), s.target.rate)],
+                laws=lambda s: [UpdateLaw(TopologyRequestSpec('add-edge', direction='out'), s.target.rate)],
             )
             self.system_ = System(
                 self.label,
@@ -624,11 +646,16 @@ class ConfigurationModelSystem(BaseSystem):
     drawn from the power law `P(k) ~ k^-exponent` for `k >= min_degree`, cut at `sqrt(n_nodes)`, and one half-link is
     added to a random node when their sum is odd. The pairing leaves self-loops and multilinks, which the rewiring of
     Thurner et al. removes while it keeps every degree. A neighbour has the mean degree `<k²> / <k>`, above the mean
-    degree, the friendship paradox. The system has the group `nodes` and their states `degree` and `clustering`.
+    degree, the friendship paradox. With `directed` every node has an in-degree and an out-degree, the out-stubs are
+    paired uniformly with the in-stubs, and the rewiring swaps the targets of two links, which keeps both degrees of
+    every node. Drawn sequences come from the same power law, and one stub is added to random nodes of the smaller sum
+    until the sums agree. The system has the group `nodes` and their states `degree`, the total degree, and
+    `clustering`.
 
     Args:
         degrees:
-            The degree of every node, or `None` for degrees drawn from the power law.
+            The degree of every node, the pair of the in-degree and the out-degree sequences when `directed`, or `None`
+            for degrees drawn from the power law.
 
         n_nodes:
             The number of nodes of the drawn degrees.
@@ -641,6 +668,9 @@ class ConfigurationModelSystem(BaseSystem):
 
         simple:
             Whether self-loops and multilinks are rewired away, or dropped, which lowers some degrees.
+
+        directed:
+            Whether the graph is directed, with links from out-stubs to in-stubs.
 
         random_state:
             The seed or generator of the degrees, the pairing, and the rewiring. They are drawn when the system is
@@ -658,13 +688,17 @@ class ConfigurationModelSystem(BaseSystem):
 
     Raises:
         ValidationError:
-            The degree sum of a given sequence is odd, or rewiring cannot make the graph simple.
+            The degree sum of a given sequence is odd, the in-degrees and out-degrees of a directed graph have
+            different sums, or rewiring cannot make the graph simple.
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import ConfigurationModelSystem
         >>> system = ConfigurationModelSystem([3, 3, 2, 2, 2]).prepare().system_
         >>> system.elements[0].degree.tolist()
         [3.0, 3.0, 2.0, 2.0, 2.0]
+        >>> directed = ConfigurationModelSystem(([1, 2, 1, 0], [2, 0, 1, 1]), directed=True).prepare().system_
+        >>> [degree for _, degree in directed.space.graph.in_degree]
+        [1, 2, 1, 0]
     """
 
     field = 'mathematics/networks'
@@ -675,12 +709,13 @@ class ConfigurationModelSystem(BaseSystem):
 
     def __init__(
         self,
-        degrees: Sequence[int] | None = None,
+        degrees: Sequence[int] | tuple[Sequence[int], Sequence[int]] | None = None,
         *,
         n_nodes: int = 1000,
         exponent: float = 2.5,
         min_degree: int = 2,
         simple: bool = True,
+        directed: bool = False,
         random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
@@ -692,6 +727,7 @@ class ConfigurationModelSystem(BaseSystem):
         self.exponent = exponent
         self.min_degree = min_degree
         self.simple = simple
+        self.directed = directed
         self.random_state = random_state
 
     @staticmethod
@@ -731,14 +767,42 @@ class ConfigurationModelSystem(BaseSystem):
         error_msg = 'The degree sequence admits no simple graph reachable by rewiring. Give a sparser degree sequence.'
         raise ValidationError(error_msg)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the network and its nodes."""
-        super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+    @staticmethod
+    def _get_simple_directed_links(links: list[tuple[int, int]], rng: np.random.Generator) -> list[tuple[int, int]]:
+        """Return the directed links rewired until no self-loop or repeated link is left.
+
+        A self-loop or a repeated link `a -> b` and a link `c -> d` drawn at random swap their targets into `a -> d` and
+        `c -> b`, which keeps every in-degree and out-degree.
+        """
+        links = list(links)
+        for _ in range(100 * len(links)):
+            seen: set[tuple[int, int]] = set()
+            bad = []
+            for index, link in enumerate(links):
+                if link[0] == link[1] or link in seen:
+                    bad.append(index)
+                seen.add(link)
+            if not bad:
+                return links
+            first = bad[int(rng.integers(len(bad)))]
+            second = int(rng.integers(len(links)))
+            (a, b), (c, d) = links[first], links[second]
+            crossed = [(a, d), (c, b)]
+            if first != second and all(x != y and (x, y) not in seen for x, y in crossed):
+                links[first], links[second] = crossed[0], crossed[1]
+        error_msg = 'The degree sequences admit no simple graph reachable by rewiring. Give sparser degree sequences.'
+        raise ValidationError(error_msg)
+
+    def _get_drawn_degrees(self, rng: np.random.Generator) -> npt.NDArray[np.int64]:
+        """Return degrees drawn from the power law `P(k) ~ k^-exponent` for `k >= min_degree`, cut at `sqrt(n_nodes)`."""
+        support = np.arange(self.min_degree, max(self.min_degree, int(np.sqrt(self.n_nodes))) + 1)
+        weights = support.astype(float) ** -self.exponent
+        return np.asarray(rng.choice(support, size=self.n_nodes, p=weights / weights.sum()), dtype=np.int64)
+
+    def _get_undirected_graph(self, rng: np.random.Generator) -> nx.Graph:
+        """Return the undirected graph of the given or drawn degrees."""
         if self.degrees is None:
-            support = np.arange(self.min_degree, max(self.min_degree, int(np.sqrt(self.n_nodes))) + 1)
-            weights = support.astype(float) ** -self.exponent
-            drawn = rng.choice(support, size=self.n_nodes, p=weights / weights.sum())
+            drawn = self._get_drawn_degrees(rng)
             drawn[int(rng.integers(self.n_nodes))] += int(drawn.sum() % 2)
         else:
             drawn = np.asarray(self.degrees, dtype=np.int64)
@@ -750,6 +814,57 @@ class ConfigurationModelSystem(BaseSystem):
         graph = nx.Graph()
         graph.add_nodes_from(range(drawn.size))
         graph.add_edges_from(links)
+        return graph
+
+    def _get_directed_degrees(self, rng: np.random.Generator) -> tuple[npt.NDArray[np.int64], npt.NDArray[np.int64]]:
+        """Return the in-degrees and the out-degrees, given or drawn, of equal sums.
+
+        Drawn sequences gain one stub at random nodes of the smaller sum until the sums agree.
+
+        Raises:
+            ValidationError:
+                The given sequences have different sums.
+        """
+        if self.degrees is not None:
+            given = cast(tuple[Sequence[int], Sequence[int]], self.degrees)
+            incoming, outgoing = np.asarray(given[0], dtype=np.int64), np.asarray(given[1], dtype=np.int64)
+            if incoming.sum() != outgoing.sum():
+                error_msg = (
+                    f'The in-degrees sum to {int(incoming.sum())} and the out-degrees to {int(outgoing.sum())}. Give '
+                    'in-degree and out-degree sequences of equal sums.'
+                )
+                raise ValidationError(error_msg)
+            return incoming, outgoing
+        incoming, outgoing = self._get_drawn_degrees(rng), self._get_drawn_degrees(rng)
+        gap = int(incoming.sum() - outgoing.sum())
+        smaller = outgoing if gap > 0 else incoming
+        np.add.at(smaller, rng.integers(self.n_nodes, size=abs(gap)), 1)
+        return incoming, outgoing
+
+    def _get_directed_graph(self, rng: np.random.Generator) -> nx.DiGraph:
+        """Return the directed graph of the given or drawn in-degrees and out-degrees.
+
+        The in-stubs are permuted against the out-stubs.
+        """
+        incoming, outgoing = self._get_directed_degrees(rng)
+        sources = np.repeat(np.arange(outgoing.size), outgoing)
+        targets = rng.permutation(np.repeat(np.arange(incoming.size), incoming))
+        links = [(int(source), int(target)) for source, target in zip(sources, targets, strict=True)]
+        links = (
+            self._get_simple_directed_links(links, rng)
+            if self.simple
+            else [link for link in links if link[0] != link[1]]
+        )
+        graph = nx.DiGraph()
+        graph.add_nodes_from(range(incoming.size))
+        graph.add_edges_from(links)
+        return graph
+
+    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+        """Set the system of the network and its nodes."""
+        super()._prepare(context)
+        rng = np.random.default_rng(self.random_state)
+        graph = self._get_directed_graph(rng) if self.directed else self._get_undirected_graph(rng)
         self.system_ = KroneckerGraphSystem._get_static_system(self.label, graph)
 
 
