@@ -72,6 +72,25 @@ TCA_TRUE_FLUXES: dict[str, float | tuple[float, float]] = {
 }
 TCA_SYMMETRIC = ('Suc', 'Fum')
 TCA_OBJECTIVE: Mapping[str, float] = {}
+TCA_ATOMS = (
+    ('v1', [('AcCoA', 'ab'), ('OAC', 'cdef')], [('Cit', 'fedbac')]),
+    ('v2', [('Cit', 'abcdef')], [('AKG', 'abcde')]),
+    ('v3', [('AKG', 'abcde')], [('Glu', 'abcde')]),
+    ('v4', [('AKG', 'abcde')], [('Suc', 'bcde')]),
+    ('v5', [('Suc', 'abcd')], [('Fum', 'abcd')]),
+    ('v6', [('Fum', 'abcd')], [('OAC', 'abcd')]),
+    ('v8', [('Asp', 'abcd')], [('OAC', 'abcd')]),
+)
+ASPARTATE = {'0000': 1.0}
+PUBLISHED_TRACERS = {'AcCoA': {'00': 0.5, '01': 0.25, '11': 0.25}, 'Asp': ASPARTATE}
+PARALLEL_TRACERS = {
+    'one': {'AcCoA': {'00': 0.5, '10': 0.5}, 'Asp': ASPARTATE},
+    'two': {'AcCoA': {'00': 0.5, '11': 0.5}, 'Asp': ASPARTATE},
+}
+GLUTAMATE = ('Glu', (1, 2, 3, 4, 5), '')
+ATOM_MAP_SIZE = 3
+FRAGMENT_SIZE = 3
+MEASUREMENT_SIZE = 4
 
 
 type _Unit = tuple[str, tuple[int, ...]]
@@ -132,27 +151,6 @@ class TcaFluxBalanceInteraction(FluxBalanceInteraction):
             infeasible=infeasible,
             name=name,
         )
-
-
-TCA_ATOMS = (
-    ('v1', [('AcCoA', 'ab'), ('OAC', 'cdef')], [('Cit', 'fedbac')]),
-    ('v2', [('Cit', 'abcdef')], [('AKG', 'abcde')]),
-    ('v3', [('AKG', 'abcde')], [('Glu', 'abcde')]),
-    ('v4', [('AKG', 'abcde')], [('Suc', 'bcde')]),
-    ('v5', [('Suc', 'abcd')], [('Fum', 'abcd')]),
-    ('v6', [('Fum', 'abcd')], [('OAC', 'abcd')]),
-    ('v8', [('Asp', 'abcd')], [('OAC', 'abcd')]),
-)
-ASPARTATE = {'0000': 1.0}
-PUBLISHED_TRACERS = {'AcCoA': {'00': 0.5, '01': 0.25, '11': 0.25}, 'Asp': ASPARTATE}
-PARALLEL_TRACERS = {
-    'one': {'AcCoA': {'00': 0.5, '10': 0.5}, 'Asp': ASPARTATE},
-    'two': {'AcCoA': {'00': 0.5, '11': 0.5}, 'Asp': ASPARTATE},
-}
-GLUTAMATE = ('Glu', (1, 2, 3, 4, 5), '')
-ATOM_MAP_SIZE = 3
-FRAGMENT_SIZE = 3
-MEASUREMENT_SIZE = 4
 
 
 @dataclass(frozen=True)
