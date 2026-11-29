@@ -15,13 +15,12 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
 from ....core.components.spaces import BaseSpace, ContinuousSpace
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
-from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Role
@@ -114,7 +113,7 @@ class ShoalMemberElement(Element):
         10
     """
 
-    visual = VisualSpec('agents', {'color_by': 'omega'})
+    visual = ('agents', {'color_by': 'omega'})
 
     def __init__(
         self,
@@ -427,5 +426,5 @@ class CouzinLeadershipSystem(BaseSystem):
                 ),
                 SwimmingInteraction('swimming', target='shoal', phase='swim'),
             ],
-            solver=MesaSolver(phases=[PhaseSpec('turn', activation='simultaneous'), PhaseSpec('swim')]),
+            solver=MesaSolver(phases={'turn': {'activation': 'simultaneous'}, 'swim': {}}),
         )

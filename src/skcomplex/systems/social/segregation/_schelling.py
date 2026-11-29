@@ -11,7 +11,7 @@ from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.spaces import LatticeSpace
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
@@ -57,7 +57,7 @@ class ResidentElement(Element):
         ('residents', 10)
     """
 
-    visual = VisualSpec('agents', {'color_by': 'kind', 'color_range': (0.0, 1.0)})
+    visual = ('agents', {'color_by': 'kind', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,

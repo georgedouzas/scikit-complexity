@@ -11,8 +11,7 @@ from ..engine.runtime import Trajectory
 from ..engine.solvers import BaseSolver
 from ._designs import _get_rows
 from ._results import ExperimentResult
-from ._runs import _run_experiment
-from ._scenario_spec import ScenarioSpec
+from ._runs import _run_experiment, _Scenario
 from .types import Bounds, Output, SystemSource
 
 
@@ -123,7 +122,7 @@ def sweep(
     return _run_experiment(
         system,
         rows,
-        [ScenarioSpec()],
+        [_Scenario()],
         replicates,
         analyses=analyses,
         until=until,

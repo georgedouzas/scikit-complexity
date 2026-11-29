@@ -13,10 +13,8 @@ from sage.all__sagemath_symbolics import RR, SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
 from ....components import EntrySpec
-from ....components.interactions import (
-    BaseInteraction,
-    WienerProcessSpec,
-)
+from ....components.interactions import BaseInteraction
+from ....components.interactions._wiener_process import _WienerProcess
 from ....components.laws.utils._reductions import MAX_NEIGHBOR_HYPEREDGE_SIZE
 from ....components.spaces import (
     BaseSpace,
@@ -235,7 +233,7 @@ class SpecsPass(BasePass):
 
         The block is that of an element, a group, or Wiener processes.
         """
-        name = label.label if isinstance(label, WienerProcessSpec) else label
+        name = label.label if isinstance(label, _WienerProcess) else label
         path = f'{node.scope}{name}' if isinstance(name, str) else None
         if path not in elements:
             where = node.scope.rstrip('/') or 'the root system'

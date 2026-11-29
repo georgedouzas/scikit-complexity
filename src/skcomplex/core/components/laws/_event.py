@@ -12,7 +12,7 @@ from sage.all__sagemath_symbolics import Expression
 from ...errors import ValidationError
 from ..spaces._continuous_time import _ContinuousTime
 from ._base import BaseLaw
-from ._requirement_spec import RequirementSpec
+from ._requirements_result import RequirementsResult
 
 
 @dataclass(frozen=True)
@@ -75,9 +75,9 @@ class EventLaw(BaseLaw):
         return tuple(self.reset or {})
 
     @classmethod
-    def _get_requirements(cls) -> RequirementSpec:
+    def _get_requirements(cls) -> RequirementsResult:
         """Return what the law requires of a system: continuous time."""
-        return RequirementSpec(time=(_ContinuousTime,))
+        return RequirementsResult(time=(_ContinuousTime,))
 
     def _check(self) -> None:
         """Raise an error for a direction that is not -1, 0, or 1."""

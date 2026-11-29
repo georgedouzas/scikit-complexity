@@ -31,7 +31,6 @@ Watts and Strogatz drawn with the same seed are compared.
 import networkx as nx
 
 from skcomplex.core.components.spaces import NetworkSpace
-from skcomplex.core.components.spaces import LayerSpec
 
 first = NetworkSpace(nx.watts_strogatz_graph(100, 6, 0.1, seed=7))
 second = NetworkSpace(nx.watts_strogatz_graph(100, 6, 0.1, seed=7))
@@ -40,11 +39,11 @@ sorted(first.graph.edges) == sorted(second.graph.edges)
 
 The two graphs have the same edges, so the block returns `True`.
 
-A `LayerSpec` names a second relation over the same nodes, such as the
+A layer names a second relation over the same nodes, such as the
 colleagues at work beside the contacts at home. Here four people form a path at home and all meet at work.
 
 ```python continuation
-space = NetworkSpace(nx.path_graph(4), layers=[LayerSpec('work', nx.complete_graph(4))]).prepare()
+space = NetworkSpace(nx.path_graph(4), layers={'work': nx.complete_graph(4)}).prepare()
 list(space.graphs_), [item.tolist() for item in space.edges_['work']]
 ```
 

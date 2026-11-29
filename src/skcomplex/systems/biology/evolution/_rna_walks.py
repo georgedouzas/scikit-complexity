@@ -15,7 +15,7 @@ import numpy.typing as npt
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -54,7 +54,7 @@ class NucleotideElement(Element):
         'A'
     """
 
-    visual = VisualSpec('image', {'low': 0.0, 'high': float(LAST_BASE)})
+    visual = ('image', {'low': 0.0, 'high': float(LAST_BASE)})
 
     def __init__(
         self,

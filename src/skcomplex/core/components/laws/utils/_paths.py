@@ -7,13 +7,13 @@ from sage.all__sagemath_symbolics import SR, Expression
 
 from ....enums import PathReductionKind
 from ....errors import ValidationError
-from ...spaces import BaseNeighborhood, LayerSpec
+from ...spaces import BaseNeighborhood
 from ._reductions import SHORTEST_PATHS, _neighborhood_symbol
 
 
 def shortest_paths(
     active: object,
-    over: BaseNeighborhood | LayerSpec | None = None,
+    over: BaseNeighborhood | None = None,
     reduce: str = 'betweenness',
 ) -> Expression:
     """Return how central every member is on the shortest paths of active links.

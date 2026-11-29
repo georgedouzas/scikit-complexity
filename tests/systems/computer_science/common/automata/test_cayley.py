@@ -334,5 +334,5 @@ def test_cayley_visual_views_are_graph_views():
     problem = trajectory.problem
     views = CayleyVisual(path=problem.elements[0].path).prepare(problem).views_
     assert [(type(view).__name__, str(view.origin)) for view in views] == [('GraphView', 'cells/alive')]
-    assert problem.elements[0].visual.kind is CayleyVisual
+    assert problem.elements[0].visual[0] is CayleyVisual
     assert RerunObserver(blueprint='default').prepare(problem).blueprint_ is not None

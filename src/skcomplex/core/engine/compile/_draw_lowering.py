@@ -15,7 +15,8 @@ from sage.modules.free_module_element import FreeModuleElement
 from scipy import stats
 
 from ...components import EntrySpec
-from ...components.laws import BaseLaw, CallSpec, DrawSpec, UpdateLaw
+from ...components.laws import BaseLaw, CallSpec, UpdateLaw
+from ...components.laws._draw import _Draw
 from ...components.laws.utils import clip, logistic, stop_gradient, where
 from ...components.laws.utils._draws import draws_in
 from ...components.laws.utils._reductions import reductions_in
@@ -46,7 +47,7 @@ DISTRIBUTIONS = tuple(
 
 @dataclass(frozen=True)
 class _Request:
-    """DrawSpec of a component that needs a value per evaluation row at every step."""
+    """Draw of a component that needs a value per evaluation row at every step."""
 
     owner: str
     name: str
@@ -54,9 +55,9 @@ class _Request:
     rows: int
     slot: Expression
     spec: KernelSpec
-    draw: DrawSpec | None = None
+    draw: _Draw | None = None
     slots: Mapping[str, Expression] = field(default_factory=dict)
-    declared: DrawSpec | None = None
+    declared: _Draw | None = None
 
 
 class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tuple[KernelSpec, list[BaseLaw]]]]):
@@ -157,7 +158,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
         member, so its arguments may read that member.
         """
         owner = spec.owner
-        declared: dict[str, DrawSpec] = {}
+        declared: dict[str, _Draw] = {}
         for law in laws:
             if not isinstance(law, UpdateLaw) or not self._is_symbolic(law.value):
                 continue
@@ -348,7 +349,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
     def _get_arguments_of(
         self,
         request: _Request,
-        draw: DrawSpec,
+        draw: _Draw,
     ) -> Callable[[float, Array, Array], list[npt.ArrayLike]] | None:
         """Return the function of the values of the arguments of a draw.
 
@@ -405,7 +406,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
 
     @staticmethod
     def _get_replacement(
-        draw: DrawSpec,
+        draw: _Draw,
         arguments: list[Expression],
         slot: Expression,
         *,
@@ -442,7 +443,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
         return exact + where(slot >= 0, relaxed - stop_gradient(relaxed), 0)
 
     @staticmethod
-    def _get_relaxation(draw: DrawSpec, arguments: list[Expression], slot: Expression) -> Expression:
+    def _get_relaxation(draw: _Draw, arguments: list[Expression], slot: Expression) -> Expression:
         """Return the continuous relaxation of a Bernoulli or categorical draw.
 
         The draw is of a uniform value.
@@ -517,7 +518,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
         return isinstance(value, Expression | FreeModuleElement) or not (isinstance(value, CallSpec) or callable(value))
 
     @staticmethod
-    def _get_distribution_of(owner: str, description: str, draw: DrawSpec) -> stats.rv_continuous | stats.rv_discrete:
+    def _get_distribution_of(owner: str, description: str, draw: _Draw) -> stats.rv_continuous | stats.rv_discrete:
         """Return the `scipy.stats` distribution of a draw.
 
         It first checks the name and the keywords of the draw.

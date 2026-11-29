@@ -22,7 +22,7 @@ from ...components._declared_variable import _DeclaredVariable
 from ...components._parameter import _Parameter
 from ...components._state import _State
 from ...components.base import BaseComponent
-from ...components.elements import BaseElement, Element, Member, Period, Quantity, Tensor, VisualSpec
+from ...components.elements import BaseElement, Element, Member, Period, Quantity, Tensor
 from ...components.laws import (
     BaseLaw,
     ConstraintLaw,
@@ -1080,7 +1080,7 @@ class _StateInference:
                 discretization=space.discretization,
                 boundary=space.boundary if isinstance(space.boundary, Mapping) else None,
                 symmetry=space.symmetry,
-                scheme=space.scheme,
+                scheme=space._get_scheme(),
             )
         mesh = isinstance(space, CellComplexSpace) and space._is_mesh()
         boundary = space.boundary if isinstance(space, CellComplexSpace) else None
@@ -1352,7 +1352,7 @@ class _StateInference:
                 if np.ndim(np.asarray(given, dtype=object))
             }
         visual = element._get_visual()
-        drawing = None if visual == VisualSpec() or (visual.kind == 'agents' and not agents) else visual
+        drawing = None if visual == ('scalars', {}) or (visual[0] == 'agents' and not agents) else visual
         view = element._get_view()
         if count is None:
             return [

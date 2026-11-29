@@ -11,7 +11,7 @@ import rerun as rr
 import rerun.blueprint as rrb
 
 from ...components.spaces import BaseSpace
-from ..problems import AgentSnapshotSpec, BaseProblemSpec, CompiledElementSpec, FrameSpec
+from ..problems import AgentSnapshotResult, BaseProblemSpec, CompiledElementSpec, FrameSpec
 from ..problems._base_problem_spec import _CompiledAgents
 from ._agents import AgentsVisual
 from ._base import SERIES_COLORS, BaseVisual
@@ -171,7 +171,7 @@ class HistogramVisual(AgentsVisual):
         self,
         recording: rr.RecordingStream,
         path: str,
-        snapshot: AgentSnapshotSpec,
+        snapshot: AgentSnapshotResult,
         space: BaseSpace | None,
     ) -> None:
         """Log the histogram and the statistics of every trait of agents at one frame.

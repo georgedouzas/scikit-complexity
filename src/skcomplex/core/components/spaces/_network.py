@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import ClassVar
 
 import networkx as nx
@@ -17,7 +17,6 @@ from ...types import Indices
 from .._tags import Tags
 from ._adjacency import AdjacencyNeighborhood
 from ._base import BaseNeighborhood, BaseSpace
-from ._layer_spec import LayerSpec
 
 MIN_HYPEREDGE_NODES = 2
 
@@ -39,7 +38,9 @@ class NetworkSpace(BaseSpace):
             The NetworkX graph, the default layer.
 
         layers:
-            The named layers over the nodes of the graph.
+            The named layers over the nodes of the graph, a dict of NetworkX graphs by label, such as
+            `{'work': nx.complete_graph(3)}`, or `None` for none. A law reads the neighbours along a layer with
+            `AdjacencyNeighborhood(layer='work')`.
 
         capacity:
             The largest number of agents on a node, or `None` for no limit.
@@ -82,7 +83,6 @@ class NetworkSpace(BaseSpace):
 
     See Also:
         LatticeSpace: Places members on a regular grid.
-        LayerSpec: Adds a named layer of edges over the nodes.
         CellComplexSpace: Adds faces and directions to the nodes and edges.
 
     Examples:
@@ -104,7 +104,7 @@ class NetworkSpace(BaseSpace):
         self,
         graph: nx.Graph,
         *,
-        layers: Sequence[LayerSpec] = (),
+        layers: Mapping[str, nx.Graph] | None = None,
         capacity: int | None = None,
         fill: float = 0.0,
         hyperedges: Sequence[Sequence[object]] | xgi.Hypergraph = (),
@@ -205,6 +205,37 @@ class NetworkSpace(BaseSpace):
             error_msg = f'The network has no layer {layer!r}. Its layers are {known}.'
             raise SpaceError(error_msg)
 
+    def _check_layers(self, nodes: set[object]) -> None:
+        """Raise an error for layers that are no dict of graphs over the nodes.
+
+        Args:
+            nodes:
+                The nodes of the graph of the network.
+
+        Raises:
+            ValidationError:
+                The layers are no mapping, a label is no string, a layer is no graph, or a layer has other nodes than
+                the graph.
+        """
+        if self.layers is None:
+            return
+        if not isinstance(self.layers, Mapping):
+            error_msg = f'The `layers` of the network are a dict of graphs by label, but they are {self.layers!r}.'
+            raise ValidationError(error_msg)
+        for label, graph in self.layers.items():
+            if not isinstance(label, str):
+                error_msg = f'A label in `layers` of the network must be a string, but it is {label!r}.'
+                raise ValidationError(error_msg)
+            if not isinstance(graph, nx.Graph):
+                error_msg = f'The layer {label!r} in `layers` of the network is a NetworkX graph, but it is {graph!r}.'
+                raise ValidationError(error_msg)
+            if set(graph.nodes) != nodes:
+                error_msg = (
+                    f'The layer {label!r} in `layers` of the network has other nodes than the graph. Give it the nodes '
+                    'of the graph.'
+                )
+                raise ValidationError(error_msg)
+
     def _prepare(self, context: None = None) -> None:
         """Set the graph, the edges, the adjacency of every layer, and the node positions.
 
@@ -216,19 +247,7 @@ class NetworkSpace(BaseSpace):
             if len(hyperedge) < MIN_HYPEREDGE_NODES or not set(hyperedge) <= nodes:
                 error_msg = f'The hyperedge {tuple(hyperedge)} needs at least two nodes of the graph.'
                 raise ValidationError(error_msg)
-        for layer in self.layers:
-            layer._check()
-        labels = [layer.label for layer in self.layers]
-        repeated = sorted({label for label in labels if labels.count(label) > 1})
-        if repeated:
-            error_msg = (
-                f'The layers {", ".join(map(repr, repeated))} appear more than once. Give every layer its own label.'
-            )
-            raise ValidationError(error_msg)
-        for layer in self.layers:
-            if set(layer.graph.nodes) != nodes:
-                error_msg = f'The layer {layer.label!r} has other nodes than the graph. Give it the nodes of the graph.'
-                raise ValidationError(error_msg)
+        self._check_layers(nodes)
         self.size_ = int(self.graph.number_of_nodes())
         self.axes_ = ('node',)
         self.n_dim_ = 1
@@ -236,7 +255,7 @@ class NetworkSpace(BaseSpace):
         self.periodic_ = False
         self.default_visual_ = 'sites'
         graphs: dict[str | None, nx.Graph] = {None: self.graph}
-        graphs.update((layer.label, layer.graph) for layer in self.layers)
+        graphs.update(self.layers or {})
         self.graphs_ = graphs
         self.edges_ = {label: self._get_edges(graph) for label, graph in self.graphs_.items()}
         self.adjacency_ = {

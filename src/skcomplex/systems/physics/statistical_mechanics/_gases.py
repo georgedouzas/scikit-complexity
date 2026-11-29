@@ -11,7 +11,6 @@ from collections.abc import Sequence
 import numpy as np
 
 from ....core.components import Observable
-from ....core.components.elements import VisualSpec
 from ....core.components.interactions import BaseInteraction
 from ....core.components.spaces import ContinuousSpace
 from ....core.engine.backends import BaseBackend
@@ -29,7 +28,7 @@ class GasMoleculeElement(MassPointElement):
         2.0
     """
 
-    visual = VisualSpec('points', {'position': 'x', 'color_by': "x'", 'states': ()})
+    visual = ('points', {'position': 'x', 'color_by': "x'", 'states': ()})
 
 
 class IdealGasSystem(BaseSystem):

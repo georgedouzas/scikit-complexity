@@ -13,7 +13,7 @@ from ...errors import ValidationError
 from ..spaces._continuous_time import _ContinuousTime
 from ._base import BaseLaw
 from ._call_spec import CallSpec
-from ._requirement_spec import RequirementSpec
+from ._requirements_result import RequirementsResult
 from ._topology_request import _TopologyRequest
 
 PAIR = 2
@@ -102,9 +102,9 @@ class JumpLaw(BaseLaw):
         return self._get_request_of(kind, params)
 
     @classmethod
-    def _get_requirements(cls) -> RequirementSpec:
+    def _get_requirements(cls) -> RequirementsResult:
         """Return what the law requires of a system: continuous time."""
-        return RequirementSpec(time=(_ContinuousTime,))
+        return RequirementsResult(time=(_ContinuousTime,))
 
     def _check_clock(self) -> None:
         """Raise an error for a jump with both or neither of a rate and a waiting time.

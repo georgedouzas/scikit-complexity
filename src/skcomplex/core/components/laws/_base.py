@@ -21,7 +21,7 @@ from ...base import BaseSpec
 from ...enums import TopologyKind
 from ...errors import ValidationError
 from ._call_spec import CallSpec
-from ._requirement_spec import RequirementSpec
+from ._requirements_result import RequirementsResult
 from ._topology_request import DIRECTIONS, ENDS, HYPEREDGE_KINDS, MIN_HYPEREDGE, REQUEST_PARAMS, _TopologyRequest
 
 
@@ -60,7 +60,7 @@ class BaseLaw(BaseSpec, ABC):
 
     @classmethod
     @abstractmethod
-    def _get_requirements(cls) -> RequirementSpec:
+    def _get_requirements(cls) -> RequirementsResult:
         """Return what the laws of the class require of a system.
 
         An example is continuous or discrete time.
@@ -71,7 +71,7 @@ class BaseLaw(BaseSpec, ABC):
         """Return the name of the law in messages, the class users write it with."""
         return cls.__name__
 
-    def _get_law_requirements(self) -> RequirementSpec:
+    def _get_law_requirements(self) -> RequirementsResult:
         """Return what this law requires of a system.
 
         Its arguments may narrow it.
@@ -79,7 +79,7 @@ class BaseLaw(BaseSpec, ABC):
         return self._get_requirements()
 
     @classmethod
-    def get_requirements(cls) -> RequirementSpec:
+    def get_requirements(cls) -> RequirementsResult:
         """Return what the laws of the class require of a system before any law exists.
 
         Returns:

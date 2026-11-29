@@ -12,7 +12,7 @@ import numpy as np
 import qutip
 from sage.all__sagemath_symbolics import CC
 
-from .....core.components.elements import Element, VisualSpec
+from .....core.components.elements import Element
 from .....core.errors import ValidationError
 from ._hilbert_spec import HilbertSpec
 
@@ -72,7 +72,7 @@ class ModeElement(Element):
         5
     """
 
-    visual = VisualSpec('expectations')
+    visual = ('expectations', {})
 
     def __init__(
         self,

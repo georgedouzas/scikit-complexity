@@ -7,13 +7,13 @@ from sage.all__sagemath_symbolics import SR, Expression
 
 from ....enums import ComponentReductionKind
 from ....errors import ValidationError
-from ...spaces import BaseNeighborhood, LayerSpec
+from ...spaces import BaseNeighborhood
 from ._reductions import COMPONENTS, _neighborhood_symbol
 
 
 def components(
     active: object,
-    over: BaseNeighborhood | LayerSpec | None = None,
+    over: BaseNeighborhood | None = None,
     reduce: str = 'label',
 ) -> Expression:
     """Return the clusters of members joined by active links, as a value per member.

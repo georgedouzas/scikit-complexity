@@ -13,7 +13,7 @@ from sage.sets.real_set import RealSet
 from skcomplex.core.base import BaseSpec
 from skcomplex.core.components import RoleSpec, interactions
 from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import BaseInteraction, Interaction, TrainingInteraction, WienerProcessSpec
+from skcomplex.core.components.interactions import BaseInteraction, Interaction, TrainingInteraction
 from skcomplex.core.components.laws import (
     BaseLaw,
     CallSpec,
@@ -33,7 +33,7 @@ from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.solvers import RK4Solver, VelocityVerletSolver
 from skcomplex.core.errors import ParameterShapeError, SpaceError, ValidationError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Role, WienerProcess
 from skcomplex.systems.general.agents import (
     BirthDeathInteraction,
     ChoiceInteraction,
@@ -743,7 +743,7 @@ def test_noise_of_a_lower_order_names_the_derivative_to_write():
 class _SharedNoiseInteraction(Interaction):
     """Noise of one value driven by the Wiener processes it is given."""
 
-    def __init__(self, label, *, target: Role, process=None):
+    def __init__(self, label, *, target: Role, process: WienerProcess | None = None):
         super().__init__(label)
         self.target = target
         self.process = process
@@ -754,8 +754,8 @@ class _SharedNoiseInteraction(Interaction):
 
 
 def test_an_argument_holding_wiener_processes_binds_them():
-    """Two interactions given the same processes, with no annotation, share their increments."""
-    market = WienerProcessSpec('market')
+    """Two interactions given the same processes share their increments."""
+    market = ('market', 1, None)
     system = System(
         elements=[Element('a', values={'x': 0.0}), Element('b', values={'x': 0.0})],
         interactions=[

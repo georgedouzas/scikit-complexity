@@ -145,8 +145,8 @@ class CompileEncountersPass(BasePass):
         coordinates = [item for item in names if item.startswith(COORDINATE_PREFIX)]
         if space is None or not coordinates:
             return rate
-        points = np.meshgrid(*(space.coordinates_[axis.name] for axis in space.axes), indexing='ij')
-        grid = {coordinate(axis.name): point.ravel() for axis, point in zip(space.axes, points, strict=True)}
+        points = np.meshgrid(*space.coordinates_.values(), indexing='ij')
+        grid = {coordinate(name): point.ravel() for name, point in zip(space.coordinates_, points, strict=True)}
         rows = [SR(rate).subs({item: float(values[row]) for item, values in grid.items()}) for row in range(sizes[0])]
         return np.tile(np.asarray(rows, dtype=object)[:, None], (1, sizes[1]))
 

@@ -5,7 +5,7 @@ A problem holds the values of a system in flat vectors and the compiled function
 frames stay public for observers, analyses, and system packages that bring a form of their own.
 """
 
-from ._agent_snapshot_spec import AgentSnapshotSpec
+from ._agent_snapshot_result import AgentSnapshotResult
 from ._base import BaseKernel, BasePrinter, BaseSearch
 from ._base_problem_spec import BaseProblemSpec
 from ._base_record_spec import BaseRecordSpec
@@ -20,7 +20,7 @@ from ._learning_problem_spec import LearningProblemSpec
 from ._linear_term_spec import LinearTermSpec
 from ._loop_term_spec import LoopTermSpec
 from ._lowered_kernels_spec import LoweredKernelsSpec
-from ._network_snapshot_spec import NetworkSnapshotSpec
+from ._network_snapshot_result import NetworkSnapshotResult
 from ._operator_kernel import OperatorKernel
 from ._operator_problem_spec import OperatorProblemSpec
 from ._partition_spec import PartitionSpec
@@ -30,7 +30,7 @@ from ._run_state_spec import RunStateSpec
 from ._transfer_network_spec import TransferNetworkSpec
 
 __all__: list[str] = [
-    'AgentSnapshotSpec',
+    'AgentSnapshotResult',
     'BaseKernel',
     'BasePrinter',
     'BaseProblemSpec',
@@ -47,7 +47,7 @@ __all__: list[str] = [
     'LinearTermSpec',
     'LoopTermSpec',
     'LoweredKernelsSpec',
-    'NetworkSnapshotSpec',
+    'NetworkSnapshotResult',
     'OperatorKernel',
     'OperatorProblemSpec',
     'PartitionSpec',

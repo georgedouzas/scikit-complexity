@@ -20,7 +20,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element, Period
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
-from ....core.components.spaces import BaseSpace, LayerSpec, NetworkSpace
+from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -390,7 +390,7 @@ class TwoLayerSepsisSystem(BaseSystem):
         partners = nx.DiGraph()
         partners.add_nodes_from(range(2 * n))
         partners.add_edges_from([(i, i + n) for i in range(n)] + [(i + n, i) for i in range(n)])
-        space = NetworkSpace(parenchyma, layers=[LayerSpec('immune', immune), LayerSpec('partners', partners)])
+        space = NetworkSpace(parenchyma, layers={'immune': immune, 'partners': partners})
         frequencies = np.full(2 * n, self.omega_immune)
         sick = rng.random(n) < self.pathological
         frequencies[:n] = np.where(sick, self.omega_pathological, self.omega_healthy)

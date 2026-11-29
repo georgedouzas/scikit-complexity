@@ -12,8 +12,8 @@ from sage.sets.real_set import RealSet
 from scipy.linalg import expm
 from sklearn.base import clone
 
-from skcomplex.core.components.elements import BaseElement, Element
-from skcomplex.core.components.interactions import Interaction, WienerProcessSpec
+from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import NoiseLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import neighbors, total
 from skcomplex.core.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, NetworkSpace, RadiusNeighborhood
@@ -21,7 +21,7 @@ from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.solvers import EulerMaruyamaSolver
 from skcomplex.core.errors import LabelError, RoleError, ValidationError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Role, WienerProcess
 
 from ....conftest import HoldingElement, _correlated
 
@@ -120,7 +120,7 @@ class ShockInteraction(Interaction):
         label: str,
         *,
         target: Role,
-        noise: WienerProcessSpec,
+        noise: WienerProcess,
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -258,13 +258,12 @@ def test_correlated_noise():
     trajectory = system.simulate(until=5_000, random_state=0, dt=0.5)
     increments = np.diff(np.stack([trajectory.get_values('a.n'), trajectory.get_values('b.n')]), axis=1)
     np.testing.assert_allclose(np.cov(increments), 0.5 * np.asarray(covariance), atol=0.05)
-    assert not issubclass(WienerProcessSpec, BaseElement)
 
 
 def test_interactions_share_processes_of_one_label():
     """Test that two interactions that bind processes of one label draw the same increments."""
-    market = WienerProcessSpec('market')
-    trajectory = _shocked(market, WienerProcessSpec('market')).prepare().simulate(until=1, random_state=0)
+    market = ('market', 1, None)
+    trajectory = _shocked(market, ('market', 1, None)).prepare().simulate(until=1, random_state=0)
     np.testing.assert_array_equal(trajectory.get_values('a.n'), trajectory.get_values('b.n'))
     assert _shocked(market, market).prepare()._problem.n_processes == 1
 
@@ -272,15 +271,24 @@ def test_interactions_share_processes_of_one_label():
 def test_processes_of_one_label_must_agree():
     """Test that two different sets of processes with one label are rejected."""
     with pytest.raises(LabelError, match='two different Wiener processes'):
-        _shocked(WienerProcessSpec('market'), WienerProcessSpec('market', dimension=2)).prepare()
+        _shocked(('market', 1, None), ('market', 2, None)).prepare()
     with pytest.raises(LabelError, match='label of another child'):
-        _shocked(WienerProcessSpec('a'), WienerProcessSpec('a')).prepare()
+        _shocked(('a', 1, None), ('a', 1, None)).prepare()
 
 
-def test_noise_argument_rejects_a_path():
-    """Test that a path given where a set of Wiener processes is expected is rejected."""
-    with pytest.raises(RoleError, match='takes a WienerProcessSpec'):
-        _shocked('market', 'market').prepare()
+@pytest.mark.parametrize(
+    ('noise', 'match'),
+    [
+        ('market', "binds its role of Wiener processes 'noise' to 'market'"),
+        (('market', 1), "binds its role of Wiener processes 'noise'"),
+        ((1, 1, None), 'with the label 1, which is no string'),
+        (('market', 0, None), 'with the dimension 0'),
+    ],
+)
+def test_noise_argument_rejects_what_is_no_tuple_of_processes(noise, match):
+    """Test that a path, a tuple of two items, a label that is no string, or no processes are rejected."""
+    with pytest.raises(RoleError, match=match):
+        _shocked(noise, noise).prepare()
 
 
 @pytest.mark.parametrize('backend', [NumpyBackend(), NumbaBackend()], ids=['numpy', 'numba'])

@@ -7,11 +7,11 @@ from dataclasses import replace
 from typing import ClassVar, Self
 
 from ...errors import ValidationError
+from ...types import Visual
 from .._state import _State
 from .._tags import Tags
 from ..base import BaseComponent
 from ..spaces import BaseSpace
-from ._visual_spec import VisualSpec
 
 
 class BaseElement(BaseComponent[BaseSpace]):
@@ -21,7 +21,9 @@ class BaseElement(BaseComponent[BaseSpace]):
     `Element('ball', values={'x': 10.0, 'm': 1.0})`. A value that a law changes is a state, and every other value is a
     parameter. A subclass takes each value as a plain argument of its `__init__` and stores it under the same name, as a
     scikit-learn estimator does. It holds no laws, which interactions state, and it is drawn as its class attribute
-    `visual` says. Its subclasses hold a population in ecology, a chemical in a reactor, and an account in a bank.
+    `visual` says, a tuple of the name of a visual of the engine, or a visual class, and the options it is built
+    with, such as `('points', {'position': 'x'})`. Its subclasses hold a population in ecology, a chemical in a
+    reactor, and an account in a bank.
 
     Read more in the user guide, under Elements.
 
@@ -35,7 +37,6 @@ class BaseElement(BaseComponent[BaseSpace]):
 
     See Also:
         Element: Holds named values of one thing or of many members.
-        VisualSpec: Says how an element is drawn.
 
     Examples:
         >>> from skcomplex.core.components.elements import BaseElement, Element
@@ -44,7 +45,7 @@ class BaseElement(BaseComponent[BaseSpace]):
         (True, 'ball')
     """
 
-    visual: ClassVar[VisualSpec] = VisualSpec()
+    visual: ClassVar[Visual] = ('scalars', {})
 
     def _prepare(self, context: BaseSpace | None = None) -> None:
         """Set `default_visual_`, the drawing of the element its class gives.
@@ -56,7 +57,7 @@ class BaseElement(BaseComponent[BaseSpace]):
         self._check_specs()
         self.default_visual_ = self._get_visual()
 
-    def _get_visual(self) -> VisualSpec:
+    def _get_visual(self) -> Visual:
         """Return how the element is drawn, the `visual` of its class by default."""
         return self.visual
 

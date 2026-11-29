@@ -12,7 +12,7 @@ from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.types import AgentViewProtocol
@@ -65,7 +65,7 @@ class TaskElement(Element):
         ('tasks', 'TaskElement', 2)
     """
 
-    visual = VisualSpec('histograms', {'color_by': 'age', 'shown': ('agents',)})
+    visual = ('histograms', {'color_by': 'age', 'shown': ('agents',)})
 
     def __init__(
         self,

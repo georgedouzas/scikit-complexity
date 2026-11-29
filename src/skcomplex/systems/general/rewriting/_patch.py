@@ -5,7 +5,7 @@
 
 from collections.abc import Sequence
 
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace
 from ....core.engine.compile import BaseCompiler
 from ....core.errors import RewritingError
@@ -66,7 +66,7 @@ class PatchElement(Element):
         [1.0, 2.0, 4.0, 8.0]
     """
 
-    visual = VisualSpec(GeometryVisual)
+    visual = (GeometryVisual, {})
 
     def __init__(
         self,

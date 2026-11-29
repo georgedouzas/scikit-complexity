@@ -19,7 +19,6 @@ from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
-from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Role
@@ -455,5 +454,5 @@ class ElFarolSystem(BaseSystem):
                 PredictingInteraction('predicting', target='patrons', pool='pool'),
                 choice,
             ],
-            solver=MesaSolver(phases=[PhaseSpec(name) for name in ('learn', 'forecast', 'predict', 'decide')]),
+            solver=MesaSolver(phases={name: {} for name in ('learn', 'forecast', 'predict', 'decide')}),
         )

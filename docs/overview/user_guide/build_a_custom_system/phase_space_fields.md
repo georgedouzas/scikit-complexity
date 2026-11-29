@@ -17,8 +17,9 @@ holds the adapters and the assembly of the collision weights.
 
 This section builds a phase space from a position lattice and a velocity axis and lets a gas stream freely through it.
 A [`PhaseSpace`](../core_components/spaces.md#phasespace) takes a position
-[`LatticeSpace`](../core_components/spaces.md#latticespace) and a list of class axes. Each class axis is an `AxisSpec`
-with a name, a number of cells, and the two ends of its interval. The gas starts as a Maxwell distribution in velocity
+[`LatticeSpace`](../core_components/spaces.md#latticespace) and a list of class axes. Each class axis is a tuple
+`(name, size, low, high, periodic)` of a name, a number of cells, the two ends of its interval, and whether
+the ends are joined. The gas starts as a Maxwell distribution in velocity
 with a density that varies as a sine in position. The position lattice uses finite volumes, and the interaction
 `stream` moves the gas along the flux `v f` in position with the rate law `RateLaw(f, -divergence(flux))`.
 
@@ -29,7 +30,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import coordinate, divergence
-from skcomplex.core.components.spaces import AxisSpec, LatticeSpace, PhaseSpace
+from skcomplex.core.components.spaces import LatticeSpace, PhaseSpace
 from skcomplex.core.engine.solvers import RK4Solver
 from skcomplex.core.systems import System
 
@@ -40,7 +41,7 @@ def stream(s):
 
 
 position = LatticeSpace((32,), spacing=2 * np.pi / 32, discretization='finite-volume')
-space = PhaseSpace(position, [AxisSpec('v', 64, -6.0, 6.0)]).prepare()
+space = PhaseSpace(position, [('v', 64, -6.0, 6.0, False)]).prepare()
 x, v = np.arange(32) * 2 * np.pi / 32, space.coordinates_['v']
 start = np.outer(1.0 + 0.5 * np.sin(x), np.exp(-(v**2) / 2) / np.sqrt(2 * np.pi))
 gas = Element('gas', values={'x': start}, space=space)
@@ -115,7 +116,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import coordinate, integral_transform, integration_variable
-from skcomplex.core.components.spaces import AxisSpec, LatticeSpace, PhaseSpace
+from skcomplex.core.components.spaces import LatticeSpace, PhaseSpace
 from skcomplex.core.engine.solvers import RK4Solver
 from skcomplex.core.systems import System
 
@@ -128,7 +129,7 @@ def fight(s):
 z, u = coordinate('z'), integration_variable('z')
 rho = (1 + tanh(2 * (z - u))) / 2
 gain = rho - rho.subs({z: u, u: z}, hold=False)
-space = PhaseSpace(LatticeSpace((1,)), [AxisSpec('z', 50, 0.0, 1.0)])
+space = PhaseSpace(LatticeSpace((1,)), [('z', 50, 0.0, 1.0, False)])
 groups = Element('groups', values={'x': np.ones((1, 50))}, space=space)
 conflict = Interaction('conflict', roles={'target': 'groups'}, laws=fight)
 system = System(elements=[groups], interactions=[conflict], solver=RK4Solver(dt=0.05))

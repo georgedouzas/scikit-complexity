@@ -16,7 +16,7 @@ from sage.all__sagemath_symbolics import exp, ln, oo, pi, sin
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
 from ....core.components.laws.utils import draw, logistic, neighbors, where
@@ -26,7 +26,7 @@ from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 
-MEETINGS_VISUAL = VisualSpec('sites', {'states': ['meetings']})
+MEETINGS_VISUAL = ('sites', {'states': ['meetings']})
 SMALLEST_ANGLE = 1e-12
 MIN_EXPONENT = 2.0
 

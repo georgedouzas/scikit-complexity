@@ -272,7 +272,8 @@ How agents take turns is a setting of the solver, given to the system as `solver
 - `'simultaneous'` lets every agent read the values of the start of the step, and its changes apply at the end.
 - `'by-type'` activates group after group, each in random order.
 
-A step may also run in named phases, each a `PhaseSpec` with an activation of its own, and a rule joins a phase with
+A step may also run in named phases, the dict `phases` of the solver of the settings of every phase by name, each
+with an activation of its own, and a rule joins a phase with
 `UpdateLaw(s.target, rule, phase=name)`. Here 20 traders quote bids in the phase `quote`, and then a clerk, a group of
 one agent, reads the best bid in the phase `settle` and sets a fee of one percent of it. The clerk reads the traders
 through the role `traders` of its interaction, with `system.get_agents('traders')`.
@@ -283,7 +284,6 @@ import numpy as np
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.engine.compile import PhaseSpec
 from skcomplex.core.engine.solvers import MesaSolver
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
@@ -322,7 +322,7 @@ clerk = Element('clerk', values={'best': 0.0, 'fee': 0.0})
 market = System(
     elements=[traders, clerk],
     interactions=[Quote('quote'), Settle('settle')],
-    solver=MesaSolver(phases=[PhaseSpec('quote'), PhaseSpec('settle')]),
+    solver=MesaSolver(phases={'quote': {}, 'settle': {}}),
 )
 trajectory = market.prepare().simulate(until=3, random_state=0)
 [round(float(trajectory.get_agents('clerk', step).values['best'][0]), 3) for step in (1, 2, 3)]
@@ -330,8 +330,8 @@ trajectory = market.prepare().simulate(until=3, random_state=0)
 
 The best bids of the three steps are 1.537, 1.77, and 1.529, and the fee of every step is one percent of its best bid.
 
-- A `PhaseSpec(name, activation, repeat)` runs its agents with its own activation, for `repeat` rounds, such as
-  intraday rounds. Rules without a phase run in the phase `'default'`, which runs first.
+- A phase `{name: {'activation': activation, 'repeat': repeat}}` in `phases` of the solver runs its agents with its
+  own activation, for `repeat` rounds, such as intraday rounds. Rules without a phase run in the phase `'default'`, which runs first.
 - `system.get_agents(role)` and `system.count(role)` read the agents of a group bound to a role of the interaction of
   the rule, so a rule works unchanged inside a nested system.
 - `pairs(left, right, system.rng)` of `skcomplex.core.components.laws.utils` pairs the agents of one or two groups

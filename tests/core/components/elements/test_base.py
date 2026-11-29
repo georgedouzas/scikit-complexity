@@ -5,7 +5,7 @@ from typing import Annotated
 import pytest
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.core.components.elements import BaseElement, Element, VisualSpec
+from skcomplex.core.components.elements import BaseElement, Element
 from skcomplex.core.components.interactions import BaseInteraction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.spaces import LatticeSpace
@@ -16,7 +16,7 @@ from skcomplex.core.systems import System
 class PopulationElement(Element):
     """Population with two values and a visual of its own."""
 
-    visual = VisualSpec('line')
+    visual = ('line', {})
 
     def __init__(self, label: str, n: float = 1.0, r: float = 0.5) -> None:
         super().__init__(label)
@@ -32,8 +32,8 @@ def test_element_stores_its_states_and_parameters():
 def test_element_prepares_the_visual_of_its_class():
     """Test that preparing an element sets the drawing its class gives as its default visual."""
     element = PopulationElement('rabbits').prepare()
-    assert element.default_visual_ == VisualSpec('line')
-    assert Element('ball', values={'x': 1.0}).prepare().default_visual_ == VisualSpec()
+    assert element.default_visual_ == ('line', {})
+    assert Element('ball', values={'x': 1.0}).prepare().default_visual_ == ('scalars', {})
 
 
 def test_elements_derive_from_the_element_base_only():

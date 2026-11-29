@@ -10,7 +10,6 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.types import AgentViewProtocol, SystemViewProtocol
-from skcomplex.core.engine.compile import PhaseSpec
 from skcomplex.core.engine.runtime import Trajectory
 from skcomplex.core.engine.solvers import MesaSolver
 from skcomplex.core.errors import ValidationError
@@ -105,7 +104,7 @@ def test_interest_rate_rule():
     system = System(
         elements=[ShopElement('shops', size=20)],
         interactions=[InflationInteraction('pricing', target='shops'), CentralBankInteraction('bank', phase='policy')],
-        solver=MesaSolver(phases=[PhaseSpec('policy')]),
+        solver=MesaSolver(phases={'policy': {}}),
     )
     observables = [Observable('price_level', group='shops', variable='price')]
     trajectory = system.prepare().simulate(until=40, random_state=0, observables=observables)

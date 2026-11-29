@@ -30,7 +30,7 @@ from ._correlation import _autocorrelation_time, _correlation_length
 from ._distribution import _ccdf, _dispersion_index
 from ._neighbors import _nearest_neighbor_distances
 from ._networks import _degrees, _summary
-from ._signature_spec import SignatureSpec
+from ._signature_result import SignatureResult
 from ._spectrum import _power_spectrum, _structure_factor
 from .types import DataSource
 
@@ -91,7 +91,7 @@ class SignaturesResult:
 
     kinds: list[DataKind]
     discrete: bool
-    signatures: list[SignatureSpec]
+    signatures: list[SignatureResult]
     snapshots: _Snapshots | None = None
     frames: Array | None = None
     graphs: list[nx.Graph] | None = None
@@ -165,7 +165,7 @@ def signatures(source: DataSource) -> SignaturesResult:
     return SignaturesResult(kinds, discrete, found, snapshots, frames, graphs, path, jumps, series)
 
 
-def _get_series_signature(series: _Series, *, discrete: bool) -> SignatureSpec:
+def _get_series_signature(series: _Series, *, discrete: bool) -> SignatureResult:
     """Return the power spectra of the series and the autocorrelation time.
 
     For a map, the return map is returned instead.
@@ -176,14 +176,14 @@ def _get_series_signature(series: _Series, *, discrete: bool) -> SignatureSpec:
     dt = float(np.median(np.diff(times))) if times.size > 1 else 1.0
     if discrete:
         curves = {label: (column[:-1], column[1:]) for label, column in zip(labels, columns.T, strict=True)}
-        return SignatureSpec(DataKind.SERIES, 'Return map', 'x(t)', 'x(t + 1)', curves, points=True)
+        return SignatureResult(DataKind.SERIES, 'Return map', 'x(t)', 'x(t + 1)', curves, points=True)
     curves = {}
     for label, column in zip(labels, columns.T, strict=True):
         frequencies, density = _power_spectrum(column, dt)
         keep = (frequencies > 0) & (density > 0)
         curves[label] = (frequencies[keep], density[keep])
     values = {f'autocorrelation time of {labels[0]}': _autocorrelation_time(columns[:, 0], dt)}
-    return SignatureSpec(
+    return SignatureResult(
         DataKind.SERIES,
         'Power spectrum',
         'frequency',
@@ -195,7 +195,7 @@ def _get_series_signature(series: _Series, *, discrete: bool) -> SignatureSpec:
     )
 
 
-def _get_path_signature(path: _JumpPath, jumps: Array) -> SignatureSpec:
+def _get_path_signature(path: _JumpPath, jumps: Array) -> SignatureResult:
     """Return the survival function of waiting times and the dispersion of jump counts.
 
     The waiting times are those between jumps, and the dispersion is the dispersion index.
@@ -204,7 +204,7 @@ def _get_path_signature(path: _JumpPath, jumps: Array) -> SignatureSpec:
     values = {'dispersion index of jumps per frame': _dispersion_index(jumps)} if jumps.mean() > 0 else {}
     values['jumps'] = float(path.times.size - 1)
     curves = {'P(waiting time >= t)': _ccdf(waiting)} if waiting.size else {}
-    return SignatureSpec(
+    return SignatureResult(
         DataKind.PATH,
         'Waiting times between jumps',
         'waiting time',
@@ -215,7 +215,7 @@ def _get_path_signature(path: _JumpPath, jumps: Array) -> SignatureSpec:
     )
 
 
-def _get_field_signature(frames: Array) -> SignatureSpec:
+def _get_field_signature(frames: Array) -> SignatureResult:
     """Return the structure factor of the last frame.
 
     It comes with its peak wavelength or its correlation length.
@@ -228,7 +228,7 @@ def _get_field_signature(frames: Array) -> SignatureSpec:
         if 0 < peak < power.size - 1
         else {'correlation length': _correlation_length(last[None], 'moment', 1.0)}
     )
-    return SignatureSpec(
+    return SignatureResult(
         DataKind.FIELD,
         'Structure factor of the last frame',
         'wavenumber',
@@ -240,7 +240,7 @@ def _get_field_signature(frames: Array) -> SignatureSpec:
     )
 
 
-def _get_order_signature(snapshots: _Snapshots) -> SignatureSpec:
+def _get_order_signature(snapshots: _Snapshots) -> SignatureResult:
     """Return the polar order over time and the milling order of agents.
 
     The milling order is for agents with velocities in a plane.
@@ -256,10 +256,10 @@ def _get_order_signature(snapshots: _Snapshots) -> SignatureSpec:
         milling = _mean_rotation(snapshots.positions, snapshots.velocities)
         curves['milling order'] = (snapshots.times, milling)
     values = {name: float(curve[1][-1]) for name, curve in curves.items()}
-    return SignatureSpec(DataKind.AGENTS, 'Order over time', 'time', 'order', curves, values)
+    return SignatureResult(DataKind.AGENTS, 'Order over time', 'time', 'order', curves, values)
 
 
-def _get_neighbor_signature(positions: Array, box: Array | None) -> SignatureSpec:
+def _get_neighbor_signature(positions: Array, box: Array | None) -> SignatureResult:
     """Return the survival function of nearest-neighbour distances.
 
     It comes with the Poisson law of a plane in a box.
@@ -271,7 +271,7 @@ def _get_neighbor_signature(positions: Array, box: Array | None) -> SignatureSpe
         density = positions.shape[0] / np.prod(box)
         curves['Poisson'] = (observed[0], np.exp(-density * np.pi * observed[0] ** 2))
     values = {'mean nearest-neighbour distance': float(distances.mean())}
-    return SignatureSpec(
+    return SignatureResult(
         DataKind.AGENTS,
         'Nearest-neighbour distances',
         'distance',
@@ -281,7 +281,7 @@ def _get_neighbor_signature(positions: Array, box: Array | None) -> SignatureSpe
     )
 
 
-def _get_agents_signature(snapshots: _Snapshots) -> SignatureSpec:
+def _get_agents_signature(snapshots: _Snapshots) -> SignatureResult:
     """Return the polar and milling orders, or the nearest-neighbour distances.
 
     The orders are over time, and the distances are compared with the Poisson law.
@@ -290,7 +290,7 @@ def _get_agents_signature(snapshots: _Snapshots) -> SignatureSpec:
         return _get_order_signature(snapshots)
     if snapshots.positions is None:
         counts = np.full(snapshots.times.size, float(snapshots.ids.size))
-        return SignatureSpec(
+        return SignatureResult(
             DataKind.AGENTS,
             'Agents present',
             'time',
@@ -303,7 +303,7 @@ def _get_agents_signature(snapshots: _Snapshots) -> SignatureSpec:
     return _get_neighbor_signature(last, None)
 
 
-def _get_network_signature(graphs: list[nx.Graph]) -> SignatureSpec:
+def _get_network_signature(graphs: list[nx.Graph]) -> SignatureResult:
     """Return the degree distribution of the last network.
 
     It comes with its moments, clustering, and path length.
@@ -319,7 +319,7 @@ def _get_network_signature(graphs: list[nx.Graph]) -> SignatureSpec:
     }
     positive = values[values > 0]
     curves = {'P(degree >= k)': _ccdf(positive)} if positive.size else {}
-    return SignatureSpec(
+    return SignatureResult(
         DataKind.NETWORK,
         'Degree distribution',
         'degree',

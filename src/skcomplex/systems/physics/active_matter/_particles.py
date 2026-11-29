@@ -16,7 +16,7 @@ from sage.all__sagemath_symbolics import SR, cos, oo, sin, sqrt, vector
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, Period, VisualSpec
+from ....core.components.elements import Element, Period
 from ....core.components.interactions import Interaction
 from ....core.components.laws import NoiseLaw, RateLaw, UpdateLaw
 from ....core.components.spaces import BaseSpace, ContinuousSpace
@@ -440,7 +440,7 @@ class TumblerElement(Element):
         0.1
     """
 
-    visual = VisualSpec('agents', {'color_by': 'theta'})
+    visual = ('agents', {'color_by': 'theta'})
 
     def __init__(
         self,

@@ -10,9 +10,9 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import (
     ObjectiveLaw,
-    SamplerSpec,
     UpdateLaw,
 )
+from skcomplex.core.components.laws._sample import _Sampler
 from skcomplex.core.components.laws.utils import neighbors, relax, where
 from skcomplex.core.components.spaces import (
     LatticeNeighborhood,
@@ -385,7 +385,7 @@ def test_monte_carlo_energy_change_is_symbolic():
     sampling = problem.lattice[0]
     change = sampling.delta(0.0, np.ones(3), *np.ones((4, 3)), -np.ones(3), 1.0, 1.0)[0]
     assert np.allclose(change, 8.0)
-    assert isinstance(sampling.sampler, SamplerSpec)
+    assert isinstance(sampling.sampler, _Sampler)
     assert sampling.sampler.kind == 'metropolis'
 
 

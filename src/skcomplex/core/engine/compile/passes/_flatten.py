@@ -10,7 +10,8 @@ from collections.abc import Mapping
 import numpy as np
 
 from ....components.elements import BaseElement, Element
-from ....components.interactions import BaseInteraction, WienerProcessSpec
+from ....components.interactions import BaseInteraction
+from ....components.interactions._wiener_process import _WienerProcess
 from ....components.spaces import BaseSpace, LatticeSpace, NetworkSpace
 from ....enums import VariableKind
 from ....errors import LabelError, RoleError, SkcomplexError, ValidationError
@@ -78,7 +79,7 @@ class FlattenPass(BasePass):
         )
 
     @staticmethod
-    def _get_same_process(first: WienerProcessSpec, second: WienerProcessSpec) -> bool:
+    def _get_same_process(first: _WienerProcess, second: _WienerProcess) -> bool:
         """Check whether two Wiener processes of one label match.
 
         They match when they have the same dimension and covariance.
@@ -153,7 +154,7 @@ class FlattenPass(BasePass):
             raise type(error)(error_msg) from error
 
     @staticmethod
-    def _get_bound_processes(interaction: BaseInteraction, scope: str) -> list[WienerProcessSpec]:
+    def _get_bound_processes(interaction: BaseInteraction, scope: str) -> list[_WienerProcess]:
         """Return the Wiener processes that the noise roles of an interaction bind.
 
         Every role is checked first. A noise or optional role bound to `None` binds nothing, so an interaction may leave
@@ -164,14 +165,18 @@ class FlattenPass(BasePass):
             value = binding_of(interaction, name)
             if (declaration.noise or declaration.optional) and value is None:
                 continue
-            if declaration.noise != isinstance(value, WienerProcessSpec):
-                expected = 'a WienerProcessSpec' if declaration.noise else 'an element or group path'
+            if declaration.noise != isinstance(value, _WienerProcess):
+                expected = (
+                    'a tuple (label, dimension, covariance) of Wiener processes'
+                    if declaration.noise
+                    else 'an element or group path'
+                )
                 error_msg = (
                     f'Interaction {scope}{interaction.label} binds its role {name!r} to {value!r}, but the role takes '
                     f'{expected}. Bind {expected}, and declare a role of Wiener processes with `role(noise=True)`.'
                 )
                 raise RoleError(error_msg)
-            if isinstance(value, WienerProcessSpec):
+            if isinstance(value, _WienerProcess):
                 processes.append(value)
         return processes
 
@@ -181,7 +186,7 @@ class FlattenPass(BasePass):
 
         The processes differ, or another child of a system takes the label.
         """
-        found: dict[str, WienerProcessSpec] = {}
+        found: dict[str, _WienerProcess] = {}
         for interaction in system.interactions:
             for process in FlattenPass._get_bound_processes(interaction, scope):
                 FlattenPass._check_label(process.label, scope)

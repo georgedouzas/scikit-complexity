@@ -26,7 +26,7 @@ from ...types import Array
 from ..backends import NumbaBackend, NumpyBackend, SupportSpec
 from ..compile._observables import ObservableEvaluator, _HeldReduction
 from ..compile._pass_compiler import PassCompiler
-from ..problems import AgentSnapshotSpec, ProblemSpec
+from ..problems import AgentSnapshotResult, ProblemSpec
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._partition_spec import PartitionSpec
 from ..problems._reduction_kernel import ReductionKernel
@@ -400,7 +400,7 @@ class CoSimulationSolver(Solver):
 
         Without agents, there is no snapshot.
         """
-        groups: dict[str, AgentSnapshotSpec] = {}
+        groups: dict[str, AgentSnapshotResult] = {}
         reporters: dict[str, float] = {}
         agents: dict[str, list[object]] = {}
         for stepper in self.steppers_.values():

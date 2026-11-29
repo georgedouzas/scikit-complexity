@@ -19,7 +19,6 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import VisualSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, NoiseLaw, RateLaw
 from ....core.components.laws.utils import neighbors
@@ -68,7 +67,7 @@ class FlockingAgentElement(PointElement):
         0.0
     """
 
-    visual = VisualSpec(
+    visual = (
         'points',
         {'position': 'x', 'radius': 'radius', 'color_by': 'active', 'color_range': (0.0, 1.0)},
     )

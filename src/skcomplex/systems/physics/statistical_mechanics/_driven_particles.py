@@ -15,7 +15,7 @@ from sage.all__sagemath_symbolics import NN, Expression, oo
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import JumpLaw
 from ....core.components.laws.utils import shift_member, where
@@ -78,7 +78,7 @@ class TreeNodeElement(Element):
         0.0
     """
 
-    visual = VisualSpec(
+    visual = (
         'points',
         {'position': 'x', 'radius': 0.04, 'color_by': 'n', 'color_range': (0.0, 2.0), 'states': (), 'trail': 0},
     )

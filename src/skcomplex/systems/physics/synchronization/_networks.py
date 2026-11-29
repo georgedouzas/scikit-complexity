@@ -17,7 +17,7 @@ from sage.all__sagemath_symbolics import oo, sin
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw, UpdateLaw
 from ....core.components.laws.utils import neighbors
@@ -59,7 +59,7 @@ class LogisticNodeElement(Element):
         0.5
     """
 
-    visual = VisualSpec('sites', {'states': ['x'], 'low': 0.0, 'high': 1.0})
+    visual = ('sites', {'states': ['x'], 'low': 0.0, 'high': 1.0})
 
     def __init__(
         self,
@@ -192,7 +192,7 @@ class LogisticCouplingInteraction(Interaction):
 class NodeOscillatorElement(PhaseOscillatorElement):
     """Phase oscillator on a node, drawn with its phase."""
 
-    visual = VisualSpec('sites', {'states': ['theta'], 'low': 0.0, 'high': 2 * math.pi})
+    visual = ('sites', {'states': ['theta'], 'low': 0.0, 'high': 2 * math.pi})
 
 
 class KuramotoOnNetworksSystem(BaseSystem):

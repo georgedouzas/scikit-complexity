@@ -16,7 +16,7 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.types import AgentViewProtocol
@@ -74,7 +74,7 @@ class FarmerElement(Element):
         1.5
     """
 
-    visual = VisualSpec('agents', {'color_by': 'wage', 'color_range': (0.0, 2.0)})
+    visual = ('agents', {'color_by': 'wage', 'color_range': (0.0, 2.0)})
 
     def __init__(
         self,
@@ -123,7 +123,7 @@ class HarvesterElement(Element):
         1.0
     """
 
-    visual = VisualSpec('agents', {'color_by': 'pay', 'color_range': (0.0, 2.0)})
+    visual = ('agents', {'color_by': 'pay', 'color_range': (0.0, 2.0)})
 
     def __init__(
         self,

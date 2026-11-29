@@ -18,7 +18,7 @@ from ._base import BaseKernel
 from ._edge_row_search import ACTIVE_THRESHOLD
 from ._law_kernel import LawKernel
 from ._neighborhood_kernel import _ReductionSchedule
-from ._network_snapshot_spec import NetworkSnapshotSpec
+from ._network_snapshot_result import NetworkSnapshotResult
 from ._run_state_spec import RunStateSpec
 
 NO_REDUCTIONS = _ReductionSchedule()
@@ -217,7 +217,7 @@ class _NetworkRows:
             return found
         return np.concatenate([found, sources[present & (targets == node)]])
 
-    def get_snapshot(self, p: Array, layer: str | None) -> NetworkSnapshotSpec:
+    def get_snapshot(self, p: Array, layer: str | None) -> NetworkSnapshotResult:
         """Return the nodes and the edges of a layer present at the parameters of a frame.
 
         Args:
@@ -237,7 +237,7 @@ class _NetworkRows:
         hyperedges = None
         if self.hyperedges is not None:
             hyperedges = self.hyperedges.get_hyperedges(p)[self.hyperedges.get_present(p)]
-        return NetworkSnapshotSpec(
+        return NetworkSnapshotResult(
             np.flatnonzero(self.get_present(p)).astype(np.intp),
             sources[present],
             targets[present],
@@ -516,7 +516,7 @@ class TopologyKernel(BaseKernel):
         self._execute((self.channels or {})[channel], row, t, state, p, rng=rng)
         return state
 
-    def read_network(self, p: Array, nodes: str | None = None, layer: str | None = None) -> NetworkSnapshotSpec:
+    def read_network(self, p: Array, nodes: str | None = None, layer: str | None = None) -> NetworkSnapshotResult:
         """Return the nodes and edges of a layer of a network at the parameters of a frame.
 
         Args:

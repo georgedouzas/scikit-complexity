@@ -14,7 +14,7 @@ from types import SimpleNamespace
 
 from sage.all__sagemath_symbolics import Expression
 
-from .....core.components.elements import Element, VisualSpec
+from .....core.components.elements import Element
 from .....core.components.interactions import Interaction
 from .....core.components.laws import BaseLaw, ConstraintLaw, ObjectiveLaw
 from .....core.components.laws.utils import both, either
@@ -40,7 +40,7 @@ class MetabolicCellElement(Element):
         1000.0
     """
 
-    visual = VisualSpec('linear_program')
+    visual = ('linear_program', {})
 
 
 class FluxBalanceInteraction(Interaction):

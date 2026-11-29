@@ -14,7 +14,7 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
 from ....core.components.spaces import BaseSpace, LatticeSpace
@@ -177,7 +177,7 @@ class ForagerElement(Element):
         10
     """
 
-    visual = VisualSpec('agents', {'color_by': 'happiness', 'radius': 0.35})
+    visual = ('agents', {'color_by': 'happiness', 'radius': 0.35})
 
     def __init__(
         self,
@@ -271,7 +271,7 @@ class StigmergicPredatorElement(ForagerElement):
         'prey'
     """
 
-    visual = VisualSpec('agents', {'color_by': 'distress', 'radius': 0.45})
+    visual = ('agents', {'color_by': 'distress', 'radius': 0.45})
 
     food: ClassVar[str] = PREY
     happiness_mark: ClassVar[str] = 'predator_happiness'
@@ -375,7 +375,7 @@ class PlantElement(Element):
         100
     """
 
-    visual = VisualSpec('agents', {'radius': 0.25})
+    visual = ('agents', {'radius': 0.25})
 
     def __init__(
         self,

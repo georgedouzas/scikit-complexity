@@ -16,7 +16,7 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, Period, VisualSpec
+from ....core.components.elements import Element, Period
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.spaces import BaseSpace, ContinuousSpace
@@ -68,7 +68,7 @@ class LightEmittingRobotElement(Element):
         1.0
     """
 
-    visual = VisualSpec('agents', {'color_by': 'light'})
+    visual = ('agents', {'color_by': 'light'})
 
     def __init__(
         self,

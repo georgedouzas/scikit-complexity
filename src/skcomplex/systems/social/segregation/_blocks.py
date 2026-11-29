@@ -20,7 +20,6 @@ from ....core.components.laws import UpdateLaw
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
-from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
@@ -354,5 +353,5 @@ class StochasticSchellingSystem(BaseSystem):
             elements=[dwellers],
             interactions=[moves, block],
             space=space,
-            solver=MesaSolver(phases=[PhaseSpec(PHASE, activation='visits', groups=('dwellers',))]),
+            solver=MesaSolver(phases={PHASE: {'activation': 'visits', 'groups': ('dwellers',)}}),
         )

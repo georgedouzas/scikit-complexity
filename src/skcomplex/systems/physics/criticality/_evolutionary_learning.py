@@ -16,7 +16,7 @@ from sage.all__sagemath_symbolics import Expression, oo, tanh
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
 from ....core.components.laws.utils import both, minimum, mod, total, uniform, where
@@ -60,7 +60,7 @@ class LearnerElement(Element):
         1.0
     """
 
-    visual = VisualSpec('histograms', {'color_by': 'temperature', 'histogram_first': True})
+    visual = ('histograms', {'color_by': 'temperature', 'histogram_first': True})
 
     def __init__(
         self,

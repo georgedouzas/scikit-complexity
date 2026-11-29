@@ -12,14 +12,7 @@ from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element, Quantity
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.spaces import (
-    AxisSpec,
-    ContinuousSpace,
-    LatticeSpace,
-    LayerSpec,
-    NetworkSpace,
-    PhaseSpace,
-)
+from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, NetworkSpace, PhaseSpace
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.errors import LabelError, ValidationError
 from skcomplex.core.systems import System
@@ -254,7 +247,7 @@ def test_prepare_rejects_an_on_that_names_no_links_of_a_network(on, space):
 
 def test_prepare_accepts_an_on_that_names_a_layer_of_a_network():
     """Test that `on` may name a layer of a network space, whose edges hold one member each."""
-    space = NetworkSpace(nx.path_graph(3), layers=[LayerSpec('roads', nx.complete_graph(3))])
+    space = NetworkSpace(nx.path_graph(3), layers={'roads': nx.complete_graph(3)})
     assert Element('links', values={'sign': 1}, space=space, on='roads').prepare().on == 'roads'
 
 
@@ -279,7 +272,7 @@ def test_prepare_rejects_a_value_of_its_own_named_on():
 
 def test_element_on_a_space_has_the_tags_of_its_space():
     """Test that an element on a phase space asks for a solver of phase spaces, and one without a space for none."""
-    space = PhaseSpace(LatticeSpace(4), [AxisSpec('v', 2, -1.0, 1.0)])
+    space = PhaseSpace(LatticeSpace(4), [('v', 2, -1.0, 1.0, False)])
     assert Element('gas', values={'x': 1.0}, space=space).get_tags().space == frozenset({'phase space'})
     assert not Element('ball', values={'x': 1.0}).get_tags().space
 

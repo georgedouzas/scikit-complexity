@@ -13,7 +13,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import Expression, floor
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import mod, where
@@ -51,7 +51,7 @@ class CubicWalkElement(Element):
         0.4
     """
 
-    visual = VisualSpec('points', {'position': 'x', 'states': ()})
+    visual = ('points', {'position': 'x', 'states': ()})
 
     def __init__(
         self,

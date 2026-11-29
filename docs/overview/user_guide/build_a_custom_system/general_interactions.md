@@ -351,7 +351,7 @@ totals
 The total stays 50.0 under each of the three rates.
 
 - A finite-volume field reads the rate `-divergence(flux)` of a state as a conservation law and computes it by the
-  differences of the flux between cells, under the limiter and numerical flux of the `FiniteVolumeSpec` of its
+  differences of the flux between cells, under the limiter and numerical flux of the `scheme` and `scheme_params` of its
   lattice, as [Fields](fields.md) shows. Spectral and finite-difference fields discretize the divergence by their own
   operators.
 - A drift `a` carries a state as the flux `a u`.

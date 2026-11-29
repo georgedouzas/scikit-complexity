@@ -11,7 +11,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import AdjacencyNeighborhood, LayerSpec, NetworkSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import AdjacencyNeighborhood, NetworkSpace, RadiusNeighborhood
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.errors import SpaceError, ValidationError
 from skcomplex.core.systems import System
@@ -98,10 +98,10 @@ def test_compute_adjacency_lists_neighbours_with_their_edges():
 
 def test_layers_hold_relations_over_the_same_nodes():
     """Test that a network space resolves the graph and the edges of every layer by its label."""
-    work = LayerSpec('work', nx.complete_graph(4))
-    space = NetworkSpace(nx.path_graph(4), layers=[work]).prepare()
+    work = nx.complete_graph(4)
+    space = NetworkSpace(nx.path_graph(4), layers={'work': work}).prepare()
     assert list(space.graphs_) == [None, 'work']
-    assert space.graphs_['work'] is work.graph
+    assert space.graphs_['work'] is work
     assert len(space.edges_['work'][0]) == 6
     assert space.prepare()._get_neighbor_pairs('work') == list(
         zip(*[item.tolist() for item in space.edges_['work']], strict=True),
@@ -113,12 +113,14 @@ def test_layers_hold_relations_over_the_same_nodes():
 @pytest.mark.parametrize(
     ('layers', 'message'),
     [
-        ([LayerSpec('work', nx.path_graph(5))], 'other nodes'),
-        ([LayerSpec('work', nx.path_graph(4)), LayerSpec('work', nx.cycle_graph(4))], 'more than once'),
+        ({'work': nx.path_graph(5)}, "layer 'work' in `layers` of the network has other nodes"),
+        ([nx.path_graph(4)], '`layers` of the network are a dict'),
+        ({1: nx.path_graph(4)}, 'label in `layers` of the network must be a string'),
+        ({'work': [(0, 1)]}, "layer 'work' in `layers` of the network is a NetworkX graph"),
     ],
 )
 def test_network_space_rejects_inconsistent_layers(layers, message):
-    """Test that a layer over other nodes and two layers of one label raise an error."""
+    """Test that layers that are no dict, a label that is no string, no graph, or other nodes raise an error."""
     space = NetworkSpace(nx.path_graph(4), layers=layers)
     with pytest.raises(ValidationError, match=message):
         space.prepare()
@@ -126,7 +128,7 @@ def test_network_space_rejects_inconsistent_layers(layers, message):
 
 def test_edges_of_an_unknown_layer_list_the_layers_of_the_space():
     """Test that counting the edges of an unknown layer raises an error that lists the layers of the space."""
-    space = NetworkSpace(nx.path_graph(3), layers=[LayerSpec('trade', nx.path_graph(3))])
+    space = NetworkSpace(nx.path_graph(3), layers={'trade': nx.path_graph(3)})
     with pytest.raises(SpaceError, match="'trade'"):
         space.prepare()._count_parts('edges', 'credit')
 
@@ -159,14 +161,14 @@ def test_reductions_read_the_edges_of_their_layer(backend):
     """Test that reductions over two layers of one network sum the neighbours of each layer only."""
     contact, work = nx.path_graph(4), nx.Graph([(0, 3), (1, 2)])
     work.add_nodes_from(range(4))
-    space = NetworkSpace(contact, layers=[LayerSpec('work', work)])
+    space = NetworkSpace(contact, layers={'work': work})
 
     def sums(s):
         """Return the sums of the neighbours on the contact network and on the work layer."""
         g = s.target
         return [
             UpdateLaw(g.contacts, neighbors(g.other.y)),
-            UpdateLaw(g.colleagues, neighbors(g.other.y, over=space.layers[0])),
+            UpdateLaw(g.colleagues, neighbors(g.other.y, over=AdjacencyNeighborhood(layer='work'))),
         ]
 
     values = {'y': np.array([1.0, 10.0, 100.0, 1000.0]), 'contacts': np.zeros(4), 'colleagues': np.zeros(4)}

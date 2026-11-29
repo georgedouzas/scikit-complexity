@@ -13,8 +13,7 @@ import numpy.typing as npt
 from ..errors import ValidationError
 from ..types import Array
 from ._replicate import _run_replicated
-from ._runs import _check_count, _check_source, _run_experiment
-from ._scenario_spec import ScenarioSpec
+from ._runs import _check_count, _check_source, _run_experiment, _Scenario
 from .types import SystemSource
 
 
@@ -149,7 +148,7 @@ def orbit_diagram(
         result = _run_experiment(
             system,
             [{parameter: value} for value in values],
-            [ScenarioSpec()],
+            [_Scenario()],
             1,
             analyses=None,
             until=until,

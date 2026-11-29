@@ -22,8 +22,9 @@ from scipy import stats
 from shapely import Point, Polygon, STRtree
 
 from ...components.elements import BaseElement
-from ...components.laws import BaseLaw, DrawSpec
+from ...components.laws import BaseLaw
 from ...components.laws._boundary import _BoundaryLaw
+from ...components.laws._draw import _Draw
 from ...components.laws._rule import _RuleLaw
 from ...components.spaces import BaseSpace, ContinuousSpace, DelaunayNeighborhood, LatticeSpace, NetworkSpace
 from ...components.spaces._discrete_time import _DiscreteTime
@@ -32,10 +33,9 @@ from ...errors import ConservationError, SimulationError, SpaceError, Validation
 from ...types import Array
 from .._utils import declarations_of, default_of
 from ..backends import SupportSpec
-from ..compile import PhaseSpec, PhasesScheduleSpec
 from ..compile._observables import ObservableEvaluator
-from ..compile._phases_schedule_spec import DEFAULT_PHASE
-from ..problems import AgentSnapshotSpec, ProblemSpec
+from ..compile._phase import DEFAULT_PHASE, _Phase
+from ..problems import AgentSnapshotResult, ProblemSpec
 from ..problems._base_problem_spec import _CompiledAgents
 from ..problems._compiled_element_spec import _Variable
 from ..problems._composite_system import _CompositeSystem
@@ -66,7 +66,7 @@ class _AgentState:
             A mapping from dotted reporter name to its value.
     """
 
-    groups: Mapping[str, AgentSnapshotSpec] = field(default_factory=dict)
+    groups: Mapping[str, AgentSnapshotResult] = field(default_factory=dict)
     reporters: Mapping[str, float] = field(default_factory=dict)
 
 
@@ -225,15 +225,15 @@ class SystemView:
                 The distribution is unknown or an argument is missing.
         """
         if distribution == 'categorical':
-            draw, values = DrawSpec('categorical', name), list(np.ravel(arguments.get('weights', [])))
+            draw, values = _Draw('categorical', name), list(np.ravel(arguments.get('weights', [])))
         elif distribution in KEYWORDS:
             missing = [keyword for keyword in KEYWORDS[distribution] if keyword not in arguments]
             if missing:
                 error_msg = f'A {distribution} draw takes the arguments {", ".join(KEYWORDS[distribution])}.'
                 raise ValidationError(error_msg)
-            draw, values = DrawSpec(distribution, name), [arguments[keyword] for keyword in KEYWORDS[distribution]]
+            draw, values = _Draw(distribution, name), [arguments[keyword] for keyword in KEYWORDS[distribution]]
         elif isinstance(getattr(stats, distribution, None), stats.rv_continuous | stats.rv_discrete):
-            draw, values = DrawSpec('draw', name, distribution, tuple(arguments)), list(arguments.values())
+            draw, values = _Draw('draw', name, distribution, tuple(arguments)), list(arguments.values())
         else:
             error_msg = (
                 f'The draw {name!r} takes the distribution {distribution!r}, which is neither uniform, normal, '
@@ -1148,7 +1148,11 @@ class MesaSolver(ExternalSolver):
             the step, or `'by-type'`, group after group, each in random order.
 
         phases:
-            The named phases of a step after the default one, such as `[PhaseSpec('quote'), PhaseSpec('settle')]`,
+            The named phases of a step after the default one, a dict of the settings of every phase by name, such
+            as `{'quote': {}, 'settle': {'repeat': 3}}`. A phase takes `activation`, `'random'` by default, `repeat`,
+            the rounds per step, `groups`, the agent groups of `'by-type'` or `'visits'`, `visits`, the visits per
+            agent of `'visits'`, and `period` and `offset`, so that it runs in the steps `k` for which `k - offset`
+            is a multiple of `period`. Rules join a phase with `UpdateLaw(s.target, quote, phase='quote')`.
             which rules join with `UpdateLaw(s.target, quote, phase='quote')`.
 
         random_state:
@@ -1179,7 +1183,7 @@ class MesaSolver(ExternalSolver):
         self,
         *,
         activation: str = 'random',
-        phases: Sequence[PhaseSpec] = (),
+        phases: Mapping[str, Mapping[str, object]] | None = None,
         random_state: int | np.random.Generator | None = None,
         until: float = math.inf,
     ) -> None:
@@ -1315,7 +1319,7 @@ class MesaSolver(ExternalSolver):
         self._populating = False
         self._collect()
 
-    def _get_phases(self, problem: ProblemSpec) -> list[PhaseSpec]:
+    def _get_phases(self, problem: ProblemSpec) -> list[_Phase]:
         """Return the phases of the solver and the system, with the default activation.
 
         Args:
@@ -1336,9 +1340,12 @@ class MesaSolver(ExternalSolver):
                 f'{", ".join(repr(str(kind)) for kind in ActivationKind)}.'
             )
             raise ValidationError(error_msg)
-        declared = [*self.phases, *(self._get_declared_phases(problem.system) if problem.system is not None else [])]
+        declared = [
+            *_Phase._get_phases_of('MesaSolver', self.phases),
+            *(self._get_declared_phases(problem.system) if problem.system is not None else []),
+        ]
         if self.activation != ActivationKind.RANDOM and all(phase.name != DEFAULT_PHASE for phase in declared):
-            declared = [PhaseSpec(DEFAULT_PHASE, activation=self.activation), *declared]
+            declared = [_Phase(DEFAULT_PHASE, activation=self.activation), *declared]
         return declared
 
     def _get_agent_class(self, spec: _CompiledAgents) -> type:
@@ -1940,11 +1947,11 @@ class MesaSolver(ExternalSolver):
         self._remember()
         self._observe()
 
-    def _get_phase_paths(self, phase: PhaseSpec) -> list[str]:
+    def _get_phase_paths(self, phase: _Phase) -> list[str]:
         """Return the paths of the groups a phase activates, those it names or every group."""
         return [self._resolve_group(group) for group in phase.groups or [spec.path for spec in self.problem_.agents]]
 
-    def _get_ordered_agents(self, phase: PhaseSpec) -> list[mesa.Agent]:
+    def _get_ordered_agents(self, phase: _Phase) -> list[mesa.Agent]:
         """Return the agents of a phase in the order of its activation policy."""
         if phase.activation == 'sequential':
             return sorted(self.system_.agents, key=lambda agent: agent.unique_id)
@@ -1958,7 +1965,7 @@ class MesaSolver(ExternalSolver):
         agents = sorted(self.system_.agents, key=lambda agent: agent.unique_id)
         return [agents[index] for index in self.system_.rng.permutation(len(agents))]
 
-    def _activate(self, agent: mesa.Agent, phase: PhaseSpec) -> None:
+    def _activate(self, agent: mesa.Agent, phase: _Phase) -> None:
         """Run the rules of an agent in a phase while it lives.
 
         Those of its element run first, then its member rules.
@@ -1970,7 +1977,7 @@ class MesaSolver(ExternalSolver):
             if self._get_phase_of(rule) == phase.name:
                 rule.function(view, system)
 
-    def _visit(self, phase: PhaseSpec) -> None:
+    def _visit(self, phase: _Phase) -> None:
         """Activate agents of a phase drawn with replacement.
 
         There are `visits` times as many as there are agents at its start.
@@ -1987,7 +1994,7 @@ class MesaSolver(ExternalSolver):
         finally:
             self.visit_ = (0, 0)
 
-    def _run_phase(self, phase: PhaseSpec) -> None:
+    def _run_phase(self, phase: _Phase) -> None:
         """Run the agent rules of a phase under its activation policy.
 
         Then the system rules of the phase run.
@@ -2143,25 +2150,23 @@ class MesaSolver(ExternalSolver):
         return rule.phase or DEFAULT_PHASE
 
     @staticmethod
-    def _get_declared_phases(system: _CompositeSystem) -> list[PhaseSpec]:
+    def _get_declared_phases(system: _CompositeSystem) -> list[_Phase]:
         """Return the phases declared by a system and its nested systems.
 
         The first phase of every name is kept.
         """
-        time = system.time
-        schedule = time.prepare().schedule_ if isinstance(time, _DiscreteTime) else None
-        phases = list(schedule.phases) if isinstance(schedule, PhasesScheduleSpec) else []
+        phases = []
         for nested in system.systems:
             if isinstance(nested.solver, MesaSolver):
-                phases += nested.solver.phases
+                phases += _Phase._get_phases_of('MesaSolver', nested.solver.phases)
             phases += MesaSolver._get_declared_phases(nested)
-        kept: dict[str, PhaseSpec] = {}
+        kept: dict[str, _Phase] = {}
         for phase in phases:
             kept.setdefault(phase.name, phase)
         return list(kept.values())
 
     @staticmethod
-    def _get_phase_plan(phases: Sequence[PhaseSpec], problem: ProblemSpec) -> list[PhaseSpec] | None:
+    def _get_phase_plan(phases: Sequence[_Phase], problem: ProblemSpec) -> list[_Phase] | None:
         """Return the phases of a step with the default phase.
 
         It returns `None` when no phase is declared or named.
@@ -2172,7 +2177,7 @@ class MesaSolver(ExternalSolver):
         if not phases and all(rule.phase is None for rule in rules):
             return None
         names = [phase.name for phase in phases]
-        plan = list(phases) if DEFAULT_PHASE in names else [PhaseSpec(DEFAULT_PHASE), *phases]
+        plan = list(phases) if DEFAULT_PHASE in names else [_Phase(DEFAULT_PHASE), *phases]
         unknown = sorted({MesaSolver._get_phase_of(rule) for rule in rules} - {phase.name for phase in plan})
         if unknown:
             error_msg = (
@@ -2192,7 +2197,7 @@ class MesaSolver(ExternalSolver):
         agents: list[mesa.Agent],
         reporters: Mapping[str, Callable[[mesa.Agent], object]],
         spec: _CompiledAgents,
-    ) -> AgentSnapshotSpec:
+    ) -> AgentSnapshotResult:
         """Return the ids, reported values, and locations of agents.
 
         A state of objects gives one value per agent.
@@ -2210,7 +2215,7 @@ class MesaSolver(ExternalSolver):
         roles = {LayoutSpec._get_display_name(name): role for name, role in spec.roles.items()}
         locations = [MesaSolver._get_location_of(agent) for agent in agents]
         has_locations = any(location is not None for location in locations)
-        return AgentSnapshotSpec(ids, values, np.asarray(locations) if has_locations else None, roles)
+        return AgentSnapshotResult(ids, values, np.asarray(locations) if has_locations else None, roles)
 
     @staticmethod
     def _get_defaults_of(spec: _CompiledAgents) -> dict[str, object]:

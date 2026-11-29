@@ -16,13 +16,12 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
-from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.errors import SpaceError
 from ....core.systems import BaseSystem, System
@@ -92,7 +91,7 @@ class PremisesElement(Element):
         ('premises', 3)
     """
 
-    visual = VisualSpec('agents', {'color_by': 'brothel', 'color_range': (0.0, 1.0)})
+    visual = ('agents', {'color_by': 'brothel', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,
@@ -156,7 +155,7 @@ class TravellerElement(Element):
         ('women', 4)
     """
 
-    visual = VisualSpec('agents', {'color_by': 'victim', 'color_range': (0.0, 1.0)})
+    visual = ('agents', {'color_by': 'victim', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,
@@ -448,12 +447,12 @@ class TraffickingSystem(BaseSystem):
                 ],
             ),
         ]
-        phases = [
-            PhaseSpec(DAILY, activation='sequential'),
-            PhaseSpec(MONTHLY, activation='sequential', period=MONTH),
-            PhaseSpec(BILLING, activation='sequential'),
-            PhaseSpec(QUARTERLY, activation='sequential', period=QUARTER),
-        ]
+        phases: dict[str, dict[str, object]] = {
+            DAILY: {'activation': 'sequential'},
+            MONTHLY: {'activation': 'sequential', 'period': MONTH},
+            BILLING: {'activation': 'sequential'},
+            QUARTERLY: {'activation': 'sequential', 'period': QUARTER},
+        }
         self.system_ = System(
             self.label,
             elements=[premises, women],

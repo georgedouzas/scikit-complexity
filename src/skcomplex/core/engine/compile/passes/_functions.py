@@ -14,7 +14,6 @@ from sage.all__sagemath_symbolics import SR, Expression
 from ....components import EntrySpec
 from ....components.laws import JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ....components.spaces import DelaunayNeighborhood
-from ....components.spaces._discrete_time import _DiscreteTime
 from ....enums import FormKind
 from ....errors import BackendWarning, ValidationError
 from ....types import Array, Indices, VectorFunction
@@ -36,8 +35,7 @@ from .._algebraic_law import AlgebraicLaw
 from .._base import BaseCompiler, BasePass
 from .._compilation import Compilation, _Declarations, _ProblemFunctions
 from .._forms import STEPWISE_FORMS
-from .._phase_spec import PhaseSpec
-from .._phases_schedule_spec import DEFAULT_PHASE, PhasesScheduleSpec
+from .._phase import DEFAULT_PHASE, _Phase
 
 
 class FunctionsPass(BasePass):
@@ -399,13 +397,13 @@ class FunctionsPass(BasePass):
     def _get_phases_of(
         compilation: Compilation,
         lowered: LoweredKernelsSpec,
-    ) -> list[tuple[PhaseSpec, list[LawKernel]]] | None:
+    ) -> list[tuple[_Phase, list[LawKernel]]] | None:
         """Return the phases of a step in order with the update kernels of each.
 
-        It is `None` for the default phase alone. The phases are those of the `PhasesScheduleSpec` of the discrete time
-        of the system and its nested systems, with the default phase first unless a schedule places it, and a phase
-        without update laws is left out. Without a schedule of phases, the phases run in the order their update laws
-        first appear, so the order of the interactions of a system orders them.
+        It is `None` for the default phase alone. The phases are those of the solvers of the system and its nested
+        systems, with the default phase first unless a solver places it, and a phase without update laws is left out.
+        Without phases of a solver, the phases run in the order their update laws first appear, so the order of the
+        interactions of a system orders them.
 
         Args:
             compilation:
@@ -420,7 +418,7 @@ class FunctionsPass(BasePass):
 
         Raises:
             ValidationError:
-                An update law runs in a phase the schedule does not declare, or a phase of update laws repeats or has an
+                An update law runs in a phase no solver declares, or a phase of update laws repeats or has an
                 activation other than the default.
         """
         declared = FunctionsPass._get_declared_phases(compilation.system, compilation.solver)
@@ -428,16 +426,16 @@ class FunctionsPass(BasePass):
         for kernel in lowered.kernels.get(UpdateLaw, []):
             _, law = lowered.laws[id(kernel.outputs[0])]
             kernels[(law.phase if isinstance(law, UpdateLaw) else None) or DEFAULT_PHASE].append(kernel)
-        declared = declared or [PhaseSpec(name) for name in kernels if name != DEFAULT_PHASE]
+        declared = declared or [_Phase(name) for name in kernels if name != DEFAULT_PHASE]
         names = [phase.name for phase in declared]
         if set(kernels) <= {DEFAULT_PHASE} and DEFAULT_PHASE not in names:
             return None
-        plan = declared if DEFAULT_PHASE in names else [PhaseSpec(DEFAULT_PHASE), *declared]
+        plan = declared if DEFAULT_PHASE in names else [_Phase(DEFAULT_PHASE), *declared]
         unknown = sorted(set(kernels) - {phase.name for phase in plan})
         if unknown:
             error_msg = (
                 f'Update laws run in the phases {", ".join(unknown)}, which the system does not declare. Declare them '
-                "with the phases of its solver, such as `IterationSolver(phases=[PhaseSpec('count')])`. Declared "
+                "with the phases of its solver, such as `IterationSolver(phases={'count': {}})`. Declared "
                 'phases are: '
                 f'{", ".join(names) or "none"}.'
             )
@@ -449,7 +447,7 @@ class FunctionsPass(BasePass):
                     'they draw once per step. Give it one round, or move the update laws to a phase of their own.'
                 )
                 raise ValidationError(error_msg)
-            if phase.name in kernels and phase.activation != PhaseSpec.activation:
+            if phase.name in kernels and phase.activation != _Phase.activation:
                 error_msg = (
                     f'The phase {phase.name!r} has the activation {phase.activation!r}, but update laws change all '
                     'members at once, and their phases take only a period and an offset. Remove the activation, or '
@@ -459,20 +457,17 @@ class FunctionsPass(BasePass):
         return [(phase, kernels[phase.name]) for phase in plan if phase.name in kernels]
 
     @staticmethod
-    def _get_declared_phases(system: _CompositeSystem, solver: object = None) -> list[PhaseSpec]:
-        """Return the phases of the solvers and schedules of a system and its subsystems.
+    def _get_declared_phases(system: _CompositeSystem, solver: object = None) -> list[_Phase]:
+        """Return the phases of the solvers of a system and its subsystems.
 
-        The phases of a solver, such as `MesaSolver(phases=[PhaseSpec('count'), PhaseSpec('copy')])`, come first, the
-        solver of the compilation for the root and the solver of each nested system for its own. The first of every
-        name is kept.
+        The phases of a solver, such as `MesaSolver(phases={'count': {}, 'copy': {}})`, come first, the solver of the
+        compilation for the root and the solver of each nested system for its own. The first of every name is kept.
         """
-        time = system.time
-        schedule = time.prepare().schedule_ if isinstance(time, _DiscreteTime) else None
-        phases = list(getattr(solver or getattr(system, 'solver', None), 'phases', None) or ())
-        phases += list(schedule.phases) if isinstance(schedule, PhasesScheduleSpec) else []
+        owner = solver or getattr(system, 'solver', None)
+        phases = _Phase._get_phases_of(type(owner).__name__, getattr(owner, 'phases', None))
         for nested in system.systems:
             phases += FunctionsPass._get_declared_phases(nested)
-        kept: dict[str, PhaseSpec] = {}
+        kept: dict[str, _Phase] = {}
         for phase in phases:
             kept.setdefault(phase.name, phase)
         return list(kept.values())
@@ -497,7 +492,7 @@ class FunctionsPass(BasePass):
         return FunctionsPass._get_ordered_update(update, sweeps) if sweeps else update
 
     @staticmethod
-    def _get_phased_update(phases: list[tuple[PhaseSpec, Callable[..., Array]]]) -> Callable[..., Array]:
+    def _get_phased_update(phases: list[tuple[_Phase, Callable[..., Array]]]) -> Callable[..., Array]:
         """Return an update that runs the phases due in a step in order.
 
         Each phase reads the states the one before set. A phase runs in the steps `k`, counted from one, for which `k -

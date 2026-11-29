@@ -18,7 +18,7 @@ from shapely import box
 from skcomplex.core.analysis import alignment, displacement
 from skcomplex.core.base import BaseSpec
 from skcomplex.core.components import Observable
-from skcomplex.core.components.elements import Element, Member, Period, Quantity, VisualSpec
+from skcomplex.core.components.elements import Element, Member, Period, Quantity
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import (
     BaseLaw,
@@ -40,9 +40,7 @@ from skcomplex.core.components.spaces import (
     BaseSpace,
     CellComplexSpace,
     ContinuousSpace,
-    FiniteVolumeSpec,
     LatticeSpace,
-    LayerSpec,
     NetworkSpace,
     RadiusNeighborhood,
 )
@@ -67,7 +65,7 @@ FIELDS: dict[str, tuple[dict[str, Any], bool, BaseSolver]] = {
     'symmetry': ({'discretization': 'spectral', 'symmetry': {'u': ('odd',)}}, False, ETDRK4Solver(dt=0.01)),
     'finite-volume': ({'discretization': 'finite-volume'}, True, SSPRKSolver()),
     'godunov': (
-        {'discretization': 'finite-volume', 'scheme': FiniteVolumeSpec(limiter='van-leer', riemann='godunov')},
+        {'discretization': 'finite-volume', 'scheme': 'godunov', 'scheme_params': {'limiter': 'van-leer'}},
         True,
         SSPRKSolver(),
     ),
@@ -1167,7 +1165,7 @@ def test_get_declared_reads_a_matrix_value_as_a_matrix_state(members):
 class Body(Element):
     """Body drawn as a point at its position."""
 
-    visual = VisualSpec('points', {'position': 'x'})
+    visual = ('points', {'position': 'x'})
 
     def __init__(self, label: str, x: float = 0.0, *, size: int | None = None) -> None:
         super().__init__(label, size=size)
@@ -1540,7 +1538,7 @@ def test_an_element_on_the_edges_of_a_layer_holds_one_member_per_edge_of_that_la
     """Test that `on=` with the name of a layer puts one member on every edge of that layer, read along it."""
     immune = nx.DiGraph([(0, 2), (2, 0)])
     immune.add_nodes_from(range(3))
-    space = NetworkSpace(nx.path_graph(3, create_using=nx.DiGraph), layers=[LayerSpec('immune', immune)])
+    space = NetworkSpace(nx.path_graph(3, create_using=nx.DiGraph), layers={'immune': immune})
     cells = Element('cells', values={'x': np.array([1.0, 0.0, 0.0])}, space=space)
     links = Element('links', values={'w': np.array([2.0, 3.0])}, space=space, on='immune')
     flow = Interaction(

@@ -7,7 +7,7 @@ from collections.abc import Sequence
 from dataclasses import KW_ONLY, dataclass
 from typing import ClassVar
 
-from ...components.laws import BaseLaw, RequirementSpec
+from ...components.laws import BaseLaw, RequirementsResult
 from ...components.spaces import CellComplexSpace, LatticeSpace
 from ...components.spaces._continuous_time import _ContinuousTime
 from ...components.types import Target
@@ -61,9 +61,9 @@ class _FluxLaw(BaseLaw):
         return (self.target,)
 
     @classmethod
-    def _get_requirements(cls) -> RequirementSpec:
+    def _get_requirements(cls) -> RequirementsResult:
         """Return what the law requires: continuous time on a lattice or a mesh."""
-        return RequirementSpec(time=(_ContinuousTime,), space=(LatticeSpace, CellComplexSpace))
+        return RequirementsResult(time=(_ContinuousTime,), space=(LatticeSpace, CellComplexSpace))
 
     def _get_value(self, inputs: object) -> object:
         """Return the flux at given values of the symbols it reads.

@@ -7,11 +7,11 @@ from dataclasses import replace
 
 from sage.all__sagemath_symbolics import CC
 
-from ....components.elements import VisualSpec
 from ....components.laws._rule import _RuleLaw
 from ....components.spaces import BaseSpace
 from ....enums import VariableKind
 from ....errors import BackendError, LabelError, ValidationError
+from ....types import Visual
 from ..._utils import declarations_of
 from ...problems._base_problem_spec import _CompiledAgents
 from ...problems._kernel_spec import KernelSpec
@@ -106,13 +106,13 @@ class AgentsProblemPass(BasePass):
             raise LabelError(error_msg)
 
     @staticmethod
-    def _get_agent_visual(node: _Node) -> VisualSpec:
+    def _get_agent_visual(node: _Node) -> Visual:
         """Return the visual of agents and the points of the agents without one.
 
         The visual is their own or that of their element type.
         """
         visual = ProblemPass._get_visual_of(node)
-        return VisualSpec('agents') if visual == VisualSpec() else visual
+        return ('agents', {}) if visual == ('scalars', {}) else visual
 
     @staticmethod
     def _get_agent_space(blocks: list[_Block]) -> BaseSpace | None:

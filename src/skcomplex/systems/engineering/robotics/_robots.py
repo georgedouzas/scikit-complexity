@@ -17,7 +17,7 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, Period, VisualSpec
+from ....core.components.elements import Element, Period
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, NoiseLaw, RateLaw, UpdateLaw
 from ....core.components.laws.utils import where
@@ -256,7 +256,7 @@ class SwarmRobotElement(Element):
         2
     """
 
-    visual = VisualSpec('agents', {'color_by': 'illuminated', 'color_range': (0.0, 1.0)})
+    visual = ('agents', {'color_by': 'illuminated', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,

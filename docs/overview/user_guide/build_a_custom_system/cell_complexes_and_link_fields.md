@@ -216,6 +216,6 @@ complex from a trajectory, or an array with the complex as `space`.
 - The kind `'curvature'` gives `share`, the share of faces whose oriented sum of an angle state is not a multiple of
   its period, and `energy`, the sum of one minus the cosine of the sums.
 
-`CellVisual`, named `VisualSpec('cell')`, draws edge states as coloured segments. It draws their face sums and
+`CellVisual`, named `('cell', {})`, draws edge states as coloured segments. It draws their face sums and
 hyperedge states as an image on a lattice complex, or as polygons on a network complex, with a cyclic palette for
 angle states.

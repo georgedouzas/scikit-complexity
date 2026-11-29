@@ -11,9 +11,10 @@ from typing import Self
 from ...components._declared_variable import _DeclaredVariable
 from ...components._parameter import _Parameter
 from ...components._state import _State
-from ...components.elements import Element, VisualSpec
+from ...components.elements import Element
 from ...components.spaces import BaseSpace
 from ...errors import ValidationError
+from ...types import Visual
 
 
 class _DeclaredElement(Element):
@@ -70,7 +71,7 @@ class _DeclaredElement(Element):
         label: str,
         *,
         variables: Mapping[str, _DeclaredVariable] | None = None,
-        drawing: VisualSpec | None = None,
+        drawing: Visual | None = None,
         view: type | None = None,
         defaults: Mapping[str, object] | None = None,
         origin: type | None = None,
@@ -82,7 +83,7 @@ class _DeclaredElement(Element):
         self.defaults = defaults
         self.origin = origin
 
-    def _get_visual(self) -> VisualSpec:
+    def _get_visual(self) -> Visual:
         """Return how the element is drawn, its `drawing` or the `visual` of its class."""
         return self.drawing if self.drawing is not None else super()._get_visual()
 

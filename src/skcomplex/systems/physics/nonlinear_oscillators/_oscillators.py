@@ -14,7 +14,7 @@ from sage.all__sagemath_symbolics import SR, Expression, cos, exp, oo, sin, sqrt
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import EventLaw, RateLaw
 from ....core.components.laws.utils import periodic_guard
@@ -123,7 +123,7 @@ class HenonHeilesElement(Element):
         0.35
     """
 
-    visual = VisualSpec('bodies', {'positions': ('x', 'y'), 'trail': None})
+    visual = ('bodies', {'positions': ('x', 'y'), 'trail': None})
 
     def __init__(self, label: str, *, x: float = 0.0, y: float = 0.1, px: float = 0.35, py: float = 0.0) -> None:
         super().__init__(label)
@@ -209,7 +209,7 @@ class QuadrupoleElement(Element):
         0.5
     """
 
-    visual = VisualSpec('bodies', {'positions': ('q1', 'q2'), 'trail': None})
+    visual = ('bodies', {'positions': ('q1', 'q2'), 'trail': None})
 
     def __init__(
         self,

@@ -11,10 +11,11 @@ from typing import ClassVar
 import numpy as np
 
 from ...errors import PhaseSpaceTooLargeError, ValidationError
-from ._axis_spec import AxisSpec
+from ...types import Axis
 from ._lattice import LatticeSpace
 
 DEFAULT_LIMIT = 2**26
+AXIS_SIZE = 5
 
 
 class PhaseSpace(LatticeSpace):
@@ -22,8 +23,10 @@ class PhaseSpace(LatticeSpace):
 
     Each site pairs one position with one cell of every extra axis, so a density can vary over position and a trait
     together, such as the 64 positions and 128 velocities of
-    `PhaseSpace(LatticeSpace(64), [AxisSpec('v', 128, -6.0, 6.0)])`. The position axes come first and keep the walls of
-    the lattice, and a field on the space takes the discretization of the lattice. Gas molecules are followed over
+    `PhaseSpace(LatticeSpace(64), [('v', 128, -6.0, 6.0, False)])`. Every extra axis is the tuple
+    `(name, size, low, high, periodic)`, which cuts the range from `low` to `high` into `size` cells of equal width
+    and joins its two ends when it is periodic, as an angle does. The position axes come first and keep the walls
+    of the lattice, and a field on the space takes the discretization of the lattice. Gas molecules are followed over
     position and velocity, bacteria over position and swimming direction, and cells over position and age.
 
     Read more in the user guide, under Spaces.
@@ -33,7 +36,9 @@ class PhaseSpace(LatticeSpace):
             The lattice of the positions.
 
         axes:
-            The class axes.
+            The class axes, each a tuple `(name, size, low, high, periodic)` of the name that laws read its coordinate
+            by, the number of cells, the ends of the range, and whether the two ends are joined rather than edges
+            without flux.
 
         limit:
             The largest number of sites of the space.
@@ -58,16 +63,19 @@ class PhaseSpace(LatticeSpace):
             Whether the edges of every axis of the product are joined.
 
     Raises:
+        ValidationError:
+            The position is no square lattice, or an axis is no tuple of five items, has a name that is no identifier
+            or that another axis has, a size that is no positive integer, or an empty range.
+
         PhaseSpaceTooLargeError:
             The product has more sites than the limit.
 
     See Also:
         LatticeSpace: Holds the positions alone.
-        AxisSpec: Cuts the range of one extra axis into cells.
 
     Examples:
-        >>> from skcomplex.core.components.spaces import AxisSpec, LatticeSpace, PhaseSpace
-        >>> space = PhaseSpace(LatticeSpace(64), [AxisSpec('v', 128, -6.0, 6.0)]).prepare()
+        >>> from skcomplex.core.components.spaces import LatticeSpace, PhaseSpace
+        >>> space = PhaseSpace(LatticeSpace(64), [('v', 128, -6.0, 6.0, False)]).prepare()
         >>> space.size_, space.shape_
         (8192, (64, 128))
     """
@@ -77,7 +85,7 @@ class PhaseSpace(LatticeSpace):
     def __init__(
         self,
         position: LatticeSpace,
-        axes: Sequence[AxisSpec],
+        axes: Sequence[Axis],
         *,
         limit: int = DEFAULT_LIMIT,
         label: str = 'space',
@@ -88,6 +96,7 @@ class PhaseSpace(LatticeSpace):
             boundary=position.boundary,
             discretization=position.discretization,
             scheme=position.scheme,
+            scheme_params=position.scheme_params,
             symmetry=position.symmetry,
             fill=position.fill,
             spacing=position.spacing,
@@ -100,9 +109,9 @@ class PhaseSpace(LatticeSpace):
     def _prepare(self, context: None = None) -> None:
         """Set the shape, the size, the spacings, the coordinates, and the site positions.
 
-        It first raises an error for a bad position, no class axes, or axes sharing a name. The position must be a
-        square lattice, which preparing it checks. The lattice base checks the shape, the geometry, and the boundary
-        the space takes from its position, and its facts are replaced by those of the phase space.
+        It first raises an error for a bad position, no class axes, a bad axis, or axes sharing a name. The position
+        must be a square lattice, which preparing it checks. The lattice base checks the shape, the geometry, and the
+        boundary the space takes from its position, and its facts are replaced by those of the phase space.
 
         Args:
             context:
@@ -112,28 +121,22 @@ class PhaseSpace(LatticeSpace):
         if type(self.position) is not LatticeSpace or self.position.geometry != 'square':
             error_msg = f'The position of a phase space is a square lattice, but it is {self.position!r}.'
             raise ValidationError(error_msg)
-        if not self.axes or not all(isinstance(axis, AxisSpec) for axis in self.axes):
-            error_msg = f'A phase space has one or more class axes, each an `AxisSpec`, but it was given {self.axes!r}.'
-            raise ValidationError(error_msg)
-        names = [axis.name for axis in self.axes]
-        if len(set(names)) != len(names):
-            error_msg = f'The class axes of a phase space have distinct names, but they are {names}.'
-            raise ValidationError(error_msg)
+        self._check_axes()
         position = self.position.prepare()
         self.position_size_ = position.size_
         self.position_axes_ = tuple(range(position.n_dim_))
-        self.class_axes_ = {axis.name: position.n_dim_ + index for index, axis in enumerate(self.axes)}
-        self.shape_ = (*position.shape_, *(int(axis.size) for axis in self.axes))
+        self.class_axes_ = {name: position.n_dim_ + index for index, (name, *_) in enumerate(self.axes)}
+        self.shape_ = (*position.shape_, *(int(size) for _, size, *_ in self.axes))
         self.n_dim_ = len(self.shape_)
         self.size_ = int(np.prod(self.shape_, dtype=object))
         if self.size_ > self.limit:
             error_msg = f'The phase space would take {self.size_} sites, above its limit of {self.limit}.'
             raise PhaseSpaceTooLargeError(error_msg)
-        widths = [(axis.high - axis.low) / axis.size for axis in self.axes]
+        widths = [(high - low) / size for _, size, low, high, _ in self.axes]
         self.spacings_ = (*position.spacings_, *widths)
         self.coordinates_ = {
-            axis.name: axis.low + (np.arange(axis.size) + 0.5) * width
-            for axis, width in zip(self.axes, widths, strict=True)
+            name: low + (np.arange(size) + 0.5) * width
+            for (name, size, low, _, _), width in zip(self.axes, widths, strict=True)
         }
         self.positions_ = np.indices(self.shape_).reshape(self.n_dim_, -1).T * np.asarray(self.spacings_)
         self.axes_periodic_ = tuple(self._get_axis_boundary(axis) == 'periodic' for axis in range(self.n_dim_))
@@ -147,7 +150,46 @@ class PhaseSpace(LatticeSpace):
         """
         if axis < self.position.n_dim_:
             return self._get_edges()
-        return 'periodic' if self.axes[axis - self.position.n_dim_].periodic else 'reflecting'
+        _, _, _, _, periodic = self.axes[axis - self.position.n_dim_]
+        return 'periodic' if periodic else 'reflecting'
+
+    def _check_axes(self) -> None:
+        """Raise an error for no class axes or for an axis it cannot cut into cells.
+
+        An axis is a tuple of five items with a name, a positive size, and a range that is not empty.
+        """
+        if not self.axes:
+            error_msg = (
+                'A phase space has one or more class axes, each a tuple (name, size, low, high, periodic), but `axes` '
+                'is empty.'
+            )
+            raise ValidationError(error_msg)
+        for axis in self.axes:
+            if not isinstance(axis, tuple) or len(axis) != AXIS_SIZE:
+                error_msg = (
+                    f'The axis {axis!r} in `axes` of the phase space is no tuple (name, size, low, high, periodic).'
+                )
+                raise ValidationError(error_msg)
+            name, size, low, high, _ = axis
+            if not isinstance(name, str) or not name.isidentifier():
+                error_msg = f'The name of an axis in `axes` of the phase space is an identifier, but it is {name!r}.'
+                raise ValidationError(error_msg)
+            if isinstance(size, bool) or int(size) != size or size < 1:
+                error_msg = (
+                    f'The axis {name!r} in `axes` of the phase space has a positive number of cells, but its size is '
+                    f'{size!r}.'
+                )
+                raise ValidationError(error_msg)
+            if not low < high:
+                error_msg = (
+                    f'The axis {name!r} in `axes` of the phase space runs from {low} to {high}. Give a low below the '
+                    'high.'
+                )
+                raise ValidationError(error_msg)
+        names = [name for name, *_ in self.axes]
+        if len(set(names)) != len(names):
+            error_msg = f'The class axes of a phase space have distinct names, but they are {names}.'
+            raise ValidationError(error_msg)
 
     def _copy_with_edges(self, boundary: str, fill: float) -> PhaseSpace:
         """Return the sites of the space with other edges of its position axes.

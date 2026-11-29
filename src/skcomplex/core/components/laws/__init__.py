@@ -12,17 +12,12 @@ from ._base import BaseLaw
 from ._call_spec import CallSpec
 from ._constraint import ConstraintLaw
 from ._dataset_spec import DatasetSpec
-from ._draw_spec import DrawSpec
 from ._event import EventLaw
 from ._jump import JumpLaw
-from ._linear_objective_spec import LinearObjectiveSpec
-from ._move_spec import MoveSpec
 from ._noise import NoiseLaw
 from ._objective import ObjectiveLaw
-from ._objective_spec import ObjectiveSpec
 from ._rate import RateLaw
-from ._requirement_spec import RequirementSpec
-from ._sampler_spec import SamplerSpec
+from ._requirements_result import RequirementsResult
 from ._topology_request import EDGE_KINDS
 from ._update import UpdateLaw
 
@@ -32,16 +27,11 @@ __all__: list[str] = [
     'CallSpec',
     'ConstraintLaw',
     'DatasetSpec',
-    'DrawSpec',
     'EventLaw',
     'JumpLaw',
-    'LinearObjectiveSpec',
-    'MoveSpec',
     'NoiseLaw',
     'ObjectiveLaw',
-    'ObjectiveSpec',
     'RateLaw',
-    'RequirementSpec',
-    'SamplerSpec',
+    'RequirementsResult',
     'UpdateLaw',
 ]

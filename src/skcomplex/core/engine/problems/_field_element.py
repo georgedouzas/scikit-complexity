@@ -11,8 +11,9 @@ from sage.structure.element import Matrix
 
 from ...components import TensorSpec
 from ...components._state import _State
-from ...components.elements import BaseElement, VisualSpec
-from ...components.spaces import BaseSpace, CellComplexSpace, FiniteVolumeSpec, LatticeSpace, NetworkSpace
+from ...components.elements import BaseElement
+from ...components.spaces import BaseSpace, CellComplexSpace, LatticeSpace, NetworkSpace
+from ...components.spaces._lattice import _FiniteVolumeScheme
 from ...errors import ValidationError
 from ._group_element import _GroupElement
 
@@ -71,8 +72,8 @@ class _FieldElement(_GroupElement):
             - `'finite-element'`: stiffness and mass matrices assembled on a `CellComplexSpace` of points and cells.
 
         scheme:
-            The limiter, numerical flux, and wave speed of a finite-volume field, or `None` for the minmod limiter and
-            the Rusanov flux. Fields of other discretizations take none.
+            The limiter, numerical flux, and wave speed of a finite-volume field, which its lattice builds, or `None`
+            for the minmod limiter and the Rusanov flux. Fields of other discretizations take none.
 
         symmetry:
             The parity of each state by name along every axis of a periodic lattice, `'odd'`, `'even'`, or `None`, which
@@ -101,7 +102,7 @@ class _FieldElement(_GroupElement):
         boundary: Mapping[str, object] | None = None,
         values: Mapping[str, object] | None = None,
         discretization: str = 'finite-difference',
-        scheme: FiniteVolumeSpec | None = None,
+        scheme: _FiniteVolumeScheme | None = None,
         symmetry: Mapping[str, Sequence[object]] | None = None,
     ) -> None:
         super().__init__(label, element=element, values=values, space=space, on='sites')
@@ -110,9 +111,9 @@ class _FieldElement(_GroupElement):
         self.scheme = scheme
         self.symmetry = symmetry
 
-    def _get_scheme(self) -> FiniteVolumeSpec:
+    def _get_scheme(self) -> _FiniteVolumeScheme:
         """Return the scheme of a finite-volume field, the default one without a scheme."""
-        return FiniteVolumeSpec() if self.scheme is None else self.scheme
+        return _FiniteVolumeScheme() if self.scheme is None else self.scheme
 
     def _get_tensor_of(self, state: str) -> TensorSpec | None:
         """Return the independent components of a tensor state of the element.
@@ -184,14 +185,9 @@ class _FieldElement(_GroupElement):
         if self.discretization not in DISCRETIZATIONS:
             error_msg = f'Unknown discretization {self.discretization!r} of {self.label}. Use one of {DISCRETIZATIONS}.'
             raise ValidationError(error_msg)
-        if self.scheme is not None:
-            if not isinstance(self.scheme, FiniteVolumeSpec) or self.discretization != 'finite-volume':
-                error_msg = (
-                    f'The scheme of {self.label} is {self.scheme!r}. Give a `FiniteVolumeSpec` to a field with '
-                    "discretization='finite-volume'."
-                )
-                raise ValidationError(error_msg)
-            self.scheme._check()
+        if self.scheme is not None and self.discretization != 'finite-volume':
+            error_msg = f"The scheme of {self.label} goes only with a field of discretization='finite-volume'."
+            raise ValidationError(error_msg)
         for state in self.boundary or {}:
             try:
                 kind, _ = self._get_boundary(state)
@@ -204,9 +200,9 @@ class _FieldElement(_GroupElement):
                     "('fixed', value)."
                 )
                 raise ValidationError(error_msg)
-        if self._get_member()._get_visual() != VisualSpec():
+        if self._get_member()._get_visual() != ('scalars', {}):
             return
         if isinstance(self.space, LatticeSpace):
-            self.default_visual_ = VisualSpec('image')
+            self.default_visual_ = ('image', {})
         elif isinstance(self.space, CellComplexSpace) and self.space._is_mesh():
-            self.default_visual_ = VisualSpec('mesh')
+            self.default_visual_ = ('mesh', {})

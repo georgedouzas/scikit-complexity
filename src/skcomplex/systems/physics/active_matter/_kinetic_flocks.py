@@ -16,7 +16,7 @@ from sage.all__sagemath_symbolics import Expression, cos, sin
 
 from ....core.components import Observable
 from ....core.components.laws.utils import coordinate
-from ....core.components.spaces import AxisSpec, LatticeSpace, PhaseSpace
+from ....core.components.spaces import LatticeSpace, PhaseSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, RK4Solver
 from ....core.systems import BaseSystem, System
@@ -271,7 +271,7 @@ class BertinDrozGregoireSystem(BaseSystem):
                 The observables to compile with the problem, or `None` for none.
         """
         super()._prepare(context)
-        axis = AxisSpec('theta', self.angles, 0.0, 2 * math.pi, periodic=True)
+        axis = ('theta', self.angles, 0.0, 2 * math.pi, True)
         position = LatticeSpace((self.positions, self.positions), discretization='finite-volume')
         space = PhaseSpace(position, [axis]).prepare()
         theta = space.coordinates_['theta']

@@ -14,10 +14,9 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Array
@@ -68,7 +67,7 @@ class GoodsTraderElement(Element):
         4
     """
 
-    visual = VisualSpec('agents', {'color_by': 'sugar_weight', 'color_range': (0.0, 1.0)})
+    visual = ('agents', {'color_by': 'sugar_weight', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,
@@ -226,5 +225,5 @@ class GoodsTradersSystem(BaseSystem):
                 ),
             ],
             space=space,
-            solver=MesaSolver(phases=[PhaseSpec('move'), PhaseSpec('trade')]),
+            solver=MesaSolver(phases={'move': {}, 'trade': {}}),
         )

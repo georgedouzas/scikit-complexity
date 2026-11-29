@@ -21,7 +21,6 @@ from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import pairs
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
-from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.errors import SimulationError
 from ....core.systems import BaseSystem, System
@@ -531,5 +530,5 @@ class FractionalReserveBankingSystem(BaseSystem):
                 PaymentsInteraction('payments', customers='customers'),
                 LendingInteraction('lending', phase='lend'),
             ],
-            solver=MesaSolver(phases=[PhaseSpec('regulate'), PhaseSpec('pay'), PhaseSpec('lend', repeat=10)]),
+            solver=MesaSolver(phases={'regulate': {}, 'pay': {}, 'lend': {'repeat': 10}}),
         )

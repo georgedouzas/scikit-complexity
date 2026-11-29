@@ -7,7 +7,7 @@ from collections.abc import Sequence
 from dataclasses import KW_ONLY, dataclass
 from typing import ClassVar
 
-from ....core.components.laws import BaseLaw, RequirementSpec, UpdateLaw
+from ....core.components.laws import BaseLaw, RequirementsResult, UpdateLaw
 from ....core.errors import RewritingError
 from ._affine_spec import AffineSpec
 
@@ -60,7 +60,7 @@ class SubstitutionLaw(BaseLaw):
         return ()
 
     @classmethod
-    def _get_requirements(cls) -> RequirementSpec:
+    def _get_requirements(cls) -> RequirementsResult:
         """Return what the law requires of a system: the discrete time of an update."""
         return UpdateLaw.get_requirements()
 

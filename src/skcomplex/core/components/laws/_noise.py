@@ -13,7 +13,7 @@ from ...errors import ValidationError
 from ..spaces._continuous_time import _ContinuousTime
 from ..types import Process, Target
 from ._base import BaseLaw
-from ._requirement_spec import RequirementSpec
+from ._requirements_result import RequirementsResult
 
 NOISE_CONVENTIONS = {'ito': 0.0, 'stratonovich': 0.5, 'anti-ito': 1.0}
 
@@ -49,8 +49,8 @@ class NoiseLaw(BaseLaw):
 
         process:
             `None` for random steps of its own, a label that laws of the element share, a tuple of labels with one per
-            entry of a vector target, or the random steps `s.process.dW` or `s.process.dW[k]` of a
-            `WienerProcessSpec` that interactions share.
+            entry of a vector target, or the random steps `s.process.dW` or `s.process.dW[k]` of the Wiener
+            processes `(label, dimension, covariance)` that interactions share.
 
         conserved:
             Whether the noise moves amounts between neighbouring sites of a lattice, with random steps of its own on
@@ -65,7 +65,6 @@ class NoiseLaw(BaseLaw):
 
     See Also:
         RateLaw: Adds the mean change to a derivative of a value.
-        WienerProcessSpec: Random steps that several interactions share.
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
@@ -91,9 +90,9 @@ class NoiseLaw(BaseLaw):
         return (self.target,)
 
     @classmethod
-    def _get_requirements(cls) -> RequirementSpec:
+    def _get_requirements(cls) -> RequirementsResult:
         """Return what the law requires of a system: continuous time."""
-        return RequirementSpec(time=(_ContinuousTime,))
+        return RequirementsResult(time=(_ContinuousTime,))
 
     def _get_order(self) -> float | None:
         """Return the order of the derivative the noise drives, `None` for its state."""
@@ -111,7 +110,7 @@ class NoiseLaw(BaseLaw):
         if not valid:
             error_msg = (
                 f'The process of the noise law of {self.target} is {process!r}. Give a label, a tuple of labels, or '
-                'the random steps `s.process.dW` of a `WienerProcessSpec`.'
+                'the random steps `s.process.dW` of Wiener processes that interactions share.'
             )
             raise ValidationError(error_msg)
         if self.conserved and process is not None:

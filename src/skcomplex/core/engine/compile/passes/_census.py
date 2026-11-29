@@ -23,22 +23,18 @@ from ....components.laws import (
     ConstraintLaw,
     EventLaw,
     JumpLaw,
-    LinearObjectiveSpec,
-    MoveSpec,
     NoiseLaw,
     ObjectiveLaw,
-    ObjectiveSpec,
     RateLaw,
-    SamplerSpec,
     UpdateLaw,
 )
 from ....components.laws._boundary import _BoundaryLaw
 from ....components.laws._flow_term import FlowTermLaw
-from ....components.laws._linear_program import _LinearProgramLaw
+from ....components.laws._linear_program import _LinearObjective, _LinearProgramLaw
 from ....components.laws._local_rule import _LocalRuleLaw
 from ....components.laws._ordered_rate import _OrderedRateLaw
 from ....components.laws._rule import _RuleLaw
-from ....components.laws._sample import _SampleLaw
+from ....components.laws._sample import _Move, _SampleLaw, _Sampler, _SiteObjective
 from ....components.laws.utils import laplacian, shifted
 from ....components.laws.utils._history import derivative
 from ....components.laws.utils._operators import _OperatorFunction
@@ -1222,7 +1218,7 @@ class CensusPass(BasePass):
             _LinearProgramLaw(
                 list(law._get_targets()),
                 constraints if position == 0 else [],
-                [LinearObjectiveSpec(value, sense='min') for value in law._get_values_in_order()],
+                [_LinearObjective(value, sense='min') for value in law._get_values_in_order()],
                 active=law.active,
                 infeasible=law.infeasible,
                 duals=law.duals,
@@ -1268,18 +1264,18 @@ class CensusPass(BasePass):
             return law
         kind = moves[name]
         if callable(kind):
-            move = MoveSpec(law.targets, 'function', function=kind)
+            move = _Move(law.targets, 'function', function=kind)
         else:
             values = tuple((getattr(metropolis, 'values', None) or {}).get(name, ()))
-            move = MoveSpec(law.targets, kind, values, getattr(metropolis, 'width', 1.0))
+            move = _Move(law.targets, kind, values, getattr(metropolis, 'width', 1.0))
         over = getattr(metropolis, 'neighborhood', None) or RadiusNeighborhood(1, metric='manhattan')
-        sampler = SamplerSpec(
+        sampler = _Sampler(
             getattr(metropolis, 'rule', 'metropolis'),
             1.0,
             getattr(metropolis, 'schedule', 'checkerboard'),
         )
         label = law.label or spec.owner.rpartition('/')[2]
-        return _SampleLaw(ObjectiveSpec(law.value, over), move, sampler, label=label)
+        return _SampleLaw(_SiteObjective(law.value, over), move, sampler, label=label)
 
     @staticmethod
     def _get_mean_jumps(law: BaseLaw, solver: object) -> list[BaseLaw]:

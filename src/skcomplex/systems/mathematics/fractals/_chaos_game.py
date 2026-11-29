@@ -11,7 +11,7 @@ from sage.all__sagemath_symbolics import SR, Expression, vector
 from sage.modules.free_module_element import FreeModuleElement
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import categorical, where
@@ -65,7 +65,7 @@ class ChaosPointElement(Element):
         (0.5, 0.5)
     """
 
-    visual = VisualSpec('points', {'position': 'p', 'radius': 0.004, 'states': ()})
+    visual = ('points', {'position': 'p', 'radius': 0.004, 'states': ()})
 
     def __init__(self, label: str, *, p: object = (0.0, 0.0), size: int | None = None) -> None:
         super().__init__(label, size=size)

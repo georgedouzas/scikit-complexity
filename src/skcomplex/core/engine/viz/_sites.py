@@ -11,7 +11,7 @@ import rerun as rr
 import rerun.blueprint as rrb
 
 from ...components.spaces import LatticeSpace, NetworkSpace
-from ..problems import BaseProblemSpec, CompiledElementSpec, FrameSpec, NetworkSnapshotSpec
+from ..problems import BaseProblemSpec, CompiledElementSpec, FrameSpec, NetworkSnapshotResult
 from ..problems._base_problem_spec import _CompiledAgents
 from ._base import GRID_RADIUS, NODE_SPACING, BaseVisual
 
@@ -118,7 +118,7 @@ class SiteVisual(BaseVisual):
         self,
         recording: rr.RecordingStream,
         path: str,
-        snapshot: NetworkSnapshotSpec,
+        snapshot: NetworkSnapshotResult,
         values: npt.NDArray[np.float64],
     ) -> None:
         """Log the nodes present of a changing network colored by value.

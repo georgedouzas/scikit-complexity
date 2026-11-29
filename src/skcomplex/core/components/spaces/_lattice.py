@@ -6,8 +6,9 @@
 from __future__ import annotations
 
 import itertools
-from collections.abc import Mapping, Sequence
-from typing import ClassVar
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
+from typing import Any, ClassVar
 
 import numpy as np
 import numpy.typing as npt
@@ -16,7 +17,6 @@ from ...enums import BoundaryKind
 from ...errors import ValidationError
 from ._base import BaseNeighborhood, BaseSpace
 from ._continuous import AXES
-from ._finite_volume_spec import FiniteVolumeSpec
 from ._lattice_neighborhood import LatticeNeighborhood
 from ._radius import RadiusNeighborhood
 
@@ -26,6 +26,22 @@ SQUARE_METRICS = ('chebyshev', 'manhattan')
 TRIANGULAR_ROW_HEIGHT = float(np.sqrt(3.0) / 2)
 TRIANGULAR_DIMENSIONS = 2
 DISCRETIZATIONS = ('finite-difference', 'spectral', 'finite-volume')
+SCHEMES = {'rusanov': ('limiter', 'speed'), 'godunov': ('limiter',)}
+LIMITERS = ('minmod', 'van-leer', None)
+
+
+@dataclass(frozen=True)
+class _FiniteVolumeScheme:
+    """How a finite-volume field moves its values between cells.
+
+    The lattice builds it from its scheme.
+    `limiter` is the slope limiter of the MUSCL reconstruction, `riemann` the numerical flux, and `speed` the wave
+    speed of the Rusanov flux, one function per dimension, or `None` for the eigenvalues of the flux Jacobians.
+    """
+
+    limiter: str | None = 'minmod'
+    riemann: str = 'rusanov'
+    speed: Callable[..., object] | tuple[Callable[..., object], ...] | None = None
 
 
 class LatticeSpace(BaseSpace):
@@ -67,8 +83,15 @@ class LatticeSpace(BaseSpace):
               solved with the scheme of `scheme`.
 
         scheme:
-            The limiter, numerical flux, and wave speed of a finite-volume field, or `None` for the minmod limiter and
-            the Rusanov flux.
+            The numerical flux of a finite-volume field, `'rusanov'` or `'godunov'`, the exact solver for one state,
+            or `None` for the Rusanov flux with the minmod limiter.
+
+        scheme_params:
+            The settings of the scheme, or `None` for the defaults: `limiter`, the slope limiter of the MUSCL
+            reconstruction, `'minmod'`, `'van-leer'`, or `None` for first order, and, for `'rusanov'` alone, `speed`,
+            a function `f(t, values)` of the mapping from the name of every conserved state and parameter of the
+            fluxes to its array over the cells, which returns the wave speed, or one function per dimension. Without a
+            speed, the speeds come from the eigenvalues of the flux Jacobians.
 
         symmetry:
             The parity of each state of a field by name along every axis of a periodic lattice, `'odd'`, `'even'`, or
@@ -127,7 +150,8 @@ class LatticeSpace(BaseSpace):
         geometry: str = 'square',
         boundary: str | Mapping[str, object] = 'periodic',
         discretization: str = 'finite-difference',
-        scheme: FiniteVolumeSpec | None = None,
+        scheme: str | None = None,
+        scheme_params: Mapping[str, object] | None = None,
         symmetry: Mapping[str, Sequence[object]] | None = None,
         fill: float = 0.0,
         spacing: float | Sequence[float] = 1.0,
@@ -141,6 +165,7 @@ class LatticeSpace(BaseSpace):
         self.boundary = boundary
         self.discretization = discretization
         self.scheme = scheme
+        self.scheme_params = scheme_params
         self.symmetry = symmetry
         self.fill = fill
         self.spacing = spacing
@@ -218,14 +243,46 @@ class LatticeSpace(BaseSpace):
             )
             raise ValidationError(error_msg)
         if self.scheme is None:
+            if self.scheme_params is not None:
+                error_msg = (
+                    'The lattice has `scheme_params` but no scheme. Give the scheme, such as '
+                    "LatticeSpace(100, discretization='finite-volume', scheme='rusanov', "
+                    "scheme_params={'limiter': None})."
+                )
+                raise ValidationError(error_msg)
             return
-        if not isinstance(self.scheme, FiniteVolumeSpec) or self.discretization != 'finite-volume':
+        if self.discretization != 'finite-volume':
             error_msg = (
-                f'The scheme of a lattice is {self.scheme!r}. Give a `FiniteVolumeSpec` to a lattice with '
-                "discretization='finite-volume'."
+                f"The lattice has the scheme {self.scheme!r}, which goes only with discretization='finite-volume'."
             )
             raise ValidationError(error_msg)
-        self.scheme._check()
+        if self.scheme not in SCHEMES:
+            error_msg = f'The lattice has the unknown scheme {self.scheme!r}. Use one of {", ".join(SCHEMES)}.'
+            raise ValidationError(error_msg)
+        if self.scheme_params is not None and not isinstance(self.scheme_params, Mapping):
+            error_msg = f'The lattice has `scheme_params` {self.scheme_params!r}. Give a dict of the settings.'
+            raise ValidationError(error_msg)
+        params = self.scheme_params or {}
+        unknown = [key for key in params if key not in SCHEMES[self.scheme]]
+        if unknown:
+            error_msg = (
+                f'The lattice has the unknown key {unknown[0]!r} in `scheme_params`. The scheme {self.scheme!r} takes '
+                f'{", ".join(SCHEMES[self.scheme])}.'
+            )
+            raise ValidationError(error_msg)
+        if params.get('limiter', 'minmod') not in LIMITERS:
+            error_msg = (
+                f"The lattice has the unknown limiter {params['limiter']!r} in `scheme_params`. Use 'minmod', "
+                "'van-leer', or None."
+            )
+            raise ValidationError(error_msg)
+
+    def _get_scheme(self) -> _FiniteVolumeScheme | None:
+        """Return the finite-volume scheme of the lattice, or `None` for the default."""
+        if self.scheme is None:
+            return None
+        params: dict[str, Any] = dict(self.scheme_params or {})
+        return _FiniteVolumeScheme(riemann=self.scheme, **params)
 
     def _get_edges(self) -> str:
         """Return the edges of the lattice.

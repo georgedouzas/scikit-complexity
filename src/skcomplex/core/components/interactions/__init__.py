@@ -11,12 +11,10 @@ from ._base import BaseInteraction
 from ._interaction import Interaction
 from ._random_partition import RandomPartition
 from ._training import TrainingInteraction
-from ._wiener_process_spec import WienerProcessSpec
 
 __all__: list[str] = [
     'BaseInteraction',
     'Interaction',
     'RandomPartition',
     'TrainingInteraction',
-    'WienerProcessSpec',
 ]

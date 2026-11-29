@@ -18,7 +18,7 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import both, minimum, mod, neighbors, total, uniform, where
@@ -67,7 +67,7 @@ class ChemicalElement(Element):
         10.0
     """
 
-    visual = VisualSpec('sites', {'states': ['x']})
+    visual = ('sites', {'states': ['x']})
 
     def __init__(
         self,
@@ -179,7 +179,7 @@ class TaxonElement(Element):
         1.0
     """
 
-    visual = VisualSpec('sites', {'states': ['age']})
+    visual = ('sites', {'states': ['age']})
 
     def __init__(
         self,
@@ -197,13 +197,13 @@ class TaxonElement(Element):
 class CouplingEdgeElement(WeightedEdgeElement):
     """Coupling of one species to another, hidden from the drawing."""
 
-    visual = VisualSpec('sites', {'states': []})
+    visual = ('sites', {'states': []})
 
 
 class CatalyticLinkElement(Element):
     """Catalytic link from one species to another, hidden from the drawing."""
 
-    visual = VisualSpec('sites', {'states': []})
+    visual = ('sites', {'states': []})
 
 
 class CompetingSpeciesView(AgentViewProtocol, Protocol):

@@ -7,7 +7,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import divergence
-from skcomplex.core.components.spaces import FiniteVolumeSpec, LatticeSpace
+from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 
@@ -48,7 +48,7 @@ def test_rate_with_a_divergence_compiles_to_a_finite_volume_kernel_and_a_source(
 
 def test_scheme_of_the_field_chooses_the_numerical_flux():
     """Test that the Godunov flux of the scheme gives another run than the Rusanov flux, with the same total."""
-    godunov = _field(_burgers, FiniteVolumeSpec(riemann='godunov'))
+    godunov = _field(_burgers, 'godunov')
     first = _field(_burgers).prepare().simulate(until=1.0, dt=0.1).get_values('line.u')
     second = godunov.prepare().simulate(until=1.0, dt=0.1).get_values('line.u')
     assert not np.allclose(first[-1], second[-1])

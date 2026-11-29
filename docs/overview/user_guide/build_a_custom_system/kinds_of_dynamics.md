@@ -30,11 +30,11 @@ system from, and the column "Engine" names what compiles and runs them.
 | Kind | Core | Engine |
 | --- | --- | --- |
 | agents | [`UpdateLaw`](../core_components/laws.md#updatelaw) with a rule on a group, `pairs` | the agents passes, `MesaSolver` |
-| lattices | [`UpdateLaw`](../core_components/laws.md#updatelaw) with a neighbourhood, [`relax`](../core_components/laws.md#relax), [`Element`](../core_components/elements.md#element) with `space=`, [`LatticeSpace`](../core_components/spaces.md#latticespace), `ObjectiveSpec`, `SamplerSpec` | `LatticeSolver`, `MonteCarloSolver` |
+| lattices | [`UpdateLaw`](../core_components/laws.md#updatelaw) with a neighbourhood, [`relax`](../core_components/laws.md#relax), [`Element`](../core_components/elements.md#element) with `space=`, [`LatticeSpace`](../core_components/spaces.md#latticespace), `ObjectiveLaw` | `LatticeSolver`, `MonteCarloSolver` |
 | finitely generated groups | `CayleySpace` and `MemoryNeighborhood` of [`skcomplex.systems.computer_science.common.automata`][skcomplex.systems.computer_science.common.automata] | `CayleyVisual` of the same package |
 | rewriting | [`ProductionLaw`](../core_components/general.md#productionlaw), [`SubstitutionLaw`](../core_components/general.md#substitutionlaw), [`WordElement`](../core_components/general.md#wordelement), [`PatchElement`](../core_components/general.md#patchelement) of `skcomplex.systems.general.rewriting` | the rewriting compiler, `RewritingSolver`, `GeometryVisual` |
 | operator | `local_operator`, `dagger`, and the `GeneratorLaw`, `DissipatorLaw`, and `HilbertSpec` of the [quantum package](quantum_systems.md) | the operator compiler, and `UnitarySolver`, `LindbladSolver`, and `JumpTrajectoriesSolver` of the quantum package |
-| fields | [`Element`](../core_components/elements.md#element) with `space=`, `FiniteVolumeSpec`, [`CellComplexSpace`](../core_components/spaces.md#cellcomplexspace) of a mesh, `laplacian` and the other operators | the fields passes, `IMEXEulerSolver`, `CrankNicolsonSolver`, `SSPRKSolver` |
+| fields | [`Element`](../core_components/elements.md#element) with `space=`, `LatticeSpace(scheme=...)`, [`CellComplexSpace`](../core_components/spaces.md#cellcomplexspace) of a mesh, `laplacian` and the other operators | the fields passes, `IMEXEulerSolver`, `CrankNicolsonSolver`, `SSPRKSolver` |
 | kinetics | [`RateLaw`](../core_components/laws.md#ratelaw) of [`bilinear`](kinetic_systems_of_active_particles.md#the-bilinear-form), `moment` | the encounter passes, `KineticSolver` |
 | fractional | [`fractional`](../core_components/laws.md#fractional)`(x, alpha)` with `alpha` in `(0, 1)`, [`NoiseLaw`](../core_components/laws.md#noiselaw)`(..., hurst=)` | the fractional passes, `FractionalABMSolver`, `GrunwaldLetnikovSolver`, `FractionalEulerMaruyamaSolver` |
 | topology | `UpdateLaw` or `JumpLaw` of a kind of request | the topology passes |
@@ -63,7 +63,7 @@ new law derives from [`BaseLaw`](../core_components/laws.md#baselaw). It is a fr
 arguments, and it implements three methods.
 
 - `_get_targets` returns the states it changes.
-- `_get_requirements` returns a `RequirementSpec` of the kinds of space it runs in.
+- `_get_requirements` returns a `RequirementsResult` of the kinds of space it runs in.
 - `_get_value` returns its value at given values of the symbols it reads.
 
 Here a decay law returns the rate `-k n` and runs in any space.
@@ -75,7 +75,7 @@ from sage.all__sagemath_symbolics import var
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RequirementSpec
+from skcomplex.core.components.laws import BaseLaw, RequirementsResult
 from skcomplex.core.errors import UnregisteredLawError
 from skcomplex.core.systems import System
 
@@ -91,7 +91,7 @@ class DecayLaw(BaseLaw):
 
     @classmethod
     def _get_requirements(cls):
-        return RequirementSpec()
+        return RequirementsResult()
 
     def _get_value(self, inputs):
         return float((-self.rate * self.target).subs(**inputs))

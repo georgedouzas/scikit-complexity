@@ -103,7 +103,7 @@ This section describes each component of a training run and the options it takes
 
 `ElmanNetworkSystem` of the catalog trains the simple recurrent network of Elman on the temporal XOR stream. Its
 visual draws the loss and the metrics as the first view, and the trained matrices as heat maps through `MatrixVisual`,
-chosen by `VisualSpec('matrix')`.
+chosen by `('matrix', {})`.
 
 ## Shaped parameters
 

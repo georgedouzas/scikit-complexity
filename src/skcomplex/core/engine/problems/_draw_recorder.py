@@ -12,7 +12,7 @@ import numpy.typing as npt
 from scipy import stats
 
 from ...base import BaseConfig
-from ...components.laws import DrawSpec
+from ...components.laws._draw import _Draw
 from ...enums import DrawKind
 from ...errors import ValidationError
 from ...types import Array, IntArray
@@ -107,12 +107,10 @@ class DrawRecorder(BaseConfig[None, int]):
         DrawKernel: Draws the random numbers of update laws.
 
     Examples:
-        >>> import numpy as np
-        >>> from skcomplex.core.components.laws import DrawSpec
         >>> from skcomplex.core.engine.problems._draw_recorder import DrawRecorder
         >>> recorder = DrawRecorder().prepare().run(1)
-        >>> recorder.draw('walker.kick', DrawSpec('normal', 'kick'), [0.0, 1.0], np.array([0.5])).tolist()
-        [0.5]
+        >>> recorder.step_, recorder.log_probability_
+        (1, 0.0)
     """
 
     step_: int
@@ -142,7 +140,7 @@ class DrawRecorder(BaseConfig[None, int]):
             self._check_replay(self.replay)
         self.step_ = 0
         self.log_probability_ = 0.0
-        self._kinds: dict[str, DrawSpec] = {}
+        self._kinds: dict[str, _Draw] = {}
         self._steps: dict[str, list[Array]] = defaultdict(list)
         self._values: dict[str, list[Array]] = defaultdict(list)
         self._arguments: dict[str, list[dict[str, Array]]] = defaultdict(list)
@@ -200,14 +198,14 @@ class DrawRecorder(BaseConfig[None, int]):
         return np.asarray(record.values[start : start + size], dtype=float)
 
     @staticmethod
-    def _get_keywords(draw: DrawSpec) -> tuple[str, ...]:
+    def _get_keywords(draw: _Draw) -> tuple[str, ...]:
         """Return the keywords of the arguments of a draw."""
         if draw.kind == 'categorical':
             return ('weights',)
         return KEYWORDS.get(draw.kind, draw.keywords)
 
     @staticmethod
-    def _get_named(draw: DrawSpec, arguments: Sequence[npt.ArrayLike], size: int) -> dict[str, Array]:
+    def _get_named(draw: _Draw, arguments: Sequence[npt.ArrayLike], size: int) -> dict[str, Array]:
         """Return the arguments of a draw by keyword, one value or row per drawn value."""
         columns = [np.broadcast_to(np.asarray(item, dtype=float), (size,)) for item in arguments]
         if draw.kind == 'categorical':
@@ -215,7 +213,7 @@ class DrawRecorder(BaseConfig[None, int]):
         return dict(zip(DrawRecorder._get_keywords(draw), columns, strict=True))
 
     @staticmethod
-    def _log_probability(draw: DrawSpec, named: dict[str, Array], values: Array) -> float:
+    def _log_probability(draw: _Draw, named: dict[str, Array], values: Array) -> float:
         """Return the total log-probability of values under the arguments of a draw."""
         with np.errstate(divide='ignore', invalid='ignore'):
             if draw.kind == 'uniform':
@@ -234,7 +232,7 @@ class DrawRecorder(BaseConfig[None, int]):
                 logs = density(values, **named)
         return float(np.sum(logs))
 
-    def draw(self, label: str, draw: DrawSpec, arguments: Sequence[npt.ArrayLike], values: Array) -> Array:
+    def draw(self, label: str, draw: _Draw, arguments: Sequence[npt.ArrayLike], values: Array) -> Array:
         """Record the values of a named draw, or return the recorded ones of a replay.
 
         The caller samples the values first, so a replay takes the same random numbers from the generator as the

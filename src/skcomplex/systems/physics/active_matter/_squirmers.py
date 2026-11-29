@@ -18,7 +18,7 @@ from sage.modules.free_module_element import FreeModuleElement
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace, ContinuousSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -26,7 +26,7 @@ from ....core.systems import BaseSystem, System
 from ....core.types import Role
 from ..common.particles import StokesianMobilityInteraction
 
-POINTS = VisualSpec('points', {'position': 'x', 'radius': 1.0})
+POINTS = ('points', {'position': 'x', 'radius': 1.0})
 
 
 class SquirmerElement(Element):

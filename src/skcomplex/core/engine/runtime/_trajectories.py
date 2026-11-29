@@ -14,11 +14,11 @@ from scipy.spatial import cKDTree
 from ...components.spaces import LatticeSpace, RadiusNeighborhood
 from ...types import AnyArray, Indices
 from ..problems import (
-    AgentSnapshotSpec,
+    AgentSnapshotResult,
     BaseProblemSpec,
     BaseRecordSpec,
     LayoutSpec,
-    NetworkSnapshotSpec,
+    NetworkSnapshotResult,
     ProblemSpec,
 )
 from ..problems._draw_recorder import _DrawLog
@@ -92,7 +92,7 @@ class Trajectory:
         states: npt.NDArray[np.float64],
         parameters: npt.NDArray[np.float64],
         *,
-        agents: Sequence[Mapping[str, AgentSnapshotSpec]] = (),
+        agents: Sequence[Mapping[str, AgentSnapshotResult]] = (),
         reporters: Sequence[Mapping[str, float]] = (),
         observables: Sequence[Mapping[str, object]] = (),
         events: Sequence[BaseRecordSpec] = (),
@@ -306,7 +306,7 @@ class Trajectory:
         values = np.asarray(self.get_values(name))
         return values.reshape(len(self.times), *shape, *self.problem.states.get_entry(name).member_shape)
 
-    def get_agents(self, group: str, frame: int) -> AgentSnapshotSpec:
+    def get_agents(self, group: str, frame: int) -> AgentSnapshotResult:
         """Return the agents of a group alive at a frame.
 
         They come with their ids, states, and locations.
@@ -382,7 +382,7 @@ class Trajectory:
             return positions.shape[0], pairs[:, 0], pairs[:, 1]
         return None
 
-    def get_network(self, frame: int, nodes: str | None = None, layer: str | None = None) -> NetworkSnapshotSpec:
+    def get_network(self, frame: int, nodes: str | None = None, layer: str | None = None) -> NetworkSnapshotResult:
         """Return the nodes and edges of the network the interactions read at a frame.
 
         It is the network whose topology changes, or else the neighbourhood the interactions of a fixed space read.
@@ -430,7 +430,7 @@ class Trajectory:
         size, readers, others = found
         keep = (others < size) & (others != readers)
         ends = np.unique(np.sort(np.column_stack([readers[keep], others[keep]]), axis=1), axis=0).reshape(-1, 2)
-        return NetworkSnapshotSpec(
+        return NetworkSnapshotResult(
             nodes=np.arange(size, dtype=np.intp),
             sources=ends[:, 0].astype(np.intp),
             targets=ends[:, 1].astype(np.intp),

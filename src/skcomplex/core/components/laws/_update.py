@@ -18,7 +18,7 @@ from ..types import Target
 from ._base import BaseLaw
 from ._call_spec import CallSpec
 from ._local_rule import SCHEDULES, _LinearRule, _LocalRuleLaw, _OuterTotalisticRule, _TableRule, _TotalisticRule
-from ._requirement_spec import RequirementSpec
+from ._requirements_result import RequirementsResult
 from ._topology_request import _TopologyRequest
 
 RULES = ('table', 'totalistic', 'outer-totalistic', 'linear')
@@ -94,8 +94,8 @@ class UpdateLaw(BaseLaw):
             `None` for members that update at once.
 
         phase:
-            The name of the phase of the step the law runs in, which a `PhasesScheduleSpec` of the discrete time
-            orders, so each phase reads the values the phases before it set, or `None` for the default phase.
+            The name of the phase of the step the law runs in, which the `phases` of the solver order,
+            so each phase reads the values the phases before it set, or `None` for the default phase.
 
         neighborhood:
             The ordered neighbours of every cell that a local rule reads, such as
@@ -241,9 +241,9 @@ class UpdateLaw(BaseLaw):
         return (self.target,)
 
     @classmethod
-    def _get_requirements(cls) -> RequirementSpec:
+    def _get_requirements(cls) -> RequirementsResult:
         """Return what the law requires of a system: discrete time."""
-        return RequirementSpec(time=(_DiscreteTime,))
+        return RequirementsResult(time=(_DiscreteTime,))
 
     def _get_local_rule(self) -> _LocalRuleLaw:
         """Return the local rule that the engine runs for a law with a neighbourhood.

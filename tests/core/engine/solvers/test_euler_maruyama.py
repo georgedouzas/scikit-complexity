@@ -8,13 +8,13 @@ import numpy.typing as npt
 import pytest
 
 from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction, WienerProcessSpec
+from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import BaseLaw, NoiseLaw
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.solvers import EulerMaruyamaSolver, HeunSolver, StepSpec
 from skcomplex.core.errors import SolverError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Role, WienerProcess
 from skcomplex.systems.economics.finance import (
     AssetElement,
     GeometricBrownianMotionInteraction,
@@ -23,9 +23,9 @@ from skcomplex.systems.economics.finance import (
 
 
 class DriveInteraction(Interaction):
-    """Unit noise on two elements from the two processes of a `WienerProcessSpec`."""
+    """Unit noise on two elements from the two processes of Wiener processes."""
 
-    def __init__(self, label: str, *, first: Role, second: Role, noise: WienerProcessSpec) -> None:
+    def __init__(self, label: str, *, first: Role, second: Role, noise: WienerProcess) -> None:
         super().__init__(label)
         self.first = first
         self.second = second
@@ -42,8 +42,8 @@ class DriveInteraction(Interaction):
 
 
 def _correlated(covariance: npt.ArrayLike, backend: object) -> System:
-    """Return two holdings driven by a `WienerProcessSpec` of a covariance."""
-    noise = WienerProcessSpec('market', dimension=2, covariance=covariance)
+    """Return two holdings driven by Wiener processes of a covariance."""
+    noise = ('market', 2, covariance)
     return System(
         elements=[Element('a', values={'n': 0.0}), Element('b', values={'n': 0.0})],
         interactions=[DriveInteraction('drive', first='a', second='b', noise=noise)],
@@ -113,7 +113,7 @@ def test_shared_process_keeps_difference(backend, stepper):
 
 @pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend], ids=['numpy', 'numba'])
 def test_correlated_increments_reproduce_covariance(backend):
-    """Test that the frame increments of two states driven by a `WienerProcessSpec` have its covariance within 0.1."""
+    """Test that the frame increments of two states driven by Wiener processes have its covariance within 0.1."""
     covariance = [[1.0, 0.6], [0.6, 2.0]]
     trajectory = _correlated(covariance, backend()).prepare().simulate(until=10_000, random_state=0, dt=1.0)
     increments = np.diff(np.stack([trajectory.get_values('a.n'), trajectory.get_values('b.n')]), axis=1)

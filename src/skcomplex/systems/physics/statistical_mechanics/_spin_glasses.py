@@ -17,7 +17,7 @@ from sage.sets.real_set import RealSet
 
 from ....core import systems
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.laws.utils import neighbors
 from ....core.components.spaces import BaseSpace, LatticeNeighborhood, LatticeSpace
 from ....core.engine.backends import BaseBackend
@@ -72,7 +72,7 @@ class BondSpinElement(Element):
         -1.0
     """
 
-    visual = VisualSpec('image', {'states': ('spin',), 'low': -1.0, 'high': 1.0})
+    visual = ('image', {'states': ('spin',), 'low': -1.0, 'high': 1.0})
 
     def __init__(
         self,
@@ -139,7 +139,7 @@ class MattisSpinElement(BondSpinElement):
         -1.0
     """
 
-    visual = VisualSpec('image', {'states': ()})
+    visual = ('image', {'states': ()})
 
     def __init__(
         self,

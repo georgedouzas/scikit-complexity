@@ -352,7 +352,7 @@ See [Spaces and neighbourhoods](core_components/spaces.md).
 
 ## Spec
 
-A spec is a small frozen record that describes a value, such as a `VisualSpec` that gives the drawing of an element.
+A spec is a small frozen record that describes a value, such as a `RoleSpec` that says what a role of an interaction binds.
 Components read specs for their settings. See
 [How the components fit](core_components/index.md#the-elements).
 

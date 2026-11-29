@@ -11,7 +11,7 @@ import numpy as np
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.spaces import BaseSpace, ContinuousSpace
@@ -62,7 +62,7 @@ class HerdedSheepElement(Element):
         1.0
     """
 
-    visual = VisualSpec('agents', {})
+    visual = ('agents', {})
 
     def __init__(
         self,
@@ -115,7 +115,7 @@ class ShepherdElement(Element):
         0.0
     """
 
-    visual = VisualSpec('agents', {})
+    visual = ('agents', {})
 
     def __init__(
         self,

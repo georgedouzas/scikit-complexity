@@ -18,7 +18,7 @@ from sage.all__sagemath_symbolics import exp, oo, pi, sin
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
 from ....core.components.laws.utils import where
@@ -50,7 +50,7 @@ class OpinionElement(Element):
         0.5
     """
 
-    visual = VisualSpec('sites', {'states': ['x'], 'low': -1.0, 'high': 1.0})
+    visual = ('sites', {'states': ['x'], 'low': -1.0, 'high': 1.0})
 
     def __init__(
         self,

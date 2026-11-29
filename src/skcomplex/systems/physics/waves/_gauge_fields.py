@@ -18,7 +18,7 @@ import scipy.sparse
 import scipy.sparse.linalg
 
 from ....core.components import Observable
-from ....core.components.elements import Element, Period, VisualSpec
+from ....core.components.elements import Element, Period
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import codifferential, exterior_derivative
@@ -63,7 +63,7 @@ class GaugeLinkElement(Element):
         0.5
     """
 
-    visual = VisualSpec('cell', {'state': 'theta'})
+    visual = ('cell', {'state': 'theta'})
 
     def __init__(
         self,
@@ -104,7 +104,7 @@ class MaxwellLinkElement(Element):
         0.5
     """
 
-    visual = VisualSpec('cell', {'state': 'A'})
+    visual = ('cell', {'state': 'A'})
 
     def __init__(
         self,

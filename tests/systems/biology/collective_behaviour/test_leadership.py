@@ -5,7 +5,6 @@ import math
 import numpy as np
 
 from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.engine.compile import PhaseSpec
 from skcomplex.core.engine.solvers import MesaSolver
 from skcomplex.core.systems import System
 from skcomplex.systems.biology.collective_behaviour import (
@@ -67,7 +66,7 @@ def _headings(locations):
     system = System(
         elements=[shoal],
         interactions=[SchoolingInteraction('schooling', target='shoal', phase='turn')],
-        solver=MesaSolver(phases=[PhaseSpec('turn', activation='simultaneous')]),
+        solver=MesaSolver(phases={'turn': {'activation': 'simultaneous'}}),
     ).prepare()
     snapshot = system.simulate(random_state=0, until=1).get_agents('shoal', 1)
     return np.stack([snapshot.values['vx'], snapshot.values['vy']], axis=1)

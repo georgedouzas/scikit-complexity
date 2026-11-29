@@ -18,7 +18,7 @@ from scipy.optimize import minimize_scalar
 from scipy.special import rel_entr
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.spaces import BaseSpace, LatticeSpace
@@ -29,7 +29,7 @@ from ....core.engine.solvers import BaseSolver
 from ....core.engine.viz import PointsVisual
 from ....core.errors import AnalysisError, ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, Visual
 from ..._extras import import_extra
 from ..common.sequences import RowScoreSpec, SequenceSamplingInteraction
 from ._backbone_geometry import BackboneGeometry
@@ -152,7 +152,7 @@ class ChainCoordinateElement(Element):
         0.0
     """
 
-    visual = VisualSpec(BackboneVisual, {'position': 'x'})
+    visual = (BackboneVisual, {'position': 'x'})
 
     def __init__(self, label: str, x: float | Array = 0.0, space: BaseSpace | None = None) -> None:
         super().__init__(label, space=space)
@@ -182,7 +182,7 @@ class DihedralAngleElement(Element):
         0.0
     """
 
-    visual = VisualSpec('image', {'states': ('angle',), 'low': -180.0, 'high': 180.0})
+    visual = ('image', {'states': ('angle',), 'low': -180.0, 'high': 180.0})
 
     def __init__(
         self,
@@ -195,11 +195,11 @@ class DihedralAngleElement(Element):
         self.angle = angle
         self.structure = structure
 
-    def _get_visual(self) -> VisualSpec:
+    def _get_visual(self) -> Visual:
         """Return the backbone the angles rebuild with a structure, or else the image of the angles."""
         if self.structure is None:
             return self.visual
-        return VisualSpec(BackboneVisual, {'position': 'angle', 'structure': self.structure})
+        return (BackboneVisual, {'position': 'angle', 'structure': self.structure})
 
 
 class EnsembleReplayInteraction(Interaction):

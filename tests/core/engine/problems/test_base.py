@@ -22,11 +22,15 @@ BASES = (BaseSpec, BaseKernel, BaseSearch, BasePrinter, SourceLoader)
 
 
 def test_public_names_are_classes_under_the_bases():
-    """Every public name is a class derived from a base of the package, the source loader, or an enumeration."""
+    """Every public name is a class derived from a base of the package, the source loader, or an enumeration.
+
+    The results runs return to users are frozen dataclasses of their own.
+    """
     for name in package.__all__:
         item = getattr(package, name)
         assert inspect.isclass(item), name
-        assert issubclass(item, BASES) or issubclass(item, enum.Enum), name
+        result = name.endswith('Result') and dataclasses.is_dataclass(item)
+        assert issubclass(item, BASES) or issubclass(item, enum.Enum) or result, name
 
 
 def test_value_bases_derive_from_the_value_base():
@@ -58,7 +62,7 @@ def test_public_problems_are_the_bases_frames_and_two_forms():
         'ProblemSpec',
     }
     assert expected <= set(package.__all__)
-    assert all(name.endswith('Spec') for name in set(package.__all__) - expected)
+    assert all(name.endswith(('Spec', 'Result')) for name in set(package.__all__) - expected)
 
 
 def test_public_records_are_the_solver_contract():
@@ -67,7 +71,7 @@ def test_public_records_are_the_solver_contract():
     The run frames are what runs return to users.
     """
     expected = {
-        'AgentSnapshotSpec',
+        'AgentSnapshotResult',
         'BaseProblemSpec',
         'BaseRecordSpec',
         'CompiledElementSpec',
@@ -80,7 +84,7 @@ def test_public_records_are_the_solver_contract():
         'LinearTermSpec',
         'LoopTermSpec',
         'LoweredKernelsSpec',
-        'NetworkSnapshotSpec',
+        'NetworkSnapshotResult',
         'OperatorProblemSpec',
         'PartitionSpec',
         'ProblemSpec',

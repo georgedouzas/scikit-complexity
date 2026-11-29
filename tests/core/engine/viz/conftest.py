@@ -8,7 +8,7 @@ import rerun as rr
 import rerun.blueprint as rrb
 
 from skcomplex.core.components.spaces import BaseSpace
-from skcomplex.core.engine.problems import AgentSnapshotSpec, BaseProblemSpec, FrameSpec, ProblemSpec
+from skcomplex.core.engine.problems import AgentSnapshotResult, BaseProblemSpec, FrameSpec, ProblemSpec
 from skcomplex.core.engine.runtime import BaseObserver, Trajectory
 from skcomplex.core.engine.viz import BaseVisual, RerunObserver
 from skcomplex.core.systems import BaseSystem, System
@@ -112,7 +112,7 @@ def log_agents() -> Callable[..., BaseVisual]:
         visual: BaseVisual,
         recording: rr.RecordingStream | None,
         path: str,
-        snapshots: Sequence[AgentSnapshotSpec],
+        snapshots: Sequence[AgentSnapshotResult],
         space: BaseSpace | None = None,
     ) -> BaseVisual:
         """Fit a visual to agents with the traits of the first snapshot, log every snapshot, and return the visual."""

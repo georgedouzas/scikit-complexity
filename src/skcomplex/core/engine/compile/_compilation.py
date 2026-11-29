@@ -18,7 +18,8 @@ from sage.symbolic.operators import FDerivativeOperator
 from ...components import EntrySpec
 from ...components.base import BaseComponent
 from ...components.elements import Element
-from ...components.interactions import BaseInteraction, WienerProcessSpec
+from ...components.interactions import BaseInteraction
+from ...components.interactions._wiener_process import _WienerProcess
 from ...components.laws import BaseLaw, ConstraintLaw, EventLaw, ObjectiveLaw
 from ...components.laws._linear_program import _LinearProgramLaw
 from ...components.laws._rule import _RuleLaw
@@ -98,7 +99,7 @@ class _Node:
 
     path: str
     scope: str
-    component: Element | _GroupElement | BaseInteraction | WienerProcessSpec
+    component: Element | _GroupElement | BaseInteraction | _WienerProcess
     space: BaseSpace | None
     component_type: type | BaseComponent
     members: int | None = None
@@ -267,12 +268,12 @@ class _Declarations:
         return {True: sum(entry.size for entry in self.states), False: sum(entry.size for entry in self.parameters)}
 
     @property
-    def wieners(self) -> dict[str, WienerProcessSpec]:
+    def wieners(self) -> dict[str, _WienerProcess]:
         """Wiener processes that the noise roles of interactions bind, by path."""
         return {
             path: block.node.component
             for path, block in self.processes.items()
-            if isinstance(block.node.component, WienerProcessSpec)
+            if isinstance(block.node.component, _WienerProcess)
         }
 
     @property
@@ -508,7 +509,7 @@ class _CensusRecord:
         processes:
             For a noise law, the Wiener process of every target component: `None` for an independent process,
             `('local', path, label)` for a local label, or `('wiener', path, index)` for a process of a
-            `WienerProcessSpec`.
+            Wiener processes.
 
         driven:
             For a noise law, the state entry name and column of every target component.

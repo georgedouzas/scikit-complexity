@@ -26,7 +26,7 @@ from skcomplex.core.components.laws.utils import (
     reduce_axes,
 )
 from skcomplex.core.components.laws.utils._phase import coordinates_of
-from skcomplex.core.components.spaces import AxisSpec, BaseSpace, LatticeSpace, PhaseSpace
+from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, PhaseSpace
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.solvers import RK4Solver
@@ -87,7 +87,7 @@ def test_coordinate_rejects_a_name_that_is_no_identifier() -> None:
 
 def test_coordinate_lowering_gives_maxwellian_start_unit_density() -> None:
     """Give a Maxwellian start the density 1 at every position within the quadrature error of the grid."""
-    space = PhaseSpace(LatticeSpace((4,)), [AxisSpec('v', 128, -6.0, 6.0)]).prepare()
+    space = PhaseSpace(LatticeSpace((4,)), [('v', 128, -6.0, 6.0, False)]).prepare()
     v = space.coordinates_['v']
     start = np.tile(np.exp(-(v**2) / 2) / np.sqrt(2 * np.pi), (4, 1))
     field = AmountElement('gas', x=start, space=space)
@@ -100,7 +100,7 @@ def test_coordinate_lowering_gives_maxwellian_start_unit_density() -> None:
 @pytest.mark.parametrize('backend', [NumpyBackend(), NumbaBackend()], ids=['numpy', 'numba'])
 def test_coordinate_lowers_on_numpy_and_numba(backend: object) -> None:
     """Stream by the same stencils and rates that read a coordinate on the NumPy and the Numba backends."""
-    space = PhaseSpace(LatticeSpace((8,), spacing=0.5), [AxisSpec('v', 4, -1.0, 1.0)]).prepare()
+    space = PhaseSpace(LatticeSpace((8,), spacing=0.5), [('v', 4, -1.0, 1.0, False)]).prepare()
     start = np.outer(2.0 + np.sin(np.arange(8)), np.ones(4))
     gas = AmountElement('gas', x=start, space=space)
     stream = Interaction(
@@ -126,7 +126,7 @@ def test_coordinate_outside_phase_space_is_a_law_space_issue() -> None:
 
 def test_coordinate_of_missing_axis_names_axes_held() -> None:
     """Report a coordinate of an axis the phase space does not hold, with the axes it holds."""
-    space = PhaseSpace(LatticeSpace((4,)), [AxisSpec('v', 4, -1.0, 1.0)])
+    space = PhaseSpace(LatticeSpace((4,)), [('v', 4, -1.0, 1.0, False)])
     field = AmountElement('gas', space=space)
     rate = _rate('rate', 'gas', lambda _: coordinate('w'))
     report = PassCompiler().prepare(System(elements=[field], interactions=[rate])).report_
@@ -160,7 +160,7 @@ def test_moment_with_axes_is_reduce_axes_of_coordinates() -> None:
 def test_moments_of_a_shifted_maxwellian_return_density_mean_and_temperature() -> None:
     """Return the density 2, the mean velocity 0.5, and the temperature 1.5 at every position within 1e-8."""
     size = 3
-    space = PhaseSpace(LatticeSpace((size,)), [AxisSpec('v', 256, -16.0, 16.0)]).prepare()
+    space = PhaseSpace(LatticeSpace((size,)), [('v', 256, -16.0, 16.0, False)]).prepare()
     v = space.coordinates_['v']
     start = 2.0 * np.exp(-((v - 0.5) ** 2) / 3.0) / np.sqrt(3.0 * np.pi)
     field = AmountElement('gas', x=np.tile(start, (size, 1)), space=space)
@@ -188,7 +188,7 @@ def temperature_at(namespace: SimpleNamespace) -> object:
 def test_rate_over_position_reads_moment_of_phase_field_through_operators() -> None:
     """Lower a drift that reads the gradient of the potential of its own density moment."""
     position = LatticeSpace((16,), spacing=4 * np.pi / 16, discretization='finite-volume')
-    space = PhaseSpace(position, [AxisSpec('v', 32, -6.0, 6.0)]).prepare()
+    space = PhaseSpace(position, [('v', 32, -6.0, 6.0, False)]).prepare()
     v = space.coordinates_['v']
     x = np.arange(16) * 4 * np.pi / 16
     start = np.outer(1.0 + 0.01 * np.cos(0.5 * x), np.exp(-(v**2) / 2) / np.sqrt(2 * np.pi))
@@ -202,7 +202,7 @@ def test_rate_over_position_reads_moment_of_phase_field_through_operators() -> N
 def test_drift_reads_field_over_position_through_a_second_role() -> None:
     """Accelerate only the classes at the positions where a field over the position lattice is nonzero."""
     lattice = LatticeSpace((2,), discretization='finite-volume')
-    space = PhaseSpace(lattice, [AxisSpec('v', 32, -4.0, 4.0)]).prepare()
+    space = PhaseSpace(lattice, [('v', 32, -4.0, 4.0, False)]).prepare()
     start = np.tile(np.exp(-(space.coordinates_['v'] ** 2)), (2, 1))
     gas = AmountElement('gas', x=start, space=space)
     force = AmountElement('force', x=[1.0, 0.0], space=lattice)
@@ -221,7 +221,7 @@ def test_drift_reads_field_over_position_through_a_second_role() -> None:
 def test_rate_over_position_reads_moment_through_a_second_role() -> None:
     """Grow a field over the position lattice at the rate of the density moment of a phase-space field."""
     lattice = LatticeSpace((3,))
-    space = PhaseSpace(lattice, [AxisSpec('v', 8, -1.0, 1.0)]).prepare()
+    space = PhaseSpace(lattice, [('v', 8, -1.0, 1.0, False)]).prepare()
     start = np.ones((3, 8)) * np.array([[1.0], [2.0], [3.0]])
     gas = AmountElement('gas', x=start, space=space)
     level = AmountElement('level', space=lattice)
@@ -243,7 +243,7 @@ def test_maximum_entropy_rejects_an_order_above_two() -> None:
 
 def test_relaxation_to_maximum_entropy_conserves_moments_and_raises_entropy() -> None:
     """Keep density, momentum, and energy within 1e-12, converge to a Maxwellian, and never lower the entropy."""
-    space = PhaseSpace(LatticeSpace((1,)), [AxisSpec('v', 128, -16.0, 16.0)]).prepare()
+    space = PhaseSpace(LatticeSpace((1,)), [('v', 128, -16.0, 16.0, False)]).prepare()
     v = space.coordinates_['v']
     width = space.spacings_[1]
     start = np.exp(-((v - 2.0) ** 2) / 2) + 0.5 * np.exp(-((v + 2.0) ** 2) / 2)
@@ -264,7 +264,7 @@ def test_relaxation_to_maximum_entropy_conserves_moments_and_raises_entropy() ->
 
 def test_maximum_entropy_of_two_axes_keeps_every_moment_at_every_position() -> None:
     """Keep the moments of a density over two class axes at two positions in the equilibrium."""
-    axes = [AxisSpec('a', 24, -6.0, 6.0), AxisSpec('b', 24, -6.0, 6.0)]
+    axes = [('a', 24, -6.0, 6.0, False), ('b', 24, -6.0, 6.0, False)]
     space = PhaseSpace(LatticeSpace((2,)), axes).prepare()
     a, b = np.meshgrid(space.coordinates_['a'], space.coordinates_['b'], indexing='ij')
     first = np.exp(-((a - 1.0) ** 2) - b**2) + np.exp(-((a + 1.0) ** 2) - (b - 1.0) ** 2)
@@ -281,7 +281,7 @@ def test_maximum_entropy_of_two_axes_keeps_every_moment_at_every_position() -> N
 def test_landau_damping_decays_at_the_linear_rate() -> None:
     """Damp the electric energy at the linear Landau rate 0.1533 within 5 percent up to time 30."""
     positions, velocities, length = 64, 128, 4 * np.pi
-    axis = AxisSpec('v', velocities, -6.0, 6.0)
+    axis = ('v', velocities, -6.0, 6.0, False)
     position = LatticeSpace((positions,), spacing=length / positions, discretization='finite-difference')
     space = PhaseSpace(position, [axis]).prepare()
     v = space.coordinates_['v']

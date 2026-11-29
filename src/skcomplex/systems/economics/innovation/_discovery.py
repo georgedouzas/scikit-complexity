@@ -21,7 +21,6 @@ from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
-from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
@@ -368,5 +367,5 @@ class InteractingUrnsNetworkSystem(BaseSystem):
             ],
             interactions=[TriggeringInteraction('triggering')],
             space=space,
-            solver=MesaSolver(phases=(PhaseSpec(DRAW, activation='simultaneous'), PhaseSpec(GROW))),
+            solver=MesaSolver(phases={DRAW: {'activation': 'simultaneous'}, GROW: {}}),
         )

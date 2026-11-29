@@ -16,14 +16,13 @@ from sage.all__sagemath_symbolics import SR, oo
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import clip, sign
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
-from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
@@ -302,7 +301,7 @@ class ResidentElement(Element):
         3
     """
 
-    visual = VisualSpec('agents', {'color_by': 'travel', 'color_range': (0.0, 1.0)})
+    visual = ('agents', {'color_by': 'travel', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,
@@ -409,7 +408,7 @@ class StoreElement(Element):
         4
     """
 
-    visual = VisualSpec('agents', {'color_by': 'price'})
+    visual = ('agents', {'color_by': 'price'})
 
     def __init__(
         self,
@@ -683,5 +682,5 @@ class ShopsSystem(BaseSystem):
             elements=[shoppers, stores],
             interactions=[*plan, shopping, *settlement],
             space=space,
-            solver=MesaSolver(phases=[PhaseSpec('market'), PhaseSpec('accounts')]),
+            solver=MesaSolver(phases={'market': {}, 'accounts': {}}),
         )

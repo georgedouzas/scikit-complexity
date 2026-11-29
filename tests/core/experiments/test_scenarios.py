@@ -5,15 +5,16 @@ import pytest
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.errors import ValidationError
-from skcomplex.core.experiments import ScenarioSpec, compare_scenarios
+from skcomplex.core.experiments import compare_scenarios
 from skcomplex.core.systems import System
 from skcomplex.systems.biology.epidemiology import SIRSystem
+from skcomplex.systems.economics.resources import HarvestingSystem
 from skcomplex.systems.mathematics.dynamical_systems import HenonMapInteraction
 
 
 def test_scenarios_override_model_parameters():
     """Test that a scenario that lowers the infection rate lowers the peak of the infected, from the same seeds."""
-    scenarios = [ScenarioSpec(), ScenarioSpec('distancing', overrides={'beta': 0.0001})]
+    scenarios = {'baseline': {}, 'distancing': {'overrides': {'beta': 0.0001}}}
     result = compare_scenarios(SIRSystem(), scenarios, replicates=2, until=100, outputs=['I.x'], random_state=0)
     assert [row['scenario'] for row in result.rows] == ['baseline', 'baseline', 'distancing', 'distancing']
     baseline, _, distancing, _ = result.get_series('I.x')
@@ -21,12 +22,46 @@ def test_scenarios_override_model_parameters():
     assert result.runs[0].seed == result.runs[2].seed
 
 
-def test_scenarios_must_be_scenario_specs():
-    """Test that no scenario, or an object that is no scenario, raises an error."""
-    with pytest.raises(ValidationError, match='nonempty sequence of ScenarioSpec'):
-        compare_scenarios(SIRSystem(), [])
-    with pytest.raises(ValidationError, match='nonempty sequence of ScenarioSpec'):
-        compare_scenarios(SIRSystem(), ['baseline'])
+@pytest.mark.parametrize(
+    ('scenarios', 'match'),
+    [
+        ({}, 'compare_scenarios takes `scenarios`, a nonempty dict'),
+        (['baseline'], 'compare_scenarios takes `scenarios`, a nonempty dict'),
+        ({'baseline': 1.0}, "compare_scenarios has the scenario 'baseline' in `scenarios`"),
+        ({'quota': {'changes': []}}, "compare_scenarios has the unknown key 'changes' in the scenario 'quota'"),
+    ],
+)
+def test_scenarios_must_be_a_dict_of_settings(scenarios, match):
+    """Test that no scenario, no dict, settings that are no dict, or an unknown setting raise an error."""
+    with pytest.raises(ValidationError, match=match):
+        compare_scenarios(SIRSystem(), scenarios)
+
+
+def _harvesting() -> System:
+    """Return the components of the harvesting system, the factory of the scenario experiments."""
+    return HarvestingSystem().prepare().system_
+
+
+def test_scenario_changes_a_parameter_at_its_scheduled_time():
+    """Test that halving the effort at time 50 changes the stock only after time 50, with the same seeds."""
+    scenarios = {'baseline': {}, 'quota': {'schedule': [(50.0, 'harvest.effort', 0.025)]}}
+    result = compare_scenarios(_harvesting, scenarios, until=80, outputs=['land/stock.n'], random_state=0)
+    baseline, quota = result.get_series('land/stock.n')
+    times = result.runs[0].times
+    assert np.array_equal(baseline[times <= 50], quota[times <= 50])
+    assert quota[-1] > baseline[-1]
+    assert result.runs[0].seed == result.runs[1].seed
+
+
+def test_scenario_keeps_the_initial_value_before_its_first_change():
+    """Test that a parameter keeps its initial value before its first change and the last due change after it."""
+    schedule = [(50.0, 'harvest.effort', 0.025), (20.0, 'harvest.effort', 0.04)]
+    scenarios = {'baseline': {}, 'late': {'schedule': schedule}}
+    result = compare_scenarios(_harvesting, scenarios, until=80, outputs=['land/stock.n'], random_state=0)
+    baseline, late = result.get_series('land/stock.n')
+    times = result.runs[0].times
+    assert np.array_equal(baseline[times <= 20], late[times <= 20])
+    assert not np.array_equal(baseline[times > 21], late[times > 21])
 
 
 def _henon():
@@ -40,11 +75,11 @@ def _henon():
 
 def test_scenarios_of_a_system_set_nested_parameters_and_schedules():
     """Test that a nested parameter set before the run and a dotted parameter set from the start give the same run."""
-    scenarios = [
-        ScenarioSpec(),
-        ScenarioSpec('weaker', overrides={'henon__a': 1.2}),
-        ScenarioSpec('switched', schedule=[(0.0, 'henon.a', 1.2)]),
-    ]
+    scenarios = {
+        'baseline': {},
+        'weaker': {'overrides': {'henon__a': 1.2}},
+        'switched': {'schedule': [(0.0, 'henon.a', 1.2)]},
+    }
     result = compare_scenarios(_henon(), scenarios, until=10, outputs=['map.x'])
     baseline, weaker, switched = result.get_series('map.x')
     np.testing.assert_allclose(weaker, switched, atol=1e-12)

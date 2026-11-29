@@ -16,11 +16,10 @@ from sage.all__sagemath_symbolics import SR, Expression, vector
 from sage.modules.free_module_element import FreeModuleElement
 
 from ....core.components import Observable, Tags
-from ....core.components.elements import VisualSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, NoiseLaw, RateLaw
 from ....core.components.laws.utils import coordinate, gradient, inverse_helmholtz, maximum_entropy, moment
-from ....core.components.spaces import AxisSpec, LatticeSpace, PhaseSpace
+from ....core.components.spaces import LatticeSpace, PhaseSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, RK4Solver, SemiLagrangianSolver, SSPRKSolver, StrangSplittingSolver
 from ....core.errors import ValidationError
@@ -52,7 +51,7 @@ class GasDensityElement(PhaseSpaceDensityElement):
         0.5
     """
 
-    visual = VisualSpec('image', {'moments': (0,)})
+    visual = ('image', {'moments': (0,)})
 
 
 class RelaxationTimeInteraction(Interaction):
@@ -273,7 +272,7 @@ class BoltzmannEquationSystem(BaseSystem):
         The gas has a density wave, and the rate is its collision frequency.
         """
         length = 2 * math.pi
-        axes = [AxisSpec(name, velocities, -half_width, half_width) for name in VELOCITY_AXES]
+        axes = [(name, velocities, -half_width, half_width, False) for name in VELOCITY_AXES]
         position = LatticeSpace((positions,), spacing=length / positions, discretization='finite-volume')
         space = PhaseSpace(position, axes).prepare()
         vx, vy = np.meshgrid(space.coordinates_['vx'], space.coordinates_['vy'], indexing='ij')
@@ -536,7 +535,7 @@ class BGKEquationSystem(BaseSystem):
             boundary='reflecting',
             discretization='finite-volume',
         )
-        space = PhaseSpace(position, [AxisSpec('v', self.velocities, -self.half_width, self.half_width)]).prepare()
+        space = PhaseSpace(position, [('v', self.velocities, -self.half_width, self.half_width, False)]).prepare()
         left = np.arange(self.positions) < self.positions // 2
         density = np.where(left, 1.0, 0.125)
         temperature = np.where(left, 1.0, 0.8)
@@ -649,7 +648,7 @@ class VlasovEquationSystem(BaseSystem):
         length = 4 * math.pi
         space = PhaseSpace(
             LatticeSpace((self.positions,), spacing=length / self.positions, discretization='finite-volume'),
-            [AxisSpec('v', self.velocities, -self.half_width, self.half_width)],
+            [('v', self.velocities, -self.half_width, self.half_width, False)],
         )
         space.prepare()
         x = np.arange(self.positions) * length / self.positions

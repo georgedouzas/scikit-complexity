@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 import rerun as rr
 
-from skcomplex.core.components.elements import Element, Tensor, VisualSpec
+from skcomplex.core.components.elements import Element, Tensor
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.spaces import BaseSpace, LatticeSpace
@@ -92,7 +92,7 @@ def test_run_logs_one_segment_per_sampled_site_over_the_image_at_every_frame():
 
 def test_run_writes_a_recording_in_the_viewer_stream(tmp_path):
     """The nematic with a visual of axes writes a recording of its frames."""
-    visuals = {'film': VisualSpec('axes', {'state': 'Q', 'scalar': 'rho', 'every': 2})}
+    visuals = {'film': ('axes', {'state': 'Q', 'scalar': 'rho', 'every': 2})}
     observer = RerunObserver('test', save_path=tmp_path / 'run.rrd', visuals=visuals)
     _film().prepare().simulate(until=0.2, dt=0.1, observers=[observer])
     assert isinstance(observer.visuals_[0], AxisVisual)

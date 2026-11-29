@@ -12,7 +12,7 @@ from sage.all__sagemath_symbolics import exp, oo
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import ConstraintLaw
 from ....core.components.laws.utils import log_sum_exp, total
@@ -76,7 +76,7 @@ class EnergyLevelElement(Element):
         -1.5
     """
 
-    visual = VisualSpec('histograms', {'color_by': 'energy'})
+    visual = ('histograms', {'color_by': 'energy'})
 
     def __init__(self, label: str, energy: object = 0.0, *, size: int | None = None) -> None:
         super().__init__(label, size=size)

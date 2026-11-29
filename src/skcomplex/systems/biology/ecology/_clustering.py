@@ -13,7 +13,7 @@ from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import JumpLaw
 from ....core.components.spaces import BaseSpace, LatticeSpace
@@ -49,7 +49,7 @@ class HabitatPatchElement(Element):
         5.0
     """
 
-    visual = VisualSpec('image', {'low': 0.0})
+    visual = ('image', {'low': 0.0})
 
     def __init__(
         self,

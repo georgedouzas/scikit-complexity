@@ -401,7 +401,7 @@ def test_simulation_schedules_a_bounded_control():
 
 
 def test_correlated_noise_repeats_with_same_seed():
-    """Test that two runs of a correlated `WienerProcessSpec` with random state 0 on the Numba backend are equal."""
+    """Test that two runs of a correlated Wiener processes with random state 0 on the Numba backend are equal."""
     system = _correlated([[1.0, 0.5], [0.5, 1.0]])
     runs = [
         system.set_params(backend=NumbaBackend()).prepare().simulate(until=2, random_state=0, dt=0.1).states

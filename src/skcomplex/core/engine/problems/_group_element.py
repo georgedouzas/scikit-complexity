@@ -12,7 +12,7 @@ from sage.all__sagemath_symbolics import ZZ
 from ...components import RoleSpec, Tags
 from ...components._role_spec import _Spec
 from ...components._state import _State
-from ...components.elements import BaseElement, VisualSpec
+from ...components.elements import BaseElement
 from ...components.spaces import BaseSpace, NetworkSpace
 from ...errors import SpaceError, ValidationError
 from ._declared_element import _DeclaredElement
@@ -348,10 +348,10 @@ class _GroupElement(BaseElement):
         self._check_value_rows()
         drawn = space if space is not None else self._get_filled_space(context)
         if drawn is not None and (
-            self.default_visual_ == VisualSpec() or self.default_visual_.kind in drawn._get_lacks()
+            self.default_visual_ == ('scalars', {}) or self.default_visual_[0] in drawn._get_lacks()
         ):
-            options = {name: value for name, value in self.default_visual_.options.items() if name in SHARED_OPTIONS}
-            self.default_visual_ = VisualSpec(drawn.default_visual_ or 'sites', options)
+            options = {name: value for name, value in self.default_visual_[1].items() if name in SHARED_OPTIONS}
+            self.default_visual_ = (drawn.default_visual_ or 'sites', options)
 
     def _get_filled_space(self, context: BaseSpace | None) -> BaseSpace | None:
         """Return the space whose sites the members fill one each, or `None`.

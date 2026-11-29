@@ -488,10 +488,10 @@ radius eleven of the free group in `FreeGroupAutomatonSystem(radius=11)`, and a 
 speeds is too large for its limit.
 
 ```python
-from skcomplex.core.components.spaces import AxisSpec, LatticeSpace, PhaseSpace
+from skcomplex.core.components.spaces import LatticeSpace, PhaseSpace
 from skcomplex.core.errors import SpaceTooLargeError
 
-speeds = [AxisSpec('v', 32, -4.0, 4.0)]
+speeds = [('v', 32, -4.0, 4.0, False)]
 try:
     PhaseSpace(LatticeSpace((50, 50)), speeds, limit=10_000).prepare()
 except SpaceTooLargeError as error:
@@ -509,14 +509,13 @@ is the product of all of them. `limit` guards the memory.
 
 ```python
 from skcomplex.core.components.spaces import LatticeSpace, PhaseSpace
-from skcomplex.core.components.spaces import AxisSpec
 from skcomplex.core.errors import PhaseSpaceTooLargeError
 
 try:
-    PhaseSpace(LatticeSpace((100, 100)), [AxisSpec('v', 64, -4.0, 4.0)], limit=100_000).prepare()
+    PhaseSpace(LatticeSpace((100, 100)), [('v', 64, -4.0, 4.0, False)], limit=100_000).prepare()
 except PhaseSpaceTooLargeError as error:
     message = str(error)
-message, PhaseSpace(LatticeSpace((10, 10)), [AxisSpec('v', 64, -4.0, 4.0)], limit=100_000).prepare().size_
+message, PhaseSpace(LatticeSpace((10, 10)), [('v', 64, -4.0, 4.0, False)], limit=100_000).prepare().size_
 ```
 
 The message reads "The phase space would take 640000 sites, above its limit of 100000." The fix uses fewer cells,
@@ -533,7 +532,7 @@ from dataclasses import dataclass
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RequirementSpec
+from skcomplex.core.components.laws import BaseLaw, RequirementsResult
 from skcomplex.core.errors import UnregisteredLawError
 from skcomplex.core.systems import System
 
@@ -548,7 +547,7 @@ class GrowthLaw(BaseLaw):
 
     @classmethod
     def _get_requirements(cls):
-        return RequirementSpec()
+        return RequirementsResult()
 
 
 hares = Element('hares', values={'x': 30.0})

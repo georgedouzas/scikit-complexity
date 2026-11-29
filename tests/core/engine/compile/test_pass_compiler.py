@@ -15,15 +15,15 @@ from sage.modules.free_module_element import FreeModuleElement
 from sage.sets.real_set import RealSet
 
 from skcomplex.core.components import Observable
-from skcomplex.core.components.elements import Element, Tensor, VisualSpec
-from skcomplex.core.components.interactions import Interaction, WienerProcessSpec
+from skcomplex.core.components.elements import Element, Tensor
+from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import (
     BaseLaw,
     JumpLaw,
     NoiseLaw,
     ObjectiveLaw,
     RateLaw,
-    RequirementSpec,
+    RequirementsResult,
     UpdateLaw,
 )
 from skcomplex.core.components.laws.utils import (
@@ -45,7 +45,6 @@ from skcomplex.core.components.laws.utils import (
     variance,
 )
 from skcomplex.core.components.spaces import (
-    AxisSpec,
     BaseSpace,
     CellComplexSpace,
     CofaceNeighborhood,
@@ -85,7 +84,7 @@ from skcomplex.core.errors import (
     ValidationError,
 )
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Role, WienerProcess
 from skcomplex.systems.biology.common.populations import (
     ExponentialGrowthInteraction,
     LogisticGrowthInteraction,
@@ -229,7 +228,7 @@ class DecayLaw(BaseLaw):
     @classmethod
     def _get_requirements(cls):
         """Return no requirement of a system."""
-        return RequirementSpec()
+        return RequirementsResult()
 
 
 class PlantElement(Element):
@@ -262,7 +261,7 @@ def _plant(*, noisy: bool = False) -> Interaction:
 class MisuseInteraction(Interaction):
     """Rate law that uses the handle of a Wiener process as a value."""
 
-    def __init__(self, label: str, *, target: Role, noise: WienerProcessSpec) -> None:
+    def __init__(self, label: str, *, target: Role, noise: WienerProcess) -> None:
         super().__init__(label)
         self.target = target
         self.noise = noise
@@ -276,7 +275,7 @@ class MisuseInteraction(Interaction):
 class CoupledInteraction(Interaction):
     """Stratonovich noise on a value, through a Wiener process another component also draws."""
 
-    def __init__(self, label: str, *, target: Role, other: Role, noise: WienerProcessSpec) -> None:
+    def __init__(self, label: str, *, target: Role, other: Role, noise: WienerProcess) -> None:
         super().__init__(label)
         self.target = target
         self.other = other
@@ -292,7 +291,7 @@ class CoupledInteraction(Interaction):
 class SingleInteraction(Interaction):
     """Itô noise on one element from a Wiener process."""
 
-    def __init__(self, label: str, *, target: Role, noise: WienerProcessSpec) -> None:
+    def __init__(self, label: str, *, target: Role, noise: WienerProcess) -> None:
         super().__init__(label)
         self.target = target
         self.noise = noise
@@ -505,7 +504,7 @@ def test_compiler_reports_a_kernel_that_reads_a_state():
 
 def test_compiler_reports_a_two_point_kernel_that_reads_a_state():
     """Test that a two-point kernel that reads a state is a `kernel-state` issue naming the state."""
-    space = PhaseSpace(LatticeSpace((1,)), [AxisSpec('z', 8, 0.0, 1.0)])
+    space = PhaseSpace(LatticeSpace((1,)), [('z', 8, 0.0, 1.0, False)])
     field = _nonlocal_field('m', lambda s: integral_transform(s.u, s.u * integration_variable('z'), ('z',)), space)
     report = _nonlocal_report(field)
     assert [(issue.code, issue.path) for issue in report.errors] == [('kernel-state', 'm_rate')]
@@ -531,7 +530,7 @@ def test_compiler_reports_a_cumulative_integral_on_a_network():
 
 def test_compiler_reports_a_local_operator_on_a_simplex():
     """Test that a Laplacian of a field on a simplex is a `law-space` issue asking for finite-volume fluxes."""
-    space = SimplexSpace(LatticeSpace((1,)), [AxisSpec('x', 6, 0.0, 1.0), AxisSpec('y', 6, 0.0, 1.0)])
+    space = SimplexSpace(LatticeSpace((1,)), [('x', 6, 0.0, 1.0, False), ('y', 6, 0.0, 1.0, False)])
     report = _nonlocal_report(_nonlocal_field('m', lambda s: laplacian(s.u) * coordinate('x'), space))
     assert [(issue.code, issue.path) for issue in report.errors] == [('law-space', 'm_rate')]
     assert 'finite-volume' in report.errors[0].message
@@ -1311,7 +1310,7 @@ def test_compiler_gives_members_their_own_local_process():
 
 
 def test_compiler_factors_covariance():
-    """Test that a `WienerProcessSpec` with a covariance lowers to one block whose factor reproduces it."""
+    """Test that Wiener processes with a covariance lowers to one block whose factor reproduces it."""
     problem = PassCompiler().prepare(_correlated([[1.0, 0.6], [0.6, 2.0]])).run().problem_
     (block,) = problem.noise_blocks
     assert (block.start, block.size) == (0, 2)
@@ -1642,12 +1641,12 @@ def test_group_space_draws_an_image_member_as_the_group_space():
     class ImageSpinElement(SpinElement):
         """Spin drawn as an image."""
 
-        visual = VisualSpec('image')
+        visual = ('image', {})
 
     space = CayleySpace(libgap.FreeGroup(['a', 'b']), ball=2)
     compiler = PassCompiler().prepare(System(elements=[ImageSpinElement('spins', space=space)]))
     assert not [issue for issue in compiler.report_.issues if 'visual' in issue.code]
-    assert compiler.run().problem_.elements[0].visual.kind is CayleyVisual
+    assert compiler.run().problem_.elements[0].visual[0] is CayleyVisual
 
 
 def test_group_space_reports_a_ball_above_the_site_limit():
@@ -1702,8 +1701,8 @@ def test_validate_reports_correction_out_of_scope():
     system = System(
         elements=[HoldingElement('a'), HoldingElement('b', n=1.0)],
         interactions=[
-            CoupledInteraction('coupled', target='a', other='b', noise=WienerProcessSpec('market')),
-            SingleInteraction('single', target='b', noise=WienerProcessSpec('market')),
+            CoupledInteraction('coupled', target='a', other='b', noise=('market', 1, None)),
+            SingleInteraction('single', target='b', noise=('market', 1, None)),
         ],
     )
     report = PassCompiler().prepare(system).report_
@@ -1735,7 +1734,7 @@ def test_validate_reports_handle_as_value():
     """Test that a Wiener handle used inside a rate law is reported with the law."""
     system = System(
         elements=[HoldingElement('a')],
-        interactions=[MisuseInteraction('misuse', target='a', noise=WienerProcessSpec('market'))],
+        interactions=[MisuseInteraction('misuse', target='a', noise=('market', 1, None))],
     )
     report = PassCompiler().prepare(system).report_
     (issue,) = [issue for issue in report.issues if issue.code == 'wiener-handle']
@@ -1791,7 +1790,7 @@ def test_neighbor_interaction_on_a_missing_layer_is_reported():
     """Test that an interaction over neighbours on a layer the network does not have names the layers it has."""
     (issue,) = _bindings(_spread('work'), NetworkSpace(nx.cycle_graph(4)))
     assert "the layer 'work'" in issue.message
-    assert 'LayerSpec' in issue.fix
+    assert "layers={'work': ...}" in issue.fix
 
 
 def test_neighbor_interaction_on_a_network_is_valid():

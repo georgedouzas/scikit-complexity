@@ -17,7 +17,7 @@ from sage.sets.real_set import RealSet
 from scipy.special import expit
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import neighbors, where
@@ -58,7 +58,7 @@ class ConfidentElement(Element):
         0.1
     """
 
-    visual = VisualSpec('histograms', {'color_range': (0.0, 1.0), 'histogram_first': True})
+    visual = ('histograms', {'color_range': (0.0, 1.0), 'histogram_first': True})
 
     def __init__(
         self,
@@ -110,7 +110,7 @@ class DiscussantElement(Element):
         ('people', 'DiscussantElement', 10)
     """
 
-    visual = VisualSpec('histograms', {'color_by': 'opinion', 'color_range': (0.0, 1.0), 'histogram_first': True})
+    visual = ('histograms', {'color_by': 'opinion', 'color_range': (0.0, 1.0), 'histogram_first': True})
 
     def __init__(
         self,

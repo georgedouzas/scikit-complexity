@@ -3,16 +3,58 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Callable
 from dataclasses import KW_ONLY, dataclass
 from typing import ClassVar
 
+from ...enums import MoveKind, SamplerKind, SweepKind
+from ...errors import ValidationError
 from ..spaces import LatticeSpace, NetworkSpace
 from ..spaces._discrete_time import _DiscreteTime
 from ._base import BaseLaw
-from ._move_spec import MoveSpec
-from ._objective_spec import ObjectiveSpec
-from ._requirement_spec import RequirementSpec
-from ._sampler_spec import SamplerSpec
+from ._requirements_result import RequirementsResult
+
+
+@dataclass(frozen=True)
+class _SiteObjective:
+    """The cost of one site of a lattice.
+
+    It is every term of the total cost that reads the value of the site.
+    The expression reads the neighbours of `over` with `neighbors`, and the change of a move is the cost at the
+    proposed value less the cost at the current value.
+    """
+
+    expression: object
+    over: object
+
+
+@dataclass(frozen=True)
+class _Move:
+    """The change a Monte Carlo sweep proposes for the value of a site.
+
+    The kind is a `MoveKind`, `values` are what a random-value move draws from, `width` is the largest change of a
+    rotation or the standard deviation of a Gaussian move, and `function(values, random)` proposes the values of a
+    function move.
+    """
+
+    target: object
+    kind: str = 'flip'
+    values: tuple[float, ...] = ()
+    width: float = 0.0
+    function: Callable[..., object] | None = None
+
+
+@dataclass(frozen=True)
+class _Sampler:
+    """The rule that keeps or rejects the moves of a Monte Carlo sweep.
+
+    It decides at an intensity, in the order of a schedule.
+    The kind is a `SamplerKind` and the schedule a `SweepKind`.
+    """
+
+    kind: str = 'metropolis'
+    intensity: object = 1.0
+    schedule: str = 'checkerboard'
 
 
 @dataclass(frozen=True)
@@ -45,9 +87,9 @@ class _SampleLaw(BaseLaw):
 
     law_tag: ClassVar[str] = 'sampling'
 
-    objective: ObjectiveSpec
-    move: MoveSpec
-    sampler: SamplerSpec | None = None
+    objective: _SiteObjective
+    move: _Move
+    sampler: _Sampler | None = None
     _: KW_ONLY
     label: str = ''
 
@@ -61,13 +103,38 @@ class _SampleLaw(BaseLaw):
         return (self.move.target,)
 
     @classmethod
-    def _get_requirements(cls) -> RequirementSpec:
+    def _get_requirements(cls) -> RequirementsResult:
         """Return what the sweep requires: discrete time on a lattice or a network."""
-        return RequirementSpec(time=(_DiscreteTime,), space=(LatticeSpace, NetworkSpace))
+        return RequirementsResult(time=(_DiscreteTime,), space=(LatticeSpace, NetworkSpace))
 
     def _check(self) -> None:
-        """Check the objective, the move, and the sampler."""
+        """Raise an error for a bad move, sampler, or schedule.
+
+        Raises:
+            ValidationError:
+                The kind of move is unknown, a function move has no callable function, or the kind of sampler or the
+                schedule is unknown.
+        """
         super()._check()
-        for spec in (self.objective, self.move, self.sampler):
-            if spec is not None:
-                spec._check()
+        self._check_move()
+        self._check_sampler()
+
+    def _check_move(self) -> None:
+        """Raise an error for an unknown move, or a function move without a function."""
+        if self.move.kind not in MoveKind:
+            error_msg = f'Unknown move {self.move.kind!r}. Use one of {", ".join(MoveKind)}.'
+            raise ValidationError(error_msg)
+        if self.move.kind == 'function' and not callable(self.move.function):
+            error_msg = f'A function move proposes values by a callable function, but got {self.move.function!r}.'
+            raise ValidationError(error_msg)
+
+    def _check_sampler(self) -> None:
+        """Raise an error for an unknown kind of sampler or schedule."""
+        if self.sampler is None:
+            return
+        if self.sampler.kind not in SamplerKind:
+            error_msg = f'Unknown sampler {self.sampler.kind!r}. Use one of {", ".join(SamplerKind)}.'
+            raise ValidationError(error_msg)
+        if self.sampler.schedule not in SweepKind:
+            error_msg = f'Unknown Monte Carlo schedule {self.sampler.schedule!r}. Use one of {", ".join(SweepKind)}.'
+            raise ValidationError(error_msg)

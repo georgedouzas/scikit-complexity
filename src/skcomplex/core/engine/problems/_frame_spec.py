@@ -11,7 +11,7 @@ import numpy.typing as npt
 
 from ...base import BaseSpec
 from ...types import AnyArray, Array
-from ._agent_snapshot_spec import AgentSnapshotSpec
+from ._agent_snapshot_result import AgentSnapshotResult
 from ._base_problem_spec import BaseProblemSpec
 from ._base_record_spec import BaseRecordSpec
 
@@ -74,7 +74,7 @@ class FrameSpec(BaseSpec):
     state: Array
     parameters: Array
     problem: BaseProblemSpec
-    agents: Mapping[str, AgentSnapshotSpec] = field(default_factory=dict)
+    agents: Mapping[str, AgentSnapshotResult] = field(default_factory=dict)
     reporters: Mapping[str, float] = field(default_factory=dict)
     observables: Mapping[str, npt.ArrayLike] = field(default_factory=dict)
     events: tuple[BaseRecordSpec, ...] = ()

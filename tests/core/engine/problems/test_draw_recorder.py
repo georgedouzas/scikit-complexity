@@ -6,11 +6,11 @@ import numpy as np
 import pytest
 from scipy import stats
 
-from skcomplex.core.components.laws import DrawSpec
+from skcomplex.core.components.laws._draw import _Draw
 from skcomplex.core.engine.problems._draw_recorder import DrawRecorder
 from skcomplex.core.errors import ValidationError
 
-KICK = DrawSpec('normal', 'kick')
+KICK = _Draw('normal', 'kick')
 
 
 def test_recorder_keeps_values_by_name_and_step_with_their_arguments():
@@ -55,9 +55,9 @@ def test_replay_rejects_draws_that_do_not_match(label, step, message):
 def test_recorder_scores_bernoulli_categorical_and_scipy_draws():
     """Test the log-probability of Bernoulli, categorical, and scipy.stats draws."""
     recorder = DrawRecorder().prepare()
-    recorder.draw('a.flip', DrawSpec('bernoulli', 'flip'), [0.25], np.array([1.0, 0.0]))
-    recorder.draw('a.pick', DrawSpec('categorical', 'pick'), [1.0, 3.0], np.array([1.0]))
-    recorder.draw('a.wait', DrawSpec('draw', 'wait', 'expon', ('scale',)), [2.0], np.array([1.0]))
+    recorder.draw('a.flip', _Draw('bernoulli', 'flip'), [0.25], np.array([1.0, 0.0]))
+    recorder.draw('a.pick', _Draw('categorical', 'pick'), [1.0, 3.0], np.array([1.0]))
+    recorder.draw('a.wait', _Draw('draw', 'wait', 'expon', ('scale',)), [2.0], np.array([1.0]))
     expected = np.log(0.25) + np.log(0.75) + np.log(0.75) + stats.expon.logpdf(1.0, scale=2.0)
     assert recorder.log_probability_ == pytest.approx(expected)
     assert recorder.log_.draws['a.pick'].arguments['weights'].tolist() == [[1.0, 3.0]]

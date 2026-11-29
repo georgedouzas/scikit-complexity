@@ -17,7 +17,7 @@ from sage.all__sagemath_symbolics import ZZ, Expression, oo
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable, Tags
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, JumpLaw
 from ....core.components.laws.utils import total, where
@@ -51,7 +51,7 @@ class LocusElement(Element):
         0.05
     """
 
-    visual = VisualSpec('image', {'low': -1.0, 'high': 1.0, 'history': 64})
+    visual = ('image', {'low': -1.0, 'high': 1.0, 'history': 64})
 
     def __init__(
         self,

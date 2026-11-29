@@ -10,7 +10,7 @@ from typing import ClassVar
 from ...errors import ValidationError
 from ..spaces._discrete_time import _DiscreteTime
 from ._base import BaseLaw
-from ._requirement_spec import RequirementSpec
+from ._requirements_result import RequirementsResult
 
 
 @dataclass(frozen=True)
@@ -61,9 +61,9 @@ class _RuleLaw(BaseLaw):
         return ()
 
     @classmethod
-    def _get_requirements(cls) -> RequirementSpec:
+    def _get_requirements(cls) -> RequirementsResult:
         """Return what the rule requires of a system: discrete time."""
-        return RequirementSpec(time=(_DiscreteTime,))
+        return RequirementsResult(time=(_DiscreteTime,))
 
     def _check(self) -> None:
         """Raise an error for an uncallable function, or members that name no role."""

@@ -7,7 +7,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import KW_ONLY, dataclass
 from typing import ClassVar
 
-from ...components.laws import BaseLaw, RequirementSpec
+from ...components.laws import BaseLaw, RequirementsResult
 from ...components.spaces import LatticeSpace, NetworkSpace
 from ...components.spaces._discrete_time import _DiscreteTime
 
@@ -77,9 +77,9 @@ class RelaxationLaw(BaseLaw):
         return tuple(dict.fromkeys(target for law in self.relax for target in law._get_targets()))
 
     @classmethod
-    def _get_requirements(cls) -> RequirementSpec:
+    def _get_requirements(cls) -> RequirementsResult:
         """Return what the relaxation requires: discrete time on a lattice or a network."""
-        return RequirementSpec(time=(_DiscreteTime,), space=(LatticeSpace, NetworkSpace))
+        return RequirementsResult(time=(_DiscreteTime,), space=(LatticeSpace, NetworkSpace))
 
     def _check(self) -> None:
         """Check every drive law and every law that relaxes the lattice."""

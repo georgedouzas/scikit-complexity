@@ -11,7 +11,6 @@ from ._member import Member
 from ._period import Period
 from ._quantity import Quantity
 from ._tensor import Tensor
-from ._visual_spec import VisualSpec
 
 __all__: list[str] = [
     'BaseElement',
@@ -20,5 +19,4 @@ __all__: list[str] = [
     'Period',
     'Quantity',
     'Tensor',
-    'VisualSpec',
 ]

@@ -98,7 +98,7 @@ class ComplexComponentKind(StrEnum):
     Read more in the user guide, under Observe.
 
     See Also:
-        VisualSpec: Says how an element is drawn.
+        BaseElement: Says how an element is drawn in its class attribute `visual`.
 
     Examples:
         >>> from skcomplex.core.engine.enums import ComplexComponentKind

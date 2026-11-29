@@ -17,7 +17,7 @@ from sage.modules.free_module_element import FreeModuleElement
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, Period, VisualSpec
+from ....core.components.elements import Element, Period
 from ....core.components.interactions import Interaction
 from ....core.components.laws import NoiseLaw, RateLaw
 from ....core.components.laws.utils import clip, neighbors, where
@@ -55,7 +55,7 @@ class MotileCellElement(Element):
         1.0
     """
 
-    visual = VisualSpec('points', {'position': 'x', 'radius': 0.5, 'color_by': 'theta'})
+    visual = ('points', {'position': 'x', 'radius': 0.5, 'color_by': 'theta'})
 
     def __init__(
         self,

@@ -20,10 +20,12 @@ from ..components._state import _State
 from ..components.base import BaseComponent
 from ..components.elements import BaseElement
 from ..components.interactions import BaseInteraction
+from ..components.interactions._wiener_process import _WienerProcess
 from ..enums import VariableKind
 from ..errors import SkcomplexError
 from .problems._compiled_element_spec import _Variable
 
+WIENER_SIZE = 3
 INSTANCE_VARIABLES: weakref.WeakKeyDictionary[
     BaseComponent,
     tuple[Mapping[str, _DeclaredVariable], dict[str, tuple[_Variable, object]]],
@@ -236,7 +238,8 @@ def binding_of(component: object, role: str) -> object:
 
     Returns:
         binding:
-            The label, labels, or entries the role binds, or `None` when it binds nothing.
+            The label, labels, or entries the role binds, the Wiener processes of a tuple `(label, dimension,
+            covariance)` that a noise role binds, or `None` when it binds nothing.
 
     See Also:
         bound_labels: Returns the labels a role binds.
@@ -247,9 +250,13 @@ def binding_of(component: object, role: str) -> object:
         >>> binding_of(Interaction('gravity', roles={'target': 'ball'}), 'target')
         'ball'
     """
-    if isinstance(component, BaseInteraction):
-        return component._get_binding(role)
-    return getattr(component, role, None)
+    if not isinstance(component, BaseInteraction):
+        return getattr(component, role, None)
+    binding = component._get_binding(role)
+    declaration = declarations_of(component, VariableKind.ROLE).get(role)
+    if declaration is not None and declaration.noise and isinstance(binding, tuple) and len(binding) == WIENER_SIZE:
+        return _WienerProcess(*binding)
+    return binding
 
 
 def _variable_of(spec: _State | _Parameter | RoleSpec) -> _Variable:

@@ -17,7 +17,7 @@ from ...types import IntArray
 from ..spaces import BaseNeighborhood, BaseSpace, LatticeNeighborhood, LatticeSpace, NetworkSpace
 from ..spaces._discrete_time import _DiscreteTime
 from ._base import BaseLaw
-from ._requirement_spec import RequirementSpec
+from ._requirements_result import RequirementsResult
 
 SCHEDULES = ('synchronous', 'random-sequential', 'random-site', 'checkerboard', 'colored')
 TABLE_AXES = 2
@@ -175,12 +175,12 @@ class _LocalRuleLaw(BaseLaw):
         return self.targets if isinstance(self.targets, tuple) else (self.targets,)
 
     @classmethod
-    def _get_requirements(cls) -> RequirementSpec:
+    def _get_requirements(cls) -> RequirementsResult:
         """Return what the rule requires of a system.
 
         It requires discrete time on a space of sites, such as a lattice, a network, or a Cayley graph.
         """
-        return RequirementSpec(time=(_DiscreteTime,), space=(LatticeSpace, NetworkSpace), sites=True)
+        return RequirementsResult(time=(_DiscreteTime,), space=(LatticeSpace, NetworkSpace), sites=True)
 
     def _check(self) -> None:
         """Raise an error for an unknown schedule."""

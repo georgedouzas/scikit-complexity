@@ -15,7 +15,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import sin
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.spaces import BaseSpace, NetworkSpace
@@ -137,7 +137,7 @@ class AdaptiveCouplingInteraction(Interaction):
 class NodeOscillatorElement(PhaseOscillatorElement):
     """Phase oscillator on a node, drawn with its phase."""
 
-    visual = VisualSpec('sites', {'states': ['theta'], 'low': 0.0, 'high': 2 * math.pi})
+    visual = ('sites', {'states': ['theta'], 'low': 0.0, 'high': 2 * math.pi})
 
 
 class AdaptiveKuramotoSystem(BaseSystem):

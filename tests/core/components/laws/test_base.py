@@ -16,7 +16,7 @@ from skcomplex.core.components.laws import (
     JumpLaw,
     NoiseLaw,
     RateLaw,
-    RequirementSpec,
+    RequirementsResult,
     UpdateLaw,
 )
 from skcomplex.core.components.spaces import LatticeNeighborhood
@@ -112,10 +112,10 @@ def test_law_reads_the_symbols_of_its_nested_arguments():
     assert RateLaw(vector([x, y]), vector([a * x, b]))._get_reads() == {x, y, a, b}
 
 
-def test_law_requirements_are_a_requirement_spec():
+def test_law_requirements_are_a_requirements_result():
     """Test that a rate law requires continuous time."""
     requirements = RateLaw(var('x'), 1)._get_requirements()
-    assert isinstance(requirements, RequirementSpec)
+    assert isinstance(requirements, RequirementsResult)
     assert [time.time_tag for time in requirements.time] == ['continuous']
 
 
@@ -144,7 +144,7 @@ def test_get_requirements_reads_every_law_class_without_an_instance():
     for law in [
         item for item in classes if inspect.isclass(item) and issubclass(item, BaseLaw) and item is not BaseLaw
     ]:
-        assert isinstance(law.get_requirements(), RequirementSpec)
+        assert isinstance(law.get_requirements(), RequirementsResult)
     assert JumpLaw.get_requirements().time == RateLaw.get_requirements().time
 
 

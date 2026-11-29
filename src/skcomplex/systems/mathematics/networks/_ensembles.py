@@ -23,7 +23,7 @@ from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import components, maximum, mod, neighbors, where
-from ....core.components.spaces import AdjacencyNeighborhood, BaseSpace, LayerSpec, NetworkSpace
+from ....core.components.spaces import AdjacencyNeighborhood, BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
@@ -978,8 +978,12 @@ class InterdependentNetworkCascadeSystem(BaseSystem):
         rng = np.random.default_rng(self.random_state)
         probability = self.mean_degree / (self.n_nodes - 1)
         first = nx.gnp_random_graph(self.n_nodes, probability, seed=int(rng.integers(2**31)))
-        second = LayerSpec('dependent', nx.gnp_random_graph(self.n_nodes, probability, seed=int(rng.integers(2**31))))
+        second = nx.gnp_random_graph(self.n_nodes, probability, seed=int(rng.integers(2**31)))
         functional = (rng.uniform(size=self.n_nodes) < self.p).astype(float)
-        nodes = DependentNodeElement('nodes', active=functional, space=NetworkSpace(first, layers=[second]))
+        nodes = DependentNodeElement(
+            'nodes',
+            active=functional,
+            space=NetworkSpace(first, layers={'dependent': second}),
+        )
         cascade = InterdependenceInteraction('cascade', target='nodes', layer='dependent')
         self.system_ = System(self.label, elements=[nodes], interactions=[cascade])

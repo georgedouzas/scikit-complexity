@@ -6,7 +6,6 @@
 from collections.abc import Sequence
 
 from ....core.components import Observable
-from ....core.components.interactions import WienerProcessSpec
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver
 from ....core.systems import BaseSystem, System
@@ -16,7 +15,7 @@ from ..common.assets import AssetElement, GeometricBrownianMotionInteraction
 class CorrelatedGeometricBrownianMotionSystem(BaseSystem):
     """Two assets whose prices follow geometric Brownian motions.
 
-    Correlated Wiener processes drive the motions. A `WienerProcessSpec` of dimension 2 with the covariance
+    Correlated Wiener processes drive the motions. The Wiener processes `market` of dimension 2 with the covariance
     `[[1, rho], [rho, 1]]` drives the two prices, so their log returns over a short time have the correlation `rho`. The
     system has the assets `first` and `second`, whose motions share the Wiener processes `market`.
 
@@ -75,7 +74,7 @@ class CorrelatedGeometricBrownianMotionSystem(BaseSystem):
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         labels = ('first', 'second')
-        market = WienerProcessSpec('market', dimension=2, covariance=[[1.0, self.rho], [self.rho, 1.0]])
+        market = ('market', 2, [[1.0, self.rho], [self.rho, 1.0]])
         self.system_ = System(
             self.label,
             elements=[AssetElement(label, price=price) for label, price in zip(labels, self.prices, strict=True)],

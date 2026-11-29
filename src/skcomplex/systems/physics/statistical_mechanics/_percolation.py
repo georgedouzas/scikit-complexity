@@ -12,7 +12,7 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace, ContinuousSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -44,7 +44,7 @@ class DiskElement(Element):
         (1.0, 2.0)
     """
 
-    visual = VisualSpec('points', {'position': 'x', 'radius': 'radius', 'states': ()})
+    visual = ('points', {'position': 'x', 'radius': 'radius', 'states': ()})
 
     def __init__(
         self,

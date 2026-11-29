@@ -16,11 +16,10 @@ from sage.modules.free_module_element import FreeModuleElement
 from scipy.stats import irwinhall
 
 from ....core.components import Observable
-from ....core.components.elements import VisualSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import coordinate, divergence, integral_transform, integration_variable
-from ....core.components.spaces import AxisSpec, FiniteVolumeSpec, LatticeSpace, PhaseSpace
+from ....core.components.spaces import LatticeSpace, PhaseSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, RK4Solver
 from ....core.errors import ValidationError
@@ -80,9 +79,9 @@ class SimplexSpace(PhaseSpace):
             The product has more sites than the limit.
 
     Examples:
-        >>> from skcomplex.core.components.spaces import AxisSpec, LatticeSpace
+        >>> from skcomplex.core.components.spaces import LatticeSpace
         >>> from skcomplex.systems.social.cooperation import SimplexSpace
-        >>> axes = [AxisSpec('x', 10, 0.0, 1.0), AxisSpec('y', 10, 0.0, 1.0)]
+        >>> axes = [('x', 10, 0.0, 1.0, False), ('y', 10, 0.0, 1.0, False)]
         >>> space = SimplexSpace(LatticeSpace((1,)), axes).prepare()
         >>> space.shape_, float(space.volumes_.sum())
         ((1, 10, 10), 50.0)
@@ -97,16 +96,16 @@ class SimplexSpace(PhaseSpace):
         same number of cells.
         """
         super()._prepare(context)
-        sizes = {int(axis.size) for axis in self.axes}
-        unit = all(axis.low == 0.0 and axis.high == 1.0 and not axis.periodic for axis in self.axes)
+        sizes = {int(size) for _, size, _, _, _ in self.axes}
+        unit = all(low == 0.0 and high == 1.0 and not periodic for _, _, low, high, periodic in self.axes)
         if len(sizes) != 1 or not unit:
             error_msg = (
                 'The class axes of a simplex space are intervals on [0, 1] with the same number of cells, such as '
-                f"`AxisSpec('x', 30, 0.0, 1.0)`, but they are {list(self.axes)!r}."
+                f"`('x', 30, 0.0, 1.0, False)`, but they are {list(self.axes)!r}."
             )
             raise ValidationError(error_msg)
         dimensions = len(self.axes)
-        cells = int(self.axes[0].size)
+        cells = sizes.pop()
         positions = (1,) * len(self.position_axes_)
         indices = np.indices((cells,) * dimensions).sum(axis=0)
         self.volumes_ = np.reshape(self._get_fraction(cells - indices, dimensions), (*positions, *indices.shape))
@@ -150,7 +149,7 @@ class SimplexSpace(PhaseSpace):
 class GroupDensityElement(ActivityDensityElement):
     """Density of groups over their strategy fractions, drawn as a simplex."""
 
-    visual = VisualSpec('image', {'slices': {0: 0}})
+    visual = ('image', {'slices': {0: 0}})
 
 
 class SelectionDriftInteraction(Interaction):
@@ -434,8 +433,8 @@ class NonlinearPairwiseGroupConflictSystem(BaseSystem):
         advantage = (self.punishment + self.interaction_cost) * z - (
             self.cost + self.fixed_cost + self.interaction_cost
         )
-        position = LatticeSpace((1,), discretization='finite-volume', scheme=FiniteVolumeSpec(limiter=None))
-        space = PhaseSpace(position, [AxisSpec('z', self.cells, 0.0, 1.0)])
+        position = LatticeSpace((1,), discretization='finite-volume', scheme='rusanov', scheme_params={'limiter': None})
+        space = PhaseSpace(position, [('z', self.cells, 0.0, 1.0, False)])
         groups = ActivityDensityElement('groups', x=np.ones((1, self.cells)), space=space)
         within = SelectionDriftInteraction(
             'within',
@@ -570,8 +569,8 @@ class TwoLevelReplicatorSystem(BaseSystem):
         advantage = (self.punishment + self.interaction_cost) * z - (
             self.cost + self.fixed_cost + self.interaction_cost
         )
-        position = LatticeSpace((1,), discretization='finite-volume', scheme=FiniteVolumeSpec(limiter=None))
-        space = PhaseSpace(position, [AxisSpec('z', self.cells, 0.0, 1.0)])
+        position = LatticeSpace((1,), discretization='finite-volume', scheme='rusanov', scheme_params={'limiter': None})
+        space = PhaseSpace(position, [('z', self.cells, 0.0, 1.0, False)])
         groups = ActivityDensityElement('groups', x=np.ones((1, self.cells)), space=space)
         within = SelectionDriftInteraction(
             'within',
@@ -744,8 +743,8 @@ class TrimorphicMultilevelSelectionSystem(BaseSystem):
         NonlinearPairwiseGroupConflictSystem._check_victory(self.victory, TRIMORPHIC_VICTORIES)
         payoffs = (self.benefit, self.cost, self.punishment, self.interaction_cost, self.fixed_cost)
         gain = self._get_trimorphic_victory_gain(self.victory, payoffs)
-        axes = [AxisSpec('x', self.cells, 0.0, 1.0), AxisSpec('y', self.cells, 0.0, 1.0)]
-        position = LatticeSpace((1,), discretization='finite-volume', scheme=FiniteVolumeSpec(limiter=None))
+        axes = [('x', self.cells, 0.0, 1.0, False), ('y', self.cells, 0.0, 1.0, False)]
+        position = LatticeSpace((1,), discretization='finite-volume', scheme='rusanov', scheme_params={'limiter': None})
         space = SimplexSpace(position, axes)
         groups = GroupDensityElement('groups', x=2.0 * (space.prepare().volumes_ > 0), space=space)
         drift = self._get_simplex_drift(payoffs)

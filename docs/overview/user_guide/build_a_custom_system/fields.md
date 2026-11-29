@@ -135,8 +135,8 @@ follows it.
   lattice, as `RayleighBenardSystem` does. `LatticeSpace(spacing=(dx, dy))` sets a spacing per axis.
 - `'finite-volume'` fields read a rate `RateLaw(u, -divergence(flux))` of a state as the conservation law
   `du/dt + divergence(flux) = 0`, and its other terms as sources. They update with MUSCL reconstruction, minmod or van
-  Leer limiters, and Rusanov or exact Godunov fluxes, which the lattice argument `scheme`, a `FiniteVolumeSpec`, chooses,
-  such as `LatticeSpace(200, discretization='finite-volume', scheme=FiniteVolumeSpec(riemann='godunov'))`.
+  Leer limiters, and Rusanov or exact Godunov fluxes, which the lattice arguments `scheme` and `scheme_params` choose,
+  such as `LatticeSpace(200, discretization='finite-volume', scheme='godunov')`.
   `SSPRKSolver` steps them by the CFL condition and by the stability limit of their Laplacian rates at the current
   parameters, and it conserves their totals. A [`PhaseSpace`](../core_components/spaces.md#phasespace) takes the
   discretization of its position lattice.

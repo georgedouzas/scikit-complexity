@@ -207,16 +207,16 @@ row in the same way.
 ## Scenarios
 
 A scenario is a named variant of a system, such as an intervention, compared with the baseline under the same random
-draws. A [`ScenarioSpec`][skcomplex.core.experiments.ScenarioSpec] changes values before the run with
-`overrides`, changes parameters during the run with `schedule`, or replaces the system for a change of structure. Here
+draws. The settings of a scenario, a dict in the dict `scenarios` keyed by its name, change values before the
+run with `overrides`, change parameters during the run with `schedule`, or replace the system with `system` for a
+change of structure. Here
 trappers raise the death rate of the lynx from 0.80 to 1.0 from year 10 on, and
 [`compare_scenarios`][skcomplex.core.experiments.compare_scenarios] runs both scenarios.
 
 ```python continuation
-from skcomplex.core.experiments import ScenarioSpec
 from skcomplex.core.experiments import compare_scenarios
 
-scenarios = [ScenarioSpec('baseline'), ScenarioSpec('trapping', schedule=[(10.0, 'death.d', 1.0)])]
+scenarios = {'baseline': {}, 'trapping': {'schedule': [(10.0, 'death.d', 1.0)]}}
 compared = compare_scenarios(system, scenarios, until=60, dt=0.1, outputs=['prey.x'], warmup=10)
 [row['scenario'] for row in compared.rows], compared.get_series('prey.x').mean(axis=1).round(1).tolist()
 ```

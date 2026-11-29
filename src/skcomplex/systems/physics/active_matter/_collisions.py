@@ -17,7 +17,7 @@ from sage.sets.real_set import RealSet
 from scipy.spatial import KDTree
 
 from ....core.components import Observable
-from ....core.components.elements import Element, Period, VisualSpec
+from ....core.components.elements import Element, Period
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
 from ....core.components.spaces import BaseSpace, ContinuousSpace
@@ -74,7 +74,7 @@ class FlockerElement(Element):
         1.0
     """
 
-    visual = VisualSpec('agents', {'color_by': 'theta', 'color_range': (0.0, 2 * math.pi)})
+    visual = ('agents', {'color_by': 'theta', 'color_range': (0.0, 2 * math.pi)})
 
     def __init__(
         self,

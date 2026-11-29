@@ -17,7 +17,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import coordinate, divergence, gradient, inverse_helmholtz, moment
-from skcomplex.core.components.spaces import AxisSpec, BaseSpace, LatticeSpace, PhaseSpace
+from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, PhaseSpace
 from skcomplex.core.engine.solvers import SemiLagrangianSolver
 from skcomplex.core.errors import SolverError
 from skcomplex.core.systems import System
@@ -58,7 +58,7 @@ def test_large_transport_steps_stay_stable_and_conserve_total() -> None:
     size, length = 32, 2 * np.pi
     spacing = length / size
     position = LatticeSpace((size,), spacing=spacing, discretization='finite-volume')
-    space = PhaseSpace(position, [AxisSpec('v', 8, 0.5, 1.5)]).prepare()
+    space = PhaseSpace(position, [('v', 8, 0.5, 1.5, False)]).prepare()
     start = np.outer(2.0 + np.sin(np.arange(size) * spacing), np.ones(8))
     gas = AmountElement('gas', x=start, space=space)
     stream = _transport('s', 'gas', lambda s: [coordinate('v') * s.target.x, 0])
@@ -87,7 +87,7 @@ def test_nonlinear_flux_raises_a_named_error() -> None:
 def test_partial_cells_raise_a_named_error() -> None:
     """Raise a named error saying that a field on a simplex has partial cells that whole slices cannot shift."""
     position = LatticeSpace((1,), discretization='finite-volume')
-    space = SimplexSpace(position, [AxisSpec('x', 8, 0.0, 1.0), AxisSpec('y', 8, 0.0, 1.0)])
+    space = SimplexSpace(position, [('x', 8, 0.0, 1.0, False), ('y', 8, 0.0, 1.0, False)])
     groups = AmountElement('groups', x=2.0 * (space.prepare().volumes_ > 0), space=space)
     flow = _transport('flow', 'groups', lambda s: [0, 1.0 * s.target.x, -1.0 * s.target.x])
     system = System(elements=[groups], interactions=[flow], solver=SemiLagrangianSolver(dt=0.1))
@@ -98,7 +98,7 @@ def test_partial_cells_raise_a_named_error() -> None:
 def test_landau_damping_with_large_steps() -> None:
     """Damp the electric energy at the linear rate within 5 percent at a step that an explicit scheme cannot take."""
     positions, velocities, length = 32, 64, 4 * np.pi
-    axis = AxisSpec('v', velocities, -6.0, 6.0)
+    axis = ('v', velocities, -6.0, 6.0, False)
     position = LatticeSpace((positions,), spacing=length / positions, discretization='finite-volume')
     space = PhaseSpace(position, [axis]).prepare()
     v = space.coordinates_['v']

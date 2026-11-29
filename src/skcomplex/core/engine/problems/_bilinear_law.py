@@ -9,7 +9,7 @@ from typing import ClassVar
 import numpy as np
 from sage.all__sagemath_symbolics import Expression
 
-from ...components.laws import BaseLaw, RateLaw, RequirementSpec
+from ...components.laws import BaseLaw, RateLaw, RequirementsResult
 from ...components.laws.utils._bilinear import bilinears_in, unpack_bilinear
 from ...components.spaces import LatticeSpace
 from ...components.spaces._continuous_time import _ContinuousTime
@@ -84,9 +84,9 @@ class BilinearLaw(BaseLaw):
         return (self.first,) if self.target is self.first else (self.first, self.target)
 
     @classmethod
-    def _get_requirements(cls) -> RequirementSpec:
+    def _get_requirements(cls) -> RequirementsResult:
         """Return what the law requires: continuous time on lattices of classes."""
-        return RequirementSpec(time=(_ContinuousTime,), space=(LatticeSpace,))
+        return RequirementsResult(time=(_ContinuousTime,), space=(LatticeSpace,))
 
     def _get_value(self, inputs: object) -> object:
         """Return the rate and the outcome table at given symbol values.

@@ -18,9 +18,7 @@ from ....enums import ComponentReductionKind, PathReductionKind
 from ....errors import ValidationError
 from ....types import AnyArray
 from ...spaces import (
-    AdjacencyNeighborhood,
     BaseNeighborhood,
-    LayerSpec,
     NearestNeighborhood,
     RadiusNeighborhood,
 )
@@ -742,10 +740,8 @@ def _neighborhood_symbol(over: object) -> Expression:
     """
     if over is None:
         return SR(0)
-    if isinstance(over, LayerSpec):
-        over = AdjacencyNeighborhood(layer=over.label)
     if not isinstance(over, BaseNeighborhood):
-        error_msg = f'A reduction over neighbours takes None, a neighbourhood, or a LayerSpec as `over`, not {over!r}.'
+        error_msg = f'A reduction over neighbours takes None or a neighbourhood as `over`, not {over!r}.'
         raise ValidationError(error_msg)
     name = f'_over_{hashlib.sha256(repr(over).encode()).hexdigest()[:16]}'
     NEIGHBORHOODS[name] = over
@@ -754,7 +750,7 @@ def _neighborhood_symbol(over: object) -> Expression:
 
 def neighbors(
     expression: object,
-    over: BaseNeighborhood | LayerSpec | None = None,
+    over: BaseNeighborhood | None = None,
     reduce: str = 'sum',
     weight: object = None,
 ) -> Expression | FreeModuleElement:
@@ -763,7 +759,7 @@ def neighbors(
     The expression is written for one neighbour, with `namespace.other` holding the values of the neighbour and
     `namespace` those of the member that reads the result, such as `neighbors(sin(s.other.theta - s.theta))` for the
     pull of every neighbour on the phase of an oscillator. The neighbours are those of the network by default, of a
-    layer with `AdjacencyNeighborhood(layer=label)` or its `LayerSpec`, of a lattice neighbourhood, or in a continuous
+    layer with `AdjacencyNeighborhood(layer=label)`, of a lattice neighbourhood, or in a continuous
     space those within a distance, `RadiusNeighborhood(r)`, inside a cone, `RadiusNeighborhood(r, angle=angle)`, or the
     nearest, `NearestNeighborhood(k)`. A member without neighbours gets 0. It couples oscillators on a network, aligns
     the headings of birds in a flock, and lets players copy their most successful neighbour.

@@ -15,14 +15,13 @@ from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import transfer
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
-from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
@@ -110,7 +109,7 @@ class CabElement(Element):
         3
     """
 
-    visual = VisualSpec('agents', {'color_by': 'task', 'color_range': (0.0, 2.0)})
+    visual = ('agents', {'color_by': 'task', 'color_range': (0.0, 2.0)})
 
     def __init__(
         self,
@@ -293,7 +292,7 @@ class RiderElement(Element):
         2
     """
 
-    visual = VisualSpec('agents', {'color_by': 'waited'})
+    visual = ('agents', {'color_by': 'waited'})
 
     def __init__(
         self,
@@ -605,5 +604,5 @@ class RidesharingSystem(BaseSystem):
                 ),
             ],
             space=grid,
-            solver=MesaSolver(phases=[PhaseSpec('arrival'), PhaseSpec('dispatch'), PhaseSpec('drive')]),
+            solver=MesaSolver(phases={'arrival': {}, 'dispatch': {}, 'drive': {}}),
         )

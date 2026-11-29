@@ -4,7 +4,7 @@
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping
 
 import numpy as np
 
@@ -16,7 +16,7 @@ from ...components.spaces._discrete_time import _DiscreteTime
 from ...enums import FormKind, OrderKind
 from ...types import Array
 from ..backends import SupportSpec
-from ..compile import PhaseSpec
+from ..compile._phase import _Phase
 from ..problems import ProblemSpec
 from ._base import BaseSolver
 from ._solver import Solver
@@ -36,9 +36,10 @@ class IterationSolver(Solver):
 
     Args:
         phases:
-            The named phases of a step after the default one, such as `[PhaseSpec('count'), PhaseSpec('copy')]`, in
-            the order they run, which the `phase` of every update law names. A phase of period `k` runs every `k`
-            steps. Without phases, the phases of the update laws run in the order of their laws.
+            The named phases of a step after the default one, a dict of the settings of every phase by name, such
+            as `{'count': {}, 'copy': {'period': 2}}`, in the order they run, which the `phase` of every update law
+            names. A phase of period `k` runs every `k` steps. Without phases, the phases of the update laws run in
+            the order of their laws.
 
         random_state:
             The seed or generator of stochastic maps.
@@ -61,7 +62,7 @@ class IterationSolver(Solver):
     def __init__(
         self,
         *,
-        phases: Sequence[PhaseSpec] = (),
+        phases: Mapping[str, Mapping[str, object]] | None = None,
         random_state: int | np.random.Generator | None = None,
         until: float = math.inf,
     ) -> None:
@@ -91,10 +92,14 @@ class IterationSolver(Solver):
                 The compiled problem.
 
         Raises:
+            ValidationError:
+                A phase is invalid.
+
             SolverError:
                 The problem has another form, delays, or events.
         """
         super()._prepare(context)
+        _Phase._get_phases_of(type(self).__name__, self.phases)
         problem = self.problem_
         BaseSolver._reject_hybrid(problem, type(self).__name__)
 

@@ -29,7 +29,7 @@ def test_word_checks_its_maximum_size_and_geometry(word):
 
 def test_word_is_drawn_as_its_geometry():
     """Test that a prepared word is drawn as the geometry of its letters."""
-    assert WordElement('algae', axiom='A').prepare().default_visual_.kind is GeometryVisual
+    assert WordElement('algae', axiom='A').prepare().default_visual_[0] is GeometryVisual
 
 
 def test_word_is_rewritten_in_parallel():

@@ -11,7 +11,7 @@ from typing import Annotated
 import qutip
 from sage.all__sagemath_symbolics import CC
 
-from .....core.components.elements import Element, VisualSpec
+from .....core.components.elements import Element
 from ._hilbert_spec import HilbertSpec
 
 QUBIT = HilbertSpec(
@@ -50,7 +50,7 @@ class QubitElement(Element):
         ['minus', 'plus', 'x', 'y', 'z']
     """
 
-    visual = VisualSpec('expectations')
+    visual = ('expectations', {})
 
     def __init__(
         self,

@@ -230,7 +230,7 @@ An element set and a variadic role both bind a list. An element set applies the 
 read like a single element. A variadic role gives one law the whole sequence. `YeastCellCycleSystem` of
 `skcomplex.systems.biology.systems_biology` reads the inputs of every node through one variadic role.
 
-An argument typed `WienerProcessSpec` binds a shared noise process instead of a path, as the shared and correlated
+An argument typed `WienerProcess` binds a shared noise process instead of a path, as the shared and correlated
 noise of [Delays, events, drivers, and noise](delays_events_drivers_and_noise.md) shows.
 
 ## Several groups and member offsets

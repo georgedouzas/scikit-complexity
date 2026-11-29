@@ -16,8 +16,7 @@ from ..engine.solvers import BaseSolver
 from ..errors import AnalysisError
 from ..types import Array
 from ._designs import _get_sensitivity_rows
-from ._runs import _run_experiment
-from ._scenario_spec import ScenarioSpec
+from ._runs import _run_experiment, _Scenario
 from .types import Bounds, SystemSource
 
 METHODS = ('oat', 'morris', 'sobol')
@@ -193,7 +192,7 @@ def sensitivity(
     result = _run_experiment(
         system,
         rows,
-        [ScenarioSpec()],
+        [_Scenario()],
         1,
         analyses=None,
         until=until,

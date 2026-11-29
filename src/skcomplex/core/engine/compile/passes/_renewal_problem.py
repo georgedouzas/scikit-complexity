@@ -12,7 +12,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from ....components.laws import DrawSpec
+from ....components.laws._draw import _Draw
 from ....components.laws.utils._draws import DRAWS, draws_in
 from ....components.laws.utils._reductions import reductions_in
 from ....errors import PipelineError, ValidationError
@@ -97,12 +97,12 @@ class RenewalProblemPass(BasePass):
         )
 
     @staticmethod
-    def _get_declared(owner: str, found: list[DrawSpec]) -> dict[str, DrawSpec]:
+    def _get_declared(owner: str, found: list[_Draw]) -> dict[str, _Draw]:
         """Return the draws of a renewal law by name.
 
         It first checks that each name has one declaration.
         """
-        declared: dict[str, DrawSpec] = {}
+        declared: dict[str, _Draw] = {}
         for item in found:
             known = declared.setdefault(item.name, item)
             if (known.kind, known.distribution, known.parameters, known.arguments) != (
@@ -190,9 +190,9 @@ class RenewalProblemPass(BasePass):
         return evaluate, tuple(readers)
 
     @staticmethod
-    def _get_ordered(found: list[DrawSpec]) -> list[DrawSpec]:
+    def _get_ordered(found: list[_Draw]) -> list[_Draw]:
         """Return draws ordered so that every draw comes after the draws in its arguments."""
-        ordered: list[DrawSpec] = []
+        ordered: list[_Draw] = []
         pending = list(found)
         while pending:
             done = {item.name for item in ordered}
@@ -358,7 +358,7 @@ class RenewalProblemPass(BasePass):
         calls = {item.call: slots[item.name] for item in [*first.values(), *later.values()]}
         names = {slot: name for name, slot in slots.items()}
 
-        def samplers(found: dict[str, DrawSpec]) -> tuple[Sampler, ...]:
+        def samplers(found: dict[str, _Draw]) -> tuple[Sampler, ...]:
             return tuple(
                 (
                     item,

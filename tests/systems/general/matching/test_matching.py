@@ -9,7 +9,6 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine.compile import PhaseSpec
 from skcomplex.core.engine.solvers import MesaSolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
@@ -65,7 +64,7 @@ def _auction(size, rng):
     system = System(
         elements=[requesters, providers],
         interactions=[*quotes, matching],
-        solver=MesaSolver(phases=[PhaseSpec('quote'), PhaseSpec('clear')]),
+        solver=MesaSolver(phases={'quote': {}, 'clear': {}}),
     )
     return values, costs, system
 

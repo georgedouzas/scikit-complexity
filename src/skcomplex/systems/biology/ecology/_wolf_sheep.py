@@ -14,7 +14,7 @@ from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.spaces import BaseSpace, LatticeSpace
@@ -71,7 +71,7 @@ class GrassElement(Element):
         4
     """
 
-    visual = VisualSpec(
+    visual = (
         'agents',
         {'color_by': 'grown', 'color_range': (0.0, 1.0), 'radius': 0.5},
     )
@@ -191,7 +191,7 @@ class SheepElement(Element):
         100
     """
 
-    visual = VisualSpec('agents', {'radius': 0.3})
+    visual = ('agents', {'radius': 0.3})
 
     def __init__(
         self,
@@ -257,7 +257,7 @@ class WolfElement(Element):
         25
     """
 
-    visual = VisualSpec('agents', {'radius': 0.35})
+    visual = ('agents', {'radius': 0.35})
 
     def __init__(
         self,

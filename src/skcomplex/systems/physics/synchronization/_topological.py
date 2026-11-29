@@ -16,7 +16,7 @@ import scipy.sparse
 from sage.all__sagemath_symbolics import Expression, cos, sin, sqrt
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import codifferential, exterior_derivative, mean
@@ -34,7 +34,7 @@ MODELS = ('NL', 'NLT')
 class LinkOscillatorElement(PhaseOscillatorElement):
     """Phase oscillator on a link, drawn as a cell coloured by its phase."""
 
-    visual = VisualSpec('cell', {'state': 'theta'})
+    visual = ('cell', {'state': 'theta'})
 
 
 class NodeCouplingInteraction(Interaction):
