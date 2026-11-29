@@ -97,3 +97,13 @@
   - [ ] 7.3.2 Wave 2, analysis and experiments
   - [ ] 7.3.3 Wave 3, systems by field
   - [ ] 7.3.4 Wave 4, privacy, attribute rules and docs
+
+## 8. Class attributes and compatibility (asked by the user, 2026-11-29)
+
+- [ ] 8.1 Audit every public class attribute in the library against scikit-learn, which keeps only private class
+      attributes such as `_parameter_constraints` and states what an estimator is through tags, and propose where each
+      kind goes: constructor parameters, tags, private attributes, or removal
+- [ ] 8.2 Audit how the core states which parts work together, solvers and backends with problems, analyses and
+      experiments with systems and data, laws with spaces and times, against the tags of scikit-learn, and audit the
+      number of core modules and classes for ones that can merge, and propose one tag system and the merges
+- [ ] 8.3 Ask the user which proposals of 8.1 and 8.2 to accept, then apply them with their tests and docs
