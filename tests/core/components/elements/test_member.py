@@ -14,5 +14,5 @@ def test_member_holds_its_group():
 @pytest.mark.parametrize('group', ['', 3])
 def test_member_rejects_a_group_that_is_not_a_nonempty_string(group):
     """Test that the check names the expected form of a member."""
-    with pytest.raises(ValidationError, match=r"Member\('firms'\)"):
+    with pytest.raises(ValidationError, match=r"MemberSpec\('firms'\)"):
         MemberSpec(group)._check()

@@ -469,8 +469,8 @@ def test_run_leaves_out_delays_no_law_reads(tmp_path):
     """Test that the observables hold no delay that no law reads, which a run cannot record."""
     text = 'Level = INTEG(1, 0) ~ ~ |\nWatched = SMOOTH(Level, 2) ~ ~ |\nShown = Level * 2 ~ ~ |\n'
     source = _translate_text(tmp_path, text).run().source_
-    assert "Observable('watched'" not in source
-    assert "Observable('shown'" in source
+    assert "ObservableSpec('watched'" not in source
+    assert "ObservableSpec('shown'" in source
 
 
 def test_run_keeps_the_values_of_initial_expressions(tmp_path):

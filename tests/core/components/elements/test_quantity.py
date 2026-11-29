@@ -14,5 +14,5 @@ def test_quantity_holds_its_name():
 @pytest.mark.parametrize('name', ['', 3])
 def test_quantity_rejects_a_name_that_is_not_a_nonempty_string(name):
     """Test that the check names the expected form of a quantity."""
-    with pytest.raises(ValidationError, match=r"Quantity\('energy'\)"):
+    with pytest.raises(ValidationError, match=r"QuantitySpec\('energy'\)"):
         QuantitySpec(name)._check()

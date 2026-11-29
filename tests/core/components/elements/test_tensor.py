@@ -54,7 +54,7 @@ def test_tensor_holds_its_symmetry():
 
 def test_tensor_rejects_an_unknown_symmetry():
     """Test that the check names the expected form of a tensor."""
-    with pytest.raises(ValidationError, match=r"Tensor\('traceless'\)"):
+    with pytest.raises(ValidationError, match=r"SymmetrySpec\('traceless'\)"):
         SymmetrySpec('diagonal')._check()
 
 

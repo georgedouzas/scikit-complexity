@@ -84,7 +84,7 @@ def _observed(system_class):
         scope = observable.label.rpartition('/')[0]
         group = nodes.get(f'{scope}/{observable.group}' if scope else observable.group)
         agents = group is not None and group.is_agent
-        unread = observable.group is not None and (group is None or agents or not isinstance(observable.reduce, str))
+        unread = observable.group is not None and (group is None or agents or not isinstance(observable.kind, str))
         if scope in blocked or observable.element is not None or observable.function is not None or unread:
             blocked.add(scope)
             continue
