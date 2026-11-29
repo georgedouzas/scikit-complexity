@@ -184,8 +184,8 @@ class SchoolingInteraction(ZoneCouplingInteraction):
             combine=self._get_desired,
             radii=(
                 ('alpha', self._get_repulsion, 'sum', 1),
-                ('rho', self._get_attraction),
-                ('rho', self._get_alignment),
+                ('rho', self._get_attraction, 'sum', 0),
+                ('rho', self._get_alignment, 'sum', 0),
             ),
             max_angle='max_turn',
             phase=phase,

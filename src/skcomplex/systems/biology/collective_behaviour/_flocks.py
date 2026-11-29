@@ -330,9 +330,9 @@ class FlockingInteraction(ZoneCouplingInteraction):
             target=target,
             write=("x'", "y'"),
             radii=(
-                ('radius', self._get_cohesion, 'mean'),
-                ('separation_radius', self._get_separation),
-                ('radius', self._get_alignment, 'mean'),
+                ('radius', self._get_cohesion, 'mean', 0),
+                ('separation_radius', self._get_separation, 'sum', 0),
+                ('radius', self._get_alignment, 'mean', 0),
             ),
             min_norm='min_speed',
             max_norm='max_speed',

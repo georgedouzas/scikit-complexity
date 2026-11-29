@@ -20,16 +20,11 @@ from ....core.errors import ValidationError
 from ....core.types import Array, Role
 
 REDUCTIONS = ('sum', 'mean')
-RADIUS_DEFAULTS: tuple[str, int] = ('sum', 0)
-RADIUS_SIZES = (2, 3, 4)
+RADIUS_SIZE = 4
 
 
 type AgentCombination = Callable[[AgentViewProtocol, SystemViewProtocol, Array | None, int | None], npt.ArrayLike]
-type Radius = (
-    tuple[float | str, Callable[..., object]]
-    | tuple[float | str, Callable[..., object], str]
-    | tuple[float | str, Callable[..., object], str, int]
-)
+type Radius = tuple[float | str, Callable[..., object], str, int]
 type Bound = float | str | None
 
 
@@ -65,8 +60,8 @@ class ZoneCouplingInteraction(Interaction):
         radii:
             The terms over the radii around an agent, tuples `(radius, function, reduce, priority)`. The radius is a
             number or the name of a parameter of the agent, the function of the agent, the other agent, and the system
-            view returns a vector, `reduce` is `'sum'`, the default, or `'mean'`, and the priority, `0` by default,
-            ranks the radii, higher first.
+            view returns a vector, `reduce` is `'sum'` or `'mean'`, and the integer priority ranks the radii, higher
+            first.
 
         max_angle:
             The largest angle in radians the vector turns, a number, the name of a parameter of the agent, or `None`
@@ -88,7 +83,7 @@ class ZoneCouplingInteraction(Interaction):
 
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import ZoneCouplingInteraction
-        >>> term = (1.0, lambda agent, other, system: (0, 0), 'mean')
+        >>> term = (1.0, lambda agent, other, system: (0, 0), 'mean', 0)
         >>> zones = ZoneCouplingInteraction('zones', target='fish', write=('vx', 'vy'), radii=[term], max_norm=2.0)
         >>> zones.prepare().max_norm
         2.0
@@ -154,14 +149,14 @@ class ZoneCouplingInteraction(Interaction):
 
         Raises:
             ValidationError:
-                The tuple has not two to four items, the reduction is unknown, the function is not callable, or the
+                The tuple has not four items, the reduction is unknown, the function is not callable, or the
                 radius is negative.
         """
         where = f'The item {index} of the radii of the zone coupling {self.label!r}'
-        if not isinstance(item, tuple) or len(item) not in RADIUS_SIZES:
+        if not isinstance(item, tuple) or len(item) != RADIUS_SIZE:
             error_msg = f'{where} is {item!r}. Give a tuple (radius, function, reduce, priority).'
             raise ValidationError(error_msg)
-        radius, function, reduce, _ = self._get_radius(cast(Radius, item))
+        radius, function, reduce, _ = item
         if reduce not in REDUCTIONS:
             error_msg = f'{where} has the reduction {reduce!r}. Use one of {", ".join(REDUCTIONS)}.'
             raise ValidationError(error_msg)
@@ -171,13 +166,6 @@ class ZoneCouplingInteraction(Interaction):
         if not isinstance(radius, str) and not radius >= 0:
             error_msg = f'{where} has the radius {radius!r}. Give a nonnegative number or the name of a parameter.'
             raise ValidationError(error_msg)
-
-    @staticmethod
-    def _get_radius(item: Radius) -> tuple[float | str, Callable[..., object], str, int]:
-        """Return a radius tuple with the default reduction `'sum'` and priority `0` filled in."""
-        given: tuple[object, ...] = tuple(item)
-        values = given + RADIUS_DEFAULTS[len(given) - 2 :]
-        return cast(float | str, item[0]), item[1], cast(str, values[2]), cast(int, values[3])
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rule that updates every agent.
@@ -207,7 +195,7 @@ class ZoneCouplingInteraction(Interaction):
         found: dict[float, list[AgentViewProtocol]] = {}
         levels: dict[int, list[Array]] = {}
         for item in self.radii:
-            bound, function, reduce, rank = self._get_radius(item)
+            bound, function, reduce, rank = item
             radius = self._get_bound(agent, bound)
             if radius not in found:
                 found[radius] = [other for other in agent.get_neighbors(radius=radius) if other.group in groups]

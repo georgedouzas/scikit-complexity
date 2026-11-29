@@ -32,8 +32,8 @@ def test_coupling_agents_over_radii_by_priority():
     """Test that only the radii of the highest priority that hold another agent add their reduced terms."""
     radii = (
         (1.0, lambda agent, other, system: (1.0, 0.0), 'sum', 1),
-        (5.0, lambda agent, other, system: (0.0, 1.0)),
-        (5.0, lambda agent, other, system: (0.0, 2.0), 'mean'),
+        (5.0, lambda agent, other, system: (0.0, 1.0), 'sum', 0),
+        (5.0, lambda agent, other, system: (0.0, 2.0), 'mean', 0),
     )
     found = _velocities([(1.0, 1.0), (1.5, 1.0), (4.0, 1.0)], [(0.0, 0.0)] * 3, radii=radii)
     np.testing.assert_allclose(found, [[1.0, 0.0], [1.0, 0.0], [0.0, 4.0]])
@@ -41,7 +41,7 @@ def test_coupling_agents_over_radii_by_priority():
 
 def test_coupling_agents_with_clamped_turn_and_norm():
     """Test that the agent coupling turns the vector by at most the largest angle and clips its norm."""
-    radii = [(5.0, lambda agent, other, system: (-1.0, 3.0))]
+    radii = [(5.0, lambda agent, other, system: (-1.0, 3.0), 'sum', 0)]
     found = _velocities([(1.0, 1.0), (2.0, 1.0)], [(1.0, 0.0)] * 2, radii=radii, max_angle=0.5, max_norm=2.0)
     np.testing.assert_allclose(found, [[2 * math.cos(0.5), 2 * math.sin(0.5)]] * 2)
 
@@ -66,17 +66,20 @@ def test_check_needs_radii():
 @pytest.mark.parametrize(
     ('arguments', 'message'),
     [
-        ({'radii': [(1.0, lambda agent, other, system: (0.0,), 'max')]}, "item 0 of the radii .* reduction 'max'"),
-        ({'radii': [(1.0, 'term')]}, 'item 0 of the radii .* not callable'),
-        ({'radii': [(-1.0, lambda agent, other, system: (0.0,))]}, 'item 0 of the radii .* nonnegative'),
-        ({'radii': [(1.0,)]}, r'item 0 of the radii .* tuple \(radius, function, reduce, priority\)'),
+        ({'radii': [(1.0, lambda agent, other, system: (0.0,), 'max', 0)]}, "item 0 of the radii .* reduction 'max'"),
+        ({'radii': [(1.0, 'term', 'sum', 0)]}, 'item 0 of the radii .* not callable'),
+        ({'radii': [(-1.0, lambda agent, other, system: (0.0,), 'sum', 0)]}, 'item 0 of the radii .* nonnegative'),
+        (
+            {'radii': [(1.0, lambda agent, other, system: (0.0,))]},
+            r'item 0 of the radii .* tuple \(radius, function, reduce, priority\)',
+        ),
         ({'max_angle': -0.1}, "max_angle of the zone coupling 'coupling'"),
         ({'min_norm': -1.0}, "min_norm of the zone coupling 'coupling'"),
     ],
 )
 def test_check_names_the_coupling_and_the_invalid_setting(arguments, message):
     """Test that preparing a zone coupling with an invalid radius or bound raises an error naming both."""
-    radii = [(1.0, lambda agent, other, system: (0.0,))]
+    radii = [(1.0, lambda agent, other, system: (0.0,), 'sum', 0)]
     coupling = ZoneCouplingInteraction('coupling', target='agents', **{'radii': radii, **arguments})
     with pytest.raises(ValidationError, match=message):
         coupling.prepare()
@@ -87,7 +90,7 @@ def test_coupling_agents_writes_primed_values():
     space = ContinuousSpace(extent=(10.0, 10.0))
     values = {'x': np.array([1.0, 1.5]), 'y': np.array([1.0, 1.0]), "x'": np.zeros(2), "y'": np.zeros(2)}
     agents = Element('agents', values=values, size=2, space=space)
-    radii = [(1.0, lambda agent, other, system: (1.0, -1.0))]
+    radii = [(1.0, lambda agent, other, system: (1.0, -1.0), 'sum', 0)]
     coupling = ZoneCouplingInteraction('coupling', target='agents', write=("x'", "y'"), radii=radii)
     system = System(elements=[agents], interactions=[coupling], space=space)
     snapshot = system.prepare().simulate(until=1, random_state=0).get_agents('agents', 1)
