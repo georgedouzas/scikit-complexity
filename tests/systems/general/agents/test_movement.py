@@ -8,7 +8,6 @@ import numpy as np
 import pytest
 
 from skcomplex.core.components.elements import Element
-from skcomplex.core.components.laws import PartnerSpec
 from skcomplex.core.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, NetworkSpace
 from skcomplex.core.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.core.engine.runtime import Trajectory
@@ -299,7 +298,7 @@ def test_get_parameter_value_reads_a_fixed_move_probability():
     assert (np.abs(locations - 4).sum(axis=1) == 1).all()
 
 
-def test_step_refuses_a_spec_and_lists_what_it_takes():
-    """Test that a step refuses a spec, and lists its names and functions."""
+def test_step_refuses_an_unknown_value_and_lists_what_it_takes():
+    """Test that a step refuses a value that is no name and no function, and lists its names and functions."""
     with pytest.raises(ValidationError, match=r'Unknown step .*a function'):
-        MovementInteraction('a', target='b', step=PartnerSpec()).prepare()
+        MovementInteraction('a', target='b', step=object()).prepare()

@@ -13,7 +13,7 @@ from typing import ClassVar
 import numpy as np
 
 from .....core.components.interactions import Interaction
-from .....core.components.laws import BaseLaw, PartnerSpec, UpdateLaw
+from .....core.components.laws import BaseLaw, UpdateLaw
 from .....core.components.laws.utils import pairs
 from .....core.components.types import AgentViewProtocol, SystemViewProtocol
 from .....core.types import Role
@@ -21,8 +21,8 @@ from ._exchange import trade_goods
 
 GOODS = ('sugar', 'spice', 'salt')
 PAIRINGS = {
-    'pairs': PartnerSpec('all', 'uniform', capacity=1),
-    'neighbor-pairs': PartnerSpec('neighbors', 'uniform', capacity=1),
+    'pairs': 'all',
+    'neighbor-pairs': 'neighbors',
 }
 
 
@@ -105,7 +105,7 @@ class ExchangeInteraction(Interaction):
                 The system view of the exchange.
         """
         traders = system.get_agents('target')
-        found = list(pairs(traders, traders, system.rng, PAIRINGS[self.pairing]))
+        found = list(pairs(traders, traders, system.rng, 'partners', candidates=PAIRINGS[self.pairing], capacity=1))
         for index in system.rng.permutation(len(found)):
             first, second = found[int(index)]
             if first.alive and second.alive:

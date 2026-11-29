@@ -17,7 +17,7 @@ from sage.sets.real_set import RealSet
 from ....core.components import Observable
 from ....core.components.elements import Element, Member
 from ....core.components.interactions import Interaction
-from ....core.components.laws import BaseLaw, PartnerSpec, UpdateLaw
+from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import pairs
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
@@ -222,7 +222,7 @@ class PaymentsInteraction(Interaction):
                 The system view of the payments.
         """
         customers = cast(list[DepositorView], system.get_agents('customers'))
-        found = cast(Pairs, list(pairs(customers, customers, system.rng, PartnerSpec('all', 'uniform'))))
+        found = cast(Pairs, list(pairs(customers, customers, system.rng, 'partners')))
         for index in system.rng.permutation(len(found)):
             payer, payee = found[int(index)]
             if not (payer.alive and payee.alive):

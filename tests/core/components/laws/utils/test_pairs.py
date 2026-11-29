@@ -7,7 +7,7 @@ import pytest
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import PartnerSpec, UpdateLaw
+from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.laws.utils import pairs
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
@@ -21,9 +21,9 @@ def _count(system):
 
 
 def _count_partners(system):
-    """Count every pair of traders of the step, chosen by a partner spec, on its second member."""
-    spec = PartnerSpec('all', 'score', score=lambda a, b: b.paired)
-    for _, second in pairs(system.get_agents('traders'), None, system.rng, spec):
+    """Count every pair of traders of the step, chosen as partners by score, on its second member."""
+    traders = system.get_agents('traders')
+    for _, second in pairs(traders, None, system.rng, 'partners', choice='score', score=lambda a, b: b.paired):
         second.paired += 1
 
 
@@ -58,7 +58,7 @@ def test_random_pairs_pair_every_member_at_most_once():
     assert buyers.max() == 1
 
 
-def test_partner_spec_sends_every_member_to_the_highest_score():
+def test_partners_send_every_member_to_the_highest_score():
     """Test that a score sends every member to the one with the most pairs."""
     system = _market({'traders': (3, [0.0, 5.0, 0.0])}, _count_partners)
     trajectory = system.prepare().simulate(until=1, random_state=0)
@@ -66,10 +66,30 @@ def test_partner_spec_sends_every_member_to_the_highest_score():
     assert trajectory.get_agents('traders', 1).values['paired'][1] == pytest.approx(7.0)
 
 
-def test_pairs_check_a_partner_spec():
-    """Test that pairs check their partner spec."""
-    with pytest.raises(ValidationError, match='Unknown choice'):
-        pairs(_members(2), None, np.random.default_rng(0), PartnerSpec(choice='best'))
+@pytest.mark.parametrize(
+    ('settings', 'message'),
+    [
+        ({'choice': 'best'}, 'Unknown choice'),
+        ({'fallback': 'farthest'}, 'Unknown fallback'),
+        ({'candidates': 0.0}, 'positive'),
+        ({'candidates': True}, 'positive'),
+        ({'capacity': 0.5}, 'at least 1'),
+        ({'choice': 'score', 'score': 2}, 'score'),
+        ({'score': lambda a, b: 1.0}, 'score'),
+    ],
+)
+def test_pairs_check_the_settings_of_partners(settings, message):
+    """Test that pairs check the settings of partners."""
+    with pytest.raises(ValidationError, match=message):
+        pairs(_members(2), None, np.random.default_rng(0), 'partners', **settings)
+
+
+def test_pairs_reject_an_unknown_pairing_and_partner_settings_of_another_pairing():
+    """Test that an unknown pairing, and partner settings given to random pairs, raise an error."""
+    with pytest.raises(ValidationError, match='Unknown pairing'):
+        pairs(_members(2), None, np.random.default_rng(0), 'stable')
+    with pytest.raises(ValidationError, match="Use the pairing 'partners'"):
+        pairs(_members(2), None, np.random.default_rng(0), choice='nearest')
 
 
 def test_random_pairs_within_one_group_avoid_self_pairs():
@@ -104,13 +124,13 @@ def test_feasible_pairs_come_one_at_a_time():
         """Return whether the candidate still has stock."""
         return candidate.stock > 0
 
-    for _, provider in pairs(left, right, np.random.default_rng(0), PartnerSpec(), feasible=feasible):
+    for _, provider in pairs(left, right, np.random.default_rng(0), 'partners', feasible=feasible):
         provider.stock -= 1
         settled += 1
     assert settled == 2
 
 
-def test_feasible_pairs_need_a_partner_spec():
-    """Test that a feasibility without a partner spec raises an error."""
-    with pytest.raises(ValidationError, match='need a `PartnerSpec`'):
+def test_feasible_pairs_need_partners():
+    """Test that a feasibility without the pairing of partners raises an error."""
+    with pytest.raises(ValidationError, match="need the pairing 'partners'"):
         pairs(_members(2), None, np.random.default_rng(0), feasible=lambda a, b: True)

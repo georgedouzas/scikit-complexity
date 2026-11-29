@@ -16,7 +16,7 @@ from sage.sets.real_set import RealSet
 from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
-from ....core.components.laws import BaseLaw, PartnerSpec, UpdateLaw
+from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import pairs, transfer
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
@@ -129,7 +129,7 @@ class DebtExchangeInteraction(Interaction):
                 The system view of the trades.
         """
         traders = system.get_agents('target')
-        found = cast(Pairs, list(pairs(traders, traders, system.rng, PartnerSpec('all', 'uniform'))))
+        found = cast(Pairs, list(pairs(traders, traders, system.rng, 'partners')))
         for index in system.rng.permutation(len(found)):
             payer, payee = found[int(index)]
             if payer.alive and payee.alive and payer.wealth - self.amount >= -self.debt:
@@ -198,7 +198,7 @@ class SavingExchangeInteraction(Interaction):
                 The system view of the trades.
         """
         traders = system.get_agents('target')
-        found = cast(Pairs, list(pairs(traders, traders, system.rng, PartnerSpec('all', 'uniform'))))
+        found = cast(Pairs, list(pairs(traders, traders, system.rng, 'partners')))
         for index in system.rng.permutation(len(found)):
             first, second = found[int(index)]
             if first.alive and second.alive:
