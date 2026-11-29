@@ -1,4 +1,4 @@
-"""Define the private functions that compile a system and run it into a trajectory."""
+"""Share the private functions that compile a system and run it into a trajectory."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
@@ -154,7 +154,7 @@ def _compile_problem(
     backend: BaseBackend | None = None,
     observables: Sequence[Observable] = (),
 ) -> tuple[BaseProblemSpec, BaseSolver]:
-    """Return the problem compiled from a system, and the solver of its runs, which every run copies."""
+    """Return the problem compiled from a system and the solver of its runs."""
     composite, stepper, runner, form = _prepare_runners(system, solver, backend)
     simulation = Simulation(composite, compiler=form, solver=stepper, backend=runner, observables=observables).prepare()
     return simulation.problem_, simulation.stepper_
@@ -179,7 +179,7 @@ def _run_problem(
     record_draws: bool = False,
     replay: Trajectory | None = None,
 ) -> Trajectory:
-    """Return the trajectory of a run of a system from time 0, from its compiled problem when one is given."""
+    """Return the trajectory of a run of a system, from its compiled problem if given."""
     if not isinstance(system, _CompositeSystem):
         error_msg = f'simulate takes a system, not {system!r}.'
         raise ValidationError(error_msg)

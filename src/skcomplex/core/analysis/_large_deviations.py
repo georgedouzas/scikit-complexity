@@ -14,8 +14,8 @@ from scipy import linalg, special
 from ..engine.problems import ProblemSpec
 from ..engine.problems._composite_system import _CompositeSystem
 from ..engine.runtime import Trajectory
-from ..engine.runtime._simulate import _compile_problem
 from ..engine.runtime._simulations import Simulation
+from ..engine.runtime._utils import _compile_problem
 from ..enums import DataKind
 from ..errors import AnalysisError
 from ..systems import System

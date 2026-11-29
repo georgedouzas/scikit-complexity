@@ -26,13 +26,12 @@ class MonteCarloSolver(LatticeSolver):
         MetropolisSolver: Samples states by the Boltzmann weight of an objective.
 
     Examples:
-        >>> import dataclasses
+        >>> from dataclasses import replace
         >>> from skcomplex.core.engine.solvers import MonteCarloSolver, StepSpec
         >>> from skcomplex.systems.physics.statistical_mechanics import IsingSystem
-        >>> problem = IsingSystem(size=8, temperature=1.0).prepare().simulate(until=0).problem
+        >>> problem = replace(IsingSystem(size=8, temperature=1.0).prepare().simulate(until=0).problem, random_state=0)
         >>> step = StepSpec(0.0, problem.initial_state, problem.initial_parameters, 50.0)
-        >>> seeded = dataclasses.replace(problem, random_state=0)
-        >>> bool(abs(MonteCarloSolver().prepare(seeded).run(step).state_.mean()) > 0.9)
+        >>> bool(abs(MonteCarloSolver().prepare(problem).run(step).state_.mean()) > 0.9)
         True
     """
 

@@ -436,13 +436,13 @@ Documented but ignored, for the user to decide:
   gained `observables=()`. Wave 3 gives the others theirs and changes the defaults of 0 or 1 to `None`. Seven systems
   whose seed is a plain `int` that they add to annotate `random_state` as `int` on the class until wave 3 types it.
 - **Private compile and run (W2).** `compile_problem` and `run_problem` became `_compile_problem` and `_run_problem` of
-  `engine/runtime/_simulate.py`, the one place that compiles a system and runs it. `System.prepare` compiles through
-  `_compile_problem`, `BaseSystem` runs through `_run_problem`, the analyses compile through it in
-  `analysis/_utils.get_general_problem`, which replaces `compile_problem` and only checks that the problem is general,
-  and in `analysis/_base._get_problem`, and the direct `Simulation` runs of the large deviations start from a problem
-  compiled through it. `experiments/_utils.get_problem` only reads the problem a prepared system compiled. The
-  experiments seed each run through the private `BaseSystem._simulate`, which `simulate` calls with the seed of the
-  system, until W3 gives them one seeding scheme.
+  `engine/runtime/_utils.py`, renamed from `_simulate.py` since the conventions keep such helpers in `_utils`, the one
+  place that compiles a system and runs it. `System.prepare` compiles through `_compile_problem`, `BaseSystem` runs
+  through `_run_problem`, the analyses compile through it in `analysis/_utils.get_general_problem`, which replaces
+  `compile_problem` and only checks that the problem is general, and in `analysis/_base._get_problem`, and the direct
+  `Simulation` runs of the large deviations start from a problem compiled through it. `experiments/_utils.get_problem`
+  only reads the problem a prepared system compiled. The experiments seed each run through the private
+  `BaseSystem._simulate`, which `simulate` calls with the seed of the system, until W3 gives them one seeding scheme.
 - **Composite.** `_CompositeSystem` stays a private engine record, since the engine compiles it and may not import
   `System`. It lost the class attributes of run settings and `get_run_settings`, and keeps only `observables`, which the
   compilers attach to its copies. The experiments take only systems, so `AnySystem` is removed, `SystemSource` is

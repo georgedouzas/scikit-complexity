@@ -1,4 +1,4 @@
-"""Test the `_simulate` module of `skcomplex.core.engine.runtime`."""
+"""Test the `_utils` module of `skcomplex.core.engine.runtime`."""
 
 from collections.abc import Mapping, Sequence
 from typing import ClassVar
@@ -14,8 +14,8 @@ from skcomplex.core.components.laws import JumpLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import normal
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine.backends import JaxBackend
-from skcomplex.core.engine.runtime import RecorderObserver, Trajectory, _simulate
-from skcomplex.core.engine.runtime._simulate import _choose_solver
+from skcomplex.core.engine.runtime import RecorderObserver, Trajectory, _utils
+from skcomplex.core.engine.runtime._utils import _choose_solver
 from skcomplex.core.engine.solvers import GillespieSolver, MonteCarloSolver, RootSolver
 from skcomplex.core.errors import ConservationError, TagError, ValidationError
 from skcomplex.core.systems import BaseSystem, System
@@ -172,7 +172,7 @@ def test_simulate_leaves_the_solver_of_nested_systems_to_the_compiled_form(monke
     def fail(tags):
         raise AssertionError
 
-    monkeypatch.setattr(_simulate, '_choose_solver', fail)
+    monkeypatch.setattr(_utils, '_choose_solver', fail)
     left = System('left', elements=[Element('tank', values={'x': 1.0})], interactions=[_decay()])
     trajectory = System(systems=[left]).prepare().simulate(until=1.0)
     assert trajectory.get_values('left/tank.x')[-1] == pytest.approx(np.exp(-1.0), rel=1e-3)

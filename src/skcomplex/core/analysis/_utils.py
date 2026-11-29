@@ -9,7 +9,7 @@ from types import ModuleType
 
 from ..engine.problems import BaseProblemSpec, ProblemSpec
 from ..engine.problems._composite_system import _CompositeSystem
-from ..engine.runtime._simulate import _compile_problem
+from ..engine.runtime._utils import _compile_problem
 from ..errors import AnalysisError
 
 

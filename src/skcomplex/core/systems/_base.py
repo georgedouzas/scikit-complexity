@@ -23,7 +23,7 @@ from ..engine.compile._pass_compiler import PassCompiler
 from ..engine.problems import BaseProblemSpec
 from ..engine.problems._composite_system import _CompositeSystem
 from ..engine.runtime import BaseClock, BaseObserver, Trajectory
-from ..engine.runtime._simulate import _run_problem
+from ..engine.runtime._utils import _run_problem
 from ..engine.solvers import BaseSolver
 from ..enums import FormKind
 from ..errors import NotPreparedError
@@ -199,15 +199,15 @@ class BaseSystem(BaseComponent[None]):
             raise NotPreparedError(error_msg)
 
     def _get_end(self) -> float | None:
-        """Return the end time of a run, or the class attribute of a ready-made system that takes none yet."""
+        """Return the end time of a run, or the end time of the class."""
         return type(self).until if self.until is None else self.until
 
     def _get_dt(self) -> float | None:
-        """Return the time between frames, or the class attribute of a ready-made system that takes none yet."""
+        """Return the time between frames, or the one of the class."""
         return type(self).dt if self.dt is None else self.dt
 
     def _get_invariants(self) -> Mapping[str, float] | None:
-        """Return the invariants, or the class attribute of a ready-made system that takes none yet."""
+        """Return the invariants, or the invariants of the class."""
         return type(self).invariants if self.invariants is None else self.invariants
 
     @abstractmethod
@@ -264,7 +264,7 @@ class BaseSystem(BaseComponent[None]):
         record_draws: bool = False,
         replay: Trajectory | None = None,
     ) -> Trajectory:
-        """Simulate the prepared system with the random state of a run, which `simulate` and the experiments give."""
+        """Simulate the prepared system with the random state of a run."""
         self._check_prepared()
         prepared = self.system_
         starting = self.initial_state_ if initial_state is None else initial_state

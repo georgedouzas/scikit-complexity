@@ -21,7 +21,7 @@ from ..engine.problems._composite_system import _CompositeSystem
 from ..engine.problems._neighborhood_kernel import NeighborhoodKernel
 from ..engine.problems._reduction_kernel import ReductionKernel
 from ..engine.problems._rule_kernel import RuleKernel
-from ..engine.runtime._simulate import _compile_problem
+from ..engine.runtime._utils import _compile_problem
 from ..engine.solvers import BaseSolver, MetropolisSolver
 from ..enums import FormKind
 from ..errors import ValidationError
@@ -336,7 +336,7 @@ class System(BaseSystem):
         self.form_ = f'{form} with events' if getattr(problem, 'events', ()) else form
 
     def _prepare(self, context: None = None) -> None:
-        """Check the components, compile the problem with the observables, and choose the solver and backend.
+        """Check the components, compile the problem, and choose the solver and backend.
 
         Args:
             context:
