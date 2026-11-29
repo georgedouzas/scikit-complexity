@@ -255,7 +255,7 @@ def test_correlated_noise():
     """Test that two noise laws drawing the processes of a set bound to a role have the increments `h C`."""
     covariance = [[1.0, 0.6], [0.6, 2.0]]
     system = _correlated(covariance).set_params(solver=EulerMaruyamaSolver(dt=0.5)).prepare()
-    trajectory = system.simulate(until=5_000, random_state=0, dt=0.5)
+    trajectory = system.set_params(random_state=0).prepare().simulate(until=5_000, dt=0.5)
     increments = np.diff(np.stack([trajectory.get_values('a.n'), trajectory.get_values('b.n')]), axis=1)
     np.testing.assert_allclose(np.cov(increments), 0.5 * np.asarray(covariance), atol=0.05)
 
@@ -263,7 +263,7 @@ def test_correlated_noise():
 def test_interactions_share_processes_of_one_label():
     """Test that two interactions that bind processes of one label draw the same increments."""
     market = ('market', 1, None)
-    trajectory = _shocked(market, ('market', 1, None)).prepare().simulate(until=1, random_state=0)
+    trajectory = _shocked(market, ('market', 1, None)).set_params(random_state=0).prepare().simulate(until=1)
     np.testing.assert_array_equal(trajectory.get_values('a.n'), trajectory.get_values('b.n'))
     assert _shocked(market, market).prepare()._problem.n_processes == 1
 
@@ -449,8 +449,9 @@ def test_interaction_along_hyperedges_of_one_size_runs_on_a_growing_group():
             Element('triangles', values={'age': 0.0}, space=space, on='hyperedges'),
         ],
         interactions=[growth, _TriangleGrowthInteraction('ageing')],
+        random_state=0,
     )
-    trajectory = system.prepare().simulate(until=3, random_state=0)
+    trajectory = system.prepare().simulate(until=3)
     active = trajectory.get_values('triangles._active')[-1] > 0
     assert sorted(trajectory.get_values('triangles.age')[-1][active].tolist()) == [0.0, 1.0, 2.0, 3.0]
 
@@ -460,8 +461,8 @@ def test_interaction_rewires_the_edges_of_a_network():
     graph = nx.random_regular_graph(4, 30, seed=1)
     opinions = np.array([0.0, 1.0] * 15)
     voters = Element('voters', values={'opinion': opinions}, space=NetworkSpace(graph))
-    system = System(elements=[voters], interactions=[_RewiringInteraction('rewiring')]).prepare()
-    trajectory = system.simulate(until=6, random_state=0)
+    system = System(elements=[voters], interactions=[_RewiringInteraction('rewiring')], random_state=0).prepare()
+    trajectory = system.simulate(until=6)
     edges = [
         {tuple(sorted((int(a), int(b)))) for a, b in zip(network.sources, network.targets, strict=True)}
         for network in (trajectory.get_network(frame) for frame in range(len(trajectory.times)))
@@ -483,7 +484,7 @@ def test_interaction_along_edges_removes_the_edges_whose_ends_disagree():
         along=True,
         laws=lambda s: [UpdateLaw('remove-edge', (s.source.opinion - s.target.opinion) ** 2)],
     )
-    trajectory = System(elements=[voters], interactions=[pruning]).prepare().simulate(until=1, random_state=0)
+    trajectory = System(elements=[voters], interactions=[pruning], random_state=0).prepare().simulate(until=1)
     network = trajectory.get_network(-1)
     kept = {tuple(sorted((int(a), int(b)))) for a, b in zip(network.sources, network.targets, strict=True)}
     assert kept == {(0, 1), (2, 3), (3, 4), (0, 5)}

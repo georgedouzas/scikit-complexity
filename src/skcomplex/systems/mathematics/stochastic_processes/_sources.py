@@ -6,6 +6,7 @@
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import NN, Expression
 
 from ....core.components.elements import Element
@@ -164,6 +165,9 @@ class MarkovSourceSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -172,7 +176,7 @@ class MarkovSourceSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import MarkovSourceSystem
-        >>> MarkovSourceSystem().prepare().simulate(5, random_state=0).get_values('source.symbol').tolist()
+        >>> MarkovSourceSystem(random_state=0).prepare().simulate(5).get_values('source.symbol').tolist()
         [0.0, 1.0, 0.0, 0.0, 0.0, 0.0]
     """
 
@@ -188,12 +192,14 @@ class MarkovSourceSystem(BaseSystem):
         *,
         symbol: int = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(label, solver=solver, backend=backend)
         self.transition = transition
         self.symbol = symbol
+        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the source and its chain."""
@@ -225,6 +231,9 @@ class HiddenMarkovSourceSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -249,12 +258,14 @@ class HiddenMarkovSourceSystem(BaseSystem):
         emission: Matrix = EMISSION,
         *,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(label, solver=solver, backend=backend)
         self.transition = transition
         self.emission = emission
+        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the source and its hidden chain."""

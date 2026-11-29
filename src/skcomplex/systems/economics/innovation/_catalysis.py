@@ -11,6 +11,7 @@ from collections.abc import Callable
 from types import SimpleNamespace
 
 import networkx as nx
+import numpy as np
 
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
@@ -56,6 +57,9 @@ class TapCatalysisSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -82,6 +86,7 @@ class TapCatalysisSystem(BaseSystem):
         goods: int = 1250,
         pc: float = 0.0044,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -91,6 +96,7 @@ class TapCatalysisSystem(BaseSystem):
         self.alpha = alpha
         self.goods = goods
         self.pc = pc
+        self.random_state = random_state
 
     def _get_combination_laws(self, order: int) -> Callable[[SimpleNamespace], list[JumpLaw]]:
         """Return the jump of new goods of `i` parents at the rate `alpha^i C(M, i)`.

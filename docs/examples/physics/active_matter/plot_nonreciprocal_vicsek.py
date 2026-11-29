@@ -38,7 +38,10 @@ blueprint = rrb.Blueprint(
 system = NonreciprocalVicsekSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
 trajectory = (
-    system.set_params(backend=NumbaBackend()).prepare().simulate(until=250, observers=[observer], random_state=0)
+    system.set_params(backend=NumbaBackend())
+    .set_params(random_state=0)
+    .prepare()
+    .simulate(until=250, observers=[observer])
 )
 
 # %%
@@ -52,7 +55,7 @@ trajectory = (
 def headings(coupling):
     """Return the times and the mean headings of both species for a coupling `(J_ab, J_ba)`."""
     system_system = NonreciprocalVicsekSystem(J_ab=coupling[0], J_ba=coupling[1])
-    run = system_system.set_params(backend=NumbaBackend()).prepare().simulate(random_state=0)
+    run = system_system.set_params(backend=NumbaBackend()).set_params(random_state=0).prepare().simulate()
     return run.times, run.get_values('heading_a'), run.get_values('heading_b')
 
 

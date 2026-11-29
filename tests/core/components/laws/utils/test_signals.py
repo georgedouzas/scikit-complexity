@@ -94,7 +94,7 @@ def test_series_of_a_state_interpolates_and_stays_flat():
     """Test that the fertility, observed as an expression of the element, interpolates the table and holds its ends."""
     fertility = Observable('fertility', _fertility, element='f')
     system = _rate_system('f', 'food', lambda s: 1.0, food=-1.0).prepare([fertility])
-    trajectory = system.simulate(until=4, dt=0.5, observables=[fertility])
+    trajectory = system.set_params(observables=[fertility]).prepare().simulate(until=4, dt=0.5)
     food = trajectory.get_values('f.food')
     expected = np.interp(food, [0, 1, 2], [0.0, 2.0, 3.0])
     assert trajectory.get_values('f.fertility') == pytest.approx(expected)

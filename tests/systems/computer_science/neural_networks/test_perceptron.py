@@ -98,7 +98,7 @@ def test_constraint_perceptron_pattern() -> None:
 def test_run_small_perceptron_matches_enumeration() -> None:
     """Test that the verdict of every step equals enumerating all weights and that assignments satisfy the patterns."""
     system, patterns, outputs = _perceptron(3, 8, 0)
-    trajectory = system.prepare().simulate(until=8, random_state=0)
+    trajectory = system.set_params(random_state=0).prepare().simulate(until=8)
     verdicts = trajectory.get_values('decide.satisfiable')
     candidates = [np.asarray(item) for item in itertools.product([-1, 1], repeat=3)]
     for step in range(1, 9):
@@ -116,8 +116,9 @@ def test_run_capacity_of_binary_perceptron() -> None:
     for seed in range(20):
         system, _, _ = _perceptron(21, 40, seed)
         verdicts = (
-            system.prepare()
-            .simulate(until=40, random_state=seed)
+            system.set_params(random_state=seed)
+            .prepare()
+            .simulate(until=40)
             .get_values(
                 'decide.satisfiable',
             )
@@ -152,6 +153,6 @@ def test_run_clauses_before_cardinalities() -> None:
     """Test that the clauses are revealed before the cardinality constraints, which make the problem unsatisfiable."""
     group = WeightElement('weights', size=3)
     decide = _decide(clauses=[(1,), (2,)], cardinalities=[((1, 2, 3), 1, 'at-most')])
-    trajectory = System(elements=[group], interactions=[decide]).prepare().simulate(until=3, random_state=0)
+    trajectory = System(elements=[group], interactions=[decide], random_state=0).prepare().simulate(until=3)
     assert trajectory.get_values('decide.satisfiable')[1:].tolist() == [1.0, 1.0, 0.0]
     assert trajectory.get_values('decide.revealed')[1:].tolist() == [1.0, 2.0, 3.0]

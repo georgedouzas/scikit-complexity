@@ -268,7 +268,7 @@ def settle(agent, system):
 town = ContinuousSpace(extent=(4.0, 2.0), regions={'west': districts[0], 'east': districts[1]})
 residents = Element('residents', values={'steps': 0.0, 'region': ['west'] * 10 + ['east'] * 20}, size=30, space=town)
 living = Interaction('living', roles={'target': 'residents'}, laws=lambda s: [UpdateLaw(s.target, settle)])
-start = System(elements=[residents], interactions=[living]).prepare().simulate(until=1, random_state=0)
+start = System(elements=[residents], interactions=[living], random_state=0).prepare().simulate(until=1)
 x = start.get_agents('residents', 0).locations[:, 0]
 bool((x[:10] <= 2.0).all() and (x[10:] >= 2.0).all())
 ```

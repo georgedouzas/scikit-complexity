@@ -22,7 +22,7 @@ SYSTEM = 'hypergraph_kuramoto'
 system = HypergraphKuramotoSystem(n_oscillators=40, K2=8.0, random_state=0)
 observables = HypergraphKuramotoSystem.observables
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', primary='observables', interval=1)
-trajectory = system.prepare().simulate(dt=0.5, observers=[observer], observables=observables)
+trajectory = system.set_params(observables=observables).prepare().simulate(dt=0.5, observers=[observer])
 
 # %%
 # Hysteresis in the three-body coupling

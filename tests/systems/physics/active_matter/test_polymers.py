@@ -12,7 +12,7 @@ DURATION = 600.0
 
 def _chain(v0):
     """Return the coordinates of the beads of a run of an active polymer, with frames every half time unit."""
-    trajectory = ActivePolymerSystem(v0=v0).prepare().simulate(until=DURATION, random_state=0)
+    trajectory = ActivePolymerSystem(v0=v0, random_state=0).prepare().simulate(until=DURATION)
     return np.asarray(trajectory.get_values('chain.x')), np.asarray(trajectory.get_values('chain.y'))
 
 

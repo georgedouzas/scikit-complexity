@@ -34,7 +34,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = FragmentationSystem(size=10**6).prepare().simulate(until=14, dt=1, observers=[observer], random_state=0)
+trajectory = FragmentationSystem(size=10**6, random_state=0).prepare().simulate(until=14, dt=1, observers=[observer])
 lengths = [trajectory.get_agents('fragments', frame).values['length'] for frame in range(len(trajectory.times))]
 rows = np.zeros((15 * len(lengths), 800, 3), dtype=np.uint8)
 for step, row in enumerate(lengths):

@@ -7,7 +7,7 @@ from skcomplex.systems.engineering.robotics import LightEmittingRobotsSystem
 
 def _mean_light(delay):
     """Return the light the robots measure, averaged over the robots and the second half of a run of 600 steps."""
-    trajectory = LightEmittingRobotsSystem(n_robots=20, delay=delay).prepare().simulate(until=600, random_state=0)
+    trajectory = LightEmittingRobotsSystem(n_robots=20, delay=delay, random_state=0).prepare().simulate(until=600)
     agents = trajectory.get_agents
     return np.mean([agents('robots', frame).values['light'].mean() for frame in range(300, 601, 10)])
 

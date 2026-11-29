@@ -565,6 +565,9 @@ class RandomWalkSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -579,8 +582,8 @@ class RandomWalkSystem(BaseSystem):
         >>> from skcomplex.systems.mathematics.stochastic_processes import RandomWalkSystem
         >>> RandomWalkSystem(20).prepare().system_.elements[0].size
         20
-        >>> walk = RandomWalkSystem(4, time='discrete', start=3, absorbing=(0, 10)).prepare()
-        >>> walk.simulate(1, random_state=0).get_values('walkers.x')[-1].tolist()
+        >>> walk = RandomWalkSystem(4, time='discrete', start=3, absorbing=(0, 10), random_state=0).prepare()
+        >>> walk.simulate(1).get_values('walkers.x')[-1].tolist()
         [2.0, 4.0, 2.0, 4.0]
     """
 
@@ -601,6 +604,7 @@ class RandomWalkSystem(BaseSystem):
         absorbing: tuple[float, float] | None = None,
         floor: float | None = None,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -612,6 +616,7 @@ class RandomWalkSystem(BaseSystem):
         self.start = start
         self.absorbing = absorbing
         self.floor = floor
+        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the walkers on a line and their steps in the chosen time."""
@@ -678,6 +683,9 @@ class WeakeningOrnsteinUhlenbeckSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -704,6 +712,7 @@ class WeakeningOrnsteinUhlenbeckSystem(BaseSystem):
         ell: float = 1.0,
         D: float = 0.25,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -712,6 +721,7 @@ class WeakeningOrnsteinUhlenbeckSystem(BaseSystem):
         self.k = k
         self.ell = ell
         self.D = D
+        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the particles on a line and the force that holds them."""
@@ -742,6 +752,9 @@ class AgeingRandomWalkSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -766,6 +779,7 @@ class AgeingRandomWalkSystem(BaseSystem):
         p: float = 0.5,
         nu: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -773,6 +787,7 @@ class AgeingRandomWalkSystem(BaseSystem):
         self.n_walkers = n_walkers
         self.p = p
         self.nu = nu
+        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the walkers and the rule of their steps."""
@@ -870,6 +885,9 @@ class RandomWalkWithMemorySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -895,6 +913,7 @@ class RandomWalkWithMemorySystem(BaseSystem):
         alpha: float = 0.5,
         sigma: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -902,6 +921,7 @@ class RandomWalkWithMemorySystem(BaseSystem):
         self.n_walkers = n_walkers
         self.alpha = alpha
         self.sigma = sigma
+        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the walkers on a line and their steps."""

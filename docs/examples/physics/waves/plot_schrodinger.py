@@ -20,7 +20,7 @@ from skcomplex.systems.physics.waves import SchrodingerSystem
 SYSTEM = 'schrodinger'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-simulation = SchrodingerSystem().prepare().simulate(observers=[observer], random_state=0)
+simulation = SchrodingerSystem().prepare().simulate(observers=[observer])
 
 # %%
 # Fields, operators, and dephasing

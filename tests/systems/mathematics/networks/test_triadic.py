@@ -20,7 +20,7 @@ def _giant_fraction(mean_degree):
 
 def _giant(system, backend, until):
     """Return the fraction of nodes in the giant component after every time step of Millán et al., one step each."""
-    trajectory = system.set_params(backend=backend).prepare().simulate(until=until, random_state=0)
+    trajectory = system.set_params(backend=backend, random_state=0).prepare().simulate(until=until)
     return trajectory.get_values('nodes.active').mean(axis=1)
 
 

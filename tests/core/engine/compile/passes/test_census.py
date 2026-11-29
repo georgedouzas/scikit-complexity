@@ -238,8 +238,8 @@ def test_update_law_beside_rate_laws_corrects_the_state_after_each_step():
     """Test that `UpdateLaw(x, abs(x))` beside rate laws reflects a walker at a wall after each step."""
     walker = Element('walker', values={'x': 0.1})
     wall = Interaction('wall', roles={'target': 'walker'}, laws=_reflected)
-    system = System(elements=[walker], interactions=[wall]).prepare()
-    positions = np.ravel(system.simulate(until=20.0, random_state=1).get_values('walker.x'))
+    system = System(elements=[walker], interactions=[wall], random_state=1).prepare()
+    positions = np.ravel(system.simulate(until=20.0).get_values('walker.x'))
     assert system.form_ == 'stochastic differential equations'
     assert positions.min() >= 0.0
 

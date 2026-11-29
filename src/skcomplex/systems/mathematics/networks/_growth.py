@@ -210,7 +210,7 @@ class BarabasiAlbertSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import BarabasiAlbertSystem
-        >>> trajectory = BarabasiAlbertSystem().prepare().simulate(until=10, random_state=0)
+        >>> trajectory = BarabasiAlbertSystem(random_state=0).prepare().simulate(until=10)
         >>> int(trajectory.get_network(-1).sources.size)
         23
     """
@@ -377,6 +377,9 @@ class HolmeKimSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -401,6 +404,7 @@ class HolmeKimSystem(BaseSystem):
         triad: float = 0.8,
         seed_nodes: int = 4,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -408,6 +412,7 @@ class HolmeKimSystem(BaseSystem):
         self.edges = edges
         self.triad = triad
         self.seed_nodes = seed_nodes
+        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to Holme-Kim growth, scale-free like Barabási-Albert growth with clustering that stays high."""
@@ -447,6 +452,9 @@ class VertexCopyingSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -471,6 +479,7 @@ class VertexCopyingSystem(BaseSystem):
         randomness: float = 0.2,
         seed_nodes: int = 4,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -478,6 +487,7 @@ class VertexCopyingSystem(BaseSystem):
         self.edges = edges
         self.randomness = randomness
         self.seed_nodes = seed_nodes
+        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
@@ -538,7 +548,7 @@ class PopularitySimilarityNetworkSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import PopularitySimilarityNetworkSystem
-        >>> trajectory = PopularitySimilarityNetworkSystem().prepare().simulate(until=10, random_state=0)
+        >>> trajectory = PopularitySimilarityNetworkSystem(random_state=0).prepare().simulate(until=10)
         >>> int(trajectory.get_network(-1).sources.size)
         23
     """
@@ -657,6 +667,9 @@ class GraphletArrivalSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -665,7 +678,7 @@ class GraphletArrivalSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import GraphletArrivalSystem
-        >>> trajectory = GraphletArrivalSystem().prepare().simulate(until=10, random_state=0)
+        >>> trajectory = GraphletArrivalSystem(random_state=0).prepare().simulate(until=10)
         >>> int(trajectory.get_network(-1).nodes.size), int(trajectory.get_network(-1).sources.size)
         (22, 21)
     """
@@ -680,11 +693,13 @@ class GraphletArrivalSystem(BaseSystem):
         *,
         alpha: float = 0.3,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(label, solver=solver, backend=backend)
         self.alpha = alpha
+        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to growth by the arrival of three-node graphlets, a tree of exponent rising with alpha."""

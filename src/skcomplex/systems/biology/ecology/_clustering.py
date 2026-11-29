@@ -145,6 +145,9 @@ class NeutralClusteringSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -175,6 +178,7 @@ class NeutralClusteringSystem(BaseSystem):
         alpha: float = 1.0,
         beta: float = 0.5,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -183,6 +187,7 @@ class NeutralClusteringSystem(BaseSystem):
         self.n = n
         self.alpha = alpha
         self.beta = beta
+        self.random_state = random_state
 
     @staticmethod
     def _get_neighbor_pairs(shape: tuple[int, ...]) -> list[tuple[int, int]]:

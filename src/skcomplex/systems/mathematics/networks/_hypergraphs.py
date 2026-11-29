@@ -276,6 +276,9 @@ class GrowingSimplicialComplexSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -284,7 +287,7 @@ class GrowingSimplicialComplexSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import GrowingSimplicialComplexSystem
-        >>> trajectory = GrowingSimplicialComplexSystem().prepare().simulate(until=10, random_state=0)
+        >>> trajectory = GrowingSimplicialComplexSystem(random_state=0).prepare().simulate(until=10)
         >>> trajectory.get_network(-1).hyperedges.shape
         (11, 3)
     """
@@ -298,10 +301,12 @@ class GrowingSimplicialComplexSystem(BaseSystem):
         self,
         *,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(label, solver=solver, backend=backend)
+        self.random_state = random_state
 
     @staticmethod
     def _get_bookkeeping() -> list[Interaction]:

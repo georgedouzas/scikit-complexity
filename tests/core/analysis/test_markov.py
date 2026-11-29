@@ -274,7 +274,7 @@ def test_stationary_distribution_of_a_path():
 
 def test_markov_analysis_reads_the_jump_path_of_a_trajectory():
     """Test that a trajectory of a jump process gives the transition matrix of its jump path."""
-    trajectory = PoissonProcessSystem(n_processes=1).prepare().simulate(30.0, random_state=0)
+    trajectory = PoissonProcessSystem(n_processes=1, random_state=0).prepare().simulate(30.0)
     matrix = _markov('transition-matrix', trajectory).transition_matrix
     np.testing.assert_allclose(matrix.sum(axis=1), 1)
 

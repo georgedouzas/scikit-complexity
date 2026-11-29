@@ -3,6 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol
 
@@ -208,6 +209,9 @@ class ToyFirmInvestmentSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -224,7 +228,7 @@ class ToyFirmInvestmentSystem(BaseSystem):
     topics = ('business cycle', 'agents', 'firms')
     references = ('Caiani et al. 2016', 'Delli Gatti et al. 2010')
     until = 100
-    observables = (Observable('production', group='firms', reduce='sum', variable='Y'),)
+    observables: Sequence[Observable] = (Observable('production', group='firms', reduce='sum', variable='Y'),)
 
     def __init__(
         self,
@@ -236,6 +240,7 @@ class ToyFirmInvestmentSystem(BaseSystem):
         pbar: float = 0.01,
         random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        observables: Sequence[Observable] = (),
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -246,6 +251,7 @@ class ToyFirmInvestmentSystem(BaseSystem):
         self.r = r
         self.pbar = pbar
         self.random_state = random_state
+        self.observables = observables
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""

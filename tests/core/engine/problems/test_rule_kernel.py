@@ -53,7 +53,7 @@ def _translated(space, values, schedule='synchronous', rule=lambda value, **kwar
 
 def _values(system, until, schedule_random_state=0):
     """Return the values of the cells at every step of a run."""
-    trajectory = system.prepare().simulate(until=until, dt=1, random_state=schedule_random_state)
+    trajectory = system.set_params(random_state=schedule_random_state).prepare().simulate(until=until, dt=1)
     return trajectory.get_values('cells.value')
 
 
@@ -134,8 +134,8 @@ def test_function_rule_updates_a_power_series_state():
         roles={'target': 'cells'},
         laws=lambda s: [UpdateLaw(s.target.value, difference, neighborhood=FORWARD)],
     )
-    system = System(elements=[cells], interactions=[rule]).prepare()
-    final = system.simulate(until=3, dt=1, random_state=0).get_values('cells.value')[-1]
+    system = System(elements=[cells], interactions=[rule], random_state=0).prepare()
+    final = system.simulate(until=3, dt=1).get_values('cells.value')[-1]
     expected = np.zeros((6, 4))
     expected[3, 0], expected[2, 1], expected[1, 2], expected[0, 3] = 1, -3, 3, -1
     np.testing.assert_array_equal(final, expected)

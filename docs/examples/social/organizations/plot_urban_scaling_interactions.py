@@ -21,10 +21,10 @@ from skcomplex.systems.social.organizations import UrbanScalingInteractionsSyste
 
 SYSTEM = 'urban_scaling_interactions'
 
-system = UrbanScalingInteractionsSystem()
+system = UrbanScalingInteractionsSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
 observables = system.observables
-trajectory = system.prepare().simulate(observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(observers=[observer])
 
 # %%
 # Meetings against the population

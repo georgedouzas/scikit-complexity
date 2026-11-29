@@ -8,6 +8,8 @@ The control parameter of a Rössler flow follows an Ornstein-Uhlenbeck process.
 
 from types import SimpleNamespace
 
+import numpy as np
+
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, NoiseLaw, RateLaw
@@ -109,6 +111,9 @@ class OUDrivenRosslerSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -140,6 +145,7 @@ class OUDrivenRosslerSystem(BaseSystem):
         rho: float = 0.5,
         eta: float = 0.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -153,6 +159,7 @@ class OUDrivenRosslerSystem(BaseSystem):
         self.tau = tau
         self.rho = rho
         self.eta = eta
+        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the flow and its drive."""

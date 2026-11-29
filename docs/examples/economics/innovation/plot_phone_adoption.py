@@ -24,7 +24,7 @@ THRESHOLD, YEARS = 1.2, 50
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 system = PhoneAdoptionSystem(random_state=0)
-trajectory = system.prepare().simulate(until=18, observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(until=18, observers=[observer])
 
 # %%
 # Adoption against affordability
@@ -34,7 +34,7 @@ trajectory = system.prepare().simulate(until=18, observers=[observer], random_st
 # should be longest for the lower class, whose quarter the phones reach last.
 
 system = PhoneAdoptionSystem(random_state=0)
-trajectory = system.prepare().simulate(until=YEARS, random_state=0)
+trajectory = system.prepare().simulate(until=YEARS)
 frames = range(len(trajectory.times))
 households = [trajectory.get_agents('households', frame).values for frame in frames]
 classes = households[0]['social_class']

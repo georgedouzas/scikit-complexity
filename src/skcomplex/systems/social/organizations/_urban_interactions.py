@@ -134,7 +134,7 @@ class UrbanScalingInteractionsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.organizations import UrbanScalingInteractionsSystem
-        >>> trajectory = UrbanScalingInteractionsSystem(13, internal=0.0).prepare().simulate(until=10, random_state=0)
+        >>> trajectory = UrbanScalingInteractionsSystem(13, internal=0.0, random_state=0).prepare().simulate(until=10)
         >>> int(trajectory.get_network(-1).sources.size)
         23
     """

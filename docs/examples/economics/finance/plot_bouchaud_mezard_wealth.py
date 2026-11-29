@@ -45,12 +45,14 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=20)
-trajectory = system.prepare().simulate(
-    until=UNTIL,
-    dt=DT,
-    observables=observables,
-    observers=[observer],
-    random_state=0,
+trajectory = (
+    system.set_params(observables=observables, random_state=0)
+    .prepare()
+    .simulate(
+        until=UNTIL,
+        dt=DT,
+        observers=[observer],
+    )
 )
 
 # %%

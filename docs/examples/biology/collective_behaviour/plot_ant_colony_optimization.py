@@ -22,7 +22,7 @@ SYSTEM = 'ant_colony_optimization'
 
 system = AntColonyOptimizationSystem(cut=50).prepare().system_
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer], random_state=0, until=100)
+trajectory = system.set_params(random_state=0).prepare().simulate(observers=[observer], until=100)
 
 # %%
 # Convergence and healing

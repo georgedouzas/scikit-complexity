@@ -135,7 +135,7 @@ def _walker_currents(forward, backward, duration, paths, seed):
     system.prepare()
     currents = []
     for index in range(paths):
-        trajectory = system.simulate(until=duration, dt=duration, random_state=seed + index)
+        trajectory = system.set_params(random_state=seed + index).prepare().simulate(until=duration, dt=duration)
         currents.append(trajectory.get_values('walker.ahead')[-1] - trajectory.get_values('walker.behind')[-1])
     return np.asarray(currents)
 

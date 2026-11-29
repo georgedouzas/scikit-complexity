@@ -135,8 +135,8 @@ space = CellComplexSpace(LatticeSpace((8, 8))).prepare()
 links = AngleLinkElement('links', theta=np.zeros(128), space=space, on='edges')
 action = Interaction('wilson', roles={'target': 'links'}, laws=wilson)
 solver = MetropolisSolver(moves={'links.theta': 'rotate'}, schedule='colored', width=1.5)
-system = System(elements=[links], interactions=[action], solver=solver)
-states = system.prepare().simulate(until=200, random_state=0).get_values('links.theta')
+system = System(elements=[links], interactions=[action], solver=solver, random_state=0)
+states = system.prepare().simulate(until=200).get_values('links.theta')
 round(float(np.cos(space.incidences_[1] @ states[-50:].T).mean()), 1)
 ```
 

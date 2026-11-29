@@ -25,8 +25,9 @@ observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default',
 trajectory = (
     NeutralClusteringSystem(shape=SITES, n=N, alpha=ALPHA, beta=BETA)
     .set_params(backend=NumbaBackend())
+    .set_params(random_state=0)
     .prepare()
-    .simulate(until=60, dt=0.25, observers=[observer], random_state=0)
+    .simulate(until=60, dt=0.25, observers=[observer])
 )
 
 # %%
@@ -56,8 +57,9 @@ times = trajectory.times
 isolated = (
     NeutralClusteringSystem(shape=SITES, n=N, alpha=ALPHA, beta=0.0)
     .set_params(backend=NumbaBackend())
+    .set_params(random_state=0)
     .prepare()
-    .simulate(until=60, dt=0.25, random_state=0)
+    .simulate(until=60, dt=0.25)
     .get_values('variance')
 )
 

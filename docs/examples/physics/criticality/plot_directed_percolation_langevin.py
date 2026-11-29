@@ -22,9 +22,9 @@ from skcomplex.systems.physics.criticality import DirectedPercolationLangevinSys
 
 SYSTEM = 'directed_percolation_langevin'
 
-system = DirectedPercolationLangevinSystem(energy=1.05, e=0.5)
+system = DirectedPercolationLangevinSystem(energy=1.05, e=0.5, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', primary='neurons/rho', interval=1)
-trajectory = system.prepare().simulate(until=100, dt=1.0, observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(until=100, dt=1.0, observers=[observer])
 
 # %%
 # The absorbing transition

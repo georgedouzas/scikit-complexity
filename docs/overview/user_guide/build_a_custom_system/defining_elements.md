@@ -295,8 +295,8 @@ class Walk(Interaction):
 
 
 def walk(seed):
-    system = System(elements=[Element('a', values={'level': 1.0})], interactions=[Walk('walk', target='a')])
-    return system.prepare().simulate(until=5, random_state=seed).get_values('a.level')
+    system = System(elements=[Element('a', values={'level': 1.0})], interactions=[Walk('walk', target='a')], random_state=seed)
+    return system.prepare().simulate(until=5).get_values('a.level')
 
 
 np.array_equal(walk(1), walk(1))
@@ -348,8 +348,8 @@ class Double(Interaction):
         self.laws_ = [JumpLaw(s.rate, {s.target.level: doubled})]
 
 
-doubler = System(elements=[Element('a', values={'level': 1.0})], interactions=[Double('double', target='a')])
-doubling = doubler.prepare().simulate(until=10, random_state=0)
+doubler = System(elements=[Element('a', values={'level': 1.0})], interactions=[Double('double', target='a')], random_state=0)
+doubling = doubler.prepare().simulate(until=10)
 float(np.log2(doubling.get_values('a.level')[-1])).is_integer()
 ```
 
@@ -363,7 +363,7 @@ def total_level(t, values):
 
 observables = [Observable('sum', function=total_level)]
 tank = System(elements=[Element('a', values={'level': 1.0})], interactions=[Fill('fill', target='a')])
-observed = tank.prepare().simulate(until=1, dt=0.5, observables=observables)
+observed = tank.set_params(observables=observables).prepare().simulate(until=1, dt=0.5)
 observed.get_values('sum').shape
 ```
 

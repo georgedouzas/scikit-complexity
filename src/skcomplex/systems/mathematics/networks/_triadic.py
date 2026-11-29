@@ -225,7 +225,7 @@ class TriadicPercolationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import TriadicPercolationSystem
-        >>> trajectory = TriadicPercolationSystem(200, p=0.8).prepare().simulate(until=3, random_state=0)
+        >>> trajectory = TriadicPercolationSystem(200, p=0.8, random_state=0).prepare().simulate(until=3)
         >>> giant = trajectory.get_values('nodes.active').mean(axis=1)
         >>> bool(giant[1] < 0.5 < giant[2])
         True

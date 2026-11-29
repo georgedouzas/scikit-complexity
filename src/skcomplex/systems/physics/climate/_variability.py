@@ -9,6 +9,7 @@ The module covers stochastic climate and the delayed oscillator of El Niño.
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
@@ -118,6 +119,9 @@ class HasselmannSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -143,6 +147,7 @@ class HasselmannSystem(BaseSystem):
         lam: float = 0.5,
         sigma: float = 0.3,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -150,6 +155,7 @@ class HasselmannSystem(BaseSystem):
         self.T = T
         self.lam = lam
         self.sigma = sigma
+        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the anomaly damped by its feedback under weather noise.

@@ -429,8 +429,8 @@ parity = Interaction(
     laws=lambda s: [UpdateLaw(s.target.c, {1: 1}, neighborhood=nearest, rule='totalistic')],
 )
 cells = Element('cells', values={'c': np.eye(5)[2]}, space=LatticeSpace(5))
-system = System(elements=[cells], interactions=[parity]).prepare()
-system.simulate(until=1, dt=1, random_state=0).states[-1].tolist()
+system = System(elements=[cells], interactions=[parity], random_state=0).prepare()
+system.simulate(until=1, dt=1).states[-1].tolist()
 ```
 
 The rule turns on a cell whose neighbourhood holds exactly one live cell. The single live cell in the middle gives
@@ -565,8 +565,8 @@ from skcomplex.core.components.laws import JumpLaw
 from skcomplex.core.systems import System
 
 arrivals = Interaction('arrivals', roles={'target': 'queue'}, laws=lambda s: [JumpLaw(2.0, {s.target.x: 1})])
-queue = System(elements=[Element('queue', values={'x': 0.0})], interactions=[arrivals]).prepare()
-counts = queue.simulate(until=5, dt=1.0, random_state=0).get_values('queue.x')
+queue = System(elements=[Element('queue', values={'x': 0.0})], interactions=[arrivals], random_state=0).prepare()
+counts = queue.simulate(until=5, dt=1.0).get_values('queue.x')
 all(count == round(count) for count in counts)
 ```
 
@@ -601,8 +601,8 @@ def leave(s):
 
 
 holders = Element('holders', values={'state': 1}, size=1000)
-system = System(elements=[holders], interactions=[Interaction('move', roles={'target': 'holders'}, laws=leave)])
-values = system.prepare().simulate(until=3, random_state=0).get_values('holders.state')
+system = System(elements=[holders], interactions=[Interaction('move', roles={'target': 'holders'}, laws=leave)], random_state=0)
+values = system.prepare().simulate(until=3).get_values('holders.state')
 round(float((values[-1] == 1).mean()), 1)
 ```
 
@@ -619,8 +619,8 @@ def spread(s):
 
 
 sites = Element('sites', values={'state': 1}, space=LatticeSpace((20, 20)))
-system = System(elements=[sites], interactions=[Interaction('spread', roles={'target': 'sites'}, laws=spread)])
-values = system.prepare().simulate(until=10, dt=1.0, random_state=0).get_values('sites.state')
+system = System(elements=[sites], interactions=[Interaction('spread', roles={'target': 'sites'}, laws=spread)], random_state=0)
+values = system.prepare().simulate(until=10, dt=1.0).get_values('sites.state')
 values[-1].mean() > 0.3
 ```
 
@@ -687,8 +687,8 @@ def ising(s):
 
 spins = Element('spins', values={'s': np.ones(64), 'T': 1.0}, space=LatticeSpace((8, 8)))
 magnet = Interaction('ising', roles={'target': 'spins'}, laws=ising)
-system = System(elements=[spins], interactions=[magnet], solver=MetropolisSolver(moves={'spins.s': 'flip'}))
-abs(system.prepare().simulate(until=20, random_state=0).states[-1].mean()) > 0.9
+system = System(elements=[spins], interactions=[magnet], solver=MetropolisSolver(moves={'spins.s': 'flip'}), random_state=0)
+abs(system.prepare().simulate(until=20).states[-1].mean()) > 0.9
 ```
 
 The mean spin stays above 0.9 in absolute value after 20 sweeps.
@@ -762,7 +762,7 @@ class Step(Interaction):
 symbolic = EquationInteraction('step', target='walkers', state='x', equation=lambda s: s.target.x + 1, time='discrete')
 walkers = Element('walkers', values={'x': 0.0, 'steps': 0.0}, size=3)
 mapped = System(elements=[walkers], interactions=[symbolic]).prepare()
-ruled = System(elements=[walkers], interactions=[Step('step')]).prepare()
+ruled = System(elements=[walkers], interactions=[Step('step')], random_state=0).prepare()
 mapped.simulate(until=4).get_values('walkers.x')[-1].tolist(), mapped.form_, ruled.form_
 ```
 
@@ -770,7 +770,7 @@ The map takes each walker to 4.0 after four steps, as a `'discrete map'`. The ru
 which `MesaSolver` runs and whose trajectory holds the values of its agents.
 
 ```python continuation
-ruled.simulate(until=4, random_state=0).get_agents('walkers', 4).values['steps'].tolist()
+ruled.simulate(until=4).get_agents('walkers', 4).values['steps'].tolist()
 ```
 
 Each of the three walkers records 4.0 steps after four steps.
@@ -886,7 +886,7 @@ class Hops(Interaction):
 
 
 lane = Element('lane', values={'occupied': np.tile([1.0, 0.0], 10)}, size=20)
-trajectory = System(elements=[lane], interactions=[Hops('hops')]).prepare().simulate(until=10, dt=1, random_state=0)
+trajectory = System(elements=[lane], interactions=[Hops('hops')], random_state=0).prepare().simulate(until=10, dt=1)
 set(trajectory.get_values('lane.occupied').sum(axis=1).tolist())
 ```
 
@@ -916,7 +916,7 @@ def majority(s):
 
 voters = Element('voters', values={'s': [1.0, 1.0, 0.0]}, size=3)
 galam = Interaction('galam', among='voters', along=RandomPartition(3), laws=majority)
-trajectory = System(elements=[voters], interactions=[galam]).prepare().simulate(until=1, random_state=0)
+trajectory = System(elements=[voters], interactions=[galam], random_state=0).prepare().simulate(until=1)
 trajectory.get_values('voters.s')[-1].tolist()
 ```
 
@@ -945,8 +945,8 @@ from skcomplex.core.systems import System
 space = NetworkSpace(nx.cycle_graph(5))
 nodes, links = Element('nodes', space=space), Element('links', space=space, on='edges')
 expiry = Interaction('expiry', among='nodes', along=True, laws=lambda s: [UpdateLaw('remove-edge', 1.0)])
-system = System(elements=[nodes, links], interactions=[expiry], space=space).prepare()
-trajectory = system.simulate(until=1, random_state=0)
+system = System(elements=[nodes, links], interactions=[expiry], space=space, random_state=0).prepare()
+trajectory = system.simulate(until=1)
 len(trajectory.get_network(0).sources), len(trajectory.get_network(1).sources)
 ```
 

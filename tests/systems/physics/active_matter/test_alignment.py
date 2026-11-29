@@ -12,7 +12,7 @@ def test_aligning_active_brownian_particles_alignment_transition() -> None:
     for gamma in (0.02, 1.0):
         system = AligningActiveBrownianParticlesSystem(200, size=20.0, gamma=gamma, D_r=0.1, random_state=0)
         prepared = system.set_params(solver=EulerMaruyamaSolver(dt=0.05)).prepare()
-        trajectory = prepared.simulate(until=200, dt=1.0, random_state=0)
+        trajectory = prepared.set_params(random_state=0).prepare().simulate(until=200, dt=1.0)
         polarizations.append(_stationary_polarization(trajectory, 100))
     low, high = polarizations
     assert low < 0.2

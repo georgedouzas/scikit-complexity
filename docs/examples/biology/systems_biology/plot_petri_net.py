@@ -18,7 +18,7 @@ from skcomplex.systems.biology.systems_biology import PetriNetSystem
 SYSTEM = 'petri_net'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = PetriNetSystem().prepare().simulate(observers=[observer], random_state=0)
+trajectory = PetriNetSystem().set_params(random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # Stochastic and continuous firing

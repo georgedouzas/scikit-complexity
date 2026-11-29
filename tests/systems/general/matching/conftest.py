@@ -97,8 +97,9 @@ def _clear(
                 on_match=record,
             ),
         ],
+        random_state=0,
     )
-    system.prepare().simulate(until=steps, random_state=0)
+    system.prepare().simulate(until=steps)
     return records
 
 

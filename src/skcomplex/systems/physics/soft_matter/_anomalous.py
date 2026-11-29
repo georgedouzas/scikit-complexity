@@ -477,6 +477,9 @@ class ContinuousTimeRandomWalkSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -504,6 +507,7 @@ class ContinuousTimeRandomWalkSystem(BaseSystem):
         sigma: float = 1.0,
         n_dim: int = 2,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -513,6 +517,7 @@ class ContinuousTimeRandomWalkSystem(BaseSystem):
         self.tau0 = tau0
         self.sigma = sigma
         self.n_dim = n_dim
+        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of walkers that wait power-law times and jump by Gaussian steps.
@@ -750,6 +755,9 @@ class FractionalBrownianMotionSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -776,6 +784,7 @@ class FractionalBrownianMotionSystem(BaseSystem):
         D: float = 1.0,
         n_dim: int = 2,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -784,6 +793,7 @@ class FractionalBrownianMotionSystem(BaseSystem):
         self.H = H
         self.D = D
         self.n_dim = n_dim
+        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of walkers driven by fractional Brownian motion.
@@ -828,6 +838,9 @@ class LevyFlightSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -856,6 +869,7 @@ class LevyFlightSystem(BaseSystem):
         l0: float = 1.0,
         n_dim: int = 2,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -864,6 +878,7 @@ class LevyFlightSystem(BaseSystem):
         self.mu = mu
         self.l0 = l0
         self.n_dim = n_dim
+        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of walkers that jump with power-law lengths in random directions.

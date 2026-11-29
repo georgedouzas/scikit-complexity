@@ -146,7 +146,7 @@ def get_constant(t, values):
 
 
 constant = Observable('constant', function=get_constant)
-observed = system.prepare().simulate(until=20, dt=1.0, observables=[constant], invariants={'constant': 1e-3})
+observed = system.set_params(observables=[constant], invariants={'constant': 1e-3}).prepare().simulate(until=20, dt=1.0)
 observed.get_values('constant').round(4)[[0, -1]].tolist()
 ```
 
@@ -181,7 +181,7 @@ from skcomplex.core.errors import ConservationError
 rk4 = system.set_params(solver=RK4Solver()).prepare().simulate(until=20, dt=1.0).get_values('prey.x').round(1)[:6].tolist()
 euler = EulerSolver(dt=0.1)
 try:
-    system.set_params(solver=euler).prepare().simulate(until=20, dt=1.0, observables=[constant], invariants={'constant': 1e-3})
+    system.set_params(solver=euler, observables=[constant], invariants={'constant': 1e-3}).prepare().simulate(until=20, dt=1.0)
 except ConservationError as error:
     message = str(error)
 rk4, message
@@ -212,8 +212,8 @@ bind = Interaction(
     laws=lambda s: [JumpLaw(0.01 * s.a.n * s.b.n, {s.a.n: -1, s.b.n: -1, s.c.n: +1})],
 )
 molecules = [Element('A', values={'n': 100}), Element('B', values={'n': 80}), Element('C', values={'n': 0})]
-network = System(elements=molecules, interactions=[bind]).prepare()
-counted = network.simulate(until=5, dt=1, random_state=0).get_values('C.n').tolist()
+network = System(elements=molecules, interactions=[bind], random_state=0).prepare()
+counted = network.simulate(until=5, dt=1).get_values('C.n').tolist()
 averaged = network.set_params(solver=ScipyODESolver()).prepare().simulate(until=5, dt=1).get_values('C.n')
 counted, averaged.round(1).tolist()
 ```
@@ -259,7 +259,7 @@ reactions = {
     'deaths': ({'lynx': 1}, {}, 0.80),
 }
 jumps = ReactionNetworkSystem(species={'hares': 30, 'lynx': 4}, reactions=reactions, mode='jump')
-runs = [jumps.prepare().simulate(until=20, dt=1.0, random_state=seed).get_values('hares.x')[:6].tolist() for seed in (0, 0, 1)]
+runs = [jumps.set_params(random_state=seed).prepare().simulate(until=20, dt=1.0).get_values('hares.x')[:6].tolist() for seed in (0, 0, 1)]
 jumps.get_tags().randomness, runs
 ```
 
@@ -275,7 +275,7 @@ random network. Its parameter `random_state`, as in `VicsekSystem(random_state=4
 A random run answers a question the equations cannot, such as how often the lynx die out within ten years.
 
 ```python continuation
-ends = [jumps.prepare().simulate(until=10, dt=1.0, random_state=seed).get_values('lynx.x')[-1] for seed in range(20)]
+ends = [jumps.set_params(random_state=seed).prepare().simulate(until=10, dt=1.0).get_values('lynx.x')[-1] for seed in range(20)]
 sum(end == 0 for end in ends)
 ```
 
@@ -291,7 +291,7 @@ number of equal steps on NumPy and Numba, and the Gillespie solver draws its eve
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 
 paths = [
-    jumps.set_params(backend=backend).prepare().simulate(until=20, dt=1.0, random_state=0).get_values('hares.x')
+    jumps.set_params(backend=backend, random_state=0).prepare().simulate(until=20, dt=1.0).get_values('hares.x')
     for backend in (NumpyBackend(), NumbaBackend())
 ]
 bool((paths[0] == paths[1]).all())
@@ -311,12 +311,12 @@ distribution from its own parameters and states, and its trajectory holds the to
 draws as `log_probability`.
 
 ```python continuation
-recorded = jumps.prepare().simulate(until=20, dt=1.0, random_state=0, record_draws=True)
+recorded = jumps.set_params(random_state=0).prepare().simulate(until=20, dt=1.0, record_draws=True)
 scores = {}
 for birth_rate in (0.45, 0.55, 0.65):
     changed = {**reactions, 'births': ({'hares': 1}, {'hares': 2}, birth_rate)}
-    candidate = ReactionNetworkSystem(species={'hares': 30, 'lynx': 4}, reactions=changed, mode='jump')
-    replayed = candidate.prepare().simulate(until=20, dt=1.0, random_state=0, replay=recorded)
+    candidate = ReactionNetworkSystem(species={'hares': 30, 'lynx': 4}, reactions=changed, mode='jump', random_state=0)
+    replayed = candidate.prepare().simulate(until=20, dt=1.0, replay=recorded)
     scores[birth_rate] = round(float(replayed.log_probability), 1)
 len(recorded.draws.firing_times), bool((replayed.states == recorded.states).all()), scores
 ```
@@ -459,8 +459,9 @@ atoms = System(
     interactions=[LennardJones('lj', target='atoms'), Drag('air', target='atoms', gamma=1.0)],
     space=ContinuousSpace(n_dim=2),
     solver=LammpsSolver(dt=0.005, pairs=pairs, fixes=fixes),
+    random_state=0,
 )
-trajectory = atoms.prepare().simulate(until=1, dt=0.05, random_state=0)
+trajectory = atoms.prepare().simulate(until=1, dt=0.05)
 trajectory.get_values('atoms.x').shape
 ```
 
@@ -498,7 +499,7 @@ systems](glossary.md#nested-system), and each partition runs with its own solver
 ```python
 from skcomplex.systems.economics.resources import HarvestingSystem
 
-trajectory = HarvestingSystem(farmers=10, effort=0.05).prepare().simulate(until=50, random_state=0)
+trajectory = HarvestingSystem(farmers=10, effort=0.05).prepare().simulate(until=50)
 round(trajectory.get_values('land/stock.n')[-1]), trajectory.get_agents('village/farmers', 50).values['wealth'].size
 trajectory.get_values('village/farmers_count.value')[-1]
 ```

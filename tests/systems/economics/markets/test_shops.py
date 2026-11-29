@@ -90,8 +90,8 @@ class QuoteElement(Element):
 
 def _run(element: Element, adjustment: PriceAdjustmentInteraction, until: int) -> Trajectory:
     """Return the trajectory of an element whose quote a price adjustment steps."""
-    system = System(elements=[element], interactions=[adjustment])
-    return system.prepare().simulate(until=until, random_state=0)
+    system = System(elements=[element], interactions=[adjustment], random_state=0)
+    return system.prepare().simulate(until=until)
 
 
 def _crowded(agent: AgentViewProtocol, system: SystemViewProtocol) -> float:
@@ -107,7 +107,7 @@ def test_interest_rate_rule():
         solver=MesaSolver(phases={'policy': {}}),
     )
     observables = [Observable('price_level', group='shops', variable='price')]
-    trajectory = system.prepare().simulate(until=40, random_state=0, observables=observables)
+    trajectory = system.set_params(random_state=0, observables=observables).prepare().simulate(until=40)
     rate, inflation = trajectory.get_values('bank.rate'), trajectory.get_values('bank.inflation')
     changed = np.diff(rate) != 0
     assert changed.any()

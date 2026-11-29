@@ -23,8 +23,8 @@ SYSTEM = 'hydrodynamically_coupled_traps'
 DT, ON, OFF = 5e-3, 0.3, 0.1
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=10)
-system = HydrodynamicallyCoupledTrapsSystem().prepare()
-simulation = system.simulate(until=2000, observers=[observer], random_state=0)
+system = HydrodynamicallyCoupledTrapsSystem(random_state=0).prepare()
+simulation = system.simulate(until=2000, observers=[observer])
 
 # %%
 # Released and caught again
@@ -60,8 +60,8 @@ separations = np.array([2.2, 2.5, 3.0, 4.0, 6.0, 8.0])
 
 def free_correlations(separation, tensor, seed):
     """Return the correlations of the free steps of the spheres along and across their line of centres."""
-    system = HydrodynamicallyCoupledTrapsSystem(separation=separation, tensor=tensor)
-    trajectory = system.prepare().simulate(until=10000, random_state=seed)
+    system = HydrodynamicallyCoupledTrapsSystem(separation=separation, tensor=tensor, random_state=seed)
+    trajectory = system.prepare().simulate(until=10000)
     free = (trajectory.times[:-1] * DT) % (ON + OFF) >= ON - 1e-9
     steps = np.diff(trajectory.get_values('spheres.x'), axis=0)[free]
     return [np.corrcoef(steps[:, 0, axis], steps[:, 1, axis])[0, 1] for axis in (0, 1)]

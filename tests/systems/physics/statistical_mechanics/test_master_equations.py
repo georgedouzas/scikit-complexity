@@ -12,7 +12,7 @@ from skcomplex.systems.physics.statistical_mechanics import (
 
 def test_discrete_master_equation_relaxes_to_boltzmann():
     """Test that the master equation conserves probability and reaches `exp(-beta U) / Z`."""
-    trajectory = DiscreteMasterEquationSystem().prepare().simulate(until=3000, random_state=0)
+    trajectory = DiscreteMasterEquationSystem().prepare().simulate(until=3000)
     probability = trajectory.get_lattice('states.P')
     weights = np.exp(-trajectory.get_lattice('states.U')[-1])
     assert np.allclose(probability.sum(axis=1), 1.0)
@@ -21,7 +21,7 @@ def test_discrete_master_equation_relaxes_to_boltzmann():
 
 def test_two_phase_zone_exchange_is_binomial():
     """Test that the number of particles in a zone settles on the binomial mean and variance."""
-    trajectory = TwoPhaseZoneExchangeSystem(300).prepare().simulate(until=12, random_state=0)
+    trajectory = TwoPhaseZoneExchangeSystem(300, random_state=0).prepare().simulate(until=12)
     numbers = trajectory.get_values('zones.N')[trajectory.times >= 8]
     assert numbers.mean() == pytest.approx(10.0, rel=0.05)
     assert numbers.var() == pytest.approx(9.0, rel=0.15)

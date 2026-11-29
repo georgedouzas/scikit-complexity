@@ -1,5 +1,6 @@
 """Test the explicit Euler integrator of ordinary differential equations."""
 
+import dataclasses
 from typing import Annotated
 
 import numpy as np
@@ -55,7 +56,7 @@ def test_run_splits_a_frame_into_steps():
 def test_run_rejects_a_step_that_is_not_positive():
     """Test that a step that is not positive raises an error."""
     problem = _relaxing_system().prepare()._problem
-    stepper = EulerSolver(dt=0.0, random_state=0).prepare(problem)
+    stepper = EulerSolver(dt=0.0).prepare(dataclasses.replace(problem, random_state=0))
     with pytest.raises(SolverError, match='must be positive'):
         stepper.run(StepSpec(0.0, problem.initial_state, problem.initial_parameters, 1.0))
 

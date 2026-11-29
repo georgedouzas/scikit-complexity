@@ -29,8 +29,8 @@ def drop(values, *, random, **kwargs):
 
 pile = Element('pile', values={'height': 0.0}, space=LatticeSpace((5, 5)))
 rain = Interaction('rain', roles={'target': 'pile'}, laws=lambda s: [UpdateLaw(s.target.height, drop, arrays=True, stochastic=True)])
-system = System(elements=[pile], interactions=[rain]).prepare()
-heights = system.simulate(until=10, random_state=0).get_lattice('pile.height')
+system = System(elements=[pile], interactions=[rain], random_state=0).prepare()
+heights = system.simulate(until=10).get_lattice('pile.height')
 int(heights[-1].sum()), int(heights[-1].max())
 ```
 
@@ -52,8 +52,8 @@ mutation = Interaction(
     roles={'target': 'genome'},
     laws=lambda s: [UpdateLaw(s.target.base, mutate, arrays=True, stochastic=True)],
 )
-system = System(elements=[genome], interactions=[mutation]).prepare()
-bases = system.simulate(until=20, random_state=1).get_values('genome.base')
+system = System(elements=[genome], interactions=[mutation], random_state=1).prepare()
+bases = system.simulate(until=20).get_values('genome.base')
 int((bases[-1] != 0).sum())
 ```
 
@@ -92,8 +92,8 @@ class GrainDropInteraction(Interaction):
 
 
 table = Element('table', values={'height': 0.0}, space=LatticeSpace((3, 3)))
-dropping = System(elements=[table], interactions=[GrainDropInteraction('rain', pile='table')]).prepare()
-int(dropping.simulate(until=4, random_state=0).get_lattice('table.height')[-1].sum())
+dropping = System(elements=[table], interactions=[GrainDropInteraction('rain', pile='table')], random_state=0).prepare()
+int(dropping.simulate(until=4).get_lattice('table.height')[-1].sum())
 ```
 
 Four steps drop 4 grains on the table.
@@ -142,7 +142,7 @@ def run(label, space, laws, until, dt, values):
     """Return the trajectory of one element on a space under the laws of one interaction."""
     element = Element(label, values=values, space=space)
     interaction = Interaction('cascade', roles={'target': label}, laws=laws)
-    return System(elements=[element], interactions=[interaction]).prepare().simulate(until=until, dt=dt, random_state=0)
+    return System(elements=[element], interactions=[interaction], random_state=0).prepare().simulate(until=until, dt=dt)
 
 
 trajectory = run('pile', LatticeSpace((6, 6), boundary='fixed'), sandpile, 300, 100, {'height': 0.0})
@@ -626,7 +626,7 @@ def divide_and_die(s):
 
 colony = Element('colony', values={'n': 10.0, 'b': 0.5, 'd': 0.4})
 life = Interaction('life', roles={'target': 'colony'}, laws=divide_and_die)
-System(elements=[colony], interactions=[life]).prepare().simulate(until=10, dt=5.0, random_state=0).get_values(
+System(elements=[colony], interactions=[life], random_state=0).prepare().simulate(until=10, dt=5.0).get_values(
     'colony.n'
 ).tolist()
 ```
@@ -647,7 +647,7 @@ def arrive_and_leave(s):
 
 desk = Element('desk', values={'q': 0.0, 'arrival': 2.0, 'service': 3.0})
 queue = Interaction('queue', roles={'target': 'desk'}, laws=arrive_and_leave)
-lengths = System(elements=[desk], interactions=[queue]).prepare().simulate(until=1000, dt=1.0, random_state=0)
+lengths = System(elements=[desk], interactions=[queue], random_state=0).prepare().simulate(until=1000, dt=1.0)
 round(float(lengths.get_values('desk.q').mean()), 1)
 ```
 
@@ -714,8 +714,8 @@ def brownian_motion(s):
 
 stocks = Element('stocks', values={'price': 100.0, 'mu': 0.05, 'sigma': 0.2}, size=2000)
 market = Interaction('market', roles={'target': 'stocks'}, laws=brownian_motion)
-system = System(elements=[stocks], interactions=[market]).prepare()
-prices = system.simulate(until=1, dt=0.01, random_state=0).get_values('stocks.price')
+system = System(elements=[stocks], interactions=[market], random_state=0).prepare()
+prices = system.simulate(until=1, dt=0.01).get_values('stocks.price')
 round(float(prices[-1].mean()), 1), round(float(np.log(prices[-1] / 100).std()), 2)
 ```
 
@@ -732,8 +732,8 @@ diffusion = Interaction(
     roles={'target': 'particles'},
     laws=lambda s: [NoiseLaw(s.target.x, (2 * s.target.D) ** 0.5)],
 )
-system = System(elements=[particles], interactions=[diffusion]).prepare()
-positions = system.simulate(until=2, dt=0.1, random_state=0).get_values('particles.x')
+system = System(elements=[particles], interactions=[diffusion], random_state=0).prepare()
+positions = system.simulate(until=2, dt=0.1).get_values('particles.x')
 round(float(positions[-1].var()), 1)
 ```
 

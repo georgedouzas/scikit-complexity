@@ -536,9 +536,9 @@ class ContactNetworkEpidemicSystem(BaseSystem):
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.biology.epidemiology import ContactNetworkEpidemicSystem
-        >>> system = ContactNetworkEpidemicSystem(nx.path_graph(5), gamma=0.0).prepare()
+        >>> system = ContactNetworkEpidemicSystem(nx.path_graph(5), gamma=0.0, random_state=0).prepare()
         >>> start = [1.0, 0.0, 0.0, 0.0, 0.0]
-        >>> trajectory = system.simulate(until=50.0, initial_state={'hosts.state': start}, random_state=0)
+        >>> trajectory = system.simulate(until=50.0, initial_state={'hosts.state': start})
         >>> trajectory.get_values('hosts.state')[-1].tolist()
         [1.0, 1.0, 1.0, 1.0, 1.0]
     """

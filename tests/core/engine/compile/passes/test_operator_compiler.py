@@ -321,7 +321,7 @@ def test_system_runs_a_one_off_interaction_of_a_qubit():
     )
     system = System(elements=[QubitElement('q')], interactions=[flip]).prepare()
     observable = Observable('sz', local_z, group='q', reduce='sum')
-    trajectory = system.simulate(until=math.pi / 4, dt=math.pi / 4, observables=[observable])
+    trajectory = system.set_params(observables=[observable]).prepare().simulate(until=math.pi / 4, dt=math.pi / 4)
     assert trajectory.get_values('sz')[-1] == pytest.approx(-1.0, abs=1e-6)
 
 

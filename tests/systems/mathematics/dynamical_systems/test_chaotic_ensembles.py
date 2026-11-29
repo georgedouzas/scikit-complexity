@@ -63,7 +63,7 @@ def test_cubic_chaotic_map_walk_diffuses():
 
 def test_cubic_chaotic_map_displacement_reads_the_walker():
     """Test that the displacement of the system reads the walker `x`, not the map value `u`, and spreads."""
-    trajectory = CubicChaoticMapSystem().prepare().simulate(until=500, random_state=0)
+    trajectory = CubicChaoticMapSystem(random_state=0).prepare().simulate(until=500)
     analysis = displacement(trajectory)
     np.testing.assert_array_equal(analysis.positions[..., 0], trajectory.get_values('walkers.x'))
     assert analysis.exponent > 0.8

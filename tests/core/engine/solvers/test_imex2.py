@@ -1,5 +1,7 @@
 """Test the `IMEX2Solver` class."""
 
+import dataclasses
+
 import numpy as np
 
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
@@ -12,8 +14,8 @@ def test_imex2_second_call_restarts_history():
     problem = PassCompiler().prepare(KuramotoSivashinskySystem().prepare().system_).run().problem_
     x, p = problem.initial_state, problem.initial_parameters
     stepper, fresh = IMEX2Solver(dt=0.01), IMEX2Solver(dt=0.01)
-    stepper.set_params(random_state=np.random.default_rng(0)).prepare(problem)
-    fresh.set_params(random_state=np.random.default_rng(0)).prepare(problem)
+    stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
+    fresh.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     first = stepper.run(StepSpec(0.0, x, p, 0.1)).state_
     second = stepper.run(StepSpec(0.0, x, p, 0.1)).state_
     assert np.array_equal(first, second)

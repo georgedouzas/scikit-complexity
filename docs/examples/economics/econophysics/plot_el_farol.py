@@ -35,7 +35,7 @@ blueprint = rrb.Blueprint(
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=2)
 system = ElFarolSystem(n_agents=100, capacity=CAPACITY, random_state=0)
-trajectory = system.prepare().simulate(until=WEEKS, observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(until=WEEKS, observers=[observer])
 
 # %%
 # Self-organization around the capacity

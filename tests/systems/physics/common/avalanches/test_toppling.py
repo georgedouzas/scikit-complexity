@@ -55,8 +55,9 @@ def _run(space, heights, threshold, until, seed=0, **arguments):
     system = System(
         elements=[SiteElement('sites', height=heights, space=space)],
         interactions=[TopplingInteraction('cascade', target='sites', state='height', threshold=threshold, **arguments)],
+        random_state=seed,
     )
-    return system.prepare().simulate(until=until, dt=until, random_state=seed)
+    return system.prepare().simulate(until=until, dt=until)
 
 
 def test_sandpile_avalanches_follow_a_power_law_over_two_decades():
@@ -183,7 +184,7 @@ def test_get_laws_reads_a_renamed_target():
         TopplingInteraction('cascade', target='sites', state='height', threshold=4, share=1),
         PileInteraction('cascade', pile='sites', state='height', threshold=4, share=1),
     ):
-        system = System(elements=elements, interactions=[cascade])
-        finals.append(system.prepare().simulate(until=1, dt=1, random_state=0).states[-1])
+        system = System(elements=elements, interactions=[cascade], random_state=0)
+        finals.append(system.prepare().simulate(until=1, dt=1).states[-1])
     np.testing.assert_array_equal(finals[1], finals[0])
     assert finals[0].max() < 4.0

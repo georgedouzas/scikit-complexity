@@ -140,8 +140,8 @@ def _forage(
     space = LatticeSpace((1, 1))
     cells = _resources(space, (0, 0), resource)
     foragers = _members('foragers', size, space=space, places=(0, 0), reserve=reserve)
-    system = System(elements=[cells, foragers], interactions=interactions)
-    return system.prepare().simulate(until, random_state=0)
+    system = System(elements=[cells, foragers], interactions=interactions, random_state=0)
+    return system.prepare().simulate(until)
 
 
 def _reserves(trajectory: Trajectory, frame: int) -> list[float]:
@@ -197,8 +197,8 @@ def test_live_feeds_foragers_on_the_nodes_of_a_network():
     space = NetworkSpace(nx.path_graph(2))
     cells = _resources(space, [0, 1], [1.0, 4.0])
     foragers = _members('foragers', 1, space=space, places=1)
-    system = System(elements=[cells, foragers], interactions=[_feeding(uptake=10.0, gain=1.0)])
-    trajectory = system.prepare().simulate(1, random_state=0)
+    system = System(elements=[cells, foragers], interactions=[_feeding(uptake=10.0, gain=1.0)], random_state=0)
+    trajectory = system.prepare().simulate(1)
     assert _reserves(trajectory, 1) == [4.0]
     assert trajectory.get_agents('cells', 1).values['resource'].tolist() == [1.0, 0.0]
 
@@ -207,7 +207,7 @@ def test_live_rate_draws_a_poisson_number_of_births():
     """Test that births at a rate follow a Poisson number of that mean, each with the offspring count."""
     parents = _members('parents', 400)
     births = BirthDeathInteraction('births', target='parents', rate=1.5, offspring=2)
-    trajectory = System(elements=[parents], interactions=[births]).prepare().simulate(1, random_state=0)
+    trajectory = System(elements=[parents], interactions=[births], random_state=0).prepare().simulate(1)
     assert len(trajectory.get_agents('parents', 1).values['reserve']) / 400 - 1 == pytest.approx(3.0, rel=0.1)
 
 
@@ -237,7 +237,7 @@ def test_live_inherits_and_mutates_the_states_of_offspring():
 
 def _cycle(life: BirthDeathInteraction, *groups: Element, until: int = 1) -> Trajectory:
     """Return the trajectory of groups of reserve members on a lattice under a life cycle."""
-    return System(elements=list(groups), interactions=[life]).prepare().simulate(until, random_state=0)
+    return System(elements=list(groups), interactions=[life], random_state=0).prepare().simulate(until)
 
 
 def test_live_creates_offspring_in_another_group_with_given_values():
@@ -384,8 +384,9 @@ def test_live_culls_a_random_member_of_its_group_after_a_replacement():
         elements=[parents],
         interactions=[life],
         solver=MesaSolver(phases={'default': {'activation': 'visits', 'visits': 0.5}}),
+        random_state=0,
     )
-    trajectory = system.prepare().simulate(1, random_state=0)
+    trajectory = system.prepare().simulate(1)
     assert len(trajectory.get_agents('parents', 1).ids) == 4
 
 

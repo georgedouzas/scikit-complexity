@@ -9,6 +9,7 @@ The jumps are jump processes and the Langevin equations are chemical Langevin eq
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
@@ -114,6 +115,9 @@ class MichaelisMentenSystem(ReactionNetworkSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -156,6 +160,7 @@ class MichaelisMentenSystem(ReactionNetworkSystem):
         k_catalysis: float = 0.1,
         stochastic: bool = False,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -166,6 +171,7 @@ class MichaelisMentenSystem(ReactionNetworkSystem):
         self.k_unbinding = k_unbinding
         self.k_catalysis = k_catalysis
         self.stochastic = stochastic
+        self.random_state = random_state
 
     def _get_species(self) -> dict[str, float]:
         """Return the initial amounts of the enzyme, substrate, complex, and product."""
@@ -219,6 +225,9 @@ class ChemicalLangevinEquationSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -248,6 +257,7 @@ class ChemicalLangevinEquationSystem(BaseSystem):
         A: float = 1e5,
         B: float = 2e5,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -259,6 +269,7 @@ class ChemicalLangevinEquationSystem(BaseSystem):
         self.c4 = c4
         self.A = A
         self.B = B
+        self.random_state = random_state
 
     @staticmethod
     def _get_autocatalysis(s: SimpleNamespace) -> Expression:
@@ -352,6 +363,9 @@ class ChemicalLangevinNetworkSystem(ReactionNetworkSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -379,6 +393,7 @@ class ChemicalLangevinNetworkSystem(ReactionNetworkSystem):
         k_unbinding: float = 0.1,
         k_catalysis: float = 0.1,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -388,6 +403,7 @@ class ChemicalLangevinNetworkSystem(ReactionNetworkSystem):
         self.k_binding = k_binding
         self.k_unbinding = k_unbinding
         self.k_catalysis = k_catalysis
+        self.random_state = random_state
 
     def _get_solver(self) -> BaseSolver:
         """Return the solver the system is tuned to."""

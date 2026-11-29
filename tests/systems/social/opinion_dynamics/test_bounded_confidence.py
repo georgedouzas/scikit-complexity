@@ -27,7 +27,7 @@ def _clusters(opinions, gap):
 def test_hegselmann_krause_freezes_into_clusters_of_the_confidence(confidence, clusters):
     """Test that the opinions settle into about `1 / (2 ε)` clusters that stop moving."""
     system = HegselmannKrauseSystem(300, confidence=confidence).prepare().system_
-    opinions = system.prepare().simulate(until=40, random_state=0).get_values('people.opinion')
+    opinions = system.set_params(random_state=0).prepare().simulate(until=40).get_values('people.opinion')
     found = np.unique(np.round(opinions[-1], 6))
     assert abs(found.size - clusters) <= 1
     assert np.allclose(opinions[-1], opinions[-2], atol=1e-12)
@@ -76,7 +76,7 @@ def test_deffuant_large_steepness_matches_the_threshold():
 
 def test_deffuant_records_one_outcome_per_encounter_with_its_probability():
     """Test that a recorded run holds one Bernoulli outcome per encounter with its compromise probability."""
-    trajectory = DeffuantSystem(50, steepness=20.0).prepare().simulate(until=10, random_state=0, record_draws=True)
+    trajectory = DeffuantSystem(50, steepness=20.0, random_state=0).prepare().simulate(until=10, record_draws=True)
     record = trajectory.draws.draws['meetings.outcome']
     assert record.kind == 'bernoulli'
     assert record.values.size == 50 * 10
@@ -87,9 +87,9 @@ def test_deffuant_records_one_outcome_per_encounter_with_its_probability():
 
 def test_deffuant_replay_keeps_the_opinions():
     """Test that replaying a recorded run with another confidence keeps the recorded opinions."""
-    recorded = DeffuantSystem(50, steepness=20.0).prepare().simulate(until=10, random_state=0, record_draws=True)
+    recorded = DeffuantSystem(50, steepness=20.0, random_state=0).prepare().simulate(until=10, record_draws=True)
     replayed = (
-        DeffuantSystem(50, confidence=0.3, steepness=20.0).prepare().simulate(until=10, random_state=0, replay=recorded)
+        DeffuantSystem(50, confidence=0.3, steepness=20.0, random_state=0).prepare().simulate(until=10, replay=recorded)
     )
     np.testing.assert_array_equal(_values(replayed, 'people', 'opinion'), _values(recorded, 'people', 'opinion'))
     assert replayed.log_probability != pytest.approx(recorded.log_probability)

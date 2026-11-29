@@ -1,5 +1,7 @@
 """Test the iteration of discrete maps."""
 
+import dataclasses
+
 import numpy as np
 
 from skcomplex.core.components.elements import Element
@@ -19,7 +21,7 @@ def test_iteration_applies_one_step_per_unit_time():
     )
     problem = system.prepare()._problem
     stepper = IterationSolver()
-    stepper.set_params(random_state=np.random.default_rng(0)).prepare(problem)
+    stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     assert stepper.run(StepSpec(0.0, problem.initial_state, problem.initial_parameters, 2.0)).state_.tolist() == [2.5]
 
 

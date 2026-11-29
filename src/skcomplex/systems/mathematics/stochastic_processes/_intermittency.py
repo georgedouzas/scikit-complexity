@@ -9,6 +9,7 @@ Multiplicative noise drives a variable across a bifurcation in bursts.
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import oo, sqrt
 from sage.sets.real_set import RealSet
 
@@ -125,6 +126,9 @@ class OnOffIntermittencySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -151,6 +155,7 @@ class OnOffIntermittencySystem(BaseSystem):
         D: float = 0.5,
         x: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -159,6 +164,7 @@ class OnOffIntermittencySystem(BaseSystem):
         self.epsilon = epsilon
         self.D = D
         self.x = x
+        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the variables and their drive."""

@@ -22,7 +22,7 @@ SYSTEM = 'kimura_diffusion'
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 solver = EulerMaruyamaSolver(dt=0.001)
 trajectory = (
-    KimuraDiffusionSystem(replicates=200, solver=solver).prepare().simulate(observers=[observer], random_state=0)
+    KimuraDiffusionSystem(replicates=200, solver=solver, random_state=0).prepare().simulate(observers=[observer])
 )
 
 # %%
@@ -34,8 +34,8 @@ trajectory = (
 starts = np.linspace(0.1, 0.9, 5)
 fixed = []
 for start in starts:
-    system = KimuraDiffusionSystem(x=start, replicates=500, solver=solver).prepare()
-    run = system.simulate(until=10, dt=1.0, random_state=1)
+    system = KimuraDiffusionSystem(x=start, replicates=500, solver=solver, random_state=1).prepare()
+    run = system.simulate(until=10, dt=1.0)
     fixed.append((run.get_values('alleles.x')[-1] > 0.999).mean())
 grid = np.linspace(0, 1, 100)
 fig, (paths, probability) = plt.subplots(1, 2, figsize=(11, 4.5))

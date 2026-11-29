@@ -67,7 +67,7 @@ class PayoffFeedback(Interaction):
 def _run_choice(choice: ChoiceInteraction, initial: np.ndarray, until: int, seed: int = 0) -> Trajectory:
     """Return the trajectory of a group of choosers bound to a choice."""
     group = ChooserElement('members', option=initial, size=len(initial))
-    return System(elements=[group], interactions=[choice]).prepare().simulate(until, random_state=seed)
+    return System(elements=[group], interactions=[choice], random_state=seed).prepare().simulate(until)
 
 
 def _fixed(namespace: object, option: float) -> float:
@@ -319,8 +319,9 @@ def test_choice_interaction_agent_utility_reads_the_history_of_the_system():
         elements=[group],
         interactions=[choice, PayoffFeedback('feedback', phase='report')],
         solver=MesaSolver(phases={'choice': {}, 'report': {}}),
+        random_state=0,
     )
-    trajectory = system.prepare().simulate(5, random_state=0)
+    trajectory = system.prepare().simulate(5)
     assert 0.0 < trajectory.get_agents('members', 1).values['option'].mean() < 1.0
     assert trajectory.get_agents('members', 5).values['option'].mean() > 0.9
 

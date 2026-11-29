@@ -29,7 +29,7 @@ trajectory = MichaelisMentenSystem().prepare().simulate(observers=[observer])
 
 fig, (curves, totals) = plt.subplots(1, 2, figsize=(10, 4))
 for seed in range(5):
-    jumps = MichaelisMentenSystem(stochastic=True).prepare().simulate(random_state=seed)
+    jumps = MichaelisMentenSystem(stochastic=True, random_state=seed).prepare().simulate()
     for species, color in [('S', 'C0'), ('C', 'C1'), ('P', 'C2')]:
         curves.step(jumps.times, jumps.get_values(f'{species}.x'), where='post', color=color, alpha=0.3, linewidth=0.8)
 for species, color in [('S', 'C0'), ('C', 'C1'), ('P', 'C2')]:

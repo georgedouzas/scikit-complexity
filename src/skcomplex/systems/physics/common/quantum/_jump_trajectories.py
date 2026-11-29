@@ -60,8 +60,8 @@ class JumpTrajectoriesSolver(OperatorSolver):
         ...         self.laws_ = [DissipatorLaw(local_operator(s.target.psi, SR.symbol('minus')), self.rate)]
         >>> z = [Observable('z', element='q', variable='z')]
         >>> solver = JumpTrajectoriesSolver()
-        >>> system = System(elements=[QubitElement('q')], interactions=[Decay('decay')], solver=solver).prepare(z)
-        >>> float(system.simulate(until=20.0, dt=1.0, random_state=0, observables=z).get_values('q.z')[-1])
+        >>> system = System(elements=[QubitElement('q')], interactions=[Decay('decay')], observables=z, solver=solver)
+        >>> float(system.set_params(random_state=0).prepare().simulate(until=20.0, dt=1.0).get_values('q.z')[-1])
         -1.0
     """
 

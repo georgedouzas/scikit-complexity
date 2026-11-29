@@ -43,7 +43,7 @@ tags = lattice.get_tags()
 order = []
 for temperature in (1.8, 3.0):
     lattice.set_params(temperature=temperature)
-    run = lattice.prepare().simulate(until=500, observables=[magnetization], random_state=0)
+    run = lattice.set_params(observables=[magnetization], random_state=0).prepare().simulate(until=500)
     order.append(round(float(np.abs(run.get_values('magnetization')[100:]).mean()), 2))
 sorted(tags.space), tags.randomness, order
 ```

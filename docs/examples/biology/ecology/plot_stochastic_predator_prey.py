@@ -18,7 +18,7 @@ from skcomplex.systems.biology.ecology import StochasticPredatorPreySystem
 SYSTEM = 'stochastic_predator_prey'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = StochasticPredatorPreySystem(stochastic=True).prepare().simulate(observers=[observer], random_state=0)
+trajectory = StochasticPredatorPreySystem(stochastic=True, random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # Noise against the deterministic limit

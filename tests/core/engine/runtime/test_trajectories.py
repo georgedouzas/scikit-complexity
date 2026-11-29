@@ -33,7 +33,7 @@ def test_member_keeps_the_parameters_of_interactions():
     )
     ensemble = _replicate_prepared(plain, 2, {'prey.x': [20.0, 40.0]})
     trajectory = ensemble.prepare().simulate(until=1.0, dt=0.1)
-    member = trajectory.get_member(1, LotkaVolterraSystem().prepare().system_._problem)
+    member = trajectory.get_member(1, LotkaVolterraSystem().prepare())
     assert float(member.get_values('prey.x')[0]) == 40.0
     assert float(member.get_values('growth.r')[0]) == 1.1
 
@@ -100,7 +100,7 @@ def test_get_values_reads_a_state_of_a_fixed_group_as_rows():
 
 def test_get_network_reads_the_von_neumann_pairs_of_an_ising_lattice():
     """The network of an Ising lattice joins every site to its four von Neumann neighbours."""
-    network = IsingSystem(5).prepare().simulate(until=1, random_state=0).get_network(0)
+    network = IsingSystem(5, random_state=0).prepare().simulate(until=1).get_network(0)
     graph = network.get_graph()
     assert (graph.number_of_nodes(), graph.number_of_edges()) == (25, 50)
     assert {degree for _, degree in graph.degree()} == {4}
@@ -109,7 +109,7 @@ def test_get_network_reads_the_von_neumann_pairs_of_an_ising_lattice():
 
 def test_get_network_reads_the_moore_pairs_of_life():
     """The network of Life joins every cell to its eight Moore neighbours."""
-    network = GameOfLifeSystem((6, 6)).prepare().simulate(until=1, random_state=0).get_network(0)
+    network = GameOfLifeSystem((6, 6)).set_params(random_state=0).prepare().simulate(until=1).get_network(0)
     graph = network.get_graph()
     assert (graph.number_of_nodes(), graph.number_of_edges()) == (36, 144)
     assert graph.has_edge(0, 7)
@@ -117,7 +117,7 @@ def test_get_network_reads_the_moore_pairs_of_life():
 
 def test_get_network_reads_the_agents_within_the_radius_of_a_flock():
     """The network of a Vicsek flock joins agents within the interaction radius, and changes with the frame."""
-    trajectory = VicsekSystem(100, size=5.0).prepare().simulate(until=3, random_state=0)
+    trajectory = VicsekSystem(100, size=5.0, random_state=0).prepare().simulate(until=3)
     positions = trajectory.get_values('flock.x')
     edges = []
     for frame in (0, 3):

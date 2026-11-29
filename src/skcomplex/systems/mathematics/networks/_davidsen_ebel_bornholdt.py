@@ -97,7 +97,7 @@ class DavidsenEbelBornholdtSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import DavidsenEbelBornholdtSystem
-        >>> trajectory = DavidsenEbelBornholdtSystem(50).prepare().simulate(until=20, random_state=0)
+        >>> trajectory = DavidsenEbelBornholdtSystem(50, random_state=0).prepare().simulate(until=20)
         >>> len(trajectory.get_network(-1).nodes)
         50
     """

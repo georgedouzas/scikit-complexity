@@ -21,5 +21,5 @@ def _run(
     """Return the values of a state of a 12 by 12 lattice of sites after 100 sweeps, flipping it by default."""
     sites = Element('sites', values={**SITES, **values}, space=LatticeSpace((12, 12)))
     solver = solver or MetropolisSolver(moves={f'sites.{state}': 'flip'})
-    system = System(elements=[sites], interactions=[interaction], solver=solver).prepare()
-    return np.asarray(system.simulate(until=100, random_state=0).get_values(f'sites.{state}'))
+    system = System(elements=[sites], interactions=[interaction], solver=solver, random_state=0).prepare()
+    return np.asarray(system.simulate(until=100).get_values(f'sites.{state}'))

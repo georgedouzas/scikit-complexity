@@ -38,7 +38,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = SIRSystem(stochastic=True).prepare().simulate(until=160, dt=1.0, observers=[observer], random_state=0)
+trajectory = SIRSystem(stochastic=True, random_state=0).prepare().simulate(until=160, dt=1.0, observers=[observer])
 
 # %%
 # Final size of the epidemic

@@ -37,11 +37,11 @@ def test_voter_system_refuses_initial_opinions_of_the_wrong_length():
 @pytest.mark.slow
 def test_single_voter_updates_keep_the_degree_weighted_magnetisation_a_martingale():
     """Test that one update per step on a star reaches consensus at 1 with the weighted start `(10 + 5) / 20`."""
-    system = VoterSystem(nx.star_graph(10), update='single').prepare()
+    system = VoterSystem(nx.star_graph(10), update='single', random_state=np.random.default_rng(0)).prepare()
     initial_state = {'voters.opinion': STAR_OPINIONS}
     ends = np.array(
         [
-            system.simulate(until=400, dt=400, initial_state=initial_state, random_state=seed)
+            system.simulate(until=400, dt=400, initial_state=initial_state)
             .get_agents('voters', -1)
             .values['opinion']
             .mean()
@@ -73,7 +73,7 @@ def test_voter_system_rejects_an_unknown_update():
 def test_voter_system_reaches_consensus():
     """Test that 20 voters on a connected network end with one opinion."""
     graph = nx.connected_watts_strogatz_graph(20, 4, 0.2, seed=0)
-    trajectory = VoterSystem(graph, random_state=0).prepare().simulate(until=500, random_state=0)
+    trajectory = VoterSystem(graph, random_state=0).prepare().simulate(until=500)
     assert len(set(trajectory.get_agents('voters', 500).values['opinion'].tolist())) == 1
 
 

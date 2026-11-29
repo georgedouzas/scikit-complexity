@@ -22,7 +22,7 @@ def _run_default(
 ) -> Trajectory:
     """Return the trajectory of the components of a system under the default solver of their laws, or a given one."""
     components = system.prepare().system_.set_params(solver=solver or 'auto').prepare()
-    return components.simulate(until=until, dt=dt, observables=observables, random_state=0)
+    return components.set_params(observables=observables, random_state=0).prepare().simulate(until=until, dt=dt)
 
 
 def _run(
@@ -36,7 +36,7 @@ def _run(
 ) -> Trajectory:
     """Return the trajectory of a system run to a time, or of its components under a schedule of their parameters."""
     prepared = system.set_params(solver=solver).prepare()
-    return prepared.simulate(until=until, dt=dt, observables=observables, schedule=schedule)
+    return prepared.set_params(observables=observables).prepare().simulate(until=until, dt=dt, schedule=schedule)
 
 
 def _series(trajectory: Trajectory, *names: str) -> list[npt.NDArray[np.float64]]:
@@ -58,4 +58,4 @@ def _relative_spread(values: npt.NDArray[np.float64]) -> float:
 
 def _run_observed(system: BaseSystem, until: float, dt: float) -> Trajectory:
     """Return the trajectory of a system's run with its tuned observables."""
-    return system.prepare().simulate(until=until, dt=dt, random_state=0)
+    return system.set_params(random_state=0).prepare().simulate(until=until, dt=dt)

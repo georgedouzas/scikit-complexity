@@ -24,7 +24,7 @@ def test_edwards_anderson_freezes_without_magnetization():
         system = EdwardsAndersonSystem(32, temperature=temperature, random_state=0).prepare()
         spins_element = system.system_.elements[0]
         right, down = (getattr(spins_element, name).reshape(32, 32) for name in ('J_right', 'J_down'))
-        trajectory = system.simulate(until=2000, dt=10, random_state=0)
+        trajectory = system.simulate(until=2000, dt=10)
         spins = trajectory.get_lattice('spins.spin')[-50:]
         energy = lattice_bond_energy(spins, right, down).mean()
         frozen = np.mean(spins.mean(axis=0) ** 2)
@@ -41,7 +41,7 @@ def test_mattis_spin_glass_overlap_orders_like_ising():
     """Test that the Mattis overlap follows the Onsager magnetization below `T_c` while the magnetization stays zero."""
     for temperature in (1.5, 3.5):
         system = MattisSpinGlassSystem(32, temperature=temperature, random_state=0)
-        trajectory = system.prepare().simulate(until=1000, dt=10, random_state=0)
+        trajectory = system.prepare().simulate(until=1000, dt=10)
         overlap = np.abs(trajectory.get_values('overlap')[-30:]).mean()
         assert np.abs(trajectory.get_values('magnetization')[-30:]).mean() < 0.1
         if temperature < ISING_CRITICAL_TEMPERATURE:

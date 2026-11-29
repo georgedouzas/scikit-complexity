@@ -114,7 +114,7 @@ def test_invariant_of_agents_names_the_observable_and_the_change():
     losses = Interaction('losses', roles={'target': 'banks'}, laws=lambda s: [UpdateLaw(s.target, _lose)])
     system = System(elements=[banks], interactions=[losses]).prepare()
     with pytest.raises(ConservationError, match='invariant balance changed from 0 to -1 at frame 1'):
-        system.simulate(until=2, observables=[balance], invariants={'balance': 1e-9})
+        system.set_params(observables=[balance], invariants={'balance': 1e-9}).prepare().simulate(until=2)
 
 
 def test_bankrupt_firm_writes_off_its_debt_against_its_lender():

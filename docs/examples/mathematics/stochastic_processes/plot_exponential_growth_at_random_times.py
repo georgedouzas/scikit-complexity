@@ -30,12 +30,11 @@ blueprint = rrb.Blueprint(
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
 trajectory = (
-    ExponentialGrowthAtRandomTimesSystem(n_samples=2000)
+    ExponentialGrowthAtRandomTimesSystem(n_samples=2000, random_state=0)
     .prepare()
     .simulate(
         dt=0.05,
         observers=[observer],
-        random_state=0,
     )
 )
 x = trajectory.get_values('samples.x')
@@ -55,7 +54,7 @@ observer.recording_.flush()
 
 fig, ax = plt.subplots(figsize=(6.5, 4.5))
 for mu, lam in ((1.0, 0.8), (1.0, 1.5), (1.0, 3.0)):
-    run = ExponentialGrowthAtRandomTimesSystem(n_samples=4000, mu=mu, lam=lam).prepare().simulate(random_state=0)
+    run = ExponentialGrowthAtRandomTimesSystem(n_samples=4000, mu=mu, lam=lam, random_state=0).prepare().simulate()
     values = np.sort(run.get_values('samples.x')[-1])
     survival = 1 - np.arange(values.size) / values.size
     (line,) = ax.loglog(values, survival, label=f'lam / mu = {lam / mu:g}')

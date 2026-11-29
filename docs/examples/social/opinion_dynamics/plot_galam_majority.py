@@ -20,7 +20,7 @@ SYSTEM = 'galam_majority'
 
 system = GalamMajoritySystem(share=0.4, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(until=10, observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(until=10, observers=[observer])
 
 # %%
 # One round of discussions
@@ -32,11 +32,7 @@ trajectory = system.prepare().simulate(until=10, observers=[observer], random_st
 
 def after_one_round(share, seed):
     """Return the share of opinion 1 after one round of discussions in a large population."""
-    run = (
-        GalamMajoritySystem(n_agents=3000, share=share, random_state=seed)
-        .prepare()
-        .simulate(until=1, random_state=seed)
-    )
+    run = GalamMajoritySystem(n_agents=3000, share=share, random_state=seed).prepare().simulate(until=1)
     return run.get_values('citizens.opinion')[1].mean()
 
 

@@ -1,5 +1,6 @@
 """Test the `VelocityVerletSolver` class."""
 
+import dataclasses
 import time
 from types import SimpleNamespace
 from typing import Annotated
@@ -55,7 +56,7 @@ def test_a_free_ball_moves_at_its_constant_speed():
     """A ball without forces keeps its speed."""
     ball = Element('ball', values={'x': [0.0], "x'": [2.0]}, space=ContinuousSpace(n_dim=1))
     problem = System(elements=[ball]).prepare().simulate(until=0).problem
-    stepper = VelocityVerletSolver(dt=0.1, random_state=0).prepare(problem)
+    stepper = VelocityVerletSolver(dt=0.1).prepare(dataclasses.replace(problem, random_state=0))
     step = StepSpec(0.0, problem.initial_state, problem.initial_parameters, 1.0)
     assert stepper.run(step).state_.round(10).tolist() == [2.0, 2.0]
 
@@ -74,7 +75,7 @@ def test_interacting_gas_of_100000_runs_in_real_time():
         solver=VelocityVerletSolver(dt=0.01),
     )
     problem = system.prepare().simulate(until=0).problem
-    solver = VelocityVerletSolver(dt=0.01, until=2.0).prepare(problem)
+    solver = VelocityVerletSolver(dt=0.01).prepare(dataclasses.replace(problem, until=2.0))
     state, lags = solver.initial_state_, []
     start = time.perf_counter()
     for frame in range(200):

@@ -9,6 +9,7 @@ The power laws come from exponential growth observed at random times.
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
@@ -133,6 +134,9 @@ class ExponentialGrowthAtRandomTimesSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -159,6 +163,7 @@ class ExponentialGrowthAtRandomTimesSystem(BaseSystem):
         lam: float = 1.5,
         x0: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -167,6 +172,7 @@ class ExponentialGrowthAtRandomTimesSystem(BaseSystem):
         self.mu = mu
         self.lam = lam
         self.x0 = x0
+        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the samples and their growth."""

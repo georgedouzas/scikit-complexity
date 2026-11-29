@@ -21,7 +21,7 @@ SYSTEM = 'site_percolation'
 
 system = SitePercolationSystem(shape=(128, 128), p=0.6, random_state=2)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(until=299, observers=[observer], random_state=0)
+trajectory = system.set_params(random_state=0).prepare().simulate(until=299, observers=[observer])
 
 # %%
 # Spanning probability and finite-size scaling

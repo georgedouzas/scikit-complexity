@@ -87,7 +87,7 @@ def test_circuit_and_oscillator_agree():
     displacement = (
         DrivenDampedOscillatorSystem(m=2.0, c=0.4, k=8.0, F=0.5, omega=1.3)
         .prepare()
-        .simulate(random_state=0)
+        .simulate()
         .get_values('mass.x')
         .ravel()
     )

@@ -259,7 +259,7 @@ class CoevolvingVoterSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import CoevolvingVoterSystem
-        >>> trajectory = CoevolvingVoterSystem(30).prepare().simulate(until=5, random_state=0)
+        >>> trajectory = CoevolvingVoterSystem(30, random_state=0).prepare().simulate(until=5)
         >>> int(trajectory.get_network(-1).sources.size) == int(trajectory.get_network(0).sources.size)
         True
     """

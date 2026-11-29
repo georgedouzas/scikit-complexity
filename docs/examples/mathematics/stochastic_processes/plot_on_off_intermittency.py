@@ -23,7 +23,7 @@ SYSTEM = 'on_off_intermittency'
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 system = OnOffIntermittencySystem(n_realizations=2, epsilon=0.0, D=0.5).prepare().system_
 system.set_params(solver=EulerMaruyamaSolver(dt=0.01)).prepare()
-trajectory = system.simulate(598, dt=2.0, observers=[observer], random_state=0)
+trajectory = system.set_params(random_state=0).prepare().simulate(598, dt=2.0, observers=[observer])
 
 # %%
 # Durations of the laminar phases
@@ -35,7 +35,9 @@ trajectory = system.simulate(598, dt=2.0, observers=[observer], random_state=0)
 # run above should wander far below 0 and never far above it.
 
 ensemble = OnOffIntermittencySystem(n_realizations=50).prepare().system_
-ensemble = ensemble.set_params(solver=EulerMaruyamaSolver(dt=0.02)).prepare().simulate(500, dt=0.1, random_state=1)
+ensemble = (
+    ensemble.set_params(solver=EulerMaruyamaSolver(dt=0.02)).set_params(random_state=1).prepare().simulate(500, dt=0.1)
+)
 values = ensemble.get_values('variables.x')
 step = float(np.median(np.diff(ensemble.times)))
 durations = step * np.concatenate(

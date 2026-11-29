@@ -6,12 +6,10 @@ from skcomplex.systems.economics.markets import FairFoodSystem
 def _fair_share(**kwargs):
     """Return the mean share of fair food over the last steps of a run."""
     trajectory = (
-        FairFoodSystem(12, 12, **kwargs)
+        FairFoodSystem(12, 12, **kwargs, random_state=0)
         .prepare()
         .simulate(
             until=25,
-            random_state=0,
-            observables=FairFoodSystem().prepare().observables_,
         )
     )
     return trajectory.get_values('fair_share')[-10:].mean()

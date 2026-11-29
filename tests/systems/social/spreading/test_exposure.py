@@ -35,7 +35,12 @@ def test_hypergraph_exposure_sis_infects_with_the_probability_of_the_doses(backe
     runs = 200
     hits = np.zeros(60)
     for seed in range(runs):
-        hits += system.simulate(until=1, random_state=seed, dt=1).get_values('participants.infected')[1]
+        hits += (
+            system.set_params(random_state=seed)
+            .prepare()
+            .simulate(until=1, dt=1)
+            .get_values('participants.infected')[1]
+        )
     error = np.sqrt(np.maximum(expected * (1 - expected), 0.01) / runs)
     assert np.all(np.abs(hits / runs - expected) < 4 * error)
 

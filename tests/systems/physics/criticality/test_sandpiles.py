@@ -13,7 +13,7 @@ from skcomplex.systems.physics.criticality import (
 @pytest.mark.parametrize(('density', 'active'), [(1.9, False), (2.5, True)])
 def test_fixed_energy_sandpile_conserves_grains_and_crosses_its_absorbing_transition(density, active):
     """Test that grains are conserved, and that the activity dies below the critical density and lasts above it."""
-    trajectory = FixedEnergySandpileSystem(density=density).prepare().simulate(random_state=0)
+    trajectory = FixedEnergySandpileSystem(density=density, random_state=0).prepare().simulate()
     heights = np.asarray(trajectory.get_values('pile.height'))
     totals = heights.reshape(len(heights), -1).sum(axis=1)
     assert np.all(totals == round(density * 32 * 32))
@@ -23,7 +23,7 @@ def test_fixed_energy_sandpile_conserves_grains_and_crosses_its_absorbing_transi
 
 def test_zhang_sandpile_relaxes_below_the_threshold_with_avalanches_of_many_sizes():
     """Test that every site ends below the threshold and that avalanches range from single sites to large ones."""
-    trajectory = ZhangSandpileSystem().prepare().simulate(random_state=0)
+    trajectory = ZhangSandpileSystem(random_state=0).prepare().simulate()
     energies = np.asarray(trajectory.get_values('pile.energy'))
     sizes = np.array([event.size for event in trajectory.events])
     assert energies.max() < 1.0
@@ -35,13 +35,13 @@ def test_zhang_sandpile_relaxes_below_the_threshold_with_avalanches_of_many_size
 def test_self_organized_branching_tunes_itself_to_the_critical_probability():
     """Test that the branching probability organizes itself to `p_c = 1 / 2` from below and from above."""
     for start in (0.3, 0.7):
-        p = np.asarray(SelfOrganizedBranchingSystem(p=start).prepare().simulate(random_state=0).get_values('tree.p'))
+        p = np.asarray(SelfOrganizedBranchingSystem(p=start, random_state=0).prepare().simulate().get_values('tree.p'))
         assert p[-10000:].mean() == pytest.approx(0.5, abs=0.02)
 
 
 def test_self_organized_branching_records_avalanche_profiles():
     """Test that every avalanche starts from one site, lasts at most the generations, and sums its profile."""
-    trajectory = SelfOrganizedBranchingSystem(0.5, generations=10).prepare().simulate(until=1000, random_state=0)
+    trajectory = SelfOrganizedBranchingSystem(0.5, generations=10, random_state=0).prepare().simulate(until=1000)
     assert trajectory.events
     for event in trajectory.events:
         assert event.label == 'avalanche'
@@ -52,7 +52,7 @@ def test_self_organized_branching_records_avalanche_profiles():
 
 def test_self_organized_branching_balances_its_dissipation():
     """Test that the avalanches of the second half of a run dissipate one unit of energy on average."""
-    trajectory = SelfOrganizedBranchingSystem(0.3).prepare().simulate(until=100_000, random_state=0)
+    trajectory = SelfOrganizedBranchingSystem(0.3, random_state=0).prepare().simulate(until=100_000)
     sigma, generation = trajectory.get_values('tree.sigma'), trajectory.get_values('tree.g')
     ended = np.flatnonzero(generation == 0)
     ended = ended[ended > generation.size // 2]

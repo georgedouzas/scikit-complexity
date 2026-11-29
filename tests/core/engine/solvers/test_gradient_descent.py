@@ -1,5 +1,6 @@
 """Test the `_gradient_descent` module of `skcomplex.core.engine.solvers`."""
 
+import dataclasses
 from types import SimpleNamespace
 
 import numpy as np
@@ -120,7 +121,7 @@ def _fitting(learning_rate=0.05, optimizer='adam'):
 
 def _trajectory(system, until, **arguments):
     """Return the trajectory of a system that trains, run with the seed 0."""
-    return system.prepare().simulate(until=until, random_state=0, **arguments)
+    return system.set_params(random_state=0).prepare().simulate(until=until, **arguments)
 
 
 def _gradient(system, rate=1.0):
@@ -134,7 +135,7 @@ def _gradient(system, rate=1.0):
 
 def _loss(system, values):
     """Return the loss of the whole dataset at given trained values, the reporter of frame 0."""
-    trajectory = system.prepare().simulate(until=1, random_state=0, initial_state=values)
+    trajectory = system.set_params(random_state=0).prepare().simulate(until=1, initial_state=values)
     return trajectory.get_values('training/loss')[0]
 
 
@@ -183,8 +184,9 @@ def test_loss_at_the_start():
         }
         run = (
             net.set_params(backend=NumpyBackend())
+            .set_params(observables=[error])
             .prepare()
-            .simulate(until=steps, schedule=schedule, observables=[error])
+            .simulate(until=steps, schedule=schedule)
         )
         losses.append(run.get_values('error')[1:].mean())
     assert trajectory.get_values('training/loss')[0] == pytest.approx(np.mean(losses), abs=1e-10)
@@ -218,7 +220,7 @@ def test_same_seed():
 def test_updates_per_epoch():
     """Test that 996 sequences in batches of 16 give 63 updates per epoch."""
     problem = _elman().prepare().simulate(until=0).problem
-    stepper = GradientDescentSolver(random_state=0, until=1).prepare(problem)
+    stepper = GradientDescentSolver().prepare(dataclasses.replace(problem, random_state=0, until=1))
     stepper.run(StepSpec(0.0, problem.initial_state, problem.initial_parameters, 1.0))
     assert int(stepper.optimizer_state_.inner_state[0].count) == 63
 
@@ -271,8 +273,8 @@ def test_gradient_through_an_ode():
     step = 1e-6
     for name in problem.states.names:
         value = float(problem.states.read(problem.initial_state, name))
-        up = _fitting().prepare().simulate(until=1, random_state=0, initial_state={name: value + step})
-        down = _fitting().prepare().simulate(until=1, random_state=0, initial_state={name: value - step})
+        up = _fitting().set_params(random_state=0).prepare().simulate(until=1, initial_state={name: value + step})
+        down = _fitting().set_params(random_state=0).prepare().simulate(until=1, initial_state={name: value - step})
         loss_up, loss_down = (item.get_values('fit/loss')[0] for item in (up, down))
         assert gradient[name] == pytest.approx((loss_up - loss_down) / (2 * step), rel=1e-5)
 
@@ -350,5 +352,10 @@ def test_trained_system_agrees_with_training():
         'outputs.target': lambda t: targets[max(round(t) - 1, 0)],
     }
     error = Observable('error', group='outputs', reduce='sum', expression=_output_error)
-    run = net.set_params(backend=NumpyBackend()).prepare().simulate(until=steps, schedule=schedule, observables=[error])
+    run = (
+        net.set_params(backend=NumpyBackend())
+        .set_params(observables=[error])
+        .prepare()
+        .simulate(until=steps, schedule=schedule)
+    )
     assert run.get_values('error')[1:].mean() == pytest.approx(expected, abs=1e-10)

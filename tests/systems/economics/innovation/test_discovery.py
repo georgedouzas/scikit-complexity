@@ -25,7 +25,7 @@ def _heaps(adjacency, rho, nu, steps):
 def _run(graph, steps, seed=0, **arguments):
     """Return the trajectory of the urns of a graph."""
     system = InteractingUrnsNetworkSystem(graph, **arguments).prepare().system_
-    return system.prepare().simulate(until=steps, random_state=seed)
+    return system.set_params(random_state=seed).prepare().simulate(until=steps)
 
 
 def test_isolated_urns_follow_heaps_law_of_the_urn_with_triggering():

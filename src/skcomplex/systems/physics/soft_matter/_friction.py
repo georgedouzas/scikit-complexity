@@ -206,6 +206,9 @@ class ShakenSpringBlockSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -237,6 +240,7 @@ class ShakenSpringBlockSystem(BaseSystem):
         relax_time: float = 8.0,
         v_stick: float = 0.02,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -250,6 +254,7 @@ class ShakenSpringBlockSystem(BaseSystem):
         self.shake_time = shake_time
         self.relax_time = relax_time
         self.v_stick = v_stick
+        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a chain of blocks joined by springs on a frictional substrate.

@@ -24,8 +24,8 @@ SYSTEM = 'kesten_process'
 N_FIRMS, LOW, HIGH, STEPS = 3000, 0.48, 1.48, 250
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-system = KestenProcessSystem(n_firms=N_FIRMS)
-trajectory = system.prepare().simulate(until=STEPS, observers=[observer], random_state=0)
+system = KestenProcessSystem(n_firms=N_FIRMS, random_state=0)
+trajectory = system.prepare().simulate(until=STEPS, observers=[observer])
 
 # %%
 # Tail exponent

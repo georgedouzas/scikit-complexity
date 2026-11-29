@@ -19,7 +19,7 @@ from skcomplex.systems.biology.systems_biology import NegativeAutoregulationSyst
 SYSTEM = 'negative_autoregulation'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = NegativeAutoregulationSystem().prepare().simulate(observers=[observer], random_state=0)
+trajectory = NegativeAutoregulationSystem().set_params(random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # Feedback reduces the noise
@@ -29,7 +29,7 @@ trajectory = NegativeAutoregulationSystem().prepare().simulate(observers=[observ
 
 fig, ax = plt.subplots(figsize=(8, 4))
 for label, K in [('with feedback', 50.0), ('without feedback', 1e9)]:
-    trajectory = NegativeAutoregulationSystem(K=K).prepare().simulate(random_state=1, until=1000)
+    trajectory = NegativeAutoregulationSystem(K=K).set_params(random_state=1).prepare().simulate(until=1000)
     protein = trajectory.get_values('gene.p')[trajectory.times > 100]
     fano = distribution(protein, kind='dispersion-index').index[0]
     ax.plot(

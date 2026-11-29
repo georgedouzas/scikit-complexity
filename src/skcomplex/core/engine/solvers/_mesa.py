@@ -1168,8 +1168,9 @@ class MesaSolver(ExternalSolver):
     Examples:
         >>> from skcomplex.core.engine.solvers import MesaSolver
         >>> from skcomplex.systems.economics.econophysics import BoltzmannWealthSystem
-        >>> system = BoltzmannWealthSystem(n_agents=10, solver=MesaSolver(activation='random')).prepare()
-        >>> int(system.simulate(until=5, random_state=0).get_agents('traders', 5).values['wealth'].sum())
+        >>> solver = MesaSolver(activation='random')
+        >>> system = BoltzmannWealthSystem(n_agents=10, solver=solver, random_state=0).prepare()
+        >>> int(system.simulate(until=5).get_agents('traders', 5).values['wealth'].sum())
         10
     """
 

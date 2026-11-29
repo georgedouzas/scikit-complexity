@@ -19,7 +19,7 @@ from skcomplex.systems.social.organizations import ExplorationPreferentialReturn
 SYSTEM = 'exploration_preferential_return'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = ExplorationPreferentialReturnSystem().prepare().simulate(observers=[observer], random_state=0)
+trajectory = ExplorationPreferentialReturnSystem(random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # Sublinear exploration

@@ -32,7 +32,7 @@ blueprint = rrb.Blueprint(
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
 trajectory = (
-    PersistentRandomWalkSystem(n_walkers=300, persistence=0.8).prepare().simulate(observers=[observer], random_state=0)
+    PersistentRandomWalkSystem(n_walkers=300, persistence=0.8, random_state=0).prepare().simulate(observers=[observer])
 )
 
 # %%

@@ -19,9 +19,7 @@ from skcomplex.systems.biology.evolution import RockPaperScissorsSystem
 SYSTEM = 'rock_paper_scissors'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = (
-    RockPaperScissorsSystem(shape=(60, 60), random_state=0).prepare().simulate(observers=[observer], random_state=0)
-)
+trajectory = RockPaperScissorsSystem(shape=(60, 60), random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # Coexistence of the three strategies

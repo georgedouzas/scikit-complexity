@@ -166,7 +166,7 @@ class NagelSchreckenbergSystem(BaseSystem):
         >>> system = NagelSchreckenbergSystem(100, density=0.1).prepare().system_
         >>> int((system.elements[0].velocity >= 0).sum())
         10
-        >>> trajectory = NagelSchreckenbergSystem(200, density=0.3).prepare().simulate(until=50, random_state=0)
+        >>> trajectory = NagelSchreckenbergSystem(200, density=0.3, random_state=0).prepare().simulate(until=50)
         >>> {event.label for event in trajectory.events}
         {'jam'}
     """

@@ -26,7 +26,7 @@ TRANSIENT = 1500
 
 system = EvolutionarySKGameSystem(memory=0.75, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=50)
-trajectory = system.prepare().simulate(until=STEPS, observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(until=STEPS, observers=[observer])
 temperatures = np.asarray(trajectory.get_values('agents.temperature'))
 fitness = np.asarray(trajectory.get_values('agents.fitness'))[::3][TRANSIENT // 3 :]
 rewards = np.asarray(trajectory.get_values('agents.reward')).mean(axis=1)
@@ -56,9 +56,9 @@ scales = np.arange(-2, 3)
 coefficients = []
 for scale in scales:
     runs = [
-        EvolutionarySKGameSystem(temperature=evolved * 2.0**scale, random_state=0)
+        EvolutionarySKGameSystem(temperature=evolved * 2.0**scale, random_state=run)
         .prepare()
-        .simulate(until=300, random_state=run)
+        .simulate(until=300)
         .get_values('agents.reward')
         .mean(axis=1)[150:]
         for run in range(4)

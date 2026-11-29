@@ -9,6 +9,7 @@ Birth-death processes give the number of customers waiting at a desk.
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import NN
 
 from ....core.components.elements import Element
@@ -125,6 +126,9 @@ class BirthDeathQueueSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -151,6 +155,7 @@ class BirthDeathQueueSystem(BaseSystem):
         service_rate: float = 1.0,
         n: float = 0.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -159,6 +164,7 @@ class BirthDeathQueueSystem(BaseSystem):
         self.arrival_rate = arrival_rate
         self.service_rate = service_rate
         self.n = n
+        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the queues and their service."""

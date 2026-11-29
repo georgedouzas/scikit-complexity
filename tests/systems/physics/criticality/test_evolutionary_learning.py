@@ -30,7 +30,7 @@ def test_evolutionary_sk_game_rules():
 
 def test_evolutionary_sk_game_replaces_the_least_fit():
     """Test that the least fit agent at a replacement step gets a new temperature and no other agent does."""
-    trajectory = EvolutionarySKGameSystem(n_agents=32).prepare().simulate(until=10, random_state=0)
+    trajectory = EvolutionarySKGameSystem(n_agents=32, random_state=0).prepare().simulate(until=10)
     temperatures, fitness = np.asarray(trajectory.get_values('agents.temperature')), np.asarray(
         trajectory.get_values('agents.fitness'),
     )
@@ -44,7 +44,7 @@ def test_evolutionary_sk_game_replaces_the_least_fit():
 def test_evolutionary_sk_game_self_organisation():
     """Test the evolved low temperatures, cascades of exponent 3/2, and a reward above every fixed temperature."""
     system = EvolutionarySKGameSystem(memory=0.75, random_state=SEED).prepare()
-    evolved = system.simulate(until=STEPS, dt=1, random_state=SEED)
+    evolved = system.simulate(until=STEPS, dt=1)
     temperatures = np.asarray(evolved.get_values('agents.temperature'))
     assert np.median(temperatures[-1]) < 0.5 < np.median(temperatures[0])
     fitness = np.asarray(evolved.get_values('agents.fitness'))[::3][TRANSIENT // 3 :]
@@ -55,5 +55,5 @@ def test_evolutionary_sk_game_self_organisation():
     reward = np.asarray(evolved.get_values('agents.reward'))[STEPS // 2 :].mean()
     for temperature in SWEEP:
         system = EvolutionarySKGameSystem(temperature=temperature, random_state=SEED).prepare()
-        fixed = system.simulate(until=SWEEP_STEPS, dt=1, random_state=SEED)
+        fixed = system.simulate(until=SWEEP_STEPS, dt=1)
         assert reward > np.asarray(fixed.get_values('agents.reward'))[SWEEP_STEPS // 2 :].mean(), temperature

@@ -19,9 +19,9 @@ from skcomplex.systems.physics.soft_matter import LevyFlightSystem
 
 SYSTEM = 'levy_flight'
 
-system = LevyFlightSystem(n_walkers=500, mu=1.2)
+system = LevyFlightSystem(n_walkers=500, mu=1.2, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(observers=[observer])
 
 # %%
 # Superdiffusive spreading

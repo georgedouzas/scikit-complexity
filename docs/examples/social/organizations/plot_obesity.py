@@ -23,7 +23,7 @@ SYSTEM = 'obesity'
 
 system = ObesitySystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = system.prepare().simulate(until=364, dt=1, observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(until=364, dt=1, observers=[observer])
 
 # %%
 # Body mass index by habit

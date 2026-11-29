@@ -8,7 +8,7 @@ from skcomplex.systems.social.crowds import EvacuationSystem
 
 def test_evacuation_empties_the_building():
     """Test that the evacuated fraction grows monotonically to the whole crowd and the density is kept."""
-    trajectory = EvacuationSystem().prepare().simulate(until=40, dt=2.0, random_state=0)
+    trajectory = EvacuationSystem().prepare().simulate(until=40, dt=2.0)
     evacuated = trajectory.get_values('evacuated')
     assert evacuated[0] == 0.0
     assert np.all(np.diff(evacuated) >= -1e-12)
@@ -18,8 +18,6 @@ def test_evacuation_empties_the_building():
 
 def test_evacuation_runs_with_particles():
     """Test that the particle solver evacuates the building like the gain and loss equations."""
-    equations = EvacuationSystem().prepare().simulate(until=6, dt=3.0, random_state=0)
-    particles = (
-        EvacuationSystem(solver=KineticSolver(n=20_000, dt=0.01)).prepare().simulate(until=6, dt=3.0, random_state=0)
-    )
+    equations = EvacuationSystem().prepare().simulate(until=6, dt=3.0)
+    particles = EvacuationSystem(solver=KineticSolver(n=20_000, dt=0.01)).prepare().simulate(until=6, dt=3.0)
     np.testing.assert_allclose(particles.get_values('evacuated'), equations.get_values('evacuated'), atol=0.03)

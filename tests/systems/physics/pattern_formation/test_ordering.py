@@ -66,8 +66,15 @@ def test_cahn_hilliard_conserves_the_mean_and_coarsens_as_t_one_third():
 
 def test_cahn_hilliard_with_temperature_keeps_the_mean_under_conserved_noise():
     """Test that thermal System B keeps the mean of the order parameter while its noise roughens the field."""
-    system = CahnHilliardSystem((16, 16), length=16.0, mean=0.2, temperature=0.05, solver=EulerMaruyamaSolver(dt=0.02))
-    trajectory = system.prepare().simulate(until=20, dt=5.0, random_state=0)
+    system = CahnHilliardSystem(
+        (16, 16),
+        length=16.0,
+        mean=0.2,
+        temperature=0.05,
+        solver=EulerMaruyamaSolver(dt=0.02),
+        random_state=0,
+    )
+    trajectory = system.prepare().simulate(until=20, dt=5.0)
     phi = trajectory.get_lattice('mixture.phi')
     np.testing.assert_allclose(phi.mean(axis=(1, 2)), phi[0].mean(), rtol=1e-9)
     assert system.system_.elements[0].space.discretization == 'finite-difference'

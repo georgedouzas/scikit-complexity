@@ -292,7 +292,7 @@ class SpatialTriadicPercolationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import SpatialTriadicPercolationSystem
-        >>> trajectory = SpatialTriadicPercolationSystem(1.0).prepare().simulate(until=2, random_state=0)
+        >>> trajectory = SpatialTriadicPercolationSystem(1.0, random_state=0).prepare().simulate(until=2)
         >>> giant = trajectory.get_values('nodes.active').mean(axis=1)
         >>> bool(giant[0] == 1.0 and giant[1] < 0.1)
         True

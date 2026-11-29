@@ -7,13 +7,14 @@ A few informed individuals steer a Couzin shoal.
 # License: MIT
 
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Annotated, Protocol, cast
 
 import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
+from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
@@ -330,6 +331,9 @@ class CouzinLeadershipSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -358,6 +362,7 @@ class CouzinLeadershipSystem(BaseSystem):
         side: float = 100.0,
         random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        observables: Sequence[Observable] = (),
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -368,6 +373,7 @@ class CouzinLeadershipSystem(BaseSystem):
         self.preferred = preferred
         self.side = side
         self.random_state = random_state
+        self.observables = observables
 
     @staticmethod
     def _draw_deviation(agent: ShoalMemberView, system: SystemView) -> float:

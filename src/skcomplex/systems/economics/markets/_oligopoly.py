@@ -384,6 +384,9 @@ class OligopolyEquilibriaSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -434,6 +437,7 @@ class OligopolyEquilibriaSystem(BaseSystem):
         lambda_j: float = 0.0,
         dynamics: str = 'static',
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -447,6 +451,7 @@ class OligopolyEquilibriaSystem(BaseSystem):
         self.lambda_i = lambda_i
         self.lambda_j = lambda_j
         self.dynamics = dynamics
+        self.random_state = random_state
 
     @staticmethod
     def _get_fictitious_play(label: str, prices: Array, alpha: float, beta: float) -> System:

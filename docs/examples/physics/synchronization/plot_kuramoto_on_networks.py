@@ -21,7 +21,7 @@ SYSTEM = 'kuramoto_on_networks'
 system = KuramotoOnNetworksSystem(n_oscillators=200, K=3.0, sigma=0.5, random_state=0)
 observables = KuramotoOnNetworksSystem.observables
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', primary='observables', interval=1)
-trajectory = system.prepare().simulate(until=30, observers=[observer], observables=observables)
+trajectory = system.set_params(observables=observables).prepare().simulate(until=30, observers=[observer])
 
 # %%
 # Onset of synchronization on two networks

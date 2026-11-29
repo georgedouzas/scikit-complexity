@@ -18,7 +18,7 @@ def _order(trajectory, size, start, stop=None):
 
 def test_szabo_cells_order_collectively():
     """Test that the mean normalized velocity grows above 0.8 at a density above the ordering transition."""
-    trajectory = SzaboCellsSystem().prepare().simulate(until=60.0, random_state=1)
+    trajectory = SzaboCellsSystem(random_state=1).prepare().simulate(until=60.0)
     size = math.sqrt(200 / 1.0)
     assert _order(trajectory, size, 0, 2) < 0.5
     assert _order(trajectory, size, 80) > 0.8
@@ -26,7 +26,7 @@ def test_szabo_cells_order_collectively():
 
 def test_szabo_cells_stay_disordered_when_dilute():
     """Test that cells far below the critical density reach a smaller order than cells above it."""
-    dilute = SzaboCellsSystem(density=0.05).prepare().simulate(until=60.0, random_state=1)
+    dilute = SzaboCellsSystem(density=0.05, random_state=1).prepare().simulate(until=60.0)
     assert _order(dilute, math.sqrt(200 / 0.05), 80) < 0.8
 
 

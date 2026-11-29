@@ -19,7 +19,7 @@ from skcomplex.systems.biology.collective_behaviour import BinaryAntDecisionSyst
 SYSTEM = 'binary_ant_decision'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = BinaryAntDecisionSystem(stochastic=True).prepare().simulate(observers=[observer], random_state=0)
+trajectory = BinaryAntDecisionSystem(stochastic=True, random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # Symmetry breaking across colonies
@@ -30,7 +30,7 @@ trajectory = BinaryAntDecisionSystem(stochastic=True).prepare().simulate(observe
 
 shares = []
 for seed in range(40):
-    trajectory = BinaryAntDecisionSystem(stochastic=True).prepare().simulate(random_state=seed)
+    trajectory = BinaryAntDecisionSystem(stochastic=True, random_state=seed).prepare().simulate()
     left, right = trajectory.get_values('left.x')[-1], trajectory.get_values('right.x')[-1]
     shares.append(left / (left + right))
 deterministic = BinaryAntDecisionSystem(stochastic=False).prepare().simulate()

@@ -19,9 +19,9 @@ from skcomplex.systems.physics.active_matter import ActiveGelsSystem
 
 SYSTEM = 'active_gels'
 
-system = ActiveGelsSystem()
+system = ActiveGelsSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(until=0.5, dt=0.025, observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(until=0.5, dt=0.025, observers=[observer])
 
 # %%
 # Defects and flow

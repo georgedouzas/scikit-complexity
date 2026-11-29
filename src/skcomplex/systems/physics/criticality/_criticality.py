@@ -270,11 +270,11 @@ class SandpileSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.criticality import SandpileSystem
-        >>> trajectory = SandpileSystem((10, 10)).prepare().simulate(until=2, dt=1, random_state=0)
+        >>> trajectory = SandpileSystem((10, 10), random_state=0).prepare().simulate(until=2, dt=1)
         >>> trajectory.get_values('pile.height').shape
         (3, 100)
-        >>> mean_field = SandpileSystem((10, 10), neighbors='random').prepare()
-        >>> bool((mean_field.simulate(until=200, dt=200, random_state=0).get_lattice('pile.height') < 4).all())
+        >>> mean_field = SandpileSystem((10, 10), neighbors='random', random_state=0).prepare()
+        >>> bool((mean_field.simulate(until=200, dt=200).get_lattice('pile.height') < 4).all())
         True
     """
 
@@ -366,7 +366,7 @@ class MannaSandpileSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.criticality import MannaSandpileSystem
-        >>> trajectory = MannaSandpileSystem((10, 10)).prepare().simulate(until=2, dt=1, random_state=0)
+        >>> trajectory = MannaSandpileSystem((10, 10), random_state=0).prepare().simulate(until=2, dt=1)
         >>> trajectory.get_values('pile.height').shape
         (3, 100)
     """
@@ -457,7 +457,7 @@ class ForestFireSystem(BaseSystem):
         >>> from skcomplex.systems.physics.criticality import ForestFireSystem
         >>> ForestFireSystem((10, 10)).prepare().system_.elements[0].growth
         0.05
-        >>> trajectory = ForestFireSystem((32, 32), lightning=1e-3).prepare().simulate(until=100, random_state=0)
+        >>> trajectory = ForestFireSystem((32, 32), lightning=1e-3, random_state=0).prepare().simulate(until=100)
         >>> {event.label for event in trajectory.events}
         {'fire'}
     """

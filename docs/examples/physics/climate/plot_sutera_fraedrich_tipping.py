@@ -27,9 +27,9 @@ blueprint = rrb.Blueprint(
     rrb.TopPanel(state='hidden'),
     collapse_panels=True,
 )
-system = SuteraFraedrichTippingSystem(tipping='noise')
+system = SuteraFraedrichTippingSystem(tipping='noise', random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=4)
-simulation = system.prepare().simulate(observers=[observer], random_state=0)
+simulation = system.prepare().simulate(observers=[observer])
 
 # %%
 # Three types of tipping

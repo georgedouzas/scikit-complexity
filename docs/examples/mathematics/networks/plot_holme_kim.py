@@ -36,7 +36,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = HolmeKimSystem().prepare().simulate(dt=2.0, observers=[observer], random_state=0)
+trajectory = HolmeKimSystem(random_state=0).prepare().simulate(dt=2.0, observers=[observer])
 
 # %%
 # Clustering against triad formation
@@ -48,9 +48,9 @@ trajectory = HolmeKimSystem().prepare().simulate(dt=2.0, observers=[observer], r
 triads = np.linspace(0.0, 1.0, 6)
 clustering = []
 for triad in triads:
-    run = HolmeKimSystem(triad=triad).prepare().simulate(until=1000, dt=500.0, random_state=1)
+    run = HolmeKimSystem(triad=triad, random_state=1).prepare().simulate(until=1000, dt=500.0)
     clustering.append(nx.average_clustering(run.get_network(-1).get_graph()))
-baseline = BarabasiAlbertSystem(edges=3).prepare().simulate(until=1000, dt=500.0, random_state=1)
+baseline = BarabasiAlbertSystem(edges=3, random_state=1).prepare().simulate(until=1000, dt=500.0)
 fig, axis = plt.subplots(figsize=(6, 4))
 axis.plot(triads, clustering, 'o-', label='Holme-Kim')
 axis.axhline(

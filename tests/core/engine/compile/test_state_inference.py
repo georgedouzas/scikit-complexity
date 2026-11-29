@@ -610,8 +610,8 @@ class Walk(Interaction):
 def test_get_declared_reads_a_value_named_after_an_axis_as_a_position():
     """Test that walkers whose value `x` names the axis of a line diffuse with `msd = 2 D t`."""
     walkers = Element('walkers', values={'x': 0.0}, size=400, space=ContinuousSpace(n_dim=1))
-    system = System(elements=[walkers], interactions=[Walk('walk', D=0.5)]).prepare()
-    trajectory = system.simulate(until=20.0, dt=0.1, random_state=0)
+    system = System(elements=[walkers], interactions=[Walk('walk', D=0.5)], random_state=0).prepare()
+    trajectory = system.simulate(until=20.0, dt=0.1)
     assert displacement(trajectory, dt=0.1).diffusion == pytest.approx(0.5, rel=0.15)
 
 
@@ -651,9 +651,9 @@ def test_get_declared_records_the_values_of_a_growing_network():
     graph = nx.path_graph(5)
     degrees = np.array([degree for _, degree in graph.degree()], dtype=float)
     nodes = Element('nodes', values={'k': degrees}, space=NetworkSpace(graph))
-    system = System(elements=[nodes], interactions=[Growth('growth')]).prepare()
+    system = System(elements=[nodes], interactions=[Growth('growth')], random_state=0).prepare()
     assert system.states_ == ('nodes.k[i]',)
-    recorded = system.simulate(until=4, dt=1, random_state=0).get_values('nodes.k')
+    recorded = system.simulate(until=4, dt=1).get_values('nodes.k')
     assert [int(np.count_nonzero(~np.isnan(frame))) for frame in recorded] == [5, 6, 7, 8, 9]
     assert recorded[:, :5] == pytest.approx(np.tile(degrees, (5, 1)))
 
@@ -669,8 +669,8 @@ class SpeciesElement(Element):
 def test_get_declared_gives_new_members_the_default_of_their_class():
     """Test that a member added to a group takes the default of its class, not the value of the first member."""
     nodes = SpeciesElement('nodes', x=np.array([2.0, 3.0, 4.0]), space=NetworkSpace(nx.path_graph(3)))
-    system = System(elements=[nodes], interactions=[Growth('growth')]).prepare()
-    recorded = system.simulate(until=2, dt=1, random_state=0).get_values('nodes.x')
+    system = System(elements=[nodes], interactions=[Growth('growth')], random_state=0).prepare()
+    recorded = system.simulate(until=2, dt=1).get_values('nodes.x')
     assert recorded[-1][:5] == pytest.approx([2.0, 3.0, 4.0, 0.5, 0.5])
 
 
@@ -913,15 +913,16 @@ class Percolation(Interaction):
 def test_get_declared_gives_the_signed_links_of_triadic_percolation():
     """Test that signed links on the edges, regulated along the hyperedges, run triadic percolation step for step."""
     ready = TriadicPercolationSystem(500, p=0.5).prepare().system_
-    expected = ready.simulate(until=10, random_state=0).get_values('nodes.active')
+    expected = ready.set_params(random_state=0).prepare().simulate(until=10).get_values('nodes.active')
     space, signs = ready.elements[0].space, ready.elements[1].sign
     nodes = Element('nodes', values={'active': 1}, space=space)
     links = Element('links', values={'active': 1, 'sign': signs}, space=space, on='edges')
     system = System(
         elements=[nodes, links],
         interactions=[Regulation('regulation', p=0.5), Percolation('percolation')],
+        random_state=0,
     )
-    trajectory = system.prepare().simulate(until=10, random_state=0)
+    trajectory = system.prepare().simulate(until=10)
     np.testing.assert_array_equal(trajectory.get_values('nodes.active'), expected)
 
 
@@ -1096,8 +1097,8 @@ def test_get_declared_reads_a_member_of_another_group_and_clears_it_when_removed
     """Test that a value annotated with `Member` names a firm by its id, and becomes -1 when the firm closes."""
     workers = Worker('workers', employer=np.array([0, 1, -1, 0]), size=4)
     firms = Element('firms', values={'wage': [1.0, 2.0]}, size=2)
-    system = System(elements=[firms, workers], interactions=[Closing('closing')]).prepare()
-    trajectory = system.simulate(until=1, random_state=0)
+    system = System(elements=[firms, workers], interactions=[Closing('closing')], random_state=0).prepare()
+    trajectory = system.simulate(until=1)
     first, second = trajectory.get_agents('firms', 0).ids.tolist()
     assert trajectory.get_agents('workers', 0).values['employer'].tolist() == [first, second, -1, first]
     assert trajectory.get_agents('workers', 1).values['employer'].tolist() == [-1, second, -1, -1]
@@ -1338,8 +1339,8 @@ class TallyInteraction(Interaction):
 def test_a_rule_of_the_system_reads_the_typed_agents_of_a_group_it_binds():
     """Test that a group read only by a rule of the system is agents, seen through the view of its element class."""
     counters = CounterElement('counters', count=np.array([0.0, 5.0]), size=2)
-    system = System(elements=[counters], interactions=[TallyInteraction('tally')]).prepare()
-    trajectory = system.simulate(until=3, random_state=0)
+    system = System(elements=[counters], interactions=[TallyInteraction('tally')], random_state=0).prepare()
+    trajectory = system.simulate(until=3)
     assert trajectory.get_agents('counters', 3).values['count'].tolist() == [3.0, 8.0]
 
 
@@ -1366,8 +1367,8 @@ def test_a_group_with_no_values_runs_its_agent_rules():
     """Test that every member of a group with no values, such as workers who change other agents, runs its rules."""
     workers = Element('workers', size=3)
     counters = CounterElement('counters', size=2)
-    system = System(elements=[workers, counters], interactions=[WorkInteraction('work')]).prepare()
-    trajectory = system.simulate(until=2, random_state=0)
+    system = System(elements=[workers, counters], interactions=[WorkInteraction('work')], random_state=0).prepare()
+    trajectory = system.simulate(until=2)
     assert len(trajectory.get_agents('workers', 2).ids) == 3
     assert trajectory.get_agents('counters', 2).values['count'].tolist() == [6.0, 6.0]
 
@@ -1391,12 +1392,11 @@ def test_get_declared_grows_a_group_on_the_hyperedges_the_laws_add():
     goods = Element('goods', space=space)
     functions = Element('functions', space=space, on='hyperedges')
     trajectory = (
-        System(elements=[goods, functions], interactions=[Combination('combination')])
+        System(elements=[goods, functions], interactions=[Combination('combination')], random_state=0)
         .prepare()
         .simulate(
             until=4,
             dt=1,
-            random_state=0,
         )
     )
     assert trajectory.get_values('goods._active').sum(axis=1).tolist() == [3, 4, 5, 6, 7]
@@ -1423,11 +1423,15 @@ def test_law_reading_an_observable_changes_a_plain_value():
     def keep(s):
         return [UpdateLaw(s.target.high, where(s.source.value > s.target.high, s.source.value, s.target.high))]
 
-    system = System(
-        elements=[Element('peak', values={'high': 0.0})],
-        interactions=[Interaction('keep', roles={'target': 'peak', 'source': 'counter/level'}, laws=keep)],
-        systems=[counter],
-    ).prepare([Observable('counter/level', tally_count)])
+    system = (
+        System(
+            elements=[Element('peak', values={'high': 0.0})],
+            interactions=[Interaction('keep', roles={'target': 'peak', 'source': 'counter/level'}, laws=keep)],
+            systems=[counter],
+        )
+        .set_params(observables=[Observable('counter/level', tally_count)])
+        .prepare()
+    )
     assert 'peak.high' in system.states_
     trajectory = system.simulate(until=4)
     assert trajectory.get_values('peak.high').tolist() == [0.0, 0.0, 3.0, 3.0, 3.0]
@@ -1450,18 +1454,22 @@ def test_members_start_at_points_drawn_inside_the_regions_their_value_names():
     """Test that every resident starts inside its region, and that a seed draws the same points again."""
     names = ['west'] * 10 + ['east'] * 20
     system = _residents(names).prepare()
-    first, second = (system.simulate(until=1, random_state=0).get_agents('residents', 0) for _ in range(2))
+    first, second = (
+        system.set_params(random_state=0).prepare().simulate(until=1).get_agents('residents', 0) for _ in range(2)
+    )
     x = first.locations[:, 0]
     assert (x[:10] <= 2.0).all()
     assert (x[10:] >= 8.0).all()
     np.testing.assert_array_equal(first.locations, second.locations)
-    other = system.simulate(until=1, random_state=1).get_agents('residents', 0).locations
+    other = system.set_params(random_state=1).prepare().simulate(until=1).get_agents('residents', 0).locations
     assert not np.array_equal(first.locations, other)
 
 
 def test_members_share_one_region_their_value_names():
     """Test that one name of a region places every resident inside it."""
-    locations = _residents('east').prepare().simulate(until=1, random_state=0).get_agents('residents', 0).locations
+    locations = (
+        _residents('east').set_params(random_state=0).prepare().simulate(until=1).get_agents('residents', 0).locations
+    )
     assert (locations[:, 0] >= 8.0).all()
 
 
@@ -1530,7 +1538,7 @@ def test_agents_change_their_velocity_named_with_a_prime():
     system = System(elements=[birds], interactions=[flight]).prepare()
     assert system.states_ == ('birds.x', 'birds.y', "birds.x'", "birds.y'")
     trajectory = system.simulate(until=3)
-    np.testing.assert_allclose(trajectory.agents_by_frame[-1]['birds'].locations[:, 0], [1.875, 2.875])
+    np.testing.assert_allclose(trajectory.agents[-1]['birds'].locations[:, 0], [1.875, 2.875])
     np.testing.assert_allclose(alignment(trajectory).vectors[-1], [[0.125, 0.0], [0.125, 0.0]])
 
 
@@ -1595,8 +1603,9 @@ def test_a_field_bound_to_rules_keeps_as_states_only_the_values_its_laws_change(
             System('field', elements=[ground], interactions=[decay]),
         ],
         interactions=[marking],
+        random_state=0,
     )
-    trajectory = system.prepare().simulate(until=2, random_state=0)
+    trajectory = system.prepare().simulate(until=2)
     assert [name for name in trajectory.problem.states.names if name.startswith('field/')] == ['field/ground.level']
     assert 'field/ground.rate' in trajectory.problem.parameters.names
     assert float(np.sum(trajectory.get_values('field/ground.level')[-1])) > 0

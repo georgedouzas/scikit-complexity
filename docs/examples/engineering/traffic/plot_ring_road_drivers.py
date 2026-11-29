@@ -32,9 +32,9 @@ blueprint = rrb.Blueprint(
     rrb.TopPanel(state='hidden'),
     collapse_panels=True,
 )
-system = RingRoadDriversSystem()
+system = RingRoadDriversSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=2)
-trajectory = system.prepare().simulate(until=300, dt=1, observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(until=300, dt=1, observers=[observer])
 
 # %%
 # Jams keep the traffic slow
@@ -45,7 +45,7 @@ trajectory = system.prepare().simulate(until=300, dt=1, observers=[observer], ra
 
 fig, ax = plt.subplots(figsize=(7, 4.5))
 for n_cars in (10, 30, 60):
-    run = RingRoadDriversSystem(n_cars=n_cars).prepare().simulate(until=300, dt=1, random_state=1)
+    run = RingRoadDriversSystem(n_cars=n_cars, random_state=1).prepare().simulate(until=300, dt=1)
     speeds = [run.get_agents('drivers', frame).values['speed'].mean() for frame in range(len(run.times))]
     ax.plot(run.times, speeds, label=f'{n_cars} cars')
 ax.axhline(40.0, color='black', linestyle='--', linewidth=0.8, label='speed limit')

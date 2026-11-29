@@ -24,7 +24,7 @@ class BaseRecordSpec(BaseSpec):
     Examples:
         >>> from skcomplex.core.engine.problems import BaseRecordSpec
         >>> from skcomplex.systems.physics.soft_matter import ContinuousTimeRandomWalkSystem
-        >>> trajectory = ContinuousTimeRandomWalkSystem(n_walkers=3).prepare().simulate(until=10, random_state=0)
+        >>> trajectory = ContinuousTimeRandomWalkSystem(n_walkers=3, random_state=0).prepare().simulate(until=10)
         >>> isinstance(trajectory.events[0], BaseRecordSpec), trajectory.events[0].label
         (True, 'jumps')
     """

@@ -41,8 +41,8 @@ def test_holme_kim_keeps_clustering_that_barabasi_albert_loses():
 @pytest.mark.parametrize('until', [1, 7, 50])
 def test_holme_kim_nodes_join_with_all_their_edges(until):
     """Test that every node that joined holds its edges in the last frame, the newest included."""
-    system = HolmeKimSystem()
-    graph = system.prepare().simulate(until=until, random_state=4).get_network(-1).get_graph()
+    system = HolmeKimSystem(random_state=4)
+    graph = system.prepare().simulate(until=until).get_network(-1).get_graph()
     joined = [degree for node, degree in graph.degree if node >= system.seed_nodes]
     assert len(joined) == until
     assert min(joined) >= system.edges
@@ -105,7 +105,7 @@ def _similarity_trajectory(n_nodes: int, seed: int, **settings: float) -> Trajec
     """Return the trajectory of a popularity-similarity network of a size, with the frames of its start and its end."""
     system = PopularitySimilarityNetworkSystem(random_state=seed, **settings)
     steps = n_nodes - 3
-    return system.prepare().simulate(until=steps, dt=float(steps), random_state=seed)
+    return system.prepare().simulate(until=steps, dt=float(steps))
 
 
 def test_popularity_similarity_network_degrees_are_heavy_tailed_and_clustered():

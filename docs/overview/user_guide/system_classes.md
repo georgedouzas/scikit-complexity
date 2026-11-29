@@ -168,7 +168,7 @@ parent, so every function of the library takes it.
 
 ```python continuation
 stochastic = vaccinated.set_params(stochastic=True)
-stochastic.get_tags().randomness, stochastic.prepare().simulate(random_state=0).get_values('I.x').max()
+stochastic.get_tags().randomness, stochastic.set_params(random_state=0).prepare().simulate().get_values('I.x').max()
 ```
 
 With `stochastic=True` the system is `'stochastic'`, and the run with the seed 0 peaks at 110 infected people. The

@@ -18,9 +18,9 @@ from skcomplex.systems.physics.climate import LeadingFollowingCascadeSystem
 
 SYSTEM = 'leading_following_cascade'
 
-system = LeadingFollowingCascadeSystem()
+system = LeadingFollowingCascadeSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
-system.prepare().simulate(until=500, dt=0.5, observers=[observer], random_state=0)
+system.prepare().simulate(until=500, dt=0.5, observers=[observer])
 
 # %%
 # Domino cascade or not
@@ -30,14 +30,14 @@ system.prepare().simulate(until=500, dt=0.5, observers=[observer], random_state=
 
 fig, axes = plt.subplots(1, 2, figsize=(10, 4))
 for coupling in (0.2, 0.4):
-    trajectory = LeadingFollowingCascadeSystem(coupling=coupling).prepare().simulate(until=500, dt=0.5, random_state=0)
+    trajectory = LeadingFollowingCascadeSystem(coupling=coupling, random_state=0).prepare().simulate(until=500, dt=0.5)
     times = np.asarray(trajectory.times)
     axes[0].plot(times, np.ravel(trajectory.get_values('follower.y')), label=f'follower, coupling = {coupling}')
 axes[0].plot(times, np.ravel(trajectory.get_values('leader.x')), '--', color='black', label='leader')
 axes[0].set_xlabel('time')
 axes[0].set_title('Fold follower')
 axes[0].legend()
-trajectory = LeadingFollowingCascadeSystem(follower='hopf').prepare().simulate(until=500, dt=0.5, random_state=0)
+trajectory = LeadingFollowingCascadeSystem(follower='hopf', random_state=0).prepare().simulate(until=500, dt=0.5)
 axes[1].plot(np.asarray(trajectory.times), np.ravel(trajectory.get_values('follower.y')), label='Hopf follower')
 axes[1].plot(
     np.asarray(trajectory.times),

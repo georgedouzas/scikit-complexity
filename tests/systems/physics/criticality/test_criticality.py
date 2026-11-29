@@ -24,7 +24,7 @@ def test_sandpile_avalanches_follow_power_law():
     8,000 grains, more than twice the grains that fill the pile to its critical density, between sizes 1 and 100.
     """
     observer = EventsObserver(lambda frame: (frame.get_lattice('pile.height') < 4).all())
-    SandpileSystem((40, 40)).prepare().simulate(until=30_000, dt=1000, random_state=0, observers=[observer])
+    SandpileSystem((40, 40), random_state=0).prepare().simulate(until=30_000, dt=1000, observers=[observer])
     sizes = np.asarray([event.size for event in observer.events_ if event.time > 8_000])
     assert observer.passed_
     assert sizes.max() > 1000
@@ -51,7 +51,7 @@ def test_forest_fire_burns_graph_by_distance():
 
 def test_manna_sandpile_settles_below_two_grains():
     """Test that the Manna pile records avalanches, stays stable between grains, and fills to a critical density."""
-    trajectory = MannaSandpileSystem((16, 16)).prepare().simulate(until=3000, dt=100, random_state=0)
+    trajectory = MannaSandpileSystem((16, 16), random_state=0).prepare().simulate(until=3000, dt=100)
     heights = trajectory.get_lattice('pile.height')
     assert heights.max() < 2
     assert trajectory.events
@@ -98,8 +98,8 @@ def _space_time_fires(burning: np.ndarray, side: int) -> list[int]:
 
 def test_forest_fire_events_of_a_driven_forest():
     """Test that the fires of a driven forest are the clusters of burning site steps that end in the run."""
-    system = ForestFireSystem((32, 32), growth=0.01, lightning=1e-3).prepare()
-    trajectory = system.simulate(until=500, dt=1, random_state=0)
+    system = ForestFireSystem((32, 32), growth=0.01, lightning=1e-3, random_state=0).prepare()
+    trajectory = system.simulate(until=500, dt=1)
     burning = trajectory.get_values('forest.cover') == 2
     assert trajectory.events
     assert sorted(event.size for event in trajectory.events) == sorted(_space_time_fires(burning, 32))
@@ -108,8 +108,8 @@ def test_forest_fire_events_of_a_driven_forest():
 @pytest.mark.slow
 def test_sandpile_with_random_neighbors_has_mean_field_avalanches():
     """Test that a sandpile with random neighbours stays stable and has the mean-field size exponent 3/2."""
-    system = SandpileSystem((32, 32), neighbors='random', conservation=0.999).prepare()
-    trajectory = system.simulate(until=110_000, dt=1000, random_state=0)
+    system = SandpileSystem((32, 32), neighbors='random', conservation=0.999, random_state=0).prepare()
+    trajectory = system.simulate(until=110_000, dt=1000)
     sizes = np.asarray([event.size for event in trajectory.events if event.time > 10_000])
     fitted = fit_law(sizes, law='power', minimum=1, maximum=300, discrete=True, bootstrap=0)
     assert trajectory.get_lattice('pile.height').max() < 4

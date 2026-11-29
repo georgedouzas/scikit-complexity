@@ -9,7 +9,7 @@ from skcomplex.systems.physics.active_matter import DeformableActiveParticlesSys
 
 def _velocities(kappa):
     """Return the speeds and the unwrapped directions of the velocities over a run at a relaxation rate."""
-    trajectory = DeformableActiveParticlesSystem(kappa=kappa).prepare().simulate(random_state=0)
+    trajectory = DeformableActiveParticlesSystem(kappa=kappa, random_state=0).prepare().simulate()
     velocity = np.asarray(trajectory.get_values('cells.v'))
     return np.hypot(velocity[..., 0], velocity[..., 1]), np.unwrap(
         np.arctan2(velocity[..., 1], velocity[..., 0]),

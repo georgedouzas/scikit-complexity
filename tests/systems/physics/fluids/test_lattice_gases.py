@@ -17,7 +17,7 @@ def _channels(system, until):
 
 def test_fhp_lattice_gas_conserves_mass_and_momentum():
     """Test that the FHP gas on a periodic 64 x 64 lattice keeps its particle number and momentum for 500 steps."""
-    trajectory = FHPLatticeGasSystem((64, 64)).prepare().simulate(until=500, random_state=0)
+    trajectory = FHPLatticeGasSystem((64, 64), random_state=0).prepare().simulate(until=500)
     occupations = np.stack(
         [trajectory.get_values(f'gas.n{direction}').astype(float).sum(axis=1) for direction in range(6)],
     )

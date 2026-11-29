@@ -32,7 +32,7 @@ births = FlowInteraction('births', target='crowd', enters='n', amount=lambda s: 
 deaths = FlowInteraction('deaths', target='crowd', leaves='n', amount=lambda s: s.target.d * s.target.n)
 crowd = System(elements=[people], interactions=[births, deaths]).prepare()
 observed = [Observable('birth_rate', birth_rate, element='crowd')]
-trajectory = crowd.simulate(until=10, dt=1.0, observables=observed)
+trajectory = crowd.set_params(observables=observed).prepare().simulate(until=10, dt=1.0)
 round(float(trajectory.get_values('crowd.births')[-1]), 3), round(float(trajectory.get_values('crowd.deaths')[-1]), 3)
 ```
 
@@ -178,7 +178,7 @@ class Trader(Element):
 lending = Interaction('lending', roles={'target': 'traders'}, laws=lambda s: [UpdateLaw(s.target, lend)])
 balance = Observable('net_worth', net_worth, group='traders', reduce='sum')
 market = System(elements=[Trader('traders', size=3)], interactions=[lending]).prepare()
-traders = market.simulate(until=3, observables=[balance], invariants={'net_worth': 1e-9})
+traders = market.set_params(observables=[balance], invariants={'net_worth': 1e-9}).prepare().simulate(until=3)
 float(traders.get_agents('traders', 3).values['cash'].sum())
 ```
 

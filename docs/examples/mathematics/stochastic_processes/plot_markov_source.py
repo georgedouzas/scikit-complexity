@@ -28,7 +28,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = MarkovSourceSystem(transition=TRANSITION).prepare().simulate(299, observers=[observer], random_state=0)
+trajectory = MarkovSourceSystem(transition=TRANSITION, random_state=0).prepare().simulate(299, observers=[observer])
 
 # %%
 # Entropy rate
@@ -38,7 +38,7 @@ trajectory = MarkovSourceSystem(transition=TRANSITION).prepare().simulate(299, o
 # run of 100000 symbols should drop from the entropy of single symbols to `h` at `m = 2` and stay there, since one
 # symbol of the past holds all the memory of the source.
 
-symbols = MarkovSourceSystem(transition=TRANSITION).prepare().simulate(100000, random_state=1)
+symbols = MarkovSourceSystem(transition=TRANSITION, random_state=1).prepare().simulate(100000)
 blocks = entropy(symbols.get_values('source.symbol').astype(int), kind='block', dimension=8)
 entropies = blocks.entropy[0]
 stationary = np.array([0.8, 0.2])

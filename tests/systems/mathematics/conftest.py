@@ -15,7 +15,7 @@ def _run(
     observables: Sequence[Observable] = (),
 ) -> Trajectory:
     """Return the trajectory of a system run with a frame duration and a random state, with its tuned solver."""
-    return system.prepare().simulate(until, dt=dt, random_state=random_state, observables=observables)
+    return system.set_params(random_state=random_state, observables=observables).prepare().simulate(until, dt=dt)
 
 
 def _final(system: BaseSystem, until: float) -> Trajectory:

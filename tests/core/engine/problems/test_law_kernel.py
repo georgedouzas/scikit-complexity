@@ -83,7 +83,7 @@ def test_random_call_repeats_with_one_seed():
     """Test that a function that draws from the stream it receives repeats its run with one seed."""
 
     def run(seed):
-        trajectory = _system('a', _policy).prepare().simulate(until=50, random_state=seed)
+        trajectory = _system('a', _policy).set_params(random_state=seed).prepare().simulate(until=50)
         return trajectory.get_values('a.n')
 
     first, second, other = run(1), run(1), run(2)
@@ -131,14 +131,14 @@ def _jumps(change, backend):
 def test_jump_change_function_equals_the_number_on_numpy():
     """Test that a jump whose change is a function gives the run of the number that it returns."""
     system, reference = _jumps(lambda t, values: 2.0, NumpyBackend()), _jumps(2.0, NumpyBackend())
-    runs = [item.prepare().simulate(until=20.0, random_state=3) for item in (system, reference)]
+    runs = [item.set_params(random_state=3).prepare().simulate(until=20.0) for item in (system, reference)]
     assert np.array_equal(runs[0].get_values('a.n'), runs[1].get_values('a.n'))
 
 
 def test_jump_change_function_reads_the_state_at_each_firing():
     """Test that each firing applies the change the function returns at the state of that firing."""
     change = CallSpec(lambda t, values: values['target.n'], relative=True)
-    trajectory = _jumps(change, NumpyBackend()).prepare().simulate(until=20.0, random_state=0)
+    trajectory = _jumps(change, NumpyBackend()).set_params(random_state=0).prepare().simulate(until=20.0)
     counts = np.unique(trajectory.get_values('a.n'))
     assert set(np.log2(counts)) <= set(range(64))
     assert counts.size > 1
@@ -147,7 +147,9 @@ def test_jump_change_function_reads_the_state_at_each_firing():
 def test_jump_change_function_on_numba_runs_in_python():
     """Test that a jump whose change is a function falls back with the warning on the Numba backend."""
     with pytest.warns(BackendWarning, match='JumpLaw laws in Python'):
-        trajectory = _jumps(lambda t, values: 2.0, NumbaBackend()).prepare().simulate(until=20.0, random_state=3)
+        trajectory = (
+            _jumps(lambda t, values: 2.0, NumbaBackend()).set_params(random_state=3).prepare().simulate(until=20.0)
+        )
     assert np.all(np.asarray(trajectory.get_values('a.n')) % 2 == 1)
 
 
@@ -173,8 +175,13 @@ def _chain(step, backend=None):
     """Return the states of a long run of a chain whose step is a law function or a function of the values."""
     laws = step if step is _step else lambda s: [UpdateLaw(s.target.x, step)]
     chain = Interaction('chain', roles={'target': 'a'}, laws=laws)
-    system = System(elements=[Element('a', values={'x': 0})], interactions=[chain], backend=backend or NumpyBackend())
-    return np.asarray(system.prepare().simulate(until=STEPS, random_state=7).get_values('a.x'), dtype=int)
+    system = System(
+        elements=[Element('a', values={'x': 0})],
+        interactions=[chain],
+        backend=backend or NumpyBackend(),
+        random_state=7,
+    )
+    return np.asarray(system.prepare().simulate(until=STEPS).get_values('a.x'), dtype=int)
 
 
 def test_transition_function_matches_the_frequencies_of_the_symbolic_matrix():
@@ -213,7 +220,7 @@ def _waiting_sampler(rng, size, t, n, r):
 def test_renewal_sampler_counts_like_its_constant_waiting_time(backend):
     """Test that a waiting time given as a function renews like the constant it returns."""
     system = _system('a', _renewals(_waiting_sampler), n=0.0, solver=RK4Solver(dt=0.01), backend=backend())
-    with_backend = system.prepare().simulate(until=10.2, random_state=0)
+    with_backend = system.set_params(random_state=0).prepare().simulate(until=10.2)
     assert with_backend.get_values('a.n')[-1] == pytest.approx(20.0)
 
 
@@ -262,7 +269,7 @@ def test_observable_function_records_its_value_at_every_frame():
     observables = [Observable('learned', function=_system_output)]
     for backend in (NumpyBackend(), NumbaBackend()):
         system = _system('a', _symbolic, backend=backend).prepare()
-        trajectory = system.simulate(until=1.0, dt=0.1, observables=observables)
+        trajectory = system.set_params(observables=observables).prepare().simulate(until=1.0, dt=0.1)
         expected = 2.0 * np.asarray(trajectory.get_values('a.n')) + np.asarray(trajectory.times)
         assert np.asarray(trajectory.get_values('learned')) == pytest.approx(expected)
 

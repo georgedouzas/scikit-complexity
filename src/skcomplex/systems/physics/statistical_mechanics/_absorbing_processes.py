@@ -9,6 +9,7 @@ The reactions are branching, decay, and pair annihilation.
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
@@ -148,6 +149,9 @@ class AbsorbingBirthDeathSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -176,6 +180,7 @@ class AbsorbingBirthDeathSystem(BaseSystem):
         density: float = 1.0,
         epsilon: float = 0.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -186,6 +191,7 @@ class AbsorbingBirthDeathSystem(BaseSystem):
         self.volume = volume
         self.density = density
         self.epsilon = epsilon
+        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the particles and their reactions.

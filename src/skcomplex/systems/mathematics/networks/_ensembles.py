@@ -327,7 +327,7 @@ class NetworkAttackSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import NetworkAttackSystem
-        >>> trajectory = NetworkAttackSystem(50).prepare().simulate(until=3, random_state=0)
+        >>> trajectory = NetworkAttackSystem(50, random_state=0).prepare().simulate(until=3)
         >>> int(trajectory.get_network(-1).nodes.size) < 50
         True
     """
@@ -421,6 +421,9 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -434,12 +437,13 @@ class RandomGraphEnsemblesSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import RandomGraphEnsemblesSystem
-        >>> system = RandomGraphEnsemblesSystem(40, ensemble='watts_strogatz', steps=5).prepare()
-        >>> trajectory = system.simulate(until=5, random_state=0)
+        >>> system = RandomGraphEnsemblesSystem(40, ensemble='watts_strogatz', steps=5, random_state=0).prepare()
+        >>> trajectory = system.simulate(until=5)
         >>> int(trajectory.get_network(-1).sources.size)
         80
-        >>> system = RandomGraphEnsemblesSystem(40, ensemble='newman_watts', rewiring=1.0, steps=1).prepare()
-        >>> int(system.simulate(until=1, random_state=0).get_network(-1).sources.size)
+        >>> system = RandomGraphEnsemblesSystem(40, ensemble='newman_watts', rewiring=1.0, steps=1, random_state=0)
+        >>> system = system.prepare()
+        >>> int(system.simulate(until=1).get_network(-1).sources.size)
         160
     """
 
@@ -458,6 +462,7 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         steps: int = 100,
         directed: bool = False,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -468,6 +473,7 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         self.rewiring = rewiring
         self.steps = steps
         self.directed = directed
+        self.random_state = random_state
 
     @staticmethod
     def _get_degree() -> Interaction:

@@ -52,9 +52,10 @@ def test_epidemic_stochastic_mode_is_jump_process():
             InfectionInteraction('infection', susceptible='S', infected='I', beta=0.0005, stochastic=True),
             RecoveryInteraction('recovery', infected='I', recovered='R', gamma=0.1, stochastic=True),
         ],
+        random_state=3,
     )
     assert PassCompiler().prepare(system).run().problem_.form == FormKind.JUMP
-    states = system.prepare().simulate(dt=1.0, random_state=3, until=50).states
+    states = system.prepare().simulate(dt=1.0, until=50).states
     assert np.all(states >= 0)
     assert np.all(states == np.round(states))
     assert np.allclose(states.sum(axis=1), 1000)

@@ -41,8 +41,8 @@ training = TrainingInteraction(
     learning_rate=0.05,
     batch_size=1,
 )
-fitting = System('fitting', systems=[system], interactions=[training])
-trajectory = fitting.prepare().simulate(until=300, random_state=0)
+fitting = System('fitting', systems=[system], interactions=[training], random_state=0)
+trajectory = fitting.prepare().simulate(until=300)
 round(float(trajectory.get_values('decay/unit.a')[-1]), 3), bool(trajectory.get_values('fit/loss')[-1] < 1e-6)
 ```
 

@@ -16,6 +16,7 @@ import xgi
 from sage.all__sagemath_symbolics import sin
 from scipy import stats
 
+from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -121,6 +122,9 @@ class HypergraphKuramotoSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -139,7 +143,7 @@ class HypergraphKuramotoSystem(BaseSystem):
     references = ('Skardal and Arenas 2019', 'Majhi et al. 2022')
     until = 40.0
     dt = 0.1
-    observables = tuple(order_parameter('order', 'oscillators'))
+    observables: Sequence[Observable] = tuple(order_parameter('order', 'oscillators'))
 
     random_state: int
 
@@ -155,6 +159,7 @@ class HypergraphKuramotoSystem(BaseSystem):
         phases: Sequence[float] | None = None,
         random_state: int = 0,
         label: str = 'system',
+        observables: Sequence[Observable] = (),
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -167,6 +172,7 @@ class HypergraphKuramotoSystem(BaseSystem):
         self.triangles = triangles
         self.phases = phases
         self.random_state = random_state
+        self.observables = observables
 
     @staticmethod
     def _get_simplices(n_oscillators: int, links: float, triangles: float, seed: int) -> xgi.Hypergraph:

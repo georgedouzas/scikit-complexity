@@ -286,7 +286,7 @@ observables = [
     Observable('mean_wealth', mean_wealth, group='wealth'),
     Observable('wealth_variance', wealth_variance, group='wealth'),
 ]
-trajectory = economy.simulate(until=100, dt=10.0, observables=observables)
+trajectory = economy.set_params(observables=observables).prepare().simulate(until=100, dt=10.0)
 variance = trajectory.get_values('wealth_variance')
 round(float(trajectory.get_values('mean_wealth')[-1]), 3), variance[[0, -1]].round(3).tolist()
 ```
@@ -311,8 +311,8 @@ mass, with `n` particles for the largest initial density. It is the `solver` set
 ```python continuation
 from skcomplex.core.engine.solvers import KineticSolver
 
-particles = System(elements=[wealth], interactions=[Exchange('exchange')], solver=KineticSolver(n=20_000))
-sampled = particles.prepare().simulate(until=100, dt=10.0, random_state=0)
+particles = System(elements=[wealth], interactions=[Exchange('exchange')], solver=KineticSolver(n=20_000), random_state=0)
+sampled = particles.prepare().simulate(until=100, dt=10.0)
 round(float(np.abs(sampled.get_values('wealth.f')[-1] - densities[-1]).sum()), 2)
 ```
 
@@ -328,7 +328,7 @@ one over the square root of `n`. The welfare system, whose policy is an encounte
 
 ```python continuation
 policed = welfare.set_params(solver=KineticSolver(n=20_000)).prepare()
-policed.simulate(until=100, dt=10.0, random_state=0).get_values('wealth.f')[-1].round(2).tolist()
+policed.set_params(random_state=0).prepare().simulate(until=100, dt=10.0).get_values('wealth.f')[-1].round(2).tolist()
 ```
 
 The particles give 0.05, 0.07, 0.11, 0.19, 0.17, 0.19, 0.11, 0.07, and 0.05, the densities of the equations to two

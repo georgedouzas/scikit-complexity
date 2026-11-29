@@ -97,7 +97,7 @@ def _cells(space, cells, **rule):
 
 def _run(system, until):
     """Return the trajectory of a system."""
-    return system.prepare().simulate(until=until, dt=1, random_state=0)
+    return system.set_params(random_state=0).prepare().simulate(until=until, dt=1)
 
 
 def test_cayley_space_checks_its_group_and_ball():

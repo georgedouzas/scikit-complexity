@@ -47,7 +47,7 @@ def test_pullers_and_pushers_turn_in_opposite_senses():
 
 def test_suspension_keeps_unit_orientations_and_separated_spheres():
     """Test that the catalog suspension keeps unit orientations and the repulsion keeps spheres from overlapping."""
-    trajectory = SquirmersSystem(n_squirmers=8).prepare().simulate(until=20.0, random_state=0)
+    trajectory = SquirmersSystem(n_squirmers=8, random_state=0).prepare().simulate(until=20.0)
     orientations = trajectory.get_values('squirmers.p')
     positions = trajectory.get_values('squirmers.x')[-1]
     assert np.linalg.norm(orientations, axis=-1) == pytest.approx(1.0, abs=1e-3)

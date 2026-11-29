@@ -432,6 +432,9 @@ class SuteraFraedrichTippingSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -461,6 +464,7 @@ class SuteraFraedrichTippingSystem(BaseSystem):
         rho: float = 0.18,
         nu: float | None = None,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -468,6 +472,7 @@ class SuteraFraedrichTippingSystem(BaseSystem):
         self.tipping = tipping
         self.rho = rho
         self.nu = nu
+        self.random_state = random_state
 
     @staticmethod
     def _warm_state(mu: float, b2: float, a2: float) -> float:
@@ -545,6 +550,9 @@ class RampedStochasticFoldSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -582,6 +590,7 @@ class RampedStochasticFoldSystem(BaseSystem):
         phi0: float = -1.0,
         phi1: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -592,6 +601,7 @@ class RampedStochasticFoldSystem(BaseSystem):
         self.b = b
         self.phi0 = phi0
         self.phi1 = phi1
+        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a stochastic fold ramped through the tipping point of its lower branch.
@@ -661,6 +671,9 @@ class LeadingFollowingCascadeSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -696,6 +709,7 @@ class LeadingFollowingCascadeSystem(BaseSystem):
         mu: float = 0.0,
         omega: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -709,6 +723,7 @@ class LeadingFollowingCascadeSystem(BaseSystem):
         self.c = c
         self.mu = mu
         self.omega = omega
+        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the ramped leader and its forced follower.

@@ -16,7 +16,7 @@ def spontaneous_magnetization(temperature):
 def test_curie_weiss_magnetization(temperature):
     """Test that 2000 spins order at `T = 0.5 J` as `m = tanh(m J / T)` predicts and stay disordered at `T = 2 J`."""
     system = CurieWeissSystem(2000, temperature=temperature, random_state=1).prepare()
-    trajectory = system.simulate(until=30, dt=1.0, random_state=0)
+    trajectory = system.set_params(random_state=0).prepare().simulate(until=30, dt=1.0)
     magnetization = np.abs(trajectory.get_values('magnetization')[10:]).mean()
     if temperature < 1:
         assert abs(magnetization - spontaneous_magnetization(temperature)) < 0.02
@@ -30,7 +30,7 @@ def test_sherrington_kirkpatrick_energy_and_freezing():
     for temperature in (2.0, 0.3):
         system = SherringtonKirkpatrickSystem(200, temperature=temperature, random_state=0).prepare()
         couplings = system.system_.interactions[0].couplings
-        trajectory = system.simulate(until=100, dt=1.0, random_state=0)
+        trajectory = system.simulate(until=100, dt=1.0)
         spins = trajectory.get_values('spins.spin')[50:]
         energy = -0.5 * np.einsum('ti,ij,tj->t', spins, couplings, spins).mean() / 200
         frozen.append(np.mean(spins.mean(axis=0) ** 2))
@@ -44,5 +44,5 @@ def test_sherrington_kirkpatrick_energy_and_freezing():
 
 def test_curie_weiss_records_one_frame_per_sweep_by_default():
     """Test that a Curie-Weiss run records one frame per unit of time, one sweep of the spins."""
-    trajectory = CurieWeissSystem(10).prepare().simulate(until=20.0, random_state=0)
+    trajectory = CurieWeissSystem(10, random_state=0).prepare().simulate(until=20.0)
     assert len(trajectory.times) == 21

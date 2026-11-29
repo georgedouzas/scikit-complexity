@@ -32,9 +32,9 @@ blueprint = rrb.Blueprint(
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
 trajectory = (
-    NetworkRandomWalkSystem(graph=graph, n_walkers=200)
+    NetworkRandomWalkSystem(graph=graph, n_walkers=200, random_state=0)
     .prepare()
-    .simulate(until=200, observers=[observer], random_state=0)
+    .simulate(until=200, observers=[observer])
 )
 layout = nx.spring_layout(graph, seed=1)
 positions = np.array([layout[node] for node in graph.nodes]) * 300
@@ -92,7 +92,7 @@ master = NetworkRandomWalkSystem(graph, mode='master', start=0).prepare().simula
 ranks = master.get_values('nodes.rank')
 stationary = degree / (2 * graph.number_of_edges())
 returns = passage(graph, kind='mean-return-times').mean_return_times
-walk = NetworkRandomWalkSystem(graph, n_walkers=500, start=0).prepare().simulate(until=400, random_state=1)
+walk = NetworkRandomWalkSystem(graph, n_walkers=500, start=0, random_state=1).prepare().simulate(until=400)
 visits = np.asarray(walk.get_values('walkers.node'))[1:] == 0
 first = np.where(visits.any(axis=0), visits.argmax(axis=0) + 1, np.nan)
 fig, (law, back) = plt.subplots(1, 2, figsize=(11, 4))

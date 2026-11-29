@@ -24,9 +24,9 @@ from skcomplex.systems.physics.pattern_formation import NonreciprocalCahnHilliar
 SYSTEM = 'nonreciprocal_cahn_hilliard'
 LENGTH = 40.0
 
-system = NonreciprocalCahnHilliardSystem()
+system = NonreciprocalCahnHilliardSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(observers=[observer])
 
 # %%
 # A propagating unstable band

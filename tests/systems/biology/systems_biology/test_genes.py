@@ -25,7 +25,7 @@ def test_repressilator_oscillates_as_equations_and_jumps():
     periods = []
     for stochastic in (False, True):
         system = RepressilatorSystem(stochastic=stochastic).prepare().system_
-        trajectory = system.prepare().simulate(dt=0.5, random_state=1, until=250)
+        trajectory = system.set_params(random_state=1).prepare().simulate(dt=0.5, until=250)
         protein = trajectory.get_values('gene_0.p')[trajectory.times > 50]
         assert protein.max() > 3 * max(protein.min(), 1.0)
         periods.append(_autocorrelation_period(protein, 0.5))
@@ -48,7 +48,7 @@ def test_negative_autoregulation_is_bursty():
     """Test that bursts make the protein noise super-Poissonian and that feedback lowers the mean."""
     statistics = []
     for K in (10.0, 1e9):
-        trajectory = NegativeAutoregulationSystem(K=K).prepare().simulate(dt=1.0, random_state=0, until=400)
+        trajectory = NegativeAutoregulationSystem(K=K).set_params(random_state=0).prepare().simulate(dt=1.0, until=400)
         protein = trajectory.get_values('gene.p')[trajectory.times > 100]
         statistics.append((protein.mean(), protein.var() / protein.mean()))
     (regulated_mean, regulated_fano), (free_mean, free_fano) = statistics

@@ -1,5 +1,6 @@
 """Test the `History` class."""
 
+import dataclasses
 import math
 import warnings
 
@@ -283,7 +284,7 @@ def test_milstein_and_heun_converge_on_additive_noise():
 
     for stepper in (MilsteinSolver(dt=0.01), HeunSolver(dt=0.01)):
         system = _system('o', ornstein, stepper, x=0.0).prepare()
-        trajectory = system.simulate(until=1000, dt=1.0, random_state=0)
+        trajectory = system.set_params(random_state=0).prepare().simulate(until=1000, dt=1.0)
         assert np.var(trajectory.get_values('o.x')[100:]) == pytest.approx(0.5, rel=0.2)
 
 
@@ -291,9 +292,9 @@ def test_steppers_without_hybrid_path_reject_events():
     """Test that velocity Verlet and Gillespie name the steppers to use for events and delays."""
     problem = BouncingBallSystem().prepare().system_._problem
     with pytest.raises(SolverError, match='does not integrate delays or events'):
-        VelocityVerletSolver(random_state=0).prepare(problem)
+        VelocityVerletSolver().prepare(dataclasses.replace(problem, random_state=0))
     with pytest.raises(SolverError):
-        GillespieSolver(random_state=0).prepare(problem)
+        GillespieSolver().prepare(dataclasses.replace(problem, random_state=0))
 
 
 def test_fixed_step_longer_than_delay_is_rejected():

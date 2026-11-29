@@ -36,7 +36,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=20)
-trajectory = ArthurPolakSystem().prepare().simulate(until=STEPS, observers=[observer], random_state=0)
+trajectory = ArthurPolakSystem(random_state=0).prepare().simulate(until=STEPS, observers=[observer])
 
 # %%
 # Complexity and the time of invention
@@ -47,7 +47,7 @@ trajectory = ArthurPolakSystem().prepare().simulate(until=STEPS, observers=[obse
 
 fig, (pools, invention) = plt.subplots(1, 2, figsize=(10, 4))
 for seed in range(SEEDS):
-    trajectory = ArthurPolakSystem().prepare().simulate(until=STEPS, random_state=seed)
+    trajectory = ArthurPolakSystem(random_state=seed).prepare().simulate(until=STEPS)
     count = trajectory.get_values('technologies.count')
     pools.step(trajectory.times, count, where='post', color='C0', alpha=0.4)
     costs = trajectory.get_agents('technologies', len(trajectory.times) - 1).values['cost']

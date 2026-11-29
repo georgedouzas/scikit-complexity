@@ -600,6 +600,9 @@ class OpticalTrapSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -630,6 +633,7 @@ class OpticalTrapSystem(BaseSystem):
         blink_period: float | None = None,
         duty: float = 0.5,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -642,6 +646,7 @@ class OpticalTrapSystem(BaseSystem):
         self.frequency = frequency
         self.blink_period = blink_period
         self.duty = duty
+        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of overdamped particles in a harmonic optical trap.
@@ -774,6 +779,9 @@ class MultiplicativeNoiseSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -801,6 +809,7 @@ class MultiplicativeNoiseSystem(BaseSystem):
         L: float = 100.0,
         convention: str = 'anti-ito',
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -810,6 +819,7 @@ class MultiplicativeNoiseSystem(BaseSystem):
         self.ds = ds
         self.L = L
         self.convention = convention
+        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of free particles in a box with position-dependent noise.
@@ -860,6 +870,9 @@ class ScaledBrownianMotionSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -886,6 +899,7 @@ class ScaledBrownianMotionSystem(BaseSystem):
         K: float = 1.0,
         t0: float = 0.01,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -894,6 +908,7 @@ class ScaledBrownianMotionSystem(BaseSystem):
         self.alpha = alpha
         self.K = K
         self.t0 = t0
+        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of walkers whose diffusion coefficient changes in time.

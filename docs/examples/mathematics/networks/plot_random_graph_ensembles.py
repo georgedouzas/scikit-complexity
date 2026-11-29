@@ -36,7 +36,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = RandomGraphEnsemblesSystem().prepare().simulate(observers=[observer], random_state=0)
+trajectory = RandomGraphEnsemblesSystem(random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # Giant component and small worlds
@@ -95,8 +95,9 @@ for probability in probabilities:
         mean_degree=6,
         rewiring=probability,
         steps=20,
+        random_state=0,
     )
-    graph = system.prepare().simulate(until=20, random_state=0).get_network(-1).get_graph()
+    graph = system.prepare().simulate(until=20).get_network(-1).get_graph()
     shortcuts.append(graph.number_of_edges() - ring.number_of_edges())
     references.append(
         nx.newman_watts_strogatz_graph(300, 6, probability, seed=0).number_of_edges() - ring.number_of_edges(),
@@ -118,8 +119,8 @@ plt.show()
 # With `directed=True` every node adds out-edges to random nodes, so the mean out-degree and the mean in-degree both
 # reach `mean_degree`. Both degrees of a node should follow the Poisson law of mean 4 in a large sparse graph.
 
-directed = RandomGraphEnsemblesSystem(1000, directed=True, mean_degree=4.0, steps=20).prepare()
-network = directed.simulate(until=20, random_state=0).get_network(-1)
+directed = RandomGraphEnsemblesSystem(1000, directed=True, mean_degree=4.0, steps=20, random_state=0).prepare()
+network = directed.simulate(until=20).get_network(-1)
 out_degrees = np.bincount(network.sources, minlength=1000)
 in_degrees = np.bincount(network.targets, minlength=1000)
 k = np.arange(13)

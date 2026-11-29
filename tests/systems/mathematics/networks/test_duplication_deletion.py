@@ -12,8 +12,8 @@ def test_duplication_deletion_settles_at_the_connectance_of_jensen():
     8.84 of Jensen and that the size stays fixed.
     """
     n_nodes, inherit, parent, new = 100, 0.5, 0.5, 0.01
-    system = DuplicationDeletionSystem(n_nodes, inherit=inherit, parent=parent, new=new)
-    trajectory = system.prepare().simulate(until=4000, random_state=0)
+    system = DuplicationDeletionSystem(n_nodes, inherit=inherit, parent=parent, new=new, random_state=0)
+    trajectory = system.prepare().simulate(until=4000)
     frames = range(2000, 4001, 10)
     connectance = [len(trajectory.get_network(frame).sources) / (n_nodes * (n_nodes - 1) / 2) for frame in frames]
     expected = (new * (n_nodes - 2) + parent) / (n_nodes - 1 + (new - inherit) * (n_nodes - 2))

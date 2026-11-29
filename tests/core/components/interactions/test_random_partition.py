@@ -39,8 +39,8 @@ def _run(
 ) -> np.ndarray:
     """Return the opinions of the voters at every frame of a run."""
     voters = Element('voters', values={'opinion': opinions}, size=len(np.atleast_1d(opinions)))
-    system = System(elements=[voters], interactions=[interaction], backend=backend).prepare()
-    return system.simulate(until=until, random_state=seed).get_values('voters.opinion')
+    system = System(elements=[voters], interactions=[interaction], backend=backend, random_state=seed).prepare()
+    return system.simulate(until=until).get_values('voters.opinion')
 
 
 @BACKENDS

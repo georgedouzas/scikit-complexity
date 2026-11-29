@@ -156,8 +156,8 @@ def get_constant(t, values):
 
 constant = Observable('constant', function=get_constant)
 try:
-    system.set_params(solver=EulerSolver(dt=0.1)).prepare().simulate(
-        until=20, dt=1.0, observables=[constant], invariants={'constant': 1e-3}
+    system.set_params(solver=EulerSolver(dt=0.1)).set_params(observables=[constant], invariants={'constant': 1e-3}).prepare().simulate(
+        until=20, dt=1.0
     )
 except ConservationError as error:
     message = str(error)
@@ -466,7 +466,7 @@ def run(extent):
     space = ContinuousSpace(extent=extent, regions={'park': box(0, 0, 2, 2)})
     agents = Element('agents', values={'region': 'park', 'age': 0}, size=10, space=space)
     aging = Interaction('aging', roles={'target': 'agents'}, laws=lambda s: [UpdateLaw(s.target, age)])
-    return System(elements=[agents], interactions=[aging]).prepare().simulate(until=1, random_state=0)
+    return System(elements=[agents], interactions=[aging], random_state=0).prepare().simulate(until=1)
 
 
 try:
@@ -739,8 +739,8 @@ from skcomplex.core.systems import System
 
 nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.complete_graph(3)))
 growth = Interaction('growth', laws=[UpdateLaw('add-node', 1.0)])
-network = System(elements=[nodes], interactions=[growth]).prepare()
-network.simulate(until=3, random_state=0).get_network(-1).nodes.size
+network = System(elements=[nodes], interactions=[growth], random_state=0).prepare()
+network.simulate(until=3).get_network(-1).nodes.size
 ```
 
 The network ends with 6 nodes after three steps.

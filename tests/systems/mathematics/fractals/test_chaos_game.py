@@ -26,7 +26,7 @@ def test_chaos_game_draws_the_sierpinski_triangle():
 def test_chaos_game_agrees_across_backends():
     """Test that the NumPy and Numba backends give equal trajectories of the chaos game from one seed."""
     runs = [
-        ChaosGameSystem(n_points=20, backend=backend).prepare().simulate(1000, dt=1, random_state=0)
+        ChaosGameSystem(n_points=20, backend=backend).set_params(random_state=0).prepare().simulate(1000, dt=1)
         for backend in (NumpyBackend(), NumbaBackend())
     ]
     assert np.allclose(runs[0].get_values('points.p'), runs[1].get_values('points.p'), atol=1e-12)
@@ -42,8 +42,8 @@ def test_random_affine_map_with_one_map_applies_it():
     """Test that a single contraction toward the origin halves every position at every step."""
     points = ChaosPointElement('points', p=np.ones((3, 2)), size=3)
     game = RandomAffineMapInteraction('game', target='points', maps=[(0.5, 0.0, 0.0, 0.5, 0.0, 0.0)], weights=[1.0])
-    system = System(elements=[points], interactions=[game], space=ContinuousSpace(n_dim=2)).prepare()
-    trajectory = system.simulate(2, dt=1, random_state=0)
+    system = System(elements=[points], interactions=[game], space=ContinuousSpace(n_dim=2), random_state=0).prepare()
+    trajectory = system.simulate(2, dt=1)
     np.testing.assert_allclose(trajectory.get_values('points.p')[-1], 0.25)
 
 

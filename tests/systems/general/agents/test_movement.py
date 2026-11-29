@@ -54,7 +54,7 @@ def _budget_walkers(space: BaseSpace, places: Sequence[object], level: object = 
 
 def _run(walkers: Element, walk: MovementInteraction, until: int) -> Trajectory:
     """Return the trajectory of walkers under a movement run to a time."""
-    return System(elements=[walkers], interactions=[walk]).prepare().simulate(until, random_state=0)
+    return System(elements=[walkers], interactions=[walk], random_state=0).prepare().simulate(until)
 
 
 def _lattice_walk(until: int, walk: MovementInteraction, size: int = 4) -> Trajectory:

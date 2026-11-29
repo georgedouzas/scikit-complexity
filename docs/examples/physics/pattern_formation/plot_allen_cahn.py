@@ -20,9 +20,9 @@ from skcomplex.systems.physics.pattern_formation import AllenCahnSystem
 
 SYSTEM = 'allen_cahn'
 
-system = AllenCahnSystem()
+system = AllenCahnSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(observers=[observer])
 
 # %%
 # Coarsening by curvature

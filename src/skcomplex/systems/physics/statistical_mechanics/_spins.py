@@ -215,6 +215,9 @@ class IsingSystem(systems.BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -266,6 +269,7 @@ class IsingSystem(systems.BaseSystem):
         sampler: str = 'metropolis',
         random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        observables: Sequence[Observable] = (),
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -277,6 +281,7 @@ class IsingSystem(systems.BaseSystem):
         self.initial = initial
         self.sampler = sampler
         self.random_state = random_state
+        self.observables = observables
 
     def _prepare(self, context: None = None) -> None:
         """Set the Ising spins of a torus, all up or random at the start.

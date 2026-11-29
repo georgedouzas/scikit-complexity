@@ -136,8 +136,8 @@ def grow(s):
 
 asset = Element('asset', values={'x': 1.0, 'mu': 0.5, 'sigma': 0.8})
 growing = Interaction('growth', roles={'target': 'asset'}, laws=grow)
-growth = System(elements=[asset], interactions=[growing], solver=MilsteinSolver(dt=0.01))
-round(float(growth.prepare().simulate(until=1, random_state=0).states[-1][0]), 3)
+growth = System(elements=[asset], interactions=[growing], solver=MilsteinSolver(dt=0.01), random_state=0)
+round(float(growth.prepare().simulate(until=1).states[-1][0]), 3)
 ```
 
 The asset is worth 4.235 after one time unit on this draw. The compiler adds the drift correction `α g ∂g/∂x`, with
@@ -183,8 +183,9 @@ market = System(
     elements=[Element('a', values={'n': 0.0}), Element('b', values={'n': 0.0})],
     interactions=[CorrelatedNoise('drive', first='a', second='b', noise=processes)],
     solver=EulerMaruyamaSolver(dt=1.0),
+    random_state=0,
 )
-trajectory = market.prepare().simulate(until=2000, dt=1.0, random_state=0)
+trajectory = market.prepare().simulate(until=2000, dt=1.0)
 round(float(np.corrcoef(np.diff(trajectory.get_values('a.n')), np.diff(trajectory.get_values('b.n')))[0, 1]), 1)
 ```
 
@@ -236,8 +237,8 @@ def diffuse(s):
 
 gas = Element('gas', values={'rho': 1.0}, space=LatticeSpace((16, 16)))
 diffusion = Interaction('diffusion', roles={'target': 'gas'}, laws=diffuse)
-system = System(elements=[gas], interactions=[diffusion], solver=EulerMaruyamaSolver(dt=0.01))
-density = system.prepare().simulate(until=5, random_state=0).get_values('gas.rho')
+system = System(elements=[gas], interactions=[diffusion], solver=EulerMaruyamaSolver(dt=0.01), random_state=0)
+density = system.prepare().simulate(until=5).get_values('gas.rho')
 round(float(density[-1].sum()), 6), bool(density[-1].std() > 0)
 ```
 

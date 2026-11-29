@@ -40,7 +40,7 @@ system = EnskogSystem(positions=POSITIONS, velocities=VELOCITIES, knudsen=KNUDSE
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', primary='observables', interval=1)
 solver = StrangSplittingSolver(SemiLagrangianSolver(0.1), RK4Solver(0.05), 0.1)
 trajectory = (
-    system.set_params(solver=solver).prepare().simulate(until=5.5, observers=[observer], observables=observables)
+    system.set_params(solver=solver, observables=observables).prepare().simulate(until=5.5, observers=[observer])
 )
 
 # %%
@@ -54,7 +54,7 @@ trajectory = (
 
 def relative_wave(gas):
     """Return the times and the density wave of a gas, relative to its start."""
-    run = gas.set_params(solver=solver).prepare().simulate(until=5.5, dt=0.1, observables=observables)
+    run = gas.set_params(solver=solver, observables=observables).prepare().simulate(until=5.5, dt=0.1)
     wave = run.get_values('density_wave')
     return run.times, wave / wave[0]
 

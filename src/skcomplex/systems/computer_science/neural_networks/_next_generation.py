@@ -116,6 +116,9 @@ class NextGenerationReservoirSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -153,6 +156,7 @@ class NextGenerationReservoirSystem(BaseSystem):
         samples: int = 403,
         step: float = 0.025,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -166,6 +170,7 @@ class NextGenerationReservoirSystem(BaseSystem):
         self.standardize = standardize
         self.samples = samples
         self.step = step
+        self.random_state = random_state
 
     @staticmethod
     def _get_lorenz_series(

@@ -9,6 +9,7 @@ The energy return on investment of a finite fossil reserve falls as it is deplet
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
@@ -160,6 +161,9 @@ class EnergyReturnSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -193,6 +197,7 @@ class EnergyReturnSystem(BaseSystem):
         reinvestment: float = 0.1,
         birth_rate: float = 0.03,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -202,6 +207,7 @@ class EnergyReturnSystem(BaseSystem):
         self.initial_eroi = initial_eroi
         self.reinvestment = reinvestment
         self.birth_rate = birth_rate
+        self.random_state = random_state
 
     @staticmethod
     def _get_sector_laws(s: SimpleNamespace) -> list[BaseLaw]:

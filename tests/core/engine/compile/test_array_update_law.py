@@ -55,8 +55,8 @@ def test_drive_replays_an_ensemble_by_the_time_of_the_step():
     ensemble = np.random.default_rng(0).normal(size=(38, 20, 3))
     chain = Element('chain', values={'x': ensemble[0]}, space=LatticeSpace((20, 3), boundary='fixed'))
     replay = ReplayInteraction('replay', target='chain', ensemble=ensemble)
-    system = System(elements=[chain], interactions=[replay]).prepare()
-    frames = system.simulate(until=40, random_state=0).get_lattice('chain.x')
+    system = System(elements=[chain], interactions=[replay], random_state=0).prepare()
+    frames = system.simulate(until=40).get_lattice('chain.x')
     assert frames[10] == pytest.approx(ensemble[10])
     assert frames[40] == pytest.approx(ensemble[37])
 
@@ -73,7 +73,7 @@ def test_drive_receives_the_keywords_of_every_rule(stochastic):
     space = LatticeSpace((2, 3), boundary='fixed')
     chain = Element('chain', values={'x': 0.0}, space=space)
     interaction = _DriveInteraction('drive', target='chain', function=drive, stochastic=stochastic)
-    System(elements=[chain], interactions=[interaction]).prepare().simulate(until=1, random_state=0)
+    System(elements=[chain], interactions=[interaction], random_state=0).prepare().simulate(until=1)
     assert set(seen) == {'time', 'space', 'degree', 'random'}
     assert (seen['time'], seen['space'], seen['degree']) == (0.0, space, None)
     assert isinstance(seen['random'], np.random.Generator) if stochastic else seen['random'] is None
@@ -131,8 +131,12 @@ def test_drive_of_a_matrix_state_receives_the_components_on_a_last_axis_and_the_
     """Test that a drive changes all components of every link, read with the space of the group."""
     space = CellComplexSpace(LatticeSpace((3, 3), boundary='fixed'))
     links = PairElement('links', U=np.tile((1.0, 0.0), (12, 1)), space=space, on='edges')
-    system = System(elements=[links], interactions=[RotationInteraction('turn', target='links')]).prepare()
-    values = system.simulate(until=1, random_state=0).get_values('links.U')
+    system = System(
+        elements=[links],
+        interactions=[RotationInteraction('turn', target='links')],
+        random_state=0,
+    ).prepare()
+    values = system.simulate(until=1).get_values('links.U')
     faces = (space.cofaces_[1] < space.boundaries_.shape[0]).sum(axis=1)
     assert values.shape == (2, 12, 2)
     assert np.allclose(values[1, :, 0] + 1j * values[1, :, 1], np.exp(1j * faces))

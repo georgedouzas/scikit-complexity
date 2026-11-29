@@ -36,7 +36,7 @@ blueprint = rrb.Blueprint(
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=2)
 system = FractionalReserveBankingSystem(base_money=BASE, ratio=0.1, new_ratio=0.2, change_at=150.0, random_state=0)
-trajectory = system.prepare().simulate(observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(observers=[observer])
 
 # %%
 # The money multiplier

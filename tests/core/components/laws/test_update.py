@@ -283,9 +283,9 @@ def _record(stochastic, settings):
         roles={'target': 'row'},
         laws=lambda s: [UpdateLaw(s.target.x, rule, stochastic=stochastic, **settings)],
     )
-    system = System(elements=[row], interactions=[law])
+    system = System(elements=[row], interactions=[law], random_state=0)
     tags = system.get_tags()
-    system.prepare().simulate(until=1, random_state=0)
+    system.prepare().simulate(until=1)
     return received[0], tags
 
 
@@ -393,8 +393,12 @@ class StepTransferInteraction(Interaction):
 def test_update_increments_move_units_once_per_step_with_one_draw_per_edge():
     """Test that units move along a ring once per step, both ends of an edge reading one draw, so none is lost."""
     cells = Element('cells', values={'level': np.tile([1.0, 0.0], 25)}, space=LatticeSpace(50))
-    system = System(elements=[cells], interactions=[StepTransferInteraction('moves', target='cells')]).prepare()
-    levels = np.asarray(system.simulate(until=50, random_state=0).get_values('cells.level'))
+    system = System(
+        elements=[cells],
+        interactions=[StepTransferInteraction('moves', target='cells')],
+        random_state=0,
+    ).prepare()
+    levels = np.asarray(system.simulate(until=50).get_values('cells.level'))
     assert system.form_ == 'discrete map'
     assert set(np.unique(levels)) == {0.0, 1.0}
     assert set(levels.sum(axis=1)) == {25.0}

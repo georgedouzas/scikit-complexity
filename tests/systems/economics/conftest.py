@@ -23,13 +23,14 @@ def _simulate(
     """Return the trajectory of a system, prepared and simulated with a solver if given."""
     if solver is not None:
         system.set_params(solver=solver)
-    return system.prepare().simulate(
-        until,
-        dt=dt,
-        observables=observables,
-        schedule=schedule,
-        invariants=invariants,
-        random_state=random_state,
+    return (
+        system.set_params(observables=observables, invariants=invariants, random_state=random_state)
+        .prepare()
+        .simulate(
+            until,
+            dt=dt,
+            schedule=schedule,
+        )
     )
 
 

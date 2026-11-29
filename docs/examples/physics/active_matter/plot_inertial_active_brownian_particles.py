@@ -20,7 +20,7 @@ from skcomplex.systems.physics.active_matter import InertialActiveBrownianPartic
 SYSTEM = 'inertial_active_brownian_particles'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-simulation = InertialActiveBrownianParticlesSystem().prepare().simulate(until=20, observers=[observer], random_state=0)
+simulation = InertialActiveBrownianParticlesSystem(random_state=0).prepare().simulate(until=20, observers=[observer])
 
 # %%
 # Velocity along the orientation
@@ -32,7 +32,7 @@ simulation = InertialActiveBrownianParticlesSystem().prepare().simulate(until=20
 masses = [0.05, 0.2, 0.5, 1.0, 2.0]
 measured, expected = [], []
 for mass in masses:
-    trajectory = InertialActiveBrownianParticlesSystem(mass=mass).prepare().simulate(until=20, random_state=0)
+    trajectory = InertialActiveBrownianParticlesSystem(mass=mass, random_state=0).prepare().simulate(until=20)
     velocity = np.asarray(trajectory.get_values("swimmers.x'"))
     heading = np.asarray(trajectory.get_values('swimmers.theta'))
     measured.append((velocity[..., 0] * np.cos(heading) + velocity[..., 1] * np.sin(heading))[10:].mean())

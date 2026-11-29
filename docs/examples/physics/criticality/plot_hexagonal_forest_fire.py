@@ -20,9 +20,9 @@ from skcomplex.systems.physics.criticality import HexagonalForestFireSystem
 
 SYSTEM = 'hexagonal_forest_fire'
 
-system = HexagonalForestFireSystem(shape=(80, 80))
+system = HexagonalForestFireSystem(shape=(80, 80), random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(observers=[observer])
 
 # %%
 # Fire activity and fronts on a graph
@@ -32,7 +32,7 @@ trajectory = system.prepare().simulate(observers=[observer], random_state=0)
 # lattice. On a graph, fire moves along edges, so on a fully forested Watts-Strogatz graph without growth a fire lit
 # at one node should burn, at every step, exactly the nodes at that graph distance from it.
 
-steady = HexagonalForestFireSystem(shape=(64, 64)).prepare().simulate(until=5000, dt=1, random_state=1)
+steady = HexagonalForestFireSystem(shape=(64, 64), random_state=1).prepare().simulate(until=5000, dt=1)
 burning = (steady.get_values('forest.cover')[1000:] == 2).sum(axis=1)
 histogram = distribution(burning[burning > 0], kind='histogram', bins=15, log=True)
 bins, density = histogram.edges, histogram.density

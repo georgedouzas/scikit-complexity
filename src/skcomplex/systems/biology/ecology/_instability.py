@@ -9,6 +9,7 @@ They lose it from within.
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import exp, oo, sqrt
 from sage.sets.real_set import RealSet
 
@@ -218,6 +219,9 @@ class IntrinsicInstabilitySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -249,6 +253,7 @@ class IntrinsicInstabilitySystem(BaseSystem):
         p: float = 0.001,
         sigma: float = 0.01,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -260,6 +265,7 @@ class IntrinsicInstabilitySystem(BaseSystem):
         self.nu = nu
         self.p = p
         self.sigma = sigma
+        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of Jensen's coupled populations.

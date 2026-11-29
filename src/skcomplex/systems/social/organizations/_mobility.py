@@ -365,6 +365,9 @@ class ExplorationPreferentialReturnSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -391,6 +394,7 @@ class ExplorationPreferentialReturnSystem(BaseSystem):
         beta: float = 1.55,
         least_jump: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -400,6 +404,7 @@ class ExplorationPreferentialReturnSystem(BaseSystem):
         self.gamma = gamma
         self.beta = beta
         self.least_jump = least_jump
+        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
@@ -449,6 +454,9 @@ class ContainerMobilitySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -475,6 +483,7 @@ class ContainerMobilitySystem(BaseSystem):
         travel: Sequence[float] = (0.6, 0.3, 0.1),
         exponent: float = 1.5,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -484,6 +493,7 @@ class ContainerMobilitySystem(BaseSystem):
         self.side = side
         self.travel = travel
         self.exponent = exponent
+        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""

@@ -9,7 +9,7 @@ from skcomplex.core.systems import BaseSystem
 
 def _run(system: BaseSystem, until: float, *, dt: float | None = None) -> Trajectory:
     """Return the trajectory of a system prepared and run with a fixed random state and its tuned settings."""
-    return system.prepare().simulate(until, dt=dt, random_state=0)
+    return system.set_params(random_state=0).prepare().simulate(until, dt=dt)
 
 
 def _values(trajectory: Trajectory, group: str, name: str, frame: int = -1) -> npt.NDArray[np.float64]:

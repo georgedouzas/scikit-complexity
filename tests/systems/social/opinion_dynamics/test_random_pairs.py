@@ -27,8 +27,12 @@ class CountingPairsInteraction(RandomPairsInteraction):
 def test_random_pairs_draw_one_pair_per_agent():
     """Test that a step draws as many pairs of distinct agents as there are agents."""
     people = DiscussantElement('people', opinion=0.0, size=10)
-    system = System(elements=[people], interactions=[CountingPairsInteraction('meetings', target='people')])
-    trajectory = system.prepare().simulate(until=3, random_state=0)
+    system = System(
+        elements=[people],
+        interactions=[CountingPairsInteraction('meetings', target='people')],
+        random_state=0,
+    )
+    trajectory = system.prepare().simulate(until=3)
     assert trajectory.get_agents('people', 3).values['opinion'].sum() == 3 * 2 * 10
 
 
@@ -47,14 +51,19 @@ def test_neighborhoods_group_every_agent_with_its_neighbours():
         elements=[people],
         interactions=[CountingNeighborsInteraction('meetings', target='people')],
         space=NetworkSpace(nx.path_graph(4)),
+        random_state=0,
     )
-    trajectory = system.prepare().simulate(until=1, random_state=0)
+    trajectory = system.prepare().simulate(until=1)
     assert sorted(trajectory.get_agents('people', 1).values['opinion'].tolist()) == [1.0, 1.0, 2.0, 2.0]
 
 
 def test_meetings_need_an_action():
     """Test that meetings without their own `act_on` name the missing action."""
     people = DiscussantElement('people', opinion=0.0, size=2)
-    system = System(elements=[people], interactions=[MeetingsInteraction('meetings', target='people')]).prepare()
+    system = System(
+        elements=[people],
+        interactions=[MeetingsInteraction('meetings', target='people')],
+        random_state=0,
+    ).prepare()
     with pytest.raises(ValidationError, match='has no action'):
-        system.simulate(until=1, random_state=0)
+        system.simulate(until=1)

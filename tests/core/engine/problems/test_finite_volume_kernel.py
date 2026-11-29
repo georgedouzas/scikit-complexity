@@ -1,5 +1,6 @@
 """Test the `FiniteVolumeKernel` class."""
 
+import dataclasses
 import math
 import time
 from typing import Annotated
@@ -73,7 +74,7 @@ def _timed_dam_break(closed):
     problem = ShallowWaterSystem(1600, solver=SSPRKSolver()).prepare().system_._problem
     if not closed:
         problem.volumes[0].set_params(speeds=())
-    solver = SSPRKSolver().set_params(until=0.5).prepare(problem)
+    solver = SSPRKSolver().prepare(dataclasses.replace(problem, until=0.5))
     step = StepSpec(0.0, solver.initial_state_.copy(), problem.initial_parameters.copy(), 0.5)
     start = time.perf_counter()
     state = solver.run(step, final=True).state_

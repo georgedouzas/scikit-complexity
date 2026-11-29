@@ -408,6 +408,9 @@ class SelfOrganizedBranchingSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -418,7 +421,7 @@ class SelfOrganizedBranchingSystem(BaseSystem):
         >>> from skcomplex.systems.physics.criticality import SelfOrganizedBranchingSystem
         >>> SelfOrganizedBranchingSystem(0.4).prepare().system_.elements[0].values['p']
         0.4
-        >>> trajectory = SelfOrganizedBranchingSystem(0.5).prepare().simulate(until=100, random_state=0)
+        >>> trajectory = SelfOrganizedBranchingSystem(0.5, random_state=0).prepare().simulate(until=100)
         >>> trajectory.events[0].profile[0]
         1
     """
@@ -435,12 +438,14 @@ class SelfOrganizedBranchingSystem(BaseSystem):
         *,
         generations: int = 10,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(label, solver=solver, backend=backend)
         self.p = p
         self.generations = generations
+        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the tree of the self-organized branching process.

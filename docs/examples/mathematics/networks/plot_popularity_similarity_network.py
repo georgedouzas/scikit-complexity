@@ -37,7 +37,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = PopularitySimilarityNetworkSystem().prepare().simulate(dt=2.0, observers=[observer], random_state=0)
+trajectory = PopularitySimilarityNetworkSystem(random_state=0).prepare().simulate(dt=2.0, observers=[observer])
 
 # %%
 # Clustering against the temperature
@@ -48,7 +48,7 @@ trajectory = PopularitySimilarityNetworkSystem().prepare().simulate(dt=2.0, obse
 temperatures = np.linspace(0.1, 0.9, 5)
 clustering = []
 for temperature in temperatures:
-    run = PopularitySimilarityNetworkSystem(temperature=temperature).prepare().simulate(until=997, random_state=1)
+    run = PopularitySimilarityNetworkSystem(temperature=temperature, random_state=1).prepare().simulate(until=997)
     clustering.append(nx.average_clustering(run.get_network(-1).get_graph()))
 fig, axis = plt.subplots(figsize=(6, 4))
 axis.plot(temperatures, clustering, 'o-')
@@ -64,7 +64,7 @@ plt.show()
 # `renormalization(kind='geometric')` merges pairs of consecutive nodes by angle three times. The tail of the
 # degree distribution keeps its slope at every scale, and the clustering stays high.
 
-run = PopularitySimilarityNetworkSystem().prepare().simulate(until=1997, dt=1997.0, random_state=0)
+run = PopularitySimilarityNetworkSystem(random_state=0).prepare().simulate(until=1997, dt=1997.0)
 scales = renormalization(run, kind='geometric', steps=3, beta=5.0)
 fig, axis = plt.subplots(figsize=(6, 4))
 for level, degrees in enumerate(scales.degrees):

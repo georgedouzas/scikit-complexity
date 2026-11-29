@@ -333,7 +333,7 @@ def test_split_lotka_volterra_converges():
 
 def test_mixed_trajectory_holds_states_and_agents():
     """Test that a co-simulation trajectory returns ODE states per frame and agent states per agent."""
-    trajectory = HarvestingSystem(5).prepare().simulate(until=10, random_state=0)
+    trajectory = HarvestingSystem(5).prepare().simulate(until=10)
     assert trajectory.get_values('land/stock.n').shape == (11,)
     snapshot = trajectory.get_agents('village/farmers', 10)
     assert len(snapshot.values['wealth']) == 5
@@ -343,7 +343,7 @@ def test_mixed_trajectory_holds_states_and_agents():
 def test_cosimulation_is_reproducible():
     """Test that equal random states give equal co-simulations with agents."""
     system = _counting_system(3).prepare()
-    runs = [system.simulate(until=3, random_state=0, dt=1) for _ in range(2)]
+    runs = [system.set_params(random_state=0).prepare().simulate(until=3, dt=1) for _ in range(2)]
     assert np.array_equal(runs[0].states, runs[1].states)
 
 
@@ -383,8 +383,9 @@ def test_cosimulation_nested_system_keeps_its_metropolis_solver(temperature, ord
             System('magnet', elements=[ring], interactions=[ising], solver=solver),
             System('timer', elements=[Element('clock', values={'n': 0.0})], interactions=[tick]),
         ],
+        random_state=0,
     ).prepare()
-    trajectory = system.simulate(until=20, random_state=0)
+    trajectory = system.simulate(until=20)
     assert isinstance(system.solver_, CoSimulationSolver)
     assert trajectory.get_values('timer/clock.n')[-1] == pytest.approx(20.0)
     assert bool(trajectory.get_values('magnet/ring.s')[-1].mean() == 1.0) is ordered

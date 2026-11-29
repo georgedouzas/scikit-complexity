@@ -17,7 +17,7 @@ def _simulate(
 ) -> Trajectory:
     """Return the trajectory of a system, prepared and simulated with a solver if given."""
     system = system if solver is None else system.set_params(solver=solver)
-    return system.prepare().simulate(until, dt=dt, random_state=random_state)
+    return system.set_params(random_state=random_state).prepare().simulate(until, dt=dt)
 
 
 def _run(system: BaseSystem, until: float, dt: float) -> Trajectory:

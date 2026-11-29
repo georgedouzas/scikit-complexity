@@ -24,7 +24,7 @@ SYSTEM = 'fair_food'
 
 system = FairFoodSystem(width=20, height=20, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(until=30, observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(until=30, observers=[observer])
 
 # %%
 # Price premium and social influence
@@ -44,7 +44,7 @@ for social_weight in (0.0, 2.0):
     shares[social_weight] = [
         FairFoodSystem(premium=premium, social_weight=social_weight, random_state=0)
         .prepare()
-        .simulate(until=15, random_state=0)
+        .simulate(until=15)
         .get_values('fair_share')[-5:]
         .mean()
         for premium in premiums

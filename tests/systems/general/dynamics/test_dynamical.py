@@ -148,8 +148,9 @@ def test_dynamical_system_drives_an_acceleration_with_noise():
         equations={"x''": lambda s: -s.target.x.diff(s.t)},
         noises={"x''": 0.5},
         element='bead',
+        random_state=0,
     )
-    trajectory = system.prepare().simulate(until=1.0, dt=0.1, random_state=0)
+    trajectory = system.prepare().simulate(until=1.0, dt=0.1)
     assert system.form_ == 'stochastic differential equations'
     assert np.ptp(trajectory.get_values("bead.x'")) > 0
 

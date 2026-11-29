@@ -164,7 +164,7 @@ class Trajectory:
             A text of words grows its vocabulary, so the counts of the words are one array per frame.
 
             >>> from skcomplex.systems.social.spreading import SimonYuleSystem
-            >>> trajectory = SimonYuleSystem(words_per_step=10).prepare().simulate(until=2, random_state=0)
+            >>> trajectory = SimonYuleSystem(words_per_step=10, random_state=0).prepare().simulate(until=2)
             >>> [counts.tolist() for counts in trajectory.get_values('words.count')]
             [[1.0], [10.0, 1.0], [18.0, 2.0, 1.0]]
         """
@@ -274,7 +274,7 @@ class Trajectory:
 
         Examples:
             >>> from skcomplex.systems.biology.collective_behaviour import BoidsSystem
-            >>> trajectory = (BoidsSystem().prepare().system_).prepare().simulate(until=2, random_state=0)
+            >>> trajectory = (BoidsSystem().prepare().system_.set_params(random_state=0)).prepare().simulate(until=2)
             >>> [locations.shape[1] for locations in trajectory.get_agent_locations('flock')]
             [2, 2, 2]
         """
@@ -412,7 +412,7 @@ class Trajectory:
 
         Examples:
             >>> from skcomplex.systems.physics.statistical_mechanics import IsingSystem
-            >>> trajectory = IsingSystem(5).prepare().simulate(until=1, random_state=0)
+            >>> trajectory = IsingSystem(5, random_state=0).prepare().simulate(until=1)
             >>> network = trajectory.get_network(0)
             >>> network.nodes.size, network.sources.size
             (25, 50)
@@ -458,7 +458,7 @@ class Trajectory:
 
         Examples:
             >>> from skcomplex.systems.mathematics.fractals import CantorSetSystem
-            >>> trajectory = CantorSetSystem().prepare().simulate(until=4, random_state=0)
+            >>> trajectory = CantorSetSystem().set_params(random_state=0).prepare().simulate(until=4)
             >>> trajectory.get_structure('cantor', 2).parts
             4
         """

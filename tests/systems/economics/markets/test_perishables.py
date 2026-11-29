@@ -25,11 +25,10 @@ def test_perishable_goods_duopoly_symmetry_breaking(ratio):
         PerishableGoodsDuopolySystem(200, stock=0.5, tau_a=1.0, T=ratio * critical, random_state=0).prepare().system_
     )
     asymmetry = np.abs(
-        system.prepare()
+        system.set_params(random_state=0)
+        .prepare()
         .simulate(
             until=300,
-            random_state=0,
-            observables=PerishableGoodsDuopolySystem().prepare().observables_,
         )
         .get_values('m')[-50:],
     ).mean()

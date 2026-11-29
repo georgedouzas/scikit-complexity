@@ -296,6 +296,9 @@ class OffLatticeTumourGrowthSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -327,6 +330,7 @@ class OffLatticeTumourGrowthSystem(BaseSystem):
         lam: float = 0.2,
         initial_radius: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -340,6 +344,7 @@ class OffLatticeTumourGrowthSystem(BaseSystem):
         self.p_psc = p_psc
         self.lam = lam
         self.initial_radius = initial_radius
+        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the cells on a hexagonal layout with a cancer cluster at the centre.

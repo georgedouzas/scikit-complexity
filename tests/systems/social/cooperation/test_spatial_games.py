@@ -73,7 +73,7 @@ def test_iterated_dilemma_with_two_strategies_has_three_regimes():
     shares = {}
     for reward in (0.82, 0.84, 0.86):
         system = IteratedLatticeDilemmaSystem(reward=reward, extremes=True).prepare().system_
-        strategies = system.prepare().simulate(until=100, random_state=0).get_values('players.strategy')
+        strategies = system.set_params(random_state=0).prepare().simulate(until=100).get_values('players.strategy')
         shares[reward] = np.mean(strategies[-20:] == 7)
         assert set(np.unique(strategies)) <= {0.0, 7.0}
     assert shares[0.82] > 0.8
@@ -84,7 +84,7 @@ def test_iterated_dilemma_with_two_strategies_has_three_regimes():
 def test_iterated_dilemma_with_every_strategy_cycles():
     """Test that in the coexistence regime cooperative and defecting strategies alternate in dominance."""
     system = IteratedLatticeDilemmaSystem().prepare().system_
-    strategies = system.prepare().simulate(until=200, random_state=0).get_values('players.strategy')
+    strategies = system.set_params(random_state=0).prepare().simulate(until=200).get_values('players.strategy')
     means = strategies.reshape(len(strategies), -1).mean(axis=1)
     assert means[50:].max() - means[50:].min() > 2.0
     assert len(np.unique(strategies[-1])) > 3

@@ -34,7 +34,7 @@ blueprint = rrb.Blueprint(
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
 system = KolkataRestaurantSystem(n_agents=200, strategy='crowd_avoiding', random_state=0)
-trajectory = system.prepare().simulate(until=EVENINGS, observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(until=EVENINGS, observers=[observer])
 
 # %%
 # Utilization of the two strategies
@@ -48,7 +48,6 @@ random = (
     .prepare()
     .simulate(
         until=EVENINGS,
-        random_state=0,
     )
 )
 fig, ax = plt.subplots(figsize=(7, 4))

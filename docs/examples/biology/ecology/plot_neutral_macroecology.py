@@ -20,7 +20,7 @@ from skcomplex.systems.biology.ecology import NeutralMacroecologySystem
 SYSTEM = 'neutral_macroecology'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = NeutralMacroecologySystem(species=100, n=10.0).prepare().simulate(observers=[observer], random_state=0)
+trajectory = NeutralMacroecologySystem(species=100, n=10.0, random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # The negative binomial law

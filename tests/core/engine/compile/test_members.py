@@ -197,7 +197,7 @@ def test_jump_at_member_offset_conserves_particles_on_a_ring(backend):
     assert problem.jumps[0].size == 50
     np.testing.assert_array_equal(problem.stoichiometry, np.roll(np.eye(50), 1, axis=1) - np.eye(50))
     for seed in range(3):
-        trajectory = system.simulate(until=20, dt=1.0, random_state=seed)
+        trajectory = system.set_params(random_state=seed).prepare().simulate(until=20, dt=1.0)
         totals = np.asarray(trajectory.get_values('sites.n')).sum(axis=1)
         assert (totals == 150).all()
 
@@ -208,7 +208,7 @@ def test_jump_at_member_offset_leaves_past_a_fixed_end(backend):
     system = _hopping([0.0, 0.0, 0.0, 0.0, 1.0], boundary='fixed').set_params(backend=backend()).prepare()
     problem = system._problem
     assert problem.stoichiometry[4].tolist() == [0.0, 0.0, 0.0, 0.0, -1.0]
-    trajectory = system.simulate(until=100, dt=10.0, random_state=0)
+    trajectory = system.set_params(random_state=0).prepare().simulate(until=100, dt=10.0)
     assert np.asarray(trajectory.get_values('sites.n'))[-1].tolist() == [0.0] * 5
 
 
@@ -228,9 +228,11 @@ def test_jump_at_member_offset_matches_per_link_interactions(backend):
     ]
     profiles = []
     for system in systems:
-        prepared = system.set_params(backend=backend()).prepare()
+        prepared = system.set_params(backend=backend(), random_state=np.random.default_rng(0)).prepare()
         finals = [
-            np.asarray(prepared.simulate(until=2, dt=2.0, random_state=seed).get_values('sites.n'))[-1]
+            np.asarray(
+                prepared.simulate(until=2, dt=2.0).get_values('sites.n'),
+            )[-1]
             for seed in range(200)
         ]
         profiles.append((np.mean(finals, axis=0), np.std(finals, axis=0) / np.sqrt(200)))
@@ -242,7 +244,7 @@ def test_jump_at_member_offset_matches_per_link_interactions(backend):
 def test_jump_at_member_offset_compiles_many_sites_fast():
     """Test that a zero-range process of 1000 sites compiles one group law and runs until 5 within 10 seconds."""
     start = time.perf_counter()
-    trajectory = ZeroRangeProcessSystem(1000, backend=NumbaBackend()).prepare().simulate(until=5, random_state=0)
+    trajectory = ZeroRangeProcessSystem(1000, backend=NumbaBackend(), random_state=0).prepare().simulate(until=5)
     assert time.perf_counter() - start < 10
     assert len(trajectory.problem.interactions) == 1
     assert [channels.size for channels in trajectory.problem.jumps] == [1000, 1000]

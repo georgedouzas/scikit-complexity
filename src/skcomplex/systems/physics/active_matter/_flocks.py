@@ -10,6 +10,7 @@ fewest past headings a predicted alignment fits a line through.
 # License: MIT
 
 import math
+from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -468,6 +469,9 @@ class VicsekSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -491,7 +495,7 @@ class VicsekSystem(BaseSystem):
     references = ('Vicsek et al. 1995', 'Argun et al. 2021', 'Jensen 2023', 'Vicsek and Zafeiris 2012')
     until = 200.0
     dt = 1.0
-    observables = tuple(_get_orders('flock'))
+    observables: Sequence[Observable] = tuple(_get_orders('flock'))
 
     @staticmethod
     def _get_modulus(name: str, s: SimpleNamespace) -> Expression:
@@ -513,6 +517,7 @@ class VicsekSystem(BaseSystem):
         delay: int = 0,
         memory: int = 5,
         label: str = 'system',
+        observables: Sequence[Observable] = (),
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -526,6 +531,7 @@ class VicsekSystem(BaseSystem):
         self.vision = vision
         self.delay = delay
         self.memory = memory
+        self.observables = observables
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of Vicsek particles in a periodic box.
@@ -631,7 +637,7 @@ class GregoireChateSystem(BaseSystem):
     references = ('Grégoire and Chaté 2004', 'Vicsek and Zafeiris 2012')
     until = 300.0
     dt = 1.0
-    observables = tuple(_get_orders('flock'))
+    observables: Sequence[Observable] = tuple(_get_orders('flock'))
 
     random_state: int
 
@@ -742,7 +748,7 @@ class GinelliNematicsSystem(BaseSystem):
     references = ('Ginelli et al. 2010', 'Chaté 2020')
     until = 300.0
     dt = 1.0
-    observables = tuple(_get_orders('flock'))
+    observables: Sequence[Observable] = tuple(_get_orders('flock'))
 
     random_state: int
 

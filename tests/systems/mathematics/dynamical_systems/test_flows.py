@@ -26,7 +26,7 @@ from ..conftest import _run
 
 def test_jerk_is_bounded():
     """Test that Sprott's jerk equation stays on its bounded attractor."""
-    x = SprottJerkSystem().prepare().simulate(random_state=0).get_values('jerk.x')
+    x = SprottJerkSystem().prepare().simulate().get_values('jerk.x')
     assert np.all(np.isfinite(x))
     assert np.abs(x).max() < 10
 
@@ -38,7 +38,7 @@ def test_finite_time_blow_up_follows_the_hyperbola():
 
 def test_lorenz_attractor_is_bounded_and_visits_both_lobes():
     """Test that the Lorenz system stays bounded for 50 time units and visits both lobes of its attractor."""
-    trajectory = LorenzSystem().prepare().simulate(random_state=0)
+    trajectory = LorenzSystem().prepare().simulate()
     x, z = trajectory.get_values('lorenz.x'), trajectory.get_values('lorenz.z')
     assert np.abs(x).max() < 30
     assert z.max() < 60

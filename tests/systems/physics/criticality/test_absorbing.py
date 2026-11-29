@@ -7,8 +7,8 @@ from skcomplex.systems.physics.criticality import DirectedPercolationLangevinSys
 
 def _stationary_density(energy):
     """Return the late mean activity of the directed percolation field at a fixed energy."""
-    system = DirectedPercolationLangevinSystem((16, 16), energy=energy)
-    trajectory = system.prepare().simulate(until=40, random_state=0)
+    system = DirectedPercolationLangevinSystem((16, 16), energy=energy, random_state=0)
+    trajectory = system.prepare().simulate(until=40)
     return float(np.asarray(trajectory.get_values('neurons.rho'))[-10:].mean())
 
 

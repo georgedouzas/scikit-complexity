@@ -20,9 +20,9 @@ from skcomplex.systems.physics.statistical_mechanics import AbsorbingBirthDeathS
 
 SYSTEM = 'absorbing_birth_death'
 
-system = AbsorbingBirthDeathSystem(kappa=2.0, volume=100.0, backend=NumbaBackend())
+system = AbsorbingBirthDeathSystem(kappa=2.0, volume=100.0, backend=NumbaBackend(), random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(dt=0.5, observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(dt=0.5, observers=[observer])
 
 # %%
 # Large deviations of the density and the absorbing transition
@@ -42,18 +42,17 @@ def large_deviation(rho, kappa, nu=1.0, lam=1.0):
     return -(rho - rho_0) * (1 + np.log(kappa)) + (rate * np.log(rate) - kappa * np.log(kappa)) / lam
 
 
-long = system.simulate(until=4000, dt=0.5, random_state=1)
+long = system.set_params(random_state=1).prepare().simulate(until=4000, dt=0.5)
 density = long.get_values('particles.n')[100:] / 100
 kappas = np.linspace(0.6, 2.4, 10)
 means = []
 for kappa in kappas:
     run = (
-        AbsorbingBirthDeathSystem(kappa=kappa, backend=NumbaBackend())
+        AbsorbingBirthDeathSystem(kappa=kappa, backend=NumbaBackend(), random_state=0)
         .prepare()
         .simulate(
             until=200,
             dt=0.5,
-            random_state=0,
         )
     )
     means.append((run.get_values('particles.n')[100:] / 100).mean())

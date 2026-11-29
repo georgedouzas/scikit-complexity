@@ -5,6 +5,7 @@
 
 from typing import Annotated
 
+import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN
 
@@ -81,6 +82,9 @@ class NeutralMacroecologySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -109,6 +113,7 @@ class NeutralMacroecologySystem(BaseSystem):
         d0: float = 0.0,
         d1: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -119,6 +124,7 @@ class NeutralMacroecologySystem(BaseSystem):
         self.b1 = b1
         self.d0 = d0
         self.d1 = d1
+        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of many species under neutral birth.
