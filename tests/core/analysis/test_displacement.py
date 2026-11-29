@@ -3,7 +3,7 @@
 import dataclasses
 import math
 from collections.abc import Callable
-from typing import Annotated
+from typing import Annotated, ClassVar
 
 import numpy as np
 import pytest
@@ -17,6 +17,7 @@ from skcomplex.core.components.spaces import BaseSpace, ContinuousSpace, Lattice
 from skcomplex.core.engine.solvers import AgentView, SystemView
 from skcomplex.core.errors import AnalysisError
 from skcomplex.core.systems import System
+from skcomplex.core.types import Visual
 from skcomplex.systems.biology.evolution import ReplicatorDynamicsSystem
 
 
@@ -64,7 +65,7 @@ def test_displacement_refuses_states_that_are_no_positions():
 class WalkerElement(Element):
     """Walkers that count their steps, drawn as agents."""
 
-    visual = ('agents', {})
+    visual: ClassVar[Visual] = ('agents', {})
 
     def __init__(
         self,

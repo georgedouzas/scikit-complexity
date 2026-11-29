@@ -1,6 +1,6 @@
 """Test the `_base` module of `skcomplex.core.components.elements`."""
 
-from typing import Annotated
+from typing import Annotated, ClassVar
 
 import pytest
 from sage.all__sagemath_symbolics import var
@@ -11,12 +11,13 @@ from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
+from skcomplex.core.types import Visual
 
 
 class PopulationElement(Element):
     """Population with two values and a visual of its own."""
 
-    visual = ('line', {})
+    visual: ClassVar[Visual] = ('line', {})
 
     def __init__(self, label: str, n: float = 1.0, r: float = 0.5) -> None:
         super().__init__(label)
