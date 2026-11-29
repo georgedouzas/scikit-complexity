@@ -178,6 +178,58 @@ here.
 - Public API that nothing inside the library calls is kept when it is documented for users, and the kept cases are
   listed here with their reason.
 
+### What the audit removed
+
+`vulture` at 60 percent confidence reported 894 candidates, and none at 80 percent or more. Each was checked by a
+search of src, tests, docs and the README. A scan of the base classes for methods no caller reads, of overrides that
+only call their base, of function bodies repeated across modules, and of names of removed classes in prose came on
+top of it.
+
+- `systems/mathematics/networks/_growth.py`: `TriadVertexElement`, with its export. Nothing read its `triad` and
+  `extra`, since Holme-Kim growth reads the `further` and `closing` options of the `'add-node'` request, and without
+  them it added nothing to `VertexElement`, which Holme-Kim growth now builds.
+- `core/components/interactions/_base.py`: the constant `RATE_DOMAINS`.
+- `core/components/spaces/_base.py`: `BaseNeighborhood._prepare`, which only called its base.
+- `systems/biology/epidemiology/_agents.py`: `RandomWalkerEpidemicsSystem._is_incubated`.
+- `systems/biology/oncology/_angiogenesis.py`: the constant `TISSUE`.
+- `systems/biology/ecology/_speciation.py`: the protocol `OrganismView`.
+- `systems/computer_science/evolutionary_computation/_landscapes.py`: the protocol `BitStringView`.
+- `systems/general/matching/_matching.py` and `systems/computer_science/evolutionary_computation/_optimisers.py`:
+  the checks of `rule_params` and `algorithm_params` repeated one another, and both now call
+  `BaseInteraction._check_option_params`.
+- `core/engine/compile/_issue_spec.py` and `core/engine/problems/_law_kernel.py`: docstrings named the removed
+  `ValidationReportSpec` and a process spec.
+
+No test tested only the removed code.
+
+### What the audit kept although it looks unused
+
+- Public API in an `__all__`, such as the ready-made systems, solvers, observers, analyses, experiment functions
+  and the input and output functions of the fields, which users call although nothing inside the library does.
+- Public methods and fitted attributes documented for users, such as `ExperimentResult.get_series`, `get_ensemble`
+  and `get_summary`, `Trajectory.get_agent_locations`, `PowerSeriesSpec.get_series_of`, and attributes such as
+  `mesh_`, `schedule_`, `memberships_`, `settings_`, `source_`, `riemann_`, `capital_` and `liabilities_`.
+- Protocol members and their implementations in the Mesa system view, such as `group_label`, `get_lags`,
+  `get_regions`, `set_parameter` and `get_observable`, which user rules call.
+- Fields of results and records, such as those of the analyses, of `SignatureResult` and of sensitivity and
+  calibration results, and `trained_system` of the learning problem, a field of a frozen record.
+- Sage callbacks such as `_eval_`, `_evalf_`, `_print_`, `_derivative_`, `_tderivative_` and `_conjugate_`, and the
+  `__doc__` of the symbolic functions.
+- Numba helpers such as `_radius_neighbours` and `_neighbor_value`, which the generated code calls by name.
+- Attributes set on third party objects, such as the HiGHS model in the linear program kernel, the Rerun batcher
+  setting `flush_tick`, and the `_url` of the BiGG repository of COBRApy.
+- Enum members, which name options that users pass as strings, such as `DomainKind.VECTOR`.
+- Extension points: `RerunObserver._log_extra` for subclasses, the spec variants that `_check_variant` and
+  `_get_variant_error` let a subclass run, and `FiniteVolumeKernel.closed_form`, which tells which eigenvalue path a
+  run took.
+- Constructors of subclasses that repeat the arguments of their base, since they state the domains and defaults of
+  their own arguments for `get_params` and their docs.
+- Function bodies repeated across self-contained system modules or across the core and a field, such as the two
+  `FreeFlightInteraction` classes and the private helpers of the invariants and of the early warning trends. A field
+  reads only public names of the core, and merging them would move code between packages.
+- The `_get_support` declarations of the NumPy and Numba backends and of some solvers, which each class declares for
+  itself.
+
 ## Decisions taken while applying
 
 - **Matching rule names.** `MatchingInteraction(rule=...)` takes `'random-search'`, `'partner'`, `'partner-switch'`,

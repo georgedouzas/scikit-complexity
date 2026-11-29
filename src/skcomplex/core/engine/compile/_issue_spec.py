@@ -41,7 +41,8 @@ class IssueSpec(BaseSpec):
             validation finds, and the class of the original error for a component that fails to declare.
 
     See Also:
-        ValidationReportSpec: Holds every issue of a system.
+        SeverityKind: Whether an issue stops compilation.
+        ValidationError: The error raised for a system that does not check.
 
     Examples:
         >>> from skcomplex.core.engine.compile import IssueSpec

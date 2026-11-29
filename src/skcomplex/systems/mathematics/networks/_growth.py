@@ -12,7 +12,7 @@ from typing import Annotated
 
 import networkx as nx
 import numpy as np
-from sage.all__sagemath_symbolics import NN, exp, ln, oo, pi, sin
+from sage.all__sagemath_symbolics import exp, ln, oo, pi, sin
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
@@ -155,55 +155,6 @@ class SimilarityVertexElement(VertexElement):
     ) -> None:
         super().__init__(label, age=age, degree=degree, space=space)
         self.angle = angle
-
-
-class TriadVertexElement(VertexElement):
-    """Node of a Holme-Kim network.
-
-    When it joins, the node closes triangles with the neighbours of its first contact.
-
-    In the step a node joins with one edge by preferential attachment, the triad formation of the system adds `extra`
-    edges to it. Each new end is a neighbour of its first contact with probability `triad`, and a node drawn by
-    preferential attachment otherwise.
-
-    Args:
-        label:
-            The label of the node group.
-
-        age:
-            The number of steps since the node joined.
-
-        degree:
-            The number of edges of the node.
-
-        triad:
-            The probability that a new edge closes a triangle.
-
-        extra:
-            The number of edges a node adds after its first one.
-
-        space:
-            The network whose nodes hold one member each, or `None` for one node.
-
-    Examples:
-        >>> from skcomplex.systems.mathematics.networks import TriadVertexElement
-        >>> TriadVertexElement('nodes', triad=0.5).triad
-        0.5
-    """
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        age: float = 0.0,
-        degree: float = 0.0,
-        triad: Annotated[float, RealSet.closed_open(0, oo)] = 0.8,
-        extra: Annotated[int, NN] = 1,
-        space: BaseSpace | None = None,
-    ) -> None:
-        super().__init__(label, age=age, degree=degree, space=space)
-        self.triad = triad
-        self.extra = extra
 
 
 class BarabasiAlbertSystem(BaseSystem):
@@ -436,7 +387,7 @@ class HolmeKimSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.mathematics.networks import HolmeKimSystem
         >>> type(HolmeKimSystem().prepare().system_.elements[0]).__name__
-        'TriadVertexElement'
+        'VertexElement'
     """
 
     field = 'mathematics/networks'
@@ -463,7 +414,7 @@ class HolmeKimSystem(BaseSystem):
         """Set `system_` to Holme-Kim growth, scale-free like Barabási-Albert growth with clustering that stays high."""
         super()._prepare(context)
         space = NetworkSpace(nx.complete_graph(self.seed_nodes))
-        nodes = TriadVertexElement('nodes', age=1.0, triad=self.triad, extra=self.edges - 1, space=space)
+        nodes = VertexElement('nodes', age=1.0, space=space)
         attachment = {
             'values': (('age', 0.0),),
             'toward': BarabasiAlbertSystem._get_degree,

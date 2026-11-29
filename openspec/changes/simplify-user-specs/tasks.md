@@ -46,14 +46,14 @@
 - [x] 5.1 Remove every spec class that the audit table replaces, with its module, its export, its tests and every
       mention in docs and docstrings, and check with a search that none of their names is left in src, tests, docs
       or the README
-- [ ] 5.2 Audit every class, method and function of `src/skcomplex` for dead code, with a dead code finder and a
+- [x] 5.2 Audit every class, method and function of `src/skcomplex` for dead code, with a dead code finder and a
       search for each candidate's callers, including private helpers, unused parameters, unused constants and
       branches that no caller reaches, and remove what nothing uses. Known cases: the parameters `triad` and `extra`
       of `TriadVertexElement`, which nothing reads since Holme-Kim growth uses the `further` edges of `'add-node'`
-- [ ] 5.4 Clean up the code the change touched and its base classes: base class methods and hooks that no subclass
+- [x] 5.4 Clean up the code the change touched and its base classes: base class methods and hooks that no subclass
       or caller uses any more, overrides that repeat their base, helpers duplicated across modules by the rewrites,
       shims and branches kept only for the removed specs, and stale names in docstrings and comments
-- [ ] 5.3 Record in design.md what was removed and anything kept that looks unused, with the reason, such as public
+- [x] 5.3 Record in design.md what was removed and anything kept that looks unused, with the reason, such as public
       API or an extension point
 
 ## 6. Docs and close

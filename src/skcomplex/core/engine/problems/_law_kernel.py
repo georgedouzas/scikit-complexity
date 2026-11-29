@@ -172,7 +172,7 @@ class _JumpChannels:
 
 @dataclass(frozen=True)
 class _WienerBlock:
-    """A record of the correlated Wiener processes of one process spec.
+    """A record of the correlated Wiener processes of one noise process.
 
     They are a contiguous block of the processes of a problem.
 

@@ -22,7 +22,6 @@ from sage.symbolic.function import SymbolicFunction
 from sage.symbolic.operators import FDerivativeOperator
 
 from ...base import BaseSpec
-from ...enums import DomainKind
 from ...errors import ParameterShapeError, RoleError, SpaceError, ValidationError
 from .._declared_variable import _DeclaredVariable
 from .._parameter import _Parameter
@@ -43,7 +42,6 @@ from ..spaces import BaseNeighborhood, BaseSpace, ContinuousSpace
 from ..types import AgentViewProtocol, SystemViewProtocol
 
 GRID_CANDIDATES = ('neighbors', 'cell', 'local')
-RATE_DOMAINS = (DomainKind.REAL, DomainKind.INTEGER, DomainKind.COMPLEX, DomainKind.VECTOR)
 WIENER_SIZE = 3
 
 
@@ -930,6 +928,50 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             f'`{method}` runs it.'
         )
         return ValidationError(error_msg)
+
+    def _check_option_params(
+        self,
+        name: str,
+        params: object,
+        option: str,
+        value: object,
+        keys: Collection[str],
+    ) -> None:
+        """Raise an error for option settings that are no dict or hold an unknown key.
+
+        The settings `None` take the defaults of the option.
+
+        Args:
+            name:
+                The name of the argument of the settings, such as `'rule_params'`.
+
+            params:
+                The settings, or `None`.
+
+            option:
+                The name of the option, such as `'rule'`.
+
+            value:
+                The chosen value of the option, such as `'stable'`.
+
+            keys:
+                The keys of the settings the chosen value takes.
+
+        Raises:
+            ValidationError:
+                The settings are no dict or hold an unknown key.
+        """
+        params = {} if params is None else params
+        if not isinstance(params, Mapping):
+            error_msg = f'The {name} of {self.label!r} are {params!r}. Give a dict of the settings of the {option}.'
+            raise ValidationError(error_msg)
+        for key in params:
+            if key not in keys:
+                error_msg = (
+                    f'Unknown key {key!r} in the {name} of {self.label!r}. The {option} {value!r} takes '
+                    f'{", ".join(map(repr, keys)) or "no settings"}.'
+                )
+                raise ValidationError(error_msg)
 
     def _update_agents[T](
         self,

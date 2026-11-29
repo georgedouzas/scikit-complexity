@@ -8,7 +8,7 @@ Its species arise by speciation and vanish by drift.
 
 
 from collections.abc import Mapping, Sequence
-from typing import Annotated, Protocol
+from typing import Annotated
 
 import numpy as np
 from sage.all__sagemath_symbolics import NN
@@ -17,21 +17,11 @@ from sage.sets.real_set import RealSet
 from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace
-from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import AnyArray, Role
 from ...general.agents import EvolutionInteraction
-
-
-class OrganismView(AgentViewProtocol, Protocol):
-    """View of an organism, with its states as attributes.
-
-    The rules of `OrganismElement` read them with checked types.
-    """
-
-    species: float
 
 
 class OrganismElement(Element):

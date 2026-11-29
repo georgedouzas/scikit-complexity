@@ -143,20 +143,8 @@ class OptimizationInteraction(Interaction):
             ValidationError:
                 The settings are no dict or hold an unknown key.
         """
-        params = {} if self.algorithm_params is None else self.algorithm_params
-        if not isinstance(params, Mapping):
-            error_msg = (
-                f'The algorithm_params of {self.label!r} are {params!r}. Give a dict of the settings of the algorithm.'
-            )
-            raise ValidationError(error_msg)
         settings = ALGORITHMS[self.algorithm]
-        for key in params:
-            if key not in settings:
-                error_msg = (
-                    f'Unknown key {key!r} in the algorithm_params of {self.label!r}. The algorithm '
-                    f'{self.algorithm!r} takes {", ".join(map(repr, settings))}.'
-                )
-                raise ValidationError(error_msg)
+        self._check_option_params('algorithm_params', self.algorithm_params, 'algorithm', self.algorithm, settings)
 
     def _check_arguments(self) -> None:
         """Raise an error for an unknown algorithm, bad settings, or an uncallable objective.

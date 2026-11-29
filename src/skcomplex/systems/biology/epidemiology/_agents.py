@@ -468,14 +468,6 @@ class AgentBasedSIRSystem(BaseSystem):
         """Return the probability `alpha` that a recovered person loses immunity in a step."""
         return float(agent.alpha) if isinstance(agent, PersonView) else 0.0
 
-    @staticmethod
-    def _is_incubated(agent: AgentViewProtocol, system: SystemViewProtocol) -> bool:
-        """Return true.
-
-        An exposed person becomes infectious as soon as its incubation is over.
-        """
-        return True
-
     def _infect(self, person: HealthView, system: SystemViewProtocol) -> None:
         """Expose a susceptible person whom an infectious cellmate infects, or infect it without incubation."""
         if person.alive and float(person.health) == SUSCEPTIBLE and self._is_person_infected(person, system):
