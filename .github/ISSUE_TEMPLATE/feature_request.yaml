@@ -1,6 +1,6 @@
 name: Feature request
 description: Suggest a new algorithm, enhancement to an existing algorithm, etc.
-labels: ['feat']
+labels: ['enhancement']
 
 body:
 - type: textarea
