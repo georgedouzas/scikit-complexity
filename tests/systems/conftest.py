@@ -1,6 +1,6 @@
 """Share the run helpers and the event observer of the system tests."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
 import numpy as np
 
@@ -10,11 +10,28 @@ from skcomplex.core.engine.runtime import BaseObserver, ConservationObserver, Tr
 from skcomplex.core.systems import BaseSystem
 
 
-def _simulate(system: BaseSystem, **arguments: object) -> Trajectory:
-    """Return the trajectory of a system, prepared first unless it is a prepared `System`."""
-    if getattr(system, 'system_', None) is not system:
-        system.prepare()
-    return system.simulate(**arguments)
+def _configured(system: BaseSystem, **settings: object) -> BaseSystem:
+    """Return a system with the run settings it takes, leaving out those that are `None` or empty."""
+    accepted = system.get_params(deep=False)
+    given = {
+        name: value
+        for name, value in settings.items()
+        if name in accepted and value is not None and not (name == 'observables' and not value)
+    }
+    return system.set_params(**given) if given else system
+
+
+def _simulate(
+    system: BaseSystem,
+    *,
+    random_state: int | None = None,
+    observables: Sequence[Observable] = (),
+    **arguments: object,
+) -> Trajectory:
+    """Return the trajectory of a system, with the seed and the observables it takes, prepared first if needed."""
+    prepared = getattr(system, 'system_', None) is system and random_state is None and not observables
+    configured = _configured(system, random_state=random_state, observables=observables)
+    return (configured if prepared else configured.prepare()).simulate(**arguments)
 
 
 def _run(system: BaseSystem, until: float, dt: float = 1, random_state: int = 0) -> Trajectory:
