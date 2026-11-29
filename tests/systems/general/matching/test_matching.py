@@ -1,6 +1,5 @@
-"""Test the `_matching` module of `skcomplex.systems.general.matching`, and its rule specs."""
+"""Test the `_matching` module of `skcomplex.systems.general.matching`."""
 
-import dataclasses
 from types import SimpleNamespace
 
 import numpy as np
@@ -8,25 +7,14 @@ import pytest
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import PartnerSpec, UpdateLaw
+from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine.compile import PhaseSpec
 from skcomplex.core.engine.solvers import MesaSolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
-from skcomplex.systems.general.matching import (
-    BatchMatchingSpec,
-    ContinuousMatchingSpec,
-    IterativeMatchingSpec,
-    MatchingInteraction,
-    MatchSpec,
-    PartnerMatchingSpec,
-    PartnerSwitchSpec,
-    QueueSpec,
-    RandomSearchSpec,
-    StableMatchingSpec,
-)
+from skcomplex.systems.general.matching import MatchingInteraction
 
 from .conftest import ParticipantElement
 
@@ -65,7 +53,7 @@ def _auction(size, rng):
         'auction',
         requesters='buyers',
         providers='sellers',
-        rule=BatchMatchingSpec(),
+        rule='batch',
         cap='money',
         transfers=(('money', -1), ('goods', 1)),
         phase='clear',
@@ -109,7 +97,7 @@ def test_match_reads_the_states_named_by_a_pair():
                 'matching',
                 requesters='requesters',
                 providers='providers',
-                rule=BatchMatchingSpec(),
+                rule='batch',
                 reserve=('value', 'reserve'),
             ),
         ],
@@ -120,46 +108,48 @@ def test_match_reads_the_states_named_by_a_pair():
 
 
 def test_init_defaults_to_random_search():
-    """Test that a matching without a rule matches by random search."""
-    assert MatchingInteraction('matching', requesters='a', providers='b').rule == RandomSearchSpec()
+    """Test that a matching without a rule matches by random search with its default settings."""
+    matching = MatchingInteraction('matching', requesters='a', providers='b')
+    assert (matching.rule, matching.rule_params) == ('random-search', None)
 
 
 def test_match_random_search_prices_at_the_midpoint_within_the_budget(clear):
     """Test that random search matches at the midpoint of the reserves, as much as the cap affords."""
-    assert clear(RandomSearchSpec(), {'reserve': [10.0]}, {'reserve': [2.0]}) == [(10.0, 2.0, 0.0, 1.0, 6.0)]
-    matches = clear(RandomSearchSpec(tries=2), {'reserve': [10.0], 'cap': 3.0}, {'reserve': [2.0]})
+    assert clear('random-search', {'reserve': [10.0]}, {'reserve': [2.0]}) == [(10.0, 2.0, 0.0, 1.0, 6.0)]
+    matches = clear('random-search', {'reserve': [10.0], 'cap': 3.0}, {'reserve': [2.0]}, rule_params={'tries': 2})
     assert matches[0][4] == 6.0
     assert matches[0][3] == pytest.approx(0.5)
 
 
 def test_match_random_search_skips_limits_that_do_not_cross(clear):
     """Test that a requester whose reserve is below the provider's reserve does not match."""
-    assert clear(RandomSearchSpec(tries=3), {'reserve': [1.0]}, {'reserve': [2.0]}) == []
+    assert clear('random-search', {'reserve': [1.0]}, {'reserve': [2.0]}, rule_params={'tries': 3}) == []
 
 
 def test_match_partner_switch_settles_on_the_lowest_partner(clear):
     """Test that a requester switches to the lower provider and then keeps it as its partner."""
-    rule = PartnerSwitchSpec(sample=1, intensity=100.0)
+    params = {'sample': 1, 'intensity': 100.0}
     requesters = {'reserve': [10.0], 'quantity': 100.0, 'cap': 4.0}
-    matches = clear(rule, requesters, {'reserve': [5.0, 4.0], 'quantity': 100.0}, steps=20)
+    matches = clear('partner-switch', requesters, {'reserve': [5.0, 4.0], 'quantity': 100.0}, 20, params)
     assert [provider for _, provider, _, _, _ in matches[-5:]] == [4.0] * 5
 
 
 def test_match_partner_switch_prices_at_the_partner_limit(clear):
     """Test that a requester matches at the reserve of its partner."""
-    matches = clear(PartnerSwitchSpec(sample=2), {'reserve': [10.0]}, {'reserve': [5.0, 4.0]})
+    matches = clear('partner-switch', {'reserve': [10.0]}, {'reserve': [5.0, 4.0]}, rule_params={'sample': 2})
     assert matches == [(10.0, 4.0, 0.0, 1.0, 4.0)]
 
 
 def test_match_queue_serves_the_highest_limits_at_the_lowest_providers(clear):
     """Test that a queue by reserve serves the highest requesters at the reserves of the lowest providers."""
-    matches = clear(QueueSpec(order='reserve'), {'reserve': [10.0, 9.0, 1.0]}, {'reserve': [4.0, 6.0]})
+    params = {'order': 'reserve'}
+    matches = clear('queue', {'reserve': [10.0, 9.0, 1.0]}, {'reserve': [4.0, 6.0]}, rule_params=params)
     assert [(requester, price) for requester, _, _, _, price in matches] == [(10.0, 4.0), (9.0, 6.0)]
 
 
 def test_match_iterative_clearing_clears_at_a_price_between_the_limits(clear):
     """Test that the tâtonnement matches every crossing pair at one price between the marginal reserves."""
-    matches = clear(IterativeMatchingSpec(), {'reserve': [10.0, 9.0, 1.0]}, {'reserve': [4.0, 6.0]})
+    matches = clear('iterative', {'reserve': [10.0, 9.0, 1.0]}, {'reserve': [4.0, 6.0]})
     assert len(matches) == 2
     assert len({price for _, _, _, _, price in matches}) == 1
     assert all(6.0 <= price <= 9.0 for _, _, _, _, price in matches)
@@ -167,33 +157,33 @@ def test_match_iterative_clearing_clears_at_a_price_between_the_limits(clear):
 
 def test_match_iterative_clearing_matches_nothing_without_positive_limits(clear):
     """Test that offers without a positive reserve do not match."""
-    assert clear(IterativeMatchingSpec(), {'reserve': [0.0]}, {'reserve': [0.0]}) == []
+    assert clear('iterative', {'reserve': [0.0]}, {'reserve': [0.0]}) == []
 
 
 def test_match_continuous_clearing_gives_priority_to_the_earlier_offer(clear):
     """Test that of two providers at the same reserve, the earlier one matches first."""
-    rule = ContinuousMatchingSpec(arrival='sequential')
-    matches = clear(rule, {'reserve': [10.0]}, {'reserve': [10.0, 10.0], 'value': [0.0, 1.0]})
+    providers = {'reserve': [10.0, 10.0], 'value': [0.0, 1.0]}
+    matches = clear('continuous', {'reserve': [10.0]}, providers, rule_params={'arrival': 'sequential'})
     assert matches == [(10.0, 10.0, 0.0, 1.0, 10.0)]
 
 
 def test_match_continuous_clearing_trades_at_the_resting_limits(clear):
     """Test that an arriving request matches the lowest resting offers first, at their reserves."""
-    rule = ContinuousMatchingSpec(arrival='sequential')
-    matches = clear(rule, {'reserve': [11.5], 'quantity': 3.0}, {'reserve': [12.0, 9.0, 11.0]})
+    requesters, params = {'reserve': [11.5], 'quantity': 3.0}, {'arrival': 'sequential'}
+    matches = clear('continuous', requesters, {'reserve': [12.0, 9.0, 11.0]}, rule_params=params)
     assert [price for _, _, _, _, price in matches] == [9.0, 11.0]
 
 
 def test_match_batch_clearing_pairs_the_crossing_offers_at_one_price(clear):
     """Test that the highest requesters match the lowest providers at the midpoint of the last crossing pair."""
-    matches = clear(BatchMatchingSpec(), {'reserve': [10.0, 8.0, 3.0]}, {'reserve': [2.0, 5.0, 9.0]})
+    matches = clear('batch', {'reserve': [10.0, 8.0, 3.0]}, {'reserve': [2.0, 5.0, 9.0]})
     assert len(matches) == 2
     assert {price for _, _, _, _, price in matches} == {6.5}
 
 
 def test_match_batch_clearing_matches_nothing_without_crossing_limits(clear):
     """Test that reserves that never cross give no matches."""
-    assert clear(BatchMatchingSpec(), {'reserve': [1.0]}, {'reserve': [2.0]}) == []
+    assert clear('batch', {'reserve': [1.0]}, {'reserve': [2.0]}) == []
 
 
 def _score(first, second):
@@ -208,7 +198,7 @@ def _closeness(first, second):
 
 def test_match_stable_gives_the_preferred_provider_to_its_preferred_requester(clear):
     """Test that the lowest provider goes to the highest requester, which it prefers by default."""
-    matches = clear(StableMatchingSpec(), {'reserve': [10.0, 12.0]}, {'reserve': [5.0, 7.0]})
+    matches = clear('stable', {'reserve': [10.0, 12.0]}, {'reserve': [5.0, 7.0]})
     assert {(requester, provider) for requester, provider, _, _, _ in matches} == {(12.0, 5.0), (10.0, 7.0)}
 
 
@@ -216,9 +206,10 @@ def test_match_stable_leaves_no_blocking_pair(clear):
     """Test that no unmatched requester and provider both prefer each other to their partners."""
     rng = np.random.default_rng(3)
     requesters, providers = rng.uniform(0, 10, 6), rng.uniform(0, 10, 6)
-    rule = StableMatchingSpec(requester_preference=_closeness, provider_preference=_closeness)
+    params = {'requester_preference': _closeness, 'provider_preference': _closeness}
     reserves = 1.0 + np.arange(6)
-    matches = clear(rule, {'reserve': reserves, 'value': requesters}, {'reserve': np.zeros(6), 'value': providers})
+    buyers, sellers = {'reserve': reserves, 'value': requesters}, {'reserve': np.zeros(6), 'value': providers}
+    matches = clear('stable', buyers, sellers, rule_params=params)
     by_limit = dict(zip(reserves, requesters, strict=True))
     partners = {by_limit[requester]: value for requester, _, value, _, _ in matches}
     reverse = {value: requester for requester, value in partners.items()}
@@ -240,7 +231,7 @@ def test_match_stable_keeps_the_pairs_of_its_reference(clear):
     of reserve 3 is below every provider. The requester of reserve 8 loses out to the others.
     """
     matches = clear(
-        StableMatchingSpec(),
+        'stable',
         {'reserve': [10.0, 12.0, 8.0, 3.0, 9.0]},
         {'reserve': [5.0, 7.0, 20.0, 6.0], 'quantity': [2.0, 1.0, 1.0, 0.0]},
     )
@@ -249,11 +240,11 @@ def test_match_stable_keeps_the_pairs_of_its_reference(clear):
 
 def test_match_stable_keeps_the_pairs_of_its_reference_with_preferences(clear):
     """Test that preferences and larger capacities keep the pairs and their order from the previous library."""
-    rule = StableMatchingSpec(requester_preference=_closeness, provider_preference=_closeness)
     matches = clear(
-        rule,
+        'stable',
         {'reserve': [10.0, 11.0, 12.0, 13.0, 14.0, 15.0], 'value': [1.0, 4.0, 9.0, 2.0, 7.0, 5.0]},
         {'reserve': [0.0, 1.0, 2.0], 'value': [3.0, 6.0, 8.0], 'quantity': [1.0, 3.0, 1.0]},
+        rule_params={'requester_preference': _closeness, 'provider_preference': _closeness},
     )
     assert matches == [
         (13.0, 0.0, 3.0, 1.0, 0.0),
@@ -273,24 +264,26 @@ def _lowest_limit(requester, provider):
 def test_match_partners_takes_the_lowest_feasible_limit(clear):
     """Test that every requester takes the provider of the lowest reserve it accepts, at the provider's reserve."""
     matches = clear(
-        PartnerMatchingSpec(choice='score', score=_lowest_limit, value='provider'),
+        'partner',
         {'reserve': [10.0, 10.0]},
         {'reserve': [3.0, 5.0, 12.0]},
+        rule_params={'choice': 'score', 'score': _lowest_limit, 'value': 'provider'},
     )
     assert sorted((provider, value) for _, provider, _, _, value in matches) == [(3.0, 3.0), (5.0, 5.0)]
 
 
 def test_match_partners_takes_the_provider_of_the_highest_score(clear):
     """Test that requesters take the provider of the highest score instead of the lowest reserve."""
-    rule = PartnerMatchingSpec(choice='score', score=lambda requester, provider: provider.value, value='requester')
-    matches = clear(rule, {'reserve': [10.0]}, {'reserve': [3.0, 5.0], 'value': [1.0, 2.0]})
+    params = {'choice': 'score', 'score': lambda requester, provider: provider.value, 'value': 'requester'}
+    matches = clear('partner', {'reserve': [10.0]}, {'reserve': [3.0, 5.0], 'value': [1.0, 2.0]}, rule_params=params)
     assert [(provider, value) for _, provider, _, _, value in matches] == [(5.0, 10.0)]
 
 
 def test_match_partners_respects_the_capacity_of_providers(clear):
     """Test that a provider of capacity one takes one requester although it offers more."""
-    rule = PartnerMatchingSpec(choice='score', score=_lowest_limit, capacity='value', value='provider')
-    matches = clear(rule, {'reserve': [10.0, 10.0, 10.0]}, {'reserve': [1.0, 2.0], 'quantity': 5.0, 'value': 1.0})
+    params = {'choice': 'score', 'score': _lowest_limit, 'capacity': 'value', 'value': 'provider'}
+    providers = {'reserve': [1.0, 2.0], 'quantity': 5.0, 'value': 1.0}
+    matches = clear('partner', {'reserve': [10.0, 10.0, 10.0]}, providers, rule_params=params)
     assert sorted(provider for _, provider, _, _, _ in matches) == [1.0, 2.0]
 
 
@@ -309,7 +302,8 @@ def test_match_partners_considers_local_cells_and_distances_only():
             'matching',
             requesters='requesters',
             providers='providers',
-            rule=PartnerSpec(candidates),
+            rule='partner',
+            rule_params={'candidates': candidates},
         )
         system = System(elements=[requesters, providers], interactions=[matching], space=space)
         trajectory = system.prepare().simulate(until=1, random_state=0)
@@ -324,12 +318,12 @@ def test_check_rejects_a_transfer_without_a_sign():
 
 
 @pytest.mark.parametrize(
-    ('rule', 'message'),
-    [(MatchSpec('a', 'b', 1.0, 1.0), 'Unknown rule'), (QueueSpec(order='bid'), 'order')],
+    ('rule', 'params', 'message'),
+    [(1.0, None, 'Unknown rule'), ('queue', {'order': 'bid'}, 'Unknown order')],
 )
-def test_check_rejects_a_rule_that_is_not_a_valid_matching_spec(rule, message):
-    """Test that a rule that is not a matching spec, or an invalid one, raises an error."""
-    matching = MatchingInteraction('matching', requesters='a', providers='b', rule=rule)
+def test_check_rejects_a_rule_that_is_not_a_valid_named_rule(rule, params, message):
+    """Test that a rule that is no named rule, or one with an invalid setting, raises an error."""
+    matching = MatchingInteraction('matching', requesters='a', providers='b', rule=rule, rule_params=params)
     with pytest.raises(ValidationError, match=message):
         matching.prepare()
 
@@ -346,9 +340,9 @@ def test_match_custom_rule_settles_the_pairs_of_a_function_at_the_midpoint(clear
     assert sorted(matches) == [(8.0, 2.0, 0.0, 1.0, 5.0), (10.0, 4.0, 0.0, 1.0, 7.0)]
 
 
-def test_check_rejects_an_unknown_rule_naming_the_specs_and_functions():
-    """Test that a rule that is neither a matching spec nor a function raises an error naming both."""
-    with pytest.raises(ValidationError, match=r'RandomSearchSpec.*StableMatchingSpec, a function'):
+def test_check_rejects_an_unknown_rule_naming_the_rules_and_functions():
+    """Test that a rule that is neither a named rule nor a function raises an error naming the owner and both."""
+    with pytest.raises(ValidationError, match=r"'matching'.*'random-search'.*'stable', a function"):
         MatchingInteraction('matching', requesters='a', providers='b', rule='greedy').prepare()
 
 
@@ -360,62 +354,62 @@ def test_match_rejects_a_misspelled_state_instead_of_defaulting_it():
         system.prepare().simulate(until=1, random_state=0)
 
 
-def test_match_partner_spec_settles_the_pairs_at_the_midpoint(clear):
-    """Test that a partner spec as the rule pairs every requester and matches at the midpoint of the reserves."""
-    matches = clear(PartnerSpec('all', 'uniform'), {'reserve': [10.0]}, {'reserve': [2.0]})
+def test_match_partner_rule_settles_the_pairs_at_the_midpoint(clear):
+    """Test that the partner rule pairs every requester and matches at the midpoint of the reserves by default."""
+    matches = clear('partner', {'reserve': [10.0]}, {'reserve': [2.0]})
     assert matches == [(10.0, 2.0, 0.0, 1.0, 6.0)]
 
 
 def test_match_partners_rejects_a_provider_above_the_limit_of_the_requester(clear):
-    """Test that a partner spec pairs no requester with a provider whose reserve it does not accept."""
-    assert clear(PartnerSpec('all', 'uniform'), {'reserve': [1.0]}, {'reserve': [2.0]}) == []
+    """Test that the partner rule pairs no requester with a provider whose reserve it does not accept."""
+    assert clear('partner', {'reserve': [1.0]}, {'reserve': [2.0]}) == []
 
 
-def test_match_spec_is_a_frozen_spec():
-    """Test that a match is a frozen spec of a requester, a provider, a quantity, and a price."""
-    match = MatchSpec('requester', 'provider', 2.0, 5.0)
-    assert (match.requester, match.provider, match.quantity * match.value) == ('requester', 'provider', 10.0)
-    with pytest.raises(dataclasses.FrozenInstanceError):
-        match.value = 1.0
-
-
-@pytest.mark.parametrize(
-    ('spec', 'name', 'value'),
-    [
-        (RandomSearchSpec(tries=3), 'tries', 3),
-        (PartnerSwitchSpec(sample=2), 'sample', 2),
-        (QueueSpec(order='reserve'), 'order', 'reserve'),
-        (IterativeMatchingSpec(iterations=10), 'iterations', 10),
-        (ContinuousMatchingSpec(arrival='sequential'), 'arrival', 'sequential'),
-        (StableMatchingSpec(value='requester'), 'value', 'requester'),
-        (PartnerMatchingSpec(value='provider'), 'value', 'provider'),
-    ],
-)
-def test_matching_rule_specs_hold_their_settings(spec, name, value):
-    """Test that a matching rule is a frozen spec that keeps the setting it was given."""
-    checked = spec
-    assert getattr(checked, name) == value
-    with pytest.raises(dataclasses.FrozenInstanceError):
-        setattr(checked, name, value)
-
-
-def test_batch_matching_spec_has_no_settings():
-    """Test that batch matching is a spec without settings."""
-    assert dataclasses.fields(BatchMatchingSpec()) == ()
+def test_on_match_receives_every_match_as_keyword_arguments():
+    """Test that `on_match` receives the requester, the provider, the quantity, the value, and the system by keyword."""
+    received = []
+    matching = MatchingInteraction(
+        'matching',
+        requesters='requesters',
+        providers='providers',
+        rule='batch',
+        on_match=lambda **match: received.append(sorted(match)),
+    )
+    system = System(
+        elements=[
+            ParticipantElement('providers', reserve=2.0, size=1),
+            ParticipantElement('requesters', reserve=10.0, size=1),
+        ],
+        interactions=[matching],
+    )
+    system.prepare().simulate(until=1, random_state=0)
+    assert received == [['provider', 'quantity', 'requester', 'system', 'value']]
 
 
 @pytest.mark.parametrize(
-    ('spec', 'message'),
+    ('rule', 'params', 'message'),
     [
-        (RandomSearchSpec(value='bid'), 'midpoint'),
-        (QueueSpec(order='bid'), 'order'),
-        (ContinuousMatchingSpec(arrival='bid'), 'arrival'),
-        (StableMatchingSpec(value='bid'), 'value'),
-        (PartnerMatchingSpec(value='bid'), 'value'),
-        (PartnerMatchingSpec(candidates=0.0), 'positive'),
+        ('random-search', {'value': 'bid'}, "Unknown value 'bid' in the rule_params of 'matching'"),
+        ('continuous', {'arrival': 'bid'}, 'Unknown arrival'),
+        ('stable', {'value': 'bid'}, 'Unknown value'),
+        ('partner', {'value': 'bid'}, 'Unknown value'),
+        ('partner', {'candidates': 0.0}, "'matching' hold invalid partner settings.*positive"),
+        ('partner', {'choice': 'score'}, 'score'),
+        ('batch', {'tries': 2}, "Unknown key 'tries' in the rule_params of 'matching'.*no settings"),
+        ('queue', {'tries': 2}, "Unknown key 'tries'.*'queue' takes 'order'"),
+        (_reversed_pairs, {'tries': 2}, "Unknown key 'tries'"),
+        ('queue', [('order', 'reserve')], 'Give a dict'),
     ],
 )
-def test_matching_rule_specs_reject_invalid_settings(spec, message):
-    """Test that an unknown option, a distance that is not positive, and a bad score raise an error naming them."""
+def test_check_rejects_invalid_rule_params(rule, params, message):
+    """Test that an unknown key, an unknown option, and a bad partner setting raise an error naming the owner."""
+    matching = MatchingInteraction('matching', requesters='a', providers='b', rule=rule, rule_params=params)
     with pytest.raises(ValidationError, match=message):
-        spec._check()
+        matching.prepare()
+
+
+def test_queue_in_a_fixed_order_draws_no_random_numbers():
+    """Test that only a queue in a fixed order makes the matching deterministic."""
+    fixed = MatchingInteraction('m', requesters='a', providers='b', rule='queue', rule_params={'order': 'reserve'})
+    assert fixed.get_tags().randomness != 'stochastic'
+    assert MatchingInteraction('m', requesters='a', providers='b', rule='queue').get_tags().randomness == 'stochastic'

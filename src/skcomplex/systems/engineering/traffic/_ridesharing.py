@@ -28,7 +28,7 @@ from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
 from ...general.agents import BirthDeathInteraction
-from ...general.matching import MatchingInteraction, MatchSpec, StableMatchingSpec
+from ...general.matching import MatchingInteraction
 
 IDLE, PICKING_UP, DELIVERING = 0.0, 1.0, 2.0
 
@@ -531,10 +531,10 @@ class RidesharingSystem(BaseSystem):
         return rider.waited
 
     @staticmethod
-    def _dispatch(ride: MatchSpec, system: SystemView) -> None:
+    def _dispatch(requester: object, provider: object, **kwargs: object) -> None:
         """Send the cab of a ride to its rider."""
-        del system
-        rider, cab = ride.requester, ride.provider
+        del kwargs
+        rider, cab = requester, provider
         if not isinstance(rider, RiderView) or not isinstance(cab, CabView):
             error_msg = f'A ride matches a rider with a cab, but got {rider!r} and {cab!r}.'
             raise ValidationError(error_msg)
@@ -587,10 +587,11 @@ class RidesharingSystem(BaseSystem):
                     'dispatch',
                     requesters='riders',
                     providers='cabs',
-                    rule=StableMatchingSpec(
-                        requester_preference=self._get_nearness,
-                        provider_preference=self._get_patience,
-                    ),
+                    rule='stable',
+                    rule_params={
+                        'requester_preference': self._get_nearness,
+                        'provider_preference': self._get_patience,
+                    },
                     quantity='seats',
                     phase='dispatch',
                     on_match=self._dispatch,

@@ -22,7 +22,6 @@ from ._noise import NoiseLaw
 from ._objective import ObjectiveLaw
 from ._objective_spec import ObjectiveSpec
 from ._outer_totalistic_spec import OuterTotalisticSpec
-from ._partner_spec import PartnerSpec
 from ._rate import RateLaw
 from ._requirement_spec import RequirementSpec
 from ._sampler_spec import SamplerSpec
@@ -47,7 +46,6 @@ __all__: list[str] = [
     'ObjectiveLaw',
     'ObjectiveSpec',
     'OuterTotalisticSpec',
-    'PartnerSpec',
     'RateLaw',
     'RequirementSpec',
     'SamplerSpec',

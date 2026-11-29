@@ -8,7 +8,7 @@ import pytest
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import PartnerSpec, UpdateLaw
+from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, NetworkSpace
 from skcomplex.core.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.core.engine.compile import PhaseSpec
@@ -393,11 +393,11 @@ def test_live_culls_a_random_member_of_its_group_after_a_replacement():
 @pytest.mark.parametrize(
     ('arguments', 'message'),
     [
-        ({'placement': PartnerSpec()}, 'Unknown placement .*a function'),
-        ({'pick': PartnerSpec()}, "Unknown pick .*'first', 'random'"),
+        ({'placement': object()}, 'Unknown placement .*a function'),
+        ({'pick': object()}, "Unknown pick .*'first', 'random'"),
     ],
 )
-def test_variant_refuses_a_spec_and_lists_what_it_takes(arguments, message):
-    """Test that a placement and a pick refuse a spec, and list their names and functions."""
+def test_variant_refuses_an_unknown_value_and_lists_what_it_takes(arguments, message):
+    """Test that a placement and a pick refuse a value that is no name, and list their names and functions."""
     with pytest.raises(ValidationError, match=message):
         BirthDeathInteraction('a', target='b', **arguments).prepare()

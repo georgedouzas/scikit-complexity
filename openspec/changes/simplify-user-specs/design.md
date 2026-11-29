@@ -172,3 +172,21 @@ here.
   read by string, `__all__` exports and methods the engine calls by convention, like `_prepare` and `_check`.
 - Public API that nothing inside the library calls is kept when it is documented for users, and the kept cases are
   listed here with their reason.
+
+## Decisions taken while applying
+
+- **Matching rule names.** `MatchingInteraction(rule=...)` takes `'random-search'`, `'partner'`, `'partner-switch'`,
+  `'queue'`, `'iterative'`, `'continuous'`, `'batch'` and `'stable'`, the default `'random-search'`, or a pairing
+  function as before. The module constant `RULES` maps each name to the defaults of its settings, and
+  `rule_params=None` takes them all. `PartnerSpec` and `PartnerMatchingSpec` both become `rule='partner'`, whose
+  `value` defaults to `'midpoint'` as both did. A function rule takes no `rule_params`.
+- **Pairs.** `pairs(left, right, rng, pairing='random', *, capacity=None, candidates, choice, fallback, score,
+  feasible)` takes the string option `'random'` or `'partners'`, or a function. `capacity=None` means one pair per
+  member for random pairs and functions, as the old default 1 did, and no limit for partners, as the old
+  `PartnerSpec` default did, so one keyword keeps both old defaults. Partner keywords given to another pairing raise.
+- **Matches.** A match the matching hands to the hooks `_settle` and `_report_matches` of its subclasses is the plain
+  tuple `(requester, provider, quantity, value)`, typed `Match` in `systems/general/matching/types.py`, and
+  `on_match` is called with these values and `system` as keyword arguments.
+- **Partner checks.** The checks of the partner settings live in `pairs`, which still checks them on every call.
+  `MatchingInteraction` reuses them in `_check` through an empty call of `pairs` and names itself and `rule_params`
+  in the error.

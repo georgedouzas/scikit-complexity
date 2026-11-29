@@ -29,7 +29,7 @@ from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
 from ...general.agents import BirthDeathInteraction
-from ...general.matching import MatchingInteraction, MatchSpec, PartnerMatchingSpec
+from ...general.matching import MatchingInteraction
 
 STEPPINGS = ('multiplicative', 'additive')
 SCHEDULES = (None, 'synchronous', 'sequential', 'random-sequential', 'member')
@@ -458,19 +458,22 @@ class StoreElement(Element):
         return agent.sales * (agent.ask - agent.unit_cost) - agent.fixed_cost
 
     @staticmethod
-    def record_sale(match: MatchSpec, system: SystemView) -> None:
+    def record_sale(*, provider: object, quantity: float, **kwargs: object) -> None:
         """Count the units of a purchase in the sales of the shop.
 
         Args:
-            match:
-                The purchase of a shopper, the requester, from a shop, the provider.
+            provider:
+                The shop a shopper buys from.
 
-            system:
-                The system view of the market.
+            quantity:
+                The units of the purchase.
+
+            **kwargs:
+                The other arguments of the match, which the count does not read.
         """
-        shop = match.provider
-        if isinstance(shop, StoreView):
-            shop.sales += match.quantity
+        del kwargs
+        if isinstance(provider, StoreView):
+            provider.sales += quantity
 
 
 def _get_largest_share(sales: object) -> float:
@@ -667,7 +670,8 @@ class ShopsSystem(BaseSystem):
             'shopping',
             requesters='shoppers',
             providers='shops',
-            rule=PartnerMatchingSpec(choice='score', score=ResidentElement.get_preference, value='provider'),
+            rule='partner',
+            rule_params={'choice': 'score', 'score': ResidentElement.get_preference, 'value': 'provider'},
             reserve=('bid', 'ask'),
             quantity=('demand', 'supply'),
             transfers=(('money', -1),),

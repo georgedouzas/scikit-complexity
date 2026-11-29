@@ -11,7 +11,7 @@ from sage.all__sagemath_symbolics import NN
 from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
-from ....core.components.laws import PartnerSpec, UpdateLaw
+from ....core.components.laws import UpdateLaw
 from ....core.components.laws.utils import pairs, transfer
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
@@ -115,7 +115,7 @@ class BoltzmannWealthSystem(BaseSystem):
         traders = system.get_agents('target')
         found = cast(
             list[tuple[TraderView, TraderView]],
-            list(pairs(traders, traders, system.rng, PartnerSpec('all', 'uniform'))),
+            list(pairs(traders, traders, system.rng, 'partners')),
         )
         for index in system.rng.permutation(len(found)):
             giver, receiver = found[int(index)]

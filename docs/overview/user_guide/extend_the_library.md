@@ -53,7 +53,7 @@ function, and each argument takes some of these.
   `'neighborhoods'`.
 - The `schedule` of a local rule takes `'synchronous'`, `'random-sequential'`, `'random-site'`, `'checkerboard'`, or
   `'colored'`, and a `RadiusNeighborhood` takes the `metric` of its distance, such as `'chebyshev'` or `'manhattan'`.
-- The pairing of `pairs` takes a `PartnerSpec` or a function that returns the pairs.
+- The pairing of `pairs` takes `'random'`, `'partners'`, or a function that returns the pairs.
 
 Every other value raises an error that lists what the argument takes, so the checks of the parent keep working.
 
@@ -90,7 +90,7 @@ from one of two providers, each agent a member of a group in a
 ```python
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import PartnerSpec, UpdateLaw
+from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.laws.utils import pairs
 from skcomplex.core.components.spaces import ContinuousSpace
 from skcomplex.core.systems import System
@@ -109,8 +109,8 @@ class Meal(Interaction):
         self.laws_ = [UpdateLaw(s, self.serve)]
 
     def serve(self, system):
-        reach = PartnerSpec(1.0, fallback='nearest')
-        for eater, provider in pairs(system.get_agents('eaters'), system.get_agents('providers'), system.rng, reach):
+        eaters, providers = system.get_agents('eaters'), system.get_agents('providers')
+        for eater, provider in pairs(eaters, providers, system.rng, 'partners', candidates=1.0, fallback='nearest'):
             eater.level += self.amount
             provider.sold += 1.0
 
@@ -123,8 +123,8 @@ trajectory = system.prepare().simulate(until=1, random_state=0)
 trajectory.get_agents('eaters', 1).values['level'].tolist()
 ```
 
-Each of the three eaters holds 2.0 after one step. `PartnerSpec(candidates, choice, fallback, capacity, score)` says
-whom an agent pairs with.
+Each of the three eaters holds 2.0 after one step. The pairing `'partners'` with the keywords `candidates`, `choice`,
+`fallback`, `capacity`, and `score` says whom an agent pairs with.
 
 - The candidates are `'all'`, `'neighbors'`, `'cell'`, `'local'` for both of these, a distance, or the name of a value
   that holds a distance per agent. So it works in continuous space too.

@@ -21,13 +21,13 @@ from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
 from ....core.components.laws.utils import transfer
 from ....core.components.spaces import BaseSpace, NetworkSpace
-from ....core.components.types import AgentViewProtocol
+from ....core.components.types import AgentViewProtocol, Pairing
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
-from ...general.matching import MatchingInteraction, MatchSpec, PartnerMatchingSpec, RandomSearchSpec
-from ...general.matching.types import MatchingRule
+from ...general.matching import MatchingInteraction
+from ...general.matching.types import Match
 
 TOPOLOGIES = ('complete', 'isolated', 'linked', 'small_world')
 GOODS = ('good1', 'good2')
@@ -174,7 +174,10 @@ class BilateralBarterInteraction(MatchingInteraction[SystemView]):
             The path of the group of traders that can be found, the same group.
 
         rule:
-            The spec of the algorithm that pairs the traders, such as `PartnerMatchingSpec('local', value='provider')`.
+            The name of the algorithm that pairs the traders, such as `'partner'`, as in `MatchingInteraction`.
+
+        rule_params:
+            The settings of the rule, such as `{'candidates': 'local', 'value': 'provider'}`, or `None`.
 
         reserve:
             The state with the reserve value of both sides, missing for traders, which then accept any partner.
@@ -192,7 +195,8 @@ class BilateralBarterInteraction(MatchingInteraction[SystemView]):
             The phase the barter runs in, or `None` for the default phase.
 
         on_match:
-            A function of every match and the system view, run after the trade, or `None`.
+            A function of every match, run after the trade with the keyword arguments of `MatchingInteraction`, or
+            `None`.
 
         units:
             The most units one pair trades in a step.
@@ -211,13 +215,14 @@ class BilateralBarterInteraction(MatchingInteraction[SystemView]):
         *,
         requesters: Role,
         providers: Role,
-        rule: MatchingRule = RandomSearchSpec(),
+        rule: str | Pairing = 'random-search',
+        rule_params: Mapping[str, object] | None = None,
         reserve: str | tuple[str, str] = 'reserve',
         quantity: str | tuple[str, str] = 'quantity',
         cap: str = 'cap',
         transfers: Sequence[tuple[str, int]] = (),
         phase: str | None = None,
-        on_match: Callable[[MatchSpec, SystemView], None] | None = None,
+        on_match: Callable[..., None] | None = None,
         units: Annotated[int, NN] = 100,
     ) -> None:
         super().__init__(
@@ -225,6 +230,7 @@ class BilateralBarterInteraction(MatchingInteraction[SystemView]):
             requesters=requesters,
             providers=providers,
             rule=rule,
+            rule_params=rule_params,
             reserve=reserve,
             quantity=quantity,
             cap=cap,
@@ -253,9 +259,9 @@ class BilateralBarterInteraction(MatchingInteraction[SystemView]):
             traded += 1
         return traded
 
-    def _settle(self, match: MatchSpec, system: SystemView) -> None:
+    def _settle(self, match: Match, system: SystemView) -> None:
         """Trade along a pair of partners, count the units traded, and settle the match."""
-        first, second = match.requester, match.provider
+        first, second, _, _ = match
         if not isinstance(first, BarterTraderView) or not isinstance(second, BarterTraderView):
             super()._settle(match, system)
             return
@@ -455,7 +461,8 @@ class WilhiteTradeNetworksSystem(BaseSystem):
                     'barter',
                     requesters='traders',
                     providers='traders',
-                    rule=PartnerMatchingSpec(choice='score', score=BarterTraderElement.get_rate_gap, value='provider'),
+                    rule='partner',
+                    rule_params={'choice': 'score', 'score': BarterTraderElement.get_rate_gap, 'value': 'provider'},
                     quantity=('quantity', 'partners'),
                     units=self.units,
                 ),

@@ -20,7 +20,7 @@ from sage.sets.real_set import RealSet
 from ....core.components import Observable
 from ....core.components.elements import Element, VisualSpec
 from ....core.components.interactions import BaseInteraction, Interaction
-from ....core.components.laws import BaseLaw, PartnerSpec, UpdateLaw
+from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import pairs
 from ....core.components.spaces import BaseSpace, ContinuousSpace
 from ....core.components.types import AgentViewProtocol
@@ -497,7 +497,10 @@ class ObesitySystem(BaseSystem):
         """Let every person eat a meal at a restaurant within reach, or the nearest one, in random order."""
         people = cast(list[EaterView], system.get_agents('people'))
         restaurants = cast(list[RestaurantView], system.get_agents('restaurants'))
-        found = cast(Meals, list(pairs(people, restaurants, system.rng, PartnerSpec('reach', fallback='nearest'))))
+        found = cast(
+            Meals,
+            list(pairs(people, restaurants, system.rng, 'partners', candidates='reach', fallback='nearest')),
+        )
         for index in system.rng.permutation(len(found)):
             eater, restaurant = found[int(index)]
             if eater.alive and restaurant.alive:

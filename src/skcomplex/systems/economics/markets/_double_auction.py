@@ -24,7 +24,7 @@ from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
-from ...general.matching import BatchMatchingSpec, ContinuousMatchingSpec, MatchingInteraction, MatchSpec
+from ...general.matching import MatchingInteraction
 from ..common.policy import PolicyRuleInteraction
 
 PROTOCOLS = ('order_book', 'call_auction')
@@ -390,14 +390,14 @@ class DoubleAuctionSystem(BaseSystem):
         self.random_state = random_state
 
     @staticmethod
-    def _record_profit(trade: MatchSpec, system: SystemView) -> None:
+    def _record_profit(requester: object, provider: object, quantity: float, value: float, **kwargs: object) -> None:
         """Add the surplus of a trade to the profits of the buyer and the seller."""
-        del system
-        buyer, seller = trade.requester, trade.provider
+        del kwargs
+        buyer, seller = requester, provider
         if not isinstance(buyer, ZeroIntelligenceBuyerView) or not isinstance(seller, ZeroIntelligenceSellerView):
             return
-        buyer.profit += trade.quantity * (buyer.value - trade.value)
-        seller.profit += trade.quantity * (trade.value - seller.value)
+        buyer.profit += quantity * (buyer.value - value)
+        seller.profit += quantity * (value - seller.value)
 
     def _prepare(self, context: Sequence[Observable] | None = None) -> None:
         """Set the system of the components built from the model parameters."""
@@ -423,11 +423,11 @@ class DoubleAuctionSystem(BaseSystem):
             constrained=limit,
             size=self.n_sellers,
         )
-        market = MatchingInteraction(
+        market = MatchingInteraction[SystemView](
             'auction',
             requesters='buyers',
             providers='sellers',
-            rule=ContinuousMatchingSpec() if self.protocol == 'order_book' else BatchMatchingSpec(),
+            rule='continuous' if self.protocol == 'order_book' else 'batch',
             reserve=('bid', 'ask'),
             quantity=('demand', 'supply'),
             phase='trade',

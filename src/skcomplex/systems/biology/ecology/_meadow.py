@@ -15,7 +15,7 @@ from sage.sets.real_set import RealSet
 from ....core.components import Observable
 from ....core.components.elements import Element, VisualSpec
 from ....core.components.interactions import Interaction
-from ....core.components.laws import BaseLaw, PartnerSpec, UpdateLaw
+from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import pairs
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
@@ -226,7 +226,7 @@ class GrazingInteraction(Interaction):
                 The system.
         """
         patches, cows = system.get_agents('pasture'), system.get_agents('cows')
-        found = list(pairs(patches, cows, system.rng, PartnerSpec('cell', 'all'), capacity=1))
+        found = list(pairs(patches, cows, system.rng, 'partners', candidates='cell', choice='all'))
         for index in system.rng.permutation(len(found)):
             patch, cow = found[int(index)]
             if patch.alive and cow.alive:

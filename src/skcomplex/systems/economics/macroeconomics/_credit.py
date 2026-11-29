@@ -25,7 +25,8 @@ from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
-from ...general.matching import MatchingInteraction, MatchSpec, PartnerSwitchSpec
+from ...general.matching import MatchingInteraction
+from ...general.matching.types import Match
 
 
 @runtime_checkable
@@ -340,7 +341,11 @@ class CreditMarketInteraction(MatchingInteraction[SystemView]):
             The path of the group of banks.
 
         rule:
-            The spec of the algorithm that matches firms with banks, such as `PartnerSwitchSpec()`.
+            The name of the algorithm that matches firms with banks, such as `'partner-switch'`, as in
+            `MatchingInteraction`.
+
+        rule_params:
+            The settings of the rule, such as `{'sample': 3}`, or `None` for its defaults.
 
         reserve:
             The state with the rate of both sides, or a pair of the firms' and the banks' states.
@@ -359,7 +364,8 @@ class CreditMarketInteraction(MatchingInteraction[SystemView]):
             The phase the market clears in, or `None` for the default phase.
 
         on_match:
-            A function of every loan and the system view, run after the transfers, or `None`.
+            A function of every loan, run after the transfers with the keyword arguments of `MatchingInteraction`, or
+            `None`.
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import CreditMarketInteraction
@@ -369,7 +375,7 @@ class CreditMarketInteraction(MatchingInteraction[SystemView]):
 
     reports: ClassVar[tuple[str, ...]] = (*MatchingInteraction.reports, 'spread')
 
-    def _report_matches(self, matches: list[MatchSpec], unmatched: float, system: SystemView) -> None:
+    def _report_matches(self, matches: list[Match], unmatched: float, system: SystemView) -> None:
         """Report the price, the volume, the unmatched quantity, and the spread.
 
         The spread is that of the rates over the cheapest rate.
@@ -523,16 +529,16 @@ class CreditNetworksSystem(BaseSystem):
         self.random_state = random_state
 
     @staticmethod
-    def _lend(trade: MatchSpec, system: SystemView) -> None:
+    def _lend(requester: object, provider: object, quantity: float, value: float, **kwargs: object) -> None:
         """Record a loan on the books of the firm and of the bank."""
-        del system
-        firm, bank = trade.requester, trade.provider
+        del kwargs
+        firm, bank = requester, provider
         if not isinstance(firm, FirmView) or not isinstance(bank, LenderView):
             error_msg = 'A loan is a trade of a firm with a bank.'
             raise TypeError(error_msg)
-        firm.loan += trade.quantity
-        firm.rate = trade.value
-        bank.lent += trade.quantity
+        firm.loan += quantity
+        firm.rate = value
+        bank.lent += quantity
 
     def _prepare(self, context: Sequence[Observable] | None = None) -> None:
         """Set the system of the components built from the model parameters."""
@@ -558,7 +564,8 @@ class CreditNetworksSystem(BaseSystem):
             'credit',
             requesters='firms',
             providers='banks',
-            rule=PartnerSwitchSpec(sample=self.sample, intensity=self.intensity),
+            rule='partner-switch',
+            rule_params={'sample': self.sample, 'intensity': self.intensity},
             reserve=('bid', 'ask'),
             quantity=('demand', 'supply'),
             phase='credit',

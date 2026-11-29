@@ -30,7 +30,7 @@ from .._role_spec import RoleSpec
 from .._state import _State
 from .._tags import Tags
 from ..base import BaseComponent
-from ..laws import BaseLaw, NoiseLaw, ObjectiveLaw, PartnerSpec, RateLaw, UpdateLaw
+from ..laws import BaseLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
 from ..laws._flow_term import FlowTermLaw
 from ..laws._ordered_noise import _OrderedNoiseLaw
 from ..laws._ordered_rate import _OrderedRateLaw
@@ -1082,13 +1082,13 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         )
         raise SpaceError(error_msg)
 
-    def _check_partners(self, partners: object, space: BaseSpace | None) -> None:
-        """Raise an error for a selection of partners among cells or nodes.
+    def _check_partners(self, candidates: object, space: BaseSpace | None) -> None:
+        """Raise an error for candidate partners among cells or nodes.
 
         The error is for a continuous space.
         """
-        if isinstance(partners, PartnerSpec) and partners.candidates in GRID_CANDIDATES:
-            self._check_grid('candidates', partners.candidates, space, 'a radius, `PartnerSpec(candidates=<radius>)`')
+        if isinstance(candidates, str) and candidates in GRID_CANDIDATES:
+            self._check_grid('candidates', candidates, space, 'a radius, `candidates=<radius>`')
 
     @classmethod
     def _get_law_classes(cls) -> tuple[type[BaseLaw], ...]:
