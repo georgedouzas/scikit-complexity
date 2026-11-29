@@ -7,7 +7,6 @@ Its satisfiability collapses at a critical load.
 # License: MIT
 
 from collections.abc import Sequence
-from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import Annotated, ClassVar, cast
 
@@ -17,7 +16,6 @@ from pysat.formula import IDPool
 from pysat.solvers import Solver
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 
-from ....core.base import BaseSpec
 from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
@@ -31,86 +29,7 @@ from ....core.types import Role
 
 SENSES = ('at-least', 'at-most')
 
-
-@dataclass(frozen=True)
-class ClauseSpec(BaseSpec):
-    """Disjunction of literals.
-
-    A literal is a member index from 1, negative for its negation.
-
-    Args:
-        literals:
-            The literals of the clause.
-
-    Raises:
-        ValidationError:
-            A literal is 0 or the clause holds none, raised when its owner checks it.
-
-    Examples:
-        >>> from skcomplex.systems.computer_science.neural_networks import ClauseSpec
-        >>> ClauseSpec((1, -2)).literals
-        (1, -2)
-    """
-
-    literals: Sequence[int]
-
-    def _check(self) -> None:
-        """Raise an error for a clause without literals or with a literal 0.
-
-        Raises:
-            ValidationError:
-                A literal is 0 or the clause holds none.
-        """
-        if not len(self.literals) or 0 in self.literals:
-            error_msg = f'The clause {tuple(self.literals)} needs literals, member indices from 1, none of them 0.'
-            raise ValidationError(error_msg)
-
-
-@dataclass(frozen=True)
-class CardinalitySpec(BaseSpec):
-    """Constraint that at least or at most a bound of its literals hold.
-
-    A literal is a member index from 1, negative for its negation.
-
-    Args:
-        literals:
-            The literals of the constraint.
-
-        bound:
-            The number of literals that bounds those that hold.
-
-        sense:
-            `'at-least'` or `'at-most'`.
-
-    Raises:
-        ValidationError:
-            A literal is 0, the bound lies outside the number of literals, or the sense is unknown, raised when its
-            owner checks it.
-
-    Examples:
-        >>> from skcomplex.systems.computer_science.neural_networks import CardinalitySpec
-        >>> CardinalitySpec((1, -2, 3), 2).sense
-        'at-least'
-    """
-
-    literals: Sequence[int]
-    bound: int
-    sense: str = 'at-least'
-
-    def _check(self) -> None:
-        """Raise an error for a literal 0, a bound out of range, or an unknown sense.
-
-        Raises:
-            ValidationError:
-                A literal is 0, the bound lies outside the number of literals, or the sense is unknown.
-        """
-        if self.sense not in SENSES or 0 in self.literals or not 0 <= self.bound <= len(self.literals):
-            error_msg = (
-                f'The cardinality constraint of {tuple(self.literals)} has bound {self.bound} and sense '
-                f'{self.sense!r}. Use literals that are not 0, a bound up to their number, and a sense of '
-                f'{", ".join(SENSES)}.'
-            )
-            raise ValidationError(error_msg)
+type Cardinality = tuple[Sequence[int], int, str]
 
 
 class SatisfiabilityInteraction(Interaction):
@@ -120,6 +39,11 @@ class SatisfiabilityInteraction(Interaction):
     constraints to one PySAT solver, which keeps what it learned, and sets the states of the members to a satisfying
     assignment when one exists. The interaction reports `satisfiable`, 1 or 0, and `revealed`, the number of active
     constraints, every step. Its role accepts Boolean states only, so a real state raises `RoleElementError`.
+
+    A literal is a member index from 1, negative for its negation. A clause is a tuple of literals that holds when one
+    of them holds, and a cardinality constraint is a tuple `(literals, bound, sense)` that holds when at least, for the
+    sense `'at-least'`, or at most, for `'at-most'`, `bound` of its literals hold. The clauses are revealed first and
+    the cardinality constraints after them, each in the order given.
 
     Args:
         label:
@@ -131,8 +55,11 @@ class SatisfiabilityInteraction(Interaction):
         state:
             The name of the Boolean state of the members.
 
-        constraints:
-            The constraints, in the order they are revealed.
+        clauses:
+            The clauses, each a tuple of literals.
+
+        cardinalities:
+            The cardinality constraints, each a tuple `(literals, bound, sense)`.
 
         reveal:
             The number of constraints revealed per step.
@@ -145,15 +72,17 @@ class SatisfiabilityInteraction(Interaction):
 
     Raises:
         ValidationError:
-            A constraint is not a spec or the number revealed per step is not positive, raised by `prepare`.
+            A clause holds no literal or a literal 0, a cardinality constraint is no tuple of three, holds a literal
+            0, a bound outside the number of its literals or an unknown sense, or the number revealed per step is not
+            positive, raised by `prepare`.
 
     Examples:
         >>> from skcomplex.systems.computer_science.neural_networks import SatisfiabilityInteraction
-        >>> from skcomplex.systems.computer_science.neural_networks import ClauseSpec
-        >>> constraints = [ClauseSpec((1, -2))]
-        >>> interaction = SatisfiabilityInteraction('sat', target='bits', state='active', constraints=constraints)
-        >>> interaction.reveal
-        1
+        >>> interaction = SatisfiabilityInteraction(
+        ...     'sat', target='bits', state='active', clauses=[(1, -2)], cardinalities=[((1, 2, 3), 2, 'at-most')]
+        ... )
+        >>> interaction.cardinalities[0][2]
+        'at-most'
     """
 
     reports: ClassVar[tuple[str, ...]] = ('satisfiable', 'revealed')
@@ -166,7 +95,8 @@ class SatisfiabilityInteraction(Interaction):
         *,
         target: Annotated[Role, 'boolean'],
         state: str,
-        constraints: Sequence[ClauseSpec | CardinalitySpec],
+        clauses: Sequence[Sequence[int]] = (),
+        cardinalities: Sequence[Cardinality] = (),
         reveal: int = 1,
         solver: str = 'cadical153',
         phase: str | None = None,
@@ -174,27 +104,64 @@ class SatisfiabilityInteraction(Interaction):
         super().__init__(label)
         self.target = target
         self.state = state
-        self.constraints = constraints
+        self.clauses = clauses
+        self.cardinalities = cardinalities
         self.reveal = reveal
         self.solver = solver
         self.phase = phase
 
-    def _check_arguments(self) -> None:
-        """Raise an error for a constraint not a spec, or a bad number revealed per step.
+    def _check_clause(self, clause: Sequence[int]) -> None:
+        """Raise an error for a clause without literals or with a literal 0.
 
         Raises:
             ValidationError:
-                A constraint is not a spec or the number revealed per step is not positive.
+                The clause holds no literal or a literal 0.
+        """
+        if not len(clause) or 0 in clause:
+            error_msg = (
+                f'The clause {tuple(clause)} in the clauses of {self.label!r} needs literals, member indices from 1, '
+                'none of them 0.'
+            )
+            raise ValidationError(error_msg)
+
+    def _check_cardinality(self, cardinality: object) -> None:
+        """Raise an error for a cardinality constraint of the wrong form, a literal 0, a bad bound, or sense.
+
+        Raises:
+            ValidationError:
+                The constraint is no tuple of three, holds a literal 0, a bound outside the number of its literals,
+                or an unknown sense.
+        """
+        if not isinstance(cardinality, tuple) or len(cardinality) != len(('literals', 'bound', 'sense')):
+            error_msg = (
+                f'The constraint {cardinality!r} in the cardinalities of {self.label!r} is no tuple '
+                '(literals, bound, sense).'
+            )
+            raise ValidationError(error_msg)
+        literals, bound, sense = cardinality
+        if sense not in SENSES or 0 in literals or not 0 <= bound <= len(literals):
+            error_msg = (
+                f'The constraint of {tuple(literals)} in the cardinalities of {self.label!r} has bound {bound} and '
+                f'sense {sense!r}. Use literals that are not 0, a bound up to their number, and a sense of '
+                f'{", ".join(SENSES)}.'
+            )
+            raise ValidationError(error_msg)
+
+    def _check_arguments(self) -> None:
+        """Raise an error for a bad clause, a bad cardinality constraint, or a bad number revealed per step.
+
+        Raises:
+            ValidationError:
+                A clause or a cardinality constraint is invalid, or the number revealed per step is not positive.
         """
         super()._check_arguments()
         if self.reveal < 1:
             error_msg = f'The satisfiability {self.label!r} has reveal={self.reveal!r}. Reveal at least 1 per step.'
             raise ValidationError(error_msg)
-        for constraint in self.constraints:
-            if not isinstance(constraint, ClauseSpec | CardinalitySpec):
-                error_msg = f'The constraint {constraint!r} of {self.label!r} is no ClauseSpec or CardinalitySpec.'
-                raise ValidationError(error_msg)
-            constraint._check()
+        for clause in self.clauses:
+            self._check_clause(clause)
+        for cardinality in self.cardinalities:
+            self._check_cardinality(cardinality)
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the laws of a binding.
@@ -206,16 +173,17 @@ class SatisfiabilityInteraction(Interaction):
         super()._prepare(context)
         self.laws_: list[BaseLaw] = [UpdateLaw(context, self._decide, phase=self.phase)]
 
-    def _add(self, constraint: ClauseSpec | CardinalitySpec, solver: Solver, pool: IDPool) -> None:
-        """Add one constraint to the solver.
+    def _add(self, index: int, solver: Solver, pool: IDPool) -> None:
+        """Add the constraint of an index, a clause before the cardinality constraints, to the solver.
 
         A cardinality constraint is encoded with variables of the shared pool.
         """
-        if isinstance(constraint, ClauseSpec):
-            solver.add_clause(list(constraint.literals))
+        if index < len(self.clauses):
+            solver.add_clause(list(self.clauses[index]))
             return
-        encode = CardEnc.atleast if constraint.sense == 'at-least' else CardEnc.atmost
-        for clause in encode(lits=list(constraint.literals), bound=constraint.bound, vpool=pool).clauses:
+        literals, bound, sense = self.cardinalities[index - len(self.clauses)]
+        encode = CardEnc.atleast if sense == 'at-least' else CardEnc.atmost
+        for clause in encode(lits=list(literals), bound=bound, vpool=pool).clauses:
             solver.add_clause(clause)
 
     def _decide(self, system: SystemViewProtocol) -> None:
@@ -233,9 +201,9 @@ class SatisfiabilityInteraction(Interaction):
         solver = cast(Solver, system.storage['solver'])
         pool = cast(IDPool, system.storage['pool'])
         revealed = cast(int, system.storage['revealed'])
-        following = min(revealed + self.reveal, len(self.constraints))
-        for constraint in self.constraints[revealed:following]:
-            self._add(constraint, solver, pool)
+        following = min(revealed + self.reveal, len(self.clauses) + len(self.cardinalities))
+        for index in range(revealed, following):
+            self._add(index, solver, pool)
         system.storage['revealed'] = following
         satisfiable = solver.solve()
         if satisfiable:
@@ -312,7 +280,7 @@ class PerceptronSatisfiabilitySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.neural_networks import PerceptronSatisfiabilitySystem
-        >>> PerceptronSatisfiabilitySystem(3, load=1.0).prepare().system_.interactions[0].constraints[0].bound
+        >>> PerceptronSatisfiabilitySystem(3, load=1.0).prepare().system_.interactions[0].cardinalities[0][1]
         2
     """
 
@@ -348,10 +316,9 @@ class PerceptronSatisfiabilitySystem(BaseSystem):
         n_patterns = round(self.load * self.n_weights)
         patterns = rng.choice([-1, 1], size=(n_patterns, self.n_weights)) * rng.choice([-1, 1], size=(n_patterns, 1))
         indices = np.arange(1, self.n_weights + 1)
-        constraints = [
-            CardinalitySpec(tuple((indices * pattern).tolist()), (self.n_weights + 1) // 2, 'at-least')
-            for pattern in patterns
+        cardinalities = [
+            (tuple((indices * pattern).tolist()), (self.n_weights + 1) // 2, 'at-least') for pattern in patterns
         ]
         weights = BinaryWeightElement('weights', size=self.n_weights)
-        decide = SatisfiabilityInteraction('decide', target='weights', state='active', constraints=constraints)
+        decide = SatisfiabilityInteraction('decide', target='weights', state='active', cardinalities=cardinalities)
         self.system_ = System(self.label, elements=[weights], interactions=[decide])

@@ -18,16 +18,12 @@ from ._hopfield import HopfieldSystem, HopfieldUpdateInteraction, NeuronElement
 from ._next_generation import LorenzFlowElement, NextGenerationReservoirSystem
 from ._perceptron import (
     BinaryWeightElement,
-    CardinalitySpec,
-    ClauseSpec,
     PerceptronSatisfiabilitySystem,
     SatisfiabilityInteraction,
 )
 
 __all__: list[str] = [
     'BinaryWeightElement',
-    'CardinalitySpec',
-    'ClauseSpec',
     'DilutedHopfieldSystem',
     'DilutedNeuronElement',
     'EchoStateNetworkSystem',
