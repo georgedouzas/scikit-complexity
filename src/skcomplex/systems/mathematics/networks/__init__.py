@@ -29,7 +29,6 @@ from ._growth import (
     HolmeKimSystem,
     PopularitySimilarityNetworkSystem,
     SimilarityVertexElement,
-    TriadVertexElement,
     VertexCopyingSystem,
 )
 from ._hypergraphs import (
@@ -126,7 +125,6 @@ __all__: list[str] = [
     'SizeBiasedMoveInteraction',
     'SpatialTriadicPercolationSystem',
     'SuperposedNodeElement',
-    'TriadVertexElement',
     'TriadicPercolationSystem',
     'TriadicRegulationInteraction',
     'VertexCopyingSystem',
