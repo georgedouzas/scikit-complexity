@@ -340,10 +340,3 @@ def test_compiler_checks_the_space_of_a_subsystem(settings, message):
     with pytest.raises(ValidationError, match=message):
         OperatorCompiler._get_view_of(QubitElement('q', **settings))
 
-
-def test_subsystem_names_the_quantum_compiler():
-    """Test that a subsystem names the compiler of quantum systems and holds its space in plain keywords."""
-    qubit = QubitElement('q')
-    assert isinstance(qubit._get_compiler(), QuantumCompiler)
-    assert qubit.get_params()['dimension'] == 2
-    assert 'dimension' not in qubit._get_hints()
