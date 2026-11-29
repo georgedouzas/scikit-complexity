@@ -22,7 +22,6 @@ from sage.symbolic.function import SymbolicFunction
 from sage.symbolic.operators import FDerivativeOperator
 
 from ...base import BaseSpec
-from ...enums import DomainKind
 from ...errors import ParameterShapeError, RoleError, SpaceError, ValidationError
 from .._declared_variable import _DeclaredVariable
 from .._parameter import _Parameter
@@ -43,7 +42,6 @@ from ..spaces import BaseNeighborhood, BaseSpace, ContinuousSpace
 from ..types import AgentViewProtocol, SystemViewProtocol
 
 GRID_CANDIDATES = ('neighbors', 'cell', 'local')
-RATE_DOMAINS = (DomainKind.REAL, DomainKind.INTEGER, DomainKind.COMPLEX, DomainKind.VECTOR)
 WIENER_SIZE = 3
 
 
