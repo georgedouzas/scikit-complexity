@@ -113,7 +113,7 @@ class GiantComponentInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        giant = components(context.links.active, reduce='giant')
+        giant = components(context.links.active, kind='giant')
         self.laws_: list[BaseLaw] = [UpdateLaw(context.nodes.active, giant, phase=self.phase)]
 
 
@@ -136,6 +136,9 @@ class TriadicRegulationInteraction(Interaction):
         along:
             `'hyperedges'`, the hyperedges of the network the regulation runs along.
 
+        along_params:
+            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
+
         p:
             The probability that a link the regulation allows is active.
 
@@ -157,11 +160,12 @@ class TriadicRegulationInteraction(Interaction):
         label: str,
         *,
         among: Role = 'nodes',
-        along: str = 'hyperedges',
+        along: str | None = 'hyperedges',
+        along_params: dict[str, object] | None = None,
         p: Annotated[float, RealSet.closed(0, 1)] = 0.5,
         phase: str | None = None,
     ) -> None:
-        super().__init__(label, among=among, along=along)
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.p = p
         self.phase = phase
 
@@ -232,7 +236,6 @@ class TriadicPercolationSystem(BaseSystem):
         True
     """
 
-    field = 'mathematics/networks'
     topics = ('network', 'hypergraph', 'percolation', 'triadic interactions', 'period doubling')
     references = ('Sun et al. 2023', 'Millán, Sun, Torres, and Bianconi 2023')
     until = 30

@@ -256,7 +256,6 @@ class ClosedContourCellExchangeSystem(BaseSystem):
         5
     """
 
-    field = 'biology/physiology'
     topics = ('map', 'logistic', 'coupled maps', 'ring', 'synchronization', 'cell communication')
     references = ('Mihailović et al. 2023',)
     until = 200
@@ -354,7 +353,6 @@ class NanotubeGapJunctionExchangeSystem(BaseSystem):
         6
     """
 
-    field = 'biology/physiology'
     topics = ('network', 'cell communication', 'gap junctions', 'nanotubes', 'stability', 'ode')
     references = ('Mihailović et al. 2023',)
     until = 100.0
@@ -432,7 +430,7 @@ class NanotubeGapJunctionExchangeSystem(BaseSystem):
             'exchange',
             roles={'nodes': 'cells'},
             laws=NanotubeGapJunctionExchangeSystem._exchange,
-            along=True,
+            along='edges',
         )
         metabolism = MetabolismInteraction('metabolism', target='cells')
         self.system_ = System(

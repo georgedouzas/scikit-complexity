@@ -21,7 +21,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import both, draw, minimum, mod, neighbors, total, where
+from ....core.components.laws.utils import both, draw, mod, neighbors, reduction, where
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
@@ -141,15 +141,15 @@ class AutocatalyticGrowthInteraction(Interaction):
         grown = s.x + s.h * neighbors(s.other.x) + 1e-6
         key = s.x + 1e-9 * s.tie
         update = mod(context.t, s.period) > s.period - 3 / 2
-        least = where(both(key <= minimum(key), update), 1, 0)
-        newcomer = where(total(s.fresh) > 1 / 2, 1, 0) * (1 - s.fresh)
+        least = where(both(key <= reduction(key, kind='min'), update), 1, 0)
+        newcomer = where(reduction(s.fresh) > 1 / 2, 1, 0) * (1 - s.fresh)
         self.laws_: list[BaseLaw] = [
-            UpdateLaw(s.x, grown / total(grown)),
+            UpdateLaw(s.x, grown / reduction(grown)),
             UpdateLaw(s.tie, draw('tie', 'uniform')),
             UpdateLaw(s.fresh, 0),
-            UpdateLaw('add-node', least, request_params={'edges': self.k}),
-            UpdateLaw('remove-node', least),
-            UpdateLaw('add-edge', s.p * newcomer, request_params={'toward': self._get_fresh}),
+            UpdateLaw(None, least, request='add-node', request_params={'edges': self.k}),
+            UpdateLaw(None, least, request='remove-node'),
+            UpdateLaw(None, s.p * newcomer, request='add-edge', request_params={'toward': self._get_fresh}),
         ]
 
 
@@ -399,7 +399,7 @@ class DependencyFieldInteraction(Interaction):
                 The namespace with `context.species` and `context.couplings`.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.species.h, neighbors(1, weight=context.couplings.w))]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context.species.h, neighbors(1, weights=context.couplings.w))]
 
 
 class SoleManrubiaSystem(BaseSystem):
@@ -442,7 +442,6 @@ class SoleManrubiaSystem(BaseSystem):
         ['species', 'couplings']
     """
 
-    field = 'biology/evolution'
     topics = ('adaptive network', 'extinction', 'avalanches', 'coevolution', 'stochastic map')
     references = ('Solé and Manrubia 1996', 'Thurner et al. 2018')
     until = 300
@@ -497,13 +496,13 @@ class SoleManrubiaSystem(BaseSystem):
                     roles={'target': 'species'},
                     laws=lambda s: [UpdateLaw(s.target.age, s.target.age + 1, increment=True)],
                 ),
-                Interaction('extinction', roles={'nodes': 'species'}, laws=self._get_extinction, along=True),
+                Interaction('extinction', roles={'nodes': 'species'}, laws=self._get_extinction, along='edges'),
             ],
         )
 
     def _get_extinction(self, s: SimpleNamespace) -> list[BaseLaw]:
         """Return the replacement of a species whose field turns negative by a new species."""
-        return [UpdateLaw('replace-node', where(s.source.h < 0, 1, 0), request_params={'edges': self.k})]
+        return [UpdateLaw(None, where(s.source.h < 0, 1, 0), request='replace-node', request_params={'edges': self.k})]
 
 
 class JainKrishnaSystem(BaseSystem):
@@ -549,7 +548,6 @@ class JainKrishnaSystem(BaseSystem):
         1.0
     """
 
-    field = 'biology/evolution'
     topics = ('adaptive network', 'autocatalytic set', 'Perron eigenvalue', 'origin of life', 'stochastic map')
     references = ('Jain and Krishna 1998', 'Jain and Krishna 2001', 'Thurner et al. 2018')
     until = 1500
@@ -640,7 +638,6 @@ class CompetitiveJainKrishnaSystem(BaseSystem):
         10
     """
 
-    field = 'biology/evolution'
     topics = ('autocatalytic set', 'competition', 'cooperation', 'punctuated equilibrium', 'agents')
     references = ('Jain and Krishna 2002', 'Thurner et al. 2018')
     until = 400

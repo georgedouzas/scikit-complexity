@@ -180,7 +180,6 @@ class ExponentialGrowthSystem(BaseSystem):
         0.2
     """
 
-    field = 'biology/ecology'
     topics = ('population', 'ode')
     references = ('Malthus 1798',)
     until = 20.0
@@ -246,7 +245,6 @@ class LogisticGrowthSystem(BaseSystem):
         500.0
     """
 
-    field = 'biology/ecology'
     topics = ('population', 'ode')
     references = ('Verhulst 1838',)
     until = 20.0
@@ -323,7 +321,6 @@ class VaryingCapacityLogisticSystem(BaseSystem):
         0.2
     """
 
-    field = 'biology/ecology'
     topics = ('population', 'ode', 'forcing', 'periodic')
     references = ('Coleman 1979', 'Trzaska 2023')
     until = 20.0
@@ -407,7 +404,6 @@ class HutchinsonSystem(BaseSystem):
         1.0
     """
 
-    field = 'biology/ecology'
     topics = ('population', 'delay', 'oscillation')
     references = ('Hutchinson 1948', 'Erneux 2009')
     until = 100.0
@@ -487,7 +483,6 @@ class LotkaVolterraSystem(BaseSystem):
         ['prey', 'predators']
     """
 
-    field = 'biology/ecology'
     topics = ('predator-prey', 'ode', 'oscillation')
     references = ('Lotka 1925', 'Volterra 1926')
     until = 50.0
@@ -572,7 +567,6 @@ class FibonacciRabbitsSystem(DynamicalSystem):
         1.0
     """
 
-    field = 'biology/ecology'
     topics = ('population', 'discrete map', 'second order', 'age structure')
     references = ('Fibonacci 1202',)
     until = 20
@@ -648,7 +642,6 @@ class RickerSystem(BaseSystem):
         12.0
     """
 
-    field = 'biology/ecology'
     topics = ('population', 'discrete map', 'period doubling', 'chaos')
     references = ('Ricker 1954', 'Dilão 2023')
     until = 100
@@ -732,7 +725,6 @@ class PenaeidShrimpSystem(DynamicalSystem):
         0.013
     """
 
-    field = 'biology/ecology'
     topics = ('individual growth', 'bioenergetics', 'aquaculture', 'stocks and flows', 'ode')
     references = ('Franco et al. 2006', 'Bala et al. 2017')
     until = 60.0

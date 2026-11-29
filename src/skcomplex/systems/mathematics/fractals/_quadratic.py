@@ -232,7 +232,6 @@ class MandelbrotSystem(BaseSystem):
         [(-1+0j), 0j, (1+0j)]
     """
 
-    field = 'mathematics/fractals'
     topics = ('fractal', 'complex', 'map', 'lattice', 'escape time')
     references = ('Dilão 2023',)
     until = 100
@@ -337,7 +336,6 @@ class JuliaSystem(BaseSystem):
         [(-1+1j), 1j, (1+1j)]
     """
 
-    field = 'mathematics/fractals'
     topics = ('fractal', 'complex', 'map', 'lattice', 'escape time')
     references = ('Dilão 2023',)
     until = 100
@@ -406,7 +404,6 @@ class InverseJuliaSystem(BaseSystem):
         10
     """
 
-    field = 'mathematics/fractals'
     topics = ('fractal', 'complex', 'iterated function system', 'random map', 'julia set')
     references = ('Barnsley 1988', 'Dilão 2023')
     until = 30

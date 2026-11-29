@@ -153,7 +153,7 @@ class CellMotilityInteraction(Interaction):
         strength = where(stretch < 0, s.F_rep * stretch / s.R_eq, s.F_adh * stretch / (s.R_0 - s.R_eq))
         force = neighbors(
             vector([strength * dx / distance, strength * dy / distance]),
-            over=RadiusNeighborhood(self.R_0),
+            neighborhood=RadiusNeighborhood(self.R_0),
         )
         return vector([cos(cell.theta), sin(cell.theta)]) * s.v0 + force * s.mu
 
@@ -250,7 +250,6 @@ class SzaboCellsSystem(BaseSystem):
         (5.656854249492381, 5.656854249492381)
     """
 
-    field = 'physics/active_matter'
     topics = ('active matter', 'sde', 'flocking', 'tissue', 'neighbours')
     references = ('Szabó et al. 2006', 'Vicsek and Zafeiris 2012')
     until = 60.0

@@ -141,7 +141,6 @@ class HormoneCascadeAmplifierSystem(BaseSystem):
         'phosphorylase'
     """
 
-    field = 'biology/systems_biology'
     topics = ('signalling', 'cascade', 'amplification', 'hormone', 'g protein', 'ode')
     references = ('Konieczny et al. 2023', 'Heinrich, Neel, and Rapoport 2002')
     until = 30.0

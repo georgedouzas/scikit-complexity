@@ -24,6 +24,7 @@ from ....core.types import Role
 
 RULES = ('logit', 'metropolis', 'fermi', 'best')
 PROPOSALS = ('others', 'all')
+SCHEDULES = (None, ScheduleKind.SYNCHRONOUS, ScheduleKind.SEQUENTIAL, ScheduleKind.RANDOM_SEQUENTIAL)
 TIES = ('random', 'first')
 MIN_OPTIONS = 2
 
@@ -99,10 +100,10 @@ class ChoiceInteraction(Interaction):
 
     Examples:
         >>> from skcomplex.systems.general.agents import ChoiceInteraction
-        >>> from skcomplex.core.components.laws.utils import mean
-        >>> choice = ChoiceInteraction(
-        ...     'choice', target='spins', state='spin', options=(-1, 1), utility=lambda s, o: o * mean(s.target.spin)
-        ... )
+        >>> from skcomplex.core.components.laws.utils import reduction
+        >>> def utility(s, option):
+        ...     return option * reduction(s.target.spin, kind='mean')
+        >>> choice = ChoiceInteraction('choice', target='spins', state='spin', options=(-1, 1), utility=utility)
         >>> choice.rule
         'logit'
         >>> agents = ChoiceInteraction(
@@ -161,7 +162,7 @@ class ChoiceInteraction(Interaction):
         """Raise an error for an unknown variant."""
         self._check_variant('rule', self.rule, RULES, (BaseSpec,))
         for name, value, variants in (
-            ('schedule', self.schedule, (None, *ScheduleKind)),
+            ('schedule', self.schedule, SCHEDULES),
             ('proposal', self.proposal, PROPOSALS),
             ('ties', self.ties, TIES),
         ):

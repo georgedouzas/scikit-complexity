@@ -7,25 +7,32 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from ...enums import ActivationKind
+from ...enums import ScheduleKind
 from ...errors import ValidationError
 
 DEFAULT_PHASE = 'default'
 PHASE_SETTINGS = ('activation', 'repeat', 'groups', 'visits', 'period', 'offset')
+ACTIVATIONS = (
+    ScheduleKind.RANDOM_SEQUENTIAL,
+    ScheduleKind.SEQUENTIAL,
+    ScheduleKind.SYNCHRONOUS,
+    ScheduleKind.BY_TYPE,
+    ScheduleKind.VISITS,
+)
 
 
 @dataclass(frozen=True)
 class _Phase:
     """A named phase of a step, in which agents or update laws run some of their rules.
 
-    The agents run their rules in the order of `activation`, an `ActivationKind`. The phase repeats `repeat` times per
+    The agents run their rules in the order of `activation`, one of `ACTIVATIONS`. The phase repeats `repeat` times per
     step and runs in the steps `k` for which `k - offset` is a multiple of `period`. `groups` are the paths of the agent
     groups of `'by-type'` or `'visits'`, or `None` for every group, and `visits` is the number of visits of `'visits'`
     per agent.
     """
 
     name: str
-    activation: str = 'random'
+    activation: str = 'random-sequential'
     repeat: int = 1
     groups: Sequence[str] | None = None
     visits: float = 1.0
@@ -75,8 +82,8 @@ class _Phase:
                 raise ValidationError(error_msg)
             given: dict[str, Any] = dict(settings)
             phase = _Phase(name, **given)
-            if phase.activation not in ActivationKind:
-                accepted = tuple(map(str, ActivationKind))
+            if phase.activation not in ACTIVATIONS:
+                accepted = tuple(map(str, ACTIVATIONS))
                 error_msg = (
                     f'{owner} has the unknown activation {phase.activation!r} in the phase {name!r} of `phases`. '
                     f'Use one of {accepted}.'

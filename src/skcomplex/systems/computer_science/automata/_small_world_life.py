@@ -117,12 +117,11 @@ class SmallWorldLifeSystem(BaseSystem):
         [8]
     """
 
-    field = 'computer_science/automata'
     topics = ('network', 'life', 'small world', 'emergence')
     references = ('Watts and Strogatz 1998', 'Gros 2015')
     until = 100
     dt = 1
-    observables = (Observable('density', group='cells', variable='alive', reduce=_get_alive_fraction),)
+    observables = (Observable('density', group='cells', variable='alive', kind=_get_alive_fraction),)
 
     def __init__(
         self,

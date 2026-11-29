@@ -435,7 +435,6 @@ class KoopmanModelPredictiveControlSystem(BaseSystem):
         (['controller', 'plant'], 'co-simulation')
     """
 
-    field = 'engineering/control'
     topics = ('control', 'model predictive control', 'koopman', 'co-simulation', 'surrogate')
     references = ('Korda and Mezić 2018', 'Brunton et al. 2022')
     until = 100.0

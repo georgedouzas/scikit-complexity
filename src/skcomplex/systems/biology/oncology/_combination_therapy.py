@@ -933,7 +933,6 @@ class ChemoimmunotherapySystem(BaseSystem):
         0.0
     """
 
-    field = 'biology/oncology'
     topics = ('chemotherapy', 'immunotherapy', 'combination therapy', 'ode', 'dosing')
     references = (BOOK, 'de Pillis, Gu, and Radunskaya 2006')
     until = 60.0
@@ -1232,7 +1231,6 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
         0.0
     """
 
-    field = 'biology/oncology'
     topics = ('chemotherapy', 'immunotherapy', 'combination therapy', 'heterogeneity', 'resistance', 'ode')
     references = (BOOK, 'Piretto, Delitala, and Ferraro 2018')
     until = 300.0
@@ -1408,7 +1406,6 @@ class ChemovirotherapySystem(BaseSystem):
         10.0
     """
 
-    field = 'biology/oncology'
     topics = ('chemotherapy', 'virotherapy', 'combination therapy', 'oncolytic virus', 'ode')
     references = (BOOK, 'Malinzi 2019')
     until = 32.0
@@ -1554,7 +1551,6 @@ class GliomaChemovirotherapySystem(BaseSystem):
         0.0
     """
 
-    field = 'biology/oncology'
     topics = ('chemotherapy', 'virotherapy', 'combination therapy', 'glioma', 'neurons', 'ode')
     references = (BOOK, 'Urenda-Cázares, Gallegos, and Macías-Díaz 2020', 'Iarosz et al. 2015')
     until = 300.0
@@ -1742,7 +1738,6 @@ class HER2TargetedTherapySystem(DynamicalSystem):
         1.5
     """
 
-    field = 'biology/oncology'
     topics = ('chemotherapy', 'targeted therapy', 'combination therapy', 'HER2', 'antibody', 'ode')
     references = (BOOK, 'Jarrett et al. 2019')
     until = 10.0
@@ -1904,7 +1899,6 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
         0.0
     """
 
-    field = 'biology/oncology'
     topics = ('antiangiogenic therapy', 'immunotherapy', 'combination therapy', 'pharmacokinetics', 'resistance', 'ode')
     references = (BOOK, 'Teles and Lemos 2019', 'Hahnfeldt et al. 1999')
     until = 150.0

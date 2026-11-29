@@ -299,7 +299,7 @@ import numpy as np
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import total
+from skcomplex.core.components.laws.utils import reduction
 from skcomplex.core.errors import ParameterShapeError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
@@ -314,7 +314,7 @@ class Coupling(Interaction):
     def _prepare(self, context):
         super()._prepare(context)
         x = context.target.x
-        self.laws_ = [RateLaw(x, total(x, weights=context.a) - x)]
+        self.laws_ = [RateLaw(x, reduction(x, weights=context.a) - x)]
 
 
 coupling = Coupling('coupling', a=np.ones((4, 4)) / 4)
@@ -738,7 +738,7 @@ from skcomplex.core.components.spaces import NetworkSpace
 from skcomplex.core.systems import System
 
 nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.complete_graph(3)))
-growth = Interaction('growth', laws=[UpdateLaw('add-node', 1.0)])
+growth = Interaction('growth', laws=[UpdateLaw(None, 1.0, request='add-node')])
 network = System(elements=[nodes], interactions=[growth]).prepare()
 network.simulate(until=3, random_state=0).get_network(-1).nodes.size
 ```

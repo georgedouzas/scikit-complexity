@@ -12,7 +12,7 @@ its base class.
 
 A `LatticeSpace` is a box of a regular grid, such as a row of cells or a square of sites, with a boundary. Here a ring
 of five cells conducts heat. An `Element` with `space=` holds one member per site, here the temperature `u` of
-each cell. The first cell starts at 10 degrees, and along every edge of the lattice, `along=True`, heat flows from the
+each cell. The first cell starts at 10 degrees, and along every edge of the lattice, `along='edges'`, heat flows from the
 warmer end to the cooler one at the rate of their difference.
 
 ```python
@@ -31,7 +31,7 @@ def conduct(s):
     return [RateLaw(s.target.u.diff(s.t), flow), RateLaw(s.source.u.diff(s.t), -flow)]
 
 
-conduction = Interaction('conduction', among='rod', laws=conduct, along=True)
+conduction = Interaction('conduction', among='rod', laws=conduct, along='edges')
 system = System(elements=[rod], interactions=[conduction]).prepare()
 system.simulate(until=4, dt=2.0).get_values('rod.u').round(2).tolist()
 ```
@@ -75,7 +75,7 @@ of space, such as the Laplacian. The lattice says how a field on it becomes
 numbers: `discretization` is `'finite-difference'`, `'spectral'`, or `'finite-volume'`, `scheme` is the
 `scheme` and `scheme_params` of a finite-volume field, `symmetry` keeps a state odd or even along an axis, and `boundary` may give
 the edge of each state, such as `LatticeSpace(64, discretization='spectral', boundary={'T': ('fixed', 0.0)})`. A
-local rule reads a `RadiusNeighborhood` or a `LatticeNeighborhood` around each site, an interaction with `along=True`
+local rule reads a `RadiusNeighborhood` or a `LatticeNeighborhood` around each site, an interaction with `along='edges'`
 reads the two ends of every edge, and the `neighbors` reduction reads the nearest neighbours. `CellComplexSpace` and
 `PhaseSpace` build on a lattice.
 
@@ -116,7 +116,7 @@ and its [API entry][skcomplex.core.components.spaces.LatticeSpace].
 A `NetworkSpace` places the members on the nodes of a graph, so each member has the neighbours its edges give. Here
 an epidemic spreads on a contact network shaped as a star. The person at the hub is infected, and each person is
 infected at a rate of 0.5 times their own susceptibility and the infection of each contact. The interaction runs
-`along=True`, once for every edge of the network, and its laws read the two ends of the edge as `s.source` and
+`along='edges'`, once for every edge of the network, and its laws read the two ends of the edge as `s.source` and
 `s.target`.
 
 ```python
@@ -138,7 +138,7 @@ def infect(s):
 
 contacts = NetworkSpace(nx.star_graph(3))
 people = Element('people', values={'x': [1.0, 0.0, 0.0, 0.0]}, space=contacts)
-infection = Interaction('infection', among='people', laws=infect, along=True)
+infection = Interaction('infection', among='people', laws=infect, along='edges')
 system = System(elements=[people], interactions=[infection]).prepare()
 system.simulate(until=4, dt=2.0).get_values('people.x').round(2).tolist()
 ```
@@ -160,7 +160,7 @@ def pull(s):
 
 grid = NetworkSpace(nx.cycle_graph(4))
 generators = Element('generators', values={'theta': [0.0, 0.4, 0.8, 1.2]}, space=grid)
-sync = Interaction('sync', among='generators', laws=pull, along=True)
+sync = Interaction('sync', among='generators', laws=pull, along='edges')
 system = System(elements=[generators], interactions=[sync]).prepare()
 system.simulate(until=6, dt=3.0).get_values('generators.theta').round(2).tolist()
 ```
@@ -175,7 +175,7 @@ largest degree, the largest number of edges at a node.
 **How it combines.** An element with `space=` sits on its nodes, with `on='edges'` on its edges, and with
 `on='hyperedges'` on its hyperedges, links of more than two nodes. The dict `layers` adds named relations over the same
 nodes, such as the colleagues of each person at work, which an `AdjacencyNeighborhood` reads by its label and an
-interaction runs along with `along='work'`. An `UpdateLaw` whose target is a kind of request, such as `'add-edge'`,
+interaction runs along with `along='edges', along_params={'layer': 'work'}`. An `UpdateLaw` whose target is a kind of request, such as `'add-edge'`,
 adds and removes edges during a run.
 
 **Limits and errors.** The nodes are fixed for a run, and a node has no position of its own beyond the layout of the
@@ -733,7 +733,7 @@ ring.add_edge(0, 2)
 flows = Element(
     'flows', values={'a': [1, 0, 0, 0, 0], 'n': 0.0}, space=CellComplexSpace(NetworkSpace(ring)), on='edges'
 )
-circulation = lambda s: neighbors(exterior_derivative(s.target.a), over=CofaceNeighborhood(), reduce='sum')
+circulation = lambda s: neighbors(exterior_derivative(s.target.a), kind='sum', neighborhood=CofaceNeighborhood())
 around = Interaction('around', roles={'target': 'flows'}, laws=lambda s: [UpdateLaw(s.target.n, circulation(s))])
 system = System(elements=[flows], interactions=[around]).prepare()
 system.simulate(until=1).get_values('flows.n')[-1].tolist()
@@ -748,7 +748,7 @@ them.
 ```python continuation
 from skcomplex.core.components.spaces import LatticeSpace
 
-count_cofaces = lambda s: [UpdateLaw(s.target.n, neighbors(1.0, over=CofaceNeighborhood(), reduce='sum'))]
+count_cofaces = lambda s: [UpdateLaw(s.target.n, neighbors(1.0, kind='sum', neighborhood=CofaceNeighborhood()))]
 links = Element('links', values={'n': 0.0}, space=CellComplexSpace(LatticeSpace((3, 3))), on='edges')
 count = Interaction('count', roles={'target': 'links'}, laws=count_cofaces)
 counts = System(elements=[links], interactions=[count]).prepare().simulate(until=1)
@@ -812,7 +812,7 @@ from skcomplex.core.systems import System
 
 
 def counting(neighborhood):
-    return lambda s: [UpdateLaw(s.target.seen, neighbors(1.0, over=neighborhood))]
+    return lambda s: [UpdateLaw(s.target.seen, neighbors(1.0, neighborhood=neighborhood))]
 
 
 birds = {'x': [1.0, 1.5, 2.0, 6.0, 9.8], 'y': [1.0, 1.0, 1.2, 6.0, 1.0], 'seen': 0.0}
@@ -959,7 +959,7 @@ from skcomplex.core.systems import System
 
 def following(k):
     return lambda s: [
-        UpdateLaw(s.target.heading, neighbors(s.target.other.heading, over=NearestNeighborhood(k), reduce='mean'))
+        UpdateLaw(s.target.heading, neighbors(s.target.other.heading, kind='mean', neighborhood=NearestNeighborhood(k)))
     ]
 
 
@@ -1038,7 +1038,7 @@ from skcomplex.core.systems import System
 
 
 def touching(neighborhood):
-    return lambda s: [UpdateLaw(s.target.touching, neighbors(1.0, over=neighborhood))]
+    return lambda s: [UpdateLaw(s.target.touching, neighbors(1.0, neighborhood=neighborhood))]
 
 
 cells = {'x': [0.5, 1.5, 1.5, 0.5, 1.0], 'y': [0.5, 0.5, 1.5, 1.5, 1.0], 'touching': 0.0}

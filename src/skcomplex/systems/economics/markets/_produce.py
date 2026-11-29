@@ -265,12 +265,11 @@ class ProduceMarketSystem(BaseSystem):
         [3, 10]
     """
 
-    field = 'economics/markets'
     topics = ('market', 'agents', 'heterogeneity')
     references = ('Hamill and Gilbert 2016',)
     until = 10
     observables = (
-        Observable('items_left', group='shoppers', variable='wanted', reduce=_get_items_left),
+        Observable('items_left', group='shoppers', variable='wanted', kind=_get_items_left),
         Observable('spent', group='shoppers', variable='spent'),
     )
 

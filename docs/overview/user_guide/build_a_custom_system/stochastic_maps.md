@@ -71,7 +71,7 @@ the trajectory does not record them. A system that wants to keep a draw assigns 
 This section steps a state over a finite alphabet with a transition matrix, and emits an observed symbol from a hidden
 state. A Markov chain draws its next value from a row of probabilities that its current value selects. In a hidden
 Markov source, the observer sees only a symbol drawn from a row that the hidden value selects. Both are update laws
-of a `categorical` draw, whose weights `where` picks from the row of the current value.
+of a categorical draw, whose weights `where` picks from the row of the current value.
 
 Here the weather, `0` for calm and `1` for a storm, stays calm with probability 0.9 and turns calm again from a storm
 with probability 0.4. Calm weather emits the symbol `0` more often, and a storm emits `1` more often.

@@ -137,8 +137,11 @@ class SwarmalatorCouplingInteraction(Interaction):
         r = sqrt(separation.dot_product(separation))
         difference = other.theta - unit.theta
         over = RadiusNeighborhood(self.cutoff)
-        move = neighbors(((s.A + s.J * cos(difference)) / r - s.B / r**2) * separation / self.n_units, over=over)
-        turn = neighbors(s.K * sin(difference) / (self.n_units * r), over=over)
+        move = neighbors(
+            ((s.A + s.J * cos(difference)) / r - s.B / r**2) * separation / self.n_units,
+            neighborhood=over,
+        )
+        turn = neighbors(s.K * sin(difference) / (self.n_units * r), neighborhood=over)
         self.laws_ = [RateLaw(unit.x.diff(s.t), move), RateLaw(unit.theta.diff(s.t), turn)]
 
 
@@ -188,7 +191,6 @@ class SwarmalatorsSystem(BaseSystem):
         -0.1
     """
 
-    field = 'physics/synchronization'
     topics = ('swarmalators', 'synchronization', 'swarming', 'pair interaction', 'ode')
     references = ("O'Keeffe, Ceron, and Petersen 2017", 'te Vrugt and Wittkowski 2024')
     until = 100.0

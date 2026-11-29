@@ -559,7 +559,6 @@ class ActiveBrownianParticlesSystem(BaseSystem):
         10
     """
 
-    field = 'physics/active_matter'
     topics = ('active matter', 'sde', 'self-propulsion', 'diffusion')
     references = ('Argun et al. 2021', 'Bechinger et al. 2016', 'Volpe, Gigan, and Volpe 2014')
     until = 20.0
@@ -668,7 +667,6 @@ class ChiralActiveParticlesSystem(BaseSystem):
         1.0
     """
 
-    field = 'physics/active_matter'
     topics = ('active matter', 'sde', 'self-propulsion', 'chirality')
     references = ('Bechinger et al. 2016', 'van Teeffelen and Löwen 2008')
     until = 20.0
@@ -770,7 +768,6 @@ class ActiveOrnsteinUhlenbeckParticlesSystem(BaseSystem):
         0.5
     """
 
-    field = 'physics/active_matter'
     topics = ('active matter', 'sde', 'self-propulsion', 'colored noise')
     references = ('Bechinger et al. 2016', 'Fodor et al. 2016')
     until = 20.0
@@ -870,7 +867,6 @@ class RunAndTumbleSystem(BaseSystem):
         10
     """
 
-    field = 'physics/active_matter'
     topics = ('active matter', 'agents', 'bacteria', 'self-propulsion')
     references = ('Berg 2004', 'Bechinger et al. 2016')
     until = 100
@@ -963,7 +959,6 @@ class DepotBrownianParticlesSystem(BaseSystem):
         10.0
     """
 
-    field = 'physics/active_matter'
     topics = ('active matter', 'sde', 'energy depot', 'self-propulsion')
     references = ('Schweitzer, Ebeling, and Tilch 1998', 'Helbing 2001')
     until = 10.0
@@ -1079,7 +1074,6 @@ class InertialActiveBrownianParticlesSystem(BaseSystem):
         10
     """
 
-    field = 'physics/active_matter'
     topics = ('active matter', 'sde', 'self-propulsion', 'inertia', 'second order')
     references = ('Löwen 2020', 'Scholz et al. 2018', 'Bechinger et al. 2016')
     until = 20.0

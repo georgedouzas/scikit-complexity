@@ -178,7 +178,6 @@ class NilpotentAutomatonSystem(BaseSystem):
         [12, 0, 0, 0]
     """
 
-    field = 'computer_science/automata'
     topics = ('lattice', 'cellular automaton', 'nilpotent')
     references = ('Ceccherini-Silberstein and Coornaert 2023',)
     until = 6
@@ -269,7 +268,6 @@ class InvolutiveAutomatonSystem(BaseSystem):
         True
     """
 
-    field = 'computer_science/automata'
     topics = ('lattice', 'cellular automaton', 'invertible', 'involution')
     references = ('Ceccherini-Silberstein and Coornaert 2023',)
     until = 10

@@ -89,9 +89,9 @@ its binding.
 ```mermaid
 flowchart TD
     A{Who acts with whom?} -->|named elements| B["roles, such as target='ball'"]
-    A -->|the two ends of every link| C["among='people', along=True or a layer name"]
+    A -->|the two ends of every link| C["among='people', along='edges' or a layer name"]
     A -->|the members of every hyperedge| D["along='hyperedges'"]
-    A -->|members in random groups| E["along=RandomPartition(k)"]
+    A -->|members in random groups| E["along='partition', along_params={'size': k}"]
     A -->|every member with its neighbours| F["along='neighborhoods'"]
     A -->|every pair of close members| G["within=RadiusNeighborhood(r)"]
 ```
@@ -99,14 +99,14 @@ flowchart TD
 | Leaf | Binding | The laws read |
 | --- | --- | --- |
 | named elements | roles, such as `target='ball'` | the elements, such as `s.target.x` |
-| the two ends of every link | `among='people', along=True`, or the name of a layer | `s.source` and `s.target` |
+| the two ends of every link | `among='people', along='edges'`, or the name of a layer | `s.source` and `s.target` |
 | the members of every hyperedge | `along='hyperedges'`, or `('hyperedges', k)` for those of `k` members | `s.member`, `s.others`, and `s.members` |
-| members in random groups | `along=`[`RandomPartition`](interactions.md#randompartition)`(k)` | `s.member`, `s.others`, and `s.members` |
+| members in random groups | [`along='partition'`](interactions.md#random-groups) with `along_params={'size': k}` | `s.member`, `s.others`, and `s.members` |
 | every member with its neighbours | `along='neighborhoods'` | `s.member`, `s.others`, and `s.members` |
 | every pair of close members | `within=RadiusNeighborhood(r)` | `s.first` and `s.second` |
 
 Inside the laws, the `neighbors` reduction reads the neighbours of every member, such as
-`neighbors(s.target.other.x, reduce='mean')`.
+`neighbors(s.target.other.x, kind='mean')`.
 
 The shared recipes of [General realizations](general.md) cover interactions that several fields use, such as
 [`MovementInteraction`](general.md#movementinteraction) and [`ChoiceInteraction`](general.md#choiceinteraction), and
@@ -154,7 +154,7 @@ friends.
    one opinion per person.
 2. The people sit on the nodes of a network, so the space is a [`NetworkSpace`](spaces.md#networkspace).
 3. Each person reads the mean of their neighbours, so the interaction binds the people as its role `target` and its law
-   reads `neighbors(s.target.other.x, reduce='mean')`.
+   reads `neighbors(s.target.other.x, kind='mean')`.
 4. The opinions change once a day, so the law is an [`UpdateLaw`](laws.md#updatelaw), and the system steps.
 
 The network is a path of three people with the opinions 0, 3, and 9.
@@ -179,7 +179,7 @@ class AveragingInteraction(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         x = s.target.x
-        self.laws_ = [UpdateLaw(x, (x + neighbors(s.target.other.x, reduce='mean')) / 2)]
+        self.laws_ = [UpdateLaw(x, (x + neighbors(s.target.other.x, kind='mean')) / 2)]
 
 
 friends = NetworkSpace(nx.path_graph(3))

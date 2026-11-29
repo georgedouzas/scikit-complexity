@@ -32,7 +32,7 @@ def top_share(capital):
 
 
 system = ToyFirmInvestmentSystem(n_firms=N_FIRMS, random_state=0)
-top = Observable('top_share', group='firms', variable='K', reduce=top_share)
+top = Observable('top_share', group='firms', variable='K', kind=top_share)
 observables = [*system.prepare().observables_, top]
 whole_run = rrb.TimeRange(start=rrb.TimeRangeBoundary.infinite(), end=rrb.TimeRangeBoundary.infinite())
 blueprint = rrb.Blueprint(

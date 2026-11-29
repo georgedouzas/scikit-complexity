@@ -111,7 +111,6 @@ class KoopmanSlowManifoldSystem(BaseSystem):
         -2.0
     """
 
-    field = 'mathematics/dynamical_systems'
     topics = ('Koopman operator', 'slow manifold', 'eigenfunctions', 'ode')
     references = ('Brunton, Budišić, Kaiser, and Kutz 2022', 'Tu et al. 2014', 'Brunton et al. 2016')
     until = 40.0

@@ -404,7 +404,6 @@ class ToyTraderSystem(BaseSystem):
         10
     """
 
-    field = 'economics/markets'
     topics = ('money', 'prices', 'agents', 'inequality', 'evolution', 'imitation', 'market sight')
     references = ('Gooding 2019',)
     until = 300

@@ -327,7 +327,6 @@ class NextGenerationNeuralMassSystem(BaseSystem):
         ['inhibitory']
     """
 
-    field = 'biology/neuroscience'
     topics = ('neural mass', 'next generation', 'gamma oscillations', 'theta-gamma', 'ode')
     references = ('Montbrió, Pazó, and Roxin 2015', 'Segneri et al. 2020')
     until = 1000.0

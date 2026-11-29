@@ -239,7 +239,6 @@ class FairFoodProgramSystem(BaseSystem):
         [5, 3]
     """
 
-    field = 'economics/markets'
     topics = ('fair trade', 'supply chain', 'agents', 'tipping point', 'labour standards', 'modern slavery')
     references = ('Chesney 2021',)
     until = 5000

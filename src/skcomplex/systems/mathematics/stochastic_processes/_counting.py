@@ -201,7 +201,6 @@ class BernoulliProcessSystem(BaseSystem):
         3
     """
 
-    field = 'mathematics/stochastic_processes'
     topics = ('counting process', 'agents', 'independent trials')
     references = ('Thurner et al. 2018',)
     until = 100
@@ -258,7 +257,6 @@ class PoissonProcessSystem(BaseSystem):
         5
     """
 
-    field = 'mathematics/stochastic_processes'
     topics = ('counting process', 'jump process', 'waiting times')
     references = ('Thurner et al. 2018',)
     until = 50.0

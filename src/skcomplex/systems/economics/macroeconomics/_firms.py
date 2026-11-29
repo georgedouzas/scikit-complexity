@@ -221,11 +221,10 @@ class ToyFirmInvestmentSystem(BaseSystem):
         20
     """
 
-    field = 'economics/macroeconomics'
     topics = ('business cycle', 'agents', 'firms')
     references = ('Caiani et al. 2016', 'Delli Gatti et al. 2010')
     until = 100
-    observables = (Observable('production', group='firms', reduce='sum', variable='Y'),)
+    observables = (Observable('production', group='firms', kind='sum', variable='Y'),)
 
     def __init__(
         self,

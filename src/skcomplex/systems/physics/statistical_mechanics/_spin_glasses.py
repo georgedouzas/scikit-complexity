@@ -197,7 +197,7 @@ class BondSamplingInteraction(SpinSamplingInteraction):
         """Return the local energy `-s (sum_k J_k s_k + h)` of a spin."""
         s = namespace.target
         couplings = (s.J_up, s.J_left, s.J_right, s.J_down)
-        neighbours = neighbors(s.spin, NEAREST, reduce='each')
+        neighbours = neighbors(s.spin, kind='each', neighborhood=NEAREST)
         return -s.spin * (sum(coupling * other for coupling, other in zip(couplings, neighbours, strict=True)) + s.h)
 
 
@@ -250,7 +250,6 @@ class EdwardsAndersonSystem(systems.BaseSystem):
         [-1.0, 1.0]
     """
 
-    field = 'physics/statistical_mechanics'
     topics = ('spin glass', 'disorder', 'lattice', 'Monte Carlo', 'spins')
     references = ('Edwards and Anderson 1975', 'Bertin 2021', 'Binder and Young 1986')
     until = 500
@@ -386,7 +385,6 @@ class MattisSpinGlassSystem(systems.BaseSystem):
         True
     """
 
-    field = 'physics/statistical_mechanics'
     topics = ('spin glass', 'disorder', 'lattice', 'Monte Carlo', 'spins')
     references = ('Mattis 1976', 'Bertin 2021')
     until = 300

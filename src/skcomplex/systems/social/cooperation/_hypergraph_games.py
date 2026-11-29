@@ -22,7 +22,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import count, hyperedges, total, where
+from ....core.components.laws.utils import hyperedges, reduction, where
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -127,8 +127,8 @@ class HyperedgeGoodsInteraction(Interaction):
         """
         super()._prepare(context)
         member = context.target
-        pot = member.synergy * total(member.members.strategy, over=member.members)
-        share = pot / count(over=member.members) - member.strategy
+        pot = member.synergy * reduction(member.members.strategy, over=member.members)
+        share = pot / reduction(1, kind='count', over=member.members) - member.strategy
         self.laws_: list[BaseLaw] = [UpdateLaw(member.payoff, hyperedges(share), phase=self.phase)]
 
 
@@ -224,12 +224,12 @@ class SimplicialDilemmaInteraction(Interaction):
         S3`, and a defector `2 T3`, `T2`, or 0, for `c` of 2, 1, or 0.
         """
         own = member.strategy
-        others = total(member.members.strategy, over=member.members) - own
+        others = reduction(member.members.strategy, over=member.members) - own
         link = own * (others + (1 - others) * s.sucker) + (1 - own) * others * s.temptation
         cooperator = where(others == PAIR, PAIR, where(others == 1, 1 + s.sucker_allied, PAIR * s.sucker_opposed))
         defector = where(others == PAIR, PAIR * s.temptation_opposed, where(others == 1, s.temptation_allied, 0))
         simplex = own * cooperator + (1 - own) * defector
-        return where(count(over=member.members) == PAIR, link, simplex)
+        return where(reduction(1, kind='count', over=member.members) == PAIR, link, simplex)
 
 
 class HypergraphPublicGoodsSystem(BaseSystem):
@@ -281,7 +281,6 @@ class HypergraphPublicGoodsSystem(BaseSystem):
         30
     """
 
-    field = 'social/cooperation'
     topics = ('hypergraph', 'games', 'cooperation', 'public goods')
     references = ('Alvarez-Rodriguez et al. 2021', 'Majhi et al. 2022')
     until = 100
@@ -424,7 +423,6 @@ class SimplicialSocialDilemmasSystem(BaseSystem):
         30
     """
 
-    field = 'social/cooperation'
     topics = ('simplicial complex', 'games', 'cooperation', 'social dilemmas')
     references = ('Guo et al. 2021', 'Majhi et al. 2022')
     until = 100

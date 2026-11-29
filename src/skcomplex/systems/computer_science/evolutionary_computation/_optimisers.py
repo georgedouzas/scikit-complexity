@@ -553,7 +553,6 @@ class EvolutionaryOptimisersSystem(BaseSystem):
         'search'
     """
 
-    field = 'computer_science/evolutionary_computation'
     topics = ('optimisation', 'evolutionary algorithm', 'annealing', 'fitness landscape')
     references = ('Raman 2021', 'Storn and Price 1997', 'Kirkpatrick, Gelatt, and Vecchi 1983')
     until = 100
@@ -641,7 +640,7 @@ class EvolutionaryOptimisersSystem(BaseSystem):
         start = np.random.default_rng(self.random_state).uniform(-bound, bound, (self.n_candidates, N_DIM))
         if self.algorithm == ANNEALING:
             member = MEMBER_ENERGIES[self.landscape]
-            self.observables_ = (Observable('search/lowest', member, group='candidates', reduce='min'),)
+            self.observables_ = (Observable('search/lowest', member, group='candidates', kind='min'),)
             self.system_ = self._get_annealing(start, energy)
             return
         candidates = SearchCandidateElement('candidates', x=start, size=self.n_candidates)

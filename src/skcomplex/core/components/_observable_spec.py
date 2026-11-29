@@ -39,9 +39,9 @@ class Observable(BaseSpec):
         group:
             The path of the group to reduce over, relative to the system, or `None` for no reduction.
 
-        reduce:
-            `'count'`, `'sum'`, `'mean'`, `'min'`, `'max'`, `'var'`, `'logsumexp'`, or a function of the array of member
-            values.
+        kind:
+            The reduction over the group, as `kind` of `reduction` names it, `'sum'`, `'mean'`, `'max'`, `'min'`,
+            `'var'`, `'count'`, `'logsumexp'`, or a function of the array of member values.
 
         variable:
             The name of the member value to reduce, instead of an expression.
@@ -56,7 +56,7 @@ class Observable(BaseSpec):
 
     Examples:
         >>> from skcomplex.core.components import Observable
-        >>> Observable('mean_wealth', group='traders', variable='wealth').reduce
+        >>> Observable('mean_wealth', group='traders', variable='wealth').kind
         'mean'
     """
 
@@ -64,7 +64,7 @@ class Observable(BaseSpec):
     expression: object = None
     element: str | None = None
     group: str | None = None
-    reduce: str | Callable[[AnyArray], object] = 'mean'
+    kind: str | Callable[[AnyArray], object] = 'mean'
     variable: str | None = None
     function: Callable[[float, Mapping[str, object]], object] | None = None
 
@@ -77,7 +77,7 @@ class Observable(BaseSpec):
             ValidationError:
                 The expression or the reduction cannot be pickled.
         """
-        for name, value in (('expression', self.expression), ('reduction', self.reduce), ('function', self.function)):
+        for name, value in (('expression', self.expression), ('reduction', self.kind), ('function', self.function)):
             try:
                 ForkingPickler.dumps(value)
             except Exception as error:

@@ -405,13 +405,12 @@ class GuruOrderBookSystem(BaseSystem):
         10
     """
 
-    field = 'economics/finance'
     topics = ('stock market', 'agents', 'order book', 'imitation', 'network', 'gurus', 'noise traders')
     references = ('Caiani et al. 2016 §3.2',)
     until = 300
     invariants: ClassVar[Mapping[str, float]] = {f'total_{name}': 1e-6 for name in HOLDINGS}
     observables = tuple(
-        [Observable(f'total_{name}', group='traders', variable=name, reduce='sum') for name in HOLDINGS],
+        [Observable(f'total_{name}', group='traders', variable=name, kind='sum') for name in HOLDINGS],
     )
 
     def __init__(

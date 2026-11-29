@@ -123,6 +123,9 @@ class ThreeBodyConsensusInteraction(Interaction):
         along:
             The links the laws run on, `'hyperedges'` for the triangles of the network.
 
+        along_params:
+            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
+
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import ThreeBodyConsensusInteraction
         >>> ThreeBodyConsensusInteraction('consensus', among='nodes').along
@@ -138,9 +141,10 @@ class ThreeBodyConsensusInteraction(Interaction):
         among: Role,
         reinforcement: float = 0.0,
         period: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        along: str = 'hyperedges',
+        along: str | None = 'hyperedges',
+        along_params: dict[str, object] | None = None,
     ) -> None:
-        super().__init__(label, among=among, along=along)
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.reinforcement = reinforcement
         self.period = period
 
@@ -211,7 +215,6 @@ class HypergraphConsensusSystem(BaseSystem):
         8
     """
 
-    field = 'social/opinion_dynamics'
     topics = ('opinion', 'consensus', 'hypergraph', 'temporal network')
     references = ('Neuhäuser, Mellor, and Lambiotte 2020', 'Majhi et al. 2022')
     until = 10.0

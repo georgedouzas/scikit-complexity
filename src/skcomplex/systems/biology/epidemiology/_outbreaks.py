@@ -18,7 +18,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
-from ....core.components.laws.utils import total
+from ....core.components.laws.utils import reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -151,7 +151,6 @@ class HeterogeneousMeanFieldSIRSystem(BaseSystem):
         4
     """
 
-    field = 'biology/epidemiology'
     topics = ('network', 'mean field', 'ode', 'epidemic threshold', 'scale-free', 'final size')
     references = (
         'Bertin 2021',
@@ -161,8 +160,8 @@ class HeterogeneousMeanFieldSIRSystem(BaseSystem):
     until = 100.0
     dt = 0.5
     observables = (
-        Observable('infected', _get_infected_share, group='network', reduce='sum'),
-        Observable('recovered', _get_recovered_share, group='network', reduce='sum'),
+        Observable('infected', _get_infected_share, group='network', kind='sum'),
+        Observable('recovered', _get_recovered_share, group='network', kind='sum'),
     )
 
     def __init__(
@@ -217,7 +216,7 @@ class HeterogeneousMeanFieldSIRSystem(BaseSystem):
         """Return the mean of a term over every degree class, weighted by the share of the ends of edges."""
         pair = SimpleNamespace(member=s.target, other=s.target.other)
         weight = HeterogeneousMeanFieldSIRSystem._get_edge_weight(pair)
-        mean: Expression = total(weight * term(pair), over=s.target.other) / total(weight, over=s.target.other)
+        mean: Expression = reduction(weight * term(pair), over=s.target.other) / reduction(weight, over=s.target.other)
         return mean
 
     def _prepare(self, context: Sequence[Observable] | None = None) -> None:

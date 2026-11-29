@@ -408,6 +408,8 @@ class LowerComplexPass(BasePass):
                 description,
             ),
             jump.changes,
+            request=jump.request,
+            request_params=jump.request_params,
         )
 
     @staticmethod

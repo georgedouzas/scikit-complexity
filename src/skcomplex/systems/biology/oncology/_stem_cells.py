@@ -630,7 +630,6 @@ class StemCellDifferentiationSystem(BaseSystem):
         True
     """
 
-    field = 'biology/oncology'
     topics = ('stem cells', 'cancer stem cells', 'ode', 'feedback', 'random')
     references = (BOOK, 'Calmelet et al. 2010')
     until = 2000.0
@@ -914,7 +913,6 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
         144.0
     """
 
-    field = 'biology/oncology'
     topics = ('leukaemia', 'stem cells', 'delay', 'bone marrow')
     references = (BOOK, 'Afenya, Ouifki, and Mundle 2019')
     until = 3000.0
@@ -1125,7 +1123,6 @@ class LeukaemiaStemCellsSystem(BaseSystem):
         0.5
     """
 
-    field = 'biology/oncology'
     topics = ('leukaemia', 'stem cells', 'ode', 'feedback', 'competition')
     references = (BOOK, 'MacLean, Lo Celso, and Stumpf 2013')
     until = 500.0

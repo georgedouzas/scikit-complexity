@@ -312,7 +312,6 @@ class BinaryAntDecisionSystem(BaseSystem):
         ['left', 'right']
     """
 
-    field = 'biology/collective_behaviour'
     topics = ('stigmergy', 'collective decision', 'symmetry breaking', 'jump process')
     references = ('Deneubourg et al. 1990', 'Gros 2015')
     until = 200.0
@@ -415,7 +414,6 @@ class RatsSystem(BaseSystem):
         [95.0, 5.0]
     """
 
-    field = 'biology/collective_behaviour'
     topics = ('contagion', 'phase transition', 'jump process')
     references = ('Gros 2015',)
     until = 20.0

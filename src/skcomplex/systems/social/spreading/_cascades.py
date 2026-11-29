@@ -197,7 +197,6 @@ class WattsCascadesSystem(BaseSystem):
         10
     """
 
-    field = 'social/spreading'
     topics = ('cascades', 'agents', 'network', 'threshold')
     references = ('Watts 2002', 'Pastor-Satorras et al. 2015')
     until = 30

@@ -236,7 +236,6 @@ class CompetitionSystem(BaseSystem):
         0.2
     """
 
-    field = 'biology/ecology'
     topics = ('competition', 'ode', 'exclusion')
     references = ('Lotka 1925', 'Volterra 1926', 'Argun et al. 2021')
     until = 50.0
@@ -347,7 +346,6 @@ class MutualismSystem(BaseSystem):
         ['growth_first', 'growth_second', 'mutualism']
     """
 
-    field = 'biology/ecology'
     topics = ('mutualism', 'ode', 'handling time')
     references = ('May 1981', 'Wright 1989', 'Argun et al. 2021')
     until = 50.0
@@ -443,7 +441,6 @@ class FoodWebsSystem(BaseSystem):
         ['frogs', 'mice', 'snakes', 'hawks']
     """
 
-    field = 'biology/ecology'
     topics = ('food web', 'predator-prey', 'ode')
     references = ('Argun et al. 2021', 'Pimm 1982')
     until = 100.0

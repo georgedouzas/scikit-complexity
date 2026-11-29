@@ -167,7 +167,6 @@ class PowerGridSystem(BaseSystem):
         17
     """
 
-    field = 'engineering/power_systems'
     topics = ('power grid', 'synchronization', 'network', 'braess paradox', 'ode')
     references = ('Witthaut and Timme 2012', 'Datseris and Parlitz 2022')
     until = 300.0

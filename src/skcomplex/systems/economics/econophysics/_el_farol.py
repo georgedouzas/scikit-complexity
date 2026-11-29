@@ -386,11 +386,10 @@ class ElFarolSystem(BaseSystem):
         10
     """
 
-    field = 'economics/econophysics'
     topics = ('el farol', 'agents', 'inductive reasoning', 'bounded rationality')
     references = ('Arthur 1994', 'Yakovenko and Rosser 2009', 'Carmichael and Hadzikadic 2019 ch. 9')
     until = 200
-    observables = (Observable('attendance', group='patrons', variable='attends', reduce='sum'),)
+    observables = (Observable('attendance', group='patrons', variable='attends', kind='sum'),)
 
     def __init__(
         self,

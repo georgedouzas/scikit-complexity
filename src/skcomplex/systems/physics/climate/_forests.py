@@ -356,7 +356,6 @@ class ForestDiebackSystem(BaseSystem):
         33.0
     """
 
-    field = 'physics/climate'
     topics = ('tipping points', 'vegetation', 'bistability', 'hysteresis', 'ode')
     references = ('Van Nes et al. 2014', 'Bury, Bauch, and Anand 2019', 'Liu and Bauch 2023')
     until = 200.0
@@ -469,7 +468,6 @@ class SocialForestDiebackSystem(BaseSystem):
         2.5
     """
 
-    field = 'physics/climate'
     topics = ('tipping points', 'vegetation', 'social dynamics', 'replicator', 'delay', 'dde')
     references = ('Liu and Bauch 2023', 'Bury, Bauch, and Anand 2019')
     until = 200.0

@@ -160,7 +160,6 @@ class FriedmannExpansionSystem(BaseSystem):
         1.0
     """
 
-    field = 'physics/cosmology'
     topics = ('cosmology', 'ode', 'second order', 'gravity', 'dark energy')
     references = ('Friedmann 1922', 'Lemaître 1927', 'Satz 2022')
     until = 2.0

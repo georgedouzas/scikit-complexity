@@ -493,7 +493,6 @@ class ContinuousTimeRandomWalkSystem(BaseSystem):
         0.7
     """
 
-    field = 'physics/soft_matter'
     topics = ('anomalous diffusion', 'renewal process', 'subdiffusion', 'random walk')
     references = ('Argun et al. 2021', 'Metzler and Klafter 2000', 'Montroll and Weiss 1965', 'Bertin 2021')
     until = 1000.0
@@ -579,7 +578,6 @@ class LevyWalkSystem(BaseSystem):
         1.2
     """
 
-    field = 'physics/soft_matter'
     topics = ('anomalous diffusion', 'renewal process', 'superdiffusion', 'random walk')
     references = ('Argun et al. 2021', 'Zaburdaev, Denisov, and Klafter 2015', 'Shlesinger, West, and Klafter 1987')
     until = 500.0
@@ -679,7 +677,6 @@ class AnnealedTransientTimeMotionSystem(BaseSystem):
         2.0
     """
 
-    field = 'physics/soft_matter'
     topics = ('anomalous diffusion', 'renewal process', 'heterogeneity', 'sde')
     references = ('Argun et al. 2021', 'Massignan et al. 2014')
     until = 500.0
@@ -766,7 +763,6 @@ class FractionalBrownianMotionSystem(BaseSystem):
         0.7
     """
 
-    field = 'physics/soft_matter'
     topics = ('anomalous diffusion', 'fractional noise', 'long memory', 'sde')
     references = ('Argun et al. 2021', 'Mandelbrot and Van Ness 1968')
     until = 10.0
@@ -846,7 +842,6 @@ class LevyFlightSystem(BaseSystem):
 
     draws = True
 
-    field = 'physics/soft_matter'
     topics = ('anomalous diffusion', 'superdiffusion', 'random walk', 'stochastic map')
     references = ('Bertin 2021', 'Shlesinger, Zaslavsky, and Frisch 1995')
     until = 200.0

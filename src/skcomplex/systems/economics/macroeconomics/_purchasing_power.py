@@ -237,7 +237,6 @@ class CategorizedPurchasingPowerSystem(BaseSystem):
         False
     """
 
-    field = 'economics/macroeconomics'
     topics = ('purchasing power', 'monetary policy', 'fiscal policy', 'decoupling', 'feedback', 'linear system', 'ode')
     references = ('Forrest 2018',)
     until = 15.0

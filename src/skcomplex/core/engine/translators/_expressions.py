@@ -215,8 +215,8 @@ class _ExpressionWriter:
 
         It is a reduction over the member of that index.
         """
-        total = self.add_import(UTILITIES_MODULE, 'total')
-        return f'{total}({source}, where=s.member == {index})'
+        reduction = self.add_import(UTILITIES_MODULE, 'reduction')
+        return f'{reduction}({source}, where=s.member == {index})'
 
     def _write_reference(self, ast: ReferenceStructure) -> str:
         """Return the source of a reference.
@@ -430,7 +430,7 @@ class _ExpressionWriter:
         self.reducing_ = True
         source = self._write(value)
         self.reducing_ = False
-        return f'{self.add_import(UTILITIES_MODULE, "total")}({source})'
+        return f'{self.add_import(UTILITIES_MODULE, "reduction")}({source})'
 
     def _write_zidz(self, numerator: object, denominator: object) -> str:
         """Return the source of a division that gives zero for a zero denominator."""

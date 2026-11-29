@@ -66,7 +66,7 @@ def _headings(locations):
     system = System(
         elements=[shoal],
         interactions=[SchoolingInteraction('schooling', target='shoal', phase='turn')],
-        solver=MesaSolver(phases={'turn': {'activation': 'simultaneous'}}),
+        solver=MesaSolver(phases={'turn': {'activation': 'synchronous'}}),
     ).prepare()
     snapshot = system.simulate(random_state=0, until=1).get_agents('shoal', 1)
     return np.stack([snapshot.values['vx'], snapshot.values['vy']], axis=1)

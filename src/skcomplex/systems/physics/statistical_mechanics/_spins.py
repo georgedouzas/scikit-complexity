@@ -227,7 +227,6 @@ class IsingSystem(systems.BaseSystem):
         1.5
     """
 
-    field = 'physics/statistical_mechanics'
     topics = ('lattice', 'Monte Carlo', 'phase transition', 'spins')
     references = ('Ising 1925', 'Onsager 1944', 'Jensen 2023')
     until = 200
@@ -355,7 +354,6 @@ class PottsSystem(systems.BaseSystem):
         4
     """
 
-    field = 'physics/statistical_mechanics'
     topics = ('lattice', 'Monte Carlo', 'phase transition', 'spins')
     references = ('Potts 1952', 'Wu 1982')
     until = 200
@@ -464,7 +462,6 @@ class XYSystem(systems.BaseSystem):
         1.0
     """
 
-    field = 'physics/statistical_mechanics'
     topics = ('lattice', 'Monte Carlo', 'vortices', 'spins')
     references = ('Kosterlitz and Thouless 1973', 'Jensen 2023')
     until = 200

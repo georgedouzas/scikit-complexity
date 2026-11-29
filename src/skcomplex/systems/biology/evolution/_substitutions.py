@@ -20,7 +20,7 @@ from ....core.components import Observable, Tags
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, JumpLaw
-from ....core.components.laws.utils import total, where
+from ....core.components.laws.utils import reduction, where
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -136,9 +136,9 @@ class SubstitutionInteraction(Interaction):
         genome = namespace.target
         alleles = getattr(genome, self.state)
         if self.couplings is None:
-            return genome.h, namespace.F0 + total(genome.h * alleles)
+            return genome.h, namespace.F0 + reduction(genome.h * alleles)
         couplings = np.asarray(self.couplings, dtype=float)
-        return genome.h + total(alleles, weights=couplings), SubstitutionInteraction._get_fitness_of(
+        return genome.h + reduction(alleles, weights=couplings), SubstitutionInteraction._get_fitness_of(
             genome,
             namespace.F0,
             couplings,
@@ -168,7 +168,7 @@ class SubstitutionInteraction(Interaction):
 
         The fitness is `F0 + sum_i h_i s_i + sum_ij J_ij s_i s_j / 2`.
         """
-        return F0 + total(genome.h * genome.s) + total(genome.s * total(genome.s, weights=couplings)) / 2
+        return F0 + reduction(genome.h * genome.s) + reduction(genome.s * reduction(genome.s, weights=couplings)) / 2
 
 
 class OriginFixationWalkSystem(BaseSystem):
@@ -222,7 +222,6 @@ class OriginFixationWalkSystem(BaseSystem):
         (8,)
     """
 
-    field = 'biology/evolution'
     topics = ('population genetics', 'fitness landscape', 'jump process', 'fixation', 'strong selection weak mutation')
     references = ('Bertin 2021', 'Sella and Hirsh 2005', 'Drossel 2001')
     until = 640.0
@@ -257,12 +256,12 @@ class OriginFixationWalkSystem(BaseSystem):
         """
         matrix = np.zeros((loci, loci)) if couplings is None else np.asarray(couplings)
         return [
-            Observable('field_share', OriginFixationWalkSystem._get_field_share, group='genome', reduce='sum'),
+            Observable('field_share', OriginFixationWalkSystem._get_field_share, group='genome', kind='sum'),
             Observable(
                 'coupling_share',
                 group='genome',
                 variable='s',
-                reduce=partial(OriginFixationWalkSystem._get_coupling_share, couplings=matrix),
+                kind=partial(OriginFixationWalkSystem._get_coupling_share, couplings=matrix),
             ),
             Observable('fitness', OriginFixationWalkSystem._get_genome_fitness),
         ]

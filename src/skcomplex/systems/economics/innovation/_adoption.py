@@ -211,7 +211,6 @@ class PhoneAdoptionSystem(BaseSystem):
         100
     """
 
-    field = 'economics/innovation'
     topics = ('diffusion', 'adoption', 'network effect', 'agents')
     references = ('Hamill and Gilbert 2016',)
     until = 50

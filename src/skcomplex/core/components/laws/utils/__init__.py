@@ -36,21 +36,8 @@ from ._operators import (
 from ._pairs import pairs
 from ._paths import shortest_paths
 from ._phase import coordinate, maximum_entropy, reduce_axes
-from ._pointwise import clip, hill, logistic, sign, stop_gradient
-from ._reductions import (
-    circular_mean,
-    count,
-    hyperedges,
-    log_sum_exp,
-    maximum,
-    mean,
-    minimum,
-    neighbors,
-    reduction,
-    shift_member,
-    total,
-    variance,
-)
+from ._pointwise import clip, hill, logistic, maximum, minimum, sign, stop_gradient
+from ._reductions import hyperedges, neighbors, reduction, shift_member
 from ._relaxations import relax
 from ._signals import periodic_guard, pulse, pulse_train, ramp, series, step
 from ._tensors import (
@@ -67,7 +54,6 @@ __all__: list[str] = [
     'antisymmetric_part',
     'bilinear',
     'both',
-    'circular_mean',
     'clip',
     'codifferential',
     'collision_integral',
@@ -75,7 +61,6 @@ __all__: list[str] = [
     'contraction',
     'convolve',
     'coordinate',
-    'count',
     'cumulative_integral',
     'dagger',
     'displacement',
@@ -97,11 +82,9 @@ __all__: list[str] = [
     'laplacian',
     'leray_projection',
     'local_operator',
-    'log_sum_exp',
     'logistic',
     'maximum',
     'maximum_entropy',
-    'mean',
     'minimum',
     'mod',
     'moment',
@@ -126,10 +109,8 @@ __all__: list[str] = [
     'stop_gradient',
     'symmetric_part',
     'tensor_divergence',
-    'total',
     'transfer',
     'upwind',
-    'variance',
     'vector_gradient',
     'where',
 ]

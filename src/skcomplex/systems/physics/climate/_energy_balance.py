@@ -299,7 +299,6 @@ class EnergyBalanceSystem(BaseSystem):
         230.0
     """
 
-    field = 'physics/climate'
     topics = ('ode', 'bistability', 'ice-albedo feedback', 'energy balance')
     references = ('Budyko 1969', 'Sellers 1969', 'Datseris and Parlitz 2022', 'Ghil and Lucarini 2020')
     until = 500.0
@@ -401,7 +400,6 @@ class BudykoSellersSystem(BaseSystem):
         (2, 10)
     """
 
-    field = 'physics/climate'
     topics = ('field', 'pde', 'energy balance', 'ice-albedo feedback', 'snowball')
     references = ('Budyko 1969', 'Sellers 1969', 'North 1975', 'Ghil and Lucarini 2020')
     until = 100.0
@@ -504,7 +502,6 @@ class DaisyworldSystem(DynamicalSystem):
         1.2
     """
 
-    field = 'physics/climate'
     topics = ('ode', 'regulation', 'Gaia', 'vegetation')
     references = ('Watson and Lovelock 1983', 'Jensen 2023')
     until = 100.0

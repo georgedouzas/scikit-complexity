@@ -419,7 +419,6 @@ class ExponentialLinearGrowthSystem(BaseSystem):
         0.31
     """
 
-    field = 'biology/oncology'
     topics = ('tumour growth', 'ode', 'piecewise')
     references = GROWTH_REFERENCES
     until = 40.0
@@ -488,7 +487,6 @@ class PowerLawGrowthSystem(BaseSystem):
         0.6666666666666666
     """
 
-    field = 'biology/oncology'
     topics = ('tumour growth', 'ode', 'power law')
     references = GROWTH_REFERENCES
     until = 40.0
@@ -562,7 +560,6 @@ class VonBertalanffySystem(BaseSystem):
         0.808
     """
 
-    field = 'biology/oncology'
     topics = ('tumour growth', 'ode', 'allometry')
     references = (*GROWTH_REFERENCES, 'von Bertalanffy 1957')
     until = 80.0
@@ -641,7 +638,6 @@ class GeneralizedLogisticSystem(BaseSystem):
         0.5
     """
 
-    field = 'biology/oncology'
     topics = ('tumour growth', 'ode', 'logistic', 'Richards')
     references = (*GROWTH_REFERENCES, 'Richards 1959')
     until = 40.0
@@ -712,7 +708,6 @@ class GompertzSystem(BaseSystem):
         1000.0
     """
 
-    field = 'biology/oncology'
     topics = ('tumour growth', 'ode', 'sigmoid')
     references = (*GROWTH_REFERENCES, 'Gompertz 1825')
     until = 100.0
@@ -787,7 +782,6 @@ class DynamicCarryingCapacitySystem(BaseSystem):
         12.7
     """
 
-    field = 'biology/oncology'
     topics = ('tumour growth', 'ode', 'angiogenesis', 'sigmoid')
     references = (*GROWTH_REFERENCES, 'Hahnfeldt et al. 1999')
     until = 20.0
@@ -870,7 +864,6 @@ class SkipperLogKillSystem(BaseSystem):
         21.0
     """
 
-    field = 'biology/oncology'
     topics = ('chemotherapy', 'ode', 'log kill', 'dosing')
     references = ('Padmanabhan, Meskin, and Al Moustafa 2021', 'Skipper, Schabel, and Wilcox 1964')
     until = 42.0
@@ -971,7 +964,6 @@ class NortonSimonSystem(BaseSystem):
         42.0
     """
 
-    field = 'biology/oncology'
     topics = ('chemotherapy', 'ode', 'log kill', 'Gompertz', 'dosing')
     references = ('Padmanabhan, Meskin, and Al Moustafa 2021', 'Norton and Simon 1977')
     until = 150.0

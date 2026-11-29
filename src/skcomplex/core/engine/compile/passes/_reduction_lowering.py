@@ -186,7 +186,9 @@ class ReductionLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], lis
             guard = law.guard if BaseLaw._is_function(law.guard) else self._lower(SR(law.guard), spec)
             return BasePass._get_replaced(law, guard=guard, reset=reset if law.reset is not None else None)
         if isinstance(law, JumpLaw):
-            return JumpLaw(self._lower(law.rate, spec), law.changes)
+            return JumpLaw(
+                self._lower(law.rate, spec), law.changes, request=law.request, request_params=law.request_params,
+            )
         if not isinstance(law, RateLaw | NoiseLaw | UpdateLaw | _BoundaryLaw):
             return law
         value = law.value

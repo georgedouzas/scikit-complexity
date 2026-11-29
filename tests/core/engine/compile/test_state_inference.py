@@ -33,7 +33,7 @@ from skcomplex.core.components.laws.utils import (
     draw,
     laplacian,
     neighbors,
-    variance,
+    reduction,
     where,
 )
 from skcomplex.core.components.spaces import (
@@ -637,13 +637,20 @@ def test_get_declared_keeps_one_walker_with_a_vector_position_of_one_component_i
 class Growth(Interaction):
     """Interaction that adds one node joined to one other node at every step."""
 
-    def __init__(self, label: str, *, among: Role = 'nodes', along: bool | str | None = None) -> None:
-        super().__init__(label, among=among, along=along)
+    def __init__(
+        self,
+        label: str,
+        *,
+        among: Role = 'nodes',
+        along: str | None = None,
+        along_params: dict[str, object] | None = None,
+    ) -> None:
+        super().__init__(label, among=among, along=along, along_params=along_params)
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the request of one new node as the law."""
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw('add-node', 1.0, request_params={'edges': 1, 'one': True})]
+        self.laws_: list[BaseLaw] = [UpdateLaw(None, 1.0, request='add-node', request_params={'edges': 1, 'one': True})]
 
 
 def test_get_declared_records_the_values_of_a_growing_network():
@@ -850,8 +857,15 @@ def test_get_declared_holds_a_value_a_controller_sets_after_every_step():
 class WeightedExchange(Interaction):
     """Exchange along every edge at the rate of the weight of the link on that edge."""
 
-    def __init__(self, label: str, *, among: Role = 'nodes', along: bool | str | None = True) -> None:
-        super().__init__(label, among=among, along=along)
+    def __init__(
+        self,
+        label: str,
+        *,
+        among: Role = 'nodes',
+        along: str | None = 'edges',
+        along_params: dict[str, object] | None = None,
+    ) -> None:
+        super().__init__(label, among=among, along=along, along_params=along_params)
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the flow from the source to the target of an edge, weighted by its link."""
@@ -881,8 +895,16 @@ def test_get_declared_puts_one_member_on_every_edge():
 class Regulation(Interaction):
     """Regulation of every link by the third node of its hyperedge, as in triadic percolation."""
 
-    def __init__(self, label: str, *, among: Role = 'nodes', along: bool | str | None = 'hyperedges', p: float = 0.5):
-        super().__init__(label, among=among, along=along)
+    def __init__(
+        self,
+        label: str,
+        *,
+        among: Role = 'nodes',
+        along: str | None = 'hyperedges',
+        along_params: dict[str, object] | None = None,
+        p: float = 0.5,
+    ):
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.p = p
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -906,7 +928,7 @@ class Percolation(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the membership of the giant component."""
         super()._prepare(context)
-        giant = components(context.links.active, reduce='giant')
+        giant = components(context.links.active, kind='giant')
         self.laws_: list[BaseLaw] = [UpdateLaw(context.nodes.active, giant, phase='percolation')]
 
 
@@ -928,8 +950,15 @@ def test_get_declared_gives_the_signed_links_of_triadic_percolation():
 class Majority(Interaction):
     """Pull of every member of a hyperedge towards the mean of its members, at the rate of the hyperedge."""
 
-    def __init__(self, label: str, *, among: Role = 'nodes', along: bool | str | None = 'hyperedges') -> None:
-        super().__init__(label, among=among, along=along)
+    def __init__(
+        self,
+        label: str,
+        *,
+        among: Role = 'nodes',
+        along: str | None = 'hyperedges',
+        along_params: dict[str, object] | None = None,
+    ) -> None:
+        super().__init__(label, among=among, along=along, along_params=along_params)
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the pull towards the mean of the members."""
@@ -1287,7 +1316,7 @@ class Echo(Interaction):
         """Set the angle to a tenth of the delayed sum of the neighbours."""
         super()._prepare(context)
         past = context.target.other.theta(t=context.t - 2)
-        self.laws_ = [UpdateLaw(context.target.theta, neighbors(past, over=RadiusNeighborhood(1.5)) / 10)]
+        self.laws_ = [UpdateLaw(context.target.theta, neighbors(past, neighborhood=RadiusNeighborhood(1.5)) / 10)]
 
 
 def test_get_declared_keeps_the_past_values_neighbours_read_from_each_member():
@@ -1375,14 +1404,21 @@ def test_a_group_with_no_values_runs_its_agent_rules():
 class Combination(Interaction):
     """Interaction that adds one node at every step, made from two nodes with which it forms a hyperedge."""
 
-    def __init__(self, label: str, *, among: Role = 'goods', along: bool | str | None = None) -> None:
-        super().__init__(label, among=among, along=along)
+    def __init__(
+        self,
+        label: str,
+        *,
+        among: Role = 'goods',
+        along: str | None = None,
+        along_params: dict[str, object] | None = None,
+    ) -> None:
+        super().__init__(label, among=among, along=along, along_params=along_params)
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the request of one new node with a hyperedge of three members."""
         super()._prepare(context)
         request = {'hyperedge': 3, 'independent': True, 'one': True}
-        self.laws_: list[BaseLaw] = [UpdateLaw('add-node', 1.0, request_params=request)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(None, 1.0, request='add-node', request_params=request)]
 
 
 def test_get_declared_grows_a_group_on_the_hyperedges_the_laws_add():
@@ -1544,7 +1580,8 @@ def test_an_element_on_the_edges_of_a_layer_holds_one_member_per_edge_of_that_la
     flow = Interaction(
         'flow',
         among='cells',
-        along='immune',
+        along='edges',
+        along_params={'layer': 'immune'},
         laws=lambda s: [RateLaw(s.target.x.diff(s.t), s.edge.w * s.source.x)],
     )
     system = System(elements=[cells, links], interactions=[flow], solver=RK4Solver(dt=0.001)).prepare()
@@ -1674,7 +1711,7 @@ def test_get_declared_keeps_the_failures_of_the_probe_by_component():
         'spread',
         among='nodes',
         along='hyperedges',
-        laws=lambda s: [RateLaw(s.member.x, variance(s.members.x, over=s.members))],
+        laws=lambda s: [RateLaw(s.member.x, reduction(s.members.x, kind='var', over=s.members))],
     )
     system = System(elements=[Element('nodes', values={'x': np.zeros(4)}, space=space)], interactions=[rule])
     compiler = PassCompiler()
@@ -1694,7 +1731,7 @@ def _nodes_on_a_network(laws):
 
 def test_get_declared_puts_an_element_without_space_on_the_growing_network_of_its_system():
     """Test that an element without a space holds one member per node of a network that the laws grow."""
-    system = _nodes_on_a_network([UpdateLaw('add-node', 1, request_params={'edges': 1})])
+    system = _nodes_on_a_network([UpdateLaw(None, 1, request='add-node', request_params={'edges': 1})])
     declared = PassCompiler()._get_declared_system(system._get_composite())
     nodes = next(element for element in declared.elements if element.label == 'nodes')
     assert nodes.space is system.space

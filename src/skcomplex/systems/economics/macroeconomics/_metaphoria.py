@@ -1127,7 +1127,6 @@ class MetaphoriaSystem(BaseSystem):
         ['patches', 'people', 'businesses', 'bank']
     """
 
-    field = 'economics/macroeconomics'
     topics = ('agents', 'mortality', 'evolution', 'money', 'hunter-gatherers', 'stock-flow consistent')
     references = ('Gooding 2019',)
     until = 300
@@ -1158,12 +1157,12 @@ class MetaphoriaSystem(BaseSystem):
         The population is the living one, of a monetary economy.
         """
         observables = [
-            Observable('population', group='people', variable='fate', reduce=MetaphoriaSystem._get_living),
-            Observable('money_gini', group='people', variable='money', reduce=MetaphoriaSystem._get_money_gini),
+            Observable('population', group='people', variable='fate', kind=MetaphoriaSystem._get_living),
+            Observable('money_gini', group='people', variable='money', kind=MetaphoriaSystem._get_money_gini),
         ]
         if any(element.label == 'bank' for element in system.elements):
             observables.append(
-                Observable('bank_balance', MetaphoriaSystem._get_bank_balance, group='bank', reduce='sum'),
+                Observable('bank_balance', MetaphoriaSystem._get_bank_balance, group='bank', kind='sum'),
             )
         return observables
 

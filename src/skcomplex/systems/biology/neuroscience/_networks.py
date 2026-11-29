@@ -17,7 +17,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
-from ....core.components.laws.utils import logistic, maximum
+from ....core.components.laws.utils import logistic, reduction
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -437,7 +437,7 @@ class InhibitorDriveInteraction(Interaction):
         super()._prepare(context)
         hub, other = context.inhibitor, context.oscillators
         drive = hub.phi * other.m * logistic(other.x - other.theta_x, 0, other.kappa) * SR(1)
-        self.laws_: list[BaseLaw] = [RateLaw(hub.z, maximum(drive, over=other))]
+        self.laws_: list[BaseLaw] = [RateLaw(hub.z, reduction(drive, kind='max', over=other))]
 
 
 class DelayedLIFNetworkSystem(BaseSystem):
@@ -484,7 +484,6 @@ class DelayedLIFNetworkSystem(BaseSystem):
         5
     """
 
-    field = 'biology/neuroscience'
     topics = ('neuron', 'spiking', 'network', 'delay', 'events')
     references = ('Brunel and Hakim 1999', 'arXiv:2112.12147')
     until = 100.0
@@ -618,7 +617,6 @@ class LegionSystem(BaseSystem):
         (4, 4)
     """
 
-    field = 'biology/neuroscience'
     topics = ('oscillators', 'synchronization', 'segmentation', 'lattice', 'field')
     references = ('Terman and Wang 1995', 'Wang and Terman 1995', 'Gros 2015')
     until = 150.0
@@ -691,7 +689,7 @@ class LegionSystem(BaseSystem):
             epsilon=self.epsilon,
             space=LatticeSpace(marks.shape, boundary={'x': ('fixed', SILENT), 'y': 'zero-flux'}),
         )
-        excitation = Interaction('excitation', roles={'nodes': 'oscillators'}, laws=self._get_exchange, along=True)
+        excitation = Interaction('excitation', roles={'nodes': 'oscillators'}, laws=self._get_exchange, along='edges')
         drive = InhibitorDriveInteraction('drive', inhibitor='inhibitor', oscillators='oscillators')
         inhibition = GlobalInhibitionInteraction(
             'inhibition',

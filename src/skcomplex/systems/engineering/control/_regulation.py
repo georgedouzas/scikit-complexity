@@ -351,7 +351,6 @@ class PidInvertedPendulumSystem(BaseSystem):
         50.0
     """
 
-    field = 'engineering/control'
     topics = ('control', 'feedback', 'pid', 'unstable equilibrium', 'ode')
     references = ('Åström and Murray 2008',)
     until = 5.0
@@ -450,7 +449,6 @@ class LqrOscillatorSystem(BaseSystem):
         [2.317, 3.825]
     """
 
-    field = 'engineering/control'
     topics = ('control', 'feedback', 'linear-quadratic regulator', 'oscillator', 'ode')
     references = ('Åström and Murray 2008',)
     until = 10.0

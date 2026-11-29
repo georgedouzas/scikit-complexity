@@ -606,7 +606,6 @@ class Q2rSystem(BaseSystem):
         (2, 8)
     """
 
-    field = 'physics/statistical_mechanics'
     topics = ('lattice', 'cellular automaton', 'reversible', 'spins')
     references = ('Vichniac 1984', 'Pomeau 1984', 'Lindgren 2024')
     until = 100
@@ -685,7 +684,6 @@ class SitePercolationSystem(BaseSystem):
         (2, 100)
     """
 
-    field = 'physics/statistical_mechanics'
     topics = ('lattice', 'percolation', 'phase transition', 'fire')
     references = ('Broadbent and Hammersley 1957', 'Stauffer and Aharony 1994', 'Charbonneau 2017')
     until = 200
@@ -765,7 +763,6 @@ class ContactProcessSystem(BaseSystem):
         1.0
     """
 
-    field = 'physics/statistical_mechanics'
     topics = ('lattice', 'stochastic', 'absorbing state', 'phase transition', 'epidemics')
     references = ('Harris 1974', 'Marro and Dickman 1999', 'Pastor-Satorras et al. 2015')
     until = 200
@@ -860,7 +857,6 @@ class TASEPSystem(BaseSystem):
         ['hops', 'entry', 'exit']
     """
 
-    field = 'physics/statistical_mechanics'
     topics = ('lattice', 'stochastic', 'exclusion', 'traffic', 'nonequilibrium')
     references = ('Derrida, Domany, and Mukamel 1992', 'Schütz 2001', 'Helbing 2001')
     until = 500
@@ -944,7 +940,6 @@ class DiffusionLimitedAggregationSystem(BaseSystem):
         10
     """
 
-    field = 'physics/statistical_mechanics'
     topics = ('agents', 'aggregation', 'fractal', 'random walk')
     references = ('Witten and Sander 1981', 'Charbonneau 2017')
     until = 200

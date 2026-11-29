@@ -315,7 +315,6 @@ class AjanisChoiceSystem(BaseSystem):
         20
     """
 
-    field = 'social/organizations'
     topics = ('agents', 'labour exploitation', 'wages', 'emergence')
     references = ('Chesney 2021', 'Chesney, Evans, Gold, and Trautrims 2018')
     until = 60

@@ -222,7 +222,6 @@ class CognitiveConsistencySystem(BaseSystem):
         6
     """
 
-    field = 'social/opinion_dynamics'
     topics = ('opinion', 'agents', 'network', 'cognition')
     references = ('Lakkaraju and Speed 2019', 'Carmichael et al. 2019')
     until = 30

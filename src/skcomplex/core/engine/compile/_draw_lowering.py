@@ -161,7 +161,8 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
         for law in laws:
             if not isinstance(law, UpdateLaw) or not self._is_symbolic(law.value):
                 continue
-            items = [SR(item) for item in (*components_of(law.value), *([] if law.order is None else [law.order]))]
+            sequence = law._get_sequence()
+            items = [SR(item) for item in (*components_of(law.value), *([] if sequence is None else [sequence]))]
             shifted = [call for item in items for call in self._get_shifted_draws(item)]
             outside = [item.subs(dict.fromkeys(shifted, 0)) for item in items]
             for draw in draws_in(outside):
@@ -234,8 +235,12 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
                 for item in components_of(law.value)
             ]
             value = vector(values) if isinstance(law.value, FreeModuleElement) else values[0]
-            order = None if law.order is None else self._get_lowered(SR(law.order), slots, relaxes=relaxes)
-            lowered.append(BasePass._get_replaced(law, value=value, order=order))
+            sequence = law._get_sequence()
+            if sequence is None:
+                lowered.append(BasePass._get_replaced(law, value=value))
+                continue
+            order = self._get_lowered(SR(sequence), slots, relaxes=relaxes)
+            lowered.append(BasePass._get_replaced(law, value=value, schedule_params={'order': order}))
         return lowered
 
     @staticmethod

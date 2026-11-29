@@ -279,7 +279,6 @@ class PerishableGoodsDuopolySystem(BaseSystem):
         20
     """
 
-    field = 'economics/markets'
     topics = ('agents', 'discrete choice', 'symmetry breaking', 'phase transition', 'retail')
     references = ('Bertin 2021', 'Bouchaud 2013')
     until = 300

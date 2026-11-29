@@ -229,7 +229,6 @@ class RegenerativeBrakingSystem(DynamicalSystem):
         100.0
     """
 
-    field = 'engineering/power_systems'
     topics = ('energy', 'electromechanics', 'vehicles', 'ode')
     references = ('Trzaska 2023',)
     until = 60.0
@@ -362,7 +361,6 @@ class FaradayDiskSystem(DynamicalSystem):
         6.0
     """
 
-    field = 'engineering/power_systems'
     topics = ('energy', 'electromechanics', 'batteries', 'ode')
     references = ('Trzaska 2023',)
     until = 50.0
@@ -509,7 +507,6 @@ class WheelRailContactSystem(BaseSystem):
         500.0
     """
 
-    field = 'engineering/power_systems'
     topics = ('energy', 'vibration', 'railways', 'pulses', 'ode')
     references = ('Trzaska 2023',)
     until = 60.0

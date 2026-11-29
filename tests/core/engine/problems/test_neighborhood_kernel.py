@@ -153,8 +153,8 @@ def test_radius_reductions_read_the_values_on_the_axes_as_positions(backend, bou
         'tally',
         roles={'target': 'walkers'},
         laws=lambda s: [
-            UpdateLaw(s.target.count, neighbors(1, over=near)),
-            UpdateLaw(s.target.shift, neighbors(s.target.other.x - s.target.x, over=near)),
+            UpdateLaw(s.target.count, neighbors(1, neighborhood=near)),
+            UpdateLaw(s.target.shift, neighbors(s.target.other.x - s.target.x, neighborhood=near)),
         ],
     )
     system = System(elements=[walkers], interactions=[tally], space=space, backend=backend)

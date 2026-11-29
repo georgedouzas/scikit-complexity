@@ -608,14 +608,14 @@ def _get_degree(node):
 class AttachmentInteraction(Interaction):
     """Interaction that adds one node per step, linked to a node drawn by preferential attachment."""
 
-    def __init__(self, label, *, among: Role = 'nodes', along=None):
-        super().__init__(label, among=among, along=along)
+    def __init__(self, label, *, among: Role = 'nodes', along=None, along_params=None):
+        super().__init__(label, among=among, along=along, along_params=along_params)
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the request of a new node with one link as the law."""
         super()._prepare(context)
         request = {'edges': 1, 'one': True, 'toward': _get_degree}
-        self.laws_ = [UpdateLaw('add-node', 1.0, request_params=request)]
+        self.laws_ = [UpdateLaw(None, 1.0, request='add-node', request_params=request)]
 
 
 def test_run_grows_a_network_from_one_node_in_one_continuous_run():
@@ -636,7 +636,7 @@ def test_run_grows_a_network_and_keeps_recording_its_observables():
     """Test that a network that grows past the rows of its groups keeps every observable of the run once."""
     nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.empty_graph(1)))
     system = System(elements=[nodes], interactions=[AttachmentInteraction('attach')]).prepare()
-    largest = Observable('largest', group='nodes', variable='k', reduce='max')
+    largest = Observable('largest', group='nodes', variable='k', kind='max')
     trajectory = system.simulate(until=20, random_state=0, observables=[largest])
     assert trajectory.get_values('largest').tolist() == [0.0] * 21
 

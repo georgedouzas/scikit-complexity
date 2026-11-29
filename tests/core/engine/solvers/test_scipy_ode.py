@@ -16,7 +16,7 @@ from sklearn.base import clone
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import BaseLaw, EventLaw, RateLaw
-from skcomplex.core.components.laws.utils import laplacian, mean, step, total, where
+from skcomplex.core.components.laws.utils import laplacian, reduction, step, where
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine.backends import NumpyBackend
 from skcomplex.core.engine.problems import RunStateSpec
@@ -129,7 +129,7 @@ def _relaxing_group(size):
     def relax(s):
         """Return the relaxation of every member to the mean."""
         x = s.target.x
-        return [RateLaw(x.diff(s.t), -(x - mean(x)))]
+        return [RateLaw(x.diff(s.t), -(x - reduction(x, kind='mean')))]
 
     return _system('cells', relax, size=size, x=np.linspace(0.0, 1.0, size))
 
@@ -352,7 +352,7 @@ class LevelInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the event that ends the run when the total of the line reaches the level."""
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [EventLaw(total(context.line.u) - context.level, terminal=True)]
+        self.laws_: list[BaseLaw] = [EventLaw(reduction(context.line.u) - context.level, terminal=True)]
 
 
 def _stiff_fisher(size=SIZE):
@@ -517,7 +517,7 @@ def test_dense_pattern_is_not_passed():
     def mixed(s):
         """Return a decay of every member and a gain from the total of the group."""
         x = s.target.x
-        return [RateLaw(x.diff(s.t), -x + 0.1 * total(x))]
+        return [RateLaw(x.diff(s.t), -x + 0.1 * reduction(x))]
 
     system = _system('group', mixed, size=10, x=np.arange(10.0))
     problem = system.prepare()._problem

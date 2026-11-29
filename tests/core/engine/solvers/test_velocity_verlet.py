@@ -47,7 +47,7 @@ class SoftSphereInteraction(Interaction):
         distance = SR.var('r', domain='positive')
         energy = s.k * (self.cutoff - distance) ** 2 / 2
         slope = energy.diff(distance).subs({distance: r})
-        force = neighbors(-slope * separation / r, RadiusNeighborhood(self.cutoff))
+        force = neighbors(-slope * separation / r, neighborhood=RadiusNeighborhood(self.cutoff))
         self.laws_ = [RateLaw(x.diff(s.t, 2), force)]
 
 

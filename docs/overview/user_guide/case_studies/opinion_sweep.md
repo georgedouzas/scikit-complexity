@@ -115,7 +115,7 @@ an input, and ranks the inputs.
 from skcomplex.core.experiments import sensitivity
 from skcomplex.core.components import Observable
 
-spread = Observable('spread', group='people', variable='opinion', reduce='var')
+spread = Observable('spread', group='people', variable='opinion', kind='var')
 ranges = {'confidence': (0.1, 0.5), 'convergence': (0.1, 0.5)}
 effects = sensitivity(
     DeffuantSystem(100), ranges, output='spread', method='morris', n=10, until=100, observables=[spread], random_state=0

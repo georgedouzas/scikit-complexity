@@ -320,7 +320,6 @@ class InteractingUrnsNetworkSystem(BaseSystem):
         [3, 6]
     """
 
-    field = 'economics/innovation'
     topics = ('innovation', 'adjacent possible', 'urn', 'network', 'agents', 'heaps law')
     references = ('Iacopini et al. 2020',)
     until = 100
@@ -367,5 +366,5 @@ class InteractingUrnsNetworkSystem(BaseSystem):
             ],
             interactions=[TriggeringInteraction('triggering')],
             space=space,
-            solver=MesaSolver(phases={DRAW: {'activation': 'simultaneous'}, GROW: {}}),
+            solver=MesaSolver(phases={DRAW: {'activation': 'synchronous'}, GROW: {}}),
         )

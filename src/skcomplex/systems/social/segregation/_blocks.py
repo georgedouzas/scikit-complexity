@@ -280,7 +280,6 @@ class StochasticSchellingSystem(BaseSystem):
         32
     """
 
-    field = 'social/segregation'
     topics = ('segregation', 'agents', 'grid', 'stochastic')
     references = ('Grauwin et al. 2009', 'Jensen 2023')
     until = 50

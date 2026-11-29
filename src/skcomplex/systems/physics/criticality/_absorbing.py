@@ -209,7 +209,6 @@ class DirectedPercolationLangevinSystem(BaseSystem):
         0.5
     """
 
-    field = 'physics/criticality'
     topics = ('field', 'absorbing state', 'directed percolation', 'multiplicative noise', 'spde')
     references = ('Tian et al. 2022', 'Henkel, Hinrichsen, and Lübeck 2008', 'Bonachela and Muñoz 2009')
     until = 100.0

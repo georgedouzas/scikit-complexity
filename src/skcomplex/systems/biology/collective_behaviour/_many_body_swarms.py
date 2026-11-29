@@ -158,7 +158,7 @@ class MorseAlignmentInteraction(Interaction):
         slope = -s.C_r / s.l_r * exp(-rho / s.l_r) + s.C_a / s.l_a * exp(-rho / s.l_a)
         cutoff = (1 - rho**2 / self.R**2) ** 2
         term = cutoff * (slope * offset / rho + s.gamma * exp(-rho / s.l_v) * (other.diff(t) - x.diff(t)))
-        self.laws_ = [RateLaw(x.diff(t, 2), neighbors(term, RadiusNeighborhood(self.R)))]
+        self.laws_ = [RateLaw(x.diff(t, 2), neighbors(term, neighborhood=RadiusNeighborhood(self.R)))]
 
 
 class FlankingInteraction(Interaction):
@@ -225,7 +225,7 @@ class FlankingInteraction(Interaction):
             relative += other.x.diff(t) - member.x.diff(t)
         cosine = directions[0].dot_product(directions[1])
         term = s.kappa_v * weight * (1 - cosine) / 2 * relative / 2
-        self.laws_ = [RateLaw(member.x.diff(t, 2), hyperedges(term, size=3, over=RadiusNeighborhood(self.R)))]
+        self.laws_ = [RateLaw(member.x.diff(t, 2), hyperedges(term, size=3, neighborhood=RadiusNeighborhood(self.R)))]
 
 
 class EncirclementInteraction(Interaction):
@@ -292,7 +292,7 @@ class EncirclementInteraction(Interaction):
             directions += offset / rho
             relative += other.x.diff(t) - member.x.diff(t)
         term = s.kappa_4 * weight * (1 - directions.dot_product(directions) / 9) * relative / 3
-        self.laws_ = [RateLaw(member.x.diff(t, 2), hyperedges(term, size=4, over=RadiusNeighborhood(self.R)))]
+        self.laws_ = [RateLaw(member.x.diff(t, 2), hyperedges(term, size=4, neighborhood=RadiusNeighborhood(self.R)))]
 
 
 class ManyBodyAlignmentSwarmSystem(BaseSystem):
@@ -368,7 +368,6 @@ class ManyBodyAlignmentSwarmSystem(BaseSystem):
         (12, ['propulsion', 'pairs', 'flanking', 'encirclement'])
     """
 
-    field = 'biology/collective_behaviour'
     topics = ('swarms', 'many-body interactions', 'alignment', 'self-propulsion')
     references = ('Gutleb 2026', "D'Orsogna et al. 2006", 'Cucker and Smale 2007')
     until = 50.0

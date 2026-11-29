@@ -9,7 +9,7 @@ import rerun as rr
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw, RateLaw
-from skcomplex.core.components.laws.utils import draw, mean
+from skcomplex.core.components.laws.utils import draw, reduction
 from skcomplex.core.engine.problems._renewal_kernel import _RenewalRecordSpec
 from skcomplex.core.engine.solvers import RenewalSolver, RK4Solver, ScipyODESolver, StepSpec
 from skcomplex.core.engine.solvers._defaults import DEFAULT_SOLVERS
@@ -63,7 +63,7 @@ def _following_laws(s):
     """Return the pull towards the mean and the renewals that jump by a normal draw."""
     x = s.target.x
     return [
-        RateLaw(x.diff(s.t), mean(x) - x + 1),
+        RateLaw(x.diff(s.t), reduction(x, kind='mean') - x + 1),
         JumpLaw(waiting=draw('wait', 'expon'), reset={x: x + draw('jump', 'norm')}),
     ]
 

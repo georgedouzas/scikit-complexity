@@ -105,7 +105,6 @@ class RepressilatorSystem(BaseSystem):
         [{('gene_2', 'p'): 1}, {('gene_0', 'p'): 1}, {('gene_1', 'p'): 1}]
     """
 
-    field = 'biology/systems_biology'
     topics = ('gene regulation', 'oscillations', 'synthetic biology', 'jump process')
     references = ('Elowitz and Leibler 2000', 'arXiv:2111.04508')
     until = 200.0
@@ -284,7 +283,6 @@ class ToggleSwitchSystem(BaseSystem):
         [0.0, 50.0]
     """
 
-    field = 'biology/systems_biology'
     topics = ('gene regulation', 'bistability', 'synthetic biology', 'jump process')
     references = ('Gardner, Cantor, and Collins 2000', 'arXiv:2111.04508')
     until = 100.0
@@ -385,7 +383,6 @@ class NegativeAutoregulationSystem(BaseSystem):
         {('gene', 'p'): 1}
     """
 
-    field = 'biology/systems_biology'
     topics = ('gene regulation', 'noise', 'bursts', 'jump process')
     references = ('Thattai and van Oudenaarden 2001', 'Becskei and Serrano 2000', 'arXiv:1608.06582')
     until = 200.0

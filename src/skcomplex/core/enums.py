@@ -215,11 +215,12 @@ class ElementKind(StrEnum):
 
 
 class TieKind(StrEnum):
-    """A kind of break of ties between equal values, such as by their order.
+    """A kind of break of ties between equal values, such as the first by position.
 
-    An analysis that ranks values, such as one that turns a series into the order of its values, breaks a tie either by
-    position or at random, as in `complexity(x, ties='random')`. Ties arise in rounded prices, counts of cases, and
-    readings of a coarse sensor.
+    An owner that ranks or picks among equal values, such as an analysis that turns a series into the order of its
+    values or an agent that copies its best neighbour, breaks a tie by taking the first by position, `'first'`, or at
+    random, as in `complexity(x, ties='random')`. Ties arise in rounded prices, counts of cases, and readings of a
+    coarse sensor.
 
     Read more in the user guide, under Analyse.
 
@@ -229,34 +230,42 @@ class TieKind(StrEnum):
     Examples:
         >>> from skcomplex.core.enums import TieKind
         >>> [kind.value for kind in TieKind]
-        ['order', 'random']
+        ['first', 'random']
     """
 
-    ORDER = 'order'
+    FIRST = 'first'
     RANDOM = 'random'
 
 
 class ScheduleKind(StrEnum):
-    """A kind of schedule by which an interaction updates its agents in a step.
+    """A kind of schedule by which the members of a group update in a step, such as all at once.
 
-    It says whether all agents update at once, one after the other in a fixed or random order, or each on its own
-    clock, such as `'random-sequential'` for agents picked one by one in a new random order every step. Voters copy a
-    neighbour one at a time, traders all act at the close, and cells divide on their own clocks.
+    It is the one vocabulary of every owner that orders updates, each taking the schedules that apply to it.
+    `'synchronous'` updates every member from the values at the start of the step, `'sequential'` one member after the
+    other in their order, `'random-sequential'` one after the other in a new random order, `'random-site'` as many
+    members drawn at random, `'checkerboard'` and `'colored'` the sublattices with no neighbours in common in turn,
+    `'auto'` the checkerboard where the lattice allows it and a random order otherwise, `'by-type'` group after group,
+    `'visits'` a number of visits per member, and `'member'` every member on its own clock. Voters copy a neighbour
+    one at a time, traders all act at the close, spins flip on the black squares then the white, and cells divide on
+    their own clocks.
 
     Read more in the user guide, under Interactions.
 
-    See Also:
-        ActivationKind: Names the order of agents within a phase of a step.
-
     Examples:
         >>> from skcomplex.core.enums import ScheduleKind
-        >>> 'member' in ScheduleKind
+        >>> 'random-sequential' in ScheduleKind
         True
     """
 
     SYNCHRONOUS = 'synchronous'
     SEQUENTIAL = 'sequential'
     RANDOM_SEQUENTIAL = 'random-sequential'
+    RANDOM_SITE = 'random-site'
+    CHECKERBOARD = 'checkerboard'
+    COLORED = 'colored'
+    AUTO = 'auto'
+    BY_TYPE = 'by-type'
+    VISITS = 'visits'
     MEMBER = 'member'
 
 
@@ -482,7 +491,7 @@ class MoveKind(StrEnum):
 
     See Also:
         SamplerKind: Names the rule that accepts or rejects a move.
-        SweepKind: Names the order in which a sweep visits the sites.
+        ScheduleKind: Names the order in which a sweep visits the sites.
 
     Examples:
         >>> from skcomplex.core.enums import MoveKind
@@ -498,31 +507,6 @@ class MoveKind(StrEnum):
     CLUSTER = 'cluster'
 
 
-class ActivationKind(StrEnum):
-    """A kind of order in which the agents of a phase of a step act, such as random.
-
-    It says which agents act in a phase and in what order, such as `'random'` for all agents in a new random order and
-    `'by-type'` for one type of agent after another. Wolves hunt after sheep graze, traders act in random order, and
-    voters all decide at once.
-
-    Read more in the user guide, under Agents.
-
-    See Also:
-        ScheduleKind: Names how an interaction updates its agents in a step.
-
-    Examples:
-        >>> from skcomplex.core.enums import ActivationKind
-        >>> ActivationKind('by-type').name
-        'BY_TYPE'
-    """
-
-    RANDOM = 'random'
-    SEQUENTIAL = 'sequential'
-    SIMULTANEOUS = 'simultaneous'
-    BY_TYPE = 'by-type'
-    VISITS = 'visits'
-
-
 class SamplerKind(StrEnum):
     """A kind of rule that accepts or rejects a proposed move, such as Metropolis.
 
@@ -534,7 +518,7 @@ class SamplerKind(StrEnum):
 
     See Also:
         MoveKind: Names the change a sweep proposes.
-        SweepKind: Names the order in which a sweep visits the sites.
+        ScheduleKind: Names the order in which a sweep visits the sites.
 
     Examples:
         >>> from skcomplex.core.enums import SamplerKind
@@ -545,31 +529,6 @@ class SamplerKind(StrEnum):
     METROPOLIS = 'metropolis'
     GLAUBER = 'glauber'
     HEAT_BATH = 'heat-bath'
-
-
-class SweepKind(StrEnum):
-    """A kind of order in which a sampling sweep visits the sites of a lattice.
-
-    A sweep visits every site once, in two colours like a chessboard, `'checkerboard'`, in a random order, or in more
-    colours so no two neighbours update together, and `'auto'` takes the chessboard when the lattice allows it and a
-    random order otherwise. It samples the spins of a magnet, the gas on a grid, and the cells of
-    a tissue.
-
-    Read more in the user guide, under Laws.
-
-    See Also:
-        SamplerKind: Names the rule that accepts or rejects a move.
-
-    Examples:
-        >>> from skcomplex.core.enums import SweepKind
-        >>> [kind.value for kind in SweepKind]
-        ['checkerboard', 'random-sequential', 'colored', 'auto']
-    """
-
-    CHECKERBOARD = 'checkerboard'
-    RANDOM_SEQUENTIAL = 'random-sequential'
-    COLORED = 'colored'
-    AUTO = 'auto'
 
 
 class TimeTag(StrEnum):
@@ -656,9 +615,11 @@ class SpaceTag(StrEnum):
 class LawTag(StrEnum):
     """A tag of the kind of the laws of a component, a solver, or a backend.
 
-    It names a kind of law, such as `'rate'` for a law of how fast a value changes, so a system picks a solver that can
-    run all its laws. Gravity is a rate law, the toss of a coin a jump law, and the rule of the Game of Life an update
-    law.
+    It names one of the seven kinds of laws, `'rate'`, `'noise'`, `'jump'`, `'update'`, `'constraint'`, `'event'`,
+    and `'objective'`, such as `'rate'` for a law of how fast a value changes, so a system picks a solver that can run
+    all its laws. The engine adds `'sampling'` for the Monte Carlo sweeps that sampling interactions build, which no
+    user writes as a law but which only some solvers run. Gravity is a rate law, the toss of a coin a jump law, and the
+    rule of the Game of Life an update law.
 
     Read more in the user guide, under Laws.
 
@@ -676,7 +637,8 @@ class LawTag(StrEnum):
     NOISE = 'noise'
     JUMP = 'jump'
     UPDATE = 'update'
-    EQUATION = 'equation'
+    CONSTRAINT = 'constraint'
+    EVENT = 'event'
     OBJECTIVE = 'objective'
     SAMPLING = 'sampling'
 

@@ -62,7 +62,6 @@ class AdaptrodeSystem(DynamicalSystem):
         50.0
     """
 
-    field = 'biology/neuroscience'
     topics = ('synapse', 'learning', 'memory', 'discrete map')
     references = ('Mobus 1994', 'Mobus 2022')
     until = 400

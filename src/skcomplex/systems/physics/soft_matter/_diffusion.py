@@ -503,7 +503,6 @@ class BrownianMotionSystem(BaseSystem):
         'BrownianParticleElement'
     """
 
-    field = 'physics/soft_matter'
     topics = ('brownian motion', 'sde', 'diffusion', 'inertia')
     references = ('Argun et al. 2021', 'Li et al. 2010', 'Volpe and Volpe 2013')
     until = 10.0
@@ -613,7 +612,6 @@ class OpticalTrapSystem(BaseSystem):
         2.0
     """
 
-    field = 'physics/soft_matter'
     topics = ('brownian motion', 'sde', 'optical tweezers', 'forcing')
     references = ('Argun et al. 2021', 'Ashkin et al. 1986', 'Jones, Maragò, and Volpe 2015')
     until = 20.0
@@ -710,7 +708,6 @@ class KramersEscapeSystem(BaseSystem):
         0.2
     """
 
-    field = 'physics/soft_matter'
     topics = ('noise', 'sde', 'escape', 'double well', 'rates')
     references = ('Kramers 1940', 'Hänggi, Talkner, and Borkovec 1990', 'Gros 2015')
     until = 100.0
@@ -787,7 +784,6 @@ class MultiplicativeNoiseSystem(BaseSystem):
         'ito'
     """
 
-    field = 'physics/soft_matter'
     topics = ('noise', 'sde', 'multiplicative noise', 'spurious drift')
     references = ('Argun et al. 2021', 'Volpe and Wehr 2016')
     until = 100.0
@@ -873,7 +869,6 @@ class ScaledBrownianMotionSystem(BaseSystem):
         1.5
     """
 
-    field = 'physics/soft_matter'
     topics = ('anomalous diffusion', 'sde', 'non-ergodic')
     references = ('Argun et al. 2021', 'Lim and Muniandy 2002', 'Jeon et al. 2014')
     until = 10.0
@@ -962,7 +957,6 @@ class DiffusionInASpeckleFieldSystem(BaseSystem):
         3
     """
 
-    field = 'physics/soft_matter'
     topics = ('anomalous diffusion', 'sde', 'optical forces', 'disorder')
     references = ('Argun et al. 2021', 'Volpe, Volpe, and Gigan 2014')
     until = 60.0

@@ -7,12 +7,14 @@ from collections.abc import Callable
 from dataclasses import KW_ONLY, dataclass
 from typing import ClassVar
 
-from ...enums import MoveKind, SamplerKind, SweepKind
+from ...enums import MoveKind, SamplerKind, ScheduleKind
 from ...errors import ValidationError
 from ..spaces import LatticeSpace, NetworkSpace
 from ..spaces._discrete_time import _DiscreteTime
 from ._base import BaseLaw
 from ._requirements_result import RequirementsResult
+
+SWEEPS = (ScheduleKind.CHECKERBOARD, ScheduleKind.RANDOM_SEQUENTIAL, ScheduleKind.COLORED, ScheduleKind.AUTO)
 
 
 @dataclass(frozen=True)
@@ -49,7 +51,7 @@ class _Sampler:
     """The rule that keeps or rejects the moves of a Monte Carlo sweep.
 
     It decides at an intensity, in the order of a schedule.
-    The kind is a `SamplerKind` and the schedule a `SweepKind`.
+    The kind is a `SamplerKind` and the schedule one of `SWEEPS` of the `ScheduleKind` vocabulary.
     """
 
     kind: str = 'metropolis'
@@ -135,6 +137,6 @@ class _SampleLaw(BaseLaw):
         if self.sampler.kind not in SamplerKind:
             error_msg = f'Unknown sampler {self.sampler.kind!r}. Use one of {", ".join(SamplerKind)}.'
             raise ValidationError(error_msg)
-        if self.sampler.schedule not in SweepKind:
-            error_msg = f'Unknown Monte Carlo schedule {self.sampler.schedule!r}. Use one of {", ".join(SweepKind)}.'
+        if self.sampler.schedule not in SWEEPS:
+            error_msg = f'Unknown Monte Carlo schedule {self.sampler.schedule!r}. Use one of {", ".join(SWEEPS)}.'
             raise ValidationError(error_msg)

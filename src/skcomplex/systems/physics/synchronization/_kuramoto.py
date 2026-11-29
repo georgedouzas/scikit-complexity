@@ -19,7 +19,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
-from ....core.components.laws.utils import count, neighbors, total
+from ....core.components.laws.utils import neighbors, reduction
 from ....core.components.spaces import BaseNeighborhood, ContinuousSpace, RadiusNeighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -109,17 +109,17 @@ class KuramotoCouplingInteraction(Interaction):
         """Return the sum of the sines over the whole group and the number of terms, from the group sums."""
         theta = context.target.theta
         shifted = theta + context.alpha
-        sines, cosines = total(sin(theta)), total(cos(theta))
+        sines, cosines = reduction(sin(theta)), reduction(cos(theta))
         summed = sines * cos(shifted) - cosines * sin(shifted)
         if self.include_self:
-            return summed, count()
-        return summed + sin(context.alpha), count() - 1
+            return summed, reduction(1, kind='count')
+        return summed + sin(context.alpha), reduction(1, kind='count') - 1
 
     def _get_neighbour_sum(self, context: SimpleNamespace) -> tuple[Expression, Expression]:
         """Return the sum of the sines over the neighbourhood and the number of terms."""
         theta, other = context.target.theta, context.target.other.theta
-        summed = neighbors(sin(other - theta - context.alpha), over=self.neighborhood)
-        terms = neighbors(SR(1), over=self.neighborhood)
+        summed = neighbors(sin(other - theta - context.alpha), neighborhood=self.neighborhood)
+        terms = neighbors(SR(1), neighborhood=self.neighborhood)
         if self.include_self:
             return summed - sin(context.alpha), terms + 1
         return summed, terms
@@ -250,7 +250,6 @@ class DelayedKuramotoSystem(BaseSystem):
         9
     """
 
-    field = 'physics/synchronization'
     topics = ('synchronization', 'delay', 'oscillators')
     references = ('Yeung and Strogatz 1999', 'Kuramoto 1984')
     until = 50.0
@@ -353,7 +352,6 @@ class KuramotoSystem(BaseSystem):
         (10, None)
     """
 
-    field = 'physics/synchronization'
     topics = ('synchronization', 'oscillators', 'phase', 'mean field')
     references = ('Kuramoto 1984', 'Datseris and Parlitz 2022', 'Gros 2015', 'Jensen 2023')
     until = 50.0
@@ -453,8 +451,8 @@ class PopulationCouplingInteraction(Interaction):
         super()._prepare(context)
         theta, phases = context.target.theta, context.source.theta
         shifted = theta + context.alpha
-        sines, cosines = total(sin(phases)), total(cos(phases))
-        rate = context.K * (sines * cos(shifted) - cosines * sin(shifted)) / count()
+        sines, cosines = reduction(sin(phases)), reduction(cos(phases))
+        rate = context.K * (sines * cos(shifted) - cosines * sin(shifted)) / reduction(1, kind='count')
         self.laws_ = [RateLaw(theta.diff(context.t), rate)]
 
 
@@ -502,7 +500,6 @@ class KuramotoSakaguchiChimeraSystem(BaseSystem):
         4
     """
 
-    field = 'physics/synchronization'
     topics = ('synchronization', 'oscillators', 'phase', 'chimera')
     references = ('Abrams et al. 2008', 'Jensen 2023')
     until = 100.0
@@ -608,7 +605,6 @@ class NonlocalRingChimeraSystem(BaseSystem):
         3.5
     """
 
-    field = 'physics/synchronization'
     topics = ('synchronization', 'oscillators', 'phase', 'chimera', 'nonlocal coupling')
     references = ('Kuramoto and Battogtokh 2002', 'Datseris and Parlitz 2022')
     until = 100.0
@@ -703,7 +699,6 @@ class OttAntonsenSystem(BaseSystem):
         1.5
     """
 
-    field = 'physics/synchronization'
     topics = ('synchronization', 'ode', 'mean field', 'dimension reduction')
     references = ('Ott and Antonsen 2008', 'Bick et al. 2020')
     until = 30.0

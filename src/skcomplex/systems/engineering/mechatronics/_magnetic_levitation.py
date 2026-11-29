@@ -130,7 +130,6 @@ class MagneticLevitationSystem(BaseSystem):
         0.0648
     """
 
-    field = 'engineering/mechatronics'
     topics = ('mechatronics', 'levitation', 'impulses', 'events', 'ode')
     references = ('Pilipchuk 2010', 'Trzaska 2023')
     until = 20.0

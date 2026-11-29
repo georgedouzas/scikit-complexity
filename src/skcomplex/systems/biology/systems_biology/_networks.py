@@ -530,7 +530,6 @@ class PhosphorylationOscillatorSystem(BaseSystem):
         0.1
     """
 
-    field = 'biology/systems_biology'
     topics = ('oscillator', 'phosphorylation', 'Michaelis-Menten', 'negative feedback', 'ode')
     references = (RAMAN, 'Mogilner, Wollman, and Marshall 2006')
     until = 40.0
@@ -704,7 +703,6 @@ class BiochemicalSystemsTheorySystem(BaseSystem):
         (2.0, 1.0, 1.0, 1.0)
     """
 
-    field = 'biology/systems_biology'
     topics = ('biochemical systems theory', 'power law', 'S-system', 'generalized mass action', 'ode')
     references = (RAMAN, 'Savageau 1976', 'Voit 2000')
     until = 20.0
@@ -824,7 +822,6 @@ class GoodwinOscillatorSystem(BaseSystem):
         ['x1', 'x2', 'x3', 'x4']
     """
 
-    field = 'biology/systems_biology'
     topics = ('oscillator', 'negative feedback', 'Hill function', 'gene regulation', 'ode')
     references = (RAMAN, 'Goodwin 1965', 'Griffith 1968')
     until = 60.0
@@ -926,7 +923,6 @@ class GlycolysisOscillationsSystem(BaseSystem):
         0.02
     """
 
-    field = 'biology/systems_biology'
     topics = ('glycolysis', 'metabolic oscillations', 'nadh', 'biomodels', 'ode')
     references = ('Nielsen et al. 1998', 'Raman 2021')
     until = 300.0

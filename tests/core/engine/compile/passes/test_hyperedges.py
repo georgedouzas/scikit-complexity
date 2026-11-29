@@ -9,7 +9,7 @@ import pytest
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import maximum, mean, minimum, total, variance
+from skcomplex.core.components.laws.utils import reduction
 from skcomplex.core.components.spaces import NetworkSpace
 from skcomplex.core.engine.compile.passes._hyperedges import HyperedgeTables
 from skcomplex.core.errors import ValidationError
@@ -18,19 +18,27 @@ from skcomplex.core.types import Role
 
 HYPEREDGES = [(0, 1, 2), (1, 2, 3, 4), (2, 4)]
 REDUCTIONS = {
-    'sum': (lambda s: total(s.members.x, over=s.members), np.sum),
-    'mean': (lambda s: mean(s.members.x, over=s.members), np.mean),
-    'max': (lambda s: maximum(s.members.x, over=s.members), np.max),
-    'min': (lambda s: minimum(s.members.x, over=s.members), np.min),
-    'where': (lambda s: total(s.members.x, over=s.members, where=s.members.x > 0.5), lambda v: v[v > 0.5].sum()),
+    'sum': (lambda s: reduction(s.members.x, over=s.members), np.sum),
+    'mean': (lambda s: reduction(s.members.x, kind='mean', over=s.members), np.mean),
+    'max': (lambda s: reduction(s.members.x, kind='max', over=s.members), np.max),
+    'min': (lambda s: reduction(s.members.x, kind='min', over=s.members), np.min),
+    'where': (lambda s: reduction(s.members.x, over=s.members, where=s.members.x > 0.5), lambda v: v[v > 0.5].sum()),
 }
 
 
 class ReducedInteraction(Interaction):
     """Rate of the focal member given by a reduction over the members of its hyperedge."""
 
-    def __init__(self, label: str, *, among: Role, along: str = 'hyperedges', reduce: str = 'sum') -> None:
-        super().__init__(label, among=among, along=along)
+    def __init__(
+        self,
+        label: str,
+        *,
+        among: Role,
+        along: str | None = 'hyperedges',
+        along_params: dict[str, object] | None = None,
+        reduce: str = 'sum',
+    ) -> None:
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.reduce = reduce
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -38,7 +46,7 @@ class ReducedInteraction(Interaction):
         super()._prepare(context)
         s = context
         if self.reduce == 'variance':
-            self.laws_ = [RateLaw(s.member.x, variance(s.members.x, over=s.members))]
+            self.laws_ = [RateLaw(s.member.x, reduction(s.members.x, kind='var', over=s.members))]
         else:
             self.laws_ = [RateLaw(s.member.x, REDUCTIONS[self.reduce][0](s))]
 

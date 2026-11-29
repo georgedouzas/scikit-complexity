@@ -158,7 +158,10 @@ class AdaptivePhaseCouplingInteraction(Interaction):
             The path of the group of cells on the nodes.
 
         along:
-            The edges of the layer, `True` for those of the graph of the network or the name of a layer.
+            The edges of the layer, `'edges'` for those of the graph of the network or of the layer of `along_params`.
+
+        along_params:
+            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
 
         N:
             The number of cells of the layer, which normalizes the coupling.
@@ -174,7 +177,8 @@ class AdaptivePhaseCouplingInteraction(Interaction):
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import AdaptivePhaseCouplingInteraction
-        >>> AdaptivePhaseCouplingInteraction('coupling', among='cells', along='immune', epsilon=0.3).epsilon
+        >>> immune = {'layer': 'immune'}
+        >>> AdaptivePhaseCouplingInteraction('coupling', among='cells', along_params=immune, epsilon=0.3).epsilon
         0.3
     """
 
@@ -183,13 +187,14 @@ class AdaptivePhaseCouplingInteraction(Interaction):
         label: str,
         *,
         among: Role,
-        along: bool | str = True,
+        along: str | None = 'edges',
+        along_params: dict[str, object] | None = None,
         N: Annotated[float, RealSet.open(0, oo)] = 1.0,
         alpha: float = 0.0,
         beta: float = 0.0,
         epsilon: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
     ) -> None:
-        super().__init__(label, among=among, along=along)
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.N = N
         self.alpha = alpha
         self.beta = beta
@@ -227,15 +232,19 @@ class LayerCouplingInteraction(Interaction):
             The path of the group of cells on the nodes.
 
         along:
-            The layer of the network whose edges join the partners.
+            `'edges'`, with the layer of the network whose edges join the partners in `along_params`.
+
+        along_params:
+            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
 
         sigma:
             The strength of the coupling between the layers.
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import LayerCouplingInteraction
-        >>> LayerCouplingInteraction('interlayer', among='cells', along='partners', sigma=0.5).along
-        'partners'
+        >>> partners = {'layer': 'partners'}
+        >>> LayerCouplingInteraction('interlayer', among='cells', along_params=partners, sigma=0.5).along_params
+        {'layer': 'partners'}
     """
 
     def __init__(
@@ -243,10 +252,11 @@ class LayerCouplingInteraction(Interaction):
         label: str,
         *,
         among: Role,
-        along: bool | str = True,
+        along: str | None = 'edges',
+        along_params: dict[str, object] | None = None,
         sigma: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
     ) -> None:
-        super().__init__(label, among=among, along=along)
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.sigma = sigma
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -331,7 +341,6 @@ class TwoLayerSepsisSystem(BaseSystem):
         10
     """
 
-    field = 'biology/physiology'
     topics = ('sepsis', 'adaptive network', 'multiplex', 'phase oscillators', 'ode')
     references = ('Sawicki et al. 2022', 'Berner et al. 2023')
     until = 200.0
@@ -420,12 +429,19 @@ class TwoLayerSepsisSystem(BaseSystem):
                 AdaptivePhaseCouplingInteraction(
                     'immune_coupling',
                     among='cells',
-                    along='immune',
+                    along='edges',
+                    along_params={'layer': 'immune'},
                     N=n,
                     alpha=self.alpha_s,
                     beta=self.beta,
                     epsilon=self.epsilon_s,
                 ),
-                LayerCouplingInteraction('interlayer', among='cells', along='partners', sigma=self.sigma),
+                LayerCouplingInteraction(
+                    'interlayer',
+                    among='cells',
+                    along='edges',
+                    along_params={'layer': 'partners'},
+                    sigma=self.sigma,
+                ),
             ],
         )

@@ -144,7 +144,6 @@ class CobwebSystem(BaseSystem):
         [2.0, 3.5, 2.75]
     """
 
-    field = 'economics/markets'
     topics = ('market', 'discrete map')
     references = ('Ezekiel 1938',)
     until = 30

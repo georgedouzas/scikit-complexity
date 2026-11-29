@@ -225,7 +225,6 @@ class CocoaSystem(BaseSystem):
         1.0
     """
 
-    field = 'economics/resources'
     topics = ('agriculture', 'boom and bust', 'stocks and flows', 'system dynamics', 'ode')
     references = ('Bala et al. 2017',)
     until = 50.0

@@ -300,7 +300,6 @@ class StockFlowConsistentEconomySystem(BaseSystem):
         ['households', 'firms', 'bank']
     """
 
-    field = 'economics/macroeconomics'
     topics = ('stocks and flows', 'stock-flow consistent', 'money', 'discrete map')
     references = ('Godley and Lavoie 2007', 'Caiani et al. 2016')
     until = 100

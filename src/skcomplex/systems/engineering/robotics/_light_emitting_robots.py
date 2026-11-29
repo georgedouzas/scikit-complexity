@@ -280,7 +280,6 @@ class LightEmittingRobotsSystem(BaseSystem):
         5
     """
 
-    field = 'engineering/robotics'
     topics = ('robotics', 'active matter', 'delay', 'agents', 'swarms')
     references = ('Mijalkov et al. 2016', 'Argun et al. 2021')
     until = 400

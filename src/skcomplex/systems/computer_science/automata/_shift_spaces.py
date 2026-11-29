@@ -354,7 +354,6 @@ class GapSubshiftSystem(BaseSystem):
         True
     """
 
-    field = 'computer_science/automata'
     topics = ('subshift', 'S-gap', 'even shift', 'renewal', 'sofic')
     references = ('Ceccherini-Silberstein and Coornaert 2023',)
     until = 100
@@ -477,7 +476,6 @@ class ContextFreeSubshiftSystem(BaseSystem):
         [0.0, 1.0, 1.0, 2.0, 2.0, 0.0, 1.0, 2.0, 0.0, 1.0, 2.0, 0.0]
     """
 
-    field = 'computer_science/automata'
     topics = ('subshift', 'context-free', 'Monte Carlo', 'not sofic')
     references = ('Ceccherini-Silberstein and Coornaert 2023',)
     until = 50
@@ -551,7 +549,6 @@ class MorseSubshiftSystem(BaseSystem):
         [1.0, 2.0, 4.0, 8.0]
     """
 
-    field = 'computer_science/automata'
     topics = ('subshift', 'Thue-Morse', 'substitution', 'minimal', 'rewriting system')
     references = ('Ceccherini-Silberstein and Coornaert 2023',)
     until = 10
@@ -625,7 +622,6 @@ class AddingMachineSystem(BaseSystem):
         [1.0, 0.0, 1.0]
     """
 
-    field = 'computer_science/automata'
     topics = ('odometer', 'q-adic integers', 'self-similar group', 'tree automorphism')
     references = ('Ceccherini-Silberstein and Coornaert 2023',)
     until = 64

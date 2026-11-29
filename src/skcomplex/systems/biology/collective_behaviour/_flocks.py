@@ -511,7 +511,7 @@ class MorsePotentialInteraction(Interaction):
         distance = SR.var('r', domain='positive')
         energy = s.C_r * exp(-distance / s.l_r) - s.C_a * exp(-distance / s.l_a)
         slope = energy.diff(distance).subs({distance: r})
-        force = neighbors(-slope * separation / r, RadiusNeighborhood(self.cutoff))
+        force = neighbors(-slope * separation / r, neighborhood=RadiusNeighborhood(self.cutoff))
         self.laws_ = [RateLaw(x.diff(s.t, 2), force)]
 
 
@@ -651,7 +651,6 @@ class BoidsSystem(BaseSystem):
         10
     """
 
-    field = 'biology/collective_behaviour'
     topics = ('agents', 'flocking', 'self-organization', 'continuous space')
     references = ('Reynolds 1987', 'Downey 2018')
     until = 100
@@ -759,7 +758,6 @@ class Boids3dSystem(BaseSystem):
         (20.0, 20.0, 20.0)
     """
 
-    field = 'biology/collective_behaviour'
     topics = ('agents', 'flocking', 'self-organization', 'continuous space', 'three dimensions')
     references = ('Reynolds 1987', 'Downey 2018')
     until = 100
@@ -875,7 +873,6 @@ class BirdSwarmSystem(BaseSystem):
         5
     """
 
-    field = 'biology/collective_behaviour'
     topics = ('swarms', 'particles', 'active matter', 'self-propulsion')
     references = ("D'Orsogna et al. 2006", 'Gros 2015')
     until = 50.0

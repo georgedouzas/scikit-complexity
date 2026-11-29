@@ -213,7 +213,6 @@ class ChaosGameSystem(BaseSystem):
         4
     """
 
-    field = 'mathematics/fractals'
     topics = ('fractal', 'iterated function system', 'chaos game', 'discrete map')
     references = ('Barnsley 1988', 'Dilão 2023')
     until = 30

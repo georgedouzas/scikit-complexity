@@ -18,7 +18,7 @@ from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
 from ....core.components.interactions import BaseInteraction
-from ....core.components.laws.utils import moment, total
+from ....core.components.laws.utils import moment, reduction
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -292,8 +292,8 @@ def gini_coefficient(s: SimpleNamespace, wealth: npt.NDArray[np.float64]) -> Exp
         gini:
             The coefficient as an expression of reductions.
     """
-    spread = total(s.x, weights=np.abs(wealth[:, None] - wealth[None, :]))
-    return total(s.x * spread) / (2 * moment(s.x, 0, wealth) * moment(s.x, 1, wealth))
+    spread = reduction(s.x, weights=np.abs(wealth[:, None] - wealth[None, :]))
+    return reduction(s.x * spread) / (2 * moment(s.x, 0, wealth) * moment(s.x, 1, wealth))
 
 
 def wealth_density(s: SimpleNamespace, wealth: npt.NDArray[np.float64]) -> Expression:
@@ -400,7 +400,6 @@ class KineticWealthWelfareSystem(BaseSystem):
         ['exchange', 'welfare']
     """
 
-    field = 'economics/econophysics'
     topics = ('wealth', 'kinetic', 'distribution', 'welfare')
     references = WELFARE_REFERENCES
     until = 100

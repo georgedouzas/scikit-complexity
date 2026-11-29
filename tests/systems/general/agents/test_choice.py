@@ -9,7 +9,7 @@ from sage.all__sagemath_symbolics import ZZ
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import mean
+from skcomplex.core.components.laws.utils import reduction
 from skcomplex.core.engine.runtime import Trajectory
 from skcomplex.core.engine.solvers import AgentView, MesaSolver, SystemView
 from skcomplex.core.errors import ValidationError
@@ -107,7 +107,7 @@ def test_choice_interaction_logit_reaches_mean_field():
         target='members',
         state='option',
         options=(-1, 1),
-        utility=lambda s, option: option * mean(s.target.option),
+        utility=lambda s, option: option * reduction(s.target.option, kind='mean'),
         rule='logit',
         intensity=2.0,
     )

@@ -121,7 +121,7 @@ def _system():
 def test_moment_of_order_zero_is_the_total():
     """Test that the order-0 moment is the total and higher orders weight the members by their coordinates."""
     f = var('f')
-    assert str(moment(f, 0, ACTIVITIES)) == 'total(f)'
+    assert str(moment(f, 0, ACTIVITIES)) == 'reduction(f)'
     assert 'weights' in str(moment(f, 2, ACTIVITIES))
 
 

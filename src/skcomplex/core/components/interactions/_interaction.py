@@ -14,10 +14,8 @@ from .._role_spec import RoleSpec
 from ..laws import BaseLaw
 from ..spaces import RadiusNeighborhood
 from ._base import BaseInteraction
-from ._random_partition import RandomPartition
 
-HYPEREDGES = 'hyperedges'
-NEIGHBORHOODS = 'neighborhoods'
+ALONG_PARAMS = {'edges': ('layer',), 'hyperedges': ('size',), 'partition': ('size',), 'neighborhoods': ()}
 MIN_SIZE = 2
 PAIR_ROLES = ('first', 'second')
 
@@ -28,11 +26,11 @@ class Interaction(BaseInteraction):
     It states the laws that change the values of the elements its roles bind, such as gravity on a ball in
     `Interaction('gravity', roles={'target': 'ball'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -9.81)])`. When a
     role binds a group, the laws run once for every member, as arrays. With `among` and `along`, they run once for every
-    edge of a network and read `s.source` and `s.target`, the members at its two ends, or once for every hyperedge or
-    random small group and read `s.member`, `s.others`, and `s.members`. With `within`, they run once for every pair of
-    members closer than a radius and read `s.first` and `s.second`. A subclass takes its roles, typed `Role`, and its
-    parameters as arguments of its `__init__` and sets `laws_` in its `_prepare`. It states predation between two
-    populations, a reaction between two chemicals, and an infection along the contacts of a network.
+    edge of a network and read `s.source` and `s.target`, the members at its two ends, or once for every hyperedge,
+    random small group, or neighbourhood and read `s.member`, `s.others`, and `s.members`. With `within`, they run once
+    for every pair of members closer than a radius and read `s.first` and `s.second`. A subclass takes its roles, typed
+    `Role`, and its parameters as arguments of its `__init__` and sets `laws_` in its `_prepare`. It states predation
+    between two populations, a reaction between two chemicals, and an infection along the contacts of a network.
 
     Read more in the user guide, under Interactions.
 
@@ -54,11 +52,18 @@ class Interaction(BaseInteraction):
             their roles only. A subclass annotates it as a role, and a rule written without a class binds it as one.
 
         along:
-            `True` for the edges of the network the group lives on, the name of a layer of a network with several, such
-            as `'contacts'`, `'hyperedges'` for its hyperedges, `('hyperedges', k)` for its hyperedges of `k` members,
-            `RandomPartition(k)` for random groups of `k` members drawn at every step, `'neighborhoods'` for every
-            member with the members around it, or `None` for no edges. On the edges, the laws read the member of an
-            element that sits on them as `s.edge`, and on the hyperedges as `s.hyperedge`.
+            What the laws run along. `'edges'` runs them once for every edge of the network the group lives on,
+            `'hyperedges'` once for every hyperedge, `'partition'` once for every member of every random group of the
+            members, drawn anew at every step, and `'neighborhoods'` once for every member with the members around it.
+            `None` runs them for the elements of the roles. On the edges, the laws read the member of an element that
+            sits on them as `s.edge`, and on the hyperedges as `s.hyperedge`. Voters discuss in small groups that a
+            partition draws, while the groups of hyperedges stay fixed by the network.
+
+        along_params:
+            The settings of `along`, or `None` for the defaults. `'edges'` takes `layer`, the layer of a network with
+            several, such as `'contacts'`, or `None` for its graph. `'hyperedges'` takes `size`, the number of members
+            of the hyperedges to run along, or `None` for every size. `'partition'` takes `size`, the number of members
+            of every group, a whole number of at least 2, and the members left over form one smaller group.
 
         within:
             A `RadiusNeighborhood(r)` for laws that run once for every pair of members of the roles `first` and `second`
@@ -69,7 +74,6 @@ class Interaction(BaseInteraction):
 
     See Also:
         BaseInteraction: The base of every interaction.
-        RandomPartition: Groups the members of a group at random at every step.
         TrainingInteraction: Trains the parameters of a nested system.
 
     Examples:
@@ -87,7 +91,8 @@ class Interaction(BaseInteraction):
         roles: Mapping[str, object] | None = None,
         laws: Callable[[SimpleNamespace], Sequence[BaseLaw]] | Sequence[BaseLaw] | None = None,
         among: str | None = None,
-        along: bool | str | tuple[str, int] | RandomPartition | None = None,
+        along: str | None = None,
+        along_params: Mapping[str, object] | None = None,
         within: RadiusNeighborhood | None = None,
     ) -> None:
         super().__init__(label)
@@ -95,6 +100,7 @@ class Interaction(BaseInteraction):
         self.laws = laws
         self.among = among
         self.along = along
+        self.along_params = along_params
         self.within = within
 
     def _get_declared(self) -> Mapping[str, _DeclaredVariable]:
@@ -142,10 +148,11 @@ class Interaction(BaseInteraction):
 
         Raises:
             ValidationError:
-                A role of `roles` takes the name of an argument, `laws` is neither a function nor a list of laws, or
-                `along` names hyperedges of fewer than two members.
+                A role of `roles` takes the name of an argument, `laws` is neither a function nor a list of laws,
+                `along` or a key of `along_params` is unknown, a size is no whole number of at least two, or groups
+                come without `among`.
         """
-        clashes = sorted(set(self.roles or {}) & {'label', 'roles', 'laws', 'among', 'along'})
+        clashes = sorted(set(self.roles or {}) & {'label', 'roles', 'laws', 'among', 'along', 'along_params'})
         if clashes:
             error_msg = f'The role {clashes[0]!r} of {self.label!r} takes the name of an argument. Rename the role.'
             raise ValidationError(error_msg)
@@ -155,19 +162,39 @@ class Interaction(BaseInteraction):
                 '`s` and returns the laws, such as `laws=lambda s: [RateLaw(s.target.n.diff(s.t), s.target.n)]`.'
             )
             raise ValidationError(error_msg)
-        if isinstance(self.along, tuple) and not self._is_sized(self.along):
+        self._check_along()
+        super()._check_arguments()
+
+    def _check_along(self) -> None:
+        """Raise an error for an unknown `along`, a bad setting of `along_params`, or groups without `among`."""
+        if self.along is None:
+            if self.along_params is not None:
+                error_msg = f'{self.label!r} has `along_params` but no `along`. Give what the laws run along.'
+                raise ValidationError(error_msg)
+            return
+        if self.along not in ALONG_PARAMS:
+            error_msg = f'{self.label!r} runs along {self.along!r}. Use one of {", ".join(ALONG_PARAMS)}.'
+            raise ValidationError(error_msg)
+        params = dict(self.along_params or {})
+        unknown = sorted(set(params) - set(ALONG_PARAMS[self.along]))
+        if unknown:
+            accepted = ', '.join(ALONG_PARAMS[self.along]) or 'no settings'
             error_msg = (
-                f'{self.label!r} runs along {self.along!r}. Give the hyperedges of one size as a whole number of 2 or '
-                "more, such as `along=('hyperedges', 3)`."
+                f'{self.label!r} has the unknown key {unknown[0]!r} in along_params. Along {self.along!r} takes '
+                f'{accepted}.'
             )
             raise ValidationError(error_msg)
-        if isinstance(self.along, RandomPartition):
-            self.along._check()
-        grouped = isinstance(self.along, RandomPartition) or self.along == NEIGHBORHOODS
-        if grouped and self.among is None:
+        size = params.get('size')
+        sized = isinstance(size, int) and not isinstance(size, bool) and size >= MIN_SIZE
+        if (self.along == 'partition' or size is not None) and not sized:
+            error_msg = (
+                f'{self.label!r} runs along {self.along!r} with the size {size!r}. Give a whole number of 2 or more, '
+                f"such as along_params={{'size': 3}}."
+            )
+            raise ValidationError(error_msg)
+        if self.along in {'partition', 'neighborhoods'} and self.among is None:
             error_msg = f'{self.label!r} runs along groups of members. Name their group with `among`.'
             raise ValidationError(error_msg)
-        super()._check_arguments()
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the laws of `laws` for a binding.
@@ -180,45 +207,40 @@ class Interaction(BaseInteraction):
         if self.laws is not None:
             self.laws_ = list(self.laws(context) if callable(self.laws) else self.laws)
 
-    @staticmethod
-    def _is_sized(along: tuple[object, ...]) -> bool:
-        """Return whether `along` names hyperedges of a whole size of at least two."""
-        if len(along) != MIN_SIZE or along[0] != HYPEREDGES:
-            return False
-        size = along[1]
-        return isinstance(size, int) and not isinstance(size, bool) and size >= MIN_SIZE
+    def _get_along_setting(self, name: str) -> object:
+        """Return a setting of `along_params`, or `None` when it is not given."""
+        return (self.along_params or {}).get(name)
 
     def _get_draws(self) -> bool:
         """Return whether the interaction draws, as it does along random groups."""
-        return super()._get_draws() or isinstance(self.along, RandomPartition)
+        return super()._get_draws() or self.along == 'partition'
 
     def _runs_on_edges(self) -> bool:
         """Return whether the interaction runs along edges."""
-        grouped = self._runs_on_hyperedges() or self._get_grouping() is not None
-        return self.along is not None and self.along is not False and not grouped
+        return self.along == 'edges'
 
     def _runs_on_hyperedges(self) -> bool:
         """Return whether the interaction runs along the hyperedges of a network."""
-        return self.along == HYPEREDGES or (isinstance(self.along, tuple) and self.along[0] == HYPEREDGES)
+        return self.along == 'hyperedges'
 
     def _get_hyperedge_size(self) -> int | None:
-        """Return the size `along` gives the hyperedges, or `None` for every size."""
-        return int(self.along[-1]) if isinstance(self.along, tuple) and self._runs_on_hyperedges() else None
+        """Return the size of the hyperedges the laws run along, or `None` for every size."""
+        size = self._get_along_setting('size')
+        return int(str(size)) if self._runs_on_hyperedges() and size is not None else None
 
     def _get_within(self) -> RadiusNeighborhood | None:
         """Return the neighbourhood of the pairs the laws run for, or `None` for no pairs."""
         return self.within
 
     def _get_layer(self) -> str | None:
-        """Return the layer `along` names, or `None` for no layer."""
-        if not isinstance(self.along, str) or self.along == NEIGHBORHOODS or self._runs_on_hyperedges():
-            return None
-        return self.along
+        """Return the layer of the edges the laws run along, or `None` for the graph or no edges."""
+        layer = self._get_along_setting('layer')
+        return str(layer) if self._runs_on_edges() and layer is not None else None
 
     def _get_grouping(self) -> tuple[str, int, str] | None:
         """Return the kind, size, and reduction of the groups `along` names, or `None`."""
-        if isinstance(self.along, RandomPartition):
-            return ('partition', self.along.size, 'sum')
-        if self.along == NEIGHBORHOODS:
+        if self.along == 'partition':
+            return ('partition', int(str(self._get_along_setting('size'))), 'sum')
+        if self.along == 'neighborhoods':
             return ('neighborhood', 0, 'sum')
         return None

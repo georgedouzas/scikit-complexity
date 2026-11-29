@@ -200,7 +200,6 @@ class GeneralizedLogicalNetworkSystem(BaseSystem):
         ['x', 'y']
     """
 
-    field = 'biology/systems_biology'
     topics = ('logical network', 'multi-valued', 'asynchronous', 'thomas', 'jumps')
     references = ('Thomas 1991', 'Raman 2021')
     until = 50.0
@@ -282,7 +281,6 @@ class PetriNetSystem(BaseSystem):
         ['gene_off', 'gene_on', 'mRNA', 'protein']
     """
 
-    field = 'biology/systems_biology'
     topics = ('petri net', 'stochastic simulation', 'gene expression', 'invariants', 'jumps')
     references = ('Petri 1962', 'Reddy et al. 1993', 'Raman 2021')
     until = 100.0

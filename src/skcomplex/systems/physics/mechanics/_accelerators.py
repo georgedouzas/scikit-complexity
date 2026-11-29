@@ -198,7 +198,6 @@ class BeamBeamMapSystem(BaseSystem):
         0.5
     """
 
-    field = 'physics/mechanics'
     topics = ('discrete map', 'hamiltonian', 'area preserving', 'accelerator', 'chaos')
     references = ('Dilão and Alves-Pires 1996', 'Dilão 2023')
     until = 2000
@@ -291,7 +290,6 @@ class FrictionOscillatorSystem(BaseSystem):
         0.1
     """
 
-    field = 'physics/mechanics'
     topics = ('mechanics', 'ode', 'friction', 'stick-slip', 'piecewise linear')
     references = ('Khalil 2002', 'Trzaska 2023')
     until = 40.0

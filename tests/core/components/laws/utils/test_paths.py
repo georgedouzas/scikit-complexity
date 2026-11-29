@@ -40,7 +40,7 @@ class PathsInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the drift of the reduction over the links whose value is not 0."""
         super()._prepare(context)
-        self.laws_ = [RateLaw(context.nodes.a, shortest_paths(context.links.a, reduce=self.reduce))]
+        self.laws_ = [RateLaw(context.nodes.a, shortest_paths(context.links.a, kind=self.reduce))]
 
 
 def _paths(space, weights, reduce='betweenness', backend='auto'):
@@ -57,14 +57,14 @@ def _paths(space, weights, reduce='betweenness', backend='auto'):
 
 def test_shortest_paths_prints_and_lists_its_kind():
     """Test that the reduction prints with its keywords and is listed as a neighbourhood reduction of its kind."""
-    assert str(shortest_paths(var('up'), reduce='closeness')) == "shortest_paths(up, reduce='closeness')"
+    assert str(shortest_paths(var('up'), kind='closeness')) == "shortest_paths(up, kind='closeness')"
     assert [item.kind for item in neighborhoods_in(1 + shortest_paths(1))] == ['path-betweenness']
 
 
 def test_shortest_paths_rejects_an_unknown_reduction():
     """Test that an unknown reduction raises an error."""
     with pytest.raises(ValidationError, match='Unknown shortest paths'):
-        shortest_paths(1, reduce='diameter')
+        shortest_paths(1, kind='diameter')
 
 
 @pytest.mark.parametrize('reduce', ['betweenness', 'closeness'])
@@ -103,7 +103,7 @@ def test_shortest_paths_follow_a_network_whose_nodes_are_removed(backend):
     removal = Interaction(
         'removal',
         roles={'target': 'nodes'},
-        laws=lambda s: [UpdateLaw('remove-node', 0.05)],
+        laws=lambda s: [UpdateLaw(None, 0.05, request='remove-node')],
     )
     system = System(elements=[nodes], interactions=[load, removal], backend=backend)
     with warnings.catch_warnings():

@@ -262,7 +262,6 @@ class KuramotoSivashinskySystem(BaseSystem):
         'spectral'
     """
 
-    field = 'physics/fluids'
     topics = ('field', 'chaos', 'spectral', 'stiff', 'pde')
     references = ('Kuramoto 1978', 'Sivashinsky 1977', 'Kassam and Trefethen 2005')
     until = 150.0
@@ -478,7 +477,6 @@ class DecayingTurbulenceSystem(BaseSystem):
         256
     """
 
-    field = 'physics/fluids'
     topics = ('field', 'turbulence', 'spectral', 'pde')
     references = ('Kraichnan 1967', 'Satz 2022')
     until = 20.0
@@ -576,7 +574,6 @@ class RayleighBenardSystem(BaseSystem):
         500.0
     """
 
-    field = 'physics/fluids'
     topics = ('field', 'convection', 'instability', 'spectral', 'pde')
     references = ('Rayleigh 1916', 'Chandrasekhar 1961', 'Mihailović et al. 2023')
     until = 10.0
@@ -656,7 +653,6 @@ class BurgersSystem(BaseSystem):
         16
     """
 
-    field = 'physics/fluids'
     topics = ('field', 'shocks', 'conservation law', 'finite volume', 'pde')
     references = ('Burgers 1948', 'LeVeque 2002')
     until = 2.0
@@ -741,7 +737,6 @@ class ShallowWaterSystem(BaseSystem):
         2.0
     """
 
-    field = 'physics/fluids'
     topics = ('field', 'waves', 'shocks', 'conservation law', 'finite volume', 'pde')
     references = ('Stoker 1957', 'LeVeque 2002')
     until = 0.5

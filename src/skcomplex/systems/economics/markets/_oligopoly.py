@@ -402,7 +402,6 @@ class OligopolyEquilibriaSystem(BaseSystem):
         3.333333
     """
 
-    field = 'economics/markets'
     topics = ('oligopoly', 'equilibrium', 'static', 'game theory')
     references = ('Forrest 2018', 'Brown 1951')
 
@@ -414,12 +413,12 @@ class OligopolyEquilibriaSystem(BaseSystem):
         if self.dynamics == 'static':
             profit = PricePointElement.get_profit
             return [
-                Observable('lowest_profit', profit, group='prices', reduce='min'),
-                Observable('highest_profit', profit, group='prices', reduce='max'),
+                Observable('lowest_profit', profit, group='prices', kind='min'),
+                Observable('highest_profit', profit, group='prices', kind='max'),
             ]
         return [
-            Observable('lower_price', group='firms', variable='price', reduce='min'),
-            Observable('higher_price', group='firms', variable='price', reduce='max'),
+            Observable('lower_price', group='firms', variable='price', kind='min'),
+            Observable('higher_price', group='firms', variable='price', kind='max'),
         ]
 
     def __init__(

@@ -5,10 +5,11 @@
 
 from typing import ClassVar
 
+from ...enums import ScheduleKind
 from ...errors import ValidationError
 from ._base import _BaseTime
 
-SCHEDULES = ('synchronous', 'random-sequential')
+SCHEDULES = (ScheduleKind.SYNCHRONOUS, ScheduleKind.RANDOM_SEQUENTIAL)
 
 
 class _DiscreteTime(_BaseTime):

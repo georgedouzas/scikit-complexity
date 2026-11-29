@@ -179,7 +179,6 @@ class FixedEnergySandpileSystem(BaseSystem):
         (3, 64)
     """
 
-    field = 'physics/criticality'
     topics = ('lattice', 'absorbing states', 'phase transition', 'conservation', 'sandpile')
     references = ('Dickman, Vespignani, and Zapperi 1998', 'Vespignani et al. 2000', 'Gros 2015')
     until = 500
@@ -258,7 +257,6 @@ class ZhangSandpileSystem(BaseSystem):
         'reset'
     """
 
-    field = 'physics/criticality'
     topics = ('lattice', 'avalanches', 'power law', 'continuous energy', 'sandpile')
     references = ('Zhang 1989', 'Jensen 2023')
     until = 10000
@@ -423,7 +421,6 @@ class SelfOrganizedBranchingSystem(BaseSystem):
         1
     """
 
-    field = 'physics/criticality'
     topics = ('branching process', 'avalanches', 'mean field', 'self-organized criticality', 'stochastic')
     references = ('Zapperi, Lauritsen, and Stanley 1995', 'Jensen 2023')
     until = 30000

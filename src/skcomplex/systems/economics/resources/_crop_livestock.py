@@ -108,7 +108,6 @@ class CropLivestockHouseholdSystem(DynamicalSystem):
         20000.0
     """
 
-    field = 'economics/resources'
     topics = (
         'agriculture',
         'livestock',

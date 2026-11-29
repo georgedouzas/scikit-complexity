@@ -120,7 +120,6 @@ class StommelSystem(BaseSystem):
         1.0
     """
 
-    field = 'physics/oceanography'
     topics = ('ode', 'bistability', 'thermohaline circulation', 'tipping')
     references = ('Stommel 1961', 'Cessi 1994', 'Ghil and Lucarini 2020')
     until = 50.0

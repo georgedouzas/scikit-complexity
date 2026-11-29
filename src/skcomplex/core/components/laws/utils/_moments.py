@@ -11,7 +11,7 @@ from sage.all__sagemath_symbolics import SR, Expression
 
 from ....errors import ValidationError
 from ._phase import coordinates_of, reduce_axes
-from ._reductions import total
+from ._reductions import reduction
 
 
 def _raw(expression: object, order: int, coordinates: np.ndarray, over: object) -> Expression:
@@ -20,8 +20,8 @@ def _raw(expression: object, order: int, coordinates: np.ndarray, over: object) 
     The coordinates are raised to an order.
     """
     if order == 0:
-        return total(expression, over=over)
-    return total(expression, over=over, weights=coordinates**order)
+        return reduction(expression, over=over)
+    return reduction(expression, over=over, weights=coordinates**order)
 
 
 def _raw_over_axes(expression: object, order: int, axes: Sequence[str]) -> Expression:
@@ -69,10 +69,10 @@ def moment(
     """Return a moment of a distribution that a group holds over a grid.
 
     Every member `j` holds the density `f_j` at the coordinate `c_j`, and the moment of order `r` is `Σ_j c_j^r f_j`,
-    such as `moment(f, 0, [0.0, 1.0, 2.0])` that gives the total `total(f)`. A normalized moment divides by the total,
-    so the normalized moment of order 1 is the mean coordinate, and a central moment is taken about the mean, so the
-    central moment of order 2 is the variance. With `axes`, it sums a field of a phase space over those axes, such as
-    velocity, at every position, and over several axes the coordinate is the length of the vector of coordinates. It
+    such as `moment(f, 0, [0.0, 1.0, 2.0])` that gives the total `reduction(f)`. A normalized moment divides by the
+    total, so the normalized moment of order 1 is the mean coordinate, and a central moment is taken about the mean, so
+    the central moment of order 2 is the variance. With `axes`, it sums a field of a phase space over those axes, such
+    as velocity, at every position, and over several axes the coordinate is the length of the vector of coordinates. It
     gives the mean activity of a neural population, the mean wealth of a class of households, and the pressure of a gas.
 
     Read more in the user guide, under Laws.
@@ -116,7 +116,7 @@ def moment(
         >>> from sage.all__sagemath_symbolics import var
         >>> from skcomplex.core.components.laws.utils import moment
         >>> moment(var('f'), 0, [0.0, 1.0, 2.0])
-        total(f)
+        reduction(f)
     """
     if isinstance(order, bool) or not isinstance(order, int) or order < 0:
         error_msg = f'The order of a moment must be a whole number of 0 or more, but it is {order!r}.'

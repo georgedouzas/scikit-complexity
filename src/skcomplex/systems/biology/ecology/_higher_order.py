@@ -127,7 +127,6 @@ class HigherOrderRandomLotkaVolterraSystem(BaseSystem):
         (5, 5, 5)
     """
 
-    field = 'biology/ecology'
     topics = ('random community', 'Lotka-Volterra', 'higher-order interactions', 'coupling tensor', 'ode')
     references = ('Sidhom and Galla 2024',)
     until = 1000.0

@@ -92,7 +92,10 @@ class EdgeCouplingInteraction(Interaction):
             The path of the group of oscillators on the nodes.
 
         along:
-            `True` for the edges of the network of the oscillators, or the name of a layer.
+            `'edges'` for the edges of the network of the oscillators, of the layer of `along_params`.
+
+        along_params:
+            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
 
         K:
             The coupling strength.
@@ -113,11 +116,12 @@ class EdgeCouplingInteraction(Interaction):
         label: str,
         *,
         among: Role,
-        along: bool | str | None = True,
+        along: str | None = 'edges',
+        along_params: dict[str, object] | None = None,
         K: float = 1.0,
         alpha: float = 0.0,
     ) -> None:
-        super().__init__(label, among=among, along=along)
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.K = K
         self.alpha = alpha
 
@@ -185,7 +189,7 @@ class LogisticCouplingInteraction(Interaction):
         super()._prepare(context)
         node = context.target
         x, other = getattr(node, self.state), getattr(node.other, self.state)
-        neighbours = neighbors(node.r * other * (1 - other), reduce='mean')
+        neighbours = neighbors(node.r * other * (1 - other), kind='mean')
         self.laws_ = [UpdateLaw(x, (1 - node.epsilon) * (node.r * x * (1 - x)) + node.epsilon * neighbours)]
 
 
@@ -249,7 +253,6 @@ class KuramotoOnNetworksSystem(BaseSystem):
         40
     """
 
-    field = 'physics/synchronization'
     topics = ('synchronization', 'oscillators', 'phase', 'network')
     references = ('Arenas et al. 2008', 'Jensen 2023')
     until = 40.0
@@ -375,12 +378,11 @@ class CoupledMapLatticesOnNetworksSystem(BaseSystem):
         20
     """
 
-    field = 'physics/synchronization'
     topics = ('synchronization', 'map', 'chaos', 'network')
     references = ('Arenas et al. 2008', 'Kaneko 1989')
     until = 100.0
     dt = 1.0
-    observables = (Observable('spread', group='maps', variable='x', reduce='var'),)
+    observables = (Observable('spread', group='maps', variable='x', kind='var'),)
 
     def __init__(
         self,

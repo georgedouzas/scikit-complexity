@@ -121,7 +121,6 @@ class GrayScottSystem(ReactionDiffusionSystem):
         0.04
     """
 
-    field = 'chemistry/pattern_formation'
     topics = ('field', 'reaction-diffusion', 'self-replication', 'pde')
     references = ('Gray and Scott 1984', 'Pearson 1993')
     until = 2000.0
@@ -250,7 +249,6 @@ class BrusselatorSystem(BaseSystem):
         2.5
     """
 
-    field = 'chemistry/pattern_formation'
     topics = ('field', 'reaction-diffusion', 'Turing', 'oscillation', 'pde')
     references = ('Prigogine and Lefever 1968', 'Gros 2015')
     until = 100.0
@@ -383,7 +381,6 @@ class SchnakenbergSystem(ReactionDiffusionSystem):
         40.0
     """
 
-    field = 'chemistry/pattern_formation'
     topics = ('field', 'reaction-diffusion', 'Turing', 'pde')
     references = ('Schnakenberg 1979', 'Turing 1952', 'Murray 2003')
     until = 200.0

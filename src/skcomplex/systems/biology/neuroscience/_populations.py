@@ -17,7 +17,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
-from ....core.components.laws.utils import logistic, mean
+from ....core.components.laws.utils import logistic, reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -394,7 +394,7 @@ class PulseCouplingInteraction(Interaction):
         s = context
         theta = s.neurons.theta
         normalization = 2**self.n * math.factorial(self.n) ** 2 / math.factorial(2 * self.n)
-        pulses = mean(normalization * (1 - cos(theta)) ** self.n)
+        pulses = reduction(normalization * (1 - cos(theta)) ** self.n, kind='mean')
         self.laws_: list[BaseLaw] = [RateLaw(theta, (1 + cos(theta)) * s.kappa * pulses)]
 
 
@@ -446,7 +446,6 @@ class WilsonCowanSystem(BaseSystem):
         0.0
     """
 
-    field = 'biology/neuroscience'
     topics = ('neural mass', 'oscillations', 'excitation-inhibition')
     references = ('Wilson and Cowan 1972', 'arXiv:2112.12147')
     until = 100.0
@@ -595,7 +594,6 @@ class ThetaNeuronsSystem(BaseSystem):
         20
     """
 
-    field = 'biology/neuroscience'
     topics = ('neuron', 'phase oscillators', 'mean field', 'network')
     references = ('Ermentrout and Kopell 1986', 'Luke, Barreto, and So 2013', 'arXiv:1902.05307')
     until = 20.0
@@ -693,7 +691,6 @@ class WinnersTakeAllSystem(BaseSystem):
         ['growth_unit_0', 'growth_unit_1', 'inhibition']
     """
 
-    field = 'biology/neuroscience'
     topics = ('neural network', 'competition', 'winner-take-all')
     references = ('Fukai and Tanaka 1997',)
     until = 40.0
@@ -780,7 +777,6 @@ class PolyhomeostaticNeuronSystem(BaseSystem):
         0.1
     """
 
-    field = 'biology/neuroscience'
     topics = ('neuron', 'homeostasis', 'adaptation', 'information')
     references = ('Triesch 2005', 'Markovic and Gros 2010', 'Gros 2015')
     until = 400.0

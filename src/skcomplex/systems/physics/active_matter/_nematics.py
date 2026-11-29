@@ -628,7 +628,6 @@ class DryActiveNematicsSystem(BaseSystem):
         0.5
     """
 
-    field = 'physics/active_matter'
     topics = ('field', 'active matter', 'nematic', 'tensor', 'liquid crystal', 'giant number fluctuations', 'pde')
     references = ('Marchetti et al. 2013', 'arXiv:1207.2929')
     until = 100.0
@@ -814,7 +813,6 @@ class ActiveGelsSystem(BaseSystem):
         (32, 32)
     """
 
-    field = 'physics/active_matter'
     topics = ('field', 'active matter', 'nematic', 'polar', 'tensor', 'gel', 'stokes flow', 'active turbulence', 'pde')
     references = (
         'Marchetti et al. 2013',
@@ -827,8 +825,8 @@ class ActiveGelsSystem(BaseSystem):
     until = 0.5
     dt = 0.025
     observables = (
-        Observable('u_x', _get_velocity_x, group='gel', reduce=_get_sites),
-        Observable('u_y', _get_velocity_y, group='gel', reduce=_get_sites),
+        Observable('u_x', _get_velocity_x, group='gel', kind=_get_sites),
+        Observable('u_y', _get_velocity_y, group='gel', kind=_get_sites),
     )
 
     def __init__(

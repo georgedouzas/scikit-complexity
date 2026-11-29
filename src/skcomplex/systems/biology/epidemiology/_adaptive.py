@@ -179,7 +179,6 @@ class QuenchedMeanFieldSISSystem(NetworkDynamicalSystem):
         (1, 10)
     """
 
-    field = 'biology/epidemiology'
     topics = ('network', 'quenched mean field', 'ode', 'epidemic threshold', 'spectral radius')
     references = ('Pastor-Satorras et al. 2015', 'Wang et al. 2003')
     until = 40.0
@@ -278,7 +277,6 @@ class AdaptiveSISSystem(BaseSystem):
         ['hosts', 'contacts']
     """
 
-    field = 'biology/epidemiology'
     topics = ('network', 'adaptive network', 'rewiring', 'jumps', 'epidemic threshold')
     references = ("Gross, Dommar D'Lima, and Blasius 2006", 'Thurner et al. 2018', 'Pastor-Satorras et al. 2015')
     until = 30.0
@@ -326,9 +324,9 @@ class AdaptiveSISSystem(BaseSystem):
             """
             kept, left = getattr(edge, keep), getattr(edge, other)
             request = {'toward': self._get_susceptible, 'keep': keep}
-            return [JumpLaw(kept.w * (1 - kept.i) * left.i, ('rewire', request))]
+            return [JumpLaw(kept.w * (1 - kept.i) * left.i, request='rewire', request_params=request)]
 
-        return Interaction(f'rewiring_{keep}', roles={'nodes': 'hosts'}, laws=rewire, along=True)
+        return Interaction(f'rewiring_{keep}', roles={'nodes': 'hosts'}, laws=rewire, along='edges')
 
     @staticmethod
     def _get_random_network(n: int, k: float, seed: int | None) -> NetworkSpace:
@@ -405,7 +403,6 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
         True
     """
 
-    field = 'biology/epidemiology'
     topics = ('temporal network', 'activity-driven', 'stochastic map', 'epidemic threshold')
     references = ('Perra et al. 2012', 'Pastor-Satorras et al. 2015')
     until = 150
@@ -438,12 +435,12 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
 
     def _get_firing(self, s: SimpleNamespace) -> list[BaseLaw]:
         """Return the new edges of a node that fires at a step with the probability of its activity."""
-        return [UpdateLaw('add-edge', s.source.a, request_params={'edges': self.m})]
+        return [UpdateLaw(None, s.source.a, request='add-edge', request_params={'edges': self.m})]
 
     @staticmethod
     def _get_expiry(s: SimpleNamespace) -> list[BaseLaw]:
         """Return the removal of every edge at the next step."""
-        return [UpdateLaw('remove-edge', 1)]
+        return [UpdateLaw(None, 1, request='remove-edge')]
 
     @staticmethod
     def _get_infection(s: SimpleNamespace) -> list[BaseLaw]:
@@ -478,8 +475,8 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
             self.label,
             elements=[hosts, contacts],
             interactions=[
-                Interaction('firing', roles={'nodes': 'hosts'}, laws=self._get_firing, along=True),
-                Interaction('expiry', roles={'nodes': 'hosts'}, laws=self._get_expiry, along=True),
+                Interaction('firing', roles={'nodes': 'hosts'}, laws=self._get_firing, along='edges'),
+                Interaction('expiry', roles={'nodes': 'hosts'}, laws=self._get_expiry, along='edges'),
                 Interaction('infection', roles={'target': 'hosts'}, laws=self._get_infection),
                 Interaction('recovery', roles={'target': 'hosts'}, laws=self._get_recovery),
             ],
@@ -539,7 +536,6 @@ class ContactNetworkEpidemicSystem(BaseSystem):
         [1.0, 1.0, 1.0, 1.0, 1.0]
     """
 
-    field = 'biology/epidemiology'
     topics = ('network', 'sir', 'sis', 'jumps', 'epidemic threshold')
     references = ('Pastor-Satorras et al. 2015', 'Newman 2002', 'Datseris and Parlitz 2022')
     until = 30.0

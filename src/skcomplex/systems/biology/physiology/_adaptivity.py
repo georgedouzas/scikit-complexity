@@ -214,7 +214,6 @@ class AdaptiveResponseCostsSystem(BaseSystem):
         0.0
     """
 
-    field = 'biology/physiology'
     topics = ('adaptation', 'anticipation', 'homeostasis', 'costs', 'stocks and flows', 'ode')
     references = ('Mobus 2022', 'Mobus 1999')
     until = 200.0

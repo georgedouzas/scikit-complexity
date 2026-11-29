@@ -62,7 +62,6 @@ class FluxBalanceSystem(BaseSystem):
         50.0
     """
 
-    field = 'biology/systems_biology'
     topics = ('flux balance', 'linear program', 'metabolism', 'static')
     references = ('Raman 2021', 'Orth et al. 2010')
     until = 0.0

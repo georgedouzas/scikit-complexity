@@ -79,7 +79,10 @@ class AdaptiveCouplingInteraction(Interaction):
             The path of the group of phase oscillators on the nodes, whose edges hold the adaptive links.
 
         along:
-            `True` for the edges of the network of the oscillators, or the name of a layer.
+            `'edges'` for the edges of the network of the oscillators, of the layer of `along_params`.
+
+        along_params:
+            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
 
         K:
             The coupling strength, `1 / N` for the mean coupling of `N` oscillators.
@@ -106,13 +109,14 @@ class AdaptiveCouplingInteraction(Interaction):
         label: str,
         *,
         among: Role,
-        along: bool | str | None = True,
+        along: str | None = 'edges',
+        along_params: dict[str, object] | None = None,
         K: float = 1.0,
         alpha: float = 0.0,
         beta: float = 0.0,
         epsilon: float = 0.01,
     ) -> None:
-        super().__init__(label, among=among, along=along)
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.K = K
         self.alpha = alpha
         self.beta = beta
@@ -187,7 +191,6 @@ class AdaptiveKuramotoSystem(BaseSystem):
         20
     """
 
-    field = 'physics/synchronization'
     topics = ('synchronization', 'adaptive network', 'frequency clusters', 'phase', 'ode')
     references = ('Berner et al. 2023', 'Berner et al. 2019', 'Kasatkin et al. 2017')
     until = 2000.0

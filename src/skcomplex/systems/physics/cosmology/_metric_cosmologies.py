@@ -639,7 +639,6 @@ class FLRWCosmologySystem(BaseSystem):
         1.0
     """
 
-    field = 'physics/cosmology'
     topics = ('cosmology', 'general relativity', 'ode', 'second order', 'gravity', 'dark energy')
     references = ('Schwichtenberg 2020', 'Satz 2022', 'Friedmann 1922', 'Lemaître 1927', 'Carroll 2004')
     until = 2.0
@@ -761,7 +760,6 @@ class OppenheimerSnyderCollapseSystem(BaseSystem):
         -0.1
     """
 
-    field = 'physics/cosmology'
     topics = ('cosmology', 'general relativity', 'pde', 'second order', 'gravity', 'black holes')
     references = ('Schwichtenberg 2020', 'Satz 2022', 'Oppenheimer and Snyder 1939', 'Tolman 1934', 'Bondi 1947')
     until = 34.5

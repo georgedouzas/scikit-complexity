@@ -43,7 +43,6 @@ class ElementaryFluxModesSystem(BaseSystem):
         2
     """
 
-    field = 'biology/systems_biology'
     topics = ('elementary flux modes', 'extreme pathways', 'linear program', 'metabolism', 'static')
     references = ('Raman 2021', 'Schuster and Hilgetag 1994', 'Schilling et al. 2000', 'Gagneur and Klamt 2004')
     until = 0.0

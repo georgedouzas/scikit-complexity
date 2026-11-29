@@ -381,7 +381,10 @@ class SpikeTimingPlasticityInteraction(Interaction):
             The largest efficacy.
 
         along:
-            The edges the laws run on, `True` for the edges of the network the neurons live on.
+            The edges the laws run on, `'edges'` for the edges of the network the neurons live on.
+
+        along_params:
+            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import SpikeTimingPlasticityInteraction
@@ -401,9 +404,10 @@ class SpikeTimingPlasticityInteraction(Interaction):
         A_plus: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         A_minus: Annotated[float, RealSet.closed_open(0, oo)] = 1.05,
         kappa_max: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        along: bool | str = True,
+        along: str | None = 'edges',
+        along_params: dict[str, object] | None = None,
     ) -> None:
-        super().__init__(label, among=among, along=along)
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.k = k
         self.epsilon = epsilon
         self.A_plus = A_plus
@@ -489,7 +493,6 @@ class STDPNetworkSystem(BaseSystem):
         (10,)
     """
 
-    field = 'biology/neuroscience'
     topics = ('plasticity', 'stdp', 'adaptive network', 'theta neurons', 'ode')
     references = ('Song, Miller, and Abbott 2000', 'Berner et al. 2023')
     until = 150.0
@@ -612,7 +615,6 @@ class AdaptiveDelayNetworkSystem(BaseSystem):
         16
     """
 
-    field = 'biology/neuroscience'
     topics = ('adaptive delays', 'myelination', 'phase oscillators', 'adaptive network', 'dde')
     references = ('Park and Lefebvre 2020', 'Berner et al. 2023')
     until = 300.0

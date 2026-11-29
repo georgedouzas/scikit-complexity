@@ -223,7 +223,6 @@ class CatalystPelletSystem(BaseSystem):
         5.0
     """
 
-    field = 'chemistry/kinetics'
     topics = ('ode', 'catalysis', 'bistability', 'Langmuir-Hinshelwood')
     references = ('Trzaska 2023', 'Aris 1975')
     until = 100.0
@@ -333,7 +332,6 @@ class PulsedElectrochemicalReactorSystem(BaseSystem):
         ['rate']
     """
 
-    field = 'chemistry/kinetics'
     topics = ('ode', 'electrochemistry', 'pulses', 'driven')
     references = ('Trzaska 2023', 'Bard and Faulkner 2001')
     until = 60.0

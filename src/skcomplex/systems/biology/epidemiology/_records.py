@@ -209,7 +209,6 @@ class RecordDynamicsEpidemicSystem(BaseSystem):
         100
     """
 
-    field = 'biology/epidemiology'
     topics = ('record dynamics', 'intermittency', 'immunity', 'stochastic map')
     references = ('Jensen 2023',)
     until = 1000

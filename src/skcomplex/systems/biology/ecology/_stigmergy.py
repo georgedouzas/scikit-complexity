@@ -444,7 +444,6 @@ class StigmergicPredatorPreySystem(BaseSystem):
         ['life', 'ground']
     """
 
-    field = 'biology/ecology'
     topics = ('predator-prey', 'agents', 'stigmergy', 'emotions', 'co-simulation')
     references = ('Carmichael and Hadžikadić 2019', 'Olsen 2019')
     until = 100

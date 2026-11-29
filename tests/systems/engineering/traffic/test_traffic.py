@@ -35,7 +35,7 @@ def test_traffic_conserves_cars():
 
 def test_driving_shows_its_rules_in_the_equations():
     """Test that the equations name the acceleration and the movement of the cars in the order they run."""
-    reads = "neighbors(road.velocity, reduce='each')"
+    reads = "neighbors(road.velocity, kind='each')"
     equations = NagelSchreckenbergSystem(50).prepare().equations_
     assert equations == {'road.velocity[i]': f'accelerate({reads}), then move({reads})'}
 

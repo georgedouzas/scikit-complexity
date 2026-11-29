@@ -15,7 +15,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import draw, total
+from ....core.components.laws.utils import draw, reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -108,7 +108,7 @@ class HerdingInteraction(Interaction):
         """
         super()._prepare(context)
         agent = context.target
-        herding = total(agent.other.c, over=agent.other, weights=np.asarray(self.weights, dtype=float))
+        herding = reduction(agent.other.c, over=agent.other, weights=np.asarray(self.weights, dtype=float))
         choice = herding + agent.gamma * (agent.x + agent.sigma * draw('shock', 'norm', loc=0, scale=1))
         self.laws_: list[BaseLaw] = [UpdateLaw(agent.c, choice)]
 
@@ -170,11 +170,10 @@ class NetworkHerdingSystem(BaseSystem):
 
     draws = True
 
-    field = 'economics/macroeconomics'
     topics = ('herding', 'network', 'aggregation', 'agents', 'linear map')
     references = ('Caiani et al. 2016 §1.1.6',)
     until = 50
-    observables = (Observable('mean_choice', group='agents', variable='c', reduce='mean'),)
+    observables = (Observable('mean_choice', group='agents', variable='c', kind='mean'),)
 
     def __init__(
         self,

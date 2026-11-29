@@ -47,8 +47,8 @@ REQUEST_PARAMS = (
 class _TopologyRequest:
     """The kind and the settings of a change of a network that a law requests.
 
-    An update law whose target is a kind, such as `UpdateLaw('rewire', 0.1, request_params={'keep': 'target'})`, and a
-    jump law whose changes are the pair `('rewire', {'keep': 'target'})` build it, and the topology kernel reads it.
+    An update law or a jump law with `request` and `request_params` builds it, such as
+    `UpdateLaw(None, 0.1, request='rewire', request_params={'keep': 'target'})`, and the topology kernel reads it.
     `UpdateLaw` lists the meaning of every setting.
     """
 
@@ -69,3 +69,7 @@ class _TopologyRequest:
     further: int = 0
     closing: float = 1.0
     mark: str | None = None
+
+    def _is_edge_change(self) -> bool:
+        """Return whether the request changes the edges of a node, such as a rewiring, rather than its nodes."""
+        return self.kind in EDGE_KINDS

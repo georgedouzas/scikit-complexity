@@ -508,15 +508,14 @@ class OrderBookSystem(BaseSystem):
         25
     """
 
-    field = 'economics/finance'
     topics = ('stock market', 'agents', 'order book', 'imitation', 'fundamentalists', 'chartists')
     references = ('Lux and Marchesi 1999', 'Caiani et al. 2016 §3.2.1')
     until = 200
     invariants: ClassVar[Mapping[str, float]] = {f'total_{name}': 1e-6 for name in HOLDINGS}
     observables = (
-        Observable('chartists', group='traders', variable='strategy', reduce='mean'),
-        Observable('mean_wealth', group='traders', variable='wealth', reduce='mean'),
-        *(Observable(f'total_{name}', group='traders', variable=name, reduce='sum') for name in HOLDINGS),
+        Observable('chartists', group='traders', variable='strategy', kind='mean'),
+        Observable('mean_wealth', group='traders', variable='wealth', kind='mean'),
+        *(Observable(f'total_{name}', group='traders', variable=name, kind='sum') for name in HOLDINGS),
     )
 
     def __init__(
@@ -593,6 +592,6 @@ class OrderBookSystem(BaseSystem):
             ],
             space=space,
             solver=MesaSolver(
-                phases={'quote': {}, 'trade': {}, 'account': {}, 'imitation': {'activation': 'simultaneous'}},
+                phases={'quote': {}, 'trade': {}, 'account': {}, 'imitation': {'activation': 'synchronous'}},
             ),
         )

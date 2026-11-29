@@ -20,7 +20,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import JumpLaw
-from ....core.components.laws.utils import count, mean, total, where
+from ....core.components.laws.utils import reduction, where
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -110,8 +110,8 @@ class GlauberFlipInteraction(Interaction):
         """Return the local field of a spin, without its own contribution."""
         spin = s.target.spin
         if self.couplings is None:
-            return s.J * (mean(spin) - spin / count()) + s.h
-        return s.J * total(spin, weights=np.asarray(self.couplings, dtype=float)) + s.h
+            return s.J * (reduction(spin, kind='mean') - spin / reduction(1, kind='count')) + s.h
+        return s.J * reduction(spin, weights=np.asarray(self.couplings, dtype=float)) + s.h
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the flips of up spins and of down spins at the Glauber rate.
@@ -176,7 +176,6 @@ class CurieWeissSystem(BaseSystem):
         (3, 10)
     """
 
-    field = 'physics/statistical_mechanics'
     topics = ('mean field', 'phase transition', 'spins', 'jump process')
     references = ('Bertin 2021', 'Glauber 1963')
     until = 30.0
@@ -272,7 +271,6 @@ class SherringtonKirkpatrickSystem(BaseSystem):
         (True, 0.0)
     """
 
-    field = 'physics/statistical_mechanics'
     topics = ('spin glass', 'disorder', 'mean field', 'spins', 'jump process')
     references = ('Sherrington and Kirkpatrick 1975', 'Bertin 2021', 'Mezard, Parisi, and Virasoro 1987')
     until = 50.0

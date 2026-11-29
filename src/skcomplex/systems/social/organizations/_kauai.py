@@ -513,11 +513,10 @@ class KauaiPopulationSystem(BaseSystem):
         5
     """
 
-    field = 'social/organizations'
     topics = ('agents', 'continuous space', 'region layers', 'census', 'sentiment')
     references = ('Carmichael et al. 2019',)
     until = 30
-    observables = (Observable('mean_sentiment', group='residents', variable='sentiment', reduce='mean'),)
+    observables = (Observable('mean_sentiment', group='residents', variable='sentiment', kind='mean'),)
 
     def __init__(
         self,

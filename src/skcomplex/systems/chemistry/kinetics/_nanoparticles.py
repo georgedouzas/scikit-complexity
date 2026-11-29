@@ -109,7 +109,6 @@ class NanoparticleCoronaSystem(BaseSystem):
         0.0006144
     """
 
-    field = 'chemistry/kinetics'
     topics = ('nanomedicine', 'protein corona', 'mass action', 'ode', 'Vroman effect')
     references = ('Padmanabhan, Meskin, and Al Moustafa 2021', 'Dell\'Orco et al. 2010')
     until = 10800.0

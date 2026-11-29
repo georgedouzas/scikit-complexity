@@ -612,7 +612,6 @@ class MoranProcessSystem(BaseSystem):
         3.0
     """
 
-    field = 'biology/evolution'
     topics = ('population genetics', 'agents', 'fixation', 'genetic drift', 'mutation')
     references = ('Moran 1958', 'Nowak 2006', 'Jensen 2023')
     until = 100
@@ -705,7 +704,6 @@ class TangledNatureSystem(BaseSystem):
         20
     """
 
-    field = 'biology/evolution'
     topics = ('coevolution', 'agents', 'punctuated equilibrium', 'ecosystems')
     references = ('Christensen et al. 2002', 'Jensen 2023')
     until = 50
@@ -799,7 +797,6 @@ class AdaptiveClimbingSystem(BaseSystem):
         5
     """
 
-    field = 'biology/evolution'
     topics = ('fitness landscape', 'agents', 'random energy system', 'stochastic escape')
     references = ('Gros 2015',)
     until = 200
@@ -884,7 +881,6 @@ class NKLandscapeSystem(BaseSystem):
         5
     """
 
-    field = 'biology/evolution'
     topics = ('fitness landscape', 'agents', 'NK system', 'hill climbing', 'ruggedness')
     references = ('Kauffman and Levin 1987', 'Downey 2018', 'Thurner et al. 2018')
     until = 50

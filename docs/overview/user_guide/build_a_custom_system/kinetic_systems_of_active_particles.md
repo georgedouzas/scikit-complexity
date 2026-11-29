@@ -298,7 +298,7 @@ The mean wealth ends at 0.5, since the exchange is symmetric about the middle cl
 - `normalized=True` divides by the density, so the normalized moment of order 1 is the mean activity.
 - `central=True` takes the moment about the mean, so the central moment of order 2 is the variance.
 
-Moments are expressions of `total` with a shared row of weights, a vector with one weight per reduced member. So laws
+Moments are expressions of `reduction` with a shared row of weights, a vector with one weight per reduced member. So laws
 read them and observables record them. An observable of an element with many members receives the namespace of one
 member, and its function must be defined at module level so that it pickles.
 

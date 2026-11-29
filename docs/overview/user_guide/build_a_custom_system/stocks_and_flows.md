@@ -176,7 +176,7 @@ class Trader(Element):
 
 
 lending = Interaction('lending', roles={'target': 'traders'}, laws=lambda s: [UpdateLaw(s.target, lend)])
-balance = Observable('net_worth', net_worth, group='traders', reduce='sum')
+balance = Observable('net_worth', net_worth, group='traders', kind='sum')
 market = System(elements=[Trader('traders', size=3)], interactions=[lending]).prepare()
 traders = market.simulate(until=3, observables=[balance], invariants={'net_worth': 1e-9})
 float(traders.get_agents('traders', 3).values['cash'].sum())
@@ -281,7 +281,7 @@ Time in the module runs from zero, and `Time` in the file becomes `t + START`. T
   `pulse_train`, `distributed_delay` for the delays and smoothings, `delayed`, `minimum`, `maximum`, `clip`, and the
   uniform and normal draws of `draw`.
 - A system whose stocks are all subscripted over one range is an `Element` with `size=`, one member per subscript. `SUM`
-  over the range is `total`, and a read of one subscript is a `total` over that member.
+  over the range is `reduction`, and a read of one subscript is a `reduction` over that member.
 
 The default solver finds the exact solution. Vensim and Stella integrate with Euler steps by default. A run with
 `solver=EulerSolver(dt=module.DT)` and `dt=module.DT` reproduces their run step by step. A run with the default solver

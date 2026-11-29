@@ -286,7 +286,6 @@ class BrockHommesSystem(BaseSystem):
         100
     """
 
-    field = 'economics/markets'
     topics = ('asset pricing', 'heuristics', 'bounded rationality', 'agents')
     references = ('Brock and Hommes 1998',)
     until = 100

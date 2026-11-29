@@ -252,7 +252,6 @@ class NKCSSystem(BaseSystem):
         5
     """
 
-    field = 'biology/evolution'
     topics = ('coevolution', 'fitness landscape', 'avalanches', 'criticality', 'agents')
     references = ('Kauffman and Johnsen 1991', 'Thurner et al. 2018')
     until = 200

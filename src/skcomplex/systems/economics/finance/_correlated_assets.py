@@ -47,7 +47,6 @@ class CorrelatedGeometricBrownianMotionSystem(BaseSystem):
         [[1.0, 0.5], [0.5, 1.0]]
     """
 
-    field = 'economics/finance'
     topics = ('asset', 'sde', 'correlated noise')
     references = ('Black and Scholes 1973', 'Merton 1973')
     until = 1.0

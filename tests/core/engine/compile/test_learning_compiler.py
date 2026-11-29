@@ -67,7 +67,7 @@ def test_the_named_parameters_are_trained_with_no_marker():
 
 def test_unknown_loss():
     """Test that a loss that reads a variable the nested system does not have names the loss and the variable."""
-    loss = Observable('error', group='outputs', reduce='sum', expression=_squared)
+    loss = Observable('error', group='outputs', kind='sum', expression=_squared)
     issues = _issues(_elman(loss=loss))
     assert [issue.code for issue in issues] == ['learning-unknown-observable']
     assert 'error' in issues[0].message
@@ -96,7 +96,7 @@ def test_not_differentiable():
         interactions=[CallableGrowthInteraction('growth', target='cells')],
     )
     data = {'values': {'growth.r': np.zeros((2, 3))}}
-    loss = Observable('size', group='cells', reduce='sum', variable='n')
+    loss = Observable('size', group='cells', kind='sum', variable='n')
     training = TrainingInteraction('training', system='net', trained=['growth.r'], loss=loss, data=data)
     issues = _issues(System('fit', systems=[net], interactions=[training]))
     assert [issue.code for issue in issues] == ['learning-not-differentiable']

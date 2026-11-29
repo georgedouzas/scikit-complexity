@@ -137,7 +137,6 @@ class RandomBranchMapSystem(BaseSystem):
         10
     """
 
-    field = 'mathematics/stochastic_processes'
     topics = ('random map', 'iterated function system', 'interval map', 'stationary distribution')
     references = ('Dilão 2023',)
     until = 200

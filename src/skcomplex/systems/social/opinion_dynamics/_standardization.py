@@ -226,13 +226,12 @@ class StandardizedAgentsSystem(BaseSystem):
         [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
     """
 
-    field = 'social/opinion_dynamics'
     topics = ('agents', 'standardization', 'phase transition', 'large deviations', 'mean field')
     references = ('Bertin 2021', 'Bertin and Jensen 2019')
     until = 1000
     observables = (
-        Observable('q', group='agents', variable='spin', reduce=_get_standardization),
-        Observable('m', group='agents', variable='spin', reduce='mean'),
+        Observable('q', group='agents', variable='spin', kind=_get_standardization),
+        Observable('m', group='agents', variable='spin', kind='mean'),
     )
 
     def __init__(

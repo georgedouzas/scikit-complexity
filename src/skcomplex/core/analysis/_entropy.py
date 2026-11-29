@@ -119,7 +119,7 @@ def entropy(
     normalize: bool = True,
     dt: float = 1.0,
     measure: str = 'shannon',
-    ties: str = 'order',
+    ties: str = 'first',
     random_state: int | None = None,
     reference: npt.ArrayLike | None = None,
 ) -> EntropyResult:
@@ -184,7 +184,7 @@ def entropy(
             The entropy of the ordinal patterns: `'shannon'`, `'renyi'`, or `'tsallis'`.
 
         ties:
-            `'order'` to rank equal values by position, or `'random'` to rank them at random.
+            `'first'` to rank equal values by position, or `'random'` to rank them at random.
 
         random_state:
             The seed of the random ranks of equal values.
@@ -486,7 +486,7 @@ def _break_ties(values: npt.ArrayLike, ties: str, random_state: int | None) -> A
     The offsets stay below a quarter of the smallest gap.
     """
     array = np.asarray(values, dtype=float)
-    if ties == 'order':
+    if ties == 'first':
         return array
     gaps = np.diff(np.unique(array))
     scale = gaps.min() / 4 if gaps.size else 1.0

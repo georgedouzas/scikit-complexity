@@ -17,9 +17,9 @@ from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
 from ....core.components.elements import Element
-from ....core.components.interactions import Interaction, RandomPartition
+from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import draw, mean, where
+from ....core.components.laws.utils import draw, reduction, where
 from ....core.components.spaces import BaseSpace, LatticeSpace, NetworkSpace
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
@@ -28,8 +28,6 @@ from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Role
 from ._random_pairs import NeighborhoodsInteraction
-
-TRIPLES = RandomPartition(3)
 
 
 @runtime_checkable
@@ -214,19 +212,19 @@ class DiscussionsInteraction(Interaction):
         among:
             The path of the group of citizens.
 
-        along:
-            The random groups of the discussions, such as `RandomPartition(3)` for groups of three citizens, the last
-            group holding the remainder.
+        size:
+            The number of citizens of every random group of the discussions, such as 3, the last group holding the
+            remainder.
 
     Examples:
-        >>> from skcomplex.core.components.interactions import RandomPartition
         >>> from skcomplex.systems.social.opinion_dynamics import DiscussionsInteraction
-        >>> DiscussionsInteraction('talks', among='citizens', along=RandomPartition(4)).along
-        RandomPartition(size=4)
+        >>> DiscussionsInteraction('talks', among='citizens', size=4).along_params
+        {'size': 4}
     """
 
-    def __init__(self, label: str, *, among: Role, along: RandomPartition = TRIPLES) -> None:
-        super().__init__(label, among=among, along=along)
+    def __init__(self, label: str, *, among: Role, size: int = 3) -> None:
+        super().__init__(label, among=among, along='partition', along_params={'size': size})
+        self.size = size
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the opinion of every citizen to 1 when most members of its group hold 1, and to 0 otherwise.
@@ -236,7 +234,7 @@ class DiscussionsInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        majority = where(mean(context.members.opinion, over=context.members) > 1 / 2, 1, 0)
+        majority = where(reduction(context.members.opinion, kind='mean', over=context.members) > 1 / 2, 1, 0)
         self.laws_ = [UpdateLaw(context.member.opinion, majority)]
 
 
@@ -277,7 +275,7 @@ class SampledDiscussionsInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        share = mean(context.target.opinion, over=context.target)
+        share = reduction(context.target.opinion, kind='mean', over=context.target)
         votes = sum(where(draw(f'pick_{index}', 'uniform') < share, 1, 0) for index in range(self.size))
         self.laws_ = [UpdateLaw(context.target.opinion, where(votes > self.size / 2, 1, 0))]
 
@@ -439,7 +437,6 @@ class SznajdSystem(BaseSystem):
         8
     """
 
-    field = 'social/opinion_dynamics'
     topics = ('opinion', 'agents', 'network', 'consensus')
     references = ('Sznajd-Weron and Sznajd 2000', 'Castellano, Fortunato, and Loreto 2009')
     until = 100
@@ -523,7 +520,6 @@ class GalamMajoritySystem(BaseSystem):
         30
     """
 
-    field = 'social/opinion_dynamics'
     topics = ('opinion', 'agents', 'majority', 'consensus')
     references = ('Galam 2002', 'Castellano, Fortunato, and Loreto 2009')
     until = 20
@@ -569,7 +565,7 @@ class GalamMajoritySystem(BaseSystem):
                 The groups are neither `'partition'` nor `'sample'`.
         """
         if self.groups == 'partition':
-            return DiscussionsInteraction('talks', among='citizens', along=RandomPartition(self.group_size))
+            return DiscussionsInteraction('talks', among='citizens', size=self.group_size)
         if self.groups == 'sample':
             return SampledDiscussionsInteraction('talks', target='citizens', size=self.group_size)
         error_msg = f"The groups of {self.label!r} are {self.groups!r}. Give 'partition' or 'sample'."
@@ -615,7 +611,6 @@ class SocialImpactSystem(BaseSystem):
         20
     """
 
-    field = 'social/opinion_dynamics'
     topics = ('opinion', 'agents', 'grid', 'clusters')
     references = ('Nowak, Szamrej, and Latané 1990', 'Castellano, Fortunato, and Loreto 2009')
     until = 20

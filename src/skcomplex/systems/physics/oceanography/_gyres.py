@@ -187,12 +187,11 @@ class DoubleGyreSystem(BaseSystem):
         1.0
     """
 
-    field = 'physics/oceanography'
     topics = ('quasi-geostrophic', 'gyre', 'western boundary current', 'field', 'inversion', 'pde')
     references = ('Munk 1950', 'arXiv:1910.00583')
     until = 400.0
     dt = 0.4
-    observables = (Observable('psi', _get_streamfunction, group='basin', reduce=_get_sites),)
+    observables = (Observable('psi', _get_streamfunction, group='basin', kind=_get_sites),)
 
     def __init__(
         self,

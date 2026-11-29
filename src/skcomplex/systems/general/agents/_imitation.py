@@ -24,6 +24,7 @@ from ....core.errors import ValidationError
 from ....core.types import Role
 
 RULES = ('random', 'majority', 'best', 'better', 'fermi')
+SCHEDULES = (None, ScheduleKind.SYNCHRONOUS, ScheduleKind.SEQUENTIAL, ScheduleKind.RANDOM_SEQUENTIAL)
 TIES = ('first', 'random')
 
 
@@ -168,7 +169,7 @@ class ImitationInteraction(Interaction):
 
         It also raises it for ties other than first without a schedule.
         """
-        self._check_variant('schedule', self.schedule, (None, *ScheduleKind))
+        self._check_variant('schedule', self.schedule, SCHEDULES)
         self._check_variant('ties', self.ties, TIES)
         if self.schedule is None and self.ties != 'first':
             error_msg = (
@@ -220,7 +221,8 @@ class ImitationInteraction(Interaction):
         """Return the number of the neighbours of the target that hold every option."""
         source, over = self._get_member(namespace, 'source'), self._get_neighborhood()
         return {
-            option: neighbors(where(getattr(source, self.state) == option, 1, 0), over=over) for option in self.options
+            option: neighbors(where(getattr(source, self.state) == option, 1, 0), neighborhood=over)
+            for option in self.options
         }
 
     def _get_majority(self, namespace: SimpleNamespace) -> dict[float, Expression]:
@@ -245,8 +247,8 @@ class ImitationInteraction(Interaction):
         """
         source, over = self._get_member(namespace, 'source'), self._get_neighborhood()
         payoff = getattr(source, self.payoff)
-        best = neighbors(getattr(source, self.state), over=over, reduce='argmax', weight=payoff)
-        largest = neighbors(payoff, over=over, reduce='max')
+        best = neighbors(getattr(source, self.state), kind='argmax', neighborhood=over, weights=payoff)
+        largest = neighbors(payoff, kind='max', neighborhood=over)
         return best, where(largest > getattr(self._get_member(namespace, 'target'), self.payoff), 1, 0)
 
     def _switches(self, value: Expression, rate: Expression, chosen: Expression) -> list[BaseLaw]:
@@ -311,7 +313,7 @@ class ImitationInteraction(Interaction):
         if self.rule == 'fermi':
             fermi = self._get_fermi(target, source, self._get_parameter_symbol('intensity', namespace))
             weights = [
-                probability * neighbors(where(getattr(source, self.state) == option, 1, 0) * fermi, over=over)
+                probability * neighbors(where(getattr(source, self.state) == option, 1, 0) * fermi, neighborhood=over)
                 for option in self.options
             ]
         else:

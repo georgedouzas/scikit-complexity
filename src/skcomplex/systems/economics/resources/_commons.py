@@ -551,14 +551,13 @@ class TragedyOfTheCommonsSystem(BaseSystem):
         [25, 4, 4]
     """
 
-    field = 'economics/resources'
     topics = ('commons', 'agents', 'overgrazing', 'regulation', 'grid')
     references = ('Hamill and Gilbert 2016 sec. 10.2', 'Hardin 1968')
     until = 100
     observables = (
-        Observable('grass', group='meadow', variable='grass', reduce='sum'),
-        Observable('herd', group='cows', variable='energy', reduce='count'),
-        Observable('quota', group='herders', variable='quota', reduce='mean'),
+        Observable('grass', group='meadow', variable='grass', kind='sum'),
+        Observable('herd', group='cows', variable='energy', kind='count'),
+        Observable('quota', group='herders', variable='quota', kind='mean'),
     )
 
     @staticmethod

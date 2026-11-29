@@ -130,7 +130,6 @@ class MichaelisMentenSystem(ReactionNetworkSystem):
         ['jump']
     """
 
-    field = 'chemistry/kinetics'
     topics = ('enzyme kinetics', 'ode', 'jump process', 'gillespie')
     references = ('Michaelis and Menten 1913', 'Gillespie 1977', 'Trzaska 2023')
     until = 50.0
@@ -233,7 +232,6 @@ class ChemicalLangevinEquationSystem(BaseSystem):
         3.0
     """
 
-    field = 'chemistry/kinetics'
     topics = ('sde', 'chemical Langevin equation', 'bistability', 'noise')
     references = ('Schlögl 1972', 'Gillespie 2000', 'Trzaska 2023')
     until = 200.0
@@ -366,7 +364,6 @@ class ChemicalLangevinNetworkSystem(ReactionNetworkSystem):
         ['langevin', 'langevin', 'langevin']
     """
 
-    field = 'chemistry/kinetics'
     topics = ('enzyme kinetics', 'sde', 'chemical Langevin equation', 'noise')
     references = ('Michaelis and Menten 1913', 'Gillespie 2000')
     until = 50.0

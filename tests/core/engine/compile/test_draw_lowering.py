@@ -11,7 +11,7 @@ import quantecon
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import draw, shift_member, total, where
+from skcomplex.core.components.laws.utils import draw, reduction, shift_member, where
 from skcomplex.core.components.spaces import NetworkSpace
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.errors import IncompatibleLawsError, ValidationError
@@ -101,8 +101,16 @@ def _hidden(**settings):
 class KeptRegulationInteraction(Interaction):
     """Increment of the edge or the focal member of every hyperedge by its last member, kept with a drawn chance."""
 
-    def __init__(self, label: str, *, among: Role = 'nodes', along: str = 'hyperedges', part: str = 'edge') -> None:
-        super().__init__(label, among=among, along=along)
+    def __init__(
+        self,
+        label: str,
+        *,
+        among: Role = 'nodes',
+        along: str | None = 'hyperedges',
+        along_params: dict[str, object] | None = None,
+        part: str = 'edge',
+    ) -> None:
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.part = part
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -252,7 +260,7 @@ def test_compiler_draws_beside_reductions():
 
     def laws(e):
         return [
-            UpdateLaw(e.h, where(draw('u', 'uniform', scale=1e-9) < total(e.s, weights=weights), 1, -1)),
+            UpdateLaw(e.h, where(draw('u', 'uniform', scale=1e-9) < reduction(e.s, weights=weights), 1, -1)),
             UpdateLaw(e.s, e.s),
         ]
 

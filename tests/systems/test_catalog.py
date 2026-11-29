@@ -114,15 +114,15 @@ def test_all_systems_filters_by_capability_tags():
         all_systems(field='chemistry', tags={'spaces': 'lattice'})
 
 
-def test_listing_rejects_a_system_class_without_suffix_or_with_computed_field(tmp_path: Path):
-    """Test that a class giving `field` needs the suffix `System` and a literal field path."""
+def test_listing_rejects_a_system_class_without_suffix_or_with_computed_topics(tmp_path: Path):
+    """Test that a class giving `topics` needs the suffix `System` and literal topics."""
     module = tmp_path / 'physics' / 'mechanics' / '_classes.py'
     module.parent.mkdir(parents=True)
-    module.write_text("class Pendulum:\n    field = 'physics/mechanics'\n")
+    module.write_text("class Pendulum:\n    topics = ('pendulum',)\n")
     with pytest.raises(RegistryError, match='Name it with the suffix `System`'):
         _SystemClasses(tmp_path).get_classes()
-    module.write_text("class PendulumSystem:\n    field = 'physics/' + 'mechanics'\n")
-    with pytest.raises(RegistryError, match="defines the class variable 'field' with a value computed at run time"):
+    module.write_text("class PendulumSystem:\n    topics = tuple(['pendulum'])\n")
+    with pytest.raises(RegistryError, match="defines the class variable 'topics' with a value computed at run time"):
         _SystemClasses(tmp_path).get_classes()
 
 
@@ -150,18 +150,18 @@ def test_all_systems_filters_by_field():
     ecology = all_systems(field='biology/ecology')
     names = [name for name, _ in ecology]
     assert {'ExponentialGrowthSystem', 'LogisticGrowthSystem', 'LotkaVolterraSystem', 'WolfSheepSystem'} <= set(names)
-    assert all(system.field == 'biology/ecology' and system.references and system.__doc__ for _, system in ecology)
+    assert all(system.get_field() == 'biology/ecology' and system.references and system.__doc__ for _, system in ecology)
     biology = all_systems(field='biology')
     assert set(names) < {name for name, _ in biology}
-    assert {system.field.partition('/')[0] for _, system in biology} == {'biology'}
+    assert {system.get_field().partition('/')[0] for _, system in biology} == {'biology'}
 
 
 def test_every_system_has_one_field_path():
     """Test that every ready-made system lives in one subfield, named by a field path of a known field."""
     library = all_systems()
     assert len({name for name, _ in library}) == len(library)
-    assert {system.field.split('/')[0] for _, system in library} == set(FIELDS)
-    assert all(len(system.field.split('/')) == 2 for _, system in library)
+    assert {system.get_field().split('/')[0] for _, system in library} == set(FIELDS)
+    assert all(len(system.get_field().split('/')) == 2 for _, system in library)
 
 
 def test_all_systems_filters_by_topic():

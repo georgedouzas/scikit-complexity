@@ -15,7 +15,7 @@ from skcomplex.core.components.laws import (
     RateLaw,
     UpdateLaw,
 )
-from skcomplex.core.components.laws.utils import draw, shift_member, total, where
+from skcomplex.core.components.laws.utils import draw, reduction, shift_member, where
 from skcomplex.core.components.spaces import LatticeNeighborhood, LatticeSpace, RadiusNeighborhood
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
@@ -55,7 +55,7 @@ def test_update_gives_its_value_and_targets_a_topology_request():
     x = var('x')
     assert UpdateLaw(x, 2 * x)._get_value({'x': 1.5}) == 3.0
     request = {'keep': 'target'}
-    law = UpdateLaw('rewire', 0.1, request_params=request)
+    law = UpdateLaw(None, 0.1, request='rewire', request_params=request)
     assert law._get_targets() == ('rewire',)
 
 
@@ -162,8 +162,10 @@ def test_update_order_reads_the_values_set_before(order, initial, expected):
 
     def laws(s):
         """Return the update of every member to the total of the group."""
+        if order is None:
+            return [UpdateLaw(s.target.x, reduction(s.target.x))]
         key = -s.target.x if order == 'descending' else order
-        return [UpdateLaw(s.target.x, total(s.target.x), order=key)]
+        return [UpdateLaw(s.target.x, reduction(s.target.x), schedule='sequential', schedule_params={'order': key})]
 
     assert _counters(laws, initial)[-1].tolist() == expected
 
@@ -199,7 +201,7 @@ def test_update_without_arrays_calls_a_function_of_two_arguments_with_time_and_v
     ('target', 'value', 'settings'),
     [
         (var('x'), var('x') + 1, {}),
-        ('rewire', _shift, {}),
+        (None, _shift, {'request': 'rewire'}),
         (var('x'), _shift, {'neighborhood': AROUND}),
     ],
 )
@@ -359,7 +361,7 @@ def test_update_check_rejects_stochastic_without_a_function_of_cells_or_arrays(v
     ('settings', 'message'),
     [
         ({'neighborhood': 'moore'}, 'Give a neighbourhood'),
-        ({'neighborhood': AROUND, 'schedule': 'sometimes'}, 'Unknown schedule'),
+        ({'neighborhood': AROUND, 'schedule': 'sometimes'}, 'unknown schedule'),
         ({'schedule': 'checkerboard'}, 'no neighbourhood'),
         ({'reads': [var('y')]}, 'no neighbourhood'),
         ({'neighborhood': AROUND, 'phase': 'move'}, 'neighbourhood and phase'),
@@ -466,17 +468,21 @@ def test_update_check_rejects_a_bad_rule(settings, message):
 def test_update_check_rejects_a_bad_request(kind, params, message):
     """Test that a request needs a known kind and settings, a known kept end, whole edges, and a fitting hyperedge."""
     with pytest.raises(ValidationError, match=message):
-        UpdateLaw(kind, 1.0, request_params=params, label='growth')._check()
+        UpdateLaw(None, 1.0, request=kind, request_params=params, label='growth')._check()
 
 
 def test_update_check_rejects_request_params_of_a_value():
-    """Test that `request_params` belong to a law whose target is the kind of a change of a network."""
-    with pytest.raises(ValidationError, match='no kind of change of a network'):
+    """Test that `request_params` belong to a law with a request, and a request to a law without a target."""
+    with pytest.raises(ValidationError, match='has `request_params` but no request'):
         UpdateLaw(var('x'), 1.0, request_params={'keep': 'target'})._check()
+    with pytest.raises(ValidationError, match='give the target None'):
+        UpdateLaw(var('x'), 1.0, request='rewire')._check()
+    with pytest.raises(ValidationError, match='a target is a symbol'):
+        UpdateLaw('rewire', 1.0)._check()
 
 
 def test_update_request_reads_the_kind_and_the_settings():
     """Test that the request of a law holds its kind, its settings, and the defaults of the others."""
-    request = UpdateLaw('rewire', 0.1, request_params={'keep': 'target'})._get_request()
+    request = UpdateLaw(None, 0.1, request='rewire', request_params={'keep': 'target'})._get_request()
     assert (request.kind, request.keep, request.edges) == ('rewire', 'target', 1)
     assert UpdateLaw(var('x'), 0.1)._get_request() is None

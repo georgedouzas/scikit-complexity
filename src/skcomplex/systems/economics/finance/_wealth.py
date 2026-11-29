@@ -18,7 +18,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, NoiseLaw, RateLaw
-from ....core.components.laws.utils import total
+from ....core.components.laws.utils import reduction
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -120,7 +120,6 @@ class BouchaudMezardWealthSystem(BaseSystem):
         1.0
     """
 
-    field = 'economics/finance'
     topics = ('wealth', 'sde', 'network', 'pareto')
     references = ('Yakovenko and Rosser 2009', 'Bouchaud and Mezard 2000')
     until = 1.0
@@ -160,7 +159,7 @@ class BouchaudMezardWealthSystem(BaseSystem):
     def _get_exchange(s: SimpleNamespace) -> list[BaseLaw]:
         """Return the exchange of every saver with every other saver."""
         saver = s.target
-        return [RateLaw(saver.W, total(BouchaudMezardWealthSystem._get_flow(saver, saver.other), over=saver.other))]
+        return [RateLaw(saver.W, reduction(BouchaudMezardWealthSystem._get_flow(saver, saver.other), over=saver.other))]
 
     @staticmethod
     def _get_edge_exchange(s: SimpleNamespace) -> list[BaseLaw]:
@@ -192,5 +191,5 @@ class BouchaudMezardWealthSystem(BaseSystem):
                 degree=degree,
                 space=NetworkSpace(self.graph),
             )
-            exchange = Interaction('exchange', among='agents', along=True, laws=self._get_edge_exchange)
+            exchange = Interaction('exchange', among='agents', along='edges', laws=self._get_edge_exchange)
         self.system_ = System(self.label, elements=[agents], interactions=[exchange, returns])

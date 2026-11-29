@@ -189,7 +189,6 @@ class BurridgeKnopoffSystem(BaseSystem):
         (2, 5)
     """
 
-    field = 'physics/seismology'
     topics = ('field', 'stick-slip', 'earthquakes', 'friction')
     references = ('Burridge and Knopoff 1967', 'Carlson and Langer 1989', 'Charbonneau 2017')
     until = 200.0

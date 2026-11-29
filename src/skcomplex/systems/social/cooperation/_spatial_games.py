@@ -19,7 +19,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import count, total
+from ....core.components.laws.utils import reduction
 from ....core.components.spaces import BaseSpace, LatticeNeighborhood, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -452,6 +452,9 @@ class PublicGoodsInteraction(Interaction):
         along:
             The groups of the play, `'neighborhoods'` for every player with the players around it.
 
+        along_params:
+            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
+
         phase:
             The phase of the step the play runs in, or `None` for the default phase.
 
@@ -461,8 +464,16 @@ class PublicGoodsInteraction(Interaction):
         'neighborhoods'
     """
 
-    def __init__(self, label: str, *, among: Role, along: str = 'neighborhoods', phase: str | None = None) -> None:
-        super().__init__(label, among=among, along=along)
+    def __init__(
+        self,
+        label: str,
+        *,
+        among: Role,
+        along: str | None = 'neighborhoods',
+        along_params: dict[str, object] | None = None,
+        phase: str | None = None,
+    ) -> None:
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.phase = phase
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -473,8 +484,8 @@ class PublicGoodsInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        pot = context.member.synergy * total(context.members.strategy, over=context.members)
-        share = pot / count(over=context.members) - context.member.strategy
+        pot = context.member.synergy * reduction(context.members.strategy, over=context.members)
+        share = pot / reduction(1, kind='count', over=context.members) - context.member.strategy
         self.laws_ = [UpdateLaw(context.member.payoff, share, phase=self.phase)]
 
 
@@ -517,7 +528,6 @@ class SpatialPrisonersDilemmaSystem(BaseSystem):
         100
     """
 
-    field = 'social/cooperation'
     topics = ('lattice', 'games', 'cooperation', 'evolution')
     references = ('Nowak and May 1992', 'Szabó and Fáth 2007', 'Argun et al. 2021', 'Gros 2015')
     until = 50
@@ -616,7 +626,6 @@ class PublicGoodsGameSystem(BaseSystem):
         100
     """
 
-    field = 'social/cooperation'
     topics = ('lattice', 'games', 'cooperation', 'public goods')
     references = ('Szabó and Hauert 2002', 'Szabó and Fáth 2007')
     until = 50
@@ -727,7 +736,6 @@ class IteratedLatticeDilemmaSystem(BaseSystem):
         100
     """
 
-    field = 'social/cooperation'
     topics = ('lattice', 'games', 'cooperation', 'iterated', 'mutation')
     references = ('Argun et al. 2021', 'Axelrod and Hamilton 1981')
     until = 100

@@ -173,7 +173,6 @@ class BrockMirmanGrowthSystem(BaseSystem):
         0.9
     """
 
-    field = 'economics/macroeconomics'
     topics = ('optimal growth', 'representative agent', 'markov chain', 'productivity shocks', 'discrete map')
     references = ('Caiani et al. 2016 §1.1.4', 'Brock and Mirman 1972')
     until = 200

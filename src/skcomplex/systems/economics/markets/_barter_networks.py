@@ -359,12 +359,11 @@ class WilhiteTradeNetworksSystem(BaseSystem):
         40
     """
 
-    field = 'economics/markets'
     topics = ('barter', 'trade', 'network', 'small world', 'agents')
     references = ('Wilhite 2001', 'Gooding 2019')
     until = 60
     observables = (
-        Observable('dispersion', group='traders', variable='mrs', reduce=_log_spread),
+        Observable('dispersion', group='traders', variable='mrs', kind=_log_spread),
         Observable('utility', _get_utility, group='traders'),
     )
 

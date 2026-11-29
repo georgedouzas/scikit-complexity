@@ -13,13 +13,13 @@ from ._reductions import COMPONENTS, _neighborhood_symbol
 
 def components(
     active: object,
-    over: BaseNeighborhood | None = None,
-    reduce: str = 'label',
+    kind: str = 'label',
+    neighborhood: BaseNeighborhood | None = None,
 ) -> Expression:
     """Return the clusters of members joined by active links, as a value per member.
 
     A link joins two neighbours of a group, and it is active where `active` is not 0, such as
-    `components(edges.open > 0, reduce='size')` for the size of the cluster of open links each member is in. Inside
+    `components(edges.open > 0, kind='size')` for the size of the cluster of open links each member is in. Inside
     `active`, `namespace.other` holds the values of the neighbour, `namespace` those of the member, and a group on the
     edges those of the edge. Two members share a cluster when a path of active links joins them, read in both
     directions, and a member without active links is a cluster of its own. It finds the spanning cluster of a porous
@@ -32,13 +32,13 @@ def components(
             The value of one link, an expression of the values of `namespace.other`, `namespace`, and the edge between
             them, whose links are active where it is not 0.
 
-        over:
-            The neighbourhood, or `None` for the neighbours of the network or lattice the group lives on.
-
-        reduce:
+        kind:
             What to give every member. `'label'` gives the smallest index of a member of its cluster, `'size'` the
             number of members of its cluster, `'largest'` the number of members of the largest cluster, and `'giant'`
             gives 1 in the largest cluster and 0 elsewhere, taking the smallest label among clusters of equal size.
+
+        neighborhood:
+            The neighbourhood, or `None` for the neighbours of the network or lattice the group lives on.
 
     Returns:
         reduction:
@@ -55,10 +55,10 @@ def components(
     Examples:
         >>> from sage.all__sagemath_symbolics import var
         >>> from skcomplex.core.components.laws.utils import components
-        >>> components(var('open') > 0, reduce='size')
-        components(open > 0, reduce='size')
+        >>> components(var('open') > 0, kind='size')
+        components(open > 0, kind='size')
     """
-    if reduce not in ComponentReductionKind:
-        error_msg = f'Unknown components reduction {reduce!r}. Use one of {", ".join(ComponentReductionKind)}.'
+    if kind not in ComponentReductionKind:
+        error_msg = f'Unknown components reduction {kind!r}. Use one of {", ".join(ComponentReductionKind)}.'
         raise ValidationError(error_msg)
-    return COMPONENTS(SR(active), _neighborhood_symbol(over), tuple(ComponentReductionKind).index(reduce))
+    return COMPONENTS(SR(active), _neighborhood_symbol(neighborhood), tuple(ComponentReductionKind).index(kind))

@@ -108,7 +108,6 @@ class PopulationPollutionSystem(DynamicalSystem):
         0.5
     """
 
-    field = 'physics/climate'
     topics = ('pollution', 'population', 'stocks and flows', 'system dynamics', 'lookup tables', 'ode')
     references = ('Bala et al. 2017',)
     until = 50.0

@@ -174,7 +174,6 @@ class AlievPanfilovSystem(BaseSystem):
         8.0
     """
 
-    field = 'biology/physiology'
     topics = ('field', 'excitable media', 'spirals', 'cardiac', 'pde')
     references = ('Aliev and Panfilov 1996', 'Datseris and Parlitz 2022')
     until = 200.0
@@ -289,7 +288,6 @@ class BarkleySystem(ReactionDiffusionSystem):
         3.0
     """
 
-    field = 'biology/physiology'
     topics = ('field', 'excitable media', 'spirals', 'spatiotemporal chaos', 'pde')
     references = ('Barkley 1991', 'Datseris and Parlitz 2022')
     until = 400.0

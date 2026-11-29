@@ -189,7 +189,6 @@ class HahnfeldtSystem(BaseSystem):
         0.0
     """
 
-    field = 'biology/oncology'
     topics = ('anti-angiogenic therapy', 'ode', 'angiogenesis', 'Gompertz', 'dosing')
     references = (BOOK_REFERENCE, 'Hahnfeldt et al. 1999')
     until = 30.0
@@ -352,7 +351,6 @@ class VascularCorePeripherySystem(DynamicalSystem):
         0.0
     """
 
-    field = 'biology/oncology'
     topics = ('anti-angiogenic therapy', 'ode', 'angiogenesis', 'necrosis', 'dosing')
     references = (BOOK_REFERENCE, 'Csercsik et al. 2017')
     until = 60.0

@@ -20,7 +20,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
-from ....core.components.laws.utils import count, total
+from ....core.components.laws.utils import reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
@@ -83,7 +83,7 @@ class GlobalCouplingInteraction(Interaction):
         """
         super()._prepare(context)
         x, other = getattr(context.target, self.state), getattr(context.target.other, self.state)
-        self.laws_ = [RateLaw(x.diff(context.t), total(context.K * (other - x)) / count())]
+        self.laws_ = [RateLaw(x.diff(context.t), reduction(context.K * (other - x)) / reduction(1, kind='count'))]
 
 
 def _get_amplitude(member: SimpleNamespace) -> Expression:
@@ -144,7 +144,6 @@ class OscillatorDeathSystem(BaseSystem):
         4
     """
 
-    field = 'physics/synchronization'
     topics = ('synchronization', 'oscillators', 'amplitude death', 'mean field', 'ode')
     references = ('Ermentrout 1990', 'Mirollo and Strogatz 1990', 'Bertin 2021')
     until = 20.0
@@ -294,7 +293,6 @@ class HeterogeneousGlobalCouplingSystem(BaseSystem):
         array([0.4, 0.8, 1.2, 1.6])
     """
 
-    field = 'physics/synchronization'
     topics = ('synchronization', 'oscillators', 'amplitude death', 'mean field', 'heterogeneity', 'ode')
     references = ("De Monte, d'Ovidio, and Mosekilde 2003", 'Bertin 2021')
     until = 40.0

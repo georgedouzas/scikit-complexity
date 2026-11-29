@@ -20,7 +20,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
-from ....core.components.laws.utils import draw, total, where
+from ....core.components.laws.utils import draw, reduction, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -115,7 +115,7 @@ class SKReinforcementInteraction(Interaction):
         """
         super()._prepare(context)
         s = context.target
-        reward = total(s.sigma, weights=self.couplings)
+        reward = reduction(s.sigma, weights=self.couplings)
         up = 1 / (1 + exp(-2 * s.Q / s.temperature))
         self.laws_ = [
             UpdateLaw(s.Q, (1 - s.alpha) * s.Q + s.alpha * reward),
@@ -165,7 +165,6 @@ class SKGameSystem(BaseSystem):
         True
     """
 
-    field = 'physics/criticality'
     topics = ('spin glass', 'reinforcement learning', 'game', 'disorder', 'discrete map')
     references = ('Lesmana et al. 2026', 'Sherrington and Kirkpatrick 1975', 'Watkins and Dayan 1992')
     until = 200
@@ -219,4 +218,4 @@ class SKGameSystem(BaseSystem):
         self.system_ = System(self.label, elements=[agents], interactions=[learning])
         if not self.observables_:
             reward = partial(SKGameSystem._get_reward, couplings=couplings)
-            self.observables_ = (Observable('reward', group='agents', variable='sigma', reduce=reward),)
+            self.observables_ = (Observable('reward', group='agents', variable='sigma', kind=reward),)

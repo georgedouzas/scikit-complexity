@@ -220,7 +220,6 @@ class ShakenSpringBlockSystem(BaseSystem):
         (2, 5)
     """
 
-    field = 'physics/soft_matter'
     topics = ('field', 'sde', 'friction', 'granular matter', 'blocked states')
     references = ('Bertin 2021', 'Edwards and Oakeshott 1989', 'Bertin, Dauchot, and Droz 2004')
     until = 200.0

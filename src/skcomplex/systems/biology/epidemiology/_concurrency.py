@@ -219,7 +219,6 @@ class WattsMayConcurrencySystem(BaseSystem):
         3.0
     """
 
-    field = 'biology/epidemiology'
     topics = ('concurrency', 'partnerships', 'seir', 'delay', 'hiv')
     references = ('Watts and May 1992', 'Masuda, Miller, and Holme 2021')
     until = 40.0
@@ -326,7 +325,6 @@ class PairFormationSISSystem(BaseSystem):
         0.375
     """
 
-    field = 'biology/epidemiology'
     topics = ('concurrency', 'partnerships', 'temporal network', 'sis', 'jumps')
     references = ('Morris and Kretzschmar 1997', 'Masuda, Miller, and Holme 2021')
     until = 40.0
@@ -383,8 +381,8 @@ class PairFormationSISSystem(BaseSystem):
                 Interaction(
                     'dissolution',
                     roles={'nodes': 'people'},
-                    laws=lambda s: [JumpLaw(sigma, ('rewire', {'keep': 'source'}))],
-                    along=True,
+                    laws=lambda s: [JumpLaw(sigma, request='rewire', request_params={'keep': 'source'})],
+                    along='edges',
                 ),
             ],
         )

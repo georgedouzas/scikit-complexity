@@ -164,7 +164,6 @@ class ArbitrageTradersSystem(BaseSystem):
         0.5
     """
 
-    field = 'economics/finance'
     topics = ('arbitrage', 'diffusion', 'gauge field', 'pde')
     references = ('Schwichtenberg 2020',)
     until = 2.0

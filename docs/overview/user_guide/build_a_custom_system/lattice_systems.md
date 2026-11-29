@@ -82,7 +82,7 @@ After four steps the configuration equals the glider moved one cell down and one
 system.equations_
 ```
 
-They are `{'cells.alive[i]': "life(neighbors(cells.alive, reduce='each'))"}`.
+They are `{'cells.alive[i]': "life(neighbors(cells.alive, kind='each'))"}`.
 
 `UpdateLaw(target, value, neighborhood=..., rule=...)` reads the values of the neighbourhood in a fixed order.
 
@@ -203,7 +203,7 @@ nearest = LatticeNeighborhood(((-1, 0), (0, -1), (0, 1), (1, 0)))
 
 def ising(s):
     spin = s.target.spin
-    energy = -s.target.J * spin * sum(neighbors(spin, nearest, reduce='each'))
+    energy = -s.target.J * spin * sum(neighbors(spin, kind='each', neighborhood=nearest))
     return [ObjectiveLaw(energy / s.target.temperature, spin)]
 
 
@@ -420,7 +420,7 @@ right.
 
 This section names two tools of the graph example that work on every lattice.
 
-- `neighbors(expression, reduce='sum')` sums an expression of a site and one neighbour, read through `s.other`, over
+- `neighbors(expression, kind='sum')` sums an expression of a site and one neighbour, read through `s.other`, over
   the real neighbours of the site. Local energies are therefore exact on sites of any degree and beside fixed edges.
 - `schedule='colored'` on local rules and samplers updates the classes of a proper coloring of the neighbour graph in
   turn. A proper coloring gives neighbours different colors, so the sites of one class update independently. NetworkX
@@ -439,7 +439,7 @@ import numpy as np
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import draw, minimum, neighbors, where
+from skcomplex.core.components.laws.utils import draw, minimum, neighbors, reduction, where
 from skcomplex.core.components.spaces import LatticeNeighborhood, LatticeSpace
 from skcomplex.core.systems import System
 
@@ -448,8 +448,8 @@ BESIDE = LatticeNeighborhood(((-1,), (1,)))
 
 def extinction(s):
     fitness = s.target.fitness
-    around = neighbors(s.target.other.fitness, over=BESIDE, reduce='min')
-    renewed = minimum(fitness, around) == minimum(fitness)
+    around = neighbors(s.target.other.fitness, kind='min', neighborhood=BESIDE)
+    renewed = minimum(fitness, around) == reduction(fitness, kind='min')
     return [UpdateLaw(fitness, where(renewed, draw('fitness', 'uniform'), fitness), label='extinction')]
 
 
@@ -464,10 +464,10 @@ changed.tolist(), int(np.argmin(fitness))
 The first step changes three sites, the least fit species, at the site the second value names, and its two
 neighbours.
 
-- `minimum(s.target.fitness)` reduces over the whole group, and
-  `neighbors(s.target.other.fitness, over=BESIDE, reduce='min')` over the neighbours of every member. Comparing the
+- `reduction(s.target.fitness, kind='min')` reduces over the whole group, and
+  `neighbors(s.target.other.fitness, kind='min', neighborhood=BESIDE)` over the neighbours of every member. Comparing the
   two finds the members whose neighbourhood holds the extremum, so the update needs no index of the extremal site. A
-  largest value takes `maximum` and `reduce='max'`.
+  largest value takes `kind='max'` in both.
 - On a network, `AdjacencyNeighborhood()` gives the neighbours of every node, and an isolated node renews only when it
   holds the extremum itself.
 - Ties of the extremum renew every tied member with its neighbours. Uniform draws make them vanishingly rare.

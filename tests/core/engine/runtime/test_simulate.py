@@ -136,7 +136,7 @@ def test_simulate_runs_a_solver_that_supports_the_tags():
 
 def test_tags_choose_the_default_solver_when_one_default_supports_them():
     """Test that tags that fit one default solver choose it, and that other tags leave the choice to the form."""
-    static = Tags(time=frozenset({'static'}), laws=frozenset({'equation'}))
+    static = Tags(time=frozenset({'static'}), laws=frozenset({'constraint'}))
     sampling = Tags(time=frozenset({'discrete'}), space=frozenset({'lattice'}), laws=frozenset({'sampling'}))
     assert isinstance(_choose_solver(static), RootSolver)
     assert isinstance(_choose_solver(sampling), MonteCarloSolver)

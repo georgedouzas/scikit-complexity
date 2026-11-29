@@ -1143,7 +1143,6 @@ class ContinuousAndrogenSuppressionSystem(BaseSystem):
         0.6
     """
 
-    field = 'biology/oncology'
     topics = ('hormone therapy', 'ode', 'prostate cancer', 'androgen')
     references = (BOOK, 'Zazoua and Wang 2019')
     until = 1500.0
@@ -1332,7 +1331,6 @@ class IdetaIntermittentAndrogenSystem(BaseSystem):
         20.0
     """
 
-    field = 'biology/oncology'
     topics = ('hormone therapy', 'ode', 'prostate cancer', 'events', 'intermittent')
     references = (BOOK, 'Ideta et al. 2008')
     until = 600.0
@@ -1554,7 +1552,6 @@ class ProstateCellQuotaSystem(BaseSystem):
         0.45
     """
 
-    field = 'biology/oncology'
     topics = ('hormone therapy', 'ode', 'prostate cancer', 'cell quota', 'intermittent')
     references = (BOOK, 'Portz, Kuang, and Nagy 2012')
     until = 1500.0
@@ -1805,7 +1802,6 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
         5.0
     """
 
-    field = 'biology/oncology'
     topics = ('hormone therapy', 'ode', 'prostate cancer', 'androgen receptor', 'PSA')
     references = (BOOK, 'Jain et al. 2011')
     until = 26280.0
@@ -2045,7 +2041,6 @@ class PiecewiseLinearIASSystem(BaseSystem):
         11.02
     """
 
-    field = 'biology/oncology'
     topics = ('hormone therapy', 'ode', 'prostate cancer', 'piecewise linear', 'events', 'intermittent')
     references = (BOOK, 'Hirata, Bruchovsky, and Aihara 2010')
     until = 1500.0
@@ -2154,7 +2149,6 @@ class TamoxifenCellCycleSystem(BaseSystem):
         0.0
     """
 
-    field = 'biology/oncology'
     topics = ('hormone therapy', 'ode', 'breast cancer', 'cell cycle', 'pharmacokinetics')
     references = (BOOK, 'Chen, Kirkby, and Jena 2012')
     until = 2400.0

@@ -167,7 +167,6 @@ class RiceFoodBalanceSystem(BaseSystem):
         10.0
     """
 
-    field = 'economics/resources'
     topics = ('food security', 'agriculture', 'land use', 'stocks and flows', 'system dynamics', 'ode')
     references = ('Bala et al. 2017',)
     until = 100.0

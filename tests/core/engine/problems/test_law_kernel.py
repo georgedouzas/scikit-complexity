@@ -8,7 +8,7 @@ from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import CallSpec, JumpLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import divergence, draw, reduction, total, where
+from skcomplex.core.components.laws.utils import divergence, draw, reduction, where
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.solvers import RK4Solver, SSPRKSolver
@@ -225,12 +225,12 @@ def test_jump_rejects_a_function_in_the_reset_of_a_renewal():
 
 def _sum(s):
     """Return the rate of a member, the sum of its group."""
-    return [RateLaw(s.target.n, total(s.target.n))]
+    return [RateLaw(s.target.n, reduction(s.target.n))]
 
 
 def _function_sum(s):
     """Return the rate of a member, the sum of its group through a function."""
-    return [RateLaw(s.target.n, reduction(np.sum, s.target.n))]
+    return [RateLaw(s.target.n, reduction(s.target.n, kind=np.sum))]
 
 
 def _reduced(laws, backend):

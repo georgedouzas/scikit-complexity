@@ -18,7 +18,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import EventLaw, RateLaw
-from ....core.components.laws.utils import count, maximum, total, where
+from ....core.components.laws.utils import reduction, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -148,8 +148,8 @@ class PulseFiringInteraction(Interaction):
         """
         super()._prepare(context)
         x, epsilon = context.target.x, context.epsilon
-        reset = where(x >= maximum(x), 0, where(x + epsilon >= 1, 0, x + epsilon))
-        self.laws_ = [EventLaw(maximum(x) - 1, {x: reset}, direction=1, label=self.label)]
+        reset = where(x >= reduction(x, kind='max'), 0, where(x + epsilon >= 1, 0, x + epsilon))
+        self.laws_ = [EventLaw(reduction(x, kind='max') - 1, {x: reset}, direction=1, label=self.label)]
 
 
 class WinfreeMeanFieldInteraction(Interaction):
@@ -194,7 +194,7 @@ class WinfreeMeanFieldInteraction(Interaction):
         super()._prepare(context)
         oscillator = context.target
         theta = oscillator.theta
-        response = total(context.K * (1 + cos(oscillator.other.theta)) * -sin(theta)) / count()
+        response = reduction(context.K * (1 + cos(oscillator.other.theta)) * -sin(theta)) / reduction(1, kind='count')
         self.laws_ = [RateLaw(theta.diff(context.t), oscillator.omega + response)]
 
 
@@ -237,7 +237,6 @@ class WinfreeSystem(BaseSystem):
         1
     """
 
-    field = 'physics/synchronization'
     topics = ('synchronization', 'oscillators', 'phase', 'oscillator death')
     references = ('Winfree 1967', 'Ariaratnam and Strogatz 2001', 'Bick et al. 2020')
     until = 50.0
@@ -322,7 +321,6 @@ class MirolloStrogatzSystem(BaseSystem):
         3
     """
 
-    field = 'physics/synchronization'
     topics = ('synchronization', 'events', 'pulse coupling', 'integrate and fire')
     references = ('Mirollo and Strogatz 1990', 'Arenas et al. 2008')
     until = 20.0

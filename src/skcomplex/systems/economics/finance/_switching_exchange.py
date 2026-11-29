@@ -85,7 +85,6 @@ class KirmanExchangeRateSystem(DynamicalSystem):
         1.2
     """
 
-    field = 'economics/finance'
     topics = ('exchange rate', 'fundamentalists', 'chartists', 'herding', 'ants', 'discrete map')
     references = ('Caiani et al. 2016 §1.3.2', 'Kirman 1993')
     until = 20000

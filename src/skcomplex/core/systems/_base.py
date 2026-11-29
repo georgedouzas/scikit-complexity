@@ -29,6 +29,7 @@ from ..errors import NotPreparedError
 
 AUTO = 'auto'
 SETTINGS = ('solver', 'backend')
+SYSTEMS_PACKAGE = ('skcomplex', 'systems')
 LEARNED = ('states_', 'parameters_', 'equations_', 'form_', 'solver_', 'backend_')
 
 
@@ -184,6 +185,28 @@ class BaseSystem(BaseComponent[Sequence[Observable]]):
         self._check_specs()
         self.observables_ = tuple(context or ())
         self.initial_state_ = self.initial_state
+
+    @classmethod
+    def get_field(cls) -> str:
+        """Return the field path of a ready-made system, derived from the package of its module.
+
+        It is the path of the subfield below `skcomplex.systems`, such as `'biology/ecology'` for
+        `LotkaVolterraSystem`, which the catalog of `all_systems` reads, or the empty string for a system defined
+        elsewhere.
+
+        Returns:
+            field:
+                The field path, or the empty string.
+
+        Examples:
+            >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+            >>> LotkaVolterraSystem.get_field()
+            'biology/ecology'
+        """
+        parts = cls.__module__.split('.')
+        if parts[: len(SYSTEMS_PACKAGE)] != list(SYSTEMS_PACKAGE):
+            return ''
+        return '/'.join(parts[len(SYSTEMS_PACKAGE) : -1])
 
     def prepare(self, context: Sequence[Observable] | None = None) -> Self:
         """Check the system, build its components, and compile them into a problem.

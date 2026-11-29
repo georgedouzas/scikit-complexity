@@ -155,7 +155,7 @@ class NonreciprocalAlignmentInteraction(Interaction):
             + s.J_bb * first * second
         )
         over = RadiusNeighborhood(self.radius, center=True)
-        direction = neighbors(s.target.other.theta, over=over, reduce='circular-mean', weight=coupling)
+        direction = neighbors(s.target.other.theta, kind='circular-mean', neighborhood=over, weights=coupling)
         self.laws_ = [
             UpdateLaw(
                 s.target.theta,
@@ -225,7 +225,6 @@ class NonreciprocalVicsekSystem(BaseSystem):
         20
     """
 
-    field = 'physics/active_matter'
     topics = ('active matter', 'flocking', 'nonreciprocal', 'vicsek', 'chiral phase')
     references = ('Fruchart, Hanai, Littlewood, and Vitelli 2021', 'te Vrugt and Wittkowski 2024')
     until = 300.0

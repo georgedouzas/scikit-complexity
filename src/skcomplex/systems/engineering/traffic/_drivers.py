@@ -447,7 +447,6 @@ class CharbonneauTrafficSystem(BaseSystem):
         5
     """
 
-    field = 'engineering/traffic'
     topics = ('traffic', 'jams', 'agents', 'avalanches', 'stochastic')
     references = ('Charbonneau 2017',)
     until = 100
@@ -531,7 +530,6 @@ class RingRoadDriversSystem(BaseSystem):
         1000.0
     """
 
-    field = 'engineering/traffic'
     topics = ('traffic', 'jams', 'agents', 'stochastic')
     references = ('Downey 2018', 'Resnick 1994')
     until = 100

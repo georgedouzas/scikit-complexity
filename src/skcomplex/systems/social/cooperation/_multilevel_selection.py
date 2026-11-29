@@ -326,7 +326,6 @@ class NonlinearPairwiseGroupConflictSystem(BaseSystem):
         40
     """
 
-    field = 'social/cooperation'
     topics = ('field', 'multilevel selection', 'punishment', 'integral operator', 'pde')
     references = REFERENCES
     until = 15.0
@@ -514,7 +513,6 @@ class TwoLevelReplicatorSystem(BaseSystem):
         40
     """
 
-    field = 'social/cooperation'
     topics = ('field', 'multilevel selection', 'punishment', 'two-level replicator', 'pde')
     references = REFERENCES
     until = 40.0
@@ -648,7 +646,6 @@ class TrimorphicMultilevelSelectionSystem(BaseSystem):
         100
     """
 
-    field = 'social/cooperation'
     topics = ('field', 'multilevel selection', 'punishment', 'simplex', 'integral operator', 'pde')
     references = REFERENCES
     until = 30.0

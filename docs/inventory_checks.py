@@ -96,7 +96,7 @@ def _shape_problems(entries: list[Entry], keys: dict[str, str]) -> list[str]:
 
 def _catalog_problems(entries: list[Entry], systems: dict[str, type[BaseSystem]]) -> list[str]:
     """Return the disagreements between the inventory entries and the system classes."""
-    registered = {name: cls.field for name, cls in systems.items()}
+    registered = {name: cls.get_field() for name, cls in systems.items()}
     problems = []
     recorded = {name for name, _, _ in entries}
     for name, path, entry in entries:

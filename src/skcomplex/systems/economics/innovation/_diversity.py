@@ -137,7 +137,6 @@ class CreativePhaseTransitionSystem(BaseSystem):
         2.0
     """
 
-    field = 'economics/innovation'
     topics = ('innovation', 'combinatorial evolution', 'phase transition', 'discrete map')
     references = ('Thurner et al. 2018', 'Hanel et al. 2005')
     until = 50

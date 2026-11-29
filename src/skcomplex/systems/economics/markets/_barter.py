@@ -177,13 +177,12 @@ class BarterSystem(BaseSystem):
         2
     """
 
-    field = 'economics/markets'
     topics = ('market', 'agents', 'barter', 'Edgeworth box', 'contract curve')
     references = ('Hamill and Gilbert 2016 ch. 5', 'Radford 1945')
     until = 20
     observables = (
-        Observable('utility', _get_utility, group='barterers', reduce='mean'),
-        *(Observable(good, group='barterers', variable=good, reduce='sum') for good in GOODS),
+        Observable('utility', _get_utility, group='barterers', kind='mean'),
+        *(Observable(good, group='barterers', variable=good, kind='sum') for good in GOODS),
     )
 
     def __init__(

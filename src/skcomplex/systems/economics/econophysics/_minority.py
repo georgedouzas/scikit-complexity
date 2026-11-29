@@ -314,7 +314,6 @@ class MinorityGameSystem(BaseSystem):
         2
     """
 
-    field = 'economics/econophysics'
     topics = ('minority game', 'agents', 'inductive reasoning', 'evolution')
     references = ('Challet and Zhang 1997', 'Yakovenko and Rosser 2009', 'Carmichael and Hadzikadic 2019 ch. 9')
     until = 500

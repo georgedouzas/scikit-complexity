@@ -156,7 +156,6 @@ class EmploymentTakeoverSystem(BaseSystem):
         16
     """
 
-    field = 'social/organizations'
     topics = ('lattice', 'employment', 'takeover', 'deterministic')
     references = ('Chesney 2021',)
     until = 50

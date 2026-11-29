@@ -215,14 +215,13 @@ class FisheryMeasurementErrorsSystem(BaseSystem):
         10
     """
 
-    field = 'economics/resources'
     topics = ('fishery', 'harvesting', 'measurement error', 'sde', 'extinction', 'feedback control')
     references = ('Argun et al. 2021', 'Argun et al. 2016')
     until = 5000
     observables = (
-        Observable('extinct', group='fisheries', variable='x', reduce=_get_extinct_share),
-        Observable('mean_stock', group='fisheries', variable='x', reduce='mean'),
-        Observable('mean_catch', group='fisheries', variable='catch', reduce='mean'),
+        Observable('extinct', group='fisheries', variable='x', kind=_get_extinct_share),
+        Observable('mean_stock', group='fisheries', variable='x', kind='mean'),
+        Observable('mean_catch', group='fisheries', variable='catch', kind='mean'),
     )
 
     def __init__(

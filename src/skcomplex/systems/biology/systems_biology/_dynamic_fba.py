@@ -79,7 +79,6 @@ class DynamicFBASystem(BaseSystem):
         ['fba', 'culture']
     """
 
-    field = 'biology/systems_biology'
     topics = ('dynamic flux balance', 'linear program', 'metabolism', 'batch culture', 'co-simulation')
     references = ('Raman 2021', 'Mahadevan et al. 2002', 'Varma and Palsson 1994')
     until = 10.0

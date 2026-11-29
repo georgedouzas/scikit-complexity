@@ -183,7 +183,6 @@ class LQCellSurvivalSystem(BaseSystem):
         72.0
     """
 
-    field = 'biology/oncology'
     topics = ('radiotherapy', 'static', 'dose response')
     references = ('Padmanabhan, Meskin, and Al Moustafa 2021', 'Fowler 1989')
 

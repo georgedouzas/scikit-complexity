@@ -335,7 +335,6 @@ class GameTransitionsSystem(BaseSystem):
         20
     """
 
-    field = 'social/cooperation'
     topics = ('network', 'games', 'cooperation', 'game transitions', 'evolution')
     references = ('Su, McAvoy, Wang, and Nowak 2019',)
     until = 100

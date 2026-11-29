@@ -230,7 +230,6 @@ class GoodingDoubleAuctionSystem(BaseSystem):
         [4, 3]
     """
 
-    field = 'economics/markets'
     topics = ('double auction', 'agents', 'price discovery', 'equilibrium', 'adaptive quotes')
     references = ('Gooding 2019',)
     until = 300

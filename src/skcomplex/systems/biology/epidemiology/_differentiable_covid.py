@@ -18,7 +18,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import draw, total
+from ....core.components.laws.utils import draw, reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -193,7 +193,7 @@ class CovidTransmissionInteraction(Interaction):
         s = namespace.target
         betas = (s.beta_household, s.beta_school, s.beta_company)
         pressure = sum(
-            beta * total(s.other.i, weights=weights) for beta, weights in zip(betas, self.contacts, strict=True)
+            beta * reduction(s.other.i, weights=weights) for beta, weights in zip(betas, self.contacts, strict=True)
         )
         infected = draw(
             'infect',
@@ -261,8 +261,8 @@ class CaseCountInteraction(Interaction):
         cases, people = namespace.target, namespace.source
         children = np.asarray(self.children, dtype=float)
         self.laws_: list[BaseLaw] = [
-            UpdateLaw(cases.children, total(people.new, over=people, weights=children)),
-            UpdateLaw(cases.adults, total(people.new, over=people, weights=1.0 - children)),
+            UpdateLaw(cases.children, reduction(people.new, over=people, weights=children)),
+            UpdateLaw(cases.adults, reduction(people.new, over=people, weights=1.0 - children)),
         ]
 
 
@@ -326,11 +326,10 @@ class DifferentiableCovidAbmSystem(BaseSystem):
         True
     """
 
-    field = 'biology/epidemiology'
     topics = ('agents', 'covid-19', 'differentiable', 'calibration', 'households')
     references = ('Quera-Bofarull et al. 2023', 'Aylett-Bullock et al. 2021', 'Chopra et al. 2023')
     until = 30
-    observables = (Observable('daily_infections', group='people', variable='new', reduce='sum'),)
+    observables = (Observable('daily_infections', group='people', variable='new', kind='sum'),)
 
     def __init__(
         self,

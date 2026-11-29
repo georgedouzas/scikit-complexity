@@ -142,7 +142,6 @@ class OilEconomySystem(StockFlowSystem):
         2000.0
     """
 
-    field = 'economics/resources'
     topics = ('nonrenewable resource', 'system dynamics', 'ode')
     references = ('Meadows 2008',)
     until = 100.0
@@ -298,7 +297,6 @@ class FisheryCapitalSystem(BaseSystem):
         10.0
     """
 
-    field = 'economics/resources'
     topics = ('renewable resource', 'system dynamics', 'ode')
     references = ('Meadows 2008',)
     until = 100.0

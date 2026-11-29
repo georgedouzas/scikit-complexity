@@ -413,7 +413,7 @@ class _ModuleWriter:
         if not self.variables.members:
             return f'{INDENT * 2}Observable({name!r}, _observed__{name}, element={self.label!r}),'
         reduction = '_member_values' if self.variables.is_per_member(name) else "'mean'"
-        return f'{INDENT * 2}Observable({name!r}, _observed__{name}, group={self.label!r}, reduce={reduction}),'
+        return f'{INDENT * 2}Observable({name!r}, _observed__{name}, group={self.label!r}, kind={reduction}),'
 
     def _write_observables(self, flows: Mapping[str, object], relaxations: Sequence[str]) -> tuple[list[str], str]:
         """Return the functions of the observables, and the source of their tuple items."""

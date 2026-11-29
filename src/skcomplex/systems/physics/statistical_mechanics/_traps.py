@@ -158,7 +158,6 @@ class TrapSystem(BaseSystem):
         0.8
     """
 
-    field = 'physics/statistical_mechanics'
     topics = ('trap system', 'renewal process', 'aging', 'glass')
     references = ('Bouchaud 1992', 'Monthus and Bouchaud 1996', 'Bertin 2021')
     until = 10000.0

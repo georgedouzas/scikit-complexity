@@ -30,7 +30,7 @@ def gini(wealth: np.ndarray) -> float:
 
 
 system = BoltzmannWealthSystem(n_agents=300)
-observables = [Observable('gini', group='traders', variable='wealth', reduce=gini)]
+observables = [Observable('gini', group='traders', variable='wealth', kind=gini)]
 whole_run = rrb.TimeRange(start=rrb.TimeRangeBoundary.infinite(), end=rrb.TimeRangeBoundary.infinite())
 blueprint = rrb.Blueprint(
     rrb.TimeSeriesView(origin='/gini', name='Gini coefficient', axis_x=rrb.TimeAxis(view_range=whole_run)),

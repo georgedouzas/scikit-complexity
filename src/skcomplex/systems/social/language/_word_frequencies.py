@@ -13,7 +13,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, ConstraintLaw
-from ....core.components.laws.utils import log_sum_exp
+from ....core.components.laws.utils import reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -122,7 +122,7 @@ class LeastEffortInteraction(Interaction):
         """
         super()._prepare(s)
         weight = -s.target.exponent * s.words.cost
-        log_partition = log_sum_exp(weight, over=s.words)
+        log_partition = reduction(weight, kind='logsumexp', over=s.words)
         self.laws_: list[BaseLaw] = [
             ConstraintLaw(log_partition == 0, target=s.target.exponent),
             ConstraintLaw(s.words.probability == exp(weight - log_partition), target=s.words.probability),
@@ -156,7 +156,6 @@ class MandelbrotLeastEffortSystem(BaseSystem):
         1.0
     """
 
-    field = 'social/language'
     topics = ('power law', 'least effort', 'entropy', 'static')
     references = ('Giordano 2024, arXiv 2407.02181', 'Mandelbrot 1953')
 

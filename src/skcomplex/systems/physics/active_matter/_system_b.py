@@ -170,7 +170,6 @@ class ActiveSystemBSystem(BaseSystem):
         0.0
     """
 
-    field = 'physics/active_matter'
     topics = (
         'field',
         'active matter',

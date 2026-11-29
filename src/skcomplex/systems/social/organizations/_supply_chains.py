@@ -130,7 +130,6 @@ class SupplyChainDiffusionSystem(BaseSystem):
         13
     """
 
-    field = 'social/organizations'
     topics = ('agents', 'network', 'supply chains', 'diffusion', 'labour standards')
     references = ('Chesney 2021', 'Gold, Chesney, Gruchmann, and Trautrims 2020')
     until = 10

@@ -216,7 +216,6 @@ class BarabasiAlbertSystem(BaseSystem):
         23
     """
 
-    field = 'mathematics/networks'
     topics = ('network', 'growth', 'preferential attachment', 'scale-free')
     references = (
         'Barabási and Albert 1999',
@@ -338,7 +337,7 @@ class BarabasiAlbertSystem(BaseSystem):
         if not self.fitness:
             nodes = VertexElement('nodes', age=1.0, space=space)
             request = {'edges': self.edges, 'values': (('age', 0.0),), 'toward': self._get_weight()}
-            growth = Interaction('growth', laws=[UpdateLaw('add-node', 1, request_params=request)])
+            growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params=request)])
             self.system_ = BarabasiAlbertSystem._get_grown(nodes, growth, label=self.label)
             return
         seed_fitness = np.random.default_rng(self.random_state).uniform(0.0, 1.0, self.seed_nodes)
@@ -348,7 +347,7 @@ class BarabasiAlbertSystem(BaseSystem):
             'values': (('age', 0.0), ('fitness', lambda rng: rng.uniform(0.0, 1.0))),
             'toward': self._get_weight(),
         }
-        growth = Interaction('growth', laws=[UpdateLaw('add-node', 1, request_params=request)])
+        growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params=request)])
         self.system_ = BarabasiAlbertSystem._get_grown(nodes, growth, label=self.label)
 
 
@@ -390,7 +389,6 @@ class HolmeKimSystem(BaseSystem):
         'VertexElement'
     """
 
-    field = 'mathematics/networks'
     topics = ('network', 'growth', 'preferential attachment', 'clustering', 'triad formation')
     references = ('Holme and Kim 2002', 'Downey 2018')
     until = 300
@@ -421,7 +419,7 @@ class HolmeKimSystem(BaseSystem):
             'further': self.edges - 1,
             'closing': self.triad,
         }
-        growth = Interaction('growth', laws=[UpdateLaw('add-node', 1, request_params=attachment)])
+        growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params=attachment)])
         self.system_ = BarabasiAlbertSystem._get_grown(nodes, growth, label=self.label)
 
 
@@ -460,7 +458,6 @@ class VertexCopyingSystem(BaseSystem):
         3
     """
 
-    field = 'mathematics/networks'
     topics = ('network', 'growth', 'copying', 'scale-free')
     references = ('Kleinberg et al. 1999', 'Krapivsky and Redner 2005', 'Ramasco 2020')
     until = 300
@@ -489,7 +486,7 @@ class VertexCopyingSystem(BaseSystem):
             'values': (('age', 0.0),),
             'toward': lambda node: self.randomness + (1 - self.randomness) * neighbors(node.other.inverse),
         }
-        growth = Interaction('growth', laws=[UpdateLaw('add-node', 1, request_params=request)])
+        growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params=request)])
         inverse = Interaction(
             'inverse',
             roles={'target': 'nodes'},
@@ -544,7 +541,6 @@ class PopularitySimilarityNetworkSystem(BaseSystem):
         23
     """
 
-    field = 'mathematics/networks'
     topics = ('network', 'growth', 'hyperbolic', 'popularity-similarity', 'scale-free', 'clustering')
     references = (
         'Papadopoulos et al. 2012, arXiv 1106.0286',
@@ -633,7 +629,7 @@ class PopularitySimilarityNetworkSystem(BaseSystem):
                 temperature=self.temperature,
             ),
         }
-        growth = Interaction('growth', laws=[UpdateLaw('add-node', 1, request_params=request)])
+        growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params=request)])
         self.system_ = BarabasiAlbertSystem._get_grown(nodes, growth, label=self.label)
 
 
@@ -671,7 +667,6 @@ class GraphletArrivalSystem(BaseSystem):
         (22, 21)
     """
 
-    field = 'mathematics/networks'
     topics = ('network', 'growth', 'graphlet', 'preferential attachment', 'tree')
     references = ('Filkov et al. 2009', 'Raman 2021')
     until = 300
@@ -692,7 +687,7 @@ class GraphletArrivalSystem(BaseSystem):
         super()._prepare(context)
         nodes = VertexElement('nodes', age=1.0, space=NetworkSpace(nx.path_graph(2)))
         attachment = {'values': (('age', 0.0),), 'toward': BarabasiAlbertSystem._get_degree}
-        growth = Interaction('growth', laws=[UpdateLaw('add-node', 1, request_params=attachment)])
+        growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params=attachment)])
         request = {
             'values': (('age', 0.0),),
             'toward': lambda node: self.alpha * where(node.age < JOINING_AGE, 1, 0)
@@ -700,5 +695,5 @@ class GraphletArrivalSystem(BaseSystem):
             * where(node.age > JOINING_AGE, 1, 0)
             * neighbors(where(node.other.age < JOINING_AGE, 1, 0)),
         }
-        graphlet = Interaction('graphlet', laws=[UpdateLaw('add-node', 1, request_params=request)])
+        graphlet = Interaction('graphlet', laws=[UpdateLaw(None, 1, request='add-node', request_params=request)])
         self.system_ = BarabasiAlbertSystem._get_grown(nodes, growth, [graphlet], label=self.label)

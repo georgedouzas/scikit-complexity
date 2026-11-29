@@ -215,7 +215,6 @@ class BitStringEvolutionSystem(BaseSystem):
         'genomes'
     """
 
-    field = 'computer_science/evolutionary_computation'
     topics = ('evolution', 'agents', 'fitness landscape', 'genetic algorithm')
     references = ('Downey 2018',)
     until = 100

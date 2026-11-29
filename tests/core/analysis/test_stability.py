@@ -10,7 +10,7 @@ from skcomplex.core.analysis import stability
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import divergence, laplacian, total
+from skcomplex.core.components.laws.utils import divergence, laplacian, reduction
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.errors import AnalysisError
 from skcomplex.core.systems import System
@@ -114,7 +114,7 @@ def _hawks_and_doves(V=2.0, C=3.0, size=2):
     def replication(s):
         """Return the replicator dynamics of the members."""
         x = s.target.x
-        return [RateLaw(x.diff(s.t), x * (total(x, weights=payoff) - total(x * total(x, weights=payoff))))]
+        return [RateLaw(x.diff(s.t), x * (reduction(x, weights=payoff) - reduction(x * reduction(x, weights=payoff))))]
 
     return System(
         elements=[Element('population', values={'x': [1 / size] * size}, size=size)],
@@ -138,7 +138,7 @@ def test_group_above_limit():
     group = Element('group', values={'x': 0.0}, size=1000)
     system = System(
         elements=[group],
-        interactions=[_rate('pull', 'x', lambda s: total(s.target.x) - s.target.x, 'group')],
+        interactions=[_rate('pull', 'x', lambda s: reduction(s.target.x) - s.target.x, 'group')],
     )
     with pytest.raises(AnalysisError, match=r'limit of 64 members.*smaller group'):
         _stability(system)

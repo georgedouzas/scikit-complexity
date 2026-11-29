@@ -137,7 +137,6 @@ class SolowSystem(BaseSystem):
         0.3
     """
 
-    field = 'economics/macroeconomics'
     topics = ('growth', 'ode')
     references = ('Solow 1956',)
     until = 200.0
@@ -209,7 +208,6 @@ class MultiplierAcceleratorSystem(DynamicalSystem):
         0.5
     """
 
-    field = 'economics/macroeconomics'
     topics = ('business cycle', 'discrete map', 'second order')
     references = ('Samuelson 1939',)
     until = 40

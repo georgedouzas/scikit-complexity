@@ -68,7 +68,7 @@ def test_power_series_automaton_is_inverted_by_the_geometric_series():
 
 def test_power_series_automaton_over_a_prime_field_stays_reduced():
     """Test that over the field of three elements every coefficient stays a residue."""
-    values = _run(PowerSeriesAutomatonSystem(15, order=6, field='GF(3)'), 10).get_values('cells.value')
+    values = _run(PowerSeriesAutomatonSystem(15, order=6, ring='GF(3)'), 10).get_values('cells.value')
     assert set(np.unique(values)) <= {0.0, 1.0, 2.0}
 
 

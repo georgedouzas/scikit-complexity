@@ -599,7 +599,6 @@ class DePillisRadunskayaSystem(BaseSystem):
         1.0
     """
 
-    field = 'biology/oncology'
     topics = ('chemotherapy', 'ode', 'tumour-immune', 'competition')
     references = (BOOK, 'de Pillis and Radunskaya 2003')
     until = 150.0
@@ -699,7 +698,6 @@ class MultidrugResistanceSystem(BaseSystem):
         0.0
     """
 
-    field = 'biology/oncology'
     topics = ('chemotherapy', 'ode', 'drug resistance', 'toxicity')
     references = (BOOK, 'Tse et al. 2007')
     until = 300.0
@@ -877,7 +875,6 @@ class DrugResistanceSwitchingSystem(DynamicalSystem):
         0.0
     """
 
-    field = 'biology/oncology'
     topics = ('chemotherapy', 'ode', 'drug resistance', 'phenotype switching')
     references = (BOOK, 'Greene, Sanchez-Tapia, and Sontag 2018', 'Greene, Gevertz, and Sontag 2019')
     until = 400.0
@@ -1032,7 +1029,6 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
         10.0
     """
 
-    field = 'biology/oncology'
     topics = ('chemotherapy', 'dde', 'delay', 'tumour-immune')
     references = (BOOK, 'Banerjee and Sarkar 2008', 'Borges et al. 2014')
     until = 1500.0
@@ -1203,7 +1199,6 @@ class DelayedMetastasisSystem(BaseSystem):
         650.0
     """
 
-    field = 'biology/oncology'
     topics = ('chemotherapy', 'dde', 'delay', 'metastasis')
     references = (BOOK, 'Pinho, Freedman, and Nani 2002')
     until = 10.0

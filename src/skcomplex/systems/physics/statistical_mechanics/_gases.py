@@ -73,7 +73,6 @@ class IdealGasSystem(BaseSystem):
         ('gas', 'GasMoleculeElement', 1000)
     """
 
-    field = 'physics/statistical_mechanics'
     topics = ('gas', 'ode', 'boundary')
     references = ('Maxwell 1860',)
     until = 2.0
@@ -162,7 +161,6 @@ class LennardJonesFluidSystem(BaseSystem):
         100
     """
 
-    field = 'physics/statistical_mechanics'
     topics = ('molecular dynamics', 'pair potential', 'ode')
     references = ('Lennard-Jones 1924', 'Verlet 1967')
     until = 0.5

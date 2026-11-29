@@ -109,7 +109,7 @@ class PaymentsInteraction(Interaction):
 
 def test_invariant_of_agents_names_the_observable_and_the_change():
     """Test that lowering assets alone breaks the balance sheet that an observable of the agents sums."""
-    balance = Observable('balance', _balance, group='banks', reduce='sum')
+    balance = Observable('balance', _balance, group='banks', kind='sum')
     banks = Element('banks', values={'assets': 10.0, 'liabilities': 8.0, 'equity': 2.0}, size=1)
     losses = Interaction('losses', roles={'target': 'banks'}, laws=lambda s: [UpdateLaw(s.target, _lose)])
     system = System(elements=[banks], interactions=[losses]).prepare()
@@ -148,7 +148,7 @@ def test_interaction_invariant_checks_the_total_of_its_agents(creates, violated)
         elements=[LenderElement('holders', money=5.0, size=3)],
         interactions=[PaymentsInteraction('payments', holders='holders', creates=creates)],
     ).prepare()
-    total = Observable('total_money', group='holders', variable='money', reduce='sum')
+    total = Observable('total_money', group='holders', variable='money', kind='sum')
     settings = {'until': 3, 'observables': [total], 'invariants': {'total_money': 1e-9}}
     if violated:
         with pytest.raises(ConservationError, match='invariant total_money'):

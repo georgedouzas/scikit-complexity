@@ -172,7 +172,10 @@ class SeparationInteraction(Interaction):
             The opinion of the end that acts, 0 or 1.
 
         along:
-            The edges the laws run on, `True` for the edges of the network of the voters.
+            The edges the laws run on, `'edges'` for the edges of the network of the voters.
+
+        along_params:
+            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import SeparationInteraction
@@ -189,9 +192,10 @@ class SeparationInteraction(Interaction):
         among: Role,
         keep: str = 'source',
         opinion: float = 1.0,
-        along: bool | str = True,
+        along: str | None = 'edges',
+        along_params: dict[str, object] | None = None,
     ) -> None:
-        super().__init__(label, among=among, along=along)
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.keep = keep
         self.opinion = opinion
 
@@ -204,7 +208,9 @@ class SeparationInteraction(Interaction):
         """
         super()._prepare(context)
         request = {'toward': self._get_weight, 'keep': self.keep}
-        self.laws_: list[BaseLaw] = [UpdateLaw('rewire', self._get_chance(context), request_params=request)]
+        self.laws_: list[BaseLaw] = [
+            UpdateLaw(None, self._get_chance(context), request='rewire', request_params=request),
+        ]
 
     def _get_weight(self, node: SimpleNamespace) -> object:
         """Return the weight of a candidate node as a new end.
@@ -266,7 +272,6 @@ class CoevolvingVoterSystem(BaseSystem):
         True
     """
 
-    field = 'social/opinion_dynamics'
     topics = ('opinion', 'voter', 'adaptive network', 'rewiring', 'fragmentation')
     references = ('Holme and Newman 2006', 'Vazquez, Eguíluz, and San Miguel 2008', 'Thurner et al. 2018')
     until = 200
@@ -403,7 +408,6 @@ class JoinAClubSystem(BaseSystem):
         'ClubMemberElement'
     """
 
-    field = 'social/opinion_dynamics'
     topics = ('opinion', 'spins', 'clubs', 'adaptive network', 'heat bath')
     references = ('Thurner et al. 2018', 'Biely, Hanel, and Thurner 2009')
     until = 150

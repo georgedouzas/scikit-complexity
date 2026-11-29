@@ -371,11 +371,10 @@ class NkTechnologySystem(BaseSystem):
         (1.0, 0.0, 0.0, 0.0, 0.0)
     """
 
-    field = 'economics/innovation'
     topics = ('innovation', 'technology', 'learning curve', 'agents')
     references = ('Thurner et al. 2018', 'McNerney et al. 2011')
     until = 200
-    observables = (Observable('total_cost', group='components', reduce='sum', variable='cost'),)
+    observables = (Observable('total_cost', group='components', kind='sum', variable='cost'),)
 
     def __init__(
         self,
@@ -454,7 +453,6 @@ class ArthurPolakSystem(BaseSystem):
         3
     """
 
-    field = 'economics/innovation'
     topics = ('innovation', 'technology', 'combinatorial evolution', 'agents')
     references = ('Thurner et al. 2018', 'Arthur and Polak 2006')
     until = 200

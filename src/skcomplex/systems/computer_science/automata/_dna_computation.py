@@ -232,11 +232,10 @@ class DNAComputationSystem(BaseSystem):
         (10, 7)
     """
 
-    field = 'computer_science/automata'
     topics = ('dna computing', 'molecular computation', 'hamiltonian path', 'agents', 'stochastic')
     references = ('Adleman 1994', 'Raman 2021')
     until = 60
-    observables = (Observable('solutions', group='strands', variable='path', reduce=_get_adleman_solutions),)
+    observables = (Observable('solutions', group='strands', variable='path', kind=_get_adleman_solutions),)
 
     def __init__(
         self,

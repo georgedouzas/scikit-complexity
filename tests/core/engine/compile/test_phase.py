@@ -8,8 +8,8 @@ from skcomplex.core.errors import ValidationError
 
 def test_phases_keep_the_order_and_the_settings_of_the_dict():
     """Test that the phases follow the order of the dict and take the defaults for the settings left out."""
-    phases = _Phase._get_phases_of('MesaSolver', {'produce': {}, 'trade': {'activation': 'simultaneous', 'repeat': 3}})
-    assert phases == [_Phase('produce'), _Phase('trade', activation='simultaneous', repeat=3)]
+    phases = _Phase._get_phases_of('MesaSolver', {'produce': {}, 'trade': {'activation': 'synchronous', 'repeat': 3}})
+    assert phases == [_Phase('produce'), _Phase('trade', activation='synchronous', repeat=3)]
     assert _Phase._get_phases_of('MesaSolver', None) == []
 
 

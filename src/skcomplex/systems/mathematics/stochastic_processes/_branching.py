@@ -309,7 +309,6 @@ class GaltonWatsonSystem(BaseSystem):
         40.0
     """
 
-    field = 'mathematics/stochastic_processes'
     topics = ('branching process', 'agents', 'extinction', 'criticality')
     references = ('Watson and Galton 1875', 'Gros 2015', 'Jensen 2023')
     until = 20

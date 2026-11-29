@@ -133,7 +133,6 @@ class DrugToxicitySystem(BaseSystem):
         0.0
     """
 
-    field = 'biology/physiology'
     topics = ('pharmacology', 'toxicity', 'ode', 'dosing')
     references = ('Padmanabhan, Meskin, and Al Moustafa 2021', 'Martin and Teo 1994')
     until = 84.0

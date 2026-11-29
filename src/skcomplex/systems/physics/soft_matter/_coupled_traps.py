@@ -224,7 +224,6 @@ class HydrodynamicallyCoupledTrapsSystem(BaseSystem):
         [[-2.0, 0.0], [2.0, 0.0]]
     """
 
-    field = 'physics/soft_matter'
     topics = ('brownian motion', 'hydrodynamics', 'optical tweezers', 'blinking traps', 'correlated noise')
     references = ('Argun et al. 2021', 'Batchelor 1976', 'Rotne and Prager 1969', 'Magazzù et al. 2019')
     until = 20000

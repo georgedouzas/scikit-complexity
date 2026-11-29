@@ -371,7 +371,7 @@ def test_monte_carlo_energy_change_is_symbolic():
     def laws(s):
         """Return the Ising energy of a spin over the temperature."""
         spin = s.target.spin
-        energy = -s.target.J * spin * sum(neighbors(spin, nearest, reduce='each'))
+        energy = -s.target.J * spin * sum(neighbors(spin, kind='each', neighborhood=nearest))
         return [ObjectiveLaw(energy / s.target.T, spin)]
 
     spins = Element('spins', values={'spin': 1, 'J': 1.0, 'T': 1.0}, space=LatticeSpace((4, 4)))

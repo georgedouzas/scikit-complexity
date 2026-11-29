@@ -234,7 +234,6 @@ class ComplexGinzburgLandauSystem(BaseSystem):
         -1.5
     """
 
-    field = 'physics/pattern_formation'
     topics = ('field', 'chaos', 'spirals', 'spectral', 'pde')
     references = ('Aranson and Kramer 2002', 'Gros 2015')
     until = 50.0
@@ -318,7 +317,6 @@ class SwiftHohenbergSystem(BaseSystem):
         0.1
     """
 
-    field = 'physics/pattern_formation'
     topics = ('field', 'rolls', 'convection', 'spectral', 'pde')
     references = ('Swift and Hohenberg 1977', 'Cross and Hohenberg 1993', 'Datseris and Parlitz 2022')
     until = 200.0

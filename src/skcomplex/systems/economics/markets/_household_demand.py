@@ -247,14 +247,13 @@ class HouseholdDemandSystem(BaseSystem):
         10
     """
 
-    field = 'economics/markets'
     topics = ('demand', 'heterogeneity', 'agents', 'price elasticity', 'income distribution', 'discrete map')
     references = ('Hamill and Gilbert 2016',)
     until = 10
     observables = (
-        Observable('total_demand', group='households', variable='demand', reduce='sum'),
-        Observable('total_expenditure', group='households', variable='expenditure', reduce='sum'),
-        Observable('mean_utility', group='households', variable='utility', reduce='mean'),
+        Observable('total_demand', group='households', variable='demand', kind='sum'),
+        Observable('total_expenditure', group='households', variable='expenditure', kind='sum'),
+        Observable('mean_utility', group='households', variable='utility', kind='mean'),
     )
 
     def __init__(

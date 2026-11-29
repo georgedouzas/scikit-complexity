@@ -104,7 +104,7 @@ def test_lower_composes_the_equations_of_the_phases():
     [
         ({'count': {}}, 'which the system does not declare'),
         ({'count': {'repeat': 2}, 'copy': {}}, 'repeats 2 times'),
-        ({'count': {'activation': 'simultaneous'}, 'copy': {}}, 'take only a period and an offset'),
+        ({'count': {'activation': 'synchronous'}, 'copy': {}}, 'take only a period and an offset'),
     ],
 )
 def test_lower_rejects_undeclared_and_repeated_phases_of_update_laws(phases, match):

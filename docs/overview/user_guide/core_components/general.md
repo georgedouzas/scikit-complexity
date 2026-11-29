@@ -1186,11 +1186,11 @@ a consensus.
 import numpy as np
 
 from skcomplex.core.components.elements import Element
-from skcomplex.core.components.laws.utils import mean
+from skcomplex.core.components.laws.utils import reduction
 from skcomplex.core.systems import System
 from skcomplex.systems.general.agents import ChoiceInteraction
 
-utility = lambda s, option: 2.0 * option * mean(s.target.option)
+utility = lambda s, option: 2.0 * option * reduction(s.target.option, kind='mean')
 choice = ChoiceInteraction('choice', target='members', state='option', options=(-1, 1), utility=utility)
 initial = np.where(np.random.default_rng(0).random(500) < 0.6, 1.0, -1.0)
 members = Element('members', values={'option': initial}, size=500)
@@ -1252,7 +1252,7 @@ class ConformityInteraction(ChoiceInteraction):
             target=target,
             state='option',
             options=(-1, 1),
-            utility=lambda s, option: strength * option * mean(s.target.option),
+            utility=lambda s, option: strength * option * reduction(s.target.option, kind='mean'),
         )
         self.strength = strength
 
@@ -2119,7 +2119,7 @@ A field with its own term names its recipe, and `general` uses neutral names. On
 holds the components of a system. Components of every field build on them.
 
 **A component the engine handles by type.** A law that a kernel lowers goes to the core under a mathematical name. The
-binding `along=RandomPartition(k)` of [`Interaction`](interactions.md#interaction) stays in the core, since a compile
+binding `along='partition', along_params={'size': k}` of [`Interaction`](interactions.md#interaction) stays in the core, since a compile
 pass lowers it to kernels over random groups, and economics and social science both form groups. The operator `bilinear`
 is in the core because the compiler lowers it, while `EncounterInteraction`, which only builds rate laws of bilinear
 forms, is a recipe.
@@ -2135,11 +2135,11 @@ family `avalanches` of the physics `common` package, under the physics name `Top
 `SatisfiabilityInteraction` lives in the module of `PerceptronSatisfiabilitySystem`.
 
 ```python
-from skcomplex.core.components.interactions import Interaction, RandomPartition
+from skcomplex.core.components.interactions import Interaction, TrainingInteraction
 from skcomplex.core.components.laws.utils import bilinear
 from skcomplex.systems.general.agents import ChoiceInteraction
 
-components = [Interaction, RandomPartition, bilinear, ChoiceInteraction]
+components = [Interaction, TrainingInteraction, bilinear, ChoiceInteraction]
 [component.__module__.rsplit('.', 1)[0] for component in components]
 ```
 

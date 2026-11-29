@@ -338,7 +338,6 @@ class AntColonyOptimizationSystem(BaseSystem):
         20
     """
 
-    field = 'biology/collective_behaviour'
     topics = ('ant colony optimization', 'stigmergy', 'shortest path', 'agents')
     references = ('Dorigo 1992', 'Argun et al. 2021')
     until = 100

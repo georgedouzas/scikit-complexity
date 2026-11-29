@@ -369,8 +369,8 @@ def test_run_group_records_flows_and_auxiliaries(fixtures_folder, translate):
 def test_run_sum_becomes_total(fixtures_folder):
     """Test that a sum over the range is a total, and a read of one region a reduction over that member."""
     source = SystemDynamicsTranslator(fixtures_folder / 'regions.mdl').prepare().run().source_
-    assert 'return total(s.population)' in source
-    assert 'total(s.population, where=s.member == 0)' in source
+    assert 'return reduction(s.population)' in source
+    assert 'reduction(s.population, where=s.member == 0)' in source
 
 
 def test_run_unsupported_functions(fixtures_folder):

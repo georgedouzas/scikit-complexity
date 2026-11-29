@@ -178,7 +178,6 @@ class HodgepodgeSystem(BaseSystem):
         34.0
     """
 
-    field = 'chemistry/kinetics'
     topics = ('lattice', 'excitable media', 'spirals')
     references = ('Gerhardt and Schuster 1989', 'Charbonneau 2017')
     until = 200

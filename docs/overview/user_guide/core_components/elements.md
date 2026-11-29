@@ -121,8 +121,8 @@ from skcomplex.core.types import Role
 
 
 class Exchange(Interaction):
-    def __init__(self, label, *, among: Role = 'cities', along=True):
-        super().__init__(label, among=among, along=along)
+    def __init__(self, label, *, among: Role = 'cities', along='edges'):
+        super().__init__(label, among=among, along=along, along_params=along_params)
 
     def _prepare(self, s):
         super()._prepare(s)
@@ -156,12 +156,12 @@ def degree(node):
 
 
 class Attach(Interaction):
-    def __init__(self, label, *, among: Role = 'nodes', along=None):
-        super().__init__(label, among=among, along=along)
+    def __init__(self, label, *, among: Role = 'nodes', along=None, along_params=None):
+        super().__init__(label, among=among, along=along, along_params=along_params)
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [UpdateLaw('add-node', 1.0, request_params={'edges': 1, 'one': True, 'toward': degree})]
+        self.laws_ = [UpdateLaw(None, 1.0, request='add-node', request_params={'edges': 1, 'one': True, 'toward': degree})]
 
 
 nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.empty_graph(1)))

@@ -209,7 +209,6 @@ class RandomTypewritingSystem(BaseSystem):
         1
     """
 
-    field = 'social/language'
     topics = ('agents', 'power law', 'zipf', 'language')
     references = ('Miller 1957', 'Thurner, Hanel, and Klimek 2018')
     until = 50

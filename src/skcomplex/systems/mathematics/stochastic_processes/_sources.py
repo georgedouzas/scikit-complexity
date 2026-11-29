@@ -178,7 +178,6 @@ class MarkovSourceSystem(BaseSystem):
         [0.0, 1.0, 0.0, 0.0, 0.0, 0.0]
     """
 
-    field = 'mathematics/stochastic_processes'
     topics = ('markov chain', 'information theory', 'entropy rate', 'discrete map')
     references = ('Lindgren 2024',)
     until = 300
@@ -239,7 +238,6 @@ class HiddenMarkovSourceSystem(BaseSystem):
         ('source.hidden', 'source.symbol')
     """
 
-    field = 'mathematics/stochastic_processes'
     topics = ('hidden markov system', 'information theory', 'markov chain', 'discrete map')
     references = ('Lindgren 2024',)
     until = 300

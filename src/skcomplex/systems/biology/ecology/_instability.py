@@ -234,7 +234,6 @@ class IntrinsicInstabilitySystem(BaseSystem):
 
     draws = True
 
-    field = 'biology/ecology'
     topics = ('tipping point', 'stochastic', 'discrete map', 'early warning')
     references = ('Jensen 2023',)
     until = 2000

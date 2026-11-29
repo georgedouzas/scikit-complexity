@@ -343,7 +343,6 @@ class CouzinLeadershipSystem(BaseSystem):
         4
     """
 
-    field = 'biology/collective_behaviour'
     topics = ('agents', 'schooling', 'leadership', 'collective decision', 'continuous space')
     references = ('Couzin et al. 2005', 'Mihailović et al. 2023')
     until = 300
@@ -426,5 +425,5 @@ class CouzinLeadershipSystem(BaseSystem):
                 ),
                 SwimmingInteraction('swimming', target='shoal', phase='swim'),
             ],
-            solver=MesaSolver(phases={'turn': {'activation': 'simultaneous'}, 'swim': {}}),
+            solver=MesaSolver(phases={'turn': {'activation': 'synchronous'}, 'swim': {}}),
         )

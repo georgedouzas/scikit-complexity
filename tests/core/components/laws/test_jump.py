@@ -59,7 +59,7 @@ def test_jump_moving_a_quantity_between_two_stocks_conserves_their_total():
 
 def test_jump_fires_a_change_of_a_network_given_as_a_pair():
     """Test that the pair of a kind and its settings is the request of a jump, which changes no value."""
-    law = JumpLaw(var('rate'), ('rewire', {'keep': 'source'}), label='rewiring')
+    law = JumpLaw(var('rate'), request='rewire', request_params={'keep': 'source'}, label='rewiring')
     law._check()
     request = law._get_request()
     assert (request.kind, request.keep) == ('rewire', 'source')
@@ -68,14 +68,15 @@ def test_jump_fires_a_change_of_a_network_given_as_a_pair():
 
 
 @pytest.mark.parametrize(
-    ('changes', 'message'),
+    ('arguments', 'message'),
     [
-        (('rewire', {'side': 'left'}), "jump law 'rewiring' has the unknown key 'side'"),
-        (('split', {}), 'Unknown topology request'),
-        (('rewire',), 'Give a mapping of the numbers it adds, or the pair'),
+        ({'request': 'rewire', 'request_params': {'side': 'left'}}, "jump law 'rewiring' has the unknown key 'side'"),
+        ({'request': 'split'}, 'Unknown topology request'),
+        ({'request': 'rewire', 'changes': {var('x'): 1}}, 'give it no changes'),
+        ({'request_params': {'keep': 'target'}}, 'has `request_params` but no request'),
     ],
 )
-def test_jump_check_rejects_a_bad_change_of_a_network(changes, message):
+def test_jump_check_rejects_a_bad_change_of_a_network(arguments, message):
     """Test that the jump checks the kind and the settings of the change of a network it fires."""
     with pytest.raises(ValidationError, match=message):
-        JumpLaw(var('rate'), changes, label='rewiring')._check()
+        JumpLaw(var('rate'), label='rewiring', **arguments)._check()

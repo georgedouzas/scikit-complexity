@@ -35,7 +35,7 @@ def gini(wealth: np.ndarray) -> float:
 system = BouchaudMezardWealthSystem(n_agents=N_AGENTS, J=J, sigma=SIGMA)
 observables = [
     *system.prepare().observables_,
-    Observable('gini', group='agents', variable='W', reduce=gini),
+    Observable('gini', group='agents', variable='W', kind=gini),
 ]
 whole_run = rrb.TimeRange(start=rrb.TimeRangeBoundary.infinite(), end=rrb.TimeRangeBoundary.infinite())
 blueprint = rrb.Blueprint(

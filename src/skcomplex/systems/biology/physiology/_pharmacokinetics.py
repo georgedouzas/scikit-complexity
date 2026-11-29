@@ -92,7 +92,6 @@ class TwoCompartmentPharmacokineticsSystem(BaseSystem):
         5.0
     """
 
-    field = 'biology/physiology'
     topics = ('pharmacology', 'pharmacokinetics', 'ode', 'compartments')
     references = ('Padmanabhan, Meskin, and Al Moustafa 2021', 'Hendriks et al. 2012')
     until = 3000.0

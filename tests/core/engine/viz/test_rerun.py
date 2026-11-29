@@ -499,7 +499,7 @@ def test_changing_network_logs_present_nodes_and_changed_edges(on_system):
         roles={'target': 'nodes'},
         laws=lambda s: [UpdateLaw(s.target.age, s.target.age + 1)],
     )
-    growth = Interaction('growth', laws=[UpdateLaw('add-node', 1, request_params={'edges': 1})])
+    growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params={'edges': 1})])
     system = System(
         elements=[
             Element('nodes', values={'age': 0.0}, **owned),

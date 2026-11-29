@@ -64,13 +64,13 @@ from sage.all__sagemath_symbolics import tanh
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import total
+from skcomplex.core.components.laws.utils import reduction
 from skcomplex.core.systems import System
 
 
 def relax(s):
     x = s.target.x
-    return [RateLaw(x.diff(s.t), -x + tanh(total(x)))]
+    return [RateLaw(x.diff(s.t), -x + tanh(reduction(x)))]
 
 
 units = Element('units', values={'x': np.linspace(-1, 1, 50)}, size=50)
@@ -82,9 +82,9 @@ The first three units end at -0.861, -0.855, and -0.85 at time 2. The initial va
 error of about `4e-15`, but this balance is unstable. Each unit feeds the total back to all 50, so the error grows, the
 total turns strongly negative, and every unit is pulled toward -1.
 
-`total`, `mean`, `maximum`, `minimum`, `variance`, and `count` of `skcomplex.core.components.laws.utils` reduce an
+`reduction` of `skcomplex.core.components.laws.utils`, with the kinds `'sum'`, `'mean'`, `'max'`, `'min'`, `'var'`, and `'count'`, reduces an
 expression over the members of a group inside any law. Inside the reduction, the symbols of a member stand for the
-reduced member. Outside it, they stand for the reading member. So `RateLaw(x.diff(t), -x + tanh(total(x)))` reads
+reduced member. Outside it, they stand for the reading member. So `RateLaw(x.diff(t), -x + tanh(reduction(x)))` reads
 the group total in every member's own law, and `system.equations_` shows it as
 `{'units.x[i]': '-units.x[i] + tanh(sum(units.x))'}`.
 
@@ -109,7 +109,7 @@ class Replication(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         x = s.population.x
-        self.laws_ = [RateLaw(x.diff(s.t), x * (total(x, weights=payoff) - total(x * total(x, weights=payoff))))]
+        self.laws_ = [RateLaw(x.diff(s.t), x * (reduction(x, weights=payoff) - reduction(x * reduction(x, weights=payoff))))]
 
 
 population = Element('population', values={'x': [0.1, 0.9]}, size=2)
@@ -120,9 +120,9 @@ game.simulate(until=40, dt=1.0).get_values('population.x')[-1].round(3).tolist()
 The shares settle at 0.667 and 0.333, where the two payoffs `-0.5 x_1 + 2 x_2` and `x_2` are equal. A reduction takes
 these arguments.
 
-- `where` selects the members with a condition on the reduced member, such as `count(where=s.x > 0.5)`. A reduction
+- `where` selects the members with a condition on the reduced member, such as `reduction(1, kind='count', where=s.x > 0.5)`. A reduction
   that selects no member is 0.
-- `weights` gives `total` and `mean` a constant matrix, a NumPy array or a SciPy sparse matrix, with one row per
+- `weights` gives the kinds `'sum'` and `'mean'` a constant matrix, a NumPy array or a SciPy sparse matrix, with one row per
   reading member and one column per reduced member. Member `i` then reads `sum_j W_ij a_j`, such as a payoff matrix.
   A vector with one weight per reduced member is a row that every reading member shares, such as the activities of a
   moment. A parameter of a matrix shape, such as `weights=s.W`, gives weights that a schedule, an experiment, or a
@@ -133,7 +133,7 @@ these arguments.
 Reductions follow these rules.
 
 - A reduction reads one group, and an argument that reads two groups raises an error.
-- Reductions nest, so the mean fitness `total(s.x * total(s.x, weights=A))` of replicator dynamics evaluates the inner
+- Reductions nest, so the mean fitness `reduction(s.x * reduction(s.x, weights=A))` of replicator dynamics evaluates the inner
   reduction first.
 - An interaction reads groups member by member outside reductions, which needs groups of one size. It reads other
   groups through reductions.
@@ -149,7 +149,7 @@ named units grow logistically and inhibit each other with the strength `beta = 2
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import total
+from skcomplex.core.components.laws.utils import reduction
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 
@@ -163,7 +163,7 @@ class Inhibition(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         x = s.units.x
-        self.laws_ = [RateLaw(x.diff(s.t), x * (1 - x) - s.beta * x * (total(x) - x))]
+        self.laws_ = [RateLaw(x.diff(s.t), x * (1 - x) - s.beta * x * (reduction(x) - x))]
 
 
 network = System(
@@ -302,14 +302,14 @@ from sage.all__sagemath_symbolics import tanh
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import total
+from skcomplex.core.components.laws.utils import reduction
 from skcomplex.core.engine.problems import RunStateSpec
 from skcomplex.core.systems import System
 
 
 def relax(s):
     x = s.target.x
-    return [RateLaw(x.diff(s.t), -x + tanh(total(x)))]
+    return [RateLaw(x.diff(s.t), -x + tanh(reduction(x)))]
 
 
 units = Element('units', values={'x': np.linspace(-1, 1, 50)}, size=50)

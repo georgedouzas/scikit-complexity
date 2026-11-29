@@ -268,7 +268,6 @@ class OverlappingPortfolioFireSalesSystem(BaseSystem):
         [10, 5]
     """
 
-    field = 'economics/finance'
     topics = ('systemic risk', 'fire sales', 'overlapping portfolios', 'bipartite network', 'market impact', 'agents')
     references = ('Bardoscia et al. 2021', 'Caccioli et al. 2014')
     until = 30

@@ -15,7 +15,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import ConstraintLaw
-from ....core.components.laws.utils import log_sum_exp, total
+from ....core.components.laws.utils import reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -141,8 +141,8 @@ class BoltzmannSumInteraction(Interaction):
         super()._prepare(context)
         s = context
         weight = -s.levels.energy / s.temperature
-        log_partition = log_sum_exp(weight, over=s.levels)
-        energy = total(s.levels.energy * exp(weight - log_partition), over=s.levels)
+        log_partition = reduction(weight, kind='logsumexp', over=s.levels)
+        energy = reduction(s.levels.energy * exp(weight - log_partition), over=s.levels)
         entropy = (s.target.log_partition + s.target.energy / s.temperature) / s.n_spins
         self.laws_ = [
             ConstraintLaw(s.target.log_partition == log_partition, target=s.target.log_partition),
@@ -187,7 +187,6 @@ class RandomEnergySystem(BaseSystem):
         True
     """
 
-    field = 'physics/statistical_mechanics'
     topics = ('disorder', 'glass transition', 'static')
     references = ('Derrida 1981', 'Bertin 2021')
 

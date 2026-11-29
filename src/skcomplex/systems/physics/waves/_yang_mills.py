@@ -402,7 +402,6 @@ class LatticeYangMillsSystem(BaseSystem):
         'ColorLinkElement'
     """
 
-    field = 'physics/waves'
     topics = ('gauge', 'lattice', 'monte carlo', 'yang-mills', 'qcd', 'cell complex')
     references = ('Satz 2022', 'Schwichtenberg 2020', 'Wilson 1974', 'Creutz 1980')
     until = 100

@@ -116,7 +116,7 @@ class GravityContactInteraction(Interaction):
         """
         super()._prepare(s)
         dx, dy = s.target.other.x - s.target.x, s.target.other.y - s.target.y
-        contacts = neighbors((dx**2 + dy**2) ** (-s.gamma / 2), over=RadiusNeighborhood(self.reach))
+        contacts = neighbors((dx**2 + dy**2) ** (-s.gamma / 2), neighborhood=RadiusNeighborhood(self.reach))
         self.laws_: list[BaseLaw] = [ConstraintLaw(s.target.contacts == contacts, target=s.target.contacts)]
 
 
@@ -158,10 +158,9 @@ class GravityUrbanScalingSystem(BaseSystem):
         100
     """
 
-    field = 'social/organizations'
     topics = ('urban scaling', 'gravity system', 'static', 'allometry')
     references = ('Ribeiro and Netto 2024, arXiv 2404.02642', 'Ribeiro et al. 2017')
-    observables = (Observable('total_contacts', group='residents', variable='contacts', reduce='sum'),)
+    observables = (Observable('total_contacts', group='residents', variable='contacts', kind='sum'),)
 
     def __init__(
         self,

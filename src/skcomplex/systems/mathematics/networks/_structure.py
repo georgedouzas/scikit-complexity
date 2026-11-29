@@ -142,13 +142,12 @@ class NetworkStructureAnalysisSystem(BaseSystem):
         34
     """
 
-    field = 'mathematics/networks'
     topics = ('network', 'centrality', 'communities', 'motifs', 'assortativity')
     references = ('Newman 2010', 'Milo et al. 2002', 'Blondel et al. 2008', 'Bertin 2021')
     until = 1
     dt = 1
     observables = (
-        Observable('clustering', group='nodes', variable='clustering', reduce='mean'),
+        Observable('clustering', group='nodes', variable='clustering', kind='mean'),
         Observable('path_length', _get_path_length),
         Observable('assortativity', _get_assortativity),
         Observable('modularity', _get_modularity),

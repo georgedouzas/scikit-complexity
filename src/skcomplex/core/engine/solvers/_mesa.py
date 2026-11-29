@@ -28,13 +28,13 @@ from ...components.laws._draw import _Draw
 from ...components.laws._rule import _RuleLaw
 from ...components.spaces import BaseSpace, ContinuousSpace, DelaunayNeighborhood, LatticeSpace, NetworkSpace
 from ...components.spaces._discrete_time import _DiscreteTime
-from ...enums import ActivationKind, DrawKind, FormKind, OrderKind, VariableKind
+from ...enums import DrawKind, FormKind, OrderKind, VariableKind
 from ...errors import ConservationError, SimulationError, SpaceError, ValidationError
 from ...types import Array
 from .._utils import declarations_of, default_of
 from ..backends import SupportSpec
 from ..compile._observables import ObservableEvaluator
-from ..compile._phase import DEFAULT_PHASE, _Phase
+from ..compile._phase import ACTIVATIONS, DEFAULT_PHASE, _Phase
 from ..problems import AgentSnapshotResult, ProblemSpec
 from ..problems._base_problem_spec import _CompiledAgents
 from ..problems._compiled_element_spec import _Variable
@@ -1137,17 +1137,17 @@ class MesaSolver(ExternalSolver):
 
     Args:
         activation:
-            The order in which the agents run their rules at every step: `'random'`, a new random order every step,
-            `'sequential'`, the order of creation, `'simultaneous'`, every agent reading the values at the start of
-            the step, or `'by-type'`, group after group, each in random order.
+            The order in which the agents run their rules at every step, a schedule of `ScheduleKind`:
+            `'random-sequential'`, a new random order every step, `'sequential'`, the order of creation,
+            `'synchronous'`, every agent reading the values at the start of the step, or `'by-type'`, group after
+            group, each in random order.
 
         phases:
-            The named phases of a step after the default one, a dict of the settings of every phase by name, such
-            as `{'quote': {}, 'settle': {'repeat': 3}}`. A phase takes `activation`, `'random'` by default, `repeat`,
-            the rounds per step, `groups`, the agent groups of `'by-type'` or `'visits'`, `visits`, the visits per
-            agent of `'visits'`, and `period` and `offset`, so that it runs in the steps `k` for which `k - offset`
+            The named phases of a step after the default one, a dict of the settings of every phase by name, such as
+            `{'quote': {}, 'settle': {'repeat': 3}}`. A phase takes `activation`, `'random-sequential'` by default,
+            `repeat`, the rounds per step, `groups`, the agent groups of `'by-type'` or `'visits'`, `visits`, the visits
+            per agent of `'visits'`, and `period` and `offset`, so that it runs in the steps `k` for which `k - offset`
             is a multiple of `period`. Rules join a phase with `UpdateLaw(s.target, quote, phase='quote')`.
-            which rules join with `UpdateLaw(s.target, quote, phase='quote')`.
 
         random_state:
             The seed or generator of the random numbers, or `None`.
@@ -1168,7 +1168,7 @@ class MesaSolver(ExternalSolver):
     Examples:
         >>> from skcomplex.core.engine.solvers import MesaSolver
         >>> from skcomplex.systems.economics.econophysics import BoltzmannWealthSystem
-        >>> system = BoltzmannWealthSystem(n_agents=10, solver=MesaSolver(activation='random')).prepare()
+        >>> system = BoltzmannWealthSystem(n_agents=10, solver=MesaSolver(activation='random-sequential')).prepare()
         >>> int(system.simulate(until=5, random_state=0).get_agents('traders', 5).values['wealth'].sum())
         10
     """
@@ -1176,7 +1176,7 @@ class MesaSolver(ExternalSolver):
     def __init__(
         self,
         *,
-        activation: str = 'random',
+        activation: str = 'random-sequential',
         phases: Mapping[str, Mapping[str, object]] | None = None,
         random_state: int | np.random.Generator | None = None,
         until: float = math.inf,
@@ -1328,17 +1328,17 @@ class MesaSolver(ExternalSolver):
             ValidationError:
                 The activation is not one of the known orders.
         """
-        if self.activation not in ActivationKind:
+        if self.activation not in ACTIVATIONS:
             error_msg = (
                 f'The activation of the Mesa solver is {self.activation!r}. Give one of '
-                f'{", ".join(repr(str(kind)) for kind in ActivationKind)}.'
+                f'{", ".join(repr(str(kind)) for kind in ACTIVATIONS)}.'
             )
             raise ValidationError(error_msg)
         declared = [
             *_Phase._get_phases_of('MesaSolver', self.phases),
             *(self._get_declared_phases(problem.system) if problem.system is not None else []),
         ]
-        if self.activation != ActivationKind.RANDOM and all(phase.name != DEFAULT_PHASE for phase in declared):
+        if self.activation != 'random-sequential' and all(phase.name != DEFAULT_PHASE for phase in declared):
             declared = [_Phase(DEFAULT_PHASE, activation=self.activation), *declared]
         return declared
 
@@ -1993,7 +1993,7 @@ class MesaSolver(ExternalSolver):
 
         Then the system rules of the phase run.
         """
-        if phase.activation == 'simultaneous':
+        if phase.activation == 'synchronous':
             self.buffer_ = {}
         try:
             if phase.activation == 'visits':

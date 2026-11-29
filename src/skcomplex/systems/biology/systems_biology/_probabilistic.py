@@ -228,7 +228,6 @@ class ProbabilisticBooleanNetworkSystem(BaseSystem):
         (0.6, 0.4)
     """
 
-    field = 'biology/systems_biology'
     topics = ('boolean network', 'gene regulation', 'discrete map', 'stochastic')
     references = ('Shmulevich et al. 2002', 'Raman 2021')
     until = 100

@@ -242,7 +242,6 @@ class SocialForceSystem(BaseSystem):
         [5, 5]
     """
 
-    field = 'social/crowds'
     topics = ('pedestrians', 'particles', 'lanes', 'self-organization')
     references = ('Helbing and Molnár 1995', 'Helbing 2001')
     until = 20.0

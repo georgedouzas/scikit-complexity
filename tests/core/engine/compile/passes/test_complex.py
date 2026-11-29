@@ -7,7 +7,7 @@ from sage.all__sagemath_symbolics import I, arg, conjugate, exp, gamma, imag_par
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import CallSpec, ConstraintLaw, EventLaw, JumpLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import laplacian, mod, total, where
+from skcomplex.core.components.laws.utils import laplacian, mod, reduction, where
 from skcomplex.core.components.spaces import LatticeNeighborhood, LatticeSpace
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.solvers import (
@@ -121,7 +121,9 @@ def test_complex_functions_split_into_parts():
     assert np.isclose(problem.states.read(updated, 'a.w'), 3 - 4j + np.angle(3 + 4j))
     values = np.array([0.0, 1.0, 2.0])
     group = Element('g', values={'z': values + 0j, 'm': np.zeros(3, dtype=complex)}, size=3)
-    problem = _system(group, lambda g, t: [UpdateLaw(g.z, g.z), UpdateLaw(g.m, total(exp(I * g.z)))]).prepare()._problem
+    problem = (
+        _system(group, lambda g, t: [UpdateLaw(g.z, g.z), UpdateLaw(g.m, reduction(exp(I * g.z)))]).prepare()._problem
+    )
     updated = problem.update(0.0, problem.initial_state, problem.initial_parameters)
     assert np.allclose(problem.states.read(updated, 'g.m'), np.exp(1j * values).sum())
 

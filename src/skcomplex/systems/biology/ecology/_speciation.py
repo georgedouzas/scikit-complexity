@@ -152,11 +152,10 @@ class NeutralBiodiversitySystem(BaseSystem):
         20
     """
 
-    field = 'biology/ecology'
     topics = ('neutral theory', 'biodiversity', 'speciation', 'agents', 'species abundance')
     references = ('Bertin 2021', 'Hubbell 2001', 'Vallade and Houchmandzadeh 2003')
     until = 500
-    observables = (Observable('richness', group='community', variable='species', reduce=_get_richness),)
+    observables = (Observable('richness', group='community', variable='species', kind=_get_richness),)
 
     def __init__(
         self,

@@ -250,7 +250,6 @@ class DcMotorSystem(BaseSystem):
         0.3
     """
 
-    field = 'engineering/mechatronics'
     topics = ('mechatronics', 'circuit', 'acausal components', 'euler-lagrange', 'ode')
     references = ('Fritzson 2015',)
     until = 10.0
@@ -378,7 +377,6 @@ class QuarterCarSystem(BaseSystem):
         0.1
     """
 
-    field = 'engineering/mechatronics'
     topics = ('mechatronics', 'suspension', 'mass spring damper', 'ode', 'second order')
     references = ('Fritzson 2015',)
     until = 10.0

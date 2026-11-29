@@ -18,7 +18,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import total
+from ....core.components.laws.utils import reduction
 from ....core.components.spaces import BaseSpace, LatticeSpace, RadiusNeighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -137,7 +137,6 @@ class ReplicatorDynamicsSystem(BaseSystem):
         3
     """
 
-    field = 'biology/evolution'
     topics = ('evolutionary game', 'replicator', 'ode', 'game theory')
     references = ('Taylor and Jonker 1978', 'Maynard Smith 1982', 'Gros 2015', 'Szabó and Fáth 2007')
     until = 30.0
@@ -180,7 +179,7 @@ class ReplicatorDynamicsSystem(BaseSystem):
         replication = ReplicatorInteraction(
             'replication',
             target='population',
-            fitness=lambda s: total(s.target.x, weights=weights),
+            fitness=lambda s: reduction(s.target.x, weights=weights),
         )
         self.system_ = System(self.label, elements=[population], interactions=[replication])
 
@@ -270,7 +269,6 @@ class RockPaperScissorsSystem(BaseSystem):
         (10, 10)
     """
 
-    field = 'biology/evolution'
     topics = ('evolutionary game', 'lattice', 'cyclic dominance', 'spirals', 'stochastic')
     references = ('Szabó and Fáth 2007', 'Reichenbach, Mobilia, and Frey 2007')
     until = 100

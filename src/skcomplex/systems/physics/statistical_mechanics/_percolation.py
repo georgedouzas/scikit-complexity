@@ -97,7 +97,6 @@ class ContinuumPercolationSystem(BaseSystem):
         32
     """
 
-    field = 'physics/statistical_mechanics'
     topics = ('percolation', 'disorder', 'clusters', 'static')
     references = ('Satz 2022', 'Mertens and Moore 2012')
 

@@ -14,15 +14,15 @@ from ..core.components import Tags
 from ..core.errors import RegistryError, ValidationError
 from ..core.systems import BaseSystem
 
-LISTED = ('field', 'topics', 'references')
+LISTED = ('topics', 'references')
 
 
 class _SystemClasses:
     """Reader of the system classes of a package.
 
     It finds them in the sources without importing them. A system class is a class whose body gives the class variable
-    `field`. Its field and topics are read from the sources, so selecting classes by them imports only the modules of
-    the selected classes.
+    `topics`. Its field is the package of its module, as `BaseSystem.get_field` derives it, and its topics are read
+    from the sources, so selecting classes by them imports only the modules of the selected classes.
 
     Args:
         root:
@@ -65,7 +65,7 @@ class _SystemClasses:
 
         Raises:
             RegistryError:
-                A system class is not named with the suffix `System`, or gives its field, topics, or references with a
+                A system class is not named with the suffix `System`, or gives its topics or references with a
                 value computed at run time.
 
             ValidationError:
@@ -127,11 +127,12 @@ class _SystemClasses:
                 definitions = [
                     node
                     for node in ast.parse(path.read_text()).body
-                    if isinstance(node, ast.ClassDef) and self._get_class_value(node, 'field') is not None
+                    if isinstance(node, ast.ClassDef) and self._get_class_value(node, 'topics') is not None
                 ]
                 constants = self._get_constants(path) if definitions else {}
+                field = '/'.join(path.parent.relative_to(self.root).parts)
                 for node in definitions:
-                    found[node.name] = self._get_class_listing(node, module, constants)
+                    found[node.name] = self._get_class_listing(node, module, field, constants)
             self._found = found
         return self._found
 
@@ -139,6 +140,7 @@ class _SystemClasses:
         self,
         node: ast.ClassDef,
         module: str,
+        field: str,
         constants: dict[str, object],
     ) -> tuple[str, str, tuple[str, ...]]:
         """Return the module, the field path, and the topics of a system class.
@@ -152,6 +154,9 @@ class _SystemClasses:
             module:
                 The dotted name of the module.
 
+            field:
+                The field path of the package of the module.
+
             constants:
                 The module-level literal constants of the module.
 
@@ -161,17 +166,16 @@ class _SystemClasses:
 
         Raises:
             RegistryError:
-                The class is not named with the suffix `System`, gives its field path as no string, or gives a listed
-                class variable with a value computed at run time.
+                The class is not named with the suffix `System`, or gives a listed class variable with a value
+                computed at run time.
         """
         values = {
             name: self._get_literal(self._get_class_value(node, name), name, module, constants) for name in LISTED
         }
-        field = values['field']
-        if not node.name.endswith('System') or not isinstance(field, str):
+        if not node.name.endswith('System'):
             error_msg = (
-                f'The class {node.name} of {module} gives the class variable `field`, so it is a system class. Name it '
-                'with the suffix `System`, and give `field` as a string.'
+                f'The class {node.name} of {module} gives the class variable `topics`, so it is a system class. Name '
+                'it with the suffix `System`.'
             )
             raise RegistryError(error_msg)
         for name in ('topics', 'references'):
@@ -313,7 +317,7 @@ def all_systems(
 
     Raises:
         RegistryError:
-            A system class is not named with the suffix `System`, or gives its field, topics, or references with a
+            A system class is not named with the suffix `System`, or gives its topics or references with a
             value computed at run time.
 
         ValidationError:

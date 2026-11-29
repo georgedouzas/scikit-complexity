@@ -205,7 +205,6 @@ class DeformableActiveParticlesSystem(BaseSystem):
         5
     """
 
-    field = 'physics/active_matter'
     topics = ('active matter', 'deformable particles', 'tensor', 'circular motion', 'bifurcation')
     references = ('Ohta and Ohkuma 2009', 'Ohta 2017', 'Tarama 2017')
     until = 100.0

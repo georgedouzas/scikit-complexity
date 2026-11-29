@@ -66,7 +66,7 @@ def light(s: SimpleNamespace) -> object:
 def _observed(values: np.ndarray, axis: tuple, function: Callable[[SimpleNamespace], object]) -> np.ndarray:
     """Return an observable of a constant density on one class axis at every cell."""
     space = PhaseSpace(LatticeSpace((1,)), [axis]).prepare()
-    observables = [Observable('value', function, group='g', reduce=np.asarray)]
+    observables = [Observable('value', function, group='g', kind=np.asarray)]
     system = System(elements=[AmountElement('g', x=values, space=space)]).prepare(observables)
     trajectory = system.simulate(until=0.1, dt=0.1, observables=observables)
     return np.asarray(trajectory.get_values('value'), dtype=float)[-1].ravel()

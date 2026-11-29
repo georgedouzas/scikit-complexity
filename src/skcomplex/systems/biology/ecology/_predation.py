@@ -324,7 +324,6 @@ class RosenzweigMacarthurSystem(BaseSystem):
         5.0
     """
 
-    field = 'biology/ecology'
     topics = ('predator-prey', 'ode', 'tipping', 'rate-induced tipping', 'slow-fast')
     references = ('Rosenzweig and MacArthur 1963', 'Datseris and Parlitz 2022')
     until = 150.0
@@ -429,7 +428,6 @@ class NicholsonBaileySystem(BaseSystem):
         3.0
     """
 
-    field = 'biology/ecology'
     topics = ('host-parasitoid', 'discrete map', 'oscillation')
     references = ('Nicholson and Bailey 1935', 'Argun et al. 2021')
     until = 30
@@ -528,7 +526,6 @@ class LotkaVolterraWithHarvestingSystem(BaseSystem):
         ['prey_harvest', 'predator_harvest']
     """
 
-    field = 'biology/ecology'
     topics = ('predator-prey', 'ode', 'harvesting', 'oscillation')
     references = ('Volterra 1926', 'Trzaska 2023')
     until = 50.0
@@ -634,7 +631,6 @@ class StochasticPredatorPreySystem(BaseSystem):
         1000.0
     """
 
-    field = 'biology/ecology'
     topics = ('predator-prey', 'jump process', 'gillespie', 'paradox of enrichment')
     references = ('Carmichael and Hadžikadić 2019', 'Rosenzweig 1971')
     until = 100.0

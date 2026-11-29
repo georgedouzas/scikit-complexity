@@ -379,8 +379,8 @@ def declared_variables(component: object) -> dict[str, tuple[_Variable, object]]
     Examples:
         >>> from skcomplex.core.components.interactions import TrainingInteraction
         >>> from skcomplex.core.engine._utils import declared_variables
-        >>> declared_variables(TrainingInteraction)['learning_rate'][1]
-        0.001
+        >>> list(declared_variables(TrainingInteraction))
+        ['system']
     """
     cls = component if isinstance(component, type) else type(component)
     if not issubclass(cls, BaseComponent):
@@ -436,8 +436,8 @@ def declarations_of(component: object, kind: VariableKind) -> dict[str, _Variabl
         >>> from skcomplex.core.components.interactions import TrainingInteraction
         >>> from skcomplex.core.engine._utils import declarations_of
         >>> from skcomplex.core.enums import VariableKind
-        >>> list(declarations_of(TrainingInteraction, VariableKind.PARAMETER))
-        ['learning_rate', 'momentum', 'beta1', 'beta2']
+        >>> list(declarations_of(TrainingInteraction, VariableKind.ROLE))
+        ['system']
     """
     return {name: variable for name, (variable, _) in declared_variables(component).items() if variable.kind == kind}
 
@@ -468,8 +468,8 @@ def default_of(component: object, name: str) -> object:
     Examples:
         >>> from skcomplex.core.components.interactions import TrainingInteraction
         >>> from skcomplex.core.engine._utils import default_of
-        >>> default_of(TrainingInteraction, 'beta2')
-        0.999
+        >>> default_of(TrainingInteraction, 'system')
+        0.0
     """
     return declared_variables(component)[name][1]
 

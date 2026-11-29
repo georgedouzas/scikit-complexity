@@ -286,7 +286,6 @@ class SampleSpaceReducingSystem(BaseSystem):
         4
     """
 
-    field = 'mathematics/stochastic_processes'
     topics = ('sample space reduction', 'agents', 'zipf', 'power law')
     references = ('Corominas-Murtra, Hanel, and Thurner 2015', 'Thurner et al. 2018')
     until = 100
@@ -347,7 +346,6 @@ class FragmentationSystem(BaseSystem):
         1
     """
 
-    field = 'mathematics/stochastic_processes'
     topics = ('fragmentation', 'agents', 'sample space reduction')
     references = ('Thurner et al. 2018',)
     until = 30
@@ -413,7 +411,6 @@ class CascadingSampleSpaceReducingSystem(BaseSystem):
         4
     """
 
-    field = 'mathematics/stochastic_processes'
     topics = ('sample space reduction', 'agents', 'cascade', 'power law')
     references = ('Corominas-Murtra, Hanel, and Thurner 2017', 'Thurner et al. 2018')
     until = 100

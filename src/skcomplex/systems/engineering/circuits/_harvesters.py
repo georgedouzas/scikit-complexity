@@ -150,7 +150,6 @@ class VibrationEnergyHarvesterSystem(BaseSystem):
         1000.0
     """
 
-    field = 'engineering/circuits'
     topics = ('energy harvesting', 'piezoelectric', 'vibration', 'vehicles', 'ode')
     references = ('Trzaska 2023',)
     until = 10.0

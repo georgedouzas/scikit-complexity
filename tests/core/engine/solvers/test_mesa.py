@@ -887,7 +887,7 @@ class TotalReader(Interaction):
 def test_history_reads_an_observable_at_earlier_steps():
     """Test that a rule reads the values of an observable of the run at the end of every earlier step."""
     system = _visited_system(_visits(1.0), interactions=[TotalReader('reader')])
-    observables = [Observable('total', group='visited', variable='visits', reduce='sum')]
+    observables = [Observable('total', group='visited', variable='visits', kind='sum')]
     solver = _stepped(system, until=3, observables=tuple(observables))
     assert solver.storage_['reader']['histories'] == [[], [4.0], [4.0, 8.0]]
 
@@ -899,7 +899,7 @@ def _weight_of(agent: VisitedView) -> float:
 
 def test_observables_read_agent_views():
     """Test that an observable of an agent group reads the views of its agents, with the parameters of the group."""
-    observables = [Observable('weights', group='visited', expression=_weight_of, reduce='sum')]
+    observables = [Observable('weights', group='visited', expression=_weight_of, kind='sum')]
     trajectory = _visited_system(_visits(1.0)).prepare().simulate(until=1, observables=observables)
     assert trajectory.get_values('weights').tolist() == [8.0, 8.0]
 
@@ -1238,7 +1238,7 @@ def test_history_keeps_reported_objects():
 
 def test_observable_keeps_a_hashable_value():
     """Test that an observable of a group by a function of its values may give an object."""
-    observables = [Observable('lengths', group='queues', variable='orders', reduce=_lengths)]
+    observables = [Observable('lengths', group='queues', variable='orders', kind=_lengths)]
     system = System(elements=[_queues()], interactions=[QueueInteraction('queue', target='queues')])
     trajectory = system.prepare().simulate(until=2, observables=observables, random_state=0)
     assert trajectory.get_values('lengths')[0] == pytest.approx([0, 1])

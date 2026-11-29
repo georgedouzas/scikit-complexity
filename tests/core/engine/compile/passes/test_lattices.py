@@ -197,7 +197,7 @@ def test_neighbor_sum_ignores_padding():
     def laws(s):
         """Return the XY energy of a node, sampled by rotations."""
         theta = s.target.theta
-        return [ObjectiveLaw(-s.target.J * neighbors(cos(theta - s.target.other.theta), reduce='sum'), theta)]
+        return [ObjectiveLaw(-s.target.J * neighbors(cos(theta - s.target.other.theta), kind='sum'), theta)]
 
     graph = nx.star_graph(4)
     angles = np.random.default_rng(0).uniform(0, 2 * np.pi, 5)
@@ -247,7 +247,12 @@ def _hexagonal_spins(space):
     def laws(s):
         """Return the energy of a spin over the temperature."""
         spin = s.target.spin
-        return [ObjectiveLaw(-spin * sum(neighbors(spin, hexagonal, reduce='each')) / s.target.temperature, spin)]
+        return [
+            ObjectiveLaw(
+                -spin * sum(neighbors(spin, kind='each', neighborhood=hexagonal)) / s.target.temperature,
+                spin,
+            ),
+        ]
 
     spins = Element('spins', values={'spin': 1.0, 'temperature': 2.0}, space=space)
     solver = MetropolisSolver(moves={'spins.spin': 'flip'}, schedule='colored', neighborhood=hexagonal)

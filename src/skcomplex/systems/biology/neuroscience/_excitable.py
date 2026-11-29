@@ -132,12 +132,11 @@ class KinouchiCopelliSystem(BaseSystem):
         0.25
     """
 
-    field = 'biology/neuroscience'
     topics = ('excitable', 'network', 'criticality', 'dynamic range', 'stochastic')
     references = ('Kinouchi and Copelli 2006', 'Larremore et al. 2011')
     until = 1000
     dt = 1
-    observables = (Observable('activity', group='neurons', variable='phase', reduce=_get_excited_fraction),)
+    observables = (Observable('activity', group='neurons', variable='phase', kind=_get_excited_fraction),)
 
     def __init__(
         self,

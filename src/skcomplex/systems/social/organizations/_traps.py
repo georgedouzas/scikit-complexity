@@ -203,7 +203,6 @@ class SuccessToTheSuccessfulSystem(BaseSystem):
         60.0
     """
 
-    field = 'social/organizations'
     topics = ('system traps', 'competitive exclusion', 'stocks and flows', 'system dynamics', 'ode')
     references = ('Meadows 2008',)
     until = 100.0
@@ -334,7 +333,6 @@ class ShiftingTheBurdenSystem(BaseSystem):
         0.0
     """
 
-    field = 'social/organizations'
     topics = ('system traps', 'addiction', 'stocks and flows', 'system dynamics', 'ode')
     references = ('Meadows 2008',)
     until = 60.0
@@ -464,7 +462,6 @@ class EscalationSystem(BaseSystem):
         0.2
     """
 
-    field = 'social/organizations'
     topics = ('system traps', 'arms race', 'stocks and flows', 'system dynamics', 'ode')
     references = ('Meadows 2008',)
     until = 100.0
@@ -583,7 +580,6 @@ class PolicyResistanceSystem(BaseSystem):
         0.0
     """
 
-    field = 'social/organizations'
     topics = ('system traps', 'policy resistance', 'stocks and flows', 'system dynamics', 'ode')
     references = ('Meadows 2008',)
     until = 100.0
@@ -732,7 +728,6 @@ class DriftToLowPerformanceSystem(BaseSystem):
         0.0
     """
 
-    field = 'social/organizations'
     topics = ('system traps', 'eroding goals', 'stocks and flows', 'system dynamics', 'ode')
     references = ('Meadows 2008',)
     until = 100.0

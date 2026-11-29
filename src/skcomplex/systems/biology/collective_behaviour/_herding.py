@@ -341,7 +341,6 @@ class ShepherdingSystem(BaseSystem):
         ['sheep', 'shepherds']
     """
 
-    field = 'biology/collective_behaviour'
     topics = ('shepherding', 'herding', 'agents', 'swarm control')
     references = ('Strömbom et al. 2014', 'Long et al. 2020')
     until = 300

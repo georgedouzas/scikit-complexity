@@ -12,7 +12,7 @@ from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import distributed_delay, inverse_helmholtz, mean, total
+from skcomplex.core.components.laws.utils import distributed_delay, inverse_helmholtz, reduction
 from skcomplex.core.components.spaces import LatticeSpace, NetworkSpace
 from skcomplex.core.engine._utils import symbol
 from skcomplex.core.engine.backends import NumpyBackend
@@ -184,17 +184,17 @@ def _member_timed(member):
 
 def _local_field_energy(member):
     """Return a member's state times the weighted total of the states of the others."""
-    return member.x * total(member.x, weights=FIELD_WEIGHTS)
+    return member.x * reduction(member.x, weights=FIELD_WEIGHTS)
 
 
 def _deviation(member):
     """Return a member's deviation from the group mean."""
-    return member.x - mean(member.x)
+    return member.x - reduction(member.x, kind='mean')
 
 
 def _deviation_from_other(member):
     """Return a member's state minus the mean of a symbol that is not one of its group."""
-    return member.x - mean(member.x, over=symbol('elsewhere'))
+    return member.x - reduction(member.x, kind='mean', over=symbol('elsewhere'))
 
 
 def _perceived(s):
@@ -302,7 +302,7 @@ class MixedReductionInteraction(Interaction):
         """Set a rate that reads the reduction the interaction tests."""
         super()._prepare(context)
         s = context
-        self.laws_ = [RateLaw(s.target.x, total(s.first.wealth + s.second.wealth))]
+        self.laws_ = [RateLaw(s.target.x, reduction(s.first.wealth + s.second.wealth))]
 
 
 class ForeignReductionInteraction(Interaction):
@@ -323,7 +323,7 @@ class ForeignReductionInteraction(Interaction):
         """Set a rate that reduces the wealth of the agents times the target."""
         super()._prepare(context)
         s = context
-        self.laws_ = [RateLaw(s.target.x, total(s.first.wealth * s.target.x))]
+        self.laws_ = [RateLaw(s.target.x, reduction(s.first.wealth * s.target.x))]
 
 
 def _village(interaction):
@@ -367,7 +367,7 @@ def test_observable_evaluator_lowers_field_operators():
     """Test that an observable of a field applies a field inversion at every site, as a law of the field would."""
     values = np.sin(np.pi * np.arange(1, 9) / 9)
     field = Element('field', values={'u': values}, space=LatticeSpace(8, boundary={'u': ('fixed', 0)}))
-    observable = Observable('psi', _field_streamfunction, group='field', reduce=_field_values)
+    observable = Observable('psi', _field_streamfunction, group='field', kind=_field_values)
     problem = PassCompiler(observables=[observable]).prepare(System(elements=[field])).run().problem_
     evaluator = ObservableEvaluator(problem).prepare()
     psi = evaluator.evaluate(0.0, problem.initial_state, problem.initial_parameters)['psi']
@@ -472,7 +472,7 @@ def test_observables_read_time():
 
 def test_observable_reads_weighted_reduction_of_its_members():
     """Test that a member expression with a weighted total gives the local field energy at every frame."""
-    trajectory = _decaying_group(Observable('energy', _local_field_energy, group='u', reduce='sum'), until=2)
+    trajectory = _decaying_group(Observable('energy', _local_field_energy, group='u', kind='sum'), until=2)
     x = np.asarray(trajectory.get_values('u.x'))
     np.testing.assert_allclose(
         trajectory.get_values('energy'),
@@ -483,7 +483,7 @@ def test_observable_reads_weighted_reduction_of_its_members():
 
 def test_observable_reads_plain_reduction_of_its_members():
     """Test that a member expression with a plain mean gives the variance of the group at every frame."""
-    trajectory = _decaying_group(Observable('spread', _deviation, group='u', reduce='var'), until=2)
+    trajectory = _decaying_group(Observable('spread', _deviation, group='u', kind='var'), until=2)
     np.testing.assert_allclose(
         trajectory.get_values('spread'),
         np.asarray(trajectory.get_values('u.x')).var(axis=1),
@@ -494,7 +494,7 @@ def test_observable_reads_plain_reduction_of_its_members():
 def test_observable_rejects_reduction_over_another_group():
     """Test that a reduction over a group other than the observable's raises the role error of laws."""
     with pytest.raises(RoleError, match=r'observable other reads a group other than u'):
-        _decaying_group(Observable('other', _deviation_from_other, group='u', reduce='sum'))
+        _decaying_group(Observable('other', _deviation_from_other, group='u', kind='sum'))
 
 
 def test_observable_of_an_element_records_its_expression_with_delays():
@@ -571,7 +571,7 @@ def _springs():
 
 def test_reduction_over_members_reads_their_derivatives():
     """Test that the mean energy of masses on springs reads `x'` of every mass, so it is conserved."""
-    observable = Observable('energy', _member_energy, group='masses', reduce='mean')
+    observable = Observable('energy', _member_energy, group='masses', kind='mean')
     trajectory = _springs().prepare().simulate(until=3.0, dt=0.5, observables=[observable])
     np.testing.assert_allclose(trajectory.get_values('energy'), 7 / 3, rtol=1e-3)
 
@@ -580,7 +580,7 @@ def test_laws_read_a_reduction_of_the_derivatives_of_members():
     """Test that a law reads the mean speed of masses as the evaluator records it, which is not zero."""
     observed = _springs()
     observed.label = 'system'
-    observables = [Observable('system/speed', _member_speed, group='masses', reduce='mean')]
+    observables = [Observable('system/speed', _member_speed, group='masses', kind='mean')]
     reader = ReadInteraction('read', probe='probe', source='system/speed')
     system = System(elements=[Element('probe', values={'y': 0.0})], systems=[observed], interactions=[reader])
     problem = PassCompiler(backend=NumpyBackend(), observables=observables).prepare(system).run().problem_
@@ -602,11 +602,15 @@ def test_reductions_over_a_grown_group_read_only_its_members():
     """Test that a network that gains one node per step counts and sums its nodes, not the spare rows of the group."""
     goods = Element('goods', values={'age': 1.0}, space=NetworkSpace(nx.empty_graph(3)))
     request = {'independent': True, 'one': True}
-    growth = Interaction('growth', roles={'goods': 'goods'}, laws=[UpdateLaw('add-node', 1.0, request_params=request)])
+    growth = Interaction(
+        'growth',
+        roles={'goods': 'goods'},
+        laws=[UpdateLaw(None, 1.0, request='add-node', request_params=request)],
+    )
     observables = [
-        Observable('count', group='goods', reduce='count'),
-        Observable('total', group='goods', variable='age', reduce='sum'),
-        Observable('aged', _age, group='goods', reduce='count'),
+        Observable('count', group='goods', kind='count'),
+        Observable('total', group='goods', variable='age', kind='sum'),
+        Observable('aged', _age, group='goods', kind='count'),
     ]
     trajectory = System(elements=[goods], interactions=[growth]).prepare(observables).simulate(until=4, random_state=0)
     for name in ('count', 'total', 'aged'):

@@ -252,7 +252,6 @@ class InsiderSabotageSystem(BaseSystem):
         [20, 2]
     """
 
-    field = 'social/organizations'
     topics = ('organizations', 'agents', 'grid', 'insider threat')
     references = ('Ardiles Cruz et al. 2019', 'Carmichael et al. 2019')
     until = 365

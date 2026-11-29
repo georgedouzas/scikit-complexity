@@ -243,7 +243,6 @@ class PrisonersDilemmaTournamentSystem(BaseSystem):
         10
     """
 
-    field = 'social/cooperation'
     topics = ('agents', 'games', 'cooperation', 'evolution')
     references = ('Axelrod 1984', 'Downey 2018')
     until = 50

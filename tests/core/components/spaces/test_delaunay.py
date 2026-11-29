@@ -15,7 +15,7 @@ from skcomplex.core.systems import System
 
 def _count(s):
     """Return the sum of the tags of the Delaunay neighbours, powers of two that name them, as the value `out`."""
-    return [UpdateLaw(s.target.out, neighbors(s.target.other.tag, over=DelaunayNeighborhood(), reduce='sum'))]
+    return [UpdateLaw(s.target.out, neighbors(s.target.other.tag, kind='sum', neighborhood=DelaunayNeighborhood()))]
 
 
 def _system(positions, side, boundary, backend='auto', tags=None):

@@ -48,7 +48,11 @@ class EdgeDrawInteraction(Interaction):
             The name of the state of the edges that holds the weight.
 
         along:
-            The edges the laws run on, `True` for the edges of the network the group lives on, or the name of a layer.
+            The edges the laws run on, `'edges'` for the edges of the network the group lives on, of the layer of
+            `along_params`.
+
+        along_params:
+            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
 
     Examples:
         >>> from skcomplex.systems.biology.common.networks import EdgeDrawInteraction
@@ -67,9 +71,10 @@ class EdgeDrawInteraction(Interaction):
         low: float = -1.0,
         high: float = 1.0,
         state: str = 'w',
-        along: bool | str = True,
+        along: str | None = 'edges',
+        along_params: dict[str, object] | None = None,
     ) -> None:
-        super().__init__(label, among=among, along=along)
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.noise = noise
         self.low = low
         self.high = high

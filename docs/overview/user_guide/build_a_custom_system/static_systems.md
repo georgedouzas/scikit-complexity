@@ -46,7 +46,7 @@ equations are solved in one of two ways.
 
 Equations combine across the components of a system.
 
-- A target on a group gives one unknown per member, and reductions such as `total` couple the members.
+- A target on a group gives one unknown per member, and reductions such as `reduction` couple the members.
 - The equations of one target from every element and interaction add.
 - A system without equations solves to its initial state, so its observables run on quenched states in one frame.
 
@@ -55,8 +55,8 @@ that is not a state.
 
 ## Log-sum-exp
 
-This section reduces over a group without overflow. `log_sum_exp(expression, over=None)` reduces over the members of a
-group like `total`, as `log sum_j exp(a_j)`, without overflow for values of any size. A system-level observable cannot
+This section reduces over a group without overflow. `reduction(expression, kind='logsumexp')` reduces over the members of a
+group like a sum, as `log sum_j exp(a_j)`, without overflow for values of any size. A system-level observable cannot
 reach a group from another element. So a quantity built on it is an `ConstraintLaw` on a scalar element, read by an
 interaction that binds the group. The random energy system of Derrida, `RandomEnergySystem` of the catalog, computes
 its entropy this way, from the energies of all the configurations of its spins.

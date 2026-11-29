@@ -162,7 +162,6 @@ class AbsorbingBirthDeathSystem(BaseSystem):
         50.0
     """
 
-    field = 'physics/statistical_mechanics'
     topics = ('absorbing state', 'phase transition', 'birth-death process', 'metastability', 'jump process')
     references = ('Bertin 2021', 'Hinrichsen 2000')
     until = 100.0

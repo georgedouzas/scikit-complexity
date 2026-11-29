@@ -372,7 +372,6 @@ class RadiotherapyCompetitionSystem(BaseSystem):
         0.1
     """
 
-    field = 'biology/oncology'
     topics = ('radiotherapy', 'ode', 'competition', 'dosing')
     references = (BOOK, 'Belostotski and Freedman 2005', 'Liu and Yang 2014')
     until = 1400.0
@@ -544,7 +543,6 @@ class LQRadiosensitizerSystem(BaseSystem):
         0.0
     """
 
-    field = 'biology/oncology'
     topics = ('radiotherapy', 'ode', 'linear-quadratic', 'events', 'dosing')
     references = (BOOK, 'Cardilin et al. 2019')
     until = 120.0

@@ -538,14 +538,13 @@ class ShopsSystem(BaseSystem):
         [25, 4]
     """
 
-    field = 'economics/markets'
     topics = ('market', 'agents', 'retail', 'digital market', 'grid')
     references = ('Hamill and Gilbert 2016 sec. 6.3-6.4',)
     until = 100
     observables = (
-        Observable('open_shops', group='shops', variable='price', reduce='count'),
-        Observable('mean_price', group='shops', variable='price', reduce='mean'),
-        Observable('concentration', group='shops', variable='sales', reduce=_get_largest_share),
+        Observable('open_shops', group='shops', variable='price', kind='count'),
+        Observable('mean_price', group='shops', variable='price', kind='mean'),
+        Observable('concentration', group='shops', variable='sales', kind=_get_largest_share),
     )
 
     def __init__(

@@ -7,7 +7,7 @@ from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import ObjectiveLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import count, maximum, mean, neighbors, total
+from skcomplex.core.components.laws.utils import neighbors, reduction
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine.compile._observables import ObservableEvaluator
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
@@ -24,8 +24,6 @@ from skcomplex.systems.biology.common.populations import (
 from skcomplex.systems.biology.ecology import PredationInteraction
 from skcomplex.systems.economics.markets import CobwebInteraction, MarketElement
 from skcomplex.systems.economics.resources import HarvestingSystem
-
-REDUCTIONS = {'sum': total, 'mean': mean, 'max': maximum}
 
 
 def breed(agent, system):
@@ -54,16 +52,16 @@ def _counting(label, target, source):
     return Interaction(
         label,
         roles={'target': target, 'source': source},
-        laws=lambda s: [RateLaw(s.target.x, count(s.source))],
+        laws=lambda s: [RateLaw(s.target.x, reduction(1, kind='count', over=s.source))],
     )
 
 
-def _wealth(label, target, source, reduction='sum'):
-    """Return a one-off interaction whose rate reduces the wealth of a group, such as `dn/dt = total(source.wealth)`."""
+def _wealth(label, target, source, kind='sum'):
+    """Return a one-off interaction whose rate reduces the wealth of a group, such as `dn/dt = sum(source.wealth)`."""
     return Interaction(
         label,
         roles={'target': target, 'source': source},
-        laws=lambda s: [RateLaw(s.target.x, REDUCTIONS[reduction](s.source.wealth))],
+        laws=lambda s: [RateLaw(s.target.x, reduction(s.source.wealth, kind))],
     )
 
 
@@ -208,15 +206,15 @@ def test_held_reduction_counts_agents():
     assert trajectory.get_values('land/soil.x')[-1] == pytest.approx(12)
 
 
-@pytest.mark.parametrize(('reduction', 'expected'), [('sum', 3.0), ('mean', 1.0), ('max', 1.0)])
-def test_held_reductions_of_agent_states(reduction, expected):
+@pytest.mark.parametrize(('kind', 'expected'), [('sum', 3.0), ('mean', 1.0), ('max', 1.0)])
+def test_held_reductions_of_agent_states(kind, expected):
     """Test that laws read the total, the mean, and the largest value of an agent state across partitions."""
     system = System(
         systems=[System('land', elements=[PopulationElement('soil')]), _farmers(3)],
-        interactions=[_wealth('accumulate', 'land/soil', 'village/farmers', reduction)],
+        interactions=[_wealth('accumulate', 'land/soil', 'village/farmers', kind)],
     )
     trajectory = system.prepare().simulate(until=1, dt=1)
-    assert trajectory.get_values(f'village/farmers_{reduction}.value')[0] == expected
+    assert trajectory.get_values(f'village/farmers_{kind}.value')[0] == expected
     assert trajectory.get_values('land/soil.x')[-1] == pytest.approx(1.0 + expected)
 
 
@@ -239,7 +237,7 @@ def test_reduction_of_element_group_reads_other_partition():
     tally = Interaction(
         'tally',
         roles={'target': 'ledger/tally', 'source': 'herds/herd'},
-        laws=lambda s: [UpdateLaw(s.target.k, total(s.source.x))],
+        laws=lambda s: [UpdateLaw(s.target.k, reduction(s.source.x))],
     )
     system = _ledger(tally).prepare()
     trajectory = system.simulate(until=1, dt=1)
@@ -254,7 +252,7 @@ def test_held_observable_reduces_element_group():
         roles={'target': 'ledger/tally', 'source': 'herds/largest'},
         laws=lambda s: [UpdateLaw(s.target.k, s.source.value)],
     )
-    largest = Observable('herds/largest', group='herd', reduce=np.max, variable='x')
+    largest = Observable('herds/largest', group='herd', kind=np.max, variable='x')
     trajectory = _ledger(copy).prepare([largest]).simulate(until=1, dt=1)
     assert trajectory.get_values('herds/largest.value')[0] == 3.0
     assert trajectory.get_values('ledger/tally.k')[-1] == pytest.approx(3.0)

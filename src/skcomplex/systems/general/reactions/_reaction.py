@@ -24,6 +24,12 @@ from .types import Stoichiometry
 MODES = ('rate', 'jump', 'langevin')
 AGENT_MODES = ('rate', 'jump')
 ENTRY_SIZE = 2
+SCHEDULES = (
+    ScheduleKind.SYNCHRONOUS,
+    ScheduleKind.SEQUENTIAL,
+    ScheduleKind.RANDOM_SEQUENTIAL,
+    ScheduleKind.MEMBER,
+)
 
 
 class ReactionInteraction(Interaction):
@@ -348,7 +354,7 @@ class ReactionInteraction(Interaction):
         """
         if self.schedule is None:
             return
-        self._check_variant('schedule', self.schedule, ScheduleKind)
+        self._check_variant('schedule', self.schedule, SCHEDULES)
         if self.target is None:
             error_msg = (
                 f'Reaction {self.label!r} has the schedule {self.schedule!r} but no target. Give the agent group as '

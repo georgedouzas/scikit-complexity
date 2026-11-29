@@ -103,7 +103,6 @@ class FractionalRelaxationSystem(BaseSystem):
         1.0
     """
 
-    field = 'mathematics/fractional_dynamics'
     topics = ('fractional', 'memory', 'anomalous relaxation')
     references = ('Podlubny 1999', 'Trzaska 2023')
     until = 20.0
@@ -240,7 +239,6 @@ class FractionalOscillatorSystem(BaseSystem):
         1.0
     """
 
-    field = 'mathematics/fractional_dynamics'
     topics = ('fractional', 'memory', 'oscillator')
     references = ('Podlubny 1999', 'Trzaska 2023')
     until = 30.0
@@ -373,7 +371,6 @@ class FractionalVanDerPolSystem(BaseSystem):
         2.0
     """
 
-    field = 'mathematics/fractional_dynamics'
     topics = ('fractional', 'memory', 'limit cycle')
     references = ('Podlubny 1999', 'Trzaska 2023')
     until = 40.0
@@ -525,7 +522,6 @@ class FractionalLorenzSystem(BaseSystem):
         20.0
     """
 
-    field = 'mathematics/fractional_dynamics'
     topics = ('fractional', 'memory', 'chaos', 'strange attractor')
     references = ('Grigorenko and Grigorenko 2003', 'Trzaska 2023')
     until = 30.0

@@ -187,7 +187,6 @@ class HodgkinHuxleySystem(BaseSystem):
         0.5961
     """
 
-    field = 'biology/neuroscience'
     topics = ('neuron', 'excitability', 'spiking', 'conductance')
     references = ('Hodgkin and Huxley 1952', 'Rinzel and Miller 1980', 'Trzaska 2023', 'arXiv:2112.12147')
     until = 50.0
@@ -354,7 +353,6 @@ class FitzhughNagumoODESystem(BaseSystem):
         0.0
     """
 
-    field = 'biology/neuroscience'
     topics = ('neuron', 'excitability', 'relaxation oscillations')
     references = ('FitzHugh 1961', 'Nagumo, Arimoto, and Yoshizawa 1962', 'Trzaska 2023', 'Datseris and Parlitz 2022')
     until = 100.0

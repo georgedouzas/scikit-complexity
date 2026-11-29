@@ -172,7 +172,6 @@ class SimonYuleSystem(BaseSystem):
         1
     """
 
-    field = 'social/spreading'
     topics = ('agents', 'growth', 'power law', 'language')
     references = ('Simon 1955', 'Yule 1925', 'Thurner, Hanel, and Klimek 2018')
     until = 20

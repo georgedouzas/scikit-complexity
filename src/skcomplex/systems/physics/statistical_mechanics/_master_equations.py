@@ -334,7 +334,6 @@ class DiscreteMasterEquationSystem(BaseSystem):
         10
     """
 
-    field = 'physics/statistical_mechanics'
     topics = ('master equation', 'probability', 'detailed balance', 'lattice')
     references = ('Jensen 2023', 'van Kampen 2007')
     until = 500
@@ -409,7 +408,6 @@ class TwoPhaseZoneExchangeSystem(BaseSystem):
         5
     """
 
-    field = 'physics/statistical_mechanics'
     topics = ('jump process', 'binomial', 'fluctuations', 'two-phase flow')
     references = ('Barsky 2020',)
     until = 20.0
@@ -492,7 +490,6 @@ class LandauRelaxationSystem(BaseSystem):
         2.0
     """
 
-    field = 'physics/statistical_mechanics'
     topics = ('ode', 'mean field', 'phase transition', 'critical slowing down')
     references = ('Landau 1937', 'Gros 2015')
     until = 20.0

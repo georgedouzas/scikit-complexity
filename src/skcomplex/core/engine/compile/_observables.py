@@ -226,7 +226,7 @@ class ObservableEvaluator:
             variables = (observable.variable,) if observable.variable is not None else ()
             reduction = _HeldReduction(
                 ObservableEvaluator._join(scope, observable.group),
-                observable.reduce,
+                observable.kind,
                 variables,
             )
             elements.append(_HeldElement(observable.label, reduction=reduction))
@@ -719,13 +719,13 @@ class ObservableEvaluator:
                 del t, done
                 values = np.asarray(layout.read(x if is_state else p, name))
                 rows = values if element.members is not None else values[np.newaxis]
-                return ReductionKernel._reduce_values(rows[self._get_active(group, x, p, len(rows))], observable.reduce)
+                return ReductionKernel._reduce_values(rows[self._get_active(group, x, p, len(rows))], observable.kind)
 
             return read_variable
         size = element.members or 1
         if observable.expression is None:
-            if observable.reduce != 'count':
-                error_msg = f'Observable {path} reduces {group} with {observable.reduce!r} but names no variable.'
+            if observable.kind != 'count':
+                error_msg = f'Observable {path} reduces {group} with {observable.kind!r} but names no variable.'
                 raise ValidationError(error_msg)
             return lambda t, x, p, done: float(self._get_active(group, x, p, size).sum())
         members: dict[Expression, _Read] = {}
@@ -757,7 +757,7 @@ class ObservableEvaluator:
 
         def read_expression(t: float, x: Array, p: Array, done: Mapping[str, object]) -> object:
             values = np.broadcast_to(np.asarray(evaluate(t, x, reductions.extend(t, x, p), done)), (size,))
-            return ReductionKernel._reduce_values(values[self._get_active(group, x, p, size)], observable.reduce)
+            return ReductionKernel._reduce_values(values[self._get_active(group, x, p, size)], observable.kind)
 
         return read_expression
 
@@ -771,7 +771,7 @@ class ObservableEvaluator:
         def read_field(t: float, x: Array, p: Array, done: Mapping[str, object]) -> object:
             del done
             _, _, values = kernel.run(RunStateSpec(t, x, p)).values_
-            return ReductionKernel._reduce_values(values[0], observable.reduce)
+            return ReductionKernel._reduce_values(values[0], observable.kind)
 
         return read_field
 
@@ -803,9 +803,9 @@ class ObservableEvaluator:
             if observable.variable in objects:
                 return ReductionKernel._reduce_values(
                     np.fromiter(values, dtype=object, count=len(values)),
-                    observable.reduce,
+                    observable.kind,
                 )
-            return ReductionKernel._reduce_values(values, observable.reduce)
+            return ReductionKernel._reduce_values(values, observable.kind)
 
         return read_agents
 
@@ -949,7 +949,7 @@ class ObservableEvaluator:
         def get(t: float, x: Array, p: Array, done: Mapping[str, object]) -> object:
             del done
             values = np.asarray([problem._expect(item, t, x, p) for item in terms])
-            return ReductionKernel._reduce_values(values, observable.reduce)
+            return ReductionKernel._reduce_values(values, observable.kind)
 
         return get
 
@@ -1165,7 +1165,7 @@ class ObservableEvaluator:
         if observable.group is None:
             return True
         node = nodes.get(ObservableEvaluator._join(scope, observable.group))
-        return node is not None and not node.is_agent and isinstance(observable.reduce, str)
+        return node is not None and not node.is_agent and isinstance(observable.kind, str)
 
     @staticmethod
     def _get_lowerable_observables(system: _CompositeSystem, nodes: list[_Node]) -> Declared:
@@ -1189,8 +1189,8 @@ class ObservableEvaluator:
         """Return the reductions a co-simulation computes at synchronisation points.
 
         They come with where it holds them, and they are computed at every such point. A law of one partition reads a
-        reduction of the agents of another, such as `count(s.farmers)`, through an element that holds its value in the
-        state `value` between synchronisation points.
+        reduction of the agents of another, such as the count of `s.farmers`, through an element that holds its value in
+        the state `value` between synchronisation points.
 
         Args:
             problem:

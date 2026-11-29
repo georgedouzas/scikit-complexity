@@ -19,7 +19,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
-from ....core.components.laws.utils import both, draw, minimum, mod, total, where
+from ....core.components.laws.utils import both, draw, mod, reduction, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -156,10 +156,10 @@ class SKLearningInteraction(Interaction):
         """
         super()._prepare(context)
         s, agents = context, context.target
-        field = total(agents.spin, weights=self.couplings)
+        field = reduction(agents.spin, weights=self.couplings)
         incentive, temperature = agents.incentive, agents.temperature
         if self.evolving:
-            least = both(agents.fitness <= minimum(agents.fitness), mod(s.t, self.settling + 1) < 1 / 2)
+            least = both(agents.fitness <= reduction(agents.fitness, kind='min'), mod(s.t, self.settling + 1) < 1 / 2)
             incentive = where(least, 0, agents.incentive)
             temperature = where(least, draw('newcomer', 'uniform', scale=s.max_temperature), agents.temperature)
         learned = (1 - s.memory) * incentive + s.memory * field
@@ -222,7 +222,6 @@ class EvolutionarySKGameSystem(BaseSystem):
         (16, True, 0.0)
     """
 
-    field = 'physics/criticality'
     topics = ('self-organized criticality', 'reinforcement learning', 'spin glass', 'extremal dynamics', 'discrete map')
     references = ('Lesmana, Feng, Chen, and Lai 2026', 'Bak and Sneppen 1993', 'Sherrington and Kirkpatrick 1975')
     until = 3000
@@ -230,7 +229,7 @@ class EvolutionarySKGameSystem(BaseSystem):
     observables = (
         Observable('mean_reward', group='agents', variable='reward'),
         Observable('mean_temperature', group='agents', variable='temperature'),
-        Observable('least_fitness', group='agents', variable='fitness', reduce='min'),
+        Observable('least_fitness', group='agents', variable='fitness', kind='min'),
     )
 
     def __init__(

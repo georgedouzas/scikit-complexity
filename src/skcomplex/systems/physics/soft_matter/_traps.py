@@ -183,14 +183,13 @@ class BiasedTrapWalkSystem(BaseSystem):
         40
     """
 
-    field = 'physics/soft_matter'
     topics = ('lattice', 'anomalous diffusion', 'disorder', 'traps', 'subdiffusion')
     references = ('Bertin 2021', 'Bouchaud and Georges 1990')
     until = 2000
     dt = 10
     observables = (
-        Observable('visits', group='traps', variable='visited', reduce='sum'),
-        Observable('walkers', group='traps', variable='occupied', reduce='sum'),
+        Observable('visits', group='traps', variable='visited', kind='sum'),
+        Observable('walkers', group='traps', variable='occupied', kind='sum'),
         Observable('position', _get_mean_position),
     )
 

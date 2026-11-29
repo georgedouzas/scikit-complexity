@@ -192,7 +192,6 @@ class WillingMajoritySystem(BaseSystem):
         30
     """
 
-    field = 'social/opinion_dynamics'
     topics = ('opinion', 'agents', 'majority', 'zealots', 'consensus')
     references = ('Jensen 2023',)
     until = 50

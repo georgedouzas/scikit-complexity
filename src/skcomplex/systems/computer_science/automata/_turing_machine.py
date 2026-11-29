@@ -200,7 +200,6 @@ class TuringMachineSystem(BaseSystem):
         0
     """
 
-    field = 'computer_science/automata'
     topics = ('lattice', 'turing machine', 'busy beaver', 'computation')
     references = ('Turing 1936', 'Radó 1962', 'Downey 2018')
     until = 20

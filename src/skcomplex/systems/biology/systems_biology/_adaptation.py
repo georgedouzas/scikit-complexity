@@ -291,7 +291,6 @@ class EnzymeAdaptationCircuitSystem(BaseSystem):
         ['input', 'B_A', 'C_B']
     """
 
-    field = 'biology/systems_biology'
     topics = ('adaptation', 'network motifs', 'negative feedback', 'incoherent feedforward', 'ode')
     references = ('Ma et al. 2009', 'Raman 2021')
     until = 800.0

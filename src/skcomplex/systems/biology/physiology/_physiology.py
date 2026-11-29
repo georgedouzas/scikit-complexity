@@ -148,7 +148,6 @@ class FitzhughNagumoSystem(ReactionDiffusionSystem):
         0.02
     """
 
-    field = 'biology/physiology'
     topics = ('field', 'excitable media', 'spirals', 'pde')
     references = ('FitzHugh 1961', 'Nagumo, Arimoto, and Yoshizawa 1962', 'Gros 2015')
     until = 200.0
@@ -252,7 +251,6 @@ class MackeyGlassSystem(BaseSystem):
         6.0
     """
 
-    field = 'biology/physiology'
     topics = ('chaos', 'delay', 'physiology')
     references = ('Mackey and Glass 1977', 'Erneux 2009')
     until = 500.0

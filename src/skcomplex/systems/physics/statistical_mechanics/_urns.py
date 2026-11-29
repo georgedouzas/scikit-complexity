@@ -99,7 +99,6 @@ class EhrenfestUrnSystem(BaseSystem):
         10
     """
 
-    field = 'physics/statistical_mechanics'
     topics = ('markov chain', 'irreversibility', 'entropy', 'discrete map')
     references = ('Ehrenfest and Ehrenfest 1907', 'Barsky 2020', 'Kac 1947')
     until = 200

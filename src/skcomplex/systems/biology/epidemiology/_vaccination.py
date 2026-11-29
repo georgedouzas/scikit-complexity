@@ -84,7 +84,6 @@ class SIRVaccinationSystem(DynamicalSystem):
         0.3
     """
 
-    field = 'biology/epidemiology'
     topics = ('optimal control', 'vaccination', 'sir', 'pontryagin', 'ode')
     references = ('Lenhart and Workman 2007',)
     until = 30.0

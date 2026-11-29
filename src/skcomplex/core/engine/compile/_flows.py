@@ -614,7 +614,12 @@ class TransferLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list
         if isinstance(law, RateLaw | NoiseLaw | UpdateLaw | _BoundaryLaw):
             return BasePass._get_replaced(law, value=TransferLowering._get_substituted(law.value, mapping))
         if isinstance(law, JumpLaw):
-            return JumpLaw(TransferLowering._get_substituted(law.rate, mapping), law.changes)
+            return JumpLaw(
+                TransferLowering._get_substituted(law.rate, mapping),
+                law.changes,
+                request=law.request,
+                request_params=law.request_params,
+            )
         if isinstance(law, EventLaw):
             reset = (
                 None

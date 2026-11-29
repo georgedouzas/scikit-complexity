@@ -154,7 +154,6 @@ class WaveBreakingSystem(BaseSystem):
         16
     """
 
-    field = 'physics/fluids'
     topics = ('field', 'waves', 'breaking', 'conservation law', 'finite volume', 'pde')
     references = ('Whitham 1974', 'Forrest 2018')
     until = 20.0
@@ -240,7 +239,6 @@ class DiscreteVelocityBoltzmannSystem(BaseSystem):
         16
     """
 
-    field = 'physics/fluids'
     topics = ('field', 'kinetic theory', 'discrete velocities', 'finite volume', 'pde')
     references = ('Carleman 1957', 'Gatignol 1975', 'Bellomo et al. 2017')
     until = 5.0

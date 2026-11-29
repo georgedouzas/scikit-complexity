@@ -252,7 +252,6 @@ class EchoChamberRadicalizationSystem(BaseSystem):
         50
     """
 
-    field = 'social/opinion_dynamics'
     topics = ('opinion', 'agents', 'temporal network', 'polarization', 'echo chambers')
     references = ('Baumann, Lorenz-Spreen, Sokolov, and Starnini 2020',)
     until = 100

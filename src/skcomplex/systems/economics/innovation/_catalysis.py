@@ -16,7 +16,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import JumpLaw
-from ....core.components.laws.utils import count, where
+from ....core.components.laws.utils import reduction, where
 from ....core.components.spaces import NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -69,7 +69,6 @@ class TapCatalysisSystem(BaseSystem):
         ['goods', 'catalysis', 'functions']
     """
 
-    field = 'economics/innovation'
     topics = ('innovation', 'adjacent possible', 'autocatalytic sets', 'hypergraph', 'jump process')
     references = ('Hordijk and Kauffman 2022',)
     until = 400
@@ -102,10 +101,10 @@ class TapCatalysisSystem(BaseSystem):
         request = {'toward': lambda node: self.pc, 'hyperedge': order + 1, 'independent': True, 'direction': 'both'}
 
         def laws(namespace: SimpleNamespace) -> list[JumpLaw]:
-            present = count(over=namespace.target)
+            present = reduction(1, kind='count', over=namespace.target)
             combinations = math.prod(present - parent for parent in range(order)) / math.factorial(order)
             rate = where(present < self.goods, self.alpha**order * combinations, 0)
-            return [JumpLaw(rate, ('add-node', request))]
+            return [JumpLaw(rate, request='add-node', request_params=request)]
 
         return laws
 

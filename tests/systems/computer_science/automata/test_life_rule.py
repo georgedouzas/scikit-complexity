@@ -19,7 +19,7 @@ def test_life_rule_runs_a_large_board_in_real_time():
 def test_life_rule_shows_its_label_in_the_equations():
     """Test that the equations name the rule by the label of its interaction."""
     equations = GameOfLifeSystem((10, 10)).prepare().equations_
-    assert equations == {'cells.alive[i]': "rule(neighbors(cells.alive, reduce='each'))"}
+    assert equations == {'cells.alive[i]': "rule(neighbors(cells.alive, kind='each'))"}
 
 
 def test_life_rule_keeps_its_counts():

@@ -215,7 +215,6 @@ class HyperbolicChemotaxisSystem(BaseSystem):
         5000
     """
 
-    field = 'biology/physiology'
     topics = ('chemotaxis', 'hyperbolic', 'kinetic theory', 'field', 'pde')
     references = ('Bellomo et al. 2017',)
     until = 0.015

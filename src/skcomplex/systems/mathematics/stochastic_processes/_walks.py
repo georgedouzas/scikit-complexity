@@ -586,7 +586,6 @@ class RandomWalkSystem(BaseSystem):
         [2.0, 4.0, 2.0, 4.0]
     """
 
-    field = 'mathematics/stochastic_processes'
     topics = ('random walk', 'jump process', 'diffusion')
     references = ('Pearson 1905', 'Argun et al. 2021', 'Charbonneau 2017', 'Jensen 2023')
     until = 100.0
@@ -692,7 +691,6 @@ class WeakeningOrnsteinUhlenbeckSystem(BaseSystem):
         10
     """
 
-    field = 'mathematics/stochastic_processes'
     topics = ('random walk', 'sde', 'heavy tails', 'power law')
     references = ('Jensen 2023',)
     until = 50.0
@@ -756,7 +754,6 @@ class AgeingRandomWalkSystem(BaseSystem):
         5
     """
 
-    field = 'mathematics/stochastic_processes'
     topics = ('random walk', 'agents', 'history dependence', 'ageing')
     references = ('Hanel, Thurner, and Gell-Mann 2014', 'Thurner et al. 2018')
     until = 100
@@ -819,7 +816,6 @@ class PersistentRandomWalkSystem(BaseSystem):
         10
     """
 
-    field = 'mathematics/stochastic_processes'
     topics = ('random walk', 'discrete map', 'persistence', 'diffusion')
     references = ('Jensen 2023',)
     until = 200
@@ -884,7 +880,6 @@ class RandomWalkWithMemorySystem(BaseSystem):
         10
     """
 
-    field = 'mathematics/stochastic_processes'
     topics = ('random walk', 'discrete map', 'memory', 'autoregressive')
     references = ('Bertin 2021',)
     until = 200

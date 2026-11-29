@@ -308,11 +308,10 @@ class OffLatticeTumourGrowthSystem(BaseSystem):
         (6.0, 6.0)
     """
 
-    field = 'biology/oncology'
     topics = ('tumour growth', 'agents', 'off-lattice', 'springs', 'delaunay', 'stochastic')
     references = ('Wang et al. 2024', 'Jenner et al. 2020', 'Meineke et al. 2001')
     until = 240.0
-    observables = (Observable('tumour_area', group='cells', variable='cancer', reduce=_get_tumour_area),)
+    observables = (Observable('tumour_area', group='cells', variable='cancer', kind=_get_tumour_area),)
 
     def __init__(
         self,

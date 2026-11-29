@@ -98,11 +98,10 @@ class ExplosivePercolationSystem(BaseSystem):
         50
     """
 
-    field = 'mathematics/networks'
     topics = ('network', 'percolation', 'explosive percolation', 'Achlioptas process', 'giant component')
     references = ("Achlioptas, D'Souza, and Spencer 2009", 'Artime et al. 2025')
     until = 1000
-    observables = (Observable('largest', group='nodes', variable='cluster_size', reduce='max'),)
+    observables = (Observable('largest', group='nodes', variable='cluster_size', kind='max'),)
 
     def __init__(
         self,
@@ -135,14 +134,15 @@ class ExplosivePercolationSystem(BaseSystem):
             Interaction(
                 'size',
                 roles={'target': 'nodes'},
-                laws=lambda s: [UpdateLaw(s.target.cluster_size, components(1, reduce='size'))],
+                laws=lambda s: [UpdateLaw(s.target.cluster_size, components(1, kind='size'))],
             ),
             Interaction(
                 'linking',
                 laws=[
                     UpdateLaw(
-                        'add-edge',
+                        None,
                         1,
+                        request='add-edge',
                         request_params={'candidates': self.candidates, 'score': self._get_product},
                     ),
                 ],

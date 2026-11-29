@@ -207,7 +207,6 @@ class MemristiveMixedModeOscillatorSystem(BaseSystem):
         -0.5
     """
 
-    field = 'engineering/circuits'
     topics = ('circuit', 'memristor', 'mixed-mode oscillations', 'slow-fast', 'ode')
     references = ('Trzaska 2023',)
     until = 150.0

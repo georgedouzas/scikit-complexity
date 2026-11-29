@@ -139,7 +139,6 @@ class OnOffIntermittencySystem(BaseSystem):
         5
     """
 
-    field = 'mathematics/stochastic_processes'
     topics = ('noise', 'sde', 'multiplicative noise', 'intermittency', 'bifurcation')
     references = ('Bertin 2021', 'Platt, Spiegel, and Tresser 1993', 'Heagy, Platt, and Hammel 1994')
     until = 500.0

@@ -5,7 +5,7 @@ import pytest
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import draw, mean
+from skcomplex.core.components.laws.utils import draw, reduction
 from skcomplex.core.enums import FormKind
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
@@ -91,7 +91,12 @@ def test_compiler_rejects_waiting_times_that_can_be_negative(waiting):
 def test_compiler_rejects_reductions_in_renewal_laws():
     """Test that a renewal law that reads a reduction over its group raises an error."""
     with pytest.raises(ValidationError, match=r'reads a reduction over a group'):
-        _system('g', lambda g: [JumpLaw(waiting=draw('wait', 'expon'), reset={g.x: mean(g.x)})], 3, x=0.0).prepare()
+        _system(
+            'g',
+            lambda g: [JumpLaw(waiting=draw('wait', 'expon'), reset={g.x: reduction(g.x, kind='mean')})],
+            3,
+            x=0.0,
+        ).prepare()
 
 
 def test_compiler_accepts_draws_in_update_laws_from_scipy():

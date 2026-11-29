@@ -94,7 +94,6 @@ class HeatDiffusionSystem(BaseSystem):
         {'u': ('fixed', 0.0)}
     """
 
-    field = 'physics/heat'
     topics = ('field', 'diffusion', 'pde')
     references = ('Fourier 1822', 'Datseris and Parlitz 2022')
     until = 50.0
@@ -194,7 +193,6 @@ class HeatLShapeSystem(BaseSystem):
         21
     """
 
-    field = 'physics/heat'
     topics = ('field', 'diffusion', 'finite element', 'mesh', 'pde')
     references = ('Strang and Fix 1973', 'Gustafsson and McBain 2020')
     until = 2.0

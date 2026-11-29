@@ -359,7 +359,6 @@ class MeadowCapacitySystem(BaseSystem):
         [100, 5]
     """
 
-    field = 'biology/ecology'
     topics = ('carrying capacity', 'agents', 'grid', 'grazing', 'commons')
     references = ('Hamill and Gilbert 2016',)
     until = 25

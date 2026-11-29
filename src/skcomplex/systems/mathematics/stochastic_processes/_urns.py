@@ -188,7 +188,6 @@ class PolyaUrnSystem(BaseSystem):
         [6.0, 6.0, 6.0]
     """
 
-    field = 'mathematics/stochastic_processes'
     topics = ('urn', 'reinforcement', 'jump process', 'history dependence')
     references = ('Eggenberger and Pólya 1923', 'Thurner et al. 2018')
     until = 100.0

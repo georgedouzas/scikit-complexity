@@ -16,7 +16,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction, TrainingInteraction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import total
+from ....core.components.laws.utils import reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -177,7 +177,7 @@ class InputCouplingInteraction(Interaction):
                 The namespace of the units, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        drive = total(context.source.x, weights=context.D)
+        drive = reduction(context.source.x, weights=context.D)
         self.laws_: list[BaseLaw] = [UpdateLaw(context.target.u, drive, phase='drive')]
 
 
@@ -218,7 +218,7 @@ class RecurrenceCouplingInteraction(Interaction):
         """
         super()._prepare(context)
         hidden = context.target
-        recurrent = total(hidden.s, weights=context.A)
+        recurrent = reduction(hidden.s, weights=context.A)
         activity = 1 / (1 + exp(-(recurrent + hidden.u + hidden.b)))
         self.laws_: list[BaseLaw] = [UpdateLaw(hidden.s, activity, phase='hidden')]
 
@@ -263,7 +263,7 @@ class ReadoutCouplingInteraction(Interaction):
         """
         super()._prepare(context)
         outputs = context.target
-        readout = total(context.source.s, weights=context.W)
+        readout = reduction(context.source.s, weights=context.W)
         prediction = 1 / (1 + exp(-(readout + outputs.c)))
         self.laws_: list[BaseLaw] = [UpdateLaw(outputs.y, prediction, phase='readout')]
 
@@ -319,7 +319,6 @@ class ElmanNetworkSystem(BaseSystem):
         ['net']
     """
 
-    field = 'computer_science/neural_networks'
     topics = ('neural network', 'recurrent network', 'learning', 'backpropagation through time', 'discrete map')
     references = ('Gros 2015 §10.5.1', 'Elman 1990')
     until = 200
@@ -416,14 +415,14 @@ class ElmanNetworkSystem(BaseSystem):
             'training',
             system='net',
             trained=TRAINED,
-            loss=Observable('error', group='outputs', reduce='sum', expression=self._get_squared_error),
+            loss=Observable('error', group='outputs', kind='sum', expression=self._get_squared_error),
             data=data,
-            learning_rate=self.learning_rate,
+            optimizer_params={'learning_rate': self.learning_rate},
             batch_size=self.batch_size,
             truncation=self.truncation,
             metrics=(
-                Observable('xor_error', group='outputs', reduce='sum', expression=self._get_squared_error),
-                Observable('random_error', group='outputs', reduce='sum', expression=self._get_squared_error),
+                Observable('xor_error', group='outputs', kind='sum', expression=self._get_squared_error),
+                Observable('random_error', group='outputs', kind='sum', expression=self._get_squared_error),
             ),
         )
         self.system_ = System(self.label, systems=[net], interactions=[training])

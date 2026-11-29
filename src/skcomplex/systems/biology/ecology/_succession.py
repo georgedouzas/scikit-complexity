@@ -288,7 +288,6 @@ class MangroveSuccessionSystem(BaseSystem):
         [196.11, 80.0, 320.0]
     """
 
-    field = 'biology/ecology'
     topics = ('succession', 'forest', 'ode', 'system dynamics', 'competition')
     references = ('Bala et al. 2017', 'Tietjen and Huth 2006')
     until = 300.0

@@ -115,7 +115,6 @@ class DelayedSIRSSystem(BaseSystem):
         0.01
     """
 
-    field = 'biology/epidemiology'
     topics = ('compartments', 'discrete map', 'delay', 'synchronization', 'relaxation oscillation')
     references = ('Gros 2015', 'He and Stone 2003')
     until = 200

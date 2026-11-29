@@ -229,7 +229,6 @@ class Lorenz84System(BaseSystem):
         1.25
     """
 
-    field = 'physics/climate'
     topics = ('chaos', 'ode', 'atmosphere', 'general circulation')
     references = ('Lorenz 1984', 'Datseris and Parlitz 2022')
     until = 100.0
@@ -308,7 +307,6 @@ class Lorenz96System(BaseSystem):
         6
     """
 
-    field = 'physics/climate'
     topics = ('chaos', 'ode', 'atmosphere', 'spatiotemporal chaos', 'data assimilation')
     references = ('Lorenz 1996', 'Datseris and Parlitz 2022')
     until = 20.0
@@ -449,7 +447,6 @@ class GeodynamoSystem(BaseSystem):
         0.12
     """
 
-    field = 'physics/climate'
     topics = ('chaos', 'ode', 'geomagnetism', 'reversals')
     references = ('Gissinger 2012', 'Datseris and Parlitz 2022')
     until = 500.0

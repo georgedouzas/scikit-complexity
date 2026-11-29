@@ -16,7 +16,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
-from ....core.components.laws.utils import total
+from ....core.components.laws.utils import reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
@@ -209,7 +209,7 @@ class ConsumptionInteraction(Interaction):
         The growth is `(sum_b (c_ib R_b)^n)^(1/n)`.
         """
         uptake = np.asarray(self.c, dtype=float)
-        return total(R**self.n, weights=uptake**self.n) ** (1 / self.n)
+        return reduction(R**self.n, weights=uptake**self.n) ** (1 / self.n)
 
 
 class ConsumerGrowthInteraction(ConsumptionInteraction):
@@ -258,7 +258,7 @@ class ConsumerGrowthInteraction(ConsumptionInteraction):
         if self.kind == 'essential':
             growth = self._get_essential_growth(resources.R) - consumers.m
         else:
-            intake = total(resources.w * resources.R, weights=np.asarray(self.c, dtype=float))
+            intake = reduction(resources.w * resources.R, weights=np.asarray(self.c, dtype=float))
             growth = consumers.e * (intake - consumers.m)
         self.laws_ = [RateLaw(consumers.N, consumers.N * growth)]
 
@@ -354,9 +354,9 @@ class ResourceTurnoverInteraction(ConsumptionInteraction):
             renewal = resources.kappa - resources.omega * R
         if self.kind == 'essential':
             stoichiometry = np.asarray(self.c if self.v is None else self.v, dtype=float)
-            depletion = total(consumers.N * self._get_essential_growth(R), weights=stoichiometry.T)
+            depletion = reduction(consumers.N * self._get_essential_growth(R), weights=stoichiometry.T)
         else:
-            depletion = R * total(consumers.N, weights=np.asarray(self.c, dtype=float).T)
+            depletion = R * reduction(consumers.N, weights=np.asarray(self.c, dtype=float).T)
         self.laws_ = [RateLaw(R, renewal - depletion)]
 
 
@@ -440,7 +440,6 @@ class ConsumerResourceSystem(BaseSystem):
         [2, 2]
     """
 
-    field = 'biology/ecology'
     topics = ('consumer-resource', 'competitive exclusion', 'niche theory', 'ode')
     references = ('MacArthur 1970', 'Tilman 1982', 'Mehta and Blumenthal 2024', 'Gros 2015')
     until = 100.0

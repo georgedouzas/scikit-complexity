@@ -147,7 +147,6 @@ class ExponentialGrowthAtRandomTimesSystem(BaseSystem):
         10
     """
 
-    field = 'mathematics/stochastic_processes'
     topics = ('power law', 'renewal', 'exponential growth', 'random observation')
     references = ('Reed and Hughes 2002', 'Thurner et al. 2018')
     until = 20.0

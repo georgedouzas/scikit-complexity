@@ -179,7 +179,6 @@ class StormerProblemSystem(BaseSystem):
         2.0
     """
 
-    field = 'physics/celestial_mechanics'
     topics = ('mechanics', 'ode', 'second order', 'magnetism', 'chaos', 'hamiltonian')
     references = ('Störmer 1955', 'Dilão 2023')
     until = 20.0
