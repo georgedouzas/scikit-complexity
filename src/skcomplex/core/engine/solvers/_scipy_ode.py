@@ -97,12 +97,6 @@ class ScipyODESolver(Solver):
             with a symbolic form. `'dense'` passes nothing, so the Jacobian is estimated densely. Explicit methods
             ignore it.
 
-        random_state:
-            The seed or generator of stochastic solvers.
-
-        until:
-            The end time of the run the solver prepares for, infinite for a run that goes on until it is stopped.
-
     Attributes:
         method_:
             The method the stepper integrates with, which `'auto'` resolves for the problem.
@@ -154,16 +148,11 @@ class ScipyODESolver(Solver):
         rtol: float = 1e-6,
         atol: float = 1e-9,
         jacobian: str = 'auto',
-        *,
-        random_state: int | np.random.Generator | None = None,
-        until: float = math.inf,
     ) -> None:
         self.method = method
         self.rtol = rtol
         self.atol = atol
         self.jacobian = jacobian
-        self.random_state = random_state
-        self.until = until
 
     def _check(self) -> None:
         """Raise an error for an unknown method or Jacobian option.

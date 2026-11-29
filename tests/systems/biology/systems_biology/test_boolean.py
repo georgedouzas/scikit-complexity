@@ -123,8 +123,8 @@ def test_asynchronous_update_sets_one_random_node_at_a_time():
         size=size,
     )
     interaction = TruthTablesInteraction('functions', target='nodes', k=1, update='asynchronous')
-    system = System('negations', elements=[nodes], interactions=[interaction], backend=NumpyBackend())
-    values = system.prepare().simulate(until=1, dt=1, random_state=0).get_values('nodes.x')
+    system = System('negations', elements=[nodes], interactions=[interaction], backend=NumpyBackend(), random_state=0)
+    values = system.prepare().simulate(until=1, dt=1).get_values('nodes.x')
     assert np.mean(values[-1]) == pytest.approx((1 - np.exp(-2)) / 2, abs=0.01)
 
 
@@ -136,7 +136,7 @@ def test_annealed_network_follows_the_annealed_approximation():
     flipped = start.copy()
     flipped[: size // 5] = 1 - flipped[: size // 5]
     runs = [
-        system.set_params(nodes__x=initial).prepare().simulate(until=steps, dt=1, random_state=4).get_values('nodes.x')
+        system.set_params(nodes__x=initial, random_state=4).prepare().simulate(until=steps, dt=1).get_values('nodes.x')
         for initial in (start, flipped)
     ]
     distances = np.mean(runs[0] != runs[1], axis=1)

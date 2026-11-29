@@ -6,7 +6,6 @@ The module covers zero-range processes, the energy cascade on a tree, and exclus
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -14,7 +13,6 @@ import numpy as np
 from sage.all__sagemath_symbolics import NN, Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import JumpLaw
@@ -422,12 +420,12 @@ class ZeroRangeProcessSystem(BaseSystem):
         sites = np.random.default_rng(random_state).integers(0, n_sites, n_particles)
         return np.bincount(sites, minlength=n_sites).astype(float)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the zero-range process on a ring, with the particles scattered on random sites, run on Numba.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         occupations = self._scatter(round(self.density * self.n_sites), self.n_sites, self.random_state)
@@ -478,6 +476,9 @@ class DissipativeZeroRangeSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -508,6 +509,7 @@ class DissipativeZeroRangeSystem(BaseSystem):
         epsilon0: float = 1.0,
         dissipation: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -519,6 +521,7 @@ class DissipativeZeroRangeSystem(BaseSystem):
         self.beta_ext = beta_ext
         self.epsilon0 = epsilon0
         self.dissipation = dissipation
+        self.random_state = random_state
 
     @staticmethod
     def _get_level_start(level: int, branches: int) -> int:
@@ -542,12 +545,12 @@ class DissipativeZeroRangeSystem(BaseSystem):
             rings.append(radius * np.column_stack([np.cos(angles), TREE_ASPECT * np.sin(angles)]))
         return np.concatenate(rings)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the nodes of the tree, the transfers between levels, the injection, and the dissipation.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         n_nodes = self._get_level_start(self.n_levels + 1, self.branches)
@@ -660,12 +663,12 @@ class ASEPSystem(BaseSystem):
         self.density = density
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the asymmetric simple exclusion process on an open line, in continuous time.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         occupied = (np.random.default_rng(self.random_state).random(self.n_sites) < self.density).astype(float)

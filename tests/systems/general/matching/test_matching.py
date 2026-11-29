@@ -72,7 +72,7 @@ def _auction(size, rng):
 def test_match_settles_transfers_and_realises_the_surplus():
     """Test that random quotes within budgets realise most of the surplus and the transfers conserve the money."""
     values, costs, system = _auction(50, np.random.default_rng(1))
-    trajectory = system.prepare().simulate(until=30, random_state=0)
+    trajectory = system.set_params(random_state=0).prepare().simulate(until=30)
     requesters = trajectory.get_agents('buyers', 30).values
     providers = trajectory.get_agents('sellers', 30).values
     bought, sold = requesters['goods'] > 0, providers['goods'] < 0
@@ -100,8 +100,9 @@ def test_match_reads_the_states_named_by_a_pair():
                 reserve=('value', 'reserve'),
             ),
         ],
+        random_state=0,
     )
-    trajectory = system.prepare().simulate(until=1, random_state=0)
+    trajectory = system.prepare().simulate(until=1)
     assert trajectory.get_values('matching.value')[-1] == 7.0
     assert trajectory.get_values('matching.unmatched')[-1] == 0.0
 
@@ -304,8 +305,8 @@ def test_match_partners_considers_local_cells_and_distances_only():
             rule='partner',
             rule_params={'candidates': candidates},
         )
-        system = System(elements=[requesters, providers], interactions=[matching], space=space)
-        trajectory = system.prepare().simulate(until=1, random_state=0)
+        system = System(elements=[requesters, providers], interactions=[matching], space=space, random_state=0)
+        trajectory = system.prepare().simulate(until=1)
         assert trajectory.get_values('matching.volume')[-1] == pytest.approx(expected)
 
 
@@ -350,7 +351,7 @@ def test_match_rejects_a_misspelled_state_instead_of_defaulting_it():
     _, _, system = _auction(5, np.random.default_rng(1))
     system.set_params(auction__cap='mony')
     with pytest.raises(ValidationError, match="no state 'mony'"):
-        system.prepare().simulate(until=1, random_state=0)
+        system.set_params(random_state=0).prepare().simulate(until=1)
 
 
 def test_match_partner_rule_settles_the_pairs_at_the_midpoint(clear):
@@ -380,8 +381,9 @@ def test_on_match_receives_every_match_as_keyword_arguments():
             ParticipantElement('requesters', reserve=10.0, size=1),
         ],
         interactions=[matching],
+        random_state=0,
     )
-    system.prepare().simulate(until=1, random_state=0)
+    system.prepare().simulate(until=1)
     assert received == [['provider', 'quantity', 'requester', 'system', 'value']]
 
 

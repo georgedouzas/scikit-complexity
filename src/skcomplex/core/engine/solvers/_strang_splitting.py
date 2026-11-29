@@ -3,7 +3,6 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-import math
 from dataclasses import replace
 
 import numpy as np
@@ -43,12 +42,6 @@ class StrangSplittingSolver(Solver):
 
         dt:
             The largest internal time step, the length of one split step.
-
-        random_state:
-            The seed or generator of stochastic solvers.
-
-        until:
-            The end time of the run the solver prepares for, infinite for a run that goes on until it is stopped.
 
     Attributes:
         transport_:
@@ -96,15 +89,10 @@ class StrangSplittingSolver(Solver):
         transport: Solver | None = None,
         collision: Solver | None = None,
         dt: float = 0.01,
-        *,
-        random_state: int | np.random.Generator | None = None,
-        until: float = math.inf,
     ) -> None:
         self.transport = transport
         self.collision = collision
         self.dt = dt
-        self.random_state = random_state
-        self.until = until
 
     def _get_flux_differences(self, t: float, x: Array, p: Array) -> Array:
         """Return the rates of the flux differences of the finite-volume fields.

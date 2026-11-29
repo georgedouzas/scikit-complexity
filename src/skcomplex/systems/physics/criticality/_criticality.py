@@ -15,7 +15,6 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
@@ -271,11 +270,11 @@ class SandpileSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.criticality import SandpileSystem
-        >>> trajectory = SandpileSystem((10, 10)).prepare().simulate(until=2, dt=1, random_state=0)
+        >>> trajectory = SandpileSystem((10, 10), random_state=0).prepare().simulate(until=2, dt=1)
         >>> trajectory.get_values('pile.height').shape
         (3, 100)
-        >>> mean_field = SandpileSystem((10, 10), neighbors='random').prepare()
-        >>> bool((mean_field.simulate(until=200, dt=200, random_state=0).get_lattice('pile.height') < 4).all())
+        >>> mean_field = SandpileSystem((10, 10), neighbors='random', random_state=0).prepare()
+        >>> bool((mean_field.simulate(until=200, dt=200).get_lattice('pile.height') < 4).all())
         True
     """
 
@@ -302,12 +301,12 @@ class SandpileSystem(BaseSystem):
         self.conservation = conservation
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the Bak-Tang-Wiesenfeld sandpile, which starts from random stable heights.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
 
         Raises:
             ValidationError:
@@ -367,7 +366,7 @@ class MannaSandpileSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.criticality import MannaSandpileSystem
-        >>> trajectory = MannaSandpileSystem((10, 10)).prepare().simulate(until=2, dt=1, random_state=0)
+        >>> trajectory = MannaSandpileSystem((10, 10), random_state=0).prepare().simulate(until=2, dt=1)
         >>> trajectory.get_values('pile.height').shape
         (3, 100)
     """
@@ -391,12 +390,12 @@ class MannaSandpileSystem(BaseSystem):
         self.shape = shape
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the Manna sandpile, a stochastic sandpile of another universality class than Bak-Tang-Wiesenfeld.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         heights = (
@@ -458,7 +457,7 @@ class ForestFireSystem(BaseSystem):
         >>> from skcomplex.systems.physics.criticality import ForestFireSystem
         >>> ForestFireSystem((10, 10)).prepare().system_.elements[0].growth
         0.05
-        >>> trajectory = ForestFireSystem((32, 32), lightning=1e-3).prepare().simulate(until=100, random_state=0)
+        >>> trajectory = ForestFireSystem((32, 32), lightning=1e-3, random_state=0).prepare().simulate(until=100)
         >>> {event.label for event in trajectory.events}
         {'fire'}
     """
@@ -490,12 +489,12 @@ class ForestFireSystem(BaseSystem):
         self.density = density
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the Drossel-Schwabl forest fire, where slow growth and rare lightning give fires of every size.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
 
         Raises:
             ValidationError:
@@ -598,12 +597,12 @@ class HexagonalForestFireSystem(BaseSystem):
         self.cover = cover
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the forest fire on the cells of a triangular lattice or on the nodes of a graph.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         space = (

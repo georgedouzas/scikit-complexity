@@ -6,14 +6,12 @@ A tropical forest warms its soil, alone or coupled with the mitigation of a popu
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
 from sage.all__sagemath_symbolics import Expression, exp, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -385,12 +383,12 @@ class ForestDiebackSystem(BaseSystem):
         self.a = a
         self.gamma = gamma
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the forest and the growth of its cover.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         growth = ForestGrowthInteraction(
@@ -504,12 +502,12 @@ class SocialForestDiebackSystem(BaseSystem):
         self.tp = tp
         self.tf = tf
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the forest, the population, and their coupling.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         mitigation = MitigationInteraction(

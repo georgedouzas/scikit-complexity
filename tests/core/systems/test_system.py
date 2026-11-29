@@ -288,7 +288,7 @@ def test_prepare_infers_the_problem_and_its_solver(kind, solver, form, default):
     assert system.form_ == form
     assert isinstance(system.solver_, default)
     step = 1.0 if kind == 'map' else 0.5
-    end = system.simulate(until=1.0, dt=step, random_state=0).times[-1]
+    end = system.set_params(random_state=0).prepare().simulate(until=1.0, dt=step).times[-1]
     assert end == pytest.approx(0.0 if default is MinimizeSolver else 1.0)
 
 
@@ -319,10 +319,10 @@ class _Conversion(Interaction):
 def test_one_reaction_runs_as_jumps_or_as_its_mean_with_two_solvers():
     """Test that one conversion runs as a jump process by default and as its mean `100 exp(-t)` with an ODE solver."""
     elements = [Element('A', values={'n': 100.0}), Element('B', values={'n': 0.0})]
-    jumps = System(elements=elements, interactions=[_Conversion('convert')]).prepare()
+    jumps = System(elements=elements, interactions=[_Conversion('convert')], random_state=0).prepare()
     mean = clone(jumps).set_params(solver=ScipyODESolver()).prepare()
     assert (jumps.form_, mean.form_) == ('jump process', 'ordinary differential equations')
-    assert float(jumps.simulate(until=1.0, random_state=0).get_values('A.n')[-1]).is_integer()
+    assert float(jumps.simulate(until=1.0).get_values('A.n')[-1]).is_integer()
     assert mean.simulate(until=1.0).get_values('A.n')[-1] == pytest.approx(100 * np.exp(-1), rel=1e-4)
 
 

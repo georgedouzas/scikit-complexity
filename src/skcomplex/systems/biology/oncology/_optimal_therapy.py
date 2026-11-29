@@ -6,7 +6,6 @@ The dosing balances tumour burden against drug cost.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -379,12 +378,12 @@ class OptimalChemotherapySystem(BaseSystem):
         tumour: Expression = s.patient.A
         return tumour
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a patient under the chemotherapy.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         cost = Interaction(
@@ -491,12 +490,12 @@ class OptimalImmunotherapySystem(BaseSystem):
         tumour: Expression = s.site.y
         return tumour
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a tumour under the adoptive therapy and IL-2 injection.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         site = OptimalImmunotherapyElement('site', x=self.x, y=self.y, alpha_a=self.alpha_a, w1=self.w1, w2=self.w2)

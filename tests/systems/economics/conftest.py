@@ -8,6 +8,8 @@ from skcomplex.core.engine.solvers import BaseSolver
 from skcomplex.core.systems import BaseSystem
 from skcomplex.core.types import AnyArray
 
+from ..conftest import _configured
+
 
 def _simulate(
     system: BaseSystem,
@@ -23,13 +25,14 @@ def _simulate(
     """Return the trajectory of a system, prepared and simulated with a solver if given."""
     if solver is not None:
         system.set_params(solver=solver)
-    return system.prepare().simulate(
-        until,
-        dt=dt,
-        observables=observables,
-        schedule=schedule,
-        invariants=invariants,
-        random_state=random_state,
+    return (
+        _configured(system, observables=observables, invariants=invariants, random_state=random_state)
+        .prepare()
+        .simulate(
+            until,
+            dt=dt,
+            schedule=schedule,
+        )
     )
 
 

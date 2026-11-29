@@ -67,7 +67,7 @@ def test_avalanche_sizes():
 
 def test_events_of_a_trajectory_use_its_times():
     """Test that the events of a trajectory start at its times."""
-    trajectory = PoissonProcessSystem(n_processes=1).prepare().simulate(50.0, random_state=0)
+    trajectory = PoissonProcessSystem(n_processes=1, random_state=0).prepare().simulate(50.0)
     events = _events('detect', trajectory, variables=['counters.count'])
     assert set(events.starts) <= set(trajectory.times)
 
@@ -215,7 +215,7 @@ def test_activity_and_shapes_of_two_avalanches():
 @pytest.mark.slow
 def test_activity_spectrum_of_a_sandpile():
     """Test that the fast-time activity of a sandpile has a round per round and per avalanche, and red power."""
-    records = SandpileSystem((50, 50)).prepare().simulate(until=100_000, dt=100_000, random_state=0).events
+    records = SandpileSystem((50, 50), random_state=0).prepare().simulate(until=100_000, dt=100_000).events
     activity = _events('activity', records)
     assert activity.values.shape[0] == sum(record.duration for record in records) + len(records)
     power = spectrum(activity.values[:, 0], segment_length=8192)

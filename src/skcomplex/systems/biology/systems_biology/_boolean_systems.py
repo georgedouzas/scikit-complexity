@@ -15,7 +15,6 @@ from sage.all__sagemath_symbolics import SR, Expression
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -323,12 +322,12 @@ class ThreeGeneBooleanNetworkSystem(BaseSystem):
         super().__init__(label, solver=solver, backend=backend)
         self.x = x
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the three-gene Boolean network of Raman.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         active = [name for name, value in zip(THREE_GENE_RULES, self.x, strict=True) if value]
@@ -390,12 +389,12 @@ class MammalianCellCycleSystem(BaseSystem):
         self.active = active
         self.knockouts = knockouts
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the Boolean system of the mammalian cell cycle.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         self.system_ = ThreeGeneBooleanNetworkSystem._get_rule_network(
@@ -462,12 +461,12 @@ class BooleanRepressilatorSystem(BaseSystem):
         self.x = x
         self.delay = delay
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the Boolean repressilator.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         if self.delay < 0:
@@ -562,12 +561,12 @@ class NoisyBooleanNetworkSystem(BaseSystem):
         self.eta = eta
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the Boolean network of Huepe and Aldana-González.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         if self.k % 2 == 0:

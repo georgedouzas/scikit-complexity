@@ -20,7 +20,7 @@ SYSTEM = 'rats'
 
 system = RatsSystem(n_rats=100, nervous=5, contagion=2.0, calming=1.0, spontaneous=0.0).prepare().system_
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(dt=0.1, observers=[observer], random_state=0, until=20)
+trajectory = system.set_params(random_state=0).prepare().simulate(dt=0.1, observers=[observer], until=20)
 
 # %%
 # The phase transition

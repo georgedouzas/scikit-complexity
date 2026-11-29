@@ -20,7 +20,7 @@ from skcomplex.systems.social.organizations import ContainerMobilitySystem
 SYSTEM = 'container_mobility'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = ContainerMobilitySystem().prepare().simulate(observers=[observer], random_state=0)
+trajectory = ContainerMobilitySystem(random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # Displacements at three scales

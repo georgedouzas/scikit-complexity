@@ -39,8 +39,8 @@ def test_abelian_sandpile_mean_size_grows_as_the_squared_side():
 @pytest.mark.slow
 def test_abelian_sandpile_mean_size_agrees_with_a_simulated_pile():
     """Test that the topplings per grain of a 16 x 16 pile after its transient lie within 5 percent of the mean size."""
-    system = SandpileSystem((16, 16)).prepare()
-    events = system.simulate(until=TRANSIENT + GRAINS, dt=TRANSIENT + GRAINS, random_state=0).events
+    system = SandpileSystem((16, 16), random_state=0).prepare()
+    events = system.simulate(until=TRANSIENT + GRAINS, dt=TRANSIENT + GRAINS).events
     topplings = sum(event.size for event in events if event.time >= TRANSIENT) / GRAINS
     assert topplings == pytest.approx(abelian_sandpile(system, kind='mean-size').mean_size, rel=0.05)
 

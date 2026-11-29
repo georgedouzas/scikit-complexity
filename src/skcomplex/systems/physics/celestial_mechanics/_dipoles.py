@@ -7,12 +7,11 @@ The module holds a charge in the magnetic dipole field of a planet.
 # License: MIT
 
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from types import SimpleNamespace
 
 from sage.all__sagemath_symbolics import Expression, sqrt
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -208,12 +207,12 @@ class StormerProblemSystem(BaseSystem):
         self.vz = vz
         self.alpha = alpha
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a charged particle moving in the magnetic dipole field of a planet.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         charge = DipoleChargeElement(

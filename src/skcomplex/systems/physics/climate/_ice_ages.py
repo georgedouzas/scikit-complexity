@@ -6,12 +6,10 @@ The module covers glacial cycles and the excitable carbon cycle.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 
 from sage.all__sagemath_symbolics import cos, pi
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -224,12 +222,12 @@ class SaltzmanGlaciationSystem(BaseSystem):
         self.u = u
         self.nu = nu
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the climate and its feedbacks.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         feedbacks = SaltzmanMaaschInteraction(
@@ -420,12 +418,12 @@ class CarbonCycleSystem(BaseSystem):
         self.c_x = c_x
         self.nu = nu
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the ocean and its carbon balance.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         self.system_ = System(
@@ -574,12 +572,12 @@ class VanDerPolIceAgesSystem(BaseSystem):
         self.gamma = gamma
         self.tau = tau
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the climate and its relaxation oscillation.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         relaxation = VanDerPolIceAgesInteraction(

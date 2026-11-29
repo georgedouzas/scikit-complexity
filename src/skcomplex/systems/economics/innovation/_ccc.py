@@ -6,13 +6,11 @@ Its entities are produced and destroyed by pairs.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from typing import Annotated, ClassVar, Protocol, cast
 
 import numpy as np
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
@@ -250,7 +248,7 @@ class CccModelSystem(BaseSystem):
         triples = rng.integers(size, size=(count, 3))
         return tuple((int(i), int(j), int(k)) for i, j, k in triples)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the entities, with random productive and destructive sets, and their update."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

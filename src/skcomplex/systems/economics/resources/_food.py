@@ -6,7 +6,7 @@ It is set against the requirement of its growing population.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -482,7 +482,7 @@ class FoodSecuritySystem(BaseSystem):
             RateLaw(s.practice, series(s.training, *LEARNING_EFFECT) * (1 - s.practice) / s.learning_time),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         sector = RiceSectorElement(

@@ -6,7 +6,7 @@ The speed depends on the distance to the car ahead.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
@@ -14,7 +14,6 @@ import numpy as np
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -471,7 +470,7 @@ class CharbonneauTrafficSystem(BaseSystem):
         self.speed_limit = speed_limit
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)
@@ -519,6 +518,9 @@ class RingRoadDriversSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -544,6 +546,7 @@ class RingRoadDriversSystem(BaseSystem):
         eps: float = 0.02,
         speed_limit: float = 40.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -552,8 +555,9 @@ class RingRoadDriversSystem(BaseSystem):
         self.length = length
         self.eps = eps
         self.speed_limit = speed_limit
+        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         positions = np.linspace(0.0, self.length, self.n_cars, endpoint=False)

@@ -38,7 +38,9 @@ def _traders(rule):
 def test_invariant_observer_passes_when_the_laws_conserve_the_invariant():
     """Test that a run whose laws only move wealth between traders keeps the total wealth invariant."""
     observer = InvariantObserver({'total_wealth': 1e-9})
-    trajectory = _traders(_give).simulate(until=5, observables=[TOTAL_WEALTH], observers=[observer])
+    trajectory = (
+        _traders(_give).set_params(observables=[TOTAL_WEALTH]).prepare().simulate(until=5, observers=[observer])
+    )
     np.testing.assert_allclose(trajectory.get_values('total_wealth'), 40.0)
     assert observer.initial_ == {'total_wealth': 40.0}
 
@@ -46,13 +48,15 @@ def test_invariant_observer_passes_when_the_laws_conserve_the_invariant():
 def test_simulation_invariants_name_the_observable_and_the_first_breaking_frame():
     """Test that a law creating wealth from nothing raises a conservation error at the first frame that breaks it."""
     with pytest.raises(ConservationError, match=r'invariant total_wealth changed from 40 to 44 at frame 1,'):
-        _traders(_print).simulate(until=5, observables=[TOTAL_WEALTH], invariants={'total_wealth': 1e-9})
+        _traders(_print).set_params(observables=[TOTAL_WEALTH], invariants={'total_wealth': 1e-9}).prepare().simulate(
+            until=5,
+        )
 
 
 def test_invariant_observer_rejects_an_invariant_without_its_observable():
     """Test that an invariant naming no observable of the run raises a validation error that names it."""
     with pytest.raises(ValidationError, match='total_wealth'):
-        _traders(_give).simulate(until=2, invariants={'total_wealth': 1e-9})
+        _traders(_give).set_params(invariants={'total_wealth': 1e-9}).prepare().simulate(until=2)
 
 
 def test_invariant_observer_checks_continuous_runs():
@@ -61,7 +65,7 @@ def test_invariant_observer_checks_continuous_runs():
     level = Observable('level', group='tank', variable='a', reduce='sum')
     system = System(elements=[Element('tank', values={'a': 1.0})], interactions=[filling]).prepare()
     with pytest.raises(ConservationError, match=r'invariant level .* at frame 1'):
-        system.simulate(until=2, dt=0.5, observables=[level], invariants={'level': 0.1})
+        system.set_params(observables=[level], invariants={'level': 0.1}).prepare().simulate(until=2, dt=0.5)
 
 
 @pytest.mark.parametrize('invariants', [['total'], {'total': -1.0}, {'total': 'tight'}])

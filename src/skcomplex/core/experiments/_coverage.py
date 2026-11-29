@@ -101,7 +101,7 @@ def _calibrate_truth(
     truth, seed = draw
     rng = np.random.default_rng(seed)
     system = build_system(source, truth, solver)
-    trajectory = simulate_system(system, float(times.max()), dt=dt, solver=solver, random_state=rng)
+    trajectory = simulate_system(system, float(times.max()), dt=dt, random_state=rng)
     names = list(paths) if paths is not None else list(_series_of(trajectory))
     data = {}
     for path in names:

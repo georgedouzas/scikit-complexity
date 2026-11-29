@@ -103,7 +103,7 @@ def test_moment_over_a_simplex_weights_every_cell_by_its_volume() -> None:
     start = 2.0 * (space.volumes_ > 0)
     groups = AmountElement('groups', x=start, space=space)
     observables = [Observable('total', total, group='groups')]
-    trajectory = System(elements=[groups]).prepare().simulate(until=0.1, dt=0.1, observables=observables)
+    trajectory = System(elements=[groups], observables=observables).prepare().simulate(until=0.1, dt=0.1)
     values = np.asarray(trajectory.get_values('total'), dtype=float)
     assert np.abs(values - 1.0).max() < 1e-12
 

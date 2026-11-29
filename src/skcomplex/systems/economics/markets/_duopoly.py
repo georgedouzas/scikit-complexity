@@ -10,6 +10,7 @@ from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
@@ -182,6 +183,9 @@ class CournotDuopolySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -212,6 +216,7 @@ class CournotDuopolySystem(BaseSystem):
         b: float = 10.0,
         error: float = 0.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -221,8 +226,9 @@ class CournotDuopolySystem(BaseSystem):
         self.a = a
         self.b = b
         self.error = error
+        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         firms = DuopolistElement('firms', output=list(self.outputs), cost=list(self.costs), size=N_FIRMS)

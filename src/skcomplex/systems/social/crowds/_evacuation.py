@@ -6,7 +6,6 @@ The rooms of the building form a network.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from functools import partial
 from types import SimpleNamespace
 from typing import Annotated
@@ -521,7 +520,7 @@ class EvacuationSystem(BaseSystem):
         self.crowding = crowding
         self.recovery = recovery
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         rooms = building_of(self.branching, self.depth).number_of_nodes()

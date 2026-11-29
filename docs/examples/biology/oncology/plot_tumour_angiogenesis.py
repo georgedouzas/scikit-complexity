@@ -18,7 +18,7 @@ from skcomplex.systems.biology.oncology import TumourAngiogenesisSystem
 SYSTEM = 'tumour_angiogenesis'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = TumourAngiogenesisSystem(random_state=0).prepare().simulate(observers=[observer], random_state=0)
+trajectory = TumourAngiogenesisSystem(random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # Growth follows the vessels

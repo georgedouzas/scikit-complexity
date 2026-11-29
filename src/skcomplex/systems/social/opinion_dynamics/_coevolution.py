@@ -6,7 +6,6 @@ The discordant edges rewire to like-minded nodes.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -15,7 +14,6 @@ import numpy as np
 from sage.all__sagemath_symbolics import exp, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -261,7 +259,7 @@ class CoevolvingVoterSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import CoevolvingVoterSystem
-        >>> trajectory = CoevolvingVoterSystem(30).prepare().simulate(until=5, random_state=0)
+        >>> trajectory = CoevolvingVoterSystem(30, random_state=0).prepare().simulate(until=5)
         >>> int(trajectory.get_network(-1).sources.size) == int(trajectory.get_network(0).sources.size)
         True
     """
@@ -337,7 +335,7 @@ class CoevolvingVoterSystem(BaseSystem):
         copying = voter.activity * (1 - voter.rewiring) * discordant / (neighbors(1) + SMALLEST_DEGREE)
         return where(uniform('u') < copying, 1 - voter.opinion, voter.opinion)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)
@@ -441,7 +439,7 @@ class JoinAClubSystem(BaseSystem):
         choice = where(uniform('u') < joining, 1, 0)
         return where(uniform('d') < agent.deciding, choice, agent.opinion)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

@@ -47,9 +47,9 @@ instead of one of differential equations.
 ```python
 from skcomplex.systems.biology.epidemiology import SIRSystem
 
-epidemic = SIRSystem(stochastic=True)
+epidemic = SIRSystem(stochastic=True, random_state=0)
 tags = epidemic.get_tags()
-tags.laws, tags.randomness, epidemic.prepare().simulate(random_state=0).get_values('I.x').max()
+tags.laws, tags.randomness, epidemic.prepare().simulate().get_values('I.x').max()
 ```
 
 The laws are of the kind `'jump'`, the system is `'stochastic'`, and the run with the seed 0 peaks at 252 infected

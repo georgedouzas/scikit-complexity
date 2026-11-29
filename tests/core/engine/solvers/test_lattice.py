@@ -170,8 +170,8 @@ def test_synchronous_rule_shifts_whole_configuration():
 @pytest.mark.parametrize('schedule', ['random-sequential', 'random-site'])
 def test_asynchronous_schedules_are_reproducible(schedule):
     """Test that asynchronous schedules copy values from neighbours and repeat with the same seed."""
-    first = _shift(schedule).prepare().simulate(until=2, dt=1, random_state=3).states[-1]
-    second = _shift(schedule).prepare().simulate(until=2, dt=1, random_state=3).states[-1]
+    first = _shift(schedule).set_params(random_state=3).prepare().simulate(until=2, dt=1).states[-1]
+    second = _shift(schedule).set_params(random_state=3).prepare().simulate(until=2, dt=1).states[-1]
     assert first.tolist() == second.tolist()
     assert set(first) <= {1, 2, 3, 4, 5, 6}
     assert first.tolist() != [5, 6, 1, 2, 3, 4]
@@ -211,9 +211,9 @@ def test_unknown_schedule_is_rejected():
 
 def test_forest_fire_is_reproducible():
     """Test that two forest fires with the same seed give identical lattices at every step."""
-    first = ForestFireSystem((30, 30)).prepare().simulate(until=30, dt=1, random_state=7).states
-    second = ForestFireSystem((30, 30)).prepare().simulate(until=30, dt=1, random_state=7).states
-    third = ForestFireSystem((30, 30)).prepare().simulate(until=30, dt=1, random_state=8).states
+    first = ForestFireSystem((30, 30), random_state=7).prepare().simulate(until=30, dt=1).states
+    second = ForestFireSystem((30, 30), random_state=7).prepare().simulate(until=30, dt=1).states
+    third = ForestFireSystem((30, 30), random_state=8).prepare().simulate(until=30, dt=1).states
     assert np.array_equal(first, second)
     assert not np.array_equal(first, third)
 
@@ -292,7 +292,7 @@ def test_relaxation_records_avalanches():
 
 def test_relaxation_profiles_of_a_sandpile():
     """Test that every avalanche of a sandpile has a profile of positive counts that sums to its size."""
-    trajectory = SandpileSystem((20, 20)).prepare().simulate(until=5000, dt=5000, random_state=0)
+    trajectory = SandpileSystem((20, 20), random_state=0).prepare().simulate(until=5000, dt=5000)
     assert trajectory.events
     for event in trajectory.events:
         assert len(event.profile) == event.duration
@@ -338,7 +338,7 @@ def test_activity_of_a_forest_costs_less_than_its_rule():
     for activity in (False, True):
         system = _forest(activity).prepare()
         start = time.perf_counter()
-        system.simulate(until=500, dt=500, random_state=0)
+        system.set_params(random_state=0).prepare().simulate(until=500, dt=500)
         timings[activity] = time.perf_counter() - start
     assert timings[True] < 2 * timings[False]
 
@@ -393,21 +393,19 @@ def test_monte_carlo_energy_change_is_symbolic():
 def test_samplers_order_cold_ising(sampler):
     """Test that every sampler keeps a cold Ising lattice ordered and disorders a hot one."""
     cold = (
-        IsingSystem(16, temperature=0.5, initial='up', sampler=sampler)
+        IsingSystem(16, temperature=0.5, initial='up', sampler=sampler, random_state=0)
         .prepare()
         .simulate(
             until=200,
             dt=50,
-            random_state=0,
         )
     )
     hot = (
-        IsingSystem(16, temperature=10.0, initial='up', sampler=sampler)
+        IsingSystem(16, temperature=10.0, initial='up', sampler=sampler, random_state=0)
         .prepare()
         .simulate(
             until=200,
             dt=50,
-            random_state=0,
         )
     )
     assert abs(cold.states[-1].mean()) > 0.95
@@ -417,12 +415,11 @@ def test_samplers_order_cold_ising(sampler):
 def test_temperature_changes_live():
     """Test that raising the temperature of an ordered lattice during a run disorders it."""
     trajectory = (
-        IsingSystem(16, temperature=0.5, initial='up')
+        IsingSystem(16, temperature=0.5, initial='up', random_state=0)
         .prepare()
         .simulate(
             until=200,
             dt=50,
-            random_state=0,
             schedule={'spins.temperature': lambda time: 0.5 if time < 100 else 20.0},
         )
     )
@@ -465,8 +462,13 @@ def _pile(activity, evaluated):
 def test_relaxation_over_active_sites_matches_the_full_update():
     """Test that relaxing only active sites and their neighbours gives the heights and durations of full updates."""
     sparse_sites, full_sites = [], []
-    sparse = _pile(lambda heights: heights >= 4, sparse_sites).prepare().simulate(until=5000, dt=5000, random_state=0)
-    full = _pile(None, full_sites).prepare().simulate(until=5000, dt=5000, random_state=0)
+    sparse = (
+        _pile(lambda heights: heights >= 4, sparse_sites)
+        .set_params(random_state=0)
+        .prepare()
+        .simulate(until=5000, dt=5000)
+    )
+    full = _pile(None, full_sites).set_params(random_state=0).prepare().simulate(until=5000, dt=5000)
     np.testing.assert_array_equal(sparse.get_values('pile.height')[-1], full.get_values('pile.height')[-1])
     assert [event.duration for event in sparse.events] == [event.duration for event in full.events]
     assert [event.time for event in sparse.events] == [event.time for event in full.events]

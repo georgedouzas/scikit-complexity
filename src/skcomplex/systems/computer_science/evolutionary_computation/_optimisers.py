@@ -621,7 +621,7 @@ class EvolutionaryOptimisersSystem(BaseSystem):
             interactions=[RunningBestInteraction('update', target='tracker/record', source='search/lowest')],
         )
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         if (self.algorithm not in ALGORITHMS and self.algorithm != ANNEALING) or self.landscape not in LANDSCAPES:

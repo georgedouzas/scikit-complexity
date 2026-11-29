@@ -6,10 +6,10 @@
 from collections.abc import Sequence
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import BaseInteraction
 from ....core.engine.backends import BaseBackend
@@ -92,6 +92,9 @@ class RepressilatorSystem(BaseSystem):
 
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -197,6 +200,7 @@ class RepressilatorSystem(BaseSystem):
         delta: float = 1.0,
         stochastic: bool = False,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -210,13 +214,14 @@ class RepressilatorSystem(BaseSystem):
         self.beta = beta
         self.delta = delta
         self.stochastic = stochastic
+        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the repressilator of Elowitz and Leibler.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         mode = 'jump' if self.stochastic else 'rate'
@@ -317,12 +322,12 @@ class ToggleSwitchSystem(BaseSystem):
         self.delta = delta
         self.stochastic = stochastic
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the genetic toggle switch of Gardner.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         mode = 'jump' if self.stochastic else 'rate'
@@ -373,6 +378,9 @@ class NegativeAutoregulationSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -403,6 +411,7 @@ class NegativeAutoregulationSystem(BaseSystem):
         delta: float = 1.0,
         stochastic: bool = True,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -415,15 +424,16 @@ class NegativeAutoregulationSystem(BaseSystem):
         self.beta = beta
         self.delta = delta
         self.stochastic = stochastic
+        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a gene that represses its own transcription.
 
         The gene makes its protein in bursts.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         mode = 'jump' if self.stochastic else 'rate'

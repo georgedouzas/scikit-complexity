@@ -63,11 +63,11 @@ def test_tuned_solver_depends_on_the_model_parameters():
 
 def test_simulate_reads_the_run_settings_of_an_instance():
     """Test that the observables and invariants of an instance are those `simulate` records and checks."""
-    system = AxelrodSystem(width=4, height=4).prepare()
-    trajectory = system.simulate(until=1, random_state=0)
+    system = AxelrodSystem(width=4, height=4, random_state=0).prepare()
+    trajectory = system.simulate(until=1)
     assert system.observables_
     assert all(len(trajectory.get_values(spec.label)) == len(trajectory.times) for spec in system.observables_)
-    assert OrderBookSystem().invariants == {'total_money': 1e-6, 'total_shares': 1e-6}
+    assert OrderBookSystem.invariants == {'total_money': 1e-6, 'total_shares': 1e-6}
 
 
 def test_importing_the_systems_imports_no_system_module():
@@ -200,9 +200,11 @@ def test_system_conforms(system: type[BaseSystem], tmp_path: Path):
     """Test that a ready-made system is built, validated, compiled, simulated, logged, and cloned generically."""
     built = system()
     observer = RerunObserver(system.__name__, save_path=tmp_path / 'run.rrd')
-    dt = built.dt or 1.0
-    until = CONFORMANCE_FRAMES * dt if built.until is None else min(built.until, CONFORMANCE_FRAMES * dt)
-    trajectory = built.prepare().simulate(until, observers=[observer], random_state=0)
+    dt = system.dt or 1.0
+    until = CONFORMANCE_FRAMES * dt if system.until is None else min(system.until, CONFORMANCE_FRAMES * dt)
+    if 'random_state' in built.get_params(deep=False):
+        built.set_params(random_state=0)
+    trajectory = built.prepare().simulate(until, observers=[observer])
     assert _undeclared_laws(built.system_._composite) == []
     problem = trajectory.problem
     assert observer.logged_frames_ == len(trajectory.times)
@@ -214,7 +216,7 @@ def test_system_conforms(system: type[BaseSystem], tmp_path: Path):
         )
     copy = clone(built)
     assert copy is not built
-    assert copy.prepare().simulate(0, random_state=0).problem.states.names == problem.states.names
+    assert copy.set_params(random_state=0).prepare().simulate(0).problem.states.names == problem.states.names
 
 
 @pytest.mark.parametrize('system', [system for _, system in all_systems()], ids=lambda system: system.__name__)
@@ -240,20 +242,20 @@ def test_jacobian_pattern_holds_finite_differences(system: type[BaseSystem]):
 @pytest.mark.slow
 def test_seeded_runs_of_a_stochastic_system_repeat():
     """Test that seeded runs repeat, for random initial conditions and for stochastic dynamics."""
-    gas = IdealGasSystem().prepare().simulate(random_state=0).get_values("gas.x'")
-    np.testing.assert_array_equal(gas, IdealGasSystem().prepare().simulate(random_state=0).get_values("gas.x'"))
+    gas = IdealGasSystem(random_state=0).prepare().simulate().get_values("gas.x'")
+    np.testing.assert_array_equal(gas, IdealGasSystem(random_state=0).prepare().simulate().get_values("gas.x'"))
     assert not np.array_equal(
         gas,
-        IdealGasSystem(random_state=None).prepare().simulate(random_state=0).get_values("gas.x'"),
+        IdealGasSystem(random_state=0).prepare().simulate().get_values("gas.x'"),
     )
-    counts = PoissonProcessSystem().prepare().simulate(random_state=0).get_values('counters.count')
+    counts = PoissonProcessSystem(random_state=0).prepare().simulate().get_values('counters.count')
     np.testing.assert_array_equal(
         counts,
-        PoissonProcessSystem().prepare().simulate(random_state=0).get_values('counters.count'),
+        PoissonProcessSystem(random_state=0).prepare().simulate().get_values('counters.count'),
     )
     assert not np.array_equal(
         counts,
-        PoissonProcessSystem().prepare().simulate(random_state=None).get_values('counters.count'),
+        PoissonProcessSystem(random_state=None).prepare().simulate().get_values('counters.count'),
     )
 
 

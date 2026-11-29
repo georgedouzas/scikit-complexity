@@ -6,8 +6,8 @@ They barter two or three goods with their neighbours.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Mapping, Sequence
-from typing import Annotated, ClassVar
+from collections.abc import Mapping
+from typing import Annotated
 
 import numpy as np
 from sage.all__sagemath_symbolics import oo
@@ -162,7 +162,7 @@ class GoodsTradersSystem(BaseSystem):
     topics = ('market', 'agents', 'barter', 'price convergence', 'grid')
     references = ('Epstein and Axtell 1996',)
     until = 50
-    invariants: ClassVar[Mapping[str, float]] = dict.fromkeys(GOODS, 1e-6)
+    invariants: Mapping[str, float] | None = dict.fromkeys(GOODS, 1e-6)
     observables = (
         Observable('utility', _get_utility, group='traders', reduce='mean'),
         *(Observable(good, group='traders', variable=good, reduce='sum') for good in GOODS),
@@ -195,7 +195,7 @@ class GoodsTradersSystem(BaseSystem):
         self.high = high
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         if self.goods not in (2, 3):

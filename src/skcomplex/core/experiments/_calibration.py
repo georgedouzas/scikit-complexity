@@ -37,7 +37,7 @@ from ..types import Array
 from ._designs import _check_bounds
 from ._runs import _check_count, _check_source
 from ._utils import build_system, simulate_system
-from .types import AnySystem, Bounds, SystemSource
+from .types import Bounds, SystemSource
 
 LOSSES: dict[str, tuple[LossKind, ...]] = {
     CalibrationMethodKind.LOCAL: (LossKind.SQUARES, LossKind.LIKELIHOOD, LossKind.EVENTS),
@@ -135,7 +135,7 @@ class CalibrationResult:
         1.0
     """
 
-    system: AnySystem
+    system: BaseSystem
     estimates: dict[str, float]
     r2: float
     rmse: float
@@ -235,7 +235,7 @@ class _CalibrationObjective:
         """Fixed streams of the replicates, so the loss is smooth in the parameters."""
         return np.random.SeedSequence(self.random_state).spawn(self.replicates)
 
-    def build(self, values: Sequence[float] | Array) -> AnySystem:
+    def build(self, values: Sequence[float] | Array) -> BaseSystem:
         """Return the candidate system of a parameter vector."""
         return build_system(self.source, dict(zip(self.names, map(float, values), strict=True)), self.solver)
 
@@ -257,7 +257,6 @@ class _CalibrationObjective:
                 candidate,
                 until,
                 dt=self.dt,
-                solver=self.solver,
                 random_state=np.random.default_rng(seed),
             )
             runs.append(self._get_at_times(trajectory))
@@ -280,7 +279,6 @@ class _CalibrationObjective:
             self.build(values),
             float(recorded.times[-1]),
             dt=self.dt,
-            solver=self.solver,
             random_state=self.random_state,
             replay=recorded,
         )

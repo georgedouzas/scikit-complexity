@@ -23,6 +23,8 @@ def test_observable_module_function_pickles():
     """Test that a module-level observable pickles and records the same values once restored."""
     observables = [Observable('total', _total)]
     restored = ForkingPickler.loads(ForkingPickler.dumps(observables))
-    expected = _two_populations().prepare().simulate(until=1, dt=0.5, observables=observables).get_values('total')
-    values = _two_populations().prepare().simulate(until=1, dt=0.5, observables=restored).get_values('total')
+    expected = (
+        _two_populations().set_params(observables=observables).prepare().simulate(until=1, dt=0.5).get_values('total')
+    )
+    values = _two_populations().set_params(observables=restored).prepare().simulate(until=1, dt=0.5).get_values('total')
     assert np.allclose(values, expected)

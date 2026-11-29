@@ -114,7 +114,7 @@ def test_invariant_of_agents_names_the_observable_and_the_change():
     losses = Interaction('losses', roles={'target': 'banks'}, laws=lambda s: [UpdateLaw(s.target, _lose)])
     system = System(elements=[banks], interactions=[losses]).prepare()
     with pytest.raises(ConservationError, match='invariant balance changed from 0 to -1 at frame 1'):
-        system.simulate(until=2, observables=[balance], invariants={'balance': 1e-9})
+        system.set_params(observables=[balance], invariants={'balance': 1e-9}).prepare().simulate(until=2)
 
 
 def test_bankrupt_firm_writes_off_its_debt_against_its_lender():
@@ -147,12 +147,12 @@ def test_interaction_invariant_checks_the_total_of_its_agents(creates, violated)
     system = System(
         elements=[LenderElement('holders', money=5.0, size=3)],
         interactions=[PaymentsInteraction('payments', holders='holders', creates=creates)],
-    ).prepare()
+    )
     total = Observable('total_money', group='holders', variable='money', reduce='sum')
-    settings = {'until': 3, 'observables': [total], 'invariants': {'total_money': 1e-9}}
+    system.set_params(observables=[total], invariants={'total_money': 1e-9}).prepare()
     if violated:
         with pytest.raises(ConservationError, match='invariant total_money'):
-            system.simulate(**settings)
+            system.simulate(until=3)
         return
-    trajectory = system.simulate(**settings)
+    trajectory = system.simulate(until=3)
     assert trajectory.get_agents('holders', 3).values['money'].sum() == pytest.approx(15.0)

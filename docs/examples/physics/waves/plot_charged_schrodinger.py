@@ -23,7 +23,7 @@ SYSTEM = 'charged_schrodinger'
 
 system = ChargedSchrodingerSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(observers=[observer])
 
 # %%
 # Acceleration by the field, not by a gauge

@@ -1,5 +1,6 @@
 """Test the particle solver of encounter laws against the gain and loss equations."""
 
+import dataclasses
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -167,7 +168,7 @@ def test_particles_converge_to_the_ode_solution():
 
 def test_particles_keep_the_density_of_conservative_encounters():
     """Test that conservative encounters keep the number of particles, so the total density stays exact."""
-    trajectory = _system(solver=KineticSolver(n=2000)).prepare().simulate(until=2, dt=0.5, random_state=1)
+    trajectory = _system(solver=KineticSolver(n=2000)).set_params(random_state=1).prepare().simulate(until=2, dt=0.5)
     totals = np.asarray(trajectory.get_values('wealth.x')).sum(axis=1)
     np.testing.assert_allclose(totals, totals[0], rtol=1e-12)
     assert np.all(np.asarray(trajectory.get_values('wealth.x')) >= 0)
@@ -184,8 +185,9 @@ def test_particles_sample_proliferation_and_destruction():
         interactions=[TurnoverInteraction('turnover', population='wealth', field='field')],
         space=space,
         solver=KineticSolver(n=50_000),
+        random_state=2,
     )
-    trajectory = system.prepare().simulate(until=1, dt=1.0, random_state=2)
+    trajectory = system.prepare().simulate(until=1, dt=1.0)
     total = float(np.sum(trajectory.get_values('wealth.x')[-1]))
     assert total == pytest.approx(np.exp(0.4), rel=0.02)
 
@@ -202,7 +204,7 @@ def test_particle_solver_rejects_rate_laws_when_run():
     """Test that the particle solver refuses a compiled problem with rate laws."""
     problem = _system(DecayInteraction('decay', population='wealth')).prepare()._problem
     with pytest.raises(SolverError, match='encounter laws alone'):
-        KineticSolver(random_state=0).prepare(problem)
+        KineticSolver().prepare(dataclasses.replace(problem, random_state=0))
 
 
 def test_kinetic_solver_supports_bilinear_laws():

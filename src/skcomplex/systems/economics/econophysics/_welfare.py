@@ -6,7 +6,6 @@ Welfare policies act on the encounters.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from functools import partial
 from types import SimpleNamespace
 from typing import Annotated
@@ -430,7 +429,7 @@ class KineticWealthWelfareSystem(BaseSystem):
         self.eta = eta
         self.tax = tax
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         initial = np.exp(-((wealth_classes(self.classes) - 0.5) ** 2) / 0.05)

@@ -6,9 +6,7 @@ The two strains compete for the medium.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 
-from ....core.components import Observable
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, CoSimulationSolver, RK4Solver
 from ....core.systems import BaseSystem, System
@@ -97,12 +95,12 @@ class DynamicMultispeciesFBASystem(BaseSystem):
         self.glucose = glucose
         self.km = km
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of two E. coli core strains that differ in glucose uptake.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         cells = []

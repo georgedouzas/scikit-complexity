@@ -36,8 +36,8 @@ class MilsteinSolver(SDESolver):
     Examples:
         >>> from skcomplex.core.engine.solvers import MilsteinSolver
         >>> from skcomplex.systems.economics.finance import GeometricBrownianMotionSystem
-        >>> system = GeometricBrownianMotionSystem(solver=MilsteinSolver(dt=0.01)).prepare()
-        >>> system.simulate(until=1, dt=1, random_state=0).get_values('asset.price').round(2).tolist()
+        >>> system = GeometricBrownianMotionSystem(solver=MilsteinSolver(dt=0.01), random_state=0).prepare()
+        >>> system.simulate(until=1, dt=1).get_values('asset.price').round(2).tolist()
         [100.0, 130.8]
     """
 

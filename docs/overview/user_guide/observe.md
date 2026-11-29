@@ -44,7 +44,7 @@ def conserved(s):
 
 
 observables = [Observable('total', total), Observable('V', conserved)]
-observed = system.prepare().simulate(until=20, dt=1.0, observables=observables)
+observed = system.set_params(observables=observables).prepare().simulate(until=20, dt=1.0)
 observed.get_values('total').round(1)[:4].tolist(), np.ptp(observed.get_values('V')) < 1e-4
 ```
 
@@ -58,7 +58,7 @@ An observable must pickle with its system, so its functions are module-level fun
 from skcomplex.core.errors import ValidationError
 
 try:
-    system.prepare().simulate(until=1, observables=[Observable('total', lambda s: s.prey.x + s.predators.x)])
+    system.set_params(observables=[Observable('total', lambda s: s.prey.x + s.predators.x)]).prepare().simulate(until=1)
 except ValidationError as error:
     message = str(error)
 message.splitlines()[1][:80]
@@ -78,7 +78,7 @@ def speed(s):
     return s.oscillator.x.diff(s.t)
 
 
-regulated = LqrOscillatorSystem().prepare().simulate(observables=[Observable('speed', speed)])
+regulated = LqrOscillatorSystem(observables=[Observable('speed', speed)]).prepare().simulate()
 np.allclose(regulated.get_values('speed'), regulated.get_values("oscillator.x'"))
 ```
 
@@ -122,7 +122,7 @@ oscillators = System(
     interactions=[Interaction('turn', roles={'target': 'phases'}, laws=turn)],
 ).prepare()
 observables = [Observable('z', phase_vector, group='phases'), Observable('order', order_parameter)]
-order = oscillators.simulate(until=50, dt=1.0, observables=observables).get_values('order')
+order = oscillators.set_params(observables=observables).prepare().simulate(until=50, dt=1.0).get_values('order')
 round(float(order[0]), 3), round(float(order[-1]), 3)
 ```
 
@@ -173,7 +173,7 @@ coupled = System(
     ],
 )
 observables = [Observable('X', cosine, group='phases'), Observable('Y', sine, group='phases')]
-synchronised = coupled.prepare(observables).simulate(until=20, dt=1.0, observables=observables)
+synchronised = coupled.set_params(observables=observables).prepare().simulate(until=20, dt=1.0)
 X, Y = synchronised.get_values('X'), synchronised.get_values('Y')
 round(float(np.hypot(X[0], Y[0])), 2), round(float(np.hypot(X[-1], Y[-1])), 2)
 ```

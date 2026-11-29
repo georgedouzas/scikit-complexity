@@ -23,9 +23,16 @@ from skcomplex.systems.physics.statistical_mechanics import DissipativeZeroRange
 
 SYSTEM = 'dissipative_zero_range'
 
-system = DissipativeZeroRangeSystem(n_levels=5, branches=2, alpha=0.5, beta_ext=0.2, backend=NumbaBackend())
+system = DissipativeZeroRangeSystem(
+    n_levels=5,
+    branches=2,
+    alpha=0.5,
+    beta_ext=0.2,
+    backend=NumbaBackend(),
+    random_state=0,
+)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(observers=[observer])
 
 # %%
 # Temperature profile across scales
@@ -57,7 +64,7 @@ levels = np.arange(1, 6)
 starts = 2 ** np.arange(6) - 1
 fig, profile = plt.subplots(figsize=(6, 4))
 for alpha in (0.5, -2.0):
-    run = DissipativeZeroRangeSystem(alpha=alpha, backend=NumbaBackend()).prepare().simulate(until=4000, random_state=0)
+    run = DissipativeZeroRangeSystem(alpha=alpha, backend=NumbaBackend(), random_state=0).prepare().simulate(until=4000)
     quanta = run.get_values('nodes.n')[100:] > 0
     measured = [-np.log(quanta[:, start:stop].mean()) for start, stop in itertools.pairwise(starts)]
     profile.plot(levels, measured, 'o', label=f'simulation, alpha = {alpha}')

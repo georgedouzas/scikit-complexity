@@ -7,7 +7,6 @@ Its updates are parallel and stochastic.
 # License: MIT
 
 import functools
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -168,7 +167,7 @@ class DilutedHopfieldSystem(BaseSystem):
         """
         return s.target.beta * option * total(s.target.spin, weights=couplings)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

@@ -4,13 +4,11 @@
 # License: MIT
 
 
-from collections.abc import Sequence
 from typing import Annotated
 
 from sage.all__sagemath_symbolics import exp, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -356,12 +354,12 @@ class CellCycleChemotherapySystem(BaseSystem):
         self.u2 = u2
         self.v = v
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of tumour cells in cell-cycle compartments under killing.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         if self.dormant:
@@ -520,14 +518,14 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
         self.Q50 = Q50
         self.n = n
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the production of red cells under 6-mercaptopurine.
 
         The level of the drug is constant.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         Q = self.Q50 * (self.m0 / self.r1 - 1) ** (1 / self.n)

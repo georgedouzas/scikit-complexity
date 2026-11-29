@@ -105,10 +105,10 @@ def test_shortest_paths_follow_a_network_whose_nodes_are_removed(backend):
         roles={'target': 'nodes'},
         laws=lambda s: [UpdateLaw('remove-node', 0.05)],
     )
-    system = System(elements=[nodes], interactions=[load, removal], backend=backend)
+    system = System(elements=[nodes], interactions=[load, removal], backend=backend, random_state=0)
     with warnings.catch_warnings():
         warnings.simplefilter('ignore', BackendWarning)
-        trajectory = system.prepare().simulate(until=6, random_state=0)
+        trajectory = system.prepare().simulate(until=6)
     for frame in range(5):
         expected = nx.betweenness_centrality(trajectory.get_network(frame).get_graph(), normalized=False)
         kept = trajectory.get_network(frame + 1).nodes

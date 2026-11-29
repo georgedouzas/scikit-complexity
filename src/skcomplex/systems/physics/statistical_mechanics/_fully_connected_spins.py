@@ -7,7 +7,6 @@ The module covers the Curie-Weiss magnet and the Sherrington-Kirkpatrick glass.
 # License: MIT
 
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -171,7 +170,7 @@ class CurieWeissSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import CurieWeissSystem
-        >>> trajectory = CurieWeissSystem(10).prepare().simulate(until=2.0, random_state=0)
+        >>> trajectory = CurieWeissSystem(10, random_state=0).prepare().simulate(until=2.0)
         >>> trajectory.get_values('spins.spin').shape
         (3, 10)
     """
@@ -211,12 +210,12 @@ class CurieWeissSystem(BaseSystem):
         self.initial = initial
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the spins and their Glauber flips.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         spins = CurieWeissSystem._get_initial_spins(self.n_spins, self.initial, self.random_state)
@@ -298,12 +297,12 @@ class SherringtonKirkpatrickSystem(BaseSystem):
         self.h = h
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the spins and their Glauber flips on quenched Gaussian couplings.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

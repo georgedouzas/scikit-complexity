@@ -31,9 +31,9 @@ blueprint = rrb.Blueprint(
     rrb.TopPanel(state='hidden'),
     collapse_panels=True,
 )
-system = SKGameSystem(temperature=0.2)
+system = SKGameSystem(temperature=0.2, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = system.prepare().simulate(until=200, dt=1, observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(until=200, dt=1, observers=[observer])
 
 # %%
 # Freezing and exploration
@@ -45,9 +45,9 @@ trajectory = system.prepare().simulate(until=200, dt=1, observers=[observer], ra
 temperatures = np.geomspace(0.05, 5.0, 12)
 rewards, flips = [], []
 for temperature in temperatures:
-    run = SKGameSystem(temperature=temperature).prepare()
+    run = SKGameSystem(temperature=temperature, random_state=0).prepare()
     couplings = run.system_.interactions[0].couplings
-    actions = np.asarray(run.simulate(until=150, dt=1, random_state=0).get_values('agents.sigma'))[-50:]
+    actions = np.asarray(run.simulate(until=150, dt=1).get_values('agents.sigma'))[-50:]
     rewards.append(np.einsum('ti,ij,tj->t', actions, couplings, actions).mean() / actions.shape[1])
     flips.append((actions[1:] != actions[:-1]).mean())
 

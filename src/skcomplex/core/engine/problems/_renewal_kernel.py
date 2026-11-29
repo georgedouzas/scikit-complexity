@@ -65,7 +65,7 @@ class _RenewalRecordSpec(BaseRecordSpec):
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import ContinuousTimeRandomWalkSystem
-        >>> trajectory = ContinuousTimeRandomWalkSystem(n_walkers=3).prepare().simulate(until=10, random_state=0)
+        >>> trajectory = ContinuousTimeRandomWalkSystem(n_walkers=3, random_state=0).prepare().simulate(until=10)
         >>> type(trajectory.events[0]).__name__, trajectory.events[0].label
         ('_RenewalRecordSpec', 'jumps')
     """

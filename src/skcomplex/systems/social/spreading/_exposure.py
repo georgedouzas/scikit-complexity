@@ -218,7 +218,7 @@ class HypergraphExposureSisSystem(BaseSystem):
         self.share = share
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

@@ -22,10 +22,10 @@ from skcomplex.systems.physics.soft_matter import OpticalTrapSystem
 
 SYSTEM = 'optical_trap'
 
-system = OpticalTrapSystem(n_particles=500, k=(1.0, 0.25))
+system = OpticalTrapSystem(n_particles=500, k=(1.0, 0.25), random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 solver = EulerMaruyamaSolver(dt=0.01)
-trajectory = system.set_params(solver=solver).prepare().simulate(until=25, observers=[observer], random_state=0)
+trajectory = system.set_params(solver=solver).prepare().simulate(until=25, observers=[observer])
 
 # %%
 # Equipartition calibrates the trap

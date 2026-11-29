@@ -19,7 +19,7 @@ from skcomplex.systems.social.opinion_dynamics import CoevolvingVoterSystem
 
 SYSTEM = 'coevolving_voter'
 
-system = CoevolvingVoterSystem(rewiring=0.6)
+system = CoevolvingVoterSystem(rewiring=0.6, random_state=0)
 # The graph view lays out the nodes of a changing network by forces, which these settings keep compact and centred.
 blueprint = rrb.Blueprint(
     rrb.GraphView(
@@ -36,7 +36,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = system.prepare().simulate(dt=2.0, observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(dt=2.0, observers=[observer])
 
 
 def discordant(trajectory, frame):
@@ -55,7 +55,7 @@ def discordant(trajectory, frame):
 
 fig, axis = plt.subplots(figsize=(6, 4))
 for rewiring in (0.1, 0.3, 0.6, 0.9):
-    run = CoevolvingVoterSystem(n_voters=400, rewiring=rewiring).prepare().simulate(until=300, dt=5.0, random_state=1)
+    run = CoevolvingVoterSystem(n_voters=400, rewiring=rewiring, random_state=1).prepare().simulate(until=300, dt=5.0)
     trajectory = run
     axis.plot(
         trajectory.times,

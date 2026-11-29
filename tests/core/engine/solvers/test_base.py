@@ -92,8 +92,9 @@ def _discrete_problem():
 def test_solver_fit_sets_the_fitted_attributes():
     """Test that preparing a solver stores the problem, the generator, and the initial state, with nothing run yet."""
     problem, rng = _discrete_problem(), np.random.default_rng(0)
-    solver = _DoublingSolver().set_params(random_state=rng, until=3.0).prepare(problem)
-    assert solver.problem_ is problem
+    seeded = dataclasses.replace(problem, random_state=rng, until=3.0)
+    solver = _DoublingSolver().prepare(seeded)
+    assert solver.problem_ is seeded
     assert solver.rng_ is rng
     assert solver.initial_state_.tolist() == [1.0]
     assert solver.initial_state_ is not problem.initial_state
@@ -103,7 +104,7 @@ def test_solver_fit_sets_the_fitted_attributes():
 def test_solver_run_advances_and_releases_on_the_final_run():
     """Test that `run` keeps the advanced state in `state_` and releases only on the final run."""
     problem = _discrete_problem()
-    solver = _DoublingSolver(random_state=0).prepare(problem)
+    solver = _DoublingSolver().prepare(dataclasses.replace(problem, random_state=0))
     state = solver.run(StepSpec(0.0, problem.initial_state, problem.initial_parameters, 2.0)).state_
     assert state.tolist() == [4.0]
     assert solver.releases_ == 0
@@ -115,7 +116,7 @@ def test_solver_run_advances_and_releases_on_the_final_run():
 def test_solver_run_of_no_length_returns_the_state():
     """Test that a run that does not go forward in time keeps the state without advancing it."""
     problem = _discrete_problem()
-    solver = _DoublingSolver(random_state=0).prepare(problem)
+    solver = _DoublingSolver().prepare(dataclasses.replace(problem, random_state=0))
     state = np.array([5.0])
     assert solver.run(StepSpec(1.0, state, problem.initial_parameters, 1.0), final=True).state_ is state
     assert solver.releases_ == 1
@@ -168,7 +169,7 @@ def test_public_records_are_the_solver_contract():
 
 
 def test_concrete_solvers_answer_their_hooks():
-    """Every concrete solver names its form and what it supports, and takes a random state and an end time."""
+    """Every concrete solver names its form and what it supports, and takes no random state and no end time."""
     for name in solvers.__all__:
         item = getattr(solvers, name)
         if not inspect.isclass(item) or not issubclass(item, BaseSolver) or inspect.isabstract(item):
@@ -178,4 +179,4 @@ def test_concrete_solvers_answer_their_hooks():
             item._get_support()
         except NotImplementedError:
             continue
-        assert {'random_state', 'until'} <= set(item().get_params()), name
+        assert not {'random_state', 'until'} & set(item().get_params()), name

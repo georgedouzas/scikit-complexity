@@ -42,22 +42,14 @@ class GradientFlowSolver(BaseObjectiveSolver):
         self,
         *,
         dt: float = 0.01,
-        random_state: int | np.random.Generator | None = None,
-        until: float = np.inf,
     ) -> None:
         """Store the settings of the solver.
 
         Args:
             dt:
                 The size of a step of the flow, the learning rate of gradient descent.
-
-            random_state:
-                The seed or generator of the solver, which draws nothing.
-
-            until:
-                The end time of the run the solver prepares for.
         """
-        super().__init__(random_state=random_state, until=until)
+        super().__init__()
         self.dt = dt
 
     @classmethod

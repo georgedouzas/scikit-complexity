@@ -250,7 +250,7 @@ class DebtrankSystem(BaseSystem):
         lent = np.asarray(liabilities, dtype=float).sum(axis=0)
         return lent / lent.sum()
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         if self.liabilities is None or self.capital is None:

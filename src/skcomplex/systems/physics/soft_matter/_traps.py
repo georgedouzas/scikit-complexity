@@ -6,7 +6,6 @@ Walkers are driven through quenched landscapes of broadly distributed trapping t
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -213,12 +212,12 @@ class BiasedTrapWalkSystem(BaseSystem):
         self.tau0 = tau0
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the lines of traps with the walkers on their first sites.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         shape = (self.n_walkers, self.n_sites)

@@ -6,7 +6,6 @@ It expands with its profit and collapses with its pests.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -315,7 +314,7 @@ class CocoaSystem(BaseSystem):
             RateLaw({land.abandoned: -1}, conversion * land.abandoned / land.conversion_time, label='conversion'),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         plantation = PlantationElement(

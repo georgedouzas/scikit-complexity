@@ -93,7 +93,7 @@ def regulate(s):
 regulator = Interaction('regulator', roles={'target': 'plant'}, laws=regulate)
 plant = System(elements=[PlantElement('plant')], interactions=[regulator], solver=PontryaginSolver())
 optimal = plant.prepare().simulate(until=1.0, dt=0.1)
-solution = PontryaginSolver(until=1.0).prepare(optimal.problem).solution_
+solution = PontryaginSolver().prepare(optimal.problem).solution_
 round(float(optimal.get_values('plant.u')[0]), 3), round(float(solution.cost), 4)
 ```
 

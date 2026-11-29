@@ -42,7 +42,7 @@ blueprint = rrb.Blueprint(
 )
 system = RidesharingSystem(demand=1.2, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = system.prepare().simulate(until=STEPS, observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(until=STEPS, observers=[observer])
 
 # %%
 # Waiting near saturation
@@ -57,7 +57,7 @@ demands = np.array([0.2, 0.4, 0.6, 0.8, 1.0, 1.2])
 waits, utilisations = [], []
 for demand in demands:
     system = RidesharingSystem(demand=demand, random_state=0)
-    run = system.prepare().simulate(until=STEPS, random_state=0)
+    run = system.prepare().simulate(until=STEPS)
     waits.append(np.nanmean(run.get_values('mean_wait')[STEPS // 2 :]))
     utilisations.append(run.get_values('utilisation')[STEPS // 2 :].mean())
 fig, (wait, busy) = plt.subplots(1, 2, figsize=(11, 4))

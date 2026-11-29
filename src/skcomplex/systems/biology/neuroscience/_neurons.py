@@ -4,14 +4,12 @@
 # License: MIT
 
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -258,12 +256,12 @@ class IntegrateAndFireSystem(BaseSystem):
         self.tau = tau
         self.I = I
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the leaky integrate-and-fire neuron.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         neuron = LeakyIntegrateAndFireElement('neuron', v=self.v)
@@ -354,12 +352,12 @@ class IzhikevichSystem(BaseSystem):
         self.d = d
         self.I = I
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the Izhikevich neuron.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         neuron = IzhikevichElement('neuron', v=self.v, u=self.b * self.v if self.u is None else self.u)

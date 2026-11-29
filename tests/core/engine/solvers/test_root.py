@@ -122,9 +122,9 @@ class TermInteraction(Interaction):
         self.laws_: list[BaseLaw] = [ConstraintLaw(0, context.gain, target=context.target.x)]
 
 
-def _simulated(system: System, **settings: object) -> Trajectory:
+def _simulated(system: System) -> Trajectory:
     """Return the trajectory of a static system."""
-    return system.prepare().simulate(until=1.0, **settings)
+    return system.prepare().simulate(until=1.0)
 
 
 def _issues(system: System, code: str) -> list[IssueSpec]:
@@ -145,8 +145,7 @@ def test_run_without_equations() -> None:
     """Test that a static system without laws runs its observables in one frame on its initial states."""
     group = Element('g', values={'x': np.arange(1.0, 5.0), 'b': np.ones(4)}, size=4)
     trajectory = _simulated(
-        System(elements=[group]),
-        observables=[Observable('all', group='g', variable='x', reduce='sum')],
+        System(elements=[group], observables=[Observable('all', group='g', variable='x', reduce='sum')]),
     )
     assert trajectory.get_values('g.x').tolist() == [[1.0, 2.0, 3.0, 4.0]]
     assert trajectory.get_values('all').tolist() == [10.0]

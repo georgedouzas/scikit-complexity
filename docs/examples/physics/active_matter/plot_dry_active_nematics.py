@@ -19,9 +19,9 @@ from skcomplex.systems.physics.active_matter import DryActiveNematicsSystem
 
 SYSTEM = 'dry_active_nematics'
 
-system = DryActiveNematicsSystem()
+system = DryActiveNematicsSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(observers=[observer])
 
 # %%
 # Order and conservation

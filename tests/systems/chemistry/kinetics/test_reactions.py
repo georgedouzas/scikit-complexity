@@ -42,7 +42,7 @@ def test_chemical_langevin_equation_keeps_both_states():
 @pytest.mark.slow
 def test_chemical_langevin_equation_switches_by_noise():
     """Test that the default Schlögl reaction switches between its low and its high state within 200 time units."""
-    trajectory = ChemicalLangevinEquationSystem().prepare().simulate(random_state=0)
+    trajectory = ChemicalLangevinEquationSystem(random_state=0).prepare().simulate()
     late = trajectory.get_values('reactor.x')[trajectory.times > 20]
     assert late.min() < 30.0
     assert late.max() > 90.0
@@ -91,7 +91,7 @@ def test_reaction_of_unknown_mode_is_rejected():
 
 def test_chemical_langevin_network_conserves_totals():
     """Test that the enzyme network under noise keeps `E + C` and `S + C + P` at every frame."""
-    trajectory = ChemicalLangevinNetworkSystem().prepare().simulate(random_state=0)
+    trajectory = ChemicalLangevinNetworkSystem(random_state=0).prepare().simulate()
     enzyme = trajectory.get_values('E.x') + trajectory.get_values('C.x')
     substrate = trajectory.get_values('S.x') + trajectory.get_values('C.x') + trajectory.get_values('P.x')
     np.testing.assert_allclose(enzyme, 100.0, rtol=1e-9)

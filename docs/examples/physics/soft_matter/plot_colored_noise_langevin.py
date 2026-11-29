@@ -21,7 +21,7 @@ SYSTEM = 'colored_noise_langevin'
 
 system = ColoredNoiseLangevinSystem(n_particles=1, gamma=1.0, D=1.0, tau=1.0, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(until=59.8, dt=0.2, observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(until=59.8, dt=0.2, observers=[observer])
 
 # %%
 # Velocity variance and noise correlation
@@ -36,7 +36,7 @@ variances = []
 for tau in taus:
     solver = EulerMaruyamaSolver(dt=min(0.01, tau / 20))
     ensemble = ColoredNoiseLangevinSystem(n_particles=500, tau=tau, random_state=0, solver=solver).prepare()
-    run = ensemble.simulate(until=20, dt=0.5, random_state=0)
+    run = ensemble.simulate(until=20, dt=0.5)
     variances.append(np.mean(run.get_values('particles.v')[20:] ** 2))
     if tau == 1.0:
         noise = run.get_values('particles.xi')

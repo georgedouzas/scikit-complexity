@@ -13,7 +13,6 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element, Quantity
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -334,7 +333,7 @@ class FisheryCapitalSystem(BaseSystem):
             prices,
         ) * OilEconomySystem._harvest(holder, yields)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         fishery = FisheryElement(

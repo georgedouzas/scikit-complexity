@@ -100,7 +100,7 @@ def test_default_blueprint_of_moran_process_shows_trait_statistics_and_histogram
 
     monkeypatch.setattr(rr.RecordingStream, 'log', log)
     observer = RerunObserver('moran', save_path=tmp_path / 'moran.rrd')
-    MoranProcessSystem().prepare().simulate(until=10, observers=[observer], random_state=0)
+    MoranProcessSystem(random_state=0).prepare().simulate(until=10, observers=[observer])
     assert 'population/trait/mean' in logged
     assert 'population/fitness/mean' in logged
 
@@ -194,7 +194,7 @@ def test_traits_visual_logs_the_states_of_a_group(monkeypatch, tmp_path):
 
     monkeypatch.setattr(rr.RecordingStream, 'log', log)
     observer = RerunObserver('walkers', save_path=tmp_path / 'walkers.rrd')
-    system.prepare().simulate(until=3, observers=[observer], random_state=0)
+    system.set_params(random_state=0).prepare().simulate(until=3, observers=[observer])
     assert 'walkers/x/histogram' in logged
     assert 'walkers/x/mean' in logged
 

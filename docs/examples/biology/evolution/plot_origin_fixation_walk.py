@@ -22,7 +22,7 @@ from skcomplex.systems.biology.evolution import OriginFixationWalkSystem
 SYSTEM = 'origin_fixation_walk'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = OriginFixationWalkSystem(random_state=0).prepare().simulate(observers=[observer], random_state=0)
+trajectory = OriginFixationWalkSystem(random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # Climbing and the stationary law
@@ -41,8 +41,9 @@ for _ in range(100):
     stationary = 1 + np.sum(fields * np.tanh(99 * fields / stationary))
 small = OriginFixationWalkSystem(loci=4, N=10.0, mu=1.0, field_scale=0.1, coupling=0.3, random_state=1)
 alleles = (
-    small.prepare()
-    .simulate(until=5000, dt=1.0, random_state=0)
+    small.set_params(random_state=0)
+    .prepare()
+    .simulate(until=5000, dt=1.0)
     .get_values(
         'genome.s',
     )[100:]

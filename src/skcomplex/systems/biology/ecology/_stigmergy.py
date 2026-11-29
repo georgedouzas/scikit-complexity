@@ -13,7 +13,6 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
@@ -793,12 +792,12 @@ class StigmergicPredatorPreySystem(BaseSystem):
         """Return the cells of the members of a group as their values `x` and `y`."""
         return {'x': np.array([cell[0] for cell in cells]), 'y': np.array([cell[1] for cell in cells])}
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of plants, prey, and predators on a grid.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

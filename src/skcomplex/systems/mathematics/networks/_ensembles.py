@@ -18,7 +18,6 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -328,7 +327,7 @@ class NetworkAttackSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import NetworkAttackSystem
-        >>> trajectory = NetworkAttackSystem(50).prepare().simulate(until=3, random_state=0)
+        >>> trajectory = NetworkAttackSystem(50, random_state=0).prepare().simulate(until=3)
         >>> int(trajectory.get_network(-1).nodes.size) < 50
         True
     """
@@ -357,12 +356,12 @@ class NetworkAttackSystem(BaseSystem):
         self.rate = rate
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the Barabási-Albert network and the removal of its nodes.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
 
         Raises:
             ValidationError:
@@ -422,6 +421,9 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -435,12 +437,13 @@ class RandomGraphEnsemblesSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import RandomGraphEnsemblesSystem
-        >>> system = RandomGraphEnsemblesSystem(40, ensemble='watts_strogatz', steps=5).prepare()
-        >>> trajectory = system.simulate(until=5, random_state=0)
+        >>> system = RandomGraphEnsemblesSystem(40, ensemble='watts_strogatz', steps=5, random_state=0).prepare()
+        >>> trajectory = system.simulate(until=5)
         >>> int(trajectory.get_network(-1).sources.size)
         80
-        >>> system = RandomGraphEnsemblesSystem(40, ensemble='newman_watts', rewiring=1.0, steps=1).prepare()
-        >>> int(system.simulate(until=1, random_state=0).get_network(-1).sources.size)
+        >>> system = RandomGraphEnsemblesSystem(40, ensemble='newman_watts', rewiring=1.0, steps=1, random_state=0)
+        >>> system = system.prepare()
+        >>> int(system.simulate(until=1).get_network(-1).sources.size)
         160
     """
 
@@ -459,6 +462,7 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         steps: int = 100,
         directed: bool = False,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -469,6 +473,7 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         self.rewiring = rewiring
         self.steps = steps
         self.directed = directed
+        self.random_state = random_state
 
     @staticmethod
     def _get_degree() -> Interaction:
@@ -511,12 +516,12 @@ class RandomGraphEnsemblesSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         self._check_ensemble()
@@ -657,7 +662,7 @@ class KroneckerGraphSystem(BaseSystem):
         self.second = second
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the network and its nodes."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)
@@ -899,7 +904,7 @@ class ConfigurationModelSystem(BaseSystem):
         graph.add_edges_from(links)
         return graph
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the network and its nodes."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)
@@ -972,7 +977,7 @@ class InterdependentNetworkCascadeSystem(BaseSystem):
         self.p = p
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the network and its nodes."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

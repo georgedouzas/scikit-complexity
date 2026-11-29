@@ -7,7 +7,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.errors import ValidationError
-from skcomplex.core.experiments._replicate import _replicate, _replicate_prepared
+from skcomplex.core.experiments._replicate import _replicate_prepared
 from skcomplex.core.systems import System
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem
@@ -37,7 +37,7 @@ def test_replicate_runs_systems_with_interactions():
 def test_replicate_rejects_systems_with_groups():
     """Test that a system with a group does not replicate and the error says why."""
     with pytest.raises(ValidationError, match='Only systems of single elements and their interactions'):
-        _replicate(System(elements=[WeakeningParticleElement('particles', size=4)]), 3)
+        _replicate_prepared(System(elements=[WeakeningParticleElement('particles', size=4)]), 3)
 
 
 def test_replicate_checks_paths_and_rows():

@@ -16,15 +16,14 @@ import numpy.typing as npt
 
 from ..components import Observable
 from ..engine.problems import BaseProblemSpec
-from ..engine.problems._composite_system import _CompositeSystem
-from ..engine.runtime import Trajectory, compile_problem, run_problem
+from ..engine.runtime import Trajectory
 from ..engine.solvers import BaseSolver
 from ..enums import ExecutorKind
 from ..errors import ExperimentError, ValidationError
 from ..systems import BaseSystem
 from ._results import ExperimentResult, _RunResult
 from ._utils import build_system, get_problem
-from .types import AnySystem, Output, Row, SystemSource
+from .types import Output, Row, SystemSource
 
 TIME_TOLERANCE = 1e-12
 SCENARIO_SETTINGS = ('overrides', 'schedule', 'system')
@@ -44,7 +43,7 @@ class _Scenario:
     name: str = 'baseline'
     overrides: Mapping[str, object] | None = None
     schedule: Sequence[tuple[float, str, object]] = ()
-    system: AnySystem | None = None
+    system: BaseSystem | None = None
 
 
 @dataclass(frozen=True)
@@ -130,7 +129,7 @@ def _check_source(source: object) -> SystemSource:
             'of the system class, such as `SIRSystem()`, or the class itself.'
         )
         raise ExperimentError(error_msg)
-    if isinstance(source, BaseSystem | _CompositeSystem) or callable(source):
+    if isinstance(source, BaseSystem) or callable(source):
         return source
     error_msg = f'An experiment takes a system or a factory of systems, not {source!r}.'
     raise ExperimentError(error_msg)
@@ -445,75 +444,20 @@ def _simulate_prepared(
     """
     prepared = store.get(key)
     if not isinstance(prepared, BaseSystem):
-        prepared = system.prepare(task.observables or None)
+        if task.observables:
+            system.set_params(observables=task.observables)
+        prepared = system.prepare()
         store[key] = prepared
     initial_state, schedule = None, None
     if paths or task.scenario.schedule:
         problem = get_problem(prepared)
         states, parameters = _split_paths(problem, paths)
         functions = _schedule(problem, task.scenario, parameters)
-        initial_state = {**(prepared.initial_state or {}), **states} if states else None
+        initial_state = {**(prepared.initial_state_ or {}), **states} if states else None
         schedule = {**(prepared.schedule or {}), **functions} if functions else None
-    return prepared.simulate(
+    return prepared._simulate(
         task.until,
         dt=task.dt,
-        initial_state=initial_state,
-        schedule=schedule,
-        random_state=np.random.default_rng(task.seed),
-    )
-
-
-def _simulate_composite(
-    task: _Task,
-    system: _CompositeSystem,
-    paths: Mapping[str, object],
-    store: Problems,
-    key: Hashable,
-) -> Trajectory:
-    """Return the trajectory of a task whose system runs through `simulate`.
-
-    The system is compiled once per structure, unless it brings its own compiler, which compiles every run.
-
-    Args:
-        task:
-            The task.
-
-        system:
-            The system with the parameters of the task.
-
-        paths:
-            The values of the task by dotted path.
-
-        store:
-            The compiled problems of the running experiment by structure.
-
-        key:
-            The structure of the task.
-
-    Returns:
-        trajectory:
-            The trajectory of the run.
-    """
-    settings = system.get_run_settings()
-    found = store.get(key)
-    compiled = found if isinstance(found, tuple) else None
-    if compiled is None:
-        compiled = compile_problem(system, solver=task.solver, observables=task.observables)
-        store[key] = compiled
-    initial_state, schedule = None, None
-    if paths or task.scenario.schedule:
-        problem = compiled[0] if compiled is not None else get_problem(system)
-        states, parameters = _split_paths(problem, paths)
-        functions = _schedule(problem, task.scenario, parameters)
-        initial_state = {**(settings['initial_state'] or {}), **states} if states else None
-        schedule = {**(settings['schedule'] or {}), **functions} if functions else None
-    return run_problem(
-        system,
-        compiled,
-        until=task.until,
-        dt=task.dt,
-        solver=task.solver,
-        observables=task.observables,
         initial_state=initial_state,
         schedule=schedule,
         random_state=np.random.default_rng(task.seed),
@@ -547,9 +491,7 @@ def _simulate_task(task: _Task, problems: Problems | None) -> Trajectory:
     source = task.scenario.system if task.scenario.system is not None else task.source
     system = build_system(source, arguments, task.solver)
     key = _get_structure(task, arguments)
-    if isinstance(system, BaseSystem):
-        return _simulate_prepared(task, system, paths, store, key)
-    return _simulate_composite(task, system, paths, store, key)
+    return _simulate_prepared(task, system, paths, store, key)
 
 
 def _run_task(task: _Task, problems: Problems | None = None) -> _RunResult:

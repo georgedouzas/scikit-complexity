@@ -18,9 +18,9 @@ from skcomplex.systems.computer_science.neural_networks import PerceptronSatisfi
 
 SYSTEM = 'perceptron_satisfiability'
 
-system = PerceptronSatisfiabilitySystem()
+system = PerceptronSatisfiabilitySystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(observers=[observer])
 
 # %%
 # The satisfiable share against the load

@@ -21,7 +21,8 @@ def test_langevin_thermostat_reaches_its_temperature(solver):
         interactions=[*gas.interactions, LangevinThermostatInteraction('bath', target='gas', temperature=2.0)],
         space=gas.space,
         solver=solver,
+        random_state=0,
     )
-    trajectory = system.prepare().simulate(until=20, dt=1.0, random_state=0)
+    trajectory = system.prepare().simulate(until=20, dt=1.0)
     temperature = (trajectory.get_values("gas.x'")[-5:] ** 2).sum(axis=2).mean() / 2
     assert temperature == pytest.approx(2.0, rel=0.05)

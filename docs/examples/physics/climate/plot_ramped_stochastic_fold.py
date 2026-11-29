@@ -29,9 +29,9 @@ blueprint = rrb.Blueprint(
     rrb.TopPanel(state='hidden'),
     collapse_panels=True,
 )
-system = RampedStochasticFoldSystem()
+system = RampedStochasticFoldSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=4)
-trajectory = system.prepare().simulate(observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(observers=[observer])
 
 # %%
 # Critical slowing down and the lag of tipping
@@ -49,7 +49,7 @@ centres = [-1 + 0.004 * (start + end) / 2 for start, end in windows]
 rates = np.array([0.002, 0.004, 0.01, 0.02, 0.05, 0.1])
 tipped = []
 for rate in rates:
-    run = RampedStochasticFoldSystem(rate=rate).prepare().simulate(until=2.0 / rate, dt=0.1, random_state=0)
+    run = RampedStochasticFoldSystem(rate=rate, random_state=0).prepare().simulate(until=2.0 / rate, dt=0.1)
     tipped.append(-1 + rate * run.times[np.argmax(run.get_values('system.x') > 0)])
 fig, (slowing, lags) = plt.subplots(1, 2, figsize=(10, 4))
 slowing.semilogy(centres, variances, 'o-')

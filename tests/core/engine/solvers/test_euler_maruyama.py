@@ -1,5 +1,6 @@
 """Test the `EulerMaruyamaSolver` class."""
 
+import dataclasses
 import math
 from types import SimpleNamespace
 
@@ -60,7 +61,7 @@ def test_euler_maruyama_without_noise_matches_ode():
     )
     problem = system.prepare()._problem
     stepper = EulerMaruyamaSolver(dt=1e-4)
-    stepper.set_params(random_state=np.random.default_rng(0)).prepare(problem)
+    stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     state = stepper.run(StepSpec(0.0, problem.initial_state, problem.initial_parameters, 1.0)).state_
     assert state[0] == pytest.approx(np.e, rel=1e-3)
 
@@ -70,7 +71,7 @@ def test_euler_maruyama_nonpositive_dt_raises_error():
     system = System(elements=[AssetElement('s')], interactions=[GeometricBrownianMotionInteraction('gbm', target='s')])
     problem = system.prepare()._problem
     with pytest.raises(ValidationError, match=r'dt of EulerMaruyamaSolver is 0\.0'):
-        EulerMaruyamaSolver(dt=0.0, random_state=np.random.default_rng(0)).prepare(problem)
+        EulerMaruyamaSolver(dt=0.0).prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
 
 
 def test_euler_maruyama_same_seed_on_both_backends():
@@ -80,7 +81,7 @@ def test_euler_maruyama_same_seed_on_both_backends():
         problem = GeometricBrownianMotionSystem(backend=backend).prepare().system_._problem
         rng = np.random.default_rng(0)
         stepper = EulerMaruyamaSolver(dt=0.1)
-        stepper.set_params(random_state=rng).prepare(problem)
+        stepper.prepare(dataclasses.replace(problem, random_state=rng))
         states.append(stepper.run(StepSpec(0.1, problem.initial_state, problem.initial_parameters, 0.4)).state_)
         three_steps = np.random.default_rng(0)
         for _ in range(3):
@@ -103,8 +104,9 @@ def test_shared_process_keeps_difference(backend, stepper):
         interactions=[Interaction('noise', roles={'target': 'pair'}, laws=_common_noise)],
         solver=stepper(dt=0.01),
         backend=backend(),
+        random_state=0,
     )
-    trajectory = system.prepare().simulate(until=5, random_state=0, dt=0.1)
+    trajectory = system.prepare().simulate(until=5, dt=0.1)
     np.testing.assert_array_equal(trajectory.get_values('pair.x'), trajectory.get_values('pair.y'))
     assert np.corrcoef(trajectory.get_values('pair.x'), trajectory.get_values('pair.y'))[0, 1] == pytest.approx(1.0)
 
@@ -113,7 +115,7 @@ def test_shared_process_keeps_difference(backend, stepper):
 def test_correlated_increments_reproduce_covariance(backend):
     """Test that the frame increments of two states driven by Wiener processes have its covariance within 0.1."""
     covariance = [[1.0, 0.6], [0.6, 2.0]]
-    trajectory = _correlated(covariance, backend()).prepare().simulate(until=10_000, random_state=0, dt=1.0)
+    trajectory = _correlated(covariance, backend()).set_params(random_state=0).prepare().simulate(until=10_000, dt=1.0)
     increments = np.diff(np.stack([trajectory.get_values('a.n'), trajectory.get_values('b.n')]), axis=1)
     np.testing.assert_allclose(np.cov(increments), covariance, atol=0.1)
 
@@ -134,8 +136,9 @@ def test_shared_stratonovich_process_has_exact_mean():
         elements=[Element('crosses', values={'x': np.ones(4000), 'y': np.full(4000, 0.5)}, size=4000)],
         interactions=[Interaction('noise', roles={'target': 'crosses'}, laws=cross_noise)],
         solver=EulerMaruyamaSolver(dt=0.01),
+        random_state=0,
     )
-    state = system.prepare().simulate(until=1, random_state=0, dt=1.0).states[-1]
+    state = system.prepare().simulate(until=1, dt=1.0).states[-1]
     totals = state[:4000] + state[4000:]
     error = totals.std() / math.sqrt(totals.size)
     assert abs(totals.mean() - 1.5 * math.exp(sigma**2 / 2)) < 2 * error

@@ -30,7 +30,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = IntrinsicInstabilitySystem().prepare().simulate(observers=[observer], random_state=0)
+trajectory = IntrinsicInstabilitySystem(random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # Leaving the fixed point along its unstable direction

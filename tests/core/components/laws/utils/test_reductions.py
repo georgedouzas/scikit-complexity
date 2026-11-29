@@ -522,7 +522,7 @@ def _vicsek(backend, size=400, side=5.0):
 
 def test_vicsek_flocks_at_low_noise_and_high_density():
     """Test that the polar order parameter of the Vicsek system exceeds 0.9 at low noise and high density."""
-    trajectory = _vicsek(NumbaBackend()).prepare().simulate(until=100, dt=1.0, random_state=0)
+    trajectory = _vicsek(NumbaBackend()).set_params(random_state=0).prepare().simulate(until=100, dt=1.0)
     order = _order(trajectory.get_values('movers.theta'))
     assert order[0] < 0.2
     assert order[-1] > 0.9
@@ -530,7 +530,7 @@ def test_vicsek_flocks_at_low_noise_and_high_density():
 
 def test_vicsek_agrees_across_backends():
     """Test that the Vicsek system gives the same headings and positions on NumPy and Numba for one seed."""
-    runs = [_vicsek(backend).prepare().simulate(until=50, dt=1.0, random_state=0) for backend in BACKENDS]
+    runs = [_vicsek(backend).set_params(random_state=0).prepare().simulate(until=50, dt=1.0) for backend in BACKENDS]
     turns = np.angle(np.exp(1j * (runs[0].get_values('movers.theta') - runs[1].get_values('movers.theta'))))
     assert np.abs(turns).max() < 1e-12
     assert np.allclose(runs[0].get_values('movers.x'), runs[1].get_values('movers.x'), rtol=0, atol=1e-12)

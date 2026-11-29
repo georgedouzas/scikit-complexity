@@ -23,11 +23,7 @@ SYSTEM = 'stochastic_schelling'
 BLOCKS, CELLS, STEPS = 16, 25, 150
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = (
-    StochasticSchellingSystem(beta=4.0, random_state=0)
-    .prepare()
-    .simulate(until=STEPS, observers=[observer], random_state=0)
-)
+trajectory = StochasticSchellingSystem(beta=4.0, random_state=0).prepare().simulate(until=STEPS, observers=[observer])
 
 # %%
 # A segregation transition at beta = 2
@@ -46,9 +42,7 @@ def densities(trajectory, frame):
 
 def final_densities(beta, seed):
     """Return the block densities after a run."""
-    trajectory = (
-        StochasticSchellingSystem(beta=beta, random_state=seed).prepare().simulate(until=STEPS, random_state=seed)
-    )
+    trajectory = StochasticSchellingSystem(beta=beta, random_state=seed).prepare().simulate(until=STEPS)
     return densities(trajectory, STEPS)
 
 

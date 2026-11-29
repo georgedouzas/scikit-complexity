@@ -3,7 +3,6 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated, ClassVar
 
@@ -894,7 +893,7 @@ class HeatedRoomSystem(BaseSystem):
         self.wall_conductance = wall_conductance
         self.surface_conductance = surface_conductance
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         upper, lower = self.setting + self.band / 2, self.setting - self.band / 2

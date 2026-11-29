@@ -45,7 +45,7 @@ from ..errors import AnalysisError, ConservationError
 from ..types import Array, ComplexArray
 from ._analysis_tags import AnalysisTags
 from ._base import _check_choice, _check_settings, _composite, _read_system
-from ._utils import compile_problem
+from ._utils import get_general_problem
 from .types import DataSource
 
 ASYMPTOTIC_ORDER = 2
@@ -374,7 +374,7 @@ def symbolic(source: DataSource, *, kind: str = 'equations', use_initial_state: 
             "`symbolic(system, kind='hamiltonian')`."
         )
         raise AnalysisError(error_msg)
-    problem = compile_problem(compiled, PURPOSES[kind])
+    problem = get_general_problem(compiled, PURPOSES[kind])
     if kind == 'equations':
         return SymbolicResult(problem, equations=_equations_of_problem(problem))
     if kind == 'solve':

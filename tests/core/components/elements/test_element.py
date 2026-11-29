@@ -152,7 +152,7 @@ def test_expression_of_states_is_an_observable_of_the_laws():
         == '-debt_firm*r_firm*(debt_firm/equity_firm - 1)'
     )
     leverage = Observable('leverage', _firm_leverage)
-    trajectory = system.prepare().simulate(until=2, dt=0.5, observables=[leverage])
+    trajectory = system.set_params(observables=[leverage]).prepare().simulate(until=2, dt=0.5)
     debt, equity = trajectory.get_values('firm.debt'), trajectory.get_values('firm.equity')
     np.testing.assert_allclose(trajectory.get_values('leverage'), debt / equity)
 

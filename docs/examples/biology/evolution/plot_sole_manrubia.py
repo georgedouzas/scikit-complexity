@@ -20,7 +20,7 @@ from skcomplex.systems.biology.evolution import SoleManrubiaSystem
 SYSTEM = 'sole_manrubia'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = SoleManrubiaSystem().prepare().simulate(observers=[observer], random_state=1, until=299)
+trajectory = SoleManrubiaSystem(random_state=1).prepare().simulate(observers=[observer], until=299)
 
 # %%
 # Sizes of the extinction avalanches

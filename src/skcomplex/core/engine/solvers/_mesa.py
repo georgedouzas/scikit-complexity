@@ -1155,12 +1155,6 @@ class MesaSolver(ExternalSolver):
             is a multiple of `period`. Rules join a phase with `UpdateLaw(s.target, quote, phase='quote')`.
             which rules join with `UpdateLaw(s.target, quote, phase='quote')`.
 
-        random_state:
-            The seed or generator of the random numbers, or `None`.
-
-        until:
-            The end time of the run the solver prepares for.
-
     Attributes:
         system_:
             The Mesa system.
@@ -1174,8 +1168,9 @@ class MesaSolver(ExternalSolver):
     Examples:
         >>> from skcomplex.core.engine.solvers import MesaSolver
         >>> from skcomplex.systems.economics.econophysics import BoltzmannWealthSystem
-        >>> system = BoltzmannWealthSystem(n_agents=10, solver=MesaSolver(activation='random')).prepare()
-        >>> int(system.simulate(until=5, random_state=0).get_agents('traders', 5).values['wealth'].sum())
+        >>> solver = MesaSolver(activation='random')
+        >>> system = BoltzmannWealthSystem(n_agents=10, solver=solver, random_state=0).prepare()
+        >>> int(system.simulate(until=5).get_agents('traders', 5).values['wealth'].sum())
         10
     """
 
@@ -1184,10 +1179,8 @@ class MesaSolver(ExternalSolver):
         *,
         activation: str = 'random',
         phases: Mapping[str, Mapping[str, object]] | None = None,
-        random_state: int | np.random.Generator | None = None,
-        until: float = math.inf,
     ) -> None:
-        super().__init__(random_state=random_state, until=until)
+        super().__init__()
         self.activation = activation
         self.phases = phases
 

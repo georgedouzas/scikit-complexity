@@ -354,7 +354,7 @@ def _agent_logs(monkeypatch, tmp_path, system, until=2):
 
     monkeypatch.setattr(rr.RecordingStream, 'log', log)
     observer = RerunObserver('agents', save_path=tmp_path / 'agents.rrd')
-    system.prepare().simulate(until=until, observers=[observer], random_state=0)
+    system.set_params(random_state=0).prepare().simulate(until=until, observers=[observer])
     return logged
 
 
@@ -507,8 +507,9 @@ def test_changing_network_logs_present_nodes_and_changed_edges(on_system):
         ],
         interactions=[ageing, growth],
         space=space if on_system else None,
+        random_state=0,
     )
-    simulation = system.prepare().simulate(until=3, dt=1.0, random_state=0)
+    simulation = system.prepare().simulate(until=3, dt=1.0)
     trajectory, problem = simulation, simulation.problem
     element = next(item for item in problem.elements if item.path == 'nodes')
     recording = _AllLogs()

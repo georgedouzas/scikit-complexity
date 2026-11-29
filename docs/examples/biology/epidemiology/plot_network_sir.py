@@ -20,11 +20,7 @@ from skcomplex.systems.biology.epidemiology import NetworkSIRSystem
 SYSTEM = 'network_sir'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = (
-    NetworkSIRSystem(residents=20, random_state=0)
-    .prepare()
-    .simulate(dt=1, observers=[observer], random_state=0, until=25)
-)
+trajectory = NetworkSIRSystem(residents=20, random_state=0).prepare().simulate(dt=1, observers=[observer], until=25)
 
 # %%
 # The outbreak in the network
@@ -32,7 +28,7 @@ trajectory = (
 # Counting the health states of the travellers, the infected should rise, peak, and decline while the recovered
 # accumulate, as in a single well-mixed SIR epidemic but slowed by the travel between cities.
 
-trajectory = NetworkSIRSystem(residents=20, random_state=0).prepare().simulate(dt=1, random_state=0)
+trajectory = NetworkSIRSystem(residents=20, random_state=0).prepare().simulate(dt=1)
 health = np.array(
     [trajectory.get_agents('travellers', frame).values['health'] for frame in range(len(trajectory.times))],
 )

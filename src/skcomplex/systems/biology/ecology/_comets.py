@@ -6,11 +6,9 @@ The linear program runs at every site of the lattice.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 
 import numpy as np
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -163,12 +161,12 @@ class CometsSystem(BaseSystem):
         self.km = km
         self.interval = interval
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of an expanding colony of the E. coli core system on a lattice.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         source = load_network('textbook', 'cells', needed_by='comets')

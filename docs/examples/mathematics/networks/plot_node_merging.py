@@ -20,7 +20,7 @@ from skcomplex.systems.mathematics.networks import NodeMergingSystem
 SYSTEM = 'node_merging'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = NodeMergingSystem().prepare().simulate(until=10000, dt=100.0, observers=[observer], random_state=0)
+trajectory = NodeMergingSystem(random_state=0).prepare().simulate(until=10000, dt=100.0, observers=[observer])
 
 # %%
 # Degree distribution

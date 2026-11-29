@@ -3,7 +3,6 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-import math
 
 import numpy as np
 import scipy.fft
@@ -40,12 +39,6 @@ class SemiLagrangianSolver(Solver):
     Args:
         dt:
             The largest internal time step.
-
-        random_state:
-            The seed or generator of stochastic solvers.
-
-        until:
-            The end time of the run the solver prepares for, infinite for a run that goes on until it is stopped.
 
     See Also:
         StrangSplittingSolver: Splits transport and collisions.
@@ -85,13 +78,8 @@ class SemiLagrangianSolver(Solver):
     def __init__(
         self,
         dt: float = 0.01,
-        *,
-        random_state: int | np.random.Generator | None = None,
-        until: float = math.inf,
     ) -> None:
         self.dt = dt
-        self.random_state = random_state
-        self.until = until
 
     def _prepare(self, context: ProblemSpec | None) -> None:
         """Prepare the solver, raising a named error for a flux that is not a linear drift.

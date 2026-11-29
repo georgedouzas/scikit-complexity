@@ -24,7 +24,7 @@ SYSTEM = 'priority_queues'
 
 system = PriorityQueuesSystem(greed=0.999, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=400)
-trajectory = system.prepare().simulate(until=100_000, dt=1, observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(until=100_000, dt=1, observers=[observer])
 
 # %%
 # Distribution of waiting times

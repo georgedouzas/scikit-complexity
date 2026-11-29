@@ -3,7 +3,6 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-import math
 
 import numpy as np
 from scipy.optimize import Bounds, minimize
@@ -61,12 +60,6 @@ class CollocationSolver(OptimalControlSolver):
         max_iterations:
             The largest number of iterations of the optimiser.
 
-        random_state:
-            The seed or generator of stochastic solvers.
-
-        until:
-            The end time of the run the solver prepares for, infinite for a run that goes on until it is stopped.
-
     Attributes:
         solution_:
             The optimal solution of the run.
@@ -110,8 +103,6 @@ class CollocationSolver(OptimalControlSolver):
         method: str = 'SLSQP',
         tolerance: float = 1e-10,
         max_iterations: int = 1000,
-        random_state: int | np.random.Generator | None = None,
-        until: float = math.inf,
     ) -> None:
         self.objective = objective
         self.terminal = terminal
@@ -121,8 +112,6 @@ class CollocationSolver(OptimalControlSolver):
         self.method = method
         self.tolerance = tolerance
         self.max_iterations = max_iterations
-        self.random_state = random_state
-        self.until = until
 
     def _check(self) -> None:
         """Raise an error for an unknown sense, scheme, or method, or too few nodes.

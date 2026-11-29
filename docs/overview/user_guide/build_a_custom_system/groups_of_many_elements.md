@@ -401,7 +401,7 @@ def reflected(s):
 
 walkers = Element('walkers', values={'x': 0.1}, size=1000)
 wall = Interaction('wall', roles={'target': 'walkers'}, laws=reflected)
-trajectory = System(elements=[walkers], interactions=[wall]).prepare().simulate(until=10, dt=0.01, random_state=0)
+trajectory = System(elements=[walkers], interactions=[wall], random_state=0).prepare().simulate(until=10, dt=0.01)
 x = trajectory.get_values('walkers.x')
 bool(x.min() >= 0), round(float(x[-1].mean()), 2)
 ```

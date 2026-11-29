@@ -47,12 +47,6 @@ class FractionalEulerMaruyamaSolver(Solver):
         max_increments:
             The largest number of stored increments, one per step, fractional noise row, and group member.
 
-        random_state:
-            The seed or generator of stochastic solvers.
-
-        until:
-            The end time of the run the solver prepares for, infinite for a run that goes on until it is stopped.
-
     Attributes:
         horizon_:
             The horizon of the drawn increments.
@@ -96,15 +90,10 @@ class FractionalEulerMaruyamaSolver(Solver):
         dt: float = 1e-3,
         horizon: float | None = None,
         max_increments: int = MAX_INCREMENTS,
-        *,
-        random_state: int | np.random.Generator | None = None,
-        until: float = math.inf,
     ) -> None:
         self.dt = dt
         self.horizon = horizon
         self.max_increments = max_increments
-        self.random_state = random_state
-        self.until = until
 
     def _prepare(self, context: ProblemSpec | None) -> None:
         """Prepare the stepper for a problem.
@@ -122,7 +111,7 @@ class FractionalEulerMaruyamaSolver(Solver):
         if problem.delays or problem.events:
             error_msg = 'FractionalEulerMaruyamaSolver does not integrate delays or events.'
             raise SolverError(error_msg)
-        self.horizon_ = self.horizon if self.horizon is not None else self.until
+        self.horizon_ = self.horizon if self.horizon is not None else problem.until
         self.hurst_: Array | None = None
         self._origin = 0.0
         self._increments: npt.NDArray[np.float64] | None = None

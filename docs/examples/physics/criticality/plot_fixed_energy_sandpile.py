@@ -19,7 +19,7 @@ from skcomplex.systems.physics.criticality import FixedEnergySandpileSystem
 SYSTEM = 'fixed_energy_sandpile'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=5)
-trajectory = FixedEnergySandpileSystem().prepare().simulate(until=500, observers=[observer], random_state=0)
+trajectory = FixedEnergySandpileSystem(random_state=0).prepare().simulate(until=500, observers=[observer])
 
 # %%
 # Absorbing phase transition
@@ -30,7 +30,7 @@ trajectory = FixedEnergySandpileSystem().prepare().simulate(until=500, observers
 densities = np.linspace(1.9, 2.6, 15)
 activities = []
 for density in densities:
-    run = FixedEnergySandpileSystem(density=density).prepare().simulate(until=500, random_state=0)
+    run = FixedEnergySandpileSystem(density=density, random_state=0).prepare().simulate(until=500)
     activities.append(np.mean(run.get_values('activity')[-100:]))
 fig, ax = plt.subplots(figsize=(6, 4))
 ax.plot(densities, activities, 'o-')

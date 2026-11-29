@@ -42,8 +42,9 @@ trajectory = system.prepare().simulate(until=20, dt=0.2, observers=[observer])
 times = trajectory.times
 particles = (
     system.set_params(solver=KineticSolver(n=5000))
+    .set_params(random_state=0)
     .prepare()
-    .simulate(until=20, dt=0.2, random_state=0)
+    .simulate(until=20, dt=0.2)
     .get_values('evacuated')
 )
 crowded = EvacuationSystem(crowding=8.0).prepare().simulate(until=20, dt=0.2)

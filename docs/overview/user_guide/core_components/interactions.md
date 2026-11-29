@@ -192,8 +192,8 @@ talks = Interaction(
     laws=lambda s: [UpdateLaw(s.member.opinion, where(mean(s.members.opinion, over=s.members) > 0.5, 1, 0))],
 )
 citizens = Element('citizens', values={'opinion': [1.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0]}, size=9)
-debate = System(elements=[citizens], interactions=[talks]).prepare()
-debate.simulate(until=4, random_state=0).get_values('citizens.opinion').sum(axis=1).tolist()
+debate = System(elements=[citizens], interactions=[talks], random_state=0).prepare()
+debate.simulate(until=4).get_values('citizens.opinion').sum(axis=1).tolist()
 ```
 
 The four citizens of opinion 1 lose one of their own in the first round of discussions, and three remain after the next
@@ -241,8 +241,8 @@ fit = TrainingInteraction(
     learning_rate=0.05,
     batch_size=1,
 )
-fitting = System('fitting', systems=[model('blood', 0.5)], interactions=[fit]).prepare()
-trajectory = fitting.simulate(until=100, random_state=0)
+fitting = System('fitting', systems=[model('blood', 0.5)], interactions=[fit], random_state=0).prepare()
+trajectory = fitting.simulate(until=100)
 round(float(trajectory.get_values('blood/unit.a')[-1]), 3), bool(trajectory.get_values('fit/loss')[-1] < 1e-6)
 ```
 
@@ -264,8 +264,8 @@ fit = TrainingInteraction(
     learning_rate=0.005,
     batch_size=1,
 )
-fitting = System('fitting', systems=[model('account', 1.0)], interactions=[fit]).prepare()
-round(float(fitting.simulate(until=100, random_state=0).get_values('account/unit.a')[-1]), 4)
+fitting = System('fitting', systems=[model('account', 1.0)], interactions=[fit], random_state=0).prepare()
+round(float(fitting.simulate(until=100).get_values('account/unit.a')[-1]), 4)
 ```
 
 The factor reaches 1.01. A real study would hold out part of the data and record a metric on it with `metrics`.

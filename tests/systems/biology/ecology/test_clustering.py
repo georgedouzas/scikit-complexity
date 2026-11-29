@@ -27,7 +27,7 @@ def test_neutral_clustering_variance_grows_linearly_without_hops():
     """Test that without hops the variance over 400 patches, averaged over six runs, grows as 2 alpha n t."""
     system = NeutralClusteringSystem(400, n=10.0, alpha=1.0, beta=0.0)
     runs = [
-        system.set_params(backend=NumbaBackend()).prepare().simulate(dt=2.0, random_state=seed, until=10)
+        system.set_params(backend=NumbaBackend()).set_params(random_state=seed).prepare().simulate(dt=2.0, until=10)
         for seed in range(6)
     ]
     times = runs[0].times
@@ -44,8 +44,9 @@ def test_neutral_clustering_hops_slow_but_keep_the_clustering():
     system = NeutralClusteringSystem(sites, n=10.0, alpha=1.0, beta=1.0)
     variances = [
         system.set_params(backend=NumbaBackend())
+        .set_params(random_state=seed)
         .prepare()
-        .simulate(dt=5.0, random_state=seed, until=until)
+        .simulate(dt=5.0, until=until)
         .get_values('variance')
         for seed in range(32)
     ]

@@ -1,5 +1,6 @@
 """Test the `GillespieSolver` class."""
 
+import dataclasses
 import time
 from typing import Annotated
 
@@ -31,7 +32,7 @@ def test_gillespie_conserves_individuals():
     )
     problem = system.prepare()._problem
     stepper = GillespieSolver()
-    stepper.set_params(random_state=np.random.default_rng(1)).prepare(problem)
+    stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(1)))
     state = stepper.run(StepSpec(0.0, problem.initial_state, problem.initial_parameters, 1.0)).state_
     assert state.sum() == 50
     assert 0 < state[0] < 50
@@ -53,9 +54,9 @@ def _epidemic(backend):
 
 def _gillespie_run(backend):
     """Return the duration and the trajectory of a compiled Gillespie run after a warm-up run."""
-    _epidemic(backend).prepare().simulate(until=50, dt=1.0, random_state=0)
+    _epidemic(backend).set_params(random_state=0).prepare().simulate(until=50, dt=1.0)
     start = time.perf_counter()
-    trajectory = _epidemic(backend).prepare().simulate(until=50, dt=1.0, random_state=0)
+    trajectory = _epidemic(backend).set_params(random_state=0).prepare().simulate(until=50, dt=1.0)
     return time.perf_counter() - start, trajectory
 
 
@@ -70,7 +71,7 @@ def test_compiled_gillespie_runs_serial_kernels():
 
 def _sir_firings():
     """Return a recorded Gillespie run of the stochastic SIR system and the law of infection."""
-    trajectory = SIRSystem(stochastic=True).prepare().simulate(until=60, random_state=1, record_draws=True)
+    trajectory = SIRSystem(stochastic=True, random_state=1).prepare().simulate(until=60, record_draws=True)
     problem = trajectory.problem
     rates = problem.propensities(0.0, problem.initial_state, problem.initial_parameters)
     infection = int(np.argmax(np.isclose(rates, 0.0003 * 990 * 10)))

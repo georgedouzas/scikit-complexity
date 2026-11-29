@@ -1,5 +1,6 @@
 """Test the `OptimalControlSolver` class."""
 
+import dataclasses
 from typing import Annotated
 
 import numpy as np
@@ -30,7 +31,7 @@ def test_optimal_control_rejects_an_unknown_sense(linear_quadratic):
 def test_optimal_control_stops_at_the_horizon(linear_quadratic):
     """Test that a run solved until a horizon cannot be extended beyond it."""
     problem = linear_quadratic().simulate(until=0).problem
-    solver = CollocationSolver(nodes=11, until=1.0).prepare(problem)
+    solver = CollocationSolver(nodes=11).prepare(dataclasses.replace(problem, until=1.0))
     state = solver.run(StepSpec(0.0, solver.initial_state_, problem.initial_parameters, 1.0)).state_
     with pytest.raises(SolverError, match='horizon'):
         solver.run(StepSpec(1.0, state, problem.initial_parameters, 2.0))
@@ -38,7 +39,7 @@ def test_optimal_control_stops_at_the_horizon(linear_quadratic):
 
 def test_optimal_control_needs_a_finite_horizon(linear_quadratic):
     """Test that a run without an end is rejected."""
-    problem = linear_quadratic().simulate(until=0).problem
+    problem = dataclasses.replace(linear_quadratic().simulate(until=0).problem, until=np.inf)
     with pytest.raises(SolverError, match='finite horizon'):
         PontryaginSolver().prepare(problem)
 

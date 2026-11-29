@@ -1,5 +1,6 @@
 """Test the explicit Euler integrator of ordinary differential equations."""
 
+import dataclasses
 from typing import Annotated
 
 import numpy as np
@@ -56,7 +57,7 @@ def test_run_rejects_a_step_that_is_not_positive():
     """Test that a step that is not positive raises an error when the solver is prepared."""
     problem = _relaxing_system().prepare()._problem
     with pytest.raises(ValidationError, match=r'dt of EulerSolver is 0\.0'):
-        EulerSolver(dt=0.0, random_state=0).prepare(problem)
+        EulerSolver(dt=0.0).prepare(dataclasses.replace(problem, random_state=0))
 
 
 def _delayed_rate(s):

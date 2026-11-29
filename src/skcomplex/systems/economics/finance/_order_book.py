@@ -512,7 +512,7 @@ class OrderBookSystem(BaseSystem):
     topics = ('stock market', 'agents', 'order book', 'imitation', 'fundamentalists', 'chartists')
     references = ('Lux and Marchesi 1999', 'Caiani et al. 2016 §3.2.1')
     until = 200
-    invariants: ClassVar[Mapping[str, float]] = {f'total_{name}': 1e-6 for name in HOLDINGS}
+    invariants: Mapping[str, float] | None = {f'total_{name}': 1e-6 for name in HOLDINGS}
     observables = (
         Observable('chartists', group='traders', variable='strategy', reduce='mean'),
         Observable('mean_wealth', group='traders', variable='wealth', reduce='mean'),
@@ -546,7 +546,7 @@ class OrderBookSystem(BaseSystem):
         self.imitation = imitation
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

@@ -7,6 +7,8 @@ from skcomplex.core.engine.runtime import Trajectory
 from skcomplex.core.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.core.systems import BaseSystem
 
+from ..conftest import _configured
+
 TOLERANCE = 0.1
 PRECISE = ScipyODESolver(rtol=1e-10, atol=1e-12)
 SYSTEMS_PRECISE = ScipyODESolver(rtol=1e-9, atol=1e-11)
@@ -26,14 +28,8 @@ def _simulate(
     """Return the trajectory of a system, prepared and simulated with a solver if given."""
     if solver is not None:
         system.set_params(solver=solver)
-    return system.prepare().simulate(
-        until,
-        dt=dt,
-        observables=observables,
-        schedule=schedule,
-        invariants=invariants,
-        random_state=random_state,
-    )
+    configured = _configured(system, observables=observables, invariants=invariants, random_state=random_state)
+    return configured.prepare().simulate(until, dt=dt, schedule=schedule)
 
 
 def _run(system: BaseSystem, until: float, dt: float) -> Trajectory:

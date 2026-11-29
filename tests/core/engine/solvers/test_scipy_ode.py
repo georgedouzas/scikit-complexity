@@ -73,7 +73,7 @@ def test_scipy_ode_matches_exponential(method):
     """Test that the ODE stepper integrates exponential growth accurately."""
     problem = _growth_problem()
     stepper = ScipyODESolver(method=method, rtol=1e-9, atol=1e-12)
-    stepper.set_params(random_state=np.random.default_rng(0)).prepare(problem)
+    stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     state = stepper.run(StepSpec(0.0, problem.initial_state, problem.initial_parameters, 2.0)).state_
     assert state[0] == pytest.approx(np.exp(2.0), rel=1e-6)
 
@@ -102,7 +102,7 @@ def test_scipy_ode_failure_raises_error():
     system = System(elements=[PopulationElement('a', x=1)], interactions=[ExplosionInteraction('boom', target='a')])
     problem = system.prepare()._problem
     stepper = ScipyODESolver()
-    stepper.set_params(random_state=np.random.default_rng(0)).prepare(problem)
+    stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     with pytest.raises(SolverError, match='failed'):
         stepper.run(StepSpec(0.0, problem.initial_state, problem.initial_parameters, 2.0))
 
@@ -113,7 +113,7 @@ def test_simulation_runs_stiff_system_with_default_solver():
     built = clone(NanoparticleCoronaSystem().prepare().system_).set_params(solver='auto')
     default = built.prepare().simulate(until=10800)
     assert time.perf_counter() - start < 5
-    registered = NanoparticleCoronaSystem().prepare().simulate(until=10800, random_state=0)
+    registered = NanoparticleCoronaSystem().prepare().simulate(until=10800)
     np.testing.assert_allclose(default.states[-1], registered.states[-1], rtol=1e-4, atol=1e-12)
 
 
@@ -136,7 +136,7 @@ def _relaxing_group(size):
 
 def _stepped_solver(problem, until, dt):
     """Return the default ODE solver after it advanced a problem frame by frame until a time."""
-    solver = ScipyODESolver(until=until).prepare(problem)
+    solver = ScipyODESolver().prepare(dataclasses.replace(problem, until=until))
     state, frames = solver.initial_state_, round(until / dt)
     for frame in range(frames):
         step = StepSpec(frame * dt, state, problem.initial_parameters, (frame + 1) * dt)
@@ -221,7 +221,7 @@ def test_scipy_ode_keeps_integrator_across_frames():
         return problem.drift(t, x, p)
 
     p = problem.initial_parameters
-    solver = ScipyODESolver(until=10.0).prepare(dataclasses.replace(problem, drift=counted))
+    solver = ScipyODESolver().prepare(dataclasses.replace(dataclasses.replace(problem, drift=counted), until=10.0))
     state = solver.initial_state_
     for frame in range(1000):
         state = solver.run(StepSpec(frame * 0.01, state, p, (frame + 1) * 0.01), final=frame == 999).state_
@@ -292,7 +292,7 @@ def _timed_scipy(problem, method, jacobian, until=10.0):
     """Return the duration, the final state, the drift evaluations, and the stepper of one call of ScipyODE."""
     problem, calls = _counted(problem)
     stepper = ScipyODESolver(method=method, rtol=1e-6, jacobian=jacobian)
-    stepper.set_params(random_state=np.random.default_rng(0)).prepare(problem)
+    stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     start = time.perf_counter()
     state = stepper.run(StepSpec(0.0, problem.initial_state, problem.initial_parameters, until)).state_
     return time.perf_counter() - start, state, calls[0], stepper
@@ -363,7 +363,7 @@ def _stiff_fisher(size=SIZE):
 def _advance(problem, until=1.0, p=None, **options):
     """Return the state of a problem after one call of ScipyODE with options, and the stepper."""
     stepper = ScipyODESolver(**options)
-    stepper.set_params(random_state=np.random.default_rng(0)).prepare(problem)
+    stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     parameters = problem.initial_parameters if p is None else p
     return stepper.run(StepSpec(0.0, problem.initial_state, parameters, until)).state_, stepper
 
@@ -392,7 +392,9 @@ def _event_time(size, jacobian):
         solver=ScipyODESolver(method='BDF', jacobian=jacobian),
     )
     trajectory = system.prepare().simulate(until=10, dt=1.0)
-    return trajectory.times[-1], ScipyODESolver(method='BDF', jacobian=jacobian, until=10).prepare(trajectory.problem)
+    return trajectory.times[-1], ScipyODESolver(method='BDF', jacobian=jacobian).prepare(
+        dataclasses.replace(trajectory.problem, until=10),
+    )
 
 
 def _hutchinson(size, jacobian):
@@ -420,7 +422,7 @@ def test_sparse_jacobians_speed_up_stiff_fields(record_property):
     dense, dense_state, _, _ = _timed_scipy(problem, 'BDF', 'dense')
     radau, radau_state, _, _ = _timed_scipy(problem, 'Radau', 'auto')
     exact, exact_state, exact_calls, exact_stepper = _timed_scipy(problem, 'BDF', 'exact')
-    split = CrankNicolsonSolver(dt=0.01, until=10.0).prepare(problem)
+    split = CrankNicolsonSolver(dt=0.01).prepare(dataclasses.replace(problem, until=10.0))
     start = time.perf_counter()
     split.run(StepSpec(0.0, problem.initial_state, problem.initial_parameters, 10.0), final=True)
     crank_nicolson = time.perf_counter() - start
@@ -541,9 +543,9 @@ def test_unknown_option_raises():
     """Test that an unknown Jacobian option or method raises an error that names the option and lists the choices."""
     problem = FisherKPPSystem(10).prepare().system_._problem
     with pytest.raises(ValidationError, match=r"jacobian of ScipyODESolver.*'auto', 'exact', 'dense'"):
-        ScipyODESolver(jacobian='sparse', random_state=0).prepare(problem)
+        ScipyODESolver(jacobian='sparse').prepare(dataclasses.replace(problem, random_state=0))
     with pytest.raises(ValidationError, match=r'method of ScipyODESolver.*BDF'):
-        ScipyODESolver(method='Euler', random_state=0).prepare(problem)
+        ScipyODESolver(method='Euler').prepare(dataclasses.replace(problem, random_state=0))
 
 
 def test_unknown_method_raises_when_the_system_is_prepared():
@@ -562,7 +564,7 @@ def test_exact_option_with_callable_law_raises_on_initialize():
     system = _system('line', decay, space=LatticeSpace(10), u=0.0)
     problem = system.prepare()._problem
     with pytest.raises(ValidationError, match="jacobian='auto'"):
-        ScipyODESolver(method='BDF', jacobian='exact', random_state=0).prepare(problem)
+        ScipyODESolver(method='BDF', jacobian='exact').prepare(dataclasses.replace(problem, random_state=0))
 
 
 def test_exact_jacobian_follows_parameter_changes():
@@ -572,7 +574,7 @@ def test_exact_jacobian_follows_parameter_changes():
     states = {}
     for option in ['exact', 'dense']:
         stepper = ScipyODESolver(method='BDF', rtol=1e-8, jacobian=option)
-        stepper.set_params(random_state=np.random.default_rng(0)).prepare(problem)
+        stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
         x = stepper.run(StepSpec(0.0, problem.initial_state, p, 0.5)).state_
         changed = p.copy()
         changed[problem.parameters.get_entry('line.D').indices] = 3.0
@@ -602,7 +604,7 @@ def test_stability_warning_names_the_stiff_path():
     """Test that the stability warning of a fixed-step explicit stepper names BDF and Radau."""
     problem = _stiff_fisher(50)
     with pytest.warns(UserWarning, match=r"method='BDF'.*method='Radau'"):
-        RK4Solver(dt=0.01, random_state=0).prepare(problem)
+        RK4Solver(dt=0.01).prepare(dataclasses.replace(problem, random_state=0))
 
 
 def test_adaptive_explicit_method_warns_once_on_stiff_field():
@@ -610,7 +612,7 @@ def test_adaptive_explicit_method_warns_once_on_stiff_field():
     problem = _stiff_fisher(100)
     assert problem.stable_step == pytest.approx(1.25e-3)
     stepper = ScipyODESolver(method='RK45')
-    stepper.set_params(random_state=np.random.default_rng(0)).prepare(problem)
+    stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     with pytest.warns(UserWarning, match=r"method='BDF'.*method='Radau'"):
         x = stepper.run(StepSpec(0.0, problem.initial_state, problem.initial_parameters, 2.0)).state_
     with warnings.catch_warnings():

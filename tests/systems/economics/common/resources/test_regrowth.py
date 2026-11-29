@@ -12,8 +12,8 @@ def _levels(*, relative: bool) -> AnyArray:
     """Return the levels of two stocks over three steps of regrowth, one row per frame."""
     stocks = Element('stocks', values={'level': [0.0, 3.0], 'capacity': 4.0, 'growth': 1.5}, size=2)
     regrowth = RegrowthInteraction('regrowth', target='stocks', state='level', growth='growth', relative=relative)
-    system = System(elements=[stocks], interactions=[regrowth])
-    trajectory = system.prepare().simulate(until=3, random_state=0)
+    system = System(elements=[stocks], interactions=[regrowth], random_state=0)
+    trajectory = system.prepare().simulate(until=3)
     return np.array([trajectory.get_agents('stocks', frame).values['level'] for frame in range(4)])
 
 

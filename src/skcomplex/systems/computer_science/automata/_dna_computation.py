@@ -257,7 +257,7 @@ class DNAComputationSystem(BaseSystem):
         self.end = end
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a tube of random edge oligos and their ligation."""
         super()._prepare(context)
         nodes = {node for edge in self.edges for node in edge}

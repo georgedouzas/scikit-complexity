@@ -6,7 +6,6 @@ The opinions lie on a discrete grid.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from functools import partial
 from types import SimpleNamespace
 from typing import Annotated
@@ -290,7 +289,7 @@ class KineticOpinionSystem(BaseSystem):
         self.repulsion = repulsion
         self.eta = eta
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         initial = 1.0 + 0.1 * opinion_grid(self.levels)

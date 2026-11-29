@@ -290,6 +290,12 @@ class GaltonWatsonSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -304,8 +310,8 @@ class GaltonWatsonSystem(BaseSystem):
         >>> from skcomplex.systems.mathematics.stochastic_processes import GaltonWatsonSystem
         >>> GaltonWatsonSystem(5, m=1.2).prepare().system_.elements[0].size
         5
-        >>> system = GaltonWatsonSystem(5, offspring=[0.0, 0.0, 1.0], individuals=False).prepare()
-        >>> system.simulate(3, random_state=0).get_values('population.count')[-1]
+        >>> system = GaltonWatsonSystem(5, offspring=[0.0, 0.0, 1.0], individuals=False, random_state=0).prepare()
+        >>> system.simulate(3).get_values('population.count')[-1]
         40.0
     """
 
@@ -322,6 +328,8 @@ class GaltonWatsonSystem(BaseSystem):
         offspring: str | Sequence[float] = 'poisson',
         individuals: bool = True,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (),
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -330,8 +338,10 @@ class GaltonWatsonSystem(BaseSystem):
         self.m = m
         self.offspring = offspring
         self.individuals = individuals
+        self.random_state = random_state
+        self.observables = observables
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the first generation and its reproduction, by individual or by count."""
         super()._prepare(context)
         if self.individuals:

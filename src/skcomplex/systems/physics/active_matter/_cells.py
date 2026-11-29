@@ -7,7 +7,6 @@ The cells are self-propelled discs whose headings turn towards the velocities th
 # License: MIT
 
 import math
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -291,12 +290,12 @@ class SzaboCellsSystem(BaseSystem):
         self.F_adh = F_adh
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the cells of Szabó et al. (2006) in a periodic box.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         size = math.sqrt(self.n_cells / self.density)

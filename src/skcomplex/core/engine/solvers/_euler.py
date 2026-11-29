@@ -3,9 +3,6 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-import math
-
-import numpy as np
 
 from ...components.laws import EventLaw, RateLaw
 from ...components.laws._boundary import _BoundaryLaw
@@ -34,12 +31,6 @@ class EulerSolver(Solver):
     Args:
         dt:
             The largest internal time step.
-
-        random_state:
-            The seed or generator of stochastic solvers.
-
-        until:
-            The end time of the run the solver prepares for, infinite for a run that goes on until it is stopped.
 
     See Also:
         RK4Solver: Steps with the classical Runge-Kutta rule of fourth order.
@@ -71,13 +62,8 @@ class EulerSolver(Solver):
     def __init__(
         self,
         dt: float = 1e-3,
-        *,
-        random_state: int | np.random.Generator | None = None,
-        until: float = math.inf,
     ) -> None:
         self.dt = dt
-        self.random_state = random_state
-        self.until = until
 
     def _advance_hybrid(self, t: float, x: Array, p: Array, until: float) -> Array:
         """Integrate with fixed Euler steps.

@@ -6,8 +6,6 @@
 import math
 from collections.abc import Mapping
 
-import numpy as np
-
 from ...components.laws import UpdateLaw
 from ...components.laws._boundary import _BoundaryLaw
 from ...components.laws._linear_program import _LinearProgramLaw
@@ -41,12 +39,6 @@ class IterationSolver(Solver):
             names. A phase of period `k` runs every `k` steps. Without phases, the phases of the update laws run in
             the order of their laws.
 
-        random_state:
-            The seed or generator of stochastic maps.
-
-        until:
-            The end time of the run the solver prepares for, infinite for a run that goes on until it is stopped.
-
     See Also:
         LatticeSolver: Applies the laws of a lattice once per step.
         MesaSolver: Runs agents one step per unit of time.
@@ -63,10 +55,8 @@ class IterationSolver(Solver):
         self,
         *,
         phases: Mapping[str, Mapping[str, object]] | None = None,
-        random_state: int | np.random.Generator | None = None,
-        until: float = math.inf,
     ) -> None:
-        super().__init__(random_state=random_state, until=until)
+        super().__init__()
         self.phases = phases
 
     @classmethod

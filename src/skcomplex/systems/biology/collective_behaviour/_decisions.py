@@ -4,14 +4,13 @@
 # License: MIT
 
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -300,6 +299,9 @@ class BinaryAntDecisionSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -327,6 +329,7 @@ class BinaryAntDecisionSystem(BaseSystem):
         evaporation: float = 0.0,
         stochastic: bool = True,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -336,15 +339,16 @@ class BinaryAntDecisionSystem(BaseSystem):
         self.h = h
         self.evaporation = evaporation
         self.stochastic = stochastic
+        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of ants that choose between two equal branches to food.
 
         The branches lead to a food source.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         branches = [BranchElement(label) for label in ('left', 'right')]
@@ -442,12 +446,12 @@ class RatsSystem(BaseSystem):
         self.calming = calming
         self.stochastic = stochastic
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a colony of calm and nervous rats.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         groups = [

@@ -3,7 +3,6 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-import copy
 from collections.abc import Mapping
 
 import numpy as np
@@ -13,62 +12,17 @@ from sklearn.base import clone
 from ..components._parameter import _Parameter
 from ..components._state import _State
 from ..components.elements import BaseElement, Element
-from ..components.laws import ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from ..components.laws._boundary import _BoundaryLaw
-from ..engine._utils import declared_variables, probe_laws
-from ..engine.problems import BaseProblemSpec
+from ..engine._utils import declared_variables
 from ..engine.problems._compiled_element_spec import _Variable
-from ..engine.problems._composite_system import _CompositeSystem
 from ..engine.problems._declared_element import _DeclaredElement
 from ..engine.problems._group_element import _GroupElement
-from ..engine.runtime import Trajectory, run_problem
+from ..engine.runtime import Trajectory
 from ..enums import VariableKind
 from ..errors import ValidationError
-from ..systems import BaseSystem, System
+from ..systems import System
 from ._runs import _check_source
-from ._utils import build_system, get_problem
+from ._utils import build_system
 from .types import SystemSource
-
-PLAIN_LAWS = (
-    RateLaw,
-    NoiseLaw,
-    JumpLaw,
-    UpdateLaw,
-    _BoundaryLaw,
-    EventLaw,
-    ConstraintLaw,
-)
-
-
-def _has_formalism_laws(element: Element) -> bool:
-    """Return whether an element follows laws other than the plain ones.
-
-    An example is the rules of agents.
-    """
-    return any(not isinstance(law, PLAIN_LAWS) for law in probe_laws(element) or [])
-
-
-def _check_plain(system: _CompositeSystem) -> None:
-    """Raise an error for a system that is not only plain elements and interactions.
-
-    The elements must be plain single elements.
-
-    Args:
-        system:
-            The system.
-
-    Raises:
-        ValidationError:
-            The system has child systems, groups, fields, or agents.
-    """
-    plain = all(isinstance(item, Element) and not _has_formalism_laws(item) for item in system.elements)
-    if system.systems or not plain:
-        error_msg = (
-            f'Only systems of plain single elements and their interactions replicate, but {system.label!r} has child '
-            'systems, groups, fields, or agents. Build the ensemble as one element with `size=` and per-member values '
-            'instead.'
-        )
-        raise ValidationError(error_msg)
 
 
 def _is_declared_companion(element: Element, variable: _Variable) -> bool:
@@ -99,105 +53,6 @@ def _member_settings(element: Element) -> dict[str, object]:
         settings = element.get_params(deep=False)
         return {name: value for name, value in settings.items() if name not in {'label', 'visual'}}
     return {name: getattr(element, name) for name in _value_names(element)}
-
-
-def _member_values(
-    values: Mapping[str, npt.ArrayLike],
-    system: _CompositeSystem,
-    size: int,
-) -> dict[str, dict[str, object]]:
-    """Return the per-member values of every element by its label.
-
-    They are checked against the elements and the size.
-
-    Args:
-        values:
-            The per-member values by dotted path.
-
-        system:
-            The system.
-
-        size:
-            The number of members.
-
-    Returns:
-        values:
-            The per-member values of every element by its label, by state or parameter name.
-
-    Raises:
-        ValidationError:
-            A path is not a state or parameter of an element, or its values do not have one row per member.
-    """
-    by_label: dict[str, dict[str, object]] = {element.label: {} for element in system.elements}
-    names = {element.label: set(_value_names(element)) for element in system.elements}
-    for path, value in values.items():
-        label, _, name = path.partition('.')
-        if label not in names or name.rstrip("'") not in names[label]:
-            available = ', '.join(f'{item}.{field}' for item, fields in names.items() for field in sorted(fields))
-            error_msg = f'{path} is not a state or parameter of the system. Available paths are: {available}.'
-            raise ValidationError(error_msg)
-        array = np.asarray(value)
-        if array.ndim == 0 or array.shape[0] != size:
-            error_msg = f'The values of {path} have shape {array.shape}, but they need one row per member, {size} rows.'
-            raise ValidationError(error_msg)
-        by_label[label][name] = array
-    return by_label
-
-
-def _replicate(
-    system: _CompositeSystem | System,
-    size: int,
-    values: Mapping[str, npt.ArrayLike] | None = None,
-) -> _CompositeSystem:
-    """Return a system whose single elements become groups of members.
-
-    The members are of the same types and labels. Every member starts from the values of its element, except the dotted
-    paths given in `values`, which take one value per member. A dotted path such as `map.x` names the same state in the
-    replicated system, where it holds one value per member, so many initial conditions or parameter values run as one
-    vectorised simulation. The interactions of the system bind the groups by the labels of their elements, so member `i`
-    of every group interacts with member `i` of the others, and every member follows the original system from its own
-    values.
-
-    Args:
-        system:
-            The system of single elements and their interactions, without child systems. A `System` replicates as
-            `_replicate_prepared` does, into the composite the engine compiles.
-
-        size:
-            The number of members of every group.
-
-        values:
-            A mapping from dotted path of a state or parameter to its per-member values, one row per member.
-
-    Returns:
-        system:
-            The replicated system, with copies of the interactions of the original.
-
-    Raises:
-        ValidationError:
-            The system has child systems, groups, fields, or agents, a path is not a state or parameter of an element,
-            or its values do not have one row per member.
-    """
-    if isinstance(system, System):
-        return _replicate_prepared(system, size, values)._get_composite()
-    _check_plain(system)
-    by_label = _member_values(values or {}, system, size)
-    groups = [
-        _GroupElement(
-            element.label,
-            element=type(element),
-            size=size,
-            values={**_member_settings(element), **by_label[element.label]},
-        )
-        for element in system.elements
-    ]
-    return _CompositeSystem(
-        system.label,
-        elements=groups,
-        interactions=[copy.copy(interaction) for interaction in system.interactions],
-        space=system.space,
-        time=system.time,
-    )
 
 
 def _declares(element: Element) -> bool:
@@ -239,8 +94,8 @@ def _get_members(element: Element, size: int, values: Mapping[str, object]) -> B
 def _replicate_prepared(system: System, size: int, values: Mapping[str, npt.ArrayLike] | None = None) -> System:
     """Return a system whose single elements become elements of many members.
 
-    It is the replication of `_replicate` for a `System`. Every element takes `size` members, which start from the
-    values of the element, except the dotted paths given in `values`, which take one value per member.
+    Every element of the `System` takes `size` members, which start from the values of the element, except the dotted
+    paths given in `values`, which take one value per member.
 
     Args:
         system:
@@ -302,8 +157,8 @@ def _run_replicated(
     until: float | None,
     dt: float | None,
     random_state: int | None,
-) -> tuple[Trajectory, BaseProblemSpec]:
-    """Return one run of a replicated system, and the problem of the original.
+) -> tuple[Trajectory, System]:
+    """Return one run of a replicated system, and the prepared original.
 
     The system is replicated once per value of every path.
 
@@ -327,8 +182,8 @@ def _run_replicated(
         trajectory:
             The trajectory of the replicated system.
 
-        problem:
-            The compiled problem of the original system, which reads one member of the trajectory.
+        original:
+            The prepared `System` of the original, which reads one member of the trajectory.
 
     Raises:
         ValidationError:
@@ -336,23 +191,14 @@ def _run_replicated(
     """
     system = build_system(_check_source(source), {})
     size = len(np.asarray(next(iter(values.values()))))
-    if isinstance(system, BaseSystem):
-        end, step = (system.until if until is None else until), (system.dt if dt is None else dt)
-    else:
-        settings = system.get_run_settings()
-        end, step = (settings['until'] if until is None else until), (settings['dt'] if dt is None else dt)
+    end, step = (system._get_end() if until is None else until), (system._get_dt() if dt is None else dt)
     if end is None:
         error_msg = f'{type(system).__name__} has no tuned end time. Pass `until`.'
         raise ValidationError(error_msg)
-    if isinstance(system, BaseSystem):
-        original = system.prepare().system_
-        if not isinstance(original, System):
-            error_msg = f'{type(system).__name__} prepares no System, so it does not replicate.'
-            raise ValidationError(error_msg)
-        replicated = _replicate_prepared(original, size, values)
-        trajectory = replicated.prepare().simulate(end, dt=step, random_state=random_state)
-        return trajectory, get_problem(original)
-    composite = system.prepare().system_
-    replicated_composite = _replicate(composite, size, values)
-    trajectory = run_problem(replicated_composite, None, until=end, dt=step, random_state=random_state)
-    return trajectory, get_problem(composite)
+    original = system.prepare().system_
+    if not isinstance(original, System):
+        error_msg = f'{type(system).__name__} prepares no System, so it does not replicate.'
+        raise ValidationError(error_msg)
+    replicated = _replicate_prepared(original, size, values)
+    trajectory = replicated.set_params(random_state=random_state).prepare().simulate(end, dt=step)
+    return trajectory, original

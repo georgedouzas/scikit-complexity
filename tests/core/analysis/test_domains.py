@@ -69,7 +69,7 @@ def test_domain_growth_two_coarsening_laws():
 
 def test_domain_growth_of_an_ising_trajectory():
     """Test that a quenched Ising trajectory gives one domain size per frame that grows."""
-    trajectory = IsingSystem(size=64, temperature=1.0).prepare().simulate(until=100, dt=1, random_state=0)
+    trajectory = IsingSystem(size=64, temperature=1.0, random_state=0).prepare().simulate(until=100, dt=1)
     growth = _domains('growth', trajectory, fit_range=(10, 100))
     assert growth.size.shape == (len(trajectory.times),)
     assert growth.exponent > 0
@@ -78,7 +78,7 @@ def test_domain_growth_of_an_ising_trajectory():
 @pytest.mark.slow
 def test_pattern_wavelength_turing_patterns_on_two_domains():
     """Test that Swift-Hohenberg rolls have wavelength 2 pi and a Brusselator its critical Turing wavelength."""
-    rolls = SwiftHohenbergSystem().prepare().simulate(random_state=0).get_lattice('cells.u')[-1]
+    rolls = SwiftHohenbergSystem(random_state=0).prepare().simulate().get_lattice('cells.u')[-1]
     wavelength = _domains('wavelength', rolls, spacing=16 * math.pi / 64).wavelength[0]
     assert wavelength == pytest.approx(2 * math.pi, rel=0.05)
     brusselator = BrusselatorSystem(b=1.95).prepare().simulate(until=400.0, dt=10.0)

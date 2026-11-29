@@ -261,9 +261,9 @@ def _settings_of(system: type[BaseSystem]) -> tuple[float, float]:
     They are those of the tuned run of the class.
     """
     built = system()
-    settings = built.get_run_settings()
-    until = DEFAULT_UNTIL if settings['until'] is None else settings['until']
-    dt = settings['dt']
+    until = system.until if built.until is None else built.until
+    until = DEFAULT_UNTIL if until is None else until
+    dt = system.dt if built.dt is None else built.dt
     if dt is None:
         dt = STEPWISE_DT if 'discrete' in built.get_tags().time else CONTINUOUS_DT
     if not isinstance(until, int | float) or not isinstance(dt, int | float):

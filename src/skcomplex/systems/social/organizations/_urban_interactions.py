@@ -6,7 +6,6 @@ Its residents meet their neighbours.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -135,7 +134,7 @@ class UrbanScalingInteractionsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.organizations import UrbanScalingInteractionsSystem
-        >>> trajectory = UrbanScalingInteractionsSystem(13, internal=0.0).prepare().simulate(until=10, random_state=0)
+        >>> trajectory = UrbanScalingInteractionsSystem(13, internal=0.0, random_state=0).prepare().simulate(until=10)
         >>> int(trajectory.get_network(-1).sources.size)
         23
     """
@@ -190,7 +189,7 @@ class UrbanScalingInteractionsSystem(BaseSystem):
         )
         return 1 - logistic(distance, radius - 2 * ln(spread), 2 * temperature)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         if self.exponent <= MIN_EXPONENT:

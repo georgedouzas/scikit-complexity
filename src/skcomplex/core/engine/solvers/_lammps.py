@@ -6,7 +6,6 @@
 import copy
 import ctypes
 import functools
-import math
 import os
 import sys
 from collections import defaultdict
@@ -85,12 +84,6 @@ class LammpsSolver(ExternalSolver):
             the function that returns the mass of the atoms of its target, and `seed`, the function that draws a
             random seed, and takes `**kwargs` for those it ignores.
 
-        random_state:
-            The seed or generator of stochastic solvers.
-
-        until:
-            The end time of the run the solver prepares for, infinite for a run that goes on until it is stopped.
-
     Attributes:
         lammps_:
             The LAMMPS instance, which the final run `run(..., final=True)` closes.
@@ -157,15 +150,10 @@ class LammpsSolver(ExternalSolver):
         dt: float = 0.005,
         pairs: Mapping[type[BaseInteraction], tuple[str, PairArguments]] | None = None,
         fixes: Mapping[type[BaseInteraction], FixCommand] | None = None,
-        *,
-        random_state: int | np.random.Generator | None = None,
-        until: float = math.inf,
     ) -> None:
         self.dt = dt
         self.pairs = pairs
         self.fixes = fixes
-        self.random_state = random_state
-        self.until = until
 
     def _get_unsupported(self, problem: ProblemSpec) -> list[str]:
         """Return the elements and interactions of a problem that LAMMPS cannot run.

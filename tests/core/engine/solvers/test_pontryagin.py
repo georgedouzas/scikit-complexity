@@ -1,5 +1,6 @@
 """Test the optimal control solver by Pontryagin's principle."""
 
+import dataclasses
 from typing import Annotated
 
 import numpy as np
@@ -34,7 +35,7 @@ def test_pontryagin_matches_riccati_solution(linear_quadratic, riccati_control):
     """Test that the Pontryagin control of the scalar linear-quadratic problem matches the Riccati solution."""
     trajectory = linear_quadratic(PontryaginSolver()).simulate(until=1.0, dt=0.05)
     np.testing.assert_allclose(trajectory.get_values('plant.u'), riccati_control(trajectory.times), atol=1e-3)
-    solution = PontryaginSolver(until=1.0).prepare(trajectory.problem).solution_
+    solution = PontryaginSolver().prepare(dataclasses.replace(trajectory.problem, until=1.0)).solution_
     assert solution.cost == pytest.approx(np.tanh(1.0) / 2, abs=1e-5)
     np.testing.assert_allclose(solution.costates['plant.x'], -riccati_control(solution.times), atol=1e-6)
 
@@ -45,8 +46,8 @@ def test_pontryagin_terminal_cost_pulls_the_state_to_zero(linear_quadratic):
     pinned = linear_quadratic(PontryaginSolver(), terminal=10.0).simulate(until=1.0, dt=0.1)
     final = pinned.get_values('plant.x')[-1]
     assert abs(final) < abs(free.get_values('plant.x')[-1])
-    running = PontryaginSolver(until=1.0).prepare(pinned.problem).solution_.cost - 10 * final**2
-    assert running > PontryaginSolver(until=1.0).prepare(free.problem).solution_.cost
+    running = PontryaginSolver().prepare(dataclasses.replace(pinned.problem, until=1.0)).solution_.cost - 10 * final**2
+    assert running > PontryaginSolver().prepare(dataclasses.replace(free.problem, until=1.0)).solution_.cost
 
 
 def test_pontryagin_projects_the_control_onto_its_bounds(linear_quadratic):

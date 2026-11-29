@@ -6,10 +6,12 @@ import numpy.typing as npt
 from skcomplex.core.engine.runtime import Trajectory
 from skcomplex.core.systems import BaseSystem
 
+from ..conftest import _configured
+
 
 def _run(system: BaseSystem, until: float, *, dt: float | None = None) -> Trajectory:
     """Return the trajectory of a system prepared and run with a fixed random state and its tuned settings."""
-    return system.prepare().simulate(until, dt=dt, random_state=0)
+    return _configured(system, random_state=0).prepare().simulate(until, dt=dt)
 
 
 def _values(trajectory: Trajectory, group: str, name: str, frame: int = -1) -> npt.NDArray[np.float64]:

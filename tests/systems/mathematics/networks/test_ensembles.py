@@ -26,7 +26,7 @@ def _giant(graph):
 
 def test_targeted_attacks_break_the_giant_component_faster_than_failures():
     """Test that removing hubs destroys the giant component while as many random failures leave it mostly whole."""
-    trajectory = NetworkAttackSystem(500, strategy='targeted').prepare().simulate(until=24, dt=1, random_state=0)
+    trajectory = NetworkAttackSystem(500, strategy='targeted', random_state=0).prepare().simulate(until=24, dt=1)
     frame = next(frame for frame in range(25) if len(trajectory.get_network(frame).nodes) <= 425)
     attacked = trajectory.get_network(frame).get_graph()
     removed = 500 - attacked.number_of_nodes()
@@ -100,8 +100,15 @@ def test_newman_watts_construction_keeps_the_ring_and_adds_the_requested_shortcu
 
 def test_newman_watts_construction_adds_at_most_one_shortcut_per_ring_edge():
     """Test that a ring edge sure to fire at every step adds one shortcut only, since it is marked once it fired."""
-    system = RandomGraphEnsemblesSystem(200, ensemble='newman_watts', mean_degree=4, rewiring=1.0, steps=1)
-    trajectory = system.prepare().simulate(until=5, random_state=3)
+    system = RandomGraphEnsemblesSystem(
+        200,
+        ensemble='newman_watts',
+        mean_degree=4,
+        rewiring=1.0,
+        steps=1,
+        random_state=3,
+    )
+    trajectory = system.prepare().simulate(until=5)
     graph = trajectory.get_network(-1).get_graph()
     added = np.asarray(trajectory.get_values('links.added')[-1])
     assert 390 <= graph.number_of_edges() - 400 <= 400
@@ -118,8 +125,8 @@ def test_erdos_renyi_construction_reaches_its_mean_degree_or_refuses():
 
 def test_directed_erdos_renyi_construction_reaches_its_mean_in_and_out_degrees():
     """Test that the directed Erdős-Rényi graph reaches the mean out-degree and in-degree `mean_degree`."""
-    system = RandomGraphEnsemblesSystem(500, directed=True, mean_degree=4.0, steps=20).prepare()
-    network = system.simulate(until=20, random_state=0).get_network(-1)
+    system = RandomGraphEnsemblesSystem(500, directed=True, mean_degree=4.0, steps=20, random_state=0).prepare()
+    network = system.simulate(until=20).get_network(-1)
     links = set(zip(network.sources.tolist(), network.targets.tolist(), strict=True))
     assert system.system_.space.graph.is_directed()
     assert any((target, source) in links for source, target in links)

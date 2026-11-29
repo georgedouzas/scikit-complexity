@@ -6,7 +6,6 @@ The stem cells feed the lineages.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated, Literal
 
@@ -14,7 +13,6 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, exp, log, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -690,14 +688,14 @@ class StemCellDifferentiationSystem(BaseSystem):
             )
         return target.d2, SR(1)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the eight-compartment system of stem-cell lineages.
 
         The lineages are normal and malignant.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         m1 = self.m0 * (1 + np.random.default_rng(self.random_state).uniform())
@@ -937,12 +935,12 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
         self.tau1 = tau1
         self.tau2 = tau2
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the bone marrow and blood system of leukaemia.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         patient = BoneMarrowBloodElement('patient', m1=self.m1, m3=self.m3, tau1=self.tau1, tau2=self.tau2)
@@ -1156,12 +1154,12 @@ class LeukaemiaStemCellsSystem(BaseSystem):
         self.m3 = m3
         self.d4 = d4
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of normal and leukaemic stem cells.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         niche = LeukaemiaStemCellsElement(

@@ -115,7 +115,7 @@ def test_next_generation_reservoir_keeps_lags_of_every_variable():
 
 def test_next_generation_reservoir_fits_the_lorenz_flow_by_default():
     """Test that the default system fits the flow it builds and keeps its forecast on the attractor."""
-    trajectory = NextGenerationReservoirSystem().prepare().simulate(random_state=0)
+    trajectory = NextGenerationReservoirSystem(random_state=0).prepare().simulate()
     assert np.ptp(trajectory.get_values('reservoir.z')) > 20.0
     assert np.abs(trajectory.get_values('reservoir.x')).max() < 40.0
     assert isinstance(NextGenerationReservoirSystem(samples=400).prepare().system_, System)

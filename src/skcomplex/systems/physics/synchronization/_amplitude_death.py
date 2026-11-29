@@ -7,7 +7,6 @@ The coupling of globally coupled limit-cycle oscillators restabilizes their comm
 # License: MIT
 
 import math
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -208,12 +207,12 @@ class OscillatorDeathSystem(BaseSystem):
         message = f'The distribution must be one of {DISTRIBUTIONS}, got {distribution!r}.'
         raise ValidationError(message)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of globally coupled Stuart-Landau oscillators.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
 
         Raises:
             ValidationError:
@@ -328,12 +327,12 @@ class HeterogeneousGlobalCouplingSystem(BaseSystem):
         self.heterogeneity = heterogeneity
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of globally coupled oscillators with heterogeneous time scales.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         taus = 1 + self.heterogeneity * (2 * (np.arange(self.n_systems) + 1 / 2) / self.n_systems - 1)

@@ -6,7 +6,6 @@ The price cycles because capacity arrives after a construction delay.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -300,7 +299,7 @@ class CommodityCycleSystem(BaseSystem):
             RateLaw({capacity: -1}, capacity / s.target.lifetime, label='retirements'),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         market = CommodityMarketElement(

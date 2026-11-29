@@ -49,12 +49,6 @@ class GradientDescentSolver(BaseSolver[LearningProblemSpec]):
             `'float64'` to compute in double precision, inside `jax.enable_x64(True)`, so the unrolled runs agree with
             NumPy within 1e-10, or `'float32'` for speed.
 
-        random_state:
-            The seed or generator of the shuffling of the sequences.
-
-        until:
-            The end time of the run the solver prepares for.
-
     Attributes:
         theta_:
             The trained parameters after the last epoch, as a JAX array.
@@ -82,11 +76,8 @@ class GradientDescentSolver(BaseSolver[LearningProblemSpec]):
     def __init__(
         self,
         precision: str = 'float64',
-        *,
-        random_state: int | np.random.Generator | None = None,
-        until: float = math.inf,
     ) -> None:
-        super().__init__(random_state=random_state, until=until)
+        super().__init__()
         self.precision = precision
 
     @classmethod

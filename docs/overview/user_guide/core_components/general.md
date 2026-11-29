@@ -1018,7 +1018,7 @@ from skcomplex.systems.general.agents import MovementInteraction
 pasture = LatticeSpace((5, 5), metric='manhattan')
 sheep = Element('sheep', values={'x': [2, 2], 'y': [2, 2]}, size=2, space=pasture)
 walk = MovementInteraction('walk', target='sheep', step='neighbor')
-trajectory = System(elements=[sheep], interactions=[walk], space=pasture).prepare().simulate(until=1, random_state=0)
+trajectory = System(elements=[sheep], interactions=[walk], space=pasture, random_state=0).prepare().simulate(until=1)
 [int(abs(cell - 2).sum()) for cell in trajectory.get_agents('sheep', 1).locations]
 ```
 
@@ -1035,7 +1035,7 @@ from skcomplex.systems.general.agents import MovementInteraction
 divers = Element('divers', values={}, size=4)
 swim = MovementInteraction('swim', target='divers', step='gaussian', scale=0.1)
 space = ContinuousSpace(extent=(10.0, 5.0, 2.0), boundary='periodic')
-trajectory = System(elements=[divers], interactions=[swim], space=space).prepare().simulate(until=5, random_state=0)
+trajectory = System(elements=[divers], interactions=[swim], space=space, random_state=0).prepare().simulate(until=5)
 trajectory.get_agents('divers', 5).locations.shape
 ```
 
@@ -1110,7 +1110,7 @@ places = [box(1.0, 6.0, 3.0, 8.0)]
 people = Element('people', values={'region': ['home_0', 'home_0', 'home_1']}, size=3)
 outing = MovementInteraction('outing', target='people', step=lambda agent, system: system.get_region('places', 0))
 space = ContinuousSpace(extent=(10.0, 10.0), regions={**homes, 'places': places})
-trajectory = System(elements=[people], interactions=[outing], space=space).prepare().simulate(until=1, random_state=0)
+trajectory = System(elements=[people], interactions=[outing], space=space, random_state=0).prepare().simulate(until=1)
 all(places[0].contains(Point(point)) for point in trajectory.get_agents('people', 1).locations)
 ```
 
@@ -1194,8 +1194,8 @@ utility = lambda s, option: 2.0 * option * mean(s.target.option)
 choice = ChoiceInteraction('choice', target='members', state='option', options=(-1, 1), utility=utility)
 initial = np.where(np.random.default_rng(0).random(500) < 0.6, 1.0, -1.0)
 members = Element('members', values={'option': initial}, size=500)
-system = System(elements=[members], interactions=[choice]).prepare()
-values = system.simulate(until=10, random_state=0).get_values('members.option')
+system = System(elements=[members], interactions=[choice], random_state=0).prepare()
+values = system.simulate(until=10).get_values('members.option')
 round(float(initial.mean()), 2), round(float(values[-1].mean()), 2)
 ```
 
@@ -1209,8 +1209,8 @@ higher. The logit rule gives the car the share `e / (1 + e)`, about 0.73.
 modes = (0, 1)
 commute = ChoiceInteraction('commute', target='commuters', state='mode', options=modes, utility=lambda s, k: k)
 commuters = Element('commuters', values={'mode': 0.0}, size=1000)
-city = System(elements=[commuters], interactions=[commute]).prepare()
-float(city.simulate(until=1, random_state=0).get_values('commuters.mode')[-1].mean())
+city = System(elements=[commuters], interactions=[commute], random_state=0).prepare()
+float(city.simulate(until=1).get_values('commuters.mode')[-1].mean())
 ```
 
 In one draw 0.75 of the commuters take the car, close to the share of the logit rule.
@@ -1280,8 +1280,8 @@ from skcomplex.systems.general.agents import ImitationInteraction
 initial = np.array([1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0], dtype=float)
 majority = ImitationInteraction('majority', target='voters', rule='majority', probability=1.0)
 voters = Element('voters', values={'state': initial}, space=LatticeSpace(12))
-system = System(elements=[voters], interactions=[majority]).prepare()
-system.simulate(until=1, random_state=0).get_values('voters.state')[-1].tolist()
+system = System(elements=[voters], interactions=[majority], random_state=0).prepare()
+system.simulate(until=1).get_values('voters.state')[-1].tolist()
 ```
 
 After one step the lone 0 at the fourth site has joined its neighbours, and the votes read
@@ -1297,8 +1297,8 @@ from skcomplex.core.components.spaces import NetworkSpace
 
 farms = Element('farms', values={'state': [1, 0, 0, 0, 0]}, space=NetworkSpace(nx.star_graph(4)))
 adoption = ImitationInteraction('adoption', target='farms', rule='random', probability=1.0)
-village = System(elements=[farms], interactions=[adoption]).prepare()
-village.simulate(until=1, random_state=0).get_values('farms.state')[-1].tolist()
+village = System(elements=[farms], interactions=[adoption], random_state=0).prepare()
+village.simulate(until=1).get_values('farms.state')[-1].tolist()
 ```
 
 The four farms take the crop of the hub, and the hub takes the old crop of a farm, so the states read
@@ -1370,8 +1370,8 @@ scoring = Interaction(
 )
 evolution = EvolutionInteraction('evolution', target='agents', phase='evolution')
 solver = MesaSolver(phases={'scoring': {}, 'evolution': {}})
-system = System(elements=[agents], interactions=[scoring, evolution], solver=solver).prepare()
-trajectory = system.simulate(until=30, random_state=0)
+system = System(elements=[agents], interactions=[scoring, evolution], solver=solver, random_state=0).prepare()
+trajectory = system.simulate(until=30)
 final = np.array(trajectory.get_agents('agents', 30).values['strategy'].tolist())
 float(initial.sum(axis=1).mean()), float(final.sum(axis=1).mean())
 ```
@@ -1394,8 +1394,8 @@ learning = EvolutionInteraction(
     mutation=0.5,
     evaluate=lambda strategies, system: -((strategies[:, 0] - 3.0) ** 2),
 )
-market = System(elements=[firms], interactions=[learning]).prepare()
-learned = np.array(market.simulate(until=20, random_state=0).get_agents('firms', 20).values['strategy'].tolist())
+market = System(elements=[firms], interactions=[learning], random_state=0).prepare()
+learned = np.array(market.simulate(until=20).get_agents('firms', 20).values['strategy'].tolist())
 round(float(prices.std()), 2), round(float(learned.mean()), 2), round(float(learned.std()), 2)
 ```
 
@@ -1454,15 +1454,15 @@ from skcomplex.systems.general.agents import BirthDeathInteraction
 
 cells = Element('cells', values={'mass': 8.0}, size=1)
 division = BirthDeathInteraction('division', target='cells', birth=1.0, split=('mass',))
-system = System(elements=[cells], interactions=[division], space=LatticeSpace((3, 3))).prepare()
-system.simulate(until=2, random_state=0).get_agents('cells', 2).values['mass'].tolist()
+system = System(elements=[cells], interactions=[division], space=LatticeSpace((3, 3)), random_state=0).prepare()
+system.simulate(until=2).get_agents('cells', 2).values['mass'].tolist()
 ```
 
 After two steps four cells of mass 2.0 share the mass 8 of the first. The group grows, so `get_values` gives the masses
 as one array per frame, one value per cell alive at that frame.
 
 ```python continuation
-[mass.tolist() for mass in system.simulate(until=2, random_state=0).get_values('cells.mass')]
+[mass.tolist() for mass in system.simulate(until=2).get_values('cells.mass')]
 ```
 
 The masses are `[8.0]`, then `[4.0, 4.0]`, then four times 2.0.
@@ -1473,8 +1473,8 @@ the births and deaths of every step.
 ```python continuation
 rabbits = Element('rabbits', values={'mass': 0.0}, size=10)
 breeding = BirthDeathInteraction('breeding', target='rabbits', birth=0.3, death=0.1)
-field = System(elements=[rabbits], interactions=[breeding], space=LatticeSpace((10, 10))).prepare()
-warren = field.simulate(until=5, random_state=0)
+field = System(elements=[rabbits], interactions=[breeding], space=LatticeSpace((10, 10)), random_state=0).prepare()
+warren = field.simulate(until=5)
 warren.get_values('breeding.births')[1:].tolist(), warren.get_values('breeding.deaths')[1:].tolist()
 ```
 
@@ -1546,7 +1546,7 @@ def trade(rule, rule_params=None, on_match=None):
         transfers=transfers,
         on_match=on_match,
     )
-    trajectory = System(elements=[buyers, sellers], interactions=[market]).prepare().simulate(until=1, random_state=0)
+    trajectory = System(elements=[buyers, sellers], interactions=[market], random_state=0).prepare().simulate(until=1)
     value, volume = trajectory.get_values('market.value')[-1], trajectory.get_values('market.volume')[-1]
     return round(float(value), 2), float(volume)
 
@@ -1797,8 +1797,9 @@ auction = System(
         ClerkInteraction('clerk'),
     ],
     solver=MesaSolver(phases={'quote': {}, 'trade': {}}),
+    random_state=0,
 ).prepare()
-trajectory = auction.simulate(until=5, random_state=0)
+trajectory = auction.simulate(until=5)
 prices = [round(float(price), 3) for price in trajectory.get_values('auction.value')[1:]]
 prices, trajectory.get_values('auction.volume')[1:].tolist(), round(float(trajectory.get_values('clerk.fee')[-1]), 3)
 ```

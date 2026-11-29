@@ -12,7 +12,7 @@ import itertools
 import math
 from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
-from typing import Annotated, ClassVar
+from typing import Annotated
 
 import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, cos, oo, sqrt
@@ -357,7 +357,7 @@ class TwoBodyOrbitSystem(BaseSystem):
     references = ('Kepler 1609', 'Newton 1687')
     until = 6.0
     dt = 0.01
-    invariants: ClassVar[Mapping[str, float]] = {'planet.energy': 1e-6}
+    invariants: Mapping[str, float] | None = {'planet.energy': 1e-6}
     observables = (Observable('energy', _get_kepler_energy, element='planet'),)
 
     def __init__(
@@ -382,12 +382,12 @@ class TwoBodyOrbitSystem(BaseSystem):
         """Return the Hamiltonian of the Kepler problem of the target."""
         return _get_kepler_energy(s.target)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a light planet orbiting a heavy star, integrated by the symplectic Yoshida method.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         speed = float(np.sqrt(self.G * self.mass * (1 + self.eccentricity) / self.radius))
@@ -486,12 +486,12 @@ class NBodySystem(BaseSystem):
             raise ValidationError(error_msg)
         return PRESETS[name]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of bodies in the plane that attract pairwise by Newtonian gravity.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         preset_G, preset_masses, preset_positions, preset_velocities = self._get_preset(self.preset)
@@ -625,7 +625,7 @@ class RestrictedThreeBodySystem(BaseSystem):
     references = ('Dilão 2023', 'Szebehely 1967')
     until = 20.0
     dt = 0.02
-    invariants: ClassVar[Mapping[str, float]] = {'body.energy': 1e-6}
+    invariants: Mapping[str, float] | None = {'body.energy': 1e-6}
     observables = (Observable('energy', _get_rotating_frame_energy, element='body'),)
 
     def __init__(
@@ -647,12 +647,12 @@ class RestrictedThreeBodySystem(BaseSystem):
         self.vy = vy
         self.mu = mu
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a light body in the frame that rotates with two primaries.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         body = RotatingFrameBodyElement(
@@ -724,12 +724,12 @@ class SitnikovSystem(BaseSystem):
         self.vz = vz
         self.e = e
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a light body on the axis of two equal primaries.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         self.system_ = System(

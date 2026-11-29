@@ -43,7 +43,7 @@ def test_urban_scaling_interactions_meetings_are_linear_without_internal_links()
 def test_urban_scaling_interactions_city_stops_growing_at_its_population():
     """Test that a run past the size of the city leaves its residents and links unchanged."""
     system = UrbanScalingInteractionsSystem(30, internal=0.01).prepare().system_
-    trajectory = system.prepare().simulate(until=40, random_state=0)
+    trajectory = system.set_params(random_state=0).prepare().simulate(until=40)
     grown, later = trajectory.get_network(27), trajectory.get_network(-1)
     assert grown.nodes.size == later.nodes.size == 30
     assert grown.sources.size == later.sources.size
@@ -52,7 +52,7 @@ def test_urban_scaling_interactions_city_stops_growing_at_its_population():
 def test_urban_scaling_interactions_meetings_stay_within_the_neighbours():
     """Test that no resident meets more residents than it had neighbours."""
     system = UrbanScalingInteractionsSystem(30).prepare().system_
-    trajectory = system.prepare().simulate(until=30, random_state=0)
+    trajectory = system.set_params(random_state=0).prepare().simulate(until=30)
     meetings = np.asarray(trajectory.get_values('residents.meetings')[-1])
     degree = np.asarray(trajectory.get_values('residents.degree')[-2])
     present = ~np.isnan(meetings) & ~np.isnan(degree)

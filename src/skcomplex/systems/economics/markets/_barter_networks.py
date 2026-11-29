@@ -431,7 +431,7 @@ class WilhiteTradeNetworksSystem(BaseSystem):
         for trader in cast(list[BarterTraderView], system.get_agents('target')):
             trader.mrs = trader.good2 / trader.good1
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

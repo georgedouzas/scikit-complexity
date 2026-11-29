@@ -34,7 +34,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = DoubleAuctionSystem(random_state=0).prepare().simulate(observers=[observer], random_state=0)
+trajectory = DoubleAuctionSystem(random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # The budget constraint, not intelligence
@@ -48,7 +48,7 @@ efficiencies = {}
 for protocol in ('order_book', 'call_auction'):
     for constrained in (True, False):
         system = DoubleAuctionSystem(protocol=protocol, constrained=constrained, random_state=0)
-        trajectory = system.prepare().simulate(random_state=0)
+        trajectory = system.prepare().simulate()
         efficiencies[protocol, constrained] = trajectory.get_values('ledger.efficiency')[1:]
 labels = [
     f'{protocol.replace("_", " ")}\n{"ZI-C" if constrained else "ZI-U"}' for protocol, constrained in efficiencies

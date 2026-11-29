@@ -23,7 +23,7 @@ TARGET = 30.0
 def _series(lattice, until, **parameters):
     """Return the trajectory of a cellular Potts tissue on a lattice."""
     return (
-        CellularPottsSystem(shape=SHAPE, lattice=lattice, **parameters).prepare().simulate(until=until, random_state=0)
+        CellularPottsSystem(shape=SHAPE, lattice=lattice, **parameters, random_state=0).prepare().simulate(until=until)
     )
 
 
@@ -55,8 +55,8 @@ def _run(space, regions, score, *, until=200, intensity=1.0, neighborhood=None, 
         neighborhood=neighborhood,
     )
     sites = Element('sites', values={'cell': regions}, space=space)
-    system = System(elements=[sites], interactions=[copies]).prepare()
-    values = system.simulate(until=until, random_state=seed).get_values('sites.cell')
+    system = System(elements=[sites], interactions=[copies], random_state=seed).prepare()
+    values = system.simulate(until=until).get_values('sites.cell')
     return np.rint(values.reshape(values.shape[0], -1)).astype(int)
 
 

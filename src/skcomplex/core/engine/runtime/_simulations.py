@@ -4,6 +4,7 @@
 # License: MIT
 
 import copy
+import dataclasses
 import inspect
 import math
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -92,10 +93,11 @@ class Simulation(BaseConfig[None, float]):
             can bring the compiler of a form of its own, which names the solver of its problems.
 
         solver:
-            The solver, or `None` for the solver the compiler names, or else the default solver of the system's form,
-            `CoSimulationSolver` for a system that runs as partitions, and `FractionalEulerMaruyamaSolver` for a
-            stochastic system driven by fractional noise. The default ODE solver is `ScipyODESolver` with
-            `LSODA`, which switches to BDF methods while the system is stiff.
+            The solver, which the simulation copies and never changes, or `None` for the solver the compiler names,
+            or else the default solver of the system's form, `CoSimulationSolver` for a system that runs as
+            partitions, and `FractionalEulerMaruyamaSolver` for a stochastic system driven by fractional noise. The
+            default ODE solver is `ScipyODESolver` with `LSODA`, which switches to BDF methods while the system is
+            stiff.
 
         backend:
             The backend that compiles the system, or `None` for `NumbaBackend` on systems with at least 1000 members and
@@ -116,9 +118,10 @@ class Simulation(BaseConfig[None, float]):
             Whether to record the frames as the trajectory `trajectory_`.
 
         random_state:
-            The seed or generator of stochastic solvers. A seed starts a stream spawned from
-            `np.random.SeedSequence(random_state)`, independent of `np.random.default_rng(random_state)`, so a system
-            can draw its initial state from the same seed. A generator is used as it is.
+            The seed or generator of the random numbers of the run, which every run hands its solver through the
+            problem. A seed starts a stream spawned from `np.random.SeedSequence(random_state)`, independent of
+            `np.random.default_rng(random_state)`, so a system can draw its initial state from the same seed. A
+            generator is used as it is.
 
         checked:
             Whether to check after every frame that every state lies in its domain, such as an alphabet of labels,
@@ -176,7 +179,6 @@ class Simulation(BaseConfig[None, float]):
 
     See Also:
         System: Builds a simulation for every call of `simulate`.
-        run_problem: Runs a system from a problem compiled once.
 
     Examples:
         >>> from skcomplex.core.engine.runtime._simulations import Simulation
@@ -289,9 +291,9 @@ class Simulation(BaseConfig[None, float]):
             raise TypeError(error_msg)
         self._adaptive = self.problem_.adaptive_parameters
         if self.solver is not None:
-            self.stepper_ = self.solver
+            self.stepper_ = clone(self.solver)
         else:
-            self.stepper_ = named if named is not None else self._get_default_solver(self.problem_)
+            self.stepper_ = clone(named) if named is not None else self._get_default_solver(self.problem_)
         self.observables_ = ObservableEvaluator(self.problem_).prepare()
         self.clock_ = self.clock if self.clock is not None else AsFastAsPossibleClock()
         self.recorder_ = RecorderObserver() if self.record else None
@@ -307,7 +309,8 @@ class Simulation(BaseConfig[None, float]):
                 The simulated time the run stops at.
         """
         self.dt_ = self._check_dt(self.problem_, until)
-        self.stepper_.set_params(random_state=self.random_state, until=until).prepare(self.problem_)
+        self.problem_ = dataclasses.replace(self.problem_, random_state=self.random_state, until=until)
+        self.stepper_.prepare(self.problem_)
         self.draw_recorder_ = self._draw_recorder()
         self.stepper_.draw_recorder_ = self.draw_recorder_
         self.time_ = 0.0
@@ -462,7 +465,11 @@ class Simulation(BaseConfig[None, float]):
         attached = {item.label for item in getattr(tree, 'observables', ())}
         observables = tuple(item for item in observables if item.label not in attached)
         compiler = self._get_compiler().set_params(observables=observables).prepare(tree)
-        problem = compiler.run({}).problem_
+        problem = dataclasses.replace(
+            compiler.run({}).problem_,
+            random_state=self.problem_.random_state,
+            until=self.problem_.until,
+        )
         self.state_ = problem.states.get_relaid(self.state_, self.problem_.states, problem.initial_state)
         self.parameters_ = problem.parameters.get_relaid(
             self.parameters_,
@@ -791,9 +798,21 @@ class Simulation(BaseConfig[None, float]):
             raise SimulationError(error_msg)
         trajectory = self.recorder_.trajectory_
         recorder = getattr(self, 'draw_recorder_', None)
-        if recorder is not None:
-            trajectory.draws, trajectory.log_probability = recorder.log_, recorder.log_probability_
-        return trajectory
+        if recorder is None:
+            return trajectory
+        return Trajectory(
+            trajectory.problem,
+            trajectory.times,
+            trajectory.states,
+            trajectory.parameters,
+            agents=trajectory.agents,
+            reporters=trajectory.reporters,
+            observables=trajectory.observables,
+            events=trajectory.events,
+            structures=trajectory.structures,
+            draws=recorder.log_,
+            log_probability=recorder.log_probability_,
+        )
 
     @staticmethod
     def _partition_problems(problem: BaseProblemSpec) -> tuple[BaseProblemSpec, ...]:

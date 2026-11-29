@@ -315,8 +315,8 @@ def test_trajectory_unknown_name_raises_error():
 
 def test_simulation_same_random_state_is_reproducible():
     """Test that a fixed random state reproduces a stochastic run."""
-    first = _epidemic().prepare().simulate(until=20, dt=0.5, random_state=0)
-    second = _epidemic().prepare().simulate(until=20, dt=0.5, random_state=0)
+    first = _epidemic().set_params(random_state=0).prepare().simulate(until=20, dt=0.5)
+    second = _epidemic().set_params(random_state=0).prepare().simulate(until=20, dt=0.5)
     assert np.array_equal(first.states, second.states)
 
 
@@ -371,7 +371,7 @@ def test_trajectory_lists_its_names():
 
 def test_trajectory_gives_agent_locations_over_frames():
     """Test that the locations of a group of agents come as one array per frame."""
-    trajectory = BoidsSystem().prepare().simulate(until=3, random_state=0)
+    trajectory = BoidsSystem(random_state=0).prepare().simulate(until=3)
     locations = trajectory.get_agent_locations('flock')
     assert len(locations) == len(trajectory.times)
     np.testing.assert_allclose(locations[-1], trajectory.get_agents('flock', len(trajectory.times) - 1).locations)
@@ -404,7 +404,7 @@ def test_correlated_noise_repeats_with_same_seed():
     """Test that two runs of a correlated Wiener processes with random state 0 on the Numba backend are equal."""
     system = _correlated([[1.0, 0.5], [0.5, 1.0]])
     runs = [
-        system.set_params(backend=NumbaBackend()).prepare().simulate(until=2, random_state=0, dt=0.1).states
+        system.set_params(backend=NumbaBackend()).set_params(random_state=0).prepare().simulate(until=2, dt=0.1).states
         for _ in range(2)
     ]
     np.testing.assert_array_equal(*runs)
@@ -412,15 +412,15 @@ def test_correlated_noise_repeats_with_same_seed():
 
 def test_perfect_correlation_keeps_states_equal():
     """Test that processes of correlation 1 keep two states with unit noise equal at every frame."""
-    trajectory = _correlated([[1.0, 1.0], [1.0, 1.0]]).prepare().simulate(until=2, random_state=0, dt=0.1)
+    trajectory = _correlated([[1.0, 1.0], [1.0, 1.0]]).set_params(random_state=0).prepare().simulate(until=2, dt=0.1)
     np.testing.assert_allclose(trajectory.get_values('a.n'), trajectory.get_values('b.n'), atol=1e-12)
 
 
 @pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend])
 def test_unnamed_noise_reproduces_stored_trajectory(backend):
     """Test that geometric Brownian motion with random state 0 repeats the stored trajectory on both backends."""
-    system = GeometricBrownianMotionSystem(backend=backend()).prepare()
-    trajectory = system.simulate(until=0.5, random_state=0, dt=0.05)
+    system = GeometricBrownianMotionSystem(backend=backend(), random_state=0).prepare()
+    trajectory = system.simulate(until=0.5, dt=0.05)
     np.testing.assert_array_equal(trajectory.get_values('asset.price'), STORED_GEOMETRIC_BROWNIAN_MOTION)
 
 
@@ -590,14 +590,17 @@ def test_simulation_without_a_solver_runs_the_default_solver():
     assert type(simulation.stepper_) is DEFAULT_SOLVERS[simulation.problem_.form] is ScipyODESolver
 
 
-def test_simulation_runs_the_solver_instance_passed():
-    """Test that a simulation runs the solver instance it is given."""
+def test_simulation_runs_a_copy_of_the_solver_passed():
+    """Test that a simulation runs a copy of the solver it is given and never prepares the solver of the user."""
     system = System(
         elements=[PopulationElement('a', x=1)],
         interactions=[ExponentialGrowthInteraction('g', target='a', r=1.0)],
     )
     solver = ScipyODESolver(method='RK45')
-    assert Simulation(_compiled(system), solver=solver).prepare().run(until=0.1).stepper_ is solver
+    stepper = Simulation(_compiled(system), solver=solver).prepare().run(until=0.1).stepper_
+    assert stepper is not solver
+    assert stepper.method == 'RK45'
+    assert not hasattr(solver, 'problem_')
 
 
 def _get_degree(node):
@@ -621,9 +624,9 @@ class AttachmentInteraction(Interaction):
 def test_run_grows_a_network_from_one_node_in_one_continuous_run():
     """Test that a network of one node grows to 500 by preferential attachment, and observers see each frame once."""
     nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.empty_graph(1)))
-    system = System(elements=[nodes], interactions=[AttachmentInteraction('attach')]).prepare()
+    system = System(elements=[nodes], interactions=[AttachmentInteraction('attach')], random_state=0).prepare()
     observer = FrameCounterObserver()
-    trajectory = system.simulate(until=499, random_state=0, observers=[observer])
+    trajectory = system.simulate(until=499, observers=[observer])
     sizes = [trajectory.get_network(frame).nodes.size for frame in range(len(trajectory.times))]
     grown = trajectory.get_network(-1).get_graph()
     assert observer.times_ == list(map(float, range(500)))
@@ -637,7 +640,7 @@ def test_run_grows_a_network_and_keeps_recording_its_observables():
     nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.empty_graph(1)))
     system = System(elements=[nodes], interactions=[AttachmentInteraction('attach')]).prepare()
     largest = Observable('largest', group='nodes', variable='k', reduce='max')
-    trajectory = system.simulate(until=20, random_state=0, observables=[largest])
+    trajectory = system.set_params(random_state=0, observables=[largest]).prepare().simulate(until=20)
     assert trajectory.get_values('largest').tolist() == [0.0] * 21
 
 
@@ -652,8 +655,8 @@ def _get_growing():
 
 def test_run_grows_a_group_without_a_capacity_and_the_same_seed_repeats_the_run():
     """Test that groups grow with the network without a capacity, and the same seed repeats the run."""
-    grown = _get_growing().prepare().simulate(until=100, random_state=np.random.default_rng(5))
-    again = _get_growing().prepare().simulate(until=100, random_state=np.random.default_rng(5))
+    grown = _get_growing().set_params(random_state=np.random.default_rng(5)).prepare().simulate(until=100)
+    again = _get_growing().set_params(random_state=np.random.default_rng(5)).prepare().simulate(until=100)
     for other in (again,):
         for frame in (10, 50, 100):
             network, expected = grown.get_network(frame), other.get_network(frame)

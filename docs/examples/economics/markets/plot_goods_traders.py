@@ -36,7 +36,7 @@ blueprint = rrb.Blueprint(
 )
 system = GoodsTradersSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = system.prepare().simulate(observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(observers=[observer])
 
 # %%
 # Prices converge while every good is conserved
@@ -49,7 +49,7 @@ trajectory = system.prepare().simulate(observers=[observer], random_state=0)
 
 fig, (spread, utility, totals) = plt.subplots(1, 3, figsize=(14, 4))
 for goods in (2, 3):
-    run = GoodsTradersSystem(goods=goods, random_state=0).prepare().simulate(random_state=0)
+    run = GoodsTradersSystem(goods=goods, random_state=0).prepare().simulate()
     spread.semilogy(run.times[1:], run.get_values('exchange.dispersion')[1:], label=f'{goods} goods')
 spread.set_xlabel('step')
 spread.set_ylabel('standard deviation of log price')

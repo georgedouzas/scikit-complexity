@@ -145,6 +145,9 @@ class NeutralClusteringSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -175,6 +178,7 @@ class NeutralClusteringSystem(BaseSystem):
         alpha: float = 1.0,
         beta: float = 0.5,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -183,6 +187,7 @@ class NeutralClusteringSystem(BaseSystem):
         self.n = n
         self.alpha = alpha
         self.beta = beta
+        self.random_state = random_state
 
     @staticmethod
     def _get_neighbor_pairs(shape: tuple[int, ...]) -> list[tuple[int, int]]:
@@ -198,12 +203,12 @@ class NeutralClusteringSystem(BaseSystem):
                 pairs.extend(zip(indices.ravel().tolist(), neighbours.ravel().tolist(), strict=True))
         return pairs
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of organisms that divide.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         lattice = (self.shape,) if isinstance(self.shape, int) else tuple(self.shape)

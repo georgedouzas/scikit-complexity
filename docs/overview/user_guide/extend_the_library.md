@@ -118,8 +118,8 @@ class Meal(Interaction):
 space = ContinuousSpace(extent=(10.0, 10.0))
 eaters = Element('eaters', values={'level': 0.0, 'sold': 0.0}, size=3, space=space)
 providers = Element('providers', values={'level': 0.0, 'sold': 0.0}, size=2, space=space)
-system = System(elements=[eaters, providers], interactions=[Meal('meal')])
-trajectory = system.prepare().simulate(until=1, random_state=0)
+system = System(elements=[eaters, providers], interactions=[Meal('meal')], random_state=0)
+trajectory = system.prepare().simulate(until=1)
 trajectory.get_agents('eaters', 1).values['level'].tolist()
 ```
 
@@ -164,7 +164,7 @@ starts = np.empty(2, dtype=object)
 starts[:] = [(), (7,)]
 queues = QueueElement('queues', orders=starts, size=2)
 ordering = Interaction('ordering', roles={'target': 'queues'}, laws=lambda s: [UpdateLaw(s.target, record)])
-trajectory = System(elements=[queues], interactions=[ordering]).prepare().simulate(until=1, random_state=0)
+trajectory = System(elements=[queues], interactions=[ordering], random_state=0).prepare().simulate(until=1)
 trajectory.get_agents('queues', 1).values['orders'].tolist()
 ```
 

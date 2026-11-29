@@ -82,7 +82,7 @@ def test_row_score_never_grows_and_reaches_zero_at_infinite_intensity():
     """Test that the number of ones never grows and reaches 0 before time 2000 in more than 99 of 100 seeds."""
     reached = 0
     for seed in range(100):
-        trajectory = _bits().prepare().simulate(until=500, random_state=seed)
+        trajectory = _bits().set_params(random_state=seed).prepare().simulate(until=500)
         scores = trajectory.get_values('walk.score')[:, 0]
         assert np.all(np.diff(scores) <= 0)
         reached += scores[-1] == 0
@@ -91,14 +91,14 @@ def test_row_score_never_grows_and_reaches_zero_at_infinite_intensity():
 
 def test_row_score_at_unit_intensity_matches_the_boltzmann_mean():
     """Test that the mean number of ones at intensity 1 matches `20 / (1 + e)` within 3%."""
-    trajectory = _bits(intensity=1.0).prepare().simulate(until=20000, random_state=0)
+    trajectory = _bits(intensity=1.0).set_params(random_state=0).prepare().simulate(until=20000)
     assert trajectory.get_values('walk.score')[2000:].mean() == pytest.approx(20 / (1 + np.e), rel=0.03)
 
 
 def test_row_score_glauber_rule_matches_the_boltzmann_mean():
     """Test that the Glauber rule samples the same mean number of ones."""
     system = _bits(intensity=1.0, rule='glauber')
-    trajectory = system.prepare().simulate(until=20000, random_state=0)
+    trajectory = system.set_params(random_state=0).prepare().simulate(until=20000)
     assert trajectory.get_values('walk.score')[2000:].mean() == pytest.approx(20 / (1 + np.e), rel=0.03)
 
 
@@ -108,7 +108,7 @@ def test_row_score_keeps_a_neutral_walk_on_its_target():
     def score(row):
         return float(row[:3].sum() != 3)
 
-    trajectory = _bits((4, 10), score).prepare().simulate(until=200, random_state=0)
+    trajectory = _bits((4, 10), score).set_params(random_state=0).prepare().simulate(until=200)
     states = trajectory.get_lattice('bits.s').astype(float)
     assert np.all(states[:, :, :3] == 1)
     assert np.any(states[-1] != 1)
@@ -117,7 +117,7 @@ def test_row_score_keeps_a_neutral_walk_on_its_target():
 
 def test_row_score_gives_every_row_its_own_draws():
     """Test that independent rows take different walks."""
-    trajectory = _bits((3, 20)).prepare().simulate(until=5, random_state=0)
+    trajectory = _bits((3, 20)).set_params(random_state=0).prepare().simulate(until=5)
     states = trajectory.get_lattice('bits.s').astype(float)[-1]
     assert not np.array_equal(states[0], states[1])
 
@@ -125,7 +125,7 @@ def test_row_score_gives_every_row_its_own_draws():
 def test_row_score_proposes_its_declared_number_of_moves():
     """Test that a row score takes its number of proposals per unit of time."""
     system = _bits((1, 20), np.sum, proposals=5, intensity=1e-9)
-    trajectory = system.prepare().simulate(until=1, random_state=0)
+    trajectory = system.set_params(random_state=0).prepare().simulate(until=1)
     changed = np.abs(np.diff(trajectory.get_lattice('bits.s').astype(float), axis=0)).sum()
     assert 1 <= changed <= 5
     assert changed % 2 == 5 % 2
@@ -147,8 +147,8 @@ def test_row_score_reads_the_parameters_it_names():
         objective=score,
         move=_flip_site,
     )
-    system = System(elements=[bits], interactions=[sampling])
-    system.prepare().simulate(until=1, random_state=0)
+    system = System(elements=[bits], interactions=[sampling], random_state=0)
+    system.prepare().simulate(until=1)
     assert set(seen) == {(4,)}
 
 
@@ -167,15 +167,15 @@ def test_row_score_takes_named_moves_at_one_site(move, settings):
         move=move,
         **settings,
     )
-    system = System(elements=[spins], interactions=[sampling])
-    trajectory = system.prepare().simulate(until=4, random_state=0)
+    system = System(elements=[spins], interactions=[sampling], random_state=0)
+    trajectory = system.prepare().simulate(until=4)
     assert np.all(np.sum(np.diff(trajectory.get_lattice('spins.s'), axis=0) != 0, axis=2) <= 1)
 
 
 def test_row_score_cools_with_time():
     """Test that a cooling that grows with time heats a row score, which then accepts raising moves."""
     system = _bits(intensity=1e6, cooling=lambda t: 1e9 * (1 + t))
-    trajectory = system.prepare().simulate(until=50, random_state=0)
+    trajectory = system.set_params(random_state=0).prepare().simulate(until=50)
     assert np.any(np.diff(trajectory.get_values('walk.score')[:, 0]) > 0)
 
 
@@ -202,8 +202,8 @@ def test_row_score_samples_a_categorical_state_with_labels():
         objective=lambda row: 0.0,
         move=_mutate,
     )
-    system = System(elements=[letters], interactions=[sampling])
-    trajectory = system.prepare().simulate(until=5, random_state=0)
+    system = System(elements=[letters], interactions=[sampling], random_state=0)
+    trajectory = system.prepare().simulate(until=5)
     assert set(trajectory.get_values('letters.letter').ravel()) <= set(LETTERS)
 
 
@@ -233,14 +233,14 @@ def test_row_score_rejects_a_heat_bath_without_values_and_clusters(settings):
 def test_row_score_heat_bath_matches_the_boltzmann_mean():
     """Test that the heat-bath rule on a row samples the mean number of ones at intensity 1."""
     system = _bits(intensity=1.0, rule='heat-bath', move='random-value', values=(0.0, 1.0))
-    trajectory = system.prepare().simulate(until=20000, random_state=0)
+    trajectory = system.set_params(random_state=0).prepare().simulate(until=20000)
     assert trajectory.get_values('walk.score')[2000:].mean() == pytest.approx(20 / (1 + np.e), rel=0.03)
 
 
 def test_row_score_heat_bath_at_infinite_intensity_never_raises_the_score():
     """Test that the heat-bath rule on a row at infinite intensity keeps only values of the lowest score."""
     system = _bits(rule='heat-bath', move='random-value', values=(0.0, 1.0))
-    trajectory = system.prepare().simulate(until=300, random_state=0)
+    trajectory = system.set_params(random_state=0).prepare().simulate(until=300)
     scores = trajectory.get_values('walk.score')[:, 0]
     assert np.all(np.diff(scores) <= 0)
     assert scores[-1] == 0

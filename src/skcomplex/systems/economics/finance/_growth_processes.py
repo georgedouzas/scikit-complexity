@@ -385,6 +385,9 @@ class GibratProcessSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -399,8 +402,8 @@ class GibratProcessSystem(BaseSystem):
         >>> from skcomplex.systems.economics.finance import GibratProcessSystem
         >>> GibratProcessSystem(10).prepare().system_.elements[0].size
         10
-        >>> gamble = GibratProcessSystem(3, x=1.0, factors=(1.5, 0.6)).prepare()
-        >>> sorted(set(gamble.simulate(1, random_state=0).get_values('firms.x')[-1].tolist()))
+        >>> gamble = GibratProcessSystem(3, x=1.0, factors=(1.5, 0.6), random_state=0).prepare()
+        >>> sorted(set(gamble.simulate(1).get_values('firms.x')[-1].tolist()))
         [0.6, 1.5]
     """
 
@@ -420,6 +423,7 @@ class GibratProcessSystem(BaseSystem):
         factors: Sequence[float] | None = None,
         weights: Sequence[float] | None = None,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -430,8 +434,9 @@ class GibratProcessSystem(BaseSystem):
         self.sigma = sigma
         self.factors = factors
         self.weights = weights
+        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         firms = GibratFirmElement('firms', x=self.x, previous=self.x, mu=self.mu, sigma=self.sigma, size=self.n_firms)
@@ -470,6 +475,9 @@ class MultiplicativeProcessSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -497,6 +505,7 @@ class MultiplicativeProcessSystem(BaseSystem):
         sigma: float = 0.05,
         c: float = 0.9,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -506,8 +515,9 @@ class MultiplicativeProcessSystem(BaseSystem):
         self.mu = mu
         self.sigma = sigma
         self.c = c
+        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         firms = GibratFirmElement('firms', x=self.x, previous=self.x, mu=self.mu, sigma=self.sigma, size=self.n_firms)
@@ -550,6 +560,9 @@ class KestenProcessSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -578,6 +591,7 @@ class KestenProcessSystem(BaseSystem):
         b_low: float = 0.0,
         b_high: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -588,8 +602,9 @@ class KestenProcessSystem(BaseSystem):
         self.lambda_high = lambda_high
         self.b_low = b_low
         self.b_high = b_high
+        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         firms = KestenFirmElement(

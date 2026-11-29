@@ -22,9 +22,9 @@ from skcomplex.systems.economics.finance import CorrelatedGeometricBrownianMotio
 SYSTEM = 'correlated_geometric_brownian_motion'
 RHO = 0.7
 
-system = CorrelatedGeometricBrownianMotionSystem(rho=RHO, solver=EulerMaruyamaSolver(dt=0.001))
+system = CorrelatedGeometricBrownianMotionSystem(rho=RHO, solver=EulerMaruyamaSolver(dt=0.001), random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = system.prepare().simulate(until=3, dt=0.02, observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(until=3, dt=0.02, observers=[observer])
 
 # %%
 # Correlated log returns

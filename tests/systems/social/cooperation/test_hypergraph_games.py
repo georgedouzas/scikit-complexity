@@ -25,7 +25,7 @@ def _cooperation(trajectory):
 
 def _first_payoffs(system, backend):
     """Return the payoffs of the play of the first step."""
-    trajectory = system.set_params(backend=backend).prepare().simulate(until=1, random_state=0, dt=1)
+    trajectory = system.set_params(backend=backend, random_state=0).prepare().simulate(until=1, dt=1)
     return trajectory.get_values('players.payoff')[1]
 
 

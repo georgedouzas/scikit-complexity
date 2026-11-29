@@ -31,8 +31,8 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-system = KineticWealthExchangeSystem(n_agents=500)
-trajectory = system.prepare().simulate(until=STEPS, observers=[observer], random_state=0)
+system = KineticWealthExchangeSystem(n_agents=500, random_state=0)
+trajectory = system.prepare().simulate(until=STEPS, observers=[observer])
 
 # %%
 # Stationary distributions
@@ -45,8 +45,8 @@ trajectory = system.prepare().simulate(until=STEPS, observers=[observer], random
 
 def final_wealth(**options):
     """Return the final wealth of every agent of a run."""
-    system = KineticWealthExchangeSystem(n_agents=500, **options)
-    trajectory = system.prepare().simulate(until=STEPS, random_state=0)
+    system = KineticWealthExchangeSystem(n_agents=500, **options, random_state=0)
+    trajectory = system.prepare().simulate(until=STEPS)
     return trajectory.get_agents('traders', STEPS).values['wealth']
 
 

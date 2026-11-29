@@ -11,7 +11,6 @@ from collections.abc import Sequence
 import numpy as np
 import numpy.typing as npt
 
-from ....core.components import Observable
 from ....core.components.spaces import LatticeSpace, RadiusNeighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -47,6 +46,9 @@ class FredkinReplicatorSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -72,6 +74,7 @@ class FredkinReplicatorSystem(BaseSystem):
         initial: npt.ArrayLike | None = None,
         radius: float = 4.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -79,8 +82,9 @@ class FredkinReplicatorSystem(BaseSystem):
         self.shape = shape
         self.initial = initial
         self.radius = radius
+        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the cells, a circumference by default, and their parity rule."""
         super()._prepare(context)
         if self.initial is None:

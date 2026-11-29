@@ -429,8 +429,8 @@ def test_noise_law_reads_a_symbolic_solution():
         roles={'target': 'watch'},
         laws=lambda s: [ConstraintLaw(s.target.y, 0.0, target=s.target.y), NoiseLaw(s.target.x, s.target.y)],
     )
-    system = System(elements=[Element('watch', values={'x': 1.0, 'y': 0.0})], interactions=[laws])
-    trajectory = system.prepare().simulate(until=0.5, dt=0.1, random_state=0)
+    system = System(elements=[Element('watch', values={'x': 1.0, 'y': 0.0})], interactions=[laws], random_state=0)
+    trajectory = system.prepare().simulate(until=0.5, dt=0.1)
     assert np.allclose(trajectory.get_values('watch.x').ravel(), 1.0)
 
 

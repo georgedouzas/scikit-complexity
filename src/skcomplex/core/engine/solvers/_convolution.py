@@ -37,12 +37,6 @@ class ConvolutionSolver(CaputoSolver):
             history older than the window enters through exponential modes fitted to the weights, so a step costs
             the same however long the run.
 
-        random_state:
-            The seed or generator of stochastic solvers.
-
-        until:
-            The end time of the run the solver prepares for, infinite for a run that goes on until it is stopped.
-
     See Also:
         L1Solver: Weighs the past steps by the L1 scheme.
         GrunwaldLetnikovSolver: Weighs the past steps by Grünwald-Letnikov.
@@ -58,14 +52,9 @@ class ConvolutionSolver(CaputoSolver):
         self,
         dt: float = 0.01,
         memory: float | None = None,
-        *,
-        random_state: int | np.random.Generator | None = None,
-        until: float = math.inf,
     ) -> None:
         self.dt = dt
         self.memory = memory
-        self.random_state = random_state
-        self.until = until
 
     def _check(self) -> None:
         """Raise an error for a memory that is neither positive nor `None`.

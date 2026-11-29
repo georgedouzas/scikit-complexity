@@ -6,7 +6,7 @@ Phases on the nodes and links of a clique complex are coupled by order parameter
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from functools import partial
 from types import SimpleNamespace
 
@@ -293,12 +293,12 @@ class TopologicalKuramotoSystem(BaseSystem):
             ),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the phases on the nodes and links of a clique complex of a random graph.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for the order parameters.
+                Nothing: a system prepares on its own components.
 
         Raises:
             ValidationError:
@@ -342,6 +342,6 @@ class TopologicalKuramotoSystem(BaseSystem):
                 K=self.coupling,
             ),
         ]
-        if not context:
+        if not self.observables:
             self.observables_ = tuple(self._get_topological_observables(space))
         self.system_ = System(self.label, elements=elements, interactions=interactions)

@@ -117,7 +117,7 @@ def _run(system, until, backend=None, random_state=0, **settings):
     """Return the trajectory of a system run with frames at every step."""
     if backend is not None:
         system.set_params(backend=backend)
-    return system.prepare().simulate(until=until, dt=1.0, random_state=random_state, **settings)
+    return system.set_params(random_state=random_state).prepare().simulate(until=until, dt=1.0, **settings)
 
 
 def _codes(values):

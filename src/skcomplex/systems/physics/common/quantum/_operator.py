@@ -45,12 +45,6 @@ class OperatorSolver(BaseSolver[OperatorProblemSpec]):
 
         max_dimension:
             The largest dimension of the Hilbert space the solver accepts, which compiling checks.
-
-        random_state:
-            The seed or generator of stochastic solvers.
-
-        until:
-            The end time of the run the solver prepares for, infinite for a run that goes on until it is stopped.
     """
 
     @classmethod
@@ -74,16 +68,11 @@ class OperatorSolver(BaseSolver[OperatorProblemSpec]):
         rtol: float = 1e-10,
         nsteps: int = 100_000,
         max_dimension: int = MAX_DIMENSION,
-        *,
-        random_state: int | np.random.Generator | None = None,
-        until: float = math.inf,
     ) -> None:
         self.atol = atol
         self.rtol = rtol
         self.nsteps = nsteps
         self.max_dimension = max_dimension
-        self.random_state = random_state
-        self.until = until
 
     def _get_operator(self, terms: Sequence[OperatorKernel], p: Array) -> qutip.Qobj | qutip.QobjEvo:
         """Return the QuTiP operator of terms at fixed parameters.

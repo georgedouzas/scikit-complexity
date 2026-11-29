@@ -6,9 +6,9 @@ The module covers Duffing, Toda, Van der Pol, Stuart-Landau, Adler, impulses, an
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from types import SimpleNamespace
-from typing import Annotated, ClassVar
+from typing import Annotated
 
 from sage.all__sagemath_symbolics import SR, Expression, cos, exp, oo, sin, sqrt, tan
 from sage.sets.real_set import RealSet
@@ -426,12 +426,12 @@ class VanDerPolSystem(BaseSystem):
         self.v = v
         self.mu = mu
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the Van der Pol oscillator, a forced one without a force.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         oscillator = VanDerPolElement('oscillator', x=self.x, values={"x'": self.v})
@@ -489,7 +489,7 @@ class HenonHeilesSystem(BaseSystem):
     references = ('Hénon and Heiles 1964', 'Datseris and Parlitz 2022')
     until = 200.0
     dt = 0.05
-    invariants: ClassVar[Mapping[str, float]] = {'star.energy': 1e-6}
+    invariants: Mapping[str, float] | None = {'star.energy': 1e-6}
     observables = (Observable('energy', _get_henon_heiles_energy, element='star'),)
 
     def __init__(
@@ -514,12 +514,12 @@ class HenonHeilesSystem(BaseSystem):
         """Return the Hénon-Heiles Hamiltonian of the target."""
         return _get_henon_heiles_energy(s.target)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a star in a galactic potential, integrated by the symplectic Yoshida method.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         self.system_ = System(
@@ -664,12 +664,12 @@ class StuartLandauSystem(BaseSystem):
         self.omega = omega
         self.beta = beta
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the normal form of a Hopf bifurcation.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         oscillator = Element('oscillator', values={'x': self.x, 'y': self.y})
@@ -797,12 +797,12 @@ class ForcedVanDerPolSystem(BaseSystem):
         self.A = A
         self.omega = omega
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the Van der Pol oscillator driven by a periodic force.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         oscillator = Element('oscillator', values={'x': self.x, "x'": self.v})
@@ -906,12 +906,12 @@ class AdlerEquationSystem(BaseSystem):
         self.detuning = detuning
         self.epsilon = epsilon
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the phase difference of an oscillator and its drive.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         difference = Element('difference', values={'phi': self.phi})
@@ -1023,7 +1023,7 @@ class NuclearQuadrupoleSystem(BaseSystem):
     references = ('Baran and Raduta 1998', 'Datseris and Parlitz 2022')
     until = 200.0
     dt = 0.05
-    invariants: ClassVar[Mapping[str, float]] = {'nucleus.energy': 1e-6}
+    invariants: Mapping[str, float] | None = {'nucleus.energy': 1e-6}
     observables = (Observable('energy', _get_quadrupole_energy, element='nucleus'),)
 
     def __init__(
@@ -1045,12 +1045,12 @@ class NuclearQuadrupoleSystem(BaseSystem):
         self.p2 = p2
         self.B = B
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the quadrupole vibrations of a nuclear surface.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         nucleus = QuadrupoleElement('nucleus', q1=self.q1, q2=self.q2, p1=self.p1, p2=self.p2, B=self.B)
@@ -1180,12 +1180,12 @@ class ForcedTodaSystem(BaseSystem):
         self.a = a
         self.omega = omega
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the forced Toda oscillator.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         toda = Element('toda', values={'x': self.x, "x'": self.v})
@@ -1348,12 +1348,12 @@ class ImpulsiveOscillatorSystem(BaseSystem):
         self.spring = spring
         self.omega0 = omega0
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of an oscillator kicked by a periodic train of impulses of alternating sign.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
 
         Raises:
             ParameterError:

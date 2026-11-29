@@ -461,8 +461,8 @@ from skcomplex.systems.general.reactions import ReactionInteraction
 queue = Element('queue', values={'x': 0.0})
 arrive = ReactionInteraction('arrive', target='queue', products={'x': 1}, k=2.0, mode='jump')
 sorted(arrive.get_tags().laws)
-system = System(elements=[queue], interactions=[arrive], solver=GillespieSolver()).prepare()
-system.simulate(until=5, random_state=0).get_values('queue.x')[-1]
+system = System(elements=[queue], interactions=[arrive], solver=GillespieSolver(), random_state=0).prepare()
+system.simulate(until=5).get_values('queue.x')[-1]
 ```
 
 The law kind is `jump`, and with the seed 0 the queue holds 11 after five time units, near the mean of 10.
@@ -570,9 +570,9 @@ from skcomplex.core.systems import System
 tank = Element('tank', values={'x': 10.0})
 laws = lambda s: [RateLaw(s.target.x, -0.5 * s.target.x), NoiseLaw(s.target.x, 0.1)]
 decay = Interaction('decay', roles={'target': 'tank'}, laws=laws)
-system = System(elements=[tank], interactions=[decay], solver=EulerMaruyamaSolver()).prepare()
+system = System(elements=[tank], interactions=[decay], solver=EulerMaruyamaSolver(), random_state=0).prepare()
 system.form_, sorted(EulerMaruyamaSolver.get_supported_tags().laws)
-round(system.simulate(until=1, random_state=0).get_values('tank.x')[-1], 2)
+round(system.simulate(until=1).get_values('tank.x')[-1], 2)
 ```
 
 The system is a stochastic differential equation, and the solver supports `equation`, `jump`, `noise`, `rate`, and
@@ -956,9 +956,9 @@ from skcomplex.systems.general.reactions import ReactionInteraction
 
 queue = Element('queue', values={'x': 0.0})
 arrive = ReactionInteraction('arrive', target='queue', products={'x': 1}, k=2.0, mode='jump')
-system = System(elements=[queue], interactions=[arrive], solver=GillespieSolver()).prepare()
+system = System(elements=[queue], interactions=[arrive], solver=GillespieSolver(), random_state=0).prepare()
 system.form_
-system.simulate(until=5, random_state=0).get_values('queue.x')[-1]
+system.simulate(until=5).get_values('queue.x')[-1]
 ```
 
 The system is a jump process, and with the seed 0 the queue holds 11 after five time units.
@@ -978,7 +978,7 @@ from skcomplex.systems.general.reactions import ReactionInteraction
 tank = Element('tank', values={'x': 10.0})
 decay = ReactionInteraction('decay', target='tank', reactants={'x': 1}, k=0.5)
 try:
-    System(elements=[tank], interactions=[decay], solver=GillespieSolver()).prepare()
+    System(elements=[tank], interactions=[decay], solver=GillespieSolver(), random_state=0).prepare()
 except TagError as error:
     message = str(error)
 message

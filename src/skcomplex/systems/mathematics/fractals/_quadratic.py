@@ -13,7 +13,6 @@ import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import sqrt
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -286,7 +285,7 @@ class MandelbrotSystem(BaseSystem):
         self.window = window
         self.radius = radius
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the points of the window and their escape."""
         super()._prepare(context)
         points = MandelbrotSystem._get_plane(self.shape, self.window)
@@ -360,7 +359,7 @@ class JuliaSystem(BaseSystem):
         self.window = window
         self.radius = radius
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the starting points of the window and their escape."""
         super()._prepare(context)
         points = MandelbrotSystem._get_plane(self.shape, self.window)
@@ -429,7 +428,7 @@ class InverseJuliaSystem(BaseSystem):
         self.n_points = n_points
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the points and their random inverse map."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

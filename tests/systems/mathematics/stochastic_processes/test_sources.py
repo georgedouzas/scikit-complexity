@@ -12,9 +12,9 @@ TWO_STATE = ((0.9, 0.1), (0.4, 0.6))
 def test_markov_source_has_the_entropy_rate_of_its_chain():
     """Test that the entropy rate estimated from block entropies is 0.569 bits."""
     symbols = (
-        MarkovSourceSystem(transition=TWO_STATE)
+        MarkovSourceSystem(transition=TWO_STATE, random_state=0)
         .prepare()
-        .simulate(100000, dt=1, random_state=0)
+        .simulate(100000, dt=1)
         .get_values(
             'source.symbol',
         )
@@ -25,5 +25,5 @@ def test_markov_source_has_the_entropy_rate_of_its_chain():
 
 def test_hidden_markov_source_emits_at_the_stationary_frequency():
     """Test that the first symbol has the frequency `0.8 x 0.7 + 0.2 x 0.2 = 0.6`."""
-    symbols = HiddenMarkovSourceSystem().prepare().simulate(100000, dt=1, random_state=0).get_values('source.symbol')
+    symbols = HiddenMarkovSourceSystem(random_state=0).prepare().simulate(100000, dt=1).get_values('source.symbol')
     assert np.mean(symbols == 0) == pytest.approx(0.6, abs=0.01)

@@ -57,8 +57,6 @@ class MetropolisSolver(BaseObjectiveSolver):
         neighborhood: BaseNeighborhood | None = None,
         values: Mapping[str, Sequence[float]] | None = None,
         width: float = 1.0,
-        random_state: int | np.random.Generator | None = None,
-        until: float = np.inf,
     ) -> None:
         """Store the settings of the solver.
 
@@ -89,14 +87,8 @@ class MetropolisSolver(BaseObjectiveSolver):
 
             width:
                 The largest change of a rotation, or the deviation of a Gaussian move.
-
-            random_state:
-                The seed or generator of the proposals and acceptances.
-
-            until:
-                The end time of the run the solver prepares for.
         """
-        super().__init__(random_state=random_state, until=until)
+        super().__init__()
         self.temperature = temperature
         self.step = step
         self.moves = moves
@@ -108,7 +100,7 @@ class MetropolisSolver(BaseObjectiveSolver):
 
     def _get_member_solver(self) -> MonteCarloSolver:
         """Return the solver of the sweeps of members, which carries the moves."""
-        return _MemberMetropolisSolver(metropolis=self, random_state=self.random_state, until=self.until)
+        return _MemberMetropolisSolver(metropolis=self)
 
     @classmethod
     def _get_support(cls) -> SupportSpec:
@@ -188,20 +180,12 @@ class _MemberMetropolisSolver(MonteCarloSolver):
     Args:
         metropolis:
             The Metropolis solver whose moves the sweeps follow.
-
-        random_state:
-            The seed or generator of the proposals and acceptances.
-
-        until:
-            The end time of the run the solver prepares for.
     """
 
     def __init__(
         self,
         *,
         metropolis: MetropolisSolver,
-        random_state: int | np.random.Generator | None = None,
-        until: float = np.inf,
     ) -> None:
-        super().__init__(random_state=random_state, until=until)
+        super().__init__()
         self.metropolis = metropolis

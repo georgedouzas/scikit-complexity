@@ -20,7 +20,7 @@ from skcomplex.systems.computer_science.automata import SmallWorldLifeSystem
 SYSTEM = 'small_world_life'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = SmallWorldLifeSystem().prepare().simulate(observers=[observer], random_state=0)
+trajectory = SmallWorldLifeSystem().set_params(random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # Density against the rewiring probability
@@ -34,8 +34,9 @@ densities = [
     np.mean(
         [
             SmallWorldLifeSystem(p=p, random_state=seed)
+            .set_params(random_state=0)
             .prepare()
-            .simulate(until=150, random_state=0)
+            .simulate(until=150)
             .get_values('cells.alive')[-50:]
             .mean()
             for seed in range(3)

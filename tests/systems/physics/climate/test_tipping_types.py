@@ -17,7 +17,7 @@ from ..conftest import _run_default
 
 def _final(system):
     """Return the trajectory of a cascade run with a fixed seed to time 500."""
-    return system.prepare().simulate(until=500.0, dt=0.5, random_state=0)
+    return system.set_params(random_state=0).prepare().simulate(until=500.0, dt=0.5)
 
 
 def test_sutera_fraedrich_tipping_has_a_critical_rate():

@@ -3,9 +3,9 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 
-from ....core.components import Observable
+import numpy as np
+
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -29,6 +29,9 @@ class GeometricBrownianMotionSystem(BaseSystem):
 
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -55,6 +58,7 @@ class GeometricBrownianMotionSystem(BaseSystem):
         mu: float = 0.05,
         sigma: float = 0.2,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -62,8 +66,9 @@ class GeometricBrownianMotionSystem(BaseSystem):
         self.price = price
         self.mu = mu
         self.sigma = sigma
+        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         self.system_ = System(

@@ -169,6 +169,12 @@ class PolyaUrnSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -183,7 +189,7 @@ class PolyaUrnSystem(BaseSystem):
         >>> from skcomplex.systems.mathematics.stochastic_processes import PolyaUrnSystem
         >>> PolyaUrnSystem(3).prepare().system_.elements[0].size
         3
-        >>> trajectory = PolyaUrnSystem(3, balls=(1, 1, 2), time='discrete').prepare().simulate(2, random_state=0)
+        >>> trajectory = PolyaUrnSystem(3, balls=(1, 1, 2), time='discrete', random_state=0).prepare().simulate(2)
         >>> trajectory.get_values('urns.balls')[-1].sum(axis=1).tolist()
         [6.0, 6.0, 6.0]
     """
@@ -202,6 +208,8 @@ class PolyaUrnSystem(BaseSystem):
         added: int = 1,
         time: str = 'continuous',
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (),
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -210,8 +218,10 @@ class PolyaUrnSystem(BaseSystem):
         self.balls = balls
         self.added = added
         self.time = time
+        self.random_state = random_state
+        self.observables = observables
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the urns and their draws in the chosen time."""
         super()._prepare(context)
         if self.time not in TIMES:

@@ -331,6 +331,9 @@ class CouzinLeadershipSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -359,6 +362,7 @@ class CouzinLeadershipSystem(BaseSystem):
         side: float = 100.0,
         random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        observables: Sequence[Observable] = (),
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -369,6 +373,7 @@ class CouzinLeadershipSystem(BaseSystem):
         self.preferred = preferred
         self.side = side
         self.random_state = random_state
+        self.observables = observables
 
     @staticmethod
     def _draw_deviation(agent: ShoalMemberView, system: SystemView) -> float:
@@ -378,12 +383,12 @@ class CouzinLeadershipSystem(BaseSystem):
         """
         return float(system.rng.normal(0.0, agent.noise))
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the Couzin shoal.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

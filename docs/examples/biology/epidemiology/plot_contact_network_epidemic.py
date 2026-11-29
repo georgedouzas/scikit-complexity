@@ -24,8 +24,8 @@ club = nx.karate_club_graph()
 start = np.zeros(club.number_of_nodes())
 start[0] = 1.0
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-system = ContactNetworkEpidemicSystem(club, beta=0.5, gamma=0.5).prepare()
-trajectory = system.simulate(initial_state={'hosts.state': start}, observers=[observer], random_state=0)
+system = ContactNetworkEpidemicSystem(club, beta=0.5, gamma=0.5, random_state=0).prepare()
+trajectory = system.simulate(initial_state={'hosts.state': start}, observers=[observer])
 
 # %%
 # Final size of SIR outbreaks
@@ -40,7 +40,9 @@ seed = np.zeros(1000)
 seed[0] = 1.0
 shares = []
 for run in range(60):
-    outbreak = outbreaks.simulate(until=60.0, initial_state={'hosts.state': seed}, random_state=run)
+    outbreak = (
+        outbreaks.set_params(random_state=run).prepare().simulate(until=60.0, initial_state={'hosts.state': seed})
+    )
     shares.append(float((outbreak.get_values('hosts.state')[-1] == 2).mean()))
 transmissibility = 0.5 / 1.5
 expected = brentq(lambda share: share - 1 + np.exp(-5 * transmissibility * share), 1e-6, 1.0)
@@ -60,8 +62,14 @@ sizes.set_ylabel('runs')
 sizes.set_title('SIR outbreaks on an Erdős-Rényi graph')
 sizes.legend()
 for beta in (0.1, 0.5):
-    endemic = ContactNetworkEpidemicSystem(regular, compartments='sis', beta=beta, infected=0.1).prepare()
-    run = endemic.simulate(random_state=0)
+    endemic = ContactNetworkEpidemicSystem(
+        regular,
+        compartments='sis',
+        beta=beta,
+        infected=0.1,
+        random_state=0,
+    ).prepare()
+    run = endemic.simulate()
     prevalence.plot(run.times, (run.get_values('hosts.state') == 1).mean(axis=1), label=f'beta = {beta}')
 prevalence.set_xlabel('time')
 prevalence.set_ylabel('share of infected hosts')

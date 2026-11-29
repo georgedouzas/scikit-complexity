@@ -54,7 +54,7 @@ def test_corotational_turns_a_vector_with_half_the_vorticity():
 
 def _run_gel(system, until, dt):
     """Return the trajectory of a gel, with its velocity as the observables `u_x` and `u_y`."""
-    return system.prepare().simulate(until=until, dt=dt, random_state=0)
+    return system.set_params(random_state=0).prepare().simulate(until=until, dt=dt)
 
 
 def _kinetic_energy(trajectory):
@@ -149,10 +149,11 @@ def _polar_film(zeta):
         zeta=zeta,
         perturbation=0.0,
         solver=RK4Solver(dt=0.5),
+        random_state=0,
     )
     rows = np.tile(np.arange(sites) * 2 * width / sites, 4)
     start = np.column_stack([np.ones(4 * sites), 0.01 * np.sin(np.pi * rows / width)])
-    trajectory = system.prepare().simulate(until=1000.0, dt=50.0, initial_state={'gel.p': start}, random_state=0)
+    trajectory = system.prepare().simulate(until=1000.0, dt=50.0, initial_state={'gel.p': start})
     return _kinetic_energy(trajectory)
 
 

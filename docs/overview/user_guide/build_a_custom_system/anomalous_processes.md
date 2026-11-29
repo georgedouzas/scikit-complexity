@@ -29,8 +29,8 @@ def fly(s):
 
 
 fliers = Element('fliers', values={'x': 0.0}, size=100)
-system = System(elements=[fliers], interactions=[Interaction('flight', roles={'target': 'fliers'}, laws=fly)])
-flight = system.prepare().simulate(until=20, dt=1.0, random_state=0)
+system = System(elements=[fliers], interactions=[Interaction('flight', roles={'target': 'fliers'}, laws=fly)], random_state=0)
+flight = system.prepare().simulate(until=20, dt=1.0)
 flight.get_values('fliers.x').shape
 ```
 
@@ -85,8 +85,8 @@ class Trapping(Interaction):
 
 
 walkers = Element('walkers', values={'x': 0.0}, size=1000)
-system = System(elements=[walkers], interactions=[Trapping('trapping', target='walkers')]).prepare()
-walk = system.simulate(until=1000, dt=100.0, random_state=0)
+system = System(elements=[walkers], interactions=[Trapping('trapping', target='walkers')], random_state=0).prepare()
+walk = system.simulate(until=1000, dt=100.0)
 system.form_, bool(walk.get_values('jumps.renewals')[-1] > 1000)
 ```
 
@@ -128,8 +128,8 @@ from skcomplex.core.systems import System
 
 walkers = Element('walkers', values={'x': 0.0}, size=500)
 roughness = Interaction('roughness', roles={'target': 'walkers'}, laws=lambda s: [NoiseLaw(s.target.x, 1, hurst=0.3)])
-system = System(elements=[walkers], interactions=[roughness], solver=FractionalEulerMaruyamaSolver(dt=0.01))
-rough = system.prepare().simulate(until=1, dt=0.1, random_state=0)
+system = System(elements=[walkers], interactions=[roughness], solver=FractionalEulerMaruyamaSolver(dt=0.01), random_state=0)
+rough = system.prepare().simulate(until=1, dt=0.1)
 round(float(rough.get_values('walkers.x')[-1].var()), 1)
 ```
 

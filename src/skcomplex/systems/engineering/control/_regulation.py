@@ -356,7 +356,7 @@ class PidInvertedPendulumSystem(BaseSystem):
     references = ('Åström and Murray 2008',)
     until = 5.0
     dt = 0.05
-    observables = (Observable('tilt', _get_tilt),)
+    observables: Sequence[Observable] = (Observable('tilt', _get_tilt),)
 
     def __init__(
         self,
@@ -381,7 +381,7 @@ class PidInvertedPendulumSystem(BaseSystem):
         self.m = m
         self.l = l
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         values = {'x': 0.0, 'theta': self.theta, 'force': 0.0, 'M': self.M, 'm': self.m, 'l': self.l}
@@ -438,6 +438,9 @@ class LqrOscillatorSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -455,7 +458,7 @@ class LqrOscillatorSystem(BaseSystem):
     references = ('Åström and Murray 2008',)
     until = 10.0
     dt = 0.05
-    observables = (Observable('energy', _get_oscillator_energy),)
+    observables: Sequence[Observable] = (Observable('energy', _get_oscillator_energy),)
 
     def __init__(
         self,
@@ -466,6 +469,7 @@ class LqrOscillatorSystem(BaseSystem):
         q: float = 1.0,
         r: float = 0.1,
         label: str = 'system',
+        observables: Sequence[Observable] = (),
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -475,8 +479,9 @@ class LqrOscillatorSystem(BaseSystem):
         self.zeta = zeta
         self.q = q
         self.r = r
+        self.observables = observables
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         values = {'x': self.x, 'force': 0.0, 'omega': self.omega, 'zeta': self.zeta}

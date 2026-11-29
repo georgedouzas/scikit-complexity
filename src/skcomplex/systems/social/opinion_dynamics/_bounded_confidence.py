@@ -6,7 +6,6 @@ They compromise in pairs or all at once.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
@@ -16,7 +15,6 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 from scipy.special import expit
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -300,7 +298,7 @@ class DeffuantSystem(BaseSystem):
         self.steepness = steepness
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         opinions = np.random.default_rng(self.random_state).random(self.n_agents)
@@ -348,7 +346,7 @@ class HegselmannKrauseSystem(BaseSystem):
     Examples:
         >>> import numpy as np
         >>> from skcomplex.systems.social.opinion_dynamics import HegselmannKrauseSystem
-        >>> trajectory = HegselmannKrauseSystem(50, confidence=0.3).prepare().simulate(until=20, random_state=0)
+        >>> trajectory = HegselmannKrauseSystem(50, confidence=0.3, random_state=0).prepare().simulate(until=20)
         >>> len(np.unique(np.round(trajectory.get_values('people.opinion')[-1], 6))) <= 3
         True
     """
@@ -375,7 +373,7 @@ class HegselmannKrauseSystem(BaseSystem):
         self.graph = graph
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         space = NetworkSpace(self.graph if self.graph is not None else nx.complete_graph(self.n_agents)).prepare()

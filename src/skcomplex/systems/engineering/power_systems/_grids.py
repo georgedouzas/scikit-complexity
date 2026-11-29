@@ -6,14 +6,12 @@ They synchronise through transmission lines.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated, ClassVar
 
 from sage.all__sagemath_symbolics import oo, sin
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
@@ -194,7 +192,7 @@ class PowerGridSystem(BaseSystem):
         self.added_line = added_line
         self.doubled_line = doubled_line
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the nodes, their swing equations, and the lines of the ring."""
         super()._prepare(context)
         powers = [self.power if index < self.n_nodes // 2 else -self.power for index in range(self.n_nodes)]

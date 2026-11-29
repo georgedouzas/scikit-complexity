@@ -14,4 +14,4 @@ def _run(
 ) -> Trajectory:
     """Return the trajectory of a system, with its tuned solver unless one is given."""
     prepared = system.prepare() if solver is None else system.set_params(solver=solver).prepare()
-    return prepared.simulate(until=until, dt=dt, random_state=0)
+    return prepared.set_params(random_state=0).prepare().simulate(until=until, dt=dt)

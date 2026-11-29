@@ -29,8 +29,8 @@ A system class says what it is through plain attributes and methods.
 - `get_params()` returns the parameters of its model with their defaults, as for any scikit-learn estimator.
 - `get_tags()` returns its capability [tags](glossary.md#tag), such as its time, its space, the kinds of its laws, and
   its randomness.
-- `get_run_settings()` returns the tuned run settings that `simulate` uses for every argument a call leaves out, such as
-  the end time `until` and the time between frames `dt`.
+- `until` and `dt` are the end time of a run and the time between frames that `simulate` uses when a call leaves
+  them out.
 
 ```python continuation
 SIRSystem.__doc__.splitlines()[0], SIRSystem.field, SIRSystem.topics, SIRSystem.references
@@ -42,7 +42,7 @@ McKendrick (1927).
 
 ```python continuation
 system = SIRSystem()
-system.get_params(), system.get_tags().laws, system.until
+system.get_params(), system.get_tags().laws, SIRSystem.until
 ```
 
 The parameters are 990 susceptible, 10 infected, and 0 recovered people, the infection rate `beta = 0.0003`, the

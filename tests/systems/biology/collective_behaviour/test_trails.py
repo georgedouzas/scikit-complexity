@@ -10,7 +10,11 @@ def test_active_walkers_bundle_trails():
     worn = []
     for attraction in (0.0, 1.0):
         trajectory = (
-            ActiveWalkersSystem(attraction=attraction).prepare().system_.simulate(until=300, dt=1, random_state=0)
+            ActiveWalkersSystem(attraction=attraction)
+            .prepare()
+            .system_.set_params(random_state=0)
+            .prepare()
+            .simulate(until=300, dt=1)
         )
         worn.append(int((trajectory.get_values('land/ground.G')[-1] > 0.5).sum()))
     assert worn[1] < 0.8 * worn[0]

@@ -11,6 +11,7 @@ from types import SimpleNamespace
 from typing import Annotated
 
 import networkx as nx
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
@@ -108,6 +109,12 @@ class BouchaudMezardWealthSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -125,7 +132,7 @@ class BouchaudMezardWealthSystem(BaseSystem):
     references = ('Yakovenko and Rosser 2009', 'Bouchaud and Mezard 2000')
     until = 1.0
     dt = 0.1
-    observables = (Observable('mean_wealth', group='agents', variable='W'),)
+    observables: Sequence[Observable] = (Observable('mean_wealth', group='agents', variable='W'),)
 
     def __init__(
         self,
@@ -136,6 +143,8 @@ class BouchaudMezardWealthSystem(BaseSystem):
         sigma: float = 0.5,
         wealth: float | Sequence[float] = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (),
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -145,6 +154,8 @@ class BouchaudMezardWealthSystem(BaseSystem):
         self.J = J
         self.sigma = sigma
         self.wealth = wealth
+        self.random_state = random_state
+        self.observables = observables
 
     @staticmethod
     def _get_flow(member: SimpleNamespace, other: SimpleNamespace) -> Expression:
@@ -168,7 +179,7 @@ class BouchaudMezardWealthSystem(BaseSystem):
         flow = BouchaudMezardWealthSystem._get_flow
         return [RateLaw(s.target.W, flow(s.target, s.source)), RateLaw(s.source.W, flow(s.source, s.target))]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         returns = Interaction('returns', roles={'target': 'agents'}, laws=self._get_returns)

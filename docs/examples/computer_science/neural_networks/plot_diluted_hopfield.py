@@ -28,8 +28,15 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-system = DilutedHopfieldSystem(n_neurons=4000, connectivity=K, load=0.2, temperature_scale=3.0, overlap=0.3)
-trajectory = system.prepare().simulate(observers=[observer], random_state=0)
+system = DilutedHopfieldSystem(
+    n_neurons=4000,
+    connectivity=K,
+    load=0.2,
+    temperature_scale=3.0,
+    overlap=0.3,
+    random_state=0,
+)
+trajectory = system.prepare().simulate(observers=[observer])
 
 # %%
 # The annealed map of the overlap

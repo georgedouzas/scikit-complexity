@@ -6,7 +6,6 @@ The module covers ensembles of chaotic maps, their invariant densities, and chao
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 
 import numpy as np
@@ -211,6 +210,9 @@ class CubicChaoticMapSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -239,14 +241,16 @@ class CubicChaoticMapSystem(BaseSystem):
         *,
         lam: float = 15.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(label, solver=solver, backend=backend)
         self.n_walkers = n_walkers
         self.lam = lam
+        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the walkers on a line and the map that drives them."""
         super()._prepare(context)
         start = (np.arange(self.n_walkers) + 1 / 4) / self.n_walkers
@@ -335,7 +339,7 @@ class SkewTentMapSystem(BaseSystem):
         self.spread = spread
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the points and their map."""
         super()._prepare(context)
         start = SkewTentMapSystem._draw_cloud(self.n_points, self.x, self.spread, self.random_state)
@@ -414,7 +418,7 @@ class DoublingMapSystem(BaseSystem):
         self.q = q
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the points and their map."""
         super()._prepare(context)
         start = (

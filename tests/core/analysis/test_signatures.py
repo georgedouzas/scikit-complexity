@@ -22,7 +22,7 @@ def _signatures(trajectory: object) -> list:
 
 def test_signature_analysis_of_a_series():
     """Test that a series gives its power spectrum on log axes with the autocorrelation time."""
-    (signature,) = _signatures(LotkaVolterraSystem().prepare().simulate(until=50.0, random_state=0))
+    (signature,) = _signatures(LotkaVolterraSystem().prepare().simulate(until=50.0))
     assert signature.kind == 'series'
     assert signature.title == 'Power spectrum'
     assert (signature.xscale, signature.yscale) == ('log', 'log')
@@ -32,14 +32,14 @@ def test_signature_analysis_of_a_series():
 
 def test_signature_analysis_of_a_map():
     """Test that a map gives its return map as points."""
-    (signature,) = _signatures(LogisticMapSystem().prepare().simulate(100, random_state=0))
+    (signature,) = _signatures(LogisticMapSystem().prepare().simulate(100))
     assert signature.points
     assert signature.title == 'Return map'
 
 
 def test_signature_analysis_of_a_jump_path():
     """Test that a jump path gives its waiting-time distribution with the dispersion index."""
-    trajectory = PoissonProcessSystem().prepare().simulate(30.0, random_state=0)
+    trajectory = PoissonProcessSystem(random_state=0).prepare().simulate(30.0)
     (signature,) = _signatures(trajectory)
     assert signature.kind == 'path'
     assert 'dispersion index of jumps per frame' in signature.values
@@ -49,7 +49,7 @@ def test_signature_analysis_of_a_jump_path():
 
 def test_signature_analysis_of_a_field():
     """Test that a field gives the structure factor of its last frame with a length."""
-    found = _signatures(IsingSystem(size=32).prepare().simulate(until=10, random_state=0))
+    found = _signatures(IsingSystem(size=32, random_state=0).prepare().simulate(until=10))
     (signature,) = [item for item in found if item.kind == 'field']
     assert signature.ylabel == 'S(k)'
     assert {'correlation length', 'peak wavelength'} & set(signature.values)
@@ -57,7 +57,7 @@ def test_signature_analysis_of_a_field():
 
 def test_signature_analysis_of_agents():
     """Test that agents with velocities give their polar and milling orders over time."""
-    trajectory = BoidsSystem().prepare().simulate(until=5, random_state=0)
+    trajectory = BoidsSystem(random_state=0).prepare().simulate(until=5)
     signature = _signatures(trajectory)[0]
     assert signature.kind == 'agents'
     assert set(signature.curves) == {'polar order', 'milling order'}
@@ -66,13 +66,13 @@ def test_signature_analysis_of_agents():
 
 def test_signature_analysis_of_agents_without_motion():
     """Test that agents without velocities or headings give nearest-neighbour distances against the Poisson law."""
-    signature = _signatures(DiffusionLimitedAggregationSystem().prepare().simulate(until=3, random_state=0))[0]
+    signature = _signatures(DiffusionLimitedAggregationSystem(random_state=0).prepare().simulate(until=3))[0]
     assert signature.title in {'Nearest-neighbour distances', 'Agents present'}
 
 
 def test_signature_analysis_of_a_network():
     """Test that a network gives its degree distribution with its moments."""
-    signature = _signatures(NetworkDiffusionSystem().prepare().simulate(until=0.5, random_state=0))[0]
+    signature = _signatures(NetworkDiffusionSystem().prepare().simulate(until=0.5))[0]
     assert signature.kind == 'network'
     assert signature.values['mean degree'] > 0
     assert 'clustering' in signature.values
@@ -80,14 +80,14 @@ def test_signature_analysis_of_a_network():
 
 def test_signature_analysis_of_group_states():
     """Test that the scalar states of a group without positions give a series signature with one curve per member."""
-    (signature,) = _signatures(ReplicatorDynamicsSystem().prepare().simulate(until=5.0, random_state=0))
+    (signature,) = _signatures(ReplicatorDynamicsSystem().prepare().simulate(until=5.0))
     assert signature.kind == 'series'
     assert set(signature.curves) == {'population.x[0]', 'population.x[1]'}
 
 
 def test_signature_analysis_of_phases_of_particles():
     """Test that particles with a phase and no velocity give the order of their phases over time."""
-    trajectory = SwarmalatorsSystem().prepare().simulate(until=1.0, random_state=0)
+    trajectory = SwarmalatorsSystem(random_state=0).prepare().simulate(until=1.0)
     (signature,) = _signatures(trajectory)
     expected = np.abs(np.exp(1j * trajectory.get_values('units.theta')).mean(axis=1))
     assert signature.curves['polar order'][1] == pytest.approx(expected)
@@ -101,6 +101,6 @@ def test_signature_analysis_reads_a_trajectory():
 
 def test_signature_analysis_of_a_system_with_several_kinds():
     """Test that an agent system on a lattice with reporters gives agents, field, then series signatures."""
-    trajectory = PheromoneForagingSystem().prepare().simulate(until=5, random_state=0)
+    trajectory = PheromoneForagingSystem(random_state=0).prepare().simulate(until=5)
     kinds = [signature.kind for signature in _signatures(trajectory)]
     assert kinds == ['agents', 'field', 'series']

@@ -211,7 +211,7 @@ def test_brownian_steps_have_the_mobility_covariance(root):
         root=root,
     )
     system = _system(stokes, [[0.0, 0.0, 0.0], [2.5, 0.0, 0.0]])
-    positions = system.prepare().simulate(until=4000, random_state=0).get_values('spheres.x')
+    positions = system.set_params(random_state=0).prepare().simulate(until=4000).get_values('spheres.x')
     steps = np.diff(positions, axis=0)
     along = 6 * math.pi * (1 / (4 * math.pi * 2.5) - 1 / (6 * math.pi * 2.5**3))
     across = 6 * math.pi * (1 + 2 / (3 * 2.5**2)) / (8 * math.pi * 2.5)
@@ -235,7 +235,7 @@ def test_brownian_rotation_turns_orientations():
     positions = rng.uniform(0, 1000, size=(size, 3))
     orientations = np.tile([0.0, 0.0, 1.0], (size, 1))
     system = _system(stokes, positions, orientations=orientations)
-    turned = system.prepare().simulate(until=100, random_state=0).get_values('spheres.p')
+    turned = system.set_params(random_state=0).prepare().simulate(until=100).get_values('spheres.p')
     rotation = 1 / (8 * math.pi)
     assert turned[-1, :, 2].mean() == pytest.approx(math.exp(-2 * rotation), abs=0.08)
     assert np.linalg.norm(turned[-1], axis=1) == pytest.approx(1.0)
@@ -246,7 +246,7 @@ def test_oseen_overlap_is_not_positive():
     stokes = StokesianMobilityInteraction('stokes', target='spheres', tensor='oseen', form='map', temperature=1.0)
     system = _system(stokes, [[0.0, 0.0, 0.0], [0.2, 0.0, 0.0], [0.0, 0.2, 0.0]])
     with pytest.raises(ValidationError, match='rotne-prager-yamakawa'):
-        system.prepare().simulate(until=2, random_state=0)
+        system.set_params(random_state=0).prepare().simulate(until=2)
 
 
 @pytest.mark.parametrize(

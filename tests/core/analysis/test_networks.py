@@ -23,7 +23,7 @@ def _network(kind: str, source: object, **settings: object) -> NetworkMeasuresRe
 
 def _schelling_contacts() -> nx.Graph:
     """Return the network of neighbouring residents of a relaxed Schelling system, with their groups."""
-    trajectory = SchellingSystem(width=30, height=30, random_state=0).prepare().simulate(until=100, random_state=0)
+    trajectory = SchellingSystem(width=30, height=30, random_state=0).prepare().simulate(until=100)
     residents = trajectory.get_agents('residents', -1)
     cells = {tuple(int(item) for item in place): index for index, place in enumerate(residents.locations)}
     group = next(iter(residents.values.values()))
@@ -191,7 +191,7 @@ def test_centralities():
 
 def test_network_analysis_of_every_frame_of_a_trajectory():
     """Test that a network trajectory gives one summary per frame and that an ignored setting raises an error."""
-    trajectory = NetworkDiffusionSystem().prepare().simulate(until=0.2, random_state=0)
+    trajectory = NetworkDiffusionSystem().prepare().simulate(until=0.2)
     summary = _network('summary', trajectory)
     assert summary.nodes.tolist() == [34] * len(trajectory.times)
     with pytest.raises(AnalysisError, match='does not read measure'):
@@ -200,7 +200,7 @@ def test_network_analysis_of_every_frame_of_a_trajectory():
 
 def test_network_analysis_of_a_growing_network_reads_every_frame():
     """Test that the summary of a Barabási-Albert trajectory follows its growth and measures its last frame."""
-    trajectory = BarabasiAlbertSystem().prepare().simulate(until=50, dt=10, random_state=1)
+    trajectory = BarabasiAlbertSystem(random_state=1).prepare().simulate(until=50, dt=10)
     summary = _network('summary', trajectory)
     last = trajectory.get_network(-1).get_graph()
     assert summary.nodes.tolist() == [3, 13, 23, 33, 43, 53]

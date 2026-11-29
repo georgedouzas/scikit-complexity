@@ -206,7 +206,7 @@ def majority(s):
 opinions = (np.random.default_rng(0).random(30) < 0.7).astype(float)
 voters = Element('voters', values={'s': opinions}, size=30)
 galam = Interaction('galam', among='voters', along=RandomPartition(3), laws=majority)
-run = System(elements=[voters], interactions=[galam]).prepare().simulate(until=5, random_state=0)
+run = System(elements=[voters], interactions=[galam], random_state=0).prepare().simulate(until=5)
 run.get_values('voters.s').mean(axis=1).round(2).tolist()
 ```
 
@@ -409,7 +409,7 @@ interactions = [
     Interaction('play', among='players', along='neighborhoods', laws=play),
     Interaction('imitation', roles={'target': 'players'}, laws=imitate),
 ]
-run = System(elements=[players], interactions=interactions).prepare().simulate(until=30, random_state=0)
+run = System(elements=[players], interactions=interactions, random_state=0).prepare().simulate(until=30)
 round(float(run.get_values('players.s')[0].mean()), 2), round(float(run.get_values('players.s')[-1].mean()), 2)
 ```
 
@@ -614,8 +614,8 @@ nodes = Element('nodes', values={'age': 0.0}, space=space)
 links = Element('links', space=space, on='edges')
 ageing = Interaction('ageing', roles={'target': 'nodes'}, laws=lambda s: [UpdateLaw(s.target.age, s.target.age + 1)])
 growth = Interaction('growth', laws=[UpdateLaw('add-node', 1, request_params={'edges': 2, 'toward': degree})])
-system = System(elements=[nodes, links], interactions=[ageing, growth], space=space)
-trajectory = system.prepare().simulate(until=200, dt=50.0, random_state=1)
+system = System(elements=[nodes, links], interactions=[ageing, growth], space=space, random_state=1)
+trajectory = system.prepare().simulate(until=200, dt=50.0)
 snapshot = trajectory.get_network(-1)
 degrees = np.bincount(np.concatenate([snapshot.sources, snapshot.targets]))
 snapshot.nodes.size, snapshot.sources.size, int(degrees.max()) > 10
@@ -669,8 +669,8 @@ request = {
     'toward': lambda node: where(abs(node.angle - node.source.angle) <= 0.1, 1, 0),
 }
 growth = Interaction('growth', laws=[UpdateLaw('add-node', 1, request_params=request)])
-system = System(elements=[nodes, links], interactions=[growth], space=space)
-trajectory = system.prepare().simulate(until=50, random_state=0)
+system = System(elements=[nodes, links], interactions=[growth], space=space, random_state=0)
+trajectory = system.prepare().simulate(until=50)
 network = trajectory.get_network(-1)
 placed = trajectory.get_values('nodes.angle')[-1]
 network.sources.size, bool((abs(placed[network.sources] - placed[network.targets]) <= 0.1).all())
@@ -713,7 +713,7 @@ elements = [
     Element('triangles', space=space, on='hyperedges'),
 ]
 growth = Interaction('growth', laws=[UpdateLaw('add-node', 1, request_params={'hyperedge': 3})])
-trajectory = System(elements=elements, interactions=[growth], space=space).prepare().simulate(until=20, random_state=0)
+trajectory = System(elements=elements, interactions=[growth], space=space, random_state=0).prepare().simulate(until=20)
 trajectory.get_network(-1).hyperedges.shape, trajectory.get_network(-1).sources.size
 ```
 
@@ -761,8 +761,8 @@ interactions = [
         for size in (2, 3, 4)
     ),
 ]
-system = System(elements=elements, interactions=interactions, space=space)
-trajectory = system.prepare().simulate(until=10, random_state=0)
+system = System(elements=elements, interactions=interactions, space=space, random_state=0)
+trajectory = system.prepare().simulate(until=10)
 trajectory.get_network(-1).hyperedges[:3].tolist()
 ```
 
@@ -811,8 +811,8 @@ size = Interaction(
     'size', roles={'target': 'nodes'}, laws=lambda s: [UpdateLaw(s.target.cluster_size, components(1, reduce='size'))]
 )
 linking = Interaction('linking', laws=[UpdateLaw('add-edge', 1, request_params={'candidates': 2, 'score': product})])
-system = System(elements=[nodes, links], interactions=[size, linking], space=space)
-trajectory = system.prepare().simulate(until=400, random_state=0)
+system = System(elements=[nodes, links], interactions=[size, linking], space=space, random_state=0)
+trajectory = system.prepare().simulate(until=400)
 largest = int(trajectory.get_values('nodes.cluster_size')[-1].max())
 largest < 100
 ```
@@ -862,8 +862,8 @@ interactions = [
     Interaction('turnover', roles={'target': 'nodes'}, laws=turnover),
 ]
 elements = [Element('nodes', space=space), Element('links', space=space, on='edges')]
-system = System(elements=elements, interactions=interactions, space=space)
-trajectory = system.prepare().simulate(until=500, random_state=0)
+system = System(elements=elements, interactions=interactions, space=space, random_state=0)
+trajectory = system.prepare().simulate(until=500)
 len(trajectory.get_network(-1).nodes)
 ```
 

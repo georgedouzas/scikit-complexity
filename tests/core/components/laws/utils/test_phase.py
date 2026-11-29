@@ -92,7 +92,7 @@ def test_coordinate_lowering_gives_maxwellian_start_unit_density() -> None:
     start = np.tile(np.exp(-(v**2) / 2) / np.sqrt(2 * np.pi), (4, 1))
     field = AmountElement('gas', x=start, space=space)
     observables = [Observable('rho', density, group='gas')]
-    trajectory = System(elements=[field]).prepare().simulate(until=0.1, dt=0.1, observables=observables)
+    trajectory = System(elements=[field], observables=observables).prepare().simulate(until=0.1, dt=0.1)
     values = np.asarray(trajectory.get_values('rho'))
     assert np.abs(values - 1.0).max() < 1e-6
 
@@ -169,7 +169,7 @@ def test_moments_of_a_shifted_maxwellian_return_density_mean_and_temperature() -
         Observable('mean', mean_at, group='gas'),
         Observable('temperature', temperature_at, group='gas'),
     ]
-    trajectory = System(elements=[field]).prepare().simulate(until=0.1, dt=0.1, observables=observables)
+    trajectory = System(elements=[field], observables=observables).prepare().simulate(until=0.1, dt=0.1)
     assert np.abs(np.asarray(trajectory.get_values('rho'))[-1] - 2.0).max() < 1e-8
     assert np.abs(np.asarray(trajectory.get_values('mean'))[-1] - 0.5).max() < 1e-8
     assert np.abs(np.asarray(trajectory.get_values('temperature'))[-1] - 1.5).max() < 1e-8
@@ -291,7 +291,7 @@ def test_landau_damping_decays_at_the_linear_rate() -> None:
     drift = Interaction('vlasov', roles={'target': 'gas'}, laws=_vlasov)
     observables = [Observable('energy', electric_energy, group='gas')]
     system = System(elements=[field], interactions=[drift], solver=RK4Solver(dt=0.05))
-    trajectory = system.prepare().simulate(until=30.0, dt=0.1, observables=observables)
+    trajectory = system.set_params(observables=observables).prepare().simulate(until=30.0, dt=0.1)
     energy = np.asarray(trajectory.get_values('energy'), dtype=float)
     times = np.asarray(trajectory.times)
     energy = energy.reshape(times.size, -1).sum(axis=1)

@@ -23,5 +23,5 @@ def test_order_book_chartists_raise_volatility_and_conserve_holdings():
 
 def test_order_book_imitation_drives_out_chartists():
     """Test that traders copy the more successful fundamentalists, so the share of chartists falls."""
-    trajectory = OrderBookSystem(chartists=0.5).prepare().simulate(until=150, random_state=0)
+    trajectory = OrderBookSystem(chartists=0.5, random_state=0).prepare().simulate(until=150)
     assert trajectory.get_values('chartists')[-1] < 0.6 * trajectory.get_values('chartists')[0]

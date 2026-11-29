@@ -6,14 +6,12 @@ Its residues are sampled on the cells of an ellipse path.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from functools import lru_cache, partial
 
 import numpy as np
 from scipy.optimize import minimize_scalar
 
 from ....core.base import BaseConfig
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
@@ -322,6 +320,9 @@ class EarlyStageFoldingIntermediateSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -353,6 +354,7 @@ class EarlyStageFoldingIntermediateSystem(BaseSystem):
         cells: int = CELLS,
         temperature: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -360,18 +362,19 @@ class EarlyStageFoldingIntermediateSystem(BaseSystem):
         self.entry = entry
         self.cells = cells
         self.temperature = temperature
+        self.random_state = random_state
 
     @staticmethod
     def _score_cells(energies: Array, row: Array, amino: Array) -> float:
         """Return the sum of the local energies of the cells of the residues of a chain."""
         return float(energies[amino.astype(int), row.astype(int)].sum())
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the residues of a protein sampling the cells of an ellipse path by heat bath.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         import_extra('Bio.PDB', 'early_stage_folding_intermediate', 'structures')

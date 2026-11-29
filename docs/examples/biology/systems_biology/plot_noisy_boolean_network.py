@@ -19,7 +19,7 @@ from skcomplex.systems.biology.systems_biology import NoisyBooleanNetworkSystem
 SYSTEM = 'noisy_boolean_network'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = NoisyBooleanNetworkSystem(n=200).prepare().simulate(observers=[observer], random_state=0)
+trajectory = NoisyBooleanNetworkSystem(n=200).set_params(random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # The phase transition
@@ -30,7 +30,7 @@ trajectory = NoisyBooleanNetworkSystem(n=200).prepare().simulate(observers=[obse
 noises = np.linspace(0.0, 0.3, 13)
 order = []
 for eta in noises:
-    run = NoisyBooleanNetworkSystem(eta=eta).prepare().simulate(random_state=0, until=150)
+    run = NoisyBooleanNetworkSystem(eta=eta).set_params(random_state=0).prepare().simulate(until=150)
     order.append(np.abs(run.get_values('nodes.sigma').mean(axis=1)[50:]).mean())
 fig, ax = plt.subplots(figsize=(7, 4.5))
 ax.plot(noises, order, 'o-')

@@ -19,13 +19,13 @@ from skcomplex.systems.mathematics.networks import DuplicationDeletionSystem
 SYSTEM = 'duplication_deletion'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = DuplicationDeletionSystem().prepare().simulate(until=4000, dt=20.0, observers=[observer], random_state=0)
+trajectory = DuplicationDeletionSystem(random_state=0).prepare().simulate(until=4000, dt=20.0, observers=[observer])
 
 
 def connectance(inherit, n_nodes=100, until=4000):
     """Return every 40th step and the connectance of the network then, the share of its pairs that are linked."""
-    system = DuplicationDeletionSystem(n_nodes=n_nodes, inherit=inherit)
-    run = system.prepare().simulate(until=until, random_state=0)
+    system = DuplicationDeletionSystem(n_nodes=n_nodes, inherit=inherit, random_state=0)
+    run = system.prepare().simulate(until=until)
     steps = np.arange(0, until + 1, 40)
     links = np.array([len(run.get_network(int(step)).sources) for step in steps])
     return steps, links / (n_nodes * (n_nodes - 1) / 2)

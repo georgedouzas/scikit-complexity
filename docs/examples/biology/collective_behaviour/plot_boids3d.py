@@ -19,9 +19,7 @@ SYSTEM = 'boids3d'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
 trajectory = (
-    Boids3dSystem(n_boids=100, cohesion=0.0, separation=0.0, random_state=0)
-    .prepare()
-    .simulate(observers=[observer], random_state=0)
+    Boids3dSystem(n_boids=100, cohesion=0.0, separation=0.0, random_state=0).prepare().simulate(observers=[observer])
 )
 
 # %%

@@ -15,6 +15,12 @@ def test_friction_noise_diffuses_every_axis_with_temperature_over_friction():
     beads = Element('beads', values={'x': np.zeros((4000, 2)), 'gamma': 4.0}, size=4000)
     bath = FrictionNoiseInteraction('bath', target='beads', temperature=2.0)
     solver = EulerMaruyamaSolver(dt=0.05)
-    system = System(elements=[beads], interactions=[bath], space=ContinuousSpace(n_dim=2), solver=solver).prepare()
-    positions = system.simulate(until=5.0, dt=5.0, random_state=0).get_values('beads.x')[-1]
+    system = System(
+        elements=[beads],
+        interactions=[bath],
+        space=ContinuousSpace(n_dim=2),
+        solver=solver,
+        random_state=0,
+    ).prepare()
+    positions = system.simulate(until=5.0, dt=5.0).get_values('beads.x')[-1]
     assert positions.var(axis=0) == pytest.approx([5.0, 5.0], rel=0.1)

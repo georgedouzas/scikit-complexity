@@ -126,7 +126,7 @@ def test_a_square_matrix_of_an_interaction_is_laid_out_as_its_entries():
     """Test that a square matrix setting of an interaction, such as weights, is laid out as its entries."""
     nodes = Element('nodes', values={'x': [1.0, 2.0]}, size=2)
     spread = SpreadInteraction('spread', weights=[[0.0, 1.0], [1.0, 0.0]])
-    trajectory = System(elements=[nodes], interactions=[spread]).prepare().simulate(until=1, random_state=0)
+    trajectory = System(elements=[nodes], interactions=[spread], random_state=0).prepare().simulate(until=1)
     assert trajectory.get_agents('nodes', 1).values['x'].tolist() == [2.0, 1.0]
 
 
@@ -165,8 +165,13 @@ def test_a_law_counts_the_members_of_a_group_with_no_values():
         roles={'target': 'nodes'},
         laws=lambda s: [JumpLaw(where(count(over=s.target) < 5, 1.0, 0), ('add-node', request))],
     )
-    system = System(elements=[Element('nodes', space=space)], interactions=[growth], space=space).prepare()
-    assert len(system.simulate(until=50, random_state=0).get_network(-1).nodes) == 5
+    system = System(
+        elements=[Element('nodes', space=space)],
+        interactions=[growth],
+        space=space,
+        random_state=0,
+    ).prepare()
+    assert len(system.simulate(until=50).get_network(-1).nodes) == 5
 
 
 def test_a_law_counts_the_members_of_a_group_with_no_values_off_a_network():

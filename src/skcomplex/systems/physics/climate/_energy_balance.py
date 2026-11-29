@@ -6,7 +6,6 @@ The module covers ice-albedo feedback, latitudinal heat transport, and Daisyworl
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 
 import numpy as np
@@ -330,12 +329,12 @@ class EnergyBalanceSystem(BaseSystem):
         self.T_ice = T_ice
         self.width = width
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the global temperature and its energy balance.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         balance = IceAlbedoBalanceInteraction(
@@ -430,12 +429,12 @@ class BudykoSellersSystem(BaseSystem):
         self.D = D
         self.C = C
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the latitude bands of one hemisphere and their energy balance.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         bands = LatitudeBandElement(

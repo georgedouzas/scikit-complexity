@@ -8,7 +8,7 @@ from skcomplex.systems.economics.innovation import TapCatalysisSystem
 
 def _final(seed, **arguments):
     """Return the network of the last frame of a TAP run."""
-    trajectory = TapCatalysisSystem(**arguments).prepare().simulate(until=400, random_state=seed)
+    trajectory = TapCatalysisSystem(**arguments, random_state=seed).prepare().simulate(until=400)
     return trajectory.get_network(-1)
 
 

@@ -6,7 +6,7 @@ The density changes by shading, competition, and dispersal.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from types import SimpleNamespace
 from typing import cast
 
@@ -14,7 +14,6 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, exp
 from sage.modules.free_module_element import FreeModuleElement
 
-from ....core.components import Observable
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import (
@@ -239,12 +238,12 @@ class ForestSizeStructureSystem(BaseSystem):
         self.fecundity = fecundity
         self.resources = resources
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the McKendrick-von Foerster density of trees.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         step = (self.top - self.sapling) / self.heights

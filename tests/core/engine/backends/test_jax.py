@@ -26,7 +26,7 @@ KEY = jax.random.PRNGKey(0)
 
 def _final(system, backend, until):
     """Return the last recorded state of a run of a system on a backend."""
-    trajectory = system.set_params(backend=backend).prepare().simulate(until, random_state=0)
+    trajectory = system.set_params(backend=backend, random_state=0).prepare().simulate(until)
     return np.array([trajectory.get_values(name)[-1] for name in trajectory.names])
 
 

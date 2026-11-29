@@ -55,7 +55,7 @@ class SignatureResult:
     Examples:
         >>> from skcomplex.core.analysis import signatures
         >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-        >>> trajectory = LotkaVolterraSystem().prepare().simulate(until=20.0, random_state=0)
+        >>> trajectory = LotkaVolterraSystem().prepare().simulate(until=20.0)
         >>> signatures(trajectory).signatures[0].xlabel
         'frequency'
     """

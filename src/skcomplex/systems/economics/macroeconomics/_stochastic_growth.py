@@ -220,7 +220,7 @@ class BrockMirmanGrowthSystem(BaseSystem):
         ]
         return categorical('productivity', weights)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         chain = ((self.persistence, 1 - self.persistence), (1 - self.persistence, self.persistence))

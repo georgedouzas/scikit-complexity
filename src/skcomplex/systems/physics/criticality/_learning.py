@@ -6,7 +6,6 @@ The module holds the SK game of reinforcement learners on quenched random coupli
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from functools import partial
 from types import SimpleNamespace
 from typing import Annotated
@@ -194,14 +193,14 @@ class SKGameSystem(BaseSystem):
         self.temperature = temperature
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the agents and their learning, and the observable of the mean reward per agent.
 
         The reward reads the couplings, so the observable is built with them unless observables are given.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

@@ -49,8 +49,9 @@ class ActiveDiffusionInteraction(Interaction):
         >>> plane = ContinuousSpace(n_dim=2)
         >>> swimmers = ActiveParticleElement('swimmers', x=np.zeros((4000, 2)), size=4000, space=plane)
         >>> diffusion = ActiveDiffusionInteraction('diffusion', target='swimmers', D_r=0.5)
-        >>> system = System(elements=[swimmers], interactions=[diffusion], solver=EulerMaruyamaSolver(dt=0.1))
-        >>> angles = system.prepare().simulate(until=2.0, dt=2.0, random_state=0).get_values('swimmers.theta')[-1]
+        >>> solver = EulerMaruyamaSolver(dt=0.1)
+        >>> system = System(elements=[swimmers], interactions=[diffusion], solver=solver, random_state=0)
+        >>> angles = system.prepare().simulate(until=2.0, dt=2.0).get_values('swimmers.theta')[-1]
         >>> round(float((angles**2).mean()), 1)
         2.0
     """

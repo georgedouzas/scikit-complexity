@@ -20,9 +20,9 @@ from skcomplex.systems.physics.statistical_mechanics import ASEPSystem
 
 SYSTEM = 'asep'
 
-system = ASEPSystem(n_sites=100, alpha=0.3, gamma=0.7, backend=NumbaBackend())
+system = ASEPSystem(n_sites=100, alpha=0.3, gamma=0.7, backend=NumbaBackend(), random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(until=250, dt=1.0, observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(until=250, dt=1.0, observers=[observer])
 
 # %%
 # Density profiles and currents of the three phases
@@ -35,7 +35,7 @@ trajectory = system.prepare().simulate(until=250, dt=1.0, observers=[observer], 
 phases = {'low density': (0.3, 0.7), 'high density': (0.7, 0.3), 'maximal current': (0.8, 0.8)}
 fig, (profiles, currents) = plt.subplots(1, 2, figsize=(10, 4))
 for index, (name, (alpha, gamma)) in enumerate(phases.items()):
-    run = ASEPSystem(alpha=alpha, gamma=gamma, backend=NumbaBackend()).prepare().simulate(until=4000, random_state=0)
+    run = ASEPSystem(alpha=alpha, gamma=gamma, backend=NumbaBackend(), random_state=0).prepare().simulate(until=4000)
     lane = run.get_values('lane.n')[250:]
     predicted = 0.25 if min(alpha, gamma) > 0.5 else min(alpha, gamma) * (1 - min(alpha, gamma))
     profiles.plot(lane.mean(axis=0), label=f'{name}, alpha = {alpha}, gamma = {gamma}')

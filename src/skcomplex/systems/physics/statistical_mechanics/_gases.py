@@ -6,11 +6,9 @@ The module covers gases, fluids, and spin systems.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 
 import numpy as np
 
-from ....core.components import Observable
 from ....core.components.interactions import BaseInteraction
 from ....core.components.spaces import ContinuousSpace
 from ....core.engine.backends import BaseBackend
@@ -100,12 +98,12 @@ class IdealGasSystem(BaseSystem):
         self.mass = mass
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the molecules at uniform positions with thermal velocities.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)
@@ -187,12 +185,12 @@ class LennardJonesFluidSystem(BaseSystem):
         self.cutoff = cutoff
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the particles on a jittered grid, with an optional thermostat.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

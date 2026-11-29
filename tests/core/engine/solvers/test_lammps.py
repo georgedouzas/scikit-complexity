@@ -1,5 +1,6 @@
 """Test the `LammpsSolver` class."""
 
+import dataclasses
 import os
 import time
 from types import SimpleNamespace
@@ -238,7 +239,7 @@ def test_lammps_walls_confine_atoms_on_their_own():
         PassCompiler().prepare(IdealGasSystem(500, kT=4.0, size=10.0, random_state=0).prepare().system_).run().problem_
     )
     backend = LammpsSolver(dt=0.01)
-    backend.set_params(random_state=np.random.default_rng(0)).prepare(problem)
+    backend.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     state = problem.initial_state
     for step in range(20):
         state = backend.run(StepSpec(step * 0.5, state, problem.initial_parameters, (step + 1) * 0.5)).state_
@@ -274,11 +275,11 @@ def test_lammps_thermostat_temperature_changes_live():
         ],
         space=gas.space,
         solver=LammpsSolver(dt=0.01, fixes=LAMMPS_FIXES),
+        random_state=0,
     )
     trajectory = system.prepare().simulate(
         until=20,
         dt=0.5,
-        random_state=0,
         schedule={'bath.temperature': lambda t: 1.0 if t < 10 else 3.0},
     )
     temperature = (trajectory.get_values("gas.x'") ** 2).sum(axis=2).mean(axis=1) / 2
@@ -323,7 +324,7 @@ def test_lammps_runs_10000_atoms_in_real_time():
         space=ContinuousSpace(extent=(121.0, 121.0), boundary='reflecting'),
     )
     problem = PassCompiler().prepare(system).run().problem_
-    solver = LammpsSolver(dt=0.005, until=5.0).prepare(problem)
+    solver = LammpsSolver(dt=0.005).prepare(dataclasses.replace(problem, until=5.0))
     state, lags = solver.initial_state_, []
     start = time.perf_counter()
     for frame in range(100):
@@ -342,13 +343,13 @@ def test_lammps_solver_is_an_external_solver():
 def test_lammps_final_run_closes_the_instance():
     """Test that the last frame of a run closes the LAMMPS instance, which runs again only once refitted."""
     problem = PassCompiler().prepare(_lennard_jones_gas()).run().problem_
-    solver = LammpsSolver(dt=0.005, until=0.1).prepare(problem)
+    solver = LammpsSolver(dt=0.005).prepare(dataclasses.replace(problem, until=0.1))
     step = StepSpec(0.0, problem.initial_state, problem.initial_parameters, 0.1)
     state = solver.run(step, final=True).state_
     assert solver.released_
     with pytest.raises(SolverError, match='closed its LAMMPS instance'):
         solver.run(StepSpec(0.1, state, problem.initial_parameters, 0.2))
-    solver = solver.set_params(random_state=np.random.default_rng(0)).prepare(problem)
+    solver = solver.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     assert not solver.released_
 
 

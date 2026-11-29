@@ -22,7 +22,6 @@ from sage.structure.element import Matrix
 from sage.symbolic.function import BuiltinFunction, SymbolicFunction
 from sage.symbolic.operators import FDerivativeOperator
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
@@ -666,12 +665,12 @@ class FLRWCosmologySystem(BaseSystem):
         pressure = critical * (radiation / 3 - universe.omega_lambda)
         return diagonal_matrix(SR, [-density, pressure, pressure, pressure])
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a homogeneous universe whose expansion follows from the Einstein equations.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         curvature = 1 - self.omega_matter - self.omega_radiation - self.omega_lambda
@@ -770,12 +769,12 @@ class OppenheimerSnyderCollapseSystem(BaseSystem):
         self.radius = radius
         self.mass = mass
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a ball of dust shells that collapses under its own gravity.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         if self.radius <= 2 * self.mass:

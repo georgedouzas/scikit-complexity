@@ -7,7 +7,6 @@ Self-propelled particles align their headings when they meet.
 # License: MIT
 
 import math
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
@@ -309,12 +308,12 @@ class BinaryCollisionFlockingSystem(BaseSystem):
         self.substeps = substeps
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of self-propelled particles that flock through aligning binary collisions.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

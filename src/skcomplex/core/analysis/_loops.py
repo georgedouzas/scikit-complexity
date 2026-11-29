@@ -25,7 +25,7 @@ from ._analysis_tags import AnalysisTags
 from ._base import _check_choice, _check_settings, _composite, _read_system
 from ._stability import StabilityResult
 from ._symbolic import _transfer_network
-from ._utils import compile_problem
+from ._utils import get_general_problem
 from .types import DataSource
 
 KINDS = ('loops', 'dominance', 'flow-matrix')
@@ -345,7 +345,7 @@ def loops(
         error_msg = f'loops of kind {kind!r} reads a trajectory, not {type(source).__name__}.'
         raise AnalysisError(error_msg)
     trajectory = source if isinstance(source, Trajectory) else None
-    problem = compile_problem(_read_system(source), 'The feedback loop analysis')
+    problem = get_general_problem(_read_system(source), 'The feedback loop analysis')
     if kind == 'flow-matrix' and not _transfer_network(problem).flows:
         error_msg = (
             'The system declares no flows, so it has no transaction-flow matrix. Read the signed dependency of its '

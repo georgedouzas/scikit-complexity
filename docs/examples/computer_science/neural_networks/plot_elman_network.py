@@ -24,8 +24,8 @@ SYSTEM = 'elman_network'
 EPOCHS = 200
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-system = ElmanNetworkSystem()
-trajectory = system.prepare().simulate(until=EPOCHS, observers=[observer], random_state=0)
+system = ElmanNetworkSystem(random_state=0)
+trajectory = system.prepare().simulate(until=EPOCHS, observers=[observer])
 
 # %%
 # Error at each position of the bit triple
@@ -50,7 +50,7 @@ def errors_by_position(frame, bits):
     schedule = {'inputs.x': lambda t: bits[round(t)], 'outputs.target': lambda t: bits[round(t)]}
     error = Observable('error', group='outputs', reduce='sum', expression=squared_error)
     net.set_params(backend=NumpyBackend()).prepare()
-    run = net.simulate(until=len(bits) - 1, schedule=schedule, observables=[error])
+    run = net.set_params(observables=[error]).prepare().simulate(until=len(bits) - 1, schedule=schedule)
     values = run.get_values('error')
     steps = np.arange(len(bits))
     return [values[(steps % 3 == position) & (steps > 3)].mean() for position in range(3)]

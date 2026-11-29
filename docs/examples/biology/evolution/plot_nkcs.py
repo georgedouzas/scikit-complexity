@@ -19,7 +19,7 @@ from skcomplex.systems.biology.evolution import NKCSSystem
 SYSTEM = 'nkcs'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = NKCSSystem().prepare().simulate(observers=[observer], random_state=0)
+trajectory = NKCSSystem(random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # Frozen and chaotic regimes
@@ -28,7 +28,7 @@ trajectory = NKCSSystem().prepare().simulate(observers=[observer], random_state=
 
 fig, ax = plt.subplots(figsize=(8, 4.5))
 for k in (0, 2, 8):
-    run = NKCSSystem(k=k).prepare().simulate(random_state=0)
+    run = NKCSSystem(k=k, random_state=0).prepare().simulate()
     moves = [run.get_agents('species', frame).values['moves'].sum() for frame in range(201)]
     ax.plot(np.convolve(moves, np.ones(10) / 10, mode='same'), label=f'k = {k}')
 ax.set_xlabel('step')

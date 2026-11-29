@@ -434,7 +434,7 @@ def test_kuramoto_through_observables(backend):
         Observable('X', _cosine, group='oscillators'),
         Observable('Y', _sine, group='oscillators'),
     ]
-    problem = system.set_params(backend=backend()).prepare(observables)._problem
+    problem = system.set_params(backend=backend()).set_params(observables=observables).prepare()._problem
     assert problem.form.name == 'ODE'
     rates = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
     np.testing.assert_allclose(rates, _all_to_all(theta, omega), atol=1e-12)
@@ -447,7 +447,7 @@ def test_callable_observable_in_same_partition():
         interactions=[ReaderInteraction('reader', target='soil', source='spread')],
     )
     with pytest.raises(ValidationError, match=r'spread.*symbolically.*another'):
-        system.prepare([Observable('spread', group='herd', variable='x', reduce=np.ptp)])
+        system.set_params(observables=[Observable('spread', group='herd', variable='x', reduce=np.ptp)]).prepare()
 
 
 def test_observable_read_in_its_own_partition():
@@ -464,7 +464,7 @@ def test_observable_read_in_its_own_partition():
         interactions=[saving, ReaderInteraction('reader', target='account', source='mean_wealth')],
     )
     observables = [Observable('mean_wealth', group='savers', variable='W')]
-    simulation = system.prepare(observables).simulate(until=5, dt=0.5, observables=observables)
+    simulation = system.set_params(observables=observables).prepare().simulate(until=5, dt=0.5)
     problem, trajectory = simulation.problem, simulation
     assert not problem.partitions
     index = problem.states.get_entry('account.x').start

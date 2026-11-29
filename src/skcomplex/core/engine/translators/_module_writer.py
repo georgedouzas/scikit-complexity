@@ -85,12 +85,12 @@ SYSTEM_CLASS = '''class {name}(BaseSystem):
         super().__init__(label, solver=solver, backend=backend)
 {assignments}
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the element of the stocks and the constants and the interactions of the flows and rates.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         self.system_ = System(
@@ -559,8 +559,7 @@ class _ModuleWriter:
             modules.setdefault(module, []).append(name)
         sage = ', '.join(sorted(modules.pop(SAGE_MODULE)))
         library = '\n'.join(self._write_import(module, sorted(names)) for module, names in sorted(modules.items()))
-        abc = 'from collections.abc import Sequence\n' if (SYSTEMS_MODULE, 'System') in self.expressions.imports else ''
-        return f'{abc}from types import SimpleNamespace\n\nfrom sage.all__sagemath_symbolics import {sage}\n\n{library}'
+        return f'from types import SimpleNamespace\n\nfrom sage.all__sagemath_symbolics import {sage}\n\n{library}'
 
     def write(self) -> str:
         """Return the source of the module of the system."""

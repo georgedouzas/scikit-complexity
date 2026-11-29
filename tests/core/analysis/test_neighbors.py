@@ -24,7 +24,7 @@ def _neighbors(kind: str, source: object, **settings: object) -> NeighborsResult
 def _schelling_grid(side: int) -> np.ndarray:
     """Return the groups of a relaxed Schelling system with tolerance 0.5 on a grid, `EMPTY` for empty cells."""
     system = SchellingSystem(width=side, height=side, threshold=0.5, random_state=0)
-    trajectory = system.prepare().simulate(until=100, random_state=0)
+    trajectory = system.prepare().simulate(until=100)
     residents = trajectory.get_agents('residents', -1)
     group = next(iter(residents.values.values()))
     grid = np.full((side, side), EMPTY)
@@ -56,7 +56,7 @@ def test_radial_distribution_of_a_gas_and_a_fluid():
     gas = rng.random((20, 4000, 2)) * 20
     density = _neighbors('radial-distribution', gas, box=[20.0, 20.0], bins=20).distribution
     assert np.all(np.abs(density - 1) < 0.05)
-    trajectory = LennardJonesFluidSystem().prepare().simulate(random_state=0)
+    trajectory = LennardJonesFluidSystem(random_state=0).prepare().simulate()
     box = np.asarray(trajectory.problem.system.space.extent_, dtype=float)
     positions = np.mod(np.asarray(trajectory.get_values('fluid.x'), dtype=float)[-10:], box)
     fluid = _neighbors('radial-distribution', positions, box=box, bins=150, r_max=3.0)
@@ -65,7 +65,7 @@ def test_radial_distribution_of_a_gas_and_a_fluid():
 
 def test_neighbor_distances_of_every_frame_of_a_trajectory():
     """Test that a flock in a periodic box gives one distance per agent and frame and one ratio per frame."""
-    trajectory = BoidsSystem().prepare().simulate(until=3, random_state=0)
+    trajectory = BoidsSystem(random_state=0).prepare().simulate(until=3)
     distances = _neighbors('distances', trajectory).distances
     assert distances.shape == (len(trajectory.times), trajectory.get_agents('flock', 0).ids.size)
     assert np.all(distances > 0)
@@ -118,7 +118,7 @@ def test_radius_pairs_cross_a_periodic_edge():
 
 def test_radius_pairs_of_every_frame_of_a_flock():
     """Test that the pairs of a Vicsek flock are the agents within the radius at every frame, as its network."""
-    trajectory = VicsekSystem(80, size=5.0).prepare().simulate(until=2, random_state=0)
+    trajectory = VicsekSystem(80, size=5.0, random_state=0).prepare().simulate(until=2)
     result = _neighbors('radius', trajectory, r_max=1.0)
     assert len(result.pairs) == trajectory.times.size
     assert result.degrees.shape == (trajectory.times.size, 80)

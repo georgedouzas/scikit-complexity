@@ -35,8 +35,8 @@ solver = MetropolisSolver(
     moves={'candidates.x': 'gaussian'},
     neighborhood=RadiusNeighborhood(1, metric='manhattan'),
 )
-system = System(elements=[candidates], interactions=[anneal], solver=solver)
-values = system.prepare().simulate(until=200, random_state=0).get_values('candidates.x')
+system = System(elements=[candidates], interactions=[anneal], solver=solver, random_state=0)
+values = system.prepare().simulate(until=200).get_values('candidates.x')
 round(float(abs(values[0] - 2).mean()), 2), round(float(abs(values[-1] - 2).mean()), 2)
 ```
 
@@ -65,7 +65,7 @@ in the box `bounds`. Here a particle swarm searches for 20 steps.
 from skcomplex.systems.computer_science.evolutionary_computation import EvolutionaryOptimisersSystem
 
 system = EvolutionaryOptimisersSystem(algorithm='particle-swarm', random_state=1).prepare()
-system.simulate(until=20, random_state=1).get_values('search.best')[-1] < 20
+system.simulate(until=20).get_values('search.best')[-1] < 20
 ```
 
 The block returns `True`, so the best objective after 20 steps lies below 20. The interaction follows these rules.

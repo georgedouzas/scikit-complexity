@@ -130,8 +130,9 @@ def test_run_reaches_the_ornstein_uhlenbeck_variance():
         elements=[Element('walkers', values={'n': np.zeros(20_000)}, size=20_000)],
         interactions=[process],
         solver=EulerMaruyamaSolver(dt=0.005),
+        random_state=0,
     )
-    values = system.prepare().simulate(until=6, dt=0.5, random_state=0).get_values('walkers.n')[-4:]
+    values = system.prepare().simulate(until=6, dt=0.5).get_values('walkers.n')[-4:]
     assert values.var(axis=1).mean() == pytest.approx(sigma**2 / (2 * theta), rel=0.05)
     assert values.mean() == pytest.approx(0.0, abs=0.01)
 

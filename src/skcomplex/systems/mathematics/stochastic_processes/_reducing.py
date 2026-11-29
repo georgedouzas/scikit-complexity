@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol
 
+import numpy as np
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
@@ -274,6 +275,12 @@ class SampleSpaceReducingSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -298,6 +305,8 @@ class SampleSpaceReducingSystem(BaseSystem):
         n_states: int = 10,
         lam: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (),
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -305,8 +314,10 @@ class SampleSpaceReducingSystem(BaseSystem):
         self.n_balls = n_balls
         self.n_states = n_states
         self.lam = lam
+        self.random_state = random_state
+        self.observables = observables
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the balls at the top state and their jumps."""
         super()._prepare(context)
         jump = ReducingJumpInteraction('jump', target='balls', n_states=self.n_states, lam=self.lam)
@@ -335,6 +346,12 @@ class FragmentationSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -358,14 +375,18 @@ class FragmentationSystem(BaseSystem):
         *,
         rate: float = 0.5,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (),
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(label, solver=solver, backend=backend)
         self.size = size
         self.rate = rate
+        self.random_state = random_state
+        self.observables = observables
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the initial object and its breaking."""
         super()._prepare(context)
         self.system_ = System(
@@ -401,6 +422,12 @@ class CascadingSampleSpaceReducingSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -425,6 +452,8 @@ class CascadingSampleSpaceReducingSystem(BaseSystem):
         n_states: int = 100,
         mu: float = 1.5,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (),
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -432,8 +461,10 @@ class CascadingSampleSpaceReducingSystem(BaseSystem):
         self.n_cascades = n_cascades
         self.n_states = n_states
         self.mu = mu
+        self.random_state = random_state
+        self.observables = observables
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of one ball at the top state per cascade and their jumps."""
         super()._prepare(context)
         self.system_ = System(

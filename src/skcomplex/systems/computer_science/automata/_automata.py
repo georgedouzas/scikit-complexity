@@ -11,7 +11,6 @@ import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import ZZ
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -248,7 +247,7 @@ class ElementaryAutomatonSystem(BaseSystem):
         self.size = size
         self.initial = initial
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a ring of cells and its elementary rule."""
         super()._prepare(context)
         values = np.zeros(self.size) if self.initial is None else np.asarray(self.initial, dtype=float)
@@ -334,7 +333,7 @@ class GameOfLifeSystem(BaseSystem):
         random = np.random.default_rng(self.random_state).random(tuple(self.shape))
         return (random < self.density).astype(float)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the cells of a torus and their life-like rule."""
         super()._prepare(context)
         cells = BinaryCellElement('cells', alive=self._get_cells().ravel(), space=LatticeSpace(tuple(self.shape)))
@@ -484,7 +483,7 @@ class LangtonsAntSystem(BaseSystem):
             raise ValidationError(error_msg)
         return int(row), int(column)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the ant on the coloured cells of a torus or of the plane."""
         super()._prepare(context)
         row, column = self._get_start()

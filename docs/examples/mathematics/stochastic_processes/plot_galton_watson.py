@@ -36,8 +36,8 @@ blueprint = rrb.Blueprint(
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
 system = GaltonWatsonSystem(n_individuals=10).prepare()
-trajectory = system.simulate(until=40, dt=1, observers=[observer], random_state=0)
-runs = [trajectory] + [system.simulate(until=40, dt=1, random_state=seed) for seed in range(1, 8)]
+trajectory = system.set_params(random_state=0).prepare().simulate(until=40, dt=1, observers=[observer])
+runs = [trajectory] + [system.set_params(random_state=seed).prepare().simulate(until=40, dt=1) for seed in range(1, 8)]
 for index, run in enumerate(runs):
     observer.recording_.send_columns(
         f'sizes/population_{index}',
@@ -59,7 +59,14 @@ founders = [GaltonWatsonSystem(n_individuals=1, m=m).prepare() for m in rates]
 extinct = [
     np.mean(
         [
-            len(founder.simulate(until=12, dt=1, random_state=seed).get_agents('population', 12).ids) == 0
+            len(
+                founder.set_params(random_state=seed)
+                .prepare()
+                .simulate(until=12, dt=1)
+                .get_agents('population', 12)
+                .ids,
+            )
+            == 0
             for seed in range(100)
         ],
     )

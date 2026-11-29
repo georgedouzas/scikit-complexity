@@ -1215,7 +1215,7 @@ class MetaphoriaSystem(BaseSystem):
                 bank.money -= income
                 holder.money += income
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         shape = self.shape

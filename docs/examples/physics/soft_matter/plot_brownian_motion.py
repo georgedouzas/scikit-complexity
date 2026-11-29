@@ -24,7 +24,7 @@ SYSTEM = 'brownian_motion'
 solver = EulerMaruyamaSolver(dt=0.005)
 system = BrownianMotionSystem(n_particles=500, n_dim=2, random_state=0, solver=solver).prepare()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.simulate(dt=0.05, observers=[observer], random_state=0)
+trajectory = system.simulate(dt=0.05, observers=[observer])
 
 # %%
 # From ballistic flight to diffusion

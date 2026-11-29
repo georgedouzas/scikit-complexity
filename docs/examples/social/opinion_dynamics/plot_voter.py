@@ -29,7 +29,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = system.prepare().simulate(until=60, observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(until=60, observers=[observer])
 
 # %%
 # Magnetization and interface density

@@ -31,7 +31,7 @@ initial opinions. The study uses 100 agents.
 ```python
 from skcomplex.systems.social.opinion_dynamics import DeffuantSystem
 
-opinions_model = DeffuantSystem(100, confidence=0.2, convergence=0.5)
+opinions_model = DeffuantSystem(100, confidence=0.2, convergence=0.5, random_state=0)
 tags = opinions_model.get_tags()
 [element.label for element in opinions_model.prepare().system_.elements], sorted(tags.time), tags.randomness
 ```
@@ -48,7 +48,7 @@ frame with `get_agents`, which returns their states.
 ```python continuation
 import numpy as np
 
-trajectory = opinions_model.simulate(random_state=0)
+trajectory = opinions_model.prepare().simulate()
 final = trajectory.get_agents('people', len(trajectory.times) - 1).values['opinion']
 initial = trajectory.get_agents('people', 0).values['opinion']
 round(float(initial.std()), 3), round(float(final.std()), 3)

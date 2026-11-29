@@ -7,11 +7,8 @@ from __future__ import annotations
 
 import copy
 import functools
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
-from typing import ClassVar, TypedDict
-
-import numpy.typing as npt
 
 from ...base import BaseConfig
 from ...components import Observable, Tags
@@ -23,19 +20,6 @@ from ...components.interactions import BaseInteraction
 from ...components.spaces import BaseSpace
 from ...components.spaces._base import _BaseTime
 from ...errors import RoleElementError, TagError
-
-
-class _RunSettings(TypedDict):
-    """A mapping of the tuned run settings of a composite, which runs read."""
-
-    until: float | None
-    dt: float | None
-    solver: BaseConfig | None
-    observables: Sequence[Observable]
-    initial_state: Mapping[str, object] | None
-    invariants: Mapping[str, float] | None
-    schedule: Mapping[str, Callable[[float], float | npt.ArrayLike]] | None
-    backend: BaseConfig | None
 
 
 class _CompositeSystem(BaseComponent[BaseSpace]):
@@ -55,13 +39,7 @@ class _CompositeSystem(BaseComponent[BaseSpace]):
             The system itself, prepared.
     """
 
-    until: ClassVar[float | None] = None
-    dt: ClassVar[float | None] = None
     observables: Sequence[Observable] = ()
-    initial_state: ClassVar[Mapping[str, object] | None] = None
-    invariants: ClassVar[Mapping[str, float] | None] = None
-    schedule: ClassVar[Mapping[str, Callable[[float], float | npt.ArrayLike]] | None] = None
-    backend: ClassVar[BaseConfig | None] = None
 
     system_: _CompositeSystem
 
@@ -110,19 +88,6 @@ class _CompositeSystem(BaseComponent[BaseSpace]):
         self.space = space
         self.time = time
         self.solver = solver
-
-    def get_run_settings(self) -> _RunSettings:
-        """Return the tuned run settings, which runs read for the arguments they omit."""
-        return _RunSettings(
-            until=self.until,
-            dt=self.dt,
-            solver=self.solver,
-            observables=self.observables,
-            initial_state=self.initial_state,
-            invariants=self.invariants,
-            schedule=self.schedule,
-            backend=self.backend,
-        )
 
     def _get_components(self) -> list[BaseComponent]:
         """Return the components of the system.

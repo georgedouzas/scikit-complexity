@@ -155,8 +155,8 @@ def _run_agents(interaction):
     """Return the final values of the state `s` of four agents on a lattice driven by an agent form."""
     values = {'s': np.array([0.0, 1.0, 0.0, 1.0]), 'x': [0, 0, 1, 1], 'y': [0, 1, 0, 1]}
     agents = Element('nodes', values=values, size=4, space=LatticeSpace((2, 2)))
-    system = System(elements=[agents], interactions=[interaction]).prepare()
-    return system.simulate(until=5, random_state=0).get_agents('nodes', 5).values['s']
+    system = System(elements=[agents], interactions=[interaction], random_state=0).prepare()
+    return system.simulate(until=5).get_agents('nodes', 5).values['s']
 
 
 def _get_renamed(interaction):
@@ -179,8 +179,8 @@ def _get_renamed(interaction):
 def _run_nodes(interaction):
     """Return the trajectory of the state `s` of four lattice nodes driven by an interaction in discrete time."""
     nodes = Element('nodes', values={'s': np.array([0.0, 1.0, 0.0, 1.0])}, space=LatticeSpace((2, 2)))
-    system = System(elements=[nodes], interactions=[interaction]).prepare()
-    return system.simulate(until=5, dt=1, random_state=0).get_values('nodes.s')
+    system = System(elements=[nodes], interactions=[interaction], random_state=0).prepare()
+    return system.simulate(until=5, dt=1).get_values('nodes.s')
 
 
 def test_interaction_stores_its_roles_and_parameters():
@@ -324,15 +324,15 @@ def test_dispatch_method_of_a_subclass_runs_its_spec_variant():
         rule=FixedSpec(2.0),
         schedule='synchronous',
     )
-    trajectory = System(elements=[group], interactions=[choice]).prepare().simulate(until=1, random_state=0)
+    trajectory = System(elements=[group], interactions=[choice], random_state=0).prepare().simulate(until=1)
     assert trajectory.get_agents('members', 1).values['s'].tolist() == [2.0, 2.0, 2.0]
 
 
 def _run_variant(*interactions):
     """Run three members under interactions, on a lattice of three sites."""
     group = Element('nodes', values={'s': np.zeros(3)}, size=3)
-    system = System(elements=[group], interactions=list(interactions), space=LatticeSpace((3,)))
-    system.prepare().simulate(until=2, random_state=0)
+    system = System(elements=[group], interactions=list(interactions), space=LatticeSpace((3,)), random_state=0)
+    system.prepare().simulate(until=2)
 
 
 def _choice(schedule):
@@ -721,15 +721,20 @@ def langevin(noise):
 
 def test_noise_on_a_derivative_is_written_in_sage():
     """Test that `NoiseLaw(x.diff(t, 2), g)` drives the velocity `x'` as a noise on a velocity state `v` does."""
-    sage = langevin(lambda x, t: NoiseLaw(x.diff(t, 2), 0.5)).simulate(until=1.0, dt=0.1, random_state=0)
+    sage = (
+        langevin(lambda x, t: NoiseLaw(x.diff(t, 2), 0.5))
+        .set_params(random_state=0)
+        .prepare()
+        .simulate(until=1.0, dt=0.1)
+    )
 
     def laws(s):
         x, v, t = s.target.x, s.target.v, s.t
         return [RateLaw(x.diff(t), v), RateLaw(v.diff(t), -v), NoiseLaw(v.diff(t), 0.5)]
 
     kick = Interaction('kick', roles={'target': 'p'}, laws=laws)
-    first = System(elements=[Element('p', values={'x': 0.0, 'v': 0.0})], interactions=[kick]).prepare()
-    explicit = first.simulate(until=1.0, dt=0.1, random_state=0)
+    first = System(elements=[Element('p', values={'x': 0.0, 'v': 0.0})], interactions=[kick], random_state=0).prepare()
+    explicit = first.simulate(until=1.0, dt=0.1)
     assert np.ptp(sage.get_values("p.x'")) > 0
     assert sage.get_values("p.x'") == pytest.approx(explicit.get_values('p.v'))
 
@@ -762,8 +767,9 @@ def test_an_argument_holding_wiener_processes_binds_them():
             _SharedNoiseInteraction('first', target='a', process=market),
             _SharedNoiseInteraction('second', target='b', process=market),
         ],
+        random_state=0,
     )
-    trajectory = system.prepare().simulate(until=1.0, dt=0.1, random_state=0)
+    trajectory = system.prepare().simulate(until=1.0, dt=0.1)
     assert np.ptp(trajectory.get_values('a.x')) > 0
     np.testing.assert_allclose(trajectory.get_values('a.x'), trajectory.get_values('b.x'))
 

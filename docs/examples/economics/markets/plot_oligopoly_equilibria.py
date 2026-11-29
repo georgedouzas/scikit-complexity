@@ -32,7 +32,7 @@ trajectory = system.prepare().simulate(until=1.0, observers=[observer])
 bounds = {'n_firms': [2, 3], 'alpha': [0.2]}
 result = sweep(OligopolyEquilibriaSystem(), bounds, until=1.0, outputs=['prices.price', 'prices.distribution'])
 prices, distributions = result.get_series('prices.price')[:, 0], result.get_series('prices.distribution')[:, 0]
-played = OligopolyEquilibriaSystem(dynamics='fictitious-play').prepare().simulate(until=2000, random_state=0)
+played = OligopolyEquilibriaSystem(dynamics='fictitious-play', random_state=0).prepare().simulate(until=2000)
 charged = np.sort(np.concatenate([played.get_values('lower_price')[1:], played.get_values('higher_price')[1:]]))
 grid = np.linspace(1 / 3, 1.0, 100)
 fig, (static, learned) = plt.subplots(1, 2, figsize=(10, 4))

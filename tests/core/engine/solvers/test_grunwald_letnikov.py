@@ -1,5 +1,6 @@
 """Test the `GrunwaldLetnikovSolver` class."""
 
+import dataclasses
 import math
 
 import numpy as np
@@ -63,7 +64,7 @@ def _counter(label: str) -> System:
 
 def _advance(stepper, problem, until, frames=1):
     """Return the state of a problem after advancing a stepper to a time in equal frames."""
-    stepper.set_params(random_state=np.random.default_rng(0)).prepare(problem)
+    stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     x, t = problem.initial_state, 0.0
     for index in range(frames):
         following = until * (index + 1) / frames
@@ -128,7 +129,7 @@ def test_scheme_restarts_after_a_change_of_a_fractional_state():
     """Test that a change of a fractional state between frames starts a new history from the changed state."""
     problem = _relaxing().prepare()._problem
     stepper = GrunwaldLetnikovSolver(dt=0.01)
-    stepper.set_params(random_state=np.random.default_rng(0)).prepare(problem)
+    stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     p = problem.initial_parameters
     stepper.run(StepSpec(0.0, problem.initial_state, p, 1.0))
     restarted = stepper.run(StepSpec(1.0, np.array([1.0]), p, 2.0)).state_
@@ -140,7 +141,7 @@ def test_scheme_rejects_times_off_the_grid():
     """Test that a frame that does not fall on the grid of the run is rejected."""
     problem = _relaxing().prepare()._problem
     stepper = L1Solver(dt=0.1)
-    stepper.set_params(random_state=np.random.default_rng(0)).prepare(problem)
+    stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     with pytest.raises(SolverError, match='multiple of dt'):
         stepper.run(StepSpec(0.0, problem.initial_state, problem.initial_parameters, 0.25))
 
@@ -153,14 +154,14 @@ def test_scheme_rejects_invalid_settings(stepper, match):
     """Test that a step or a memory window that is not positive is rejected when the solver is prepared."""
     problem = _relaxing().prepare()._problem
     with pytest.raises(ValidationError, match=match):
-        stepper.prepare(problem)
+        stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
 
 
 def test_ordinary_stepper_rejects_fractional_form():
     """Test that an ODE stepper rejects a problem of the fractional form."""
     problem = _relaxing().prepare()._problem
     with pytest.raises(SolverError, match='fractional differential equations'):
-        RK4Solver(random_state=0).prepare(problem)
+        RK4Solver().prepare(dataclasses.replace(problem, random_state=0))
 
 
 def test_simulation_runs_fractional_system_with_default_solver():

@@ -12,8 +12,9 @@ def test_binary_ant_decision_breaks_symmetry():
         state = (
             BinaryAntDecisionSystem()
             .prepare()
-            .system_.prepare()
-            .simulate(until=1000, dt=10.0, random_state=seed)
+            .system_.set_params(random_state=seed)
+            .prepare()
+            .simulate(until=1000, dt=10.0)
             .states[-1]
         )
         shares.append(state.max() / state.sum())

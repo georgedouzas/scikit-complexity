@@ -35,7 +35,7 @@ blueprint = rrb.Blueprint(
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
 system = CreditNetworksSystem(random_state=0)
-trajectory = system.prepare().simulate(observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(observers=[observer])
 
 # %%
 # Switching intensity and concentration
@@ -49,7 +49,7 @@ intensities = np.array([0.0, 0.5, 2.0, 5.0, 20.0])
 herfindahl, spread = [], []
 for intensity in intensities:
     system = CreditNetworksSystem(intensity=intensity, random_state=0)
-    trajectory = system.prepare().simulate(random_state=0)
+    trajectory = system.prepare().simulate()
     herfindahl.append(trajectory.get_values('herfindahl')[50:].mean())
     spread.append(np.nanmean(trajectory.get_values('credit.spread')[50:]))
 fig, (left, right) = plt.subplots(1, 2, figsize=(10, 4))

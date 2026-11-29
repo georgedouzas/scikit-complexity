@@ -14,7 +14,6 @@ import skfem
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace, CellComplexSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
@@ -117,12 +116,12 @@ class HeatDiffusionSystem(BaseSystem):
         self.spacing = spacing
         self.boundary = boundary
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of heat diffusing on a plate from a hot square in its middle.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         shape = tuple(self.shape)
@@ -215,12 +214,12 @@ class HeatLShapeSystem(BaseSystem):
         self.D = D
         self.temperature = temperature
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of heat on the L-shaped mesh with fixed boundary temperatures.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         grid = skfem.MeshTri.init_lshaped().refined(self.refine)

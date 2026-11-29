@@ -6,7 +6,6 @@ The barter is in an Edgeworth box and among prisoners with Red Cross parcels.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from typing import Annotated
 
 import numpy as np
@@ -207,7 +206,7 @@ class BarterSystem(BaseSystem):
         self.quantity = quantity
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         if self.n_barterers < EDGEWORTH_BARTERERS:

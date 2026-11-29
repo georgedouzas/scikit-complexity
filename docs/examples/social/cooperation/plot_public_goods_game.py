@@ -24,7 +24,7 @@ ROUNDS = 200
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 system = PublicGoodsGameSystem(synergy=4.5, noise=0.5, random_state=0)
-trajectory = system.prepare().simulate(until=ROUNDS, observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(until=ROUNDS, observers=[observer])
 
 # %%
 # Cooperation against the synergy
@@ -37,11 +37,7 @@ trajectory = system.prepare().simulate(until=ROUNDS, observers=[observer], rando
 
 def cooperators(synergy):
     """Return the share of cooperators after every round."""
-    run = (
-        PublicGoodsGameSystem(synergy=synergy, noise=0.5, random_state=0)
-        .prepare()
-        .simulate(until=ROUNDS, random_state=0)
-    )
+    run = PublicGoodsGameSystem(synergy=synergy, noise=0.5, random_state=0).prepare().simulate(until=ROUNDS)
     return run.get_values('players.strategy').reshape(ROUNDS + 1, -1).mean(axis=1)
 
 

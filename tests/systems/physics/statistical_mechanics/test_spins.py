@@ -108,7 +108,7 @@ def test_lattice_recording_is_saved(tmp_path):
 
 def test_ising_runs_on_an_odd_periodic_lattice():
     """Test that an Ising system of odd side samples its spins in a random order instead of a checkerboard."""
-    trajectory = IsingSystem(9, temperature=2.0).prepare().simulate(until=2, random_state=0)
+    trajectory = IsingSystem(9, temperature=2.0, random_state=0).prepare().simulate(until=2)
     assert trajectory.get_values('spins.spin').shape == (3, 81)
 
 
@@ -121,8 +121,8 @@ def test_ising_names_the_solver_setting_when_its_checkerboard_cannot_run():
 
 def test_ising_records_the_energy_of_all_up_spins():
     """Test that the energy of all up Ising spins is `-2 J` per site minus the field term."""
-    system = IsingSystem(8, J=1.0, h=0.3, initial='up', temperature=0.1)
-    energy = system.prepare().simulate(until=2, random_state=0).get_values('energy')
+    system = IsingSystem(8, J=1.0, h=0.3, initial='up', temperature=0.1, random_state=0)
+    energy = system.prepare().simulate(until=2).get_values('energy')
     assert energy.shape == (3,)
     assert energy[0] == pytest.approx(-2 * 64 - 0.3 * 64)
 

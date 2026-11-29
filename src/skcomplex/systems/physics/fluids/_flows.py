@@ -15,7 +15,6 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -281,12 +280,12 @@ class KuramotoSivashinskySystem(BaseSystem):
         self.modes = modes
         self.length = length
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the Kuramoto-Sivashinsky equation from the start of Kassam and Trefethen.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         spacing = self.length / self.modes
@@ -518,12 +517,12 @@ class DecayingTurbulenceSystem(BaseSystem):
         values = np.fft.irfftn(spectrum, s=shape, axes=range(len(shape)))
         return values / np.abs(values).max()
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a random vorticity field that decays.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         shape = tuple(self.shape)
@@ -599,12 +598,12 @@ class RayleighBenardSystem(BaseSystem):
         self.shape = shape
         self.amplitude = amplitude
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of convection between free-slip walls from a small perturbation of the critical mode.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         width, height = 2 * math.sqrt(2), 2.0
@@ -677,12 +676,12 @@ class BurgersSystem(BaseSystem):
         self.mean = mean
         self.amplitude = amplitude
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a sine that steepens into a shock.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         spacing = 2 * math.pi / self.n
@@ -766,12 +765,12 @@ class ShallowWaterSystem(BaseSystem):
         self.downstream = downstream
         self.g = g
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of still water at two depths released at the middle.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         depth = np.where(np.arange(self.n) < self.n // 2, self.upstream, self.downstream).astype(float)

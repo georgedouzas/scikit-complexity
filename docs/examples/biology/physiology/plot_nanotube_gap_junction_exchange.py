@@ -38,9 +38,9 @@ def leading_rate(xi):
 critical = brentq(leading_rate, 0.0, 1.0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
 trajectory = (
-    NanotubeGapJunctionExchangeSystem(graph=graph, xi=1.2 * critical)
+    NanotubeGapJunctionExchangeSystem(graph=graph, xi=1.2 * critical, random_state=0)
     .prepare()
-    .simulate(observers=[observer], random_state=0)
+    .simulate(observers=[observer])
 )
 
 # %%

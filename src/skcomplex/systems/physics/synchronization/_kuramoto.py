@@ -7,7 +7,6 @@ The module covers phase oscillators coupled all to all, in populations, on rings
 # License: MIT
 
 import math
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -15,7 +14,6 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, cos, oo, sin
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -256,6 +254,8 @@ class DelayedKuramotoSystem(BaseSystem):
     until = 50.0
     dt = 0.1
 
+    random_state: int
+
     def __init__(
         self,
         n_oscillators: int = 5,
@@ -275,12 +275,12 @@ class DelayedKuramotoSystem(BaseSystem):
         self.spread = spread
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of Kuramoto phase oscillators coupled all to all through delayed signals.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         phases = [
@@ -365,6 +365,8 @@ class KuramotoSystem(BaseSystem):
         """Return phases drawn uniformly from the circle with a seed."""
         return [float(phase) for phase in np.random.default_rng(seed).uniform(0, 2 * math.pi, size)]
 
+    random_state: int
+
     def __init__(
         self,
         n_oscillators: int = 50,
@@ -382,12 +384,12 @@ class KuramotoSystem(BaseSystem):
         self.sigma = sigma
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of Kuramoto oscillators coupled all to all.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)
@@ -512,6 +514,8 @@ class KuramotoSakaguchiChimeraSystem(BaseSystem):
         *order_parameter('second_order', 'second'),
     )
 
+    random_state: int
+
     def __init__(
         self,
         n_oscillators: int = 32,
@@ -531,12 +535,12 @@ class KuramotoSakaguchiChimeraSystem(BaseSystem):
         self.spread = spread
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of two populations of identical phase oscillators with phase lag.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)
@@ -615,6 +619,8 @@ class NonlocalRingChimeraSystem(BaseSystem):
     dt = 1.0
     observables = tuple(order_parameter('order', 'ring'))
 
+    random_state: int
+
     def __init__(
         self,
         n_oscillators: int = 100,
@@ -634,12 +640,12 @@ class NonlocalRingChimeraSystem(BaseSystem):
         self.omega = omega
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of identical phase oscillators on a ring, each coupled to its `R` nearest neighbours.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         ring = RingSitedOscillatorElement(
@@ -726,12 +732,12 @@ class OttAntonsenSystem(BaseSystem):
         self.Delta = Delta
         self.omega = omega
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the order parameter, a Stuart-Landau oscillator.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         values = {

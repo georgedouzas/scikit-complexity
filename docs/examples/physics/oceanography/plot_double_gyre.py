@@ -20,7 +20,7 @@ from skcomplex.systems.physics.oceanography import DoubleGyreSystem
 SYSTEM = 'double_gyre'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=50)
-trajectory = DoubleGyreSystem().prepare().simulate(observers=[observer], random_state=0)
+trajectory = DoubleGyreSystem(random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # Western intensification

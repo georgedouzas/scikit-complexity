@@ -6,7 +6,6 @@ It includes the security forces that act against it.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from functools import partial
 from types import SimpleNamespace
 from typing import Annotated
@@ -473,6 +472,9 @@ class CriminalitySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -510,6 +512,7 @@ class CriminalitySystem(BaseSystem):
         recruitment: float = 0.5,
         retirement: float = 0.1,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -523,8 +526,9 @@ class CriminalitySystem(BaseSystem):
         self.deterrence = deterrence
         self.recruitment = recruitment
         self.retirement = retirement
+        self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         citizens = np.zeros(self.classes)

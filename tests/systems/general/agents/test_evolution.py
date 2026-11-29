@@ -109,8 +109,9 @@ def _run_evolution(evolution: EvolutionInteraction, strategies: np.ndarray, unti
         elements=[group],
         interactions=[ScoringInteraction('scoring', target='agents'), evolution],
         solver=MesaSolver(phases={'scoring': {}, 'evolution': {}}),
+        random_state=seed,
     )
-    return system.prepare().simulate(until, random_state=seed)
+    return system.prepare().simulate(until)
 
 
 def _strategies(trajectory: Trajectory, frame: int) -> np.ndarray:
@@ -158,8 +159,8 @@ def test_evolution_interaction_neutral_fixation_has_the_initial_fraction_as_prob
     finals = []
     for seed in range(NEUTRAL_RUNS):
         group = TypeElement('agents', strategy=initial, size=10)
-        system = System(elements=[group], interactions=[evolution])
-        trajectory = system.prepare().simulate(200, random_state=seed)
+        system = System(elements=[group], interactions=[evolution], random_state=seed)
+        trajectory = system.prepare().simulate(200)
         finals.append(_strategies(trajectory, 200).ravel())
     assert all(np.ptp(final) == 0.0 for final in finals)
     wins = np.mean([final[0] for final in finals])
@@ -224,8 +225,8 @@ def test_evolution_interaction_truncation_redraws_the_least_fit_every_period_and
         reset={'fitness': -1.0},
     )
     group = TypeElement('agents', strategy=np.arange(8.0)[:, None] * 0 - 1, fitness=np.arange(8.0), size=8)
-    system = System(elements=[group], interactions=[evolution])
-    trajectory = system.prepare().simulate(2, random_state=0)
+    system = System(elements=[group], interactions=[evolution], random_state=0)
+    trajectory = system.prepare().simulate(2)
     assert np.all(_strategies(trajectory, 1) == -1.0)
     final = trajectory.get_agents('agents', 2).values
     changed = _strategies(trajectory, 2).ravel() != -1.0
@@ -247,8 +248,8 @@ def test_evolution_interaction_mutates_to_new_labels_and_by_steps():
             crossover=0.0,
         )
         group = TypeElement('agents', strategy=np.full((6, 1), 3.0), size=6)
-        system = System(elements=[group], interactions=[evolution])
-        trajectory = system.prepare().simulate(1, random_state=0)
+        system = System(elements=[group], interactions=[evolution], random_state=0)
+        trajectory = system.prepare().simulate(1)
         assert check(_strategies(trajectory, 1).ravel())
 
 
@@ -262,8 +263,8 @@ def test_evolution_interaction_best_mutant_climbs_an_evaluated_landscape():
         mutation=0.02,
     )
     group = TypeElement('agents', strategy=np.zeros((5, 10)), size=5)
-    system = System(elements=[group], interactions=[evolution])
-    trajectory = system.prepare().simulate(60, random_state=0)
+    system = System(elements=[group], interactions=[evolution], random_state=0)
+    trajectory = system.prepare().simulate(60)
     fitness = [trajectory.get_agents('agents', frame).values['fitness'][0] for frame in range(1, 61)]
     assert np.all(np.diff(fitness) >= 0)
     assert fitness[-1] > 2
@@ -283,8 +284,8 @@ def test_evolution_interaction_one_gene_changes_and_parents_include_the_dead():
         mutation=1.0,
     )
     group = TypeElement('agents', strategy=np.zeros((10, 7)), size=10)
-    system = System(elements=[group], interactions=[evolution])
-    trajectory = system.prepare().simulate(1, random_state=0)
+    system = System(elements=[group], interactions=[evolution], random_state=0)
+    trajectory = system.prepare().simulate(1)
     assert _strategies(trajectory, 1).sum(axis=1).tolist() == [1.0] * 10
 
 

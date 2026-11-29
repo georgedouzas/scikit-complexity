@@ -6,7 +6,7 @@ The linear rule is the discrete Laplacian. The majority and parity rules run on 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -359,7 +359,7 @@ class FreeGroupAutomatonSystem(BaseSystem):
         size = space.prepare().size_
         return np.asarray(np.random.default_rng(self.random_state).random(size) < self.density, dtype=float)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of random cells on a ball of the group and their majority rule."""
         super()._prepare(context)
         space = CayleySpace(free_group(self.rank), ball=self.radius)
@@ -425,7 +425,7 @@ class LamplighterAutomatonSystem(BaseSystem):
         self.density = density
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of random cells on a ball of the lamplighter group and their parity rule."""
         super()._prepare(context)
         space = CayleySpace(lamplighter(), ball=self.radius)
@@ -498,7 +498,7 @@ class HeisenbergAutomatonSystem(BaseSystem):
         size = space.prepare().size_
         return np.asarray(np.random.default_rng(self.random_state).random(size) < self.density, dtype=float)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of random cells on a ball of the group and their majority rule."""
         super()._prepare(context)
         space = CayleySpace(heisenberg(), ball=self.radius)
@@ -579,7 +579,7 @@ class BaumslagSolitarAutomatonSystem(BaseSystem):
         size = space.prepare().size_
         return np.asarray(np.random.default_rng(self.random_state).random(size) < self.density, dtype=float)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of random cells on a ball of the group and their majority rule."""
         super()._prepare(context)
         space = CayleySpace(baumslag_solitar(self.m, self.n), ball=self.radius)
@@ -643,7 +643,7 @@ class LinearRingAutomatonSystem(BaseSystem):
         self.size = size
         self.modulus = modulus
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a ring with a single 1 in the middle and the Laplacian."""
         super()._prepare(context)
         values = np.zeros(self.size)
@@ -702,7 +702,7 @@ class SubshiftsSystem(BaseSystem):
         super().__init__(label, solver=solver, backend=backend)
         self.size = size
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of an empty ring of the golden mean shift and its random flips."""
         super()._prepare(context)
         self.system_ = System(
@@ -771,7 +771,7 @@ class GrigorchukAutomatonSystem(BaseSystem):
         size = space.prepare().size_
         return np.asarray(np.random.default_rng(self.random_state).random(size) < self.density, dtype=float)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of random cells on a ball of the group and their majority rule."""
         super()._prepare(context)
         space = CayleySpace(grigorchuk_group(), ball=self.radius)

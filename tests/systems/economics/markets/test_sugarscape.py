@@ -7,10 +7,12 @@ from skcomplex.systems.economics.markets import SugarscapeSystem
 def test_sugarscape_carrying_capacity_and_inequality():
     """The population falls to a stable carrying capacity and the wealth becomes unequal."""
     system = SugarscapeSystem(30, 30, n_foragers=200).prepare().system_
-    trajectory = system.prepare().simulate(
-        until=80,
-        random_state=0,
-        observables=SugarscapeSystem().prepare().observables_,
+    trajectory = (
+        system.set_params(random_state=0)
+        .prepare()
+        .simulate(
+            until=80,
+        )
     )
     population, inequality = trajectory.get_values('population'), trajectory.get_values('gini')
     initial = distribution(trajectory.get_agents('foragers', 0).values['sugar'], kind='gini')

@@ -37,7 +37,7 @@ blueprint = rrb.Blueprint(
 )
 system = OrderBookSystem(chartists=0.5, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = system.prepare().simulate(until=STEPS, observers=[observer], random_state=0)
+trajectory = system.prepare().simulate(until=STEPS, observers=[observer])
 
 # %%
 # Chartists make the market volatile
@@ -50,9 +50,7 @@ trajectory = system.prepare().simulate(until=STEPS, observers=[observer], random
 shares = (0.0, 0.25, 0.5, 0.75)
 volatility, deviation = [], []
 for share in shares:
-    run = (
-        OrderBookSystem(chartists=share, imitation=0.0, random_state=0).prepare().simulate(until=STEPS, random_state=0)
-    )
+    run = OrderBookSystem(chartists=share, imitation=0.0, random_state=0).prepare().simulate(until=STEPS)
     prices = run.get_values('book.price')[1:]
     volatility.append(np.diff(np.log(prices)).std())
     deviation.append(np.abs(np.log(prices / 100)).mean())

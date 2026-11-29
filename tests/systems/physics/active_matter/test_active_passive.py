@@ -59,16 +59,17 @@ def test_active_passive_flocking_slows_passive_agents():
         size=100.0,
         initial_speed=0.1,
         solver=EulerMaruyamaSolver(),
+        random_state=0,
     )
-    trajectory = system.prepare().simulate(until=0.2, dt=0.05, random_state=0)
+    trajectory = system.prepare().simulate(until=0.2, dt=0.05)
     speeds = np.linalg.norm(trajectory.get_values("agents.x'")[:, 1:], axis=-1)
     assert speeds[-1] == pytest.approx(speeds[0] * np.exp(-10.0 * 0.2), rel=0.02)
 
 
 def test_active_passive_flocking_brings_active_agents_to_their_speed():
     """Test that an active agent without contact, noise, or flocking relaxes to its target speed."""
-    system = ActivePassiveFlockingSystem(3, n_active=3, alpha=0.0, eta=0.0, size=100.0)
-    trajectory = system.prepare().simulate(until=2.0, dt=0.1, random_state=0)
+    system = ActivePassiveFlockingSystem(3, n_active=3, alpha=0.0, eta=0.0, size=100.0, random_state=0)
+    trajectory = system.prepare().simulate(until=2.0, dt=0.1)
     assert np.linalg.norm(trajectory.get_values("agents.x'")[-1], axis=-1) == pytest.approx(0.02, rel=1e-3)
 
 
@@ -111,16 +112,17 @@ def test_active_passive_flocking_takes_the_noise_per_step_of_the_book():
         epsilon=0.0,
         eta=1.0,
         initial_speed=0.0,
+        random_state=0,
     )
-    trajectory = system.prepare().simulate(until=1.0, dt=1.0, random_state=0)
+    trajectory = system.prepare().simulate(until=1.0, dt=1.0)
     variance = trajectory.get_values("agents.x'")[-1].var()
     assert variance == pytest.approx(100 * 0.01**2 / 3, rel=0.2)
 
 
 def test_active_passive_flocking_measures_distance_in_the_periodic_box():
     """Test that the observables record distances within half of the diagonal of the box."""
-    system = ActivePassiveFlockingSystem(n_agents=40, n_active=20).prepare()
-    trajectory = system.simulate(until=2.0, random_state=0)
+    system = ActivePassiveFlockingSystem(n_agents=40, n_active=20, random_state=0).prepare()
+    trajectory = system.simulate(until=2.0)
     assert np.all(trajectory.get_values('active_distance') < 1.0 / np.sqrt(2))
     assert np.all(trajectory.get_values('passive_distance') > 0.0)
 
@@ -144,7 +146,8 @@ def test_active_passive_flocking_reads_only_active_noise():
         eta=1.0,
         initial_speed=0.0,
         size=100.0,
+        random_state=0,
     )
-    velocities = system.prepare().simulate(until=1.0, dt=1.0, random_state=0).get_values("agents.x'")[-1]
+    velocities = system.prepare().simulate(until=1.0, dt=1.0).get_values("agents.x'")[-1]
     assert np.allclose(velocities[2:], 0.0)
     assert np.abs(velocities[:2]).max() > 0.0

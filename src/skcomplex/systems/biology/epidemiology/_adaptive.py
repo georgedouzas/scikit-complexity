@@ -6,7 +6,6 @@ They cover quenched mean field, adaptive rewiring, and activity-driven temporal 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -15,7 +14,6 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, JumpLaw, UpdateLaw
@@ -185,6 +183,8 @@ class QuenchedMeanFieldSISSystem(NetworkDynamicalSystem):
     until = 40.0
     dt = 0.2
 
+    random_state: int | None
+
     def __init__(
         self,
         graph: nx.Graph | None = None,
@@ -284,6 +284,8 @@ class AdaptiveSISSystem(BaseSystem):
     until = 30.0
     dt = 0.25
 
+    random_state: int | None
+
     def __init__(
         self,
         n: int = 200,
@@ -335,12 +337,12 @@ class AdaptiveSISSystem(BaseSystem):
         """Return an Erdős-Rényi network of `n` nodes with mean degree `k`."""
         return NetworkSpace(nx.gnp_random_graph(n, k / (n - 1), seed=seed))
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the SIS epidemic on a network.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         space = self._get_random_network(self.n, self.k, self.random_state)
@@ -411,6 +413,8 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
     until = 150
     dt = 1.0
 
+    random_state: int | None
+
     def __init__(
         self,
         n: int = 500,
@@ -460,12 +464,12 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
         moves = uniform('transition_recovery') < s.target.mu
         return [UpdateLaw(i, where(i == 1, where(moves, 0, 1), i), source=1)]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of SIS spreading on an activity-driven temporal network.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)
@@ -532,9 +536,9 @@ class ContactNetworkEpidemicSystem(BaseSystem):
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.biology.epidemiology import ContactNetworkEpidemicSystem
-        >>> system = ContactNetworkEpidemicSystem(nx.path_graph(5), gamma=0.0).prepare()
+        >>> system = ContactNetworkEpidemicSystem(nx.path_graph(5), gamma=0.0, random_state=0).prepare()
         >>> start = [1.0, 0.0, 0.0, 0.0, 0.0]
-        >>> trajectory = system.simulate(until=50.0, initial_state={'hosts.state': start}, random_state=0)
+        >>> trajectory = system.simulate(until=50.0, initial_state={'hosts.state': start})
         >>> trajectory.get_values('hosts.state')[-1].tolist()
         [1.0, 1.0, 1.0, 1.0, 1.0]
     """
@@ -544,6 +548,8 @@ class ContactNetworkEpidemicSystem(BaseSystem):
     references = ('Pastor-Satorras et al. 2015', 'Newman 2002', 'Datseris and Parlitz 2022')
     until = 30.0
     dt = 0.25
+
+    random_state: int | None
 
     def __init__(
         self,
@@ -566,12 +572,12 @@ class ContactNetworkEpidemicSystem(BaseSystem):
         self.infected = infected
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the epidemic on the network.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
 
         Raises:
             ValidationError:

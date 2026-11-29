@@ -41,8 +41,8 @@ def test_oligopoly_equilibria_fictitious_play() -> None:
     """Test that the prices of fictitious play are distributed near the equilibrium in the Kolmogorov distance."""
     distances = []
     for seed in range(5):
-        system = OligopolyEquilibriaSystem(dynamics='fictitious-play').prepare()
-        trajectory = system.simulate(until=2000, random_state=seed)
+        system = OligopolyEquilibriaSystem(dynamics='fictitious-play', random_state=seed).prepare()
+        trajectory = system.simulate(until=2000)
         charged = np.concatenate([trajectory.get_values('lower_price')[1:], trajectory.get_values('higher_price')[1:]])
         grid = np.unique(charged)
         empirical = np.array([np.mean(charged <= price) for price in grid])

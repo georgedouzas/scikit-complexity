@@ -29,7 +29,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = PolyaUrnSystem(n_urns=6).prepare().simulate(200, observers=[observer], random_state=0)
+trajectory = PolyaUrnSystem(n_urns=6, random_state=0).prepare().simulate(200, observers=[observer])
 balls = trajectory.get_values('urns.balls')
 share = balls[..., 0] / balls.sum(axis=-1)
 for urn in range(6):
@@ -54,7 +54,7 @@ shares.set_ylabel('share of red balls')
 shares.set_title('Each urn freezes at its own share')
 grid = np.linspace(0, 1, 100)
 for red, color in ((1, 'C0'), (2, 'C1')):
-    urns = PolyaUrnSystem(n_urns=2000, balls=(red, 1)).prepare().simulate(200, random_state=1)
+    urns = PolyaUrnSystem(n_urns=2000, balls=(red, 1), random_state=1).prepare().simulate(200)
     balls = urns.get_values('urns.balls')[-1]
     share = balls[:, 0] / balls.sum(axis=1)
     limits.hist(share, bins=20, range=(0, 1), density=True, alpha=0.5, color=color, label=f'red = {red}, blue = 1')

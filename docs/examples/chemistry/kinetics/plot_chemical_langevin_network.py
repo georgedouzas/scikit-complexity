@@ -19,7 +19,7 @@ from skcomplex.systems.chemistry.kinetics import ChemicalLangevinNetworkSystem, 
 SYSTEM = 'chemical_langevin_network'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = ChemicalLangevinNetworkSystem().prepare().simulate(observers=[observer], random_state=0)
+trajectory = ChemicalLangevinNetworkSystem(random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # Fluctuations around the rate equations and exact conservation

@@ -7,14 +7,12 @@ The theory runs over position and orientation.
 # License: MIT
 
 import math
-from collections.abc import Sequence
 from types import SimpleNamespace
 
 import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, cos, sin
 
-from ....core.components import Observable
 from ....core.components.laws.utils import coordinate
 from ....core.components.spaces import LatticeSpace, PhaseSpace
 from ....core.engine.backends import BaseBackend
@@ -263,12 +261,12 @@ class BertinDrozGregoireSystem(BaseSystem):
         self.noise = noise
         self.perturbation = perturbation
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a homogeneous flock with a small polar perturbation.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         axis = ('theta', self.angles, 0.0, 2 * math.pi, True)

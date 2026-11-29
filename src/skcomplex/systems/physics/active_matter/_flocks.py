@@ -469,6 +469,9 @@ class VicsekSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -492,12 +495,14 @@ class VicsekSystem(BaseSystem):
     references = ('Vicsek et al. 1995', 'Argun et al. 2021', 'Jensen 2023', 'Vicsek and Zafeiris 2012')
     until = 200.0
     dt = 1.0
-    observables = tuple(_get_orders('flock'))
+    observables: Sequence[Observable] = tuple(_get_orders('flock'))
 
     @staticmethod
     def _get_modulus(name: str, s: SimpleNamespace) -> Expression:
         """Return the modulus of an observable of a system."""
         return abs(getattr(s, name))
+
+    random_state: int
 
     def __init__(
         self,
@@ -512,6 +517,7 @@ class VicsekSystem(BaseSystem):
         delay: int = 0,
         memory: int = 5,
         label: str = 'system',
+        observables: Sequence[Observable] = (),
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -525,13 +531,14 @@ class VicsekSystem(BaseSystem):
         self.vision = vision
         self.delay = delay
         self.memory = memory
+        self.observables = observables
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of Vicsek particles in a periodic box.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
 
         Raises:
             ParameterError:
@@ -630,7 +637,9 @@ class GregoireChateSystem(BaseSystem):
     references = ('Grégoire and Chaté 2004', 'Vicsek and Zafeiris 2012')
     until = 300.0
     dt = 1.0
-    observables = tuple(_get_orders('flock'))
+    observables: Sequence[Observable] = tuple(_get_orders('flock'))
+
+    random_state: int
 
     def __init__(
         self,
@@ -655,12 +664,12 @@ class GregoireChateSystem(BaseSystem):
         self.beta = beta
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the Grégoire-Chaté system of aligning particles that also attract and repel.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         x, theta = GregoireChateSystem._get_flockers(self.n_particles, self.size, self.random_state)
@@ -739,7 +748,9 @@ class GinelliNematicsSystem(BaseSystem):
     references = ('Ginelli et al. 2010', 'Chaté 2020')
     until = 300.0
     dt = 1.0
-    observables = tuple(_get_orders('flock'))
+    observables: Sequence[Observable] = tuple(_get_orders('flock'))
+
+    random_state: int
 
     def __init__(
         self,
@@ -760,12 +771,12 @@ class GinelliNematicsSystem(BaseSystem):
         self.eta = eta
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of polar particles with nematic alignment.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         x, theta = GregoireChateSystem._get_flockers(self.n_particles, self.size, self.random_state)

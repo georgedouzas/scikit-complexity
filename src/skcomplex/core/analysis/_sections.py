@@ -19,7 +19,7 @@ from ..errors import AnalysisError
 from ..types import Array
 from ._analysis_tags import AnalysisTags
 from ._base import _check_choice, _check_settings, _check_tags, _composite, _read_system
-from ._utils import compile_problem
+from ._utils import get_general_problem
 from .types import DataSource
 
 KINDS = ('poincare', 'stroboscopic')
@@ -185,7 +185,7 @@ def section(
     if direction not in DIRECTIONS:
         error_msg = f'section has direction={direction!r}. Use one of -1, 0, or 1.'
         raise AnalysisError(error_msg)
-    problem = compile_problem(_read_system(source), 'A section')
+    problem = get_general_problem(_read_system(source), 'A section')
     if problem.form not in {FormKind.ODE, FormKind.SDE}:
         error_msg = f'Sections are taken of flows in continuous time, but the system is a {problem.form}.'
         raise AnalysisError(error_msg)

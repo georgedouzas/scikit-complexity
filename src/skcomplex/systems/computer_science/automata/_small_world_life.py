@@ -156,7 +156,7 @@ class SmallWorldLifeSystem(BaseSystem):
                     graph.add_edge(row * columns + column, (row + down) % rows * columns + (column + right) % columns)
         return graph
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the cells on a rewired Moore torus and the rules of life."""
         super()._prepare(context)
         if not 0 <= self.p <= 1:

@@ -51,7 +51,7 @@ def test_hypergraph_random_walk_settles_on_the_hyperedge_weights():
 @pytest.mark.parametrize('backend', [NumpyBackend(), NumbaBackend()], ids=['numpy', 'numba'])
 def test_growing_simplicial_complex_attaches_one_triangle_per_step(backend):
     """Test that 50 steps from one triangle give 51 triangles along edges, each with its age in steps."""
-    trajectory = GrowingSimplicialComplexSystem(backend=backend).prepare().simulate(until=50, random_state=0)
+    trajectory = GrowingSimplicialComplexSystem(backend=backend, random_state=0).prepare().simulate(until=50)
     network = trajectory.get_network(-1)
     graph = network.get_graph()
     assert network.hyperedges.shape == (51, 3)

@@ -26,7 +26,9 @@ from skcomplex.systems.biology.systems_biology import (
 SYSTEM = 'early_stage_folding_intermediate'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = EarlyStageFoldingIntermediateSystem().prepare().simulate(observers=[observer], random_state=0, until=299)
+trajectory = (
+    EarlyStageFoldingIntermediateSystem().set_params(random_state=0).prepare().simulate(observers=[observer], until=299)
+)
 
 # %%
 # Projection and sampled cells

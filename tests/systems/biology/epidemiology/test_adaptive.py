@@ -71,8 +71,8 @@ def test_contact_network_epidemic_spreads_along_a_path_from_the_chosen_node():
     """Test that an epidemic started at node 0 of a path infects at every frame a path of nodes from node 0."""
     start = np.zeros(10)
     start[0] = 1.0
-    system = ContactNetworkEpidemicSystem(nx.path_graph(10), compartments='sir', gamma=0.0).prepare()
-    states = system.simulate(until=20.0, initial_state={'hosts.state': start}, random_state=0).get_values('hosts.state')
+    system = ContactNetworkEpidemicSystem(nx.path_graph(10), compartments='sir', gamma=0.0, random_state=0).prepare()
+    states = system.simulate(until=20.0, initial_state={'hosts.state': start}).get_values('hosts.state')
     counts = (states == 1).sum(axis=1)
     assert counts[-1] > 1
     for row, count in zip(states, counts, strict=True):
@@ -83,12 +83,13 @@ def test_contact_network_epidemic_spreads_along_a_path_from_the_chosen_node():
 def test_contact_network_sir_final_size_follows_the_transmissibility():
     """Test that large SIR outbreaks remove the share `S` that solves `S = 1 - exp(-5 T S)` with `T = 1 / 3`."""
     graph = nx.gnp_random_graph(1000, 5 / 999, seed=0)
-    system = ContactNetworkEpidemicSystem(graph, beta=0.5, gamma=1.0).prepare()
+    system = ContactNetworkEpidemicSystem(graph, beta=0.5, gamma=1.0, random_state=np.random.default_rng(0))
+    system.prepare()
     start = np.zeros(1000)
     start[0] = 1.0
     shares = []
-    for seed in range(200):
-        last = system.simulate(until=60.0, initial_state={'hosts.state': start}, random_state=seed)
+    for _ in range(200):
+        last = system.simulate(until=60.0, initial_state={'hosts.state': start})
         final = last.get_values('hosts.state')[-1]
         assert not (final == 1).any()
         shares.append((final == 2).mean())
@@ -100,8 +101,8 @@ def test_contact_network_sir_final_size_follows_the_transmissibility():
 def test_contact_network_sis_settles_at_an_endemic_state():
     """Test that SIS above its threshold on a random regular graph removes no host and keeps infected ones."""
     graph = nx.random_regular_graph(6, 500, seed=0)
-    system = ContactNetworkEpidemicSystem(graph, compartments='sis', infected=0.1).prepare()
-    states = system.simulate(until=30.0, random_state=0).get_values('hosts.state')
+    system = ContactNetworkEpidemicSystem(graph, compartments='sis', infected=0.1, random_state=0).prepare()
+    states = system.simulate(until=30.0).get_values('hosts.state')
     assert not (states == 2).any()
     assert (states[-20:] == 1).mean() > 0.3
 

@@ -26,9 +26,7 @@ SYSTEM = 'motility_induced_phase_separation'
 system = MotilityInducedPhaseSeparationSystem(n_particles=600, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 solver = EulerMaruyamaSolver(dt=0.005)
-trajectory = (
-    system.set_params(solver=solver).prepare().simulate(until=120, dt=0.5, observers=[observer], random_state=0)
-)
+trajectory = system.set_params(solver=solver).prepare().simulate(until=120, dt=0.5, observers=[observer])
 
 # %%
 # Bimodal local density

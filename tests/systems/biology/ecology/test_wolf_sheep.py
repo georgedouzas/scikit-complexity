@@ -5,7 +5,7 @@ from skcomplex.systems.biology.ecology import WolfSheepSystem
 
 def test_wolf_sheep_populations_change():
     """Test that the wolf and sheep counts change over 100 steps and are reported every frame."""
-    trajectory = WolfSheepSystem(20, 20, random_state=0).prepare().simulate(random_state=0, until=100)
+    trajectory = WolfSheepSystem(20, 20, random_state=0).prepare().simulate(until=100)
     for group in ('sheep', 'wolves'):
         counts = trajectory.get_values(f'{group}.count')
         assert len(counts) == 101

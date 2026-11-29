@@ -8,7 +8,7 @@ The surrogates are fitted by mode decomposition with control.
 
 import functools
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import Annotated
@@ -509,12 +509,12 @@ class KoopmanModelPredictiveControlSystem(BaseSystem):
             reference=case.reference,
         ).prepare()
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the controller and the plant built from the model parameters.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
 
         Raises:
             ValidationError:

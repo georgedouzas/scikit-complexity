@@ -232,6 +232,9 @@ class KuramotoOnNetworksSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -254,7 +257,7 @@ class KuramotoOnNetworksSystem(BaseSystem):
     references = ('Arenas et al. 2008', 'Jensen 2023')
     until = 40.0
     dt = 0.2
-    observables = tuple(order_parameter('order', 'oscillators'))
+    observables: Sequence[Observable] = tuple(order_parameter('order', 'oscillators'))
 
     @staticmethod
     def _get_network(name: str, n_nodes: int, degree: int, rewiring: float, seed: int) -> NetworkSpace:
@@ -269,6 +272,8 @@ class KuramotoOnNetworksSystem(BaseSystem):
         error_msg = f'Unknown network {name!r}. Use one of {", ".join(NETWORKS)}.'
         raise ValueError(error_msg)
 
+    random_state: int
+
     def __init__(
         self,
         n_oscillators: int = 200,
@@ -280,6 +285,7 @@ class KuramotoOnNetworksSystem(BaseSystem):
         sigma: float = 0.5,
         random_state: int = 0,
         label: str = 'system',
+        observables: Sequence[Observable] = (),
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -291,13 +297,14 @@ class KuramotoOnNetworksSystem(BaseSystem):
         self.K = K
         self.sigma = sigma
         self.random_state = random_state
+        self.observables = observables
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of Kuramoto oscillators coupled along the edges of a network.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         space = KuramotoOnNetworksSystem._get_network(
@@ -359,6 +366,9 @@ class CoupledMapLatticesOnNetworksSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -380,7 +390,9 @@ class CoupledMapLatticesOnNetworksSystem(BaseSystem):
     references = ('Arenas et al. 2008', 'Kaneko 1989')
     until = 100.0
     dt = 1.0
-    observables = (Observable('spread', group='maps', variable='x', reduce='var'),)
+    observables: Sequence[Observable] = (Observable('spread', group='maps', variable='x', reduce='var'),)
+
+    random_state: int
 
     def __init__(
         self,
@@ -393,6 +405,7 @@ class CoupledMapLatticesOnNetworksSystem(BaseSystem):
         epsilon: float = 0.9,
         random_state: int = 0,
         label: str = 'system',
+        observables: Sequence[Observable] = (),
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -404,13 +417,14 @@ class CoupledMapLatticesOnNetworksSystem(BaseSystem):
         self.r = r
         self.epsilon = epsilon
         self.random_state = random_state
+        self.observables = observables
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of chaotic logistic maps on the nodes of a network.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
 
         Raises:
             ValueError:

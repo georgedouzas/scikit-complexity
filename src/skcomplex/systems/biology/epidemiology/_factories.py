@@ -6,6 +6,7 @@
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
@@ -281,6 +282,9 @@ class SIRSystem(ReactionNetworkSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -309,6 +313,7 @@ class SIRSystem(ReactionNetworkSystem):
         gamma: float = 0.1,
         stochastic: bool = False,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -319,6 +324,7 @@ class SIRSystem(ReactionNetworkSystem):
         self.beta = beta
         self.gamma = gamma
         self.stochastic = stochastic
+        self.random_state = random_state
 
     def _get_species(self) -> dict[str, float]:
         """Return the initial numbers of susceptible, infected, and recovered individuals."""
@@ -370,6 +376,9 @@ class SISSystem(ReactionNetworkSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -397,6 +406,7 @@ class SISSystem(ReactionNetworkSystem):
         gamma: float = 0.1,
         stochastic: bool = False,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -406,6 +416,7 @@ class SISSystem(ReactionNetworkSystem):
         self.beta = beta
         self.gamma = gamma
         self.stochastic = stochastic
+        self.random_state = random_state
 
     def _get_species(self) -> dict[str, float]:
         """Return the initial numbers of susceptible and infected individuals."""

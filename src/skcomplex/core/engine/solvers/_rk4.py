@@ -3,7 +3,6 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-import math
 from collections.abc import Callable
 
 import numpy as np
@@ -38,12 +37,6 @@ class RK4Solver(Solver):
     Args:
         dt:
             The largest internal time step.
-
-        random_state:
-            The seed or generator of stochastic solvers.
-
-        until:
-            The end time of the run the solver prepares for, infinite for a run that goes on until it is stopped.
 
     See Also:
         EulerSolver: Steps with the explicit Euler rule.
@@ -88,13 +81,8 @@ class RK4Solver(Solver):
     def __init__(
         self,
         dt: float = 1e-3,
-        *,
-        random_state: int | np.random.Generator | None = None,
-        until: float = math.inf,
     ) -> None:
         self.dt = dt
-        self.random_state = random_state
-        self.until = until
 
     def _step(self, time: float, state: Array, p: Array, lengths: float | Array) -> Array:
         """Return the state after one Runge-Kutta step and the boundary laws.

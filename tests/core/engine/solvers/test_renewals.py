@@ -1,5 +1,6 @@
 """Test the renewal stepper and the renewals of fixed-step steppers."""
 
+import dataclasses
 import itertools
 
 import numpy as np
@@ -80,7 +81,7 @@ def _system(kind, size=None, label=None, solver='auto'):
 
 def _trajectory(system, until, dt, **settings):
     """Return the trajectory of a system run with a seed."""
-    return system.prepare().simulate(until=until, dt=dt, random_state=0, **settings)
+    return system.set_params(random_state=0).prepare().simulate(until=until, dt=dt, **settings)
 
 
 def _member_times(trajectory, label, member):
@@ -131,7 +132,10 @@ def test_renewal_stepper_counts_exponential_renewals():
     step = StepSpec(0.0, problem.initial_state, problem.initial_parameters, 1000.0)
     counts = [
         float(
-            problem.states.read(RenewalSolver(random_state=seed, until=1000).prepare(problem).run(step).state_, 'c.n'),
+            problem.states.read(
+                RenewalSolver().prepare(dataclasses.replace(problem, random_state=seed, until=1000)).run(step).state_,
+                'c.n',
+            ),
         )
         for seed in range(100)
     ]
@@ -178,7 +182,7 @@ def test_renewal_stepper_streams_renewals_to_rerun(monkeypatch, tmp_path):
 
     monkeypatch.setattr(rr.RecordingStream, 'log', log)
     observer = RerunObserver('renewals', save_path=tmp_path / 'run.rrd')
-    _system('c', 5).prepare().simulate(until=5, dt=1, observers=[observer], random_state=0)
+    _system('c', 5).set_params(random_state=0).prepare().simulate(until=5, dt=1, observers=[observer])
     assert logged.count(('ticks.renewals', 'Scalars')) == 6
     assert ('renewals/ticks', 'TextLog') in logged
 
@@ -225,11 +229,11 @@ def test_stepper_rejects_renewals_it_does_not_fire():
     """Test that a stepper without renewals names the steppers that fire them."""
     problem = _system('flier', label='f', solver=RK4Solver()).prepare()._problem
     with pytest.raises(SolverError, match=r'ScipyODESolver does not fire renewal laws. Use RK4Solver'):
-        ScipyODESolver(random_state=0).prepare(problem)
+        ScipyODESolver().prepare(dataclasses.replace(problem, random_state=0))
 
 
 def test_renewal_stepper_solves_the_renewal_form():
     """Test that the renewal stepper is the default solver of the renewal form."""
-    trajectory = _system('c').prepare().simulate(until=1, random_state=0)
+    trajectory = _system('c').set_params(random_state=0).prepare().simulate(until=1)
     assert trajectory.problem.form == FormKind.RENEWAL
     assert DEFAULT_SOLVERS[FormKind.RENEWAL] is RenewalSolver

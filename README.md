@@ -309,7 +309,7 @@ class Reaction(Interaction):
 
 molecules = [Element('A', values={'n': 100}), Element('B', values={'n': 80}), Element('C', values={'n': 0})]
 reaction = Reaction('bind', a='A', b='B', c='C')
-jumps = System(elements=molecules, interactions=[reaction]).prepare()
+jumps = System(elements=molecules, interactions=[reaction], random_state=0).prepare()
 mean = System(elements=molecules, interactions=[reaction], solver=ScipyODESolver()).prepare()
 jumps.form_, mean.form_
 ```
@@ -318,7 +318,7 @@ The first system is a jump process and the second ordinary differential equation
 in five time units.
 
 ```python continuation
-counted = jumps.simulate(until=5, dt=1, random_state=0).get_values('C.n')
+counted = jumps.simulate(until=5, dt=1).get_values('C.n')
 averaged = mean.simulate(until=5, dt=1).get_values('C.n')
 counted.tolist(), averaged.round(1).tolist()
 ```
@@ -414,10 +414,11 @@ magnet = System(
     elements=[spins],
     interactions=[Ising('ising', target='spins', T=1.5)],
     solver=MetropolisSolver(moves={'spins.spin': 'flip'}, neighborhood=NEAREST),
+    random_state=0,
 )
 order = []
 for temperature in (1.5, 3.5):
-    run = magnet.set_params(ising__T=temperature).prepare().simulate(until=200, random_state=0)
+    run = magnet.set_params(ising__T=temperature).prepare().simulate(until=200)
     order.append(float(np.abs(run.get_values('spins.spin')[50:].mean(axis=1)).mean().round(2)))
 order
 ```

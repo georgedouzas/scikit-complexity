@@ -122,6 +122,9 @@ class HypergraphKuramotoSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -140,7 +143,9 @@ class HypergraphKuramotoSystem(BaseSystem):
     references = ('Skardal and Arenas 2019', 'Majhi et al. 2022')
     until = 40.0
     dt = 0.1
-    observables = tuple(order_parameter('order', 'oscillators'))
+    observables: Sequence[Observable] = tuple(order_parameter('order', 'oscillators'))
+
+    random_state: int
 
     def __init__(
         self,
@@ -154,6 +159,7 @@ class HypergraphKuramotoSystem(BaseSystem):
         phases: Sequence[float] | None = None,
         random_state: int = 0,
         label: str = 'system',
+        observables: Sequence[Observable] = (),
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -166,6 +172,7 @@ class HypergraphKuramotoSystem(BaseSystem):
         self.triangles = triangles
         self.phases = phases
         self.random_state = random_state
+        self.observables = observables
 
     @staticmethod
     def _get_simplices(n_oscillators: int, links: float, triangles: float, seed: int) -> xgi.Hypergraph:
@@ -175,12 +182,12 @@ class HypergraphKuramotoSystem(BaseSystem):
         """
         return xgi.fast_random_hypergraph(n_oscillators, [links, triangles], seed=seed)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of Kuramoto oscillators coupled in pairs and by three-body interactions.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         hypergraph = self._get_simplices(self.n_oscillators, self.links, self.triangles, self.random_state)

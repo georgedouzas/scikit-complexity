@@ -6,7 +6,6 @@ Tomato buyers and farms join a programme of fair wages.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from typing import Annotated, ClassVar, Protocol, cast
 
 import numpy as np
@@ -14,7 +13,6 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
@@ -272,7 +270,7 @@ class FairFoodProgramSystem(BaseSystem):
         weights = rng.random(count)
         return weights, weights / weights.sum() * acres
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

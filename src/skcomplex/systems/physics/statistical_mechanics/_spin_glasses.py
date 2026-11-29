@@ -302,12 +302,12 @@ class EdwardsAndersonSystem(systems.BaseSystem):
         self.disorder = disorder
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the Edwards-Anderson spin glass on a periodic square lattice, with quenched random bonds.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         shape = EdwardsAndersonSystem._get_square(self.size)
@@ -415,12 +415,12 @@ class MattisSpinGlassSystem(systems.BaseSystem):
         self.h = h
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the Mattis spin glass, whose bonds follow a quenched pattern.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         shape = EdwardsAndersonSystem._get_square(self.size)

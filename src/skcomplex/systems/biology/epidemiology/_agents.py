@@ -7,7 +7,7 @@ The individuals walk on grids and travel on networks.
 # License: MIT
 
 import math
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping
 from typing import Annotated, Protocol, cast, runtime_checkable
 
 import networkx as nx
@@ -15,7 +15,6 @@ import numpy as np
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
@@ -523,12 +522,12 @@ class AgentBasedSIRSystem(BaseSystem):
             rules.append(('incubation', self._incubate))
         return [RandomWalkerEpidemicsSystem._get_rule(label, 'people', rule) for label, rule in rules]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of people who walk on a grid and infect those in their cell.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)
@@ -718,12 +717,12 @@ class RandomWalkerEpidemicsSystem(BaseSystem):
         """
         return float(other.infection) if isinstance(other, WalkerView) and other.health == SICK else 0.0
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of random walkers among whom a sick walker starts an epidemic.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)
@@ -867,12 +866,12 @@ class NetworkSIRSystem(BaseSystem):
         if float(traveller.health) == INFECTED and held + 1 >= math.floor(self.days) + 1:
             traveller.health = RECOVERED
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of SIR epidemics in cities at the nodes of a network.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         graph = self.graph

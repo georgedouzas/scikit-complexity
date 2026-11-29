@@ -68,7 +68,7 @@ def test_act_changes_a_parameter_only_above_the_target():
         interactions=[CountInteraction('count'), ControllerInteraction('controller')],
     )
     observables = [Observable('total', group='counters', variable='level', reduce='sum')]
-    trajectory = system.prepare().simulate(until=10, random_state=0, observables=observables)
+    trajectory = system.set_params(random_state=0, observables=observables).prepare().simulate(until=10)
     totals = trajectory.get_values('controller.total')[1:]
     changes = np.diff(trajectory.get_values('controller.rate'))
     np.testing.assert_array_equal(changes, (totals > 5.0).astype(float))

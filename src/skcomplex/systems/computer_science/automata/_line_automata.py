@@ -6,7 +6,6 @@ They are a nilpotent automaton and an involution.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 
 import numpy as np
@@ -210,7 +209,7 @@ class NilpotentAutomatonSystem(BaseSystem):
             return np.asarray(self.initial, dtype=float)
         return (np.random.default_rng(self.random_state).random(self.size) < self.density).astype(float)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a ring of cells and their nilpotent rule."""
         super()._prepare(context)
         if self.n < MIN_NILPOTENT_CLASS:
@@ -301,7 +300,7 @@ class InvolutiveAutomatonSystem(BaseSystem):
             return np.asarray(self.initial, dtype=float)
         return (np.random.default_rng(self.random_state).random(self.size) < self.density).astype(float)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a ring of cells and their involutive rule."""
         super()._prepare(context)
         if self.n < MIN_INVOLUTION_RUN:
