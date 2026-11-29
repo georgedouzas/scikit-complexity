@@ -44,21 +44,22 @@ systems of its own field.
 
 #### Scenario: Import a general system
 - **WHEN** a user imports `ReactionNetworkSystem` from `skcomplex.systems.general.reactions`
-- **THEN** the import succeeds, and the class is a subclass of `BaseSystem` from `skcomplex.core.components.systems`
+- **THEN** the import succeeds, and the class is a subclass of `BaseSystem` from `skcomplex.core.systems`
 
 #### Scenario: The core holds no general system
-- **WHEN** a user lists `skcomplex.core.components.systems`
+- **WHEN** a user lists `skcomplex.core.systems`
 - **THEN** it exports `BaseSystem` and `System`, and importing `ReactionNetworkSystem` from it
   fails with `ImportError`
 
 ### Requirement: Values live beside the classes that use them
 No specs package SHALL exist. A value that users build or read SHALL live in the package of the class that uses it, the
-only declaration SHALL be `RoleSpec` with the alias `Role`, in the interactions package, and no class SHALL declare
+only declaration SHALL be `RoleSpec`, exported from `skcomplex.core.components`, with the role type `Role` of
+`skcomplex.core.types`, and no class SHALL declare
 the states or parameters of an element, which its laws decide. Engine records SHALL be private dataclasses beside the
 code that uses them.
 
 #### Scenario: The declarations
-- **WHEN** a user imports `RoleSpec` and `Role` from `skcomplex.core.components.interactions`
+- **WHEN** a user imports `RoleSpec` from `skcomplex.core.components` and `Role` from `skcomplex.core.types`
 - **THEN** both imports succeed, and importing `skcomplex.core.specs` fails
 
 #### Scenario: No engine record in the public API

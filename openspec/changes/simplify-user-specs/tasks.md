@@ -68,5 +68,5 @@
 
 - [x] 6.5 Rewrite the main spec requirements that still name removed or renamed classes, such as `MatchLaw`,
       `LocalRuleLaw`, `LinearProgramLaw` and `GreedyMatchingSpec`, with the names the code has now
-- [ ] 6.6 Rewrite the main spec requirements that name module paths that no longer exist, such as
+- [x] 6.6 Rewrite the main spec requirements that name module paths that no longer exist, such as
       `skcomplex.core.components.systems` and `skcomplex.core.specs`, or that place a class in the wrong package

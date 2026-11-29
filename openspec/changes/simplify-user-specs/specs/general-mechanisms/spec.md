@@ -289,7 +289,7 @@ or a field subclass that keeps the state `x`. The engine SHALL read the values o
 
 #### Scenario: Elements of one state leave the core
 - **WHEN** a user imports `NonnegativeElement` or `PointElement` from `skcomplex.core.components.elements`
-- **THEN** the import fails with `ImportError`, and both import from `skcomplex.systems.general`
+- **THEN** the import fails with `ImportError`, and both import from `skcomplex.systems.general.elements`
 
 #### Scenario: Former elements are gone
 - **WHEN** a user imports an element of one compartment or one density from `skcomplex.core.components.elements`
