@@ -26,6 +26,7 @@ from ..problems._metric_search import MetricSearch
 from ..problems._monte_carlo_kernel import MonteCarloKernel
 from ..problems._rule_kernel import RuleKernel
 from ..problems._static_search import StaticSearch
+from .types import SimulatorProtocol
 
 
 class Trajectory:
@@ -104,10 +105,10 @@ class Trajectory:
         self.times = times
         self.states = states
         self.parameters = parameters
-        self.agents_by_frame = agents
+        self.agents = agents
         self.reporters = reporters
         self.observables = observables
-        self.events = list(events)
+        self.events = events
         self.structures = structures
         self.draws = draws
         self.log_probability = log_probability
@@ -126,7 +127,7 @@ class Trajectory:
 
     def _get_agent_names(self) -> list[str]:
         """Return the dotted names of the states of the agent groups."""
-        groups = self.agents_by_frame[0] if self.agents_by_frame else {}
+        groups = self.agents[0] if self.agents else {}
         return [f'{group}.{state}' for group, snapshot in groups.items() for state in snapshot.values]
 
     def _get_agent_values(self, name: str) -> AnyArray | list[AnyArray]:
@@ -135,7 +136,7 @@ class Trajectory:
         They are one row per frame when the group keeps the same members, and one array per frame otherwise.
         """
         group, _, state = name.rpartition('.')
-        snapshots = [frame[group] for frame in self.agents_by_frame]
+        snapshots = [frame[group] for frame in self.agents]
         values = [np.asarray(snapshot.values[state]) for snapshot in snapshots]
         if all(np.array_equal(snapshot.ids, snapshots[0].ids) for snapshot in snapshots):
             return np.stack(values)
@@ -194,17 +195,17 @@ class Trajectory:
         error_msg = f'No state or parameter named {name!r}. Available names are: {", ".join(names)}.'
         raise KeyError(error_msg)
 
-    def get_member(self, index: int, problem: BaseProblemSpec) -> 'Trajectory':
+    def get_member(self, index: int, system: SimulatorProtocol) -> 'Trajectory':
         """Return the trajectory of one member of a replicated system.
 
-        It is a trajectory of the original system.
+        It is a trajectory of the original system, whose layout a run of no length reads.
 
         Args:
             index:
                 The member index, the same in every group of the replicated system.
 
-            problem:
-                The compiled original system, whose single elements the replicated groups hold.
+            system:
+                The prepared original system, whose single elements the replicated groups hold.
 
         Returns:
             trajectory:
@@ -220,10 +221,10 @@ class Trajectory:
             >>> single = System(elements=[Element('map', values={'x': 0.2, 'r': 3.7})], interactions=[logistic])
             >>> maps = Element('map', values={'x': [0.1, 0.2, 0.3], 'r': 3.7}, size=3)
             >>> trajectory = System(elements=[maps], interactions=[logistic]).prepare().simulate(2, dt=1)
-            >>> original = single.prepare().simulate(0).problem
-            >>> trajectory.get_member(1, original).get_values('map.x').round(3).tolist()
+            >>> trajectory.get_member(1, single.prepare()).get_values('map.x').round(3).tolist()
             [0.2, 0.592, 0.894]
         """
+        problem = system.simulate(until=0.0).problem
         frames = len(self.times)
         states = np.zeros((frames, problem.states.size))
         parameters = np.zeros((frames, problem.parameters.size))
@@ -326,7 +327,7 @@ class Trajectory:
             KeyError:
                 The trajectory has no agent group of that path.
         """
-        groups = self.agents_by_frame[frame] if self.agents_by_frame else {}
+        groups = self.agents[frame] if self.agents else {}
         if group not in groups:
             error_msg = f'No agent group {group!r}. Available groups are: {", ".join(groups)}.'
             raise KeyError(error_msg)
