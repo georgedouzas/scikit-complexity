@@ -27,7 +27,7 @@ from ....core.systems import BaseSystem, System
 from ....core.types import Array, IntArray, Role
 
 MAJORITY = 5
-SCHEDULES = ('random-sequential', 'single')
+UPDATES = ('random-sequential', 'single')
 MOORE = RadiusNeighborhood(1, metric='chebyshev', center=True)
 
 
@@ -239,7 +239,7 @@ class VariantVotingInteraction(Interaction):
 class VoterImitationInteraction(Interaction):
     """Imitation of the voter system.
 
-    A voter adopts the opinion of a random neighbour. Under the schedule `'random-sequential'` every voter updates once
+    A voter adopts the opinion of a random neighbour. Under the update `'random-sequential'` every voter updates once
     per step, one after the other in a new random order, each reading the opinions the voters before it set. Under
     `'single'` one voter drawn uniformly updates per step, so a step is one update. A voter without a neighbouring voter
     keeps its opinion.
@@ -251,29 +251,40 @@ class VoterImitationInteraction(Interaction):
         target:
             The path of the group of voters.
 
-        schedule:
+        update:
             `'random-sequential'` for a sweep of every voter per step, or `'single'` for one voter drawn per step.
 
     Raises:
         ValidationError:
-            The schedule is unknown.
+            The update is unknown.
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import VoterImitationInteraction
-        >>> VoterImitationInteraction('imitation', target='voters', schedule='single').schedule
+        >>> VoterImitationInteraction('imitation', target='voters', update='single').update
         'single'
     """
 
     law_classes = (UpdateLaw,)
     draws = True
 
-    def __init__(self, label: str, *, target: Role, schedule: str = 'random-sequential') -> None:
+    def __init__(self, label: str, *, target: Role, update: str = 'random-sequential') -> None:
         super().__init__(label)
         self.target = target
-        self.schedule = schedule
+        self.update = update
+
+    def _check(self) -> None:
+        """Raise an error for an unknown update.
+
+        Raises:
+            ValidationError:
+                The update is neither `'random-sequential'` nor `'single'`.
+        """
+        if self.update not in UPDATES:
+            error_msg = f'Unknown update {self.update!r} of {self.label}. Use one of {", ".join(UPDATES)}.'
+            raise ValidationError(error_msg)
 
     def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the opinion of the agents, by the schedule, as the rule of the system.
+        """Set the opinion of the agents, by the update, as the rule of the system.
 
         Args:
             context:
@@ -281,18 +292,16 @@ class VoterImitationInteraction(Interaction):
 
         Raises:
             ValidationError:
-                The schedule is unknown.
+                The update is unknown.
         """
         super()._prepare(context)
-        if self.schedule not in SCHEDULES:
-            error_msg = f'Unknown schedule {self.schedule!r}. Use one of {", ".join(SCHEDULES)}.'
-            raise ValidationError(error_msg)
+        self._check()
         self.laws_: list[BaseLaw] = [UpdateLaw(context, self._update)]
 
     def _update(self, system: SystemView) -> None:
         """Set the opinion of one voter drawn uniformly, or of every voter one after the other in a new random order."""
         agents = cast(list[VoterView], system.get_agents('target'))
-        if self.schedule == 'single':
+        if self.update == 'single':
             agent = agents[int(system.rng.integers(len(agents)))]
             agent.opinion = float(self._get_opinion(agent, system))
             return
@@ -436,9 +445,11 @@ class MajorityRuleSystem(BaseSystem):
 class VoterSystem(BaseSystem):
     """A voter system with one voter per node of a network.
 
-    Every voter adopts the opinion of a random neighbour once per step, in a new random order. The system has the group
-    `voters`, whose opinions are the state `voters.opinion` in node order, so `simulate(initial_state={'voters.opinion':
-    x0})` starts them from chosen opinions.
+    Under the default update `'random-sequential'` every voter adopts the opinion of a random neighbour once per step,
+    in a new random order. Under `'single'` one voter drawn uniformly adopts it per step, so a step is one update and
+    the magnetisation weighted by degree is a martingale, which makes the chance of consensus at opinion 1 equal to its
+    initial value. The system has the group `voters`, whose opinions are the state `voters.opinion` in node order, so
+    `simulate(initial_state={'voters.opinion': x0})` starts them from chosen opinions in place of the drawn ones.
 
     Args:
         graph:
@@ -446,6 +457,9 @@ class VoterSystem(BaseSystem):
 
         share:
             The share of voters with opinion 1.
+
+        update:
+            `'random-sequential'` for a sweep of every voter per step, or `'single'` for one voter drawn per step.
 
         random_state:
             The seed or generator of the opinions.
@@ -458,6 +472,10 @@ class VoterSystem(BaseSystem):
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+
+    Raises:
+        ValidationError:
+            The update is unknown.
 
     Examples:
         >>> import networkx as nx
@@ -480,6 +498,7 @@ class VoterSystem(BaseSystem):
         graph: object = None,
         *,
         share: float = 0.5,
+        update: str = 'random-sequential',
         random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
@@ -488,11 +507,24 @@ class VoterSystem(BaseSystem):
         super().__init__(label, solver=solver, backend=backend)
         self.graph = graph
         self.share = share
+        self.update = update
         self.random_state = random_state
+
+    def _check(self) -> None:
+        """Raise an error for an unknown update.
+
+        Raises:
+            ValidationError:
+                The update is neither `'random-sequential'` nor `'single'`.
+        """
+        if self.update not in UPDATES:
+            error_msg = f'Unknown update {self.update!r} of {type(self).__name__}. Use one of {", ".join(UPDATES)}.'
+            raise ValidationError(error_msg)
 
     def _prepare(self, context: Sequence[Observable] | None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
+        self._check()
         graph = self.graph
         rng = np.random.default_rng(self.random_state)
         graph = nx.watts_strogatz_graph(50, 4, 0.0) if graph is None else graph
@@ -501,7 +533,7 @@ class VoterSystem(BaseSystem):
         self.system_ = System(
             self.label,
             elements=[VoterElement('voters', opinion=opinions, size=size)],
-            interactions=[VoterImitationInteraction('imitation', target='voters')],
+            interactions=[VoterImitationInteraction('imitation', target='voters', update=self.update)],
             space=NetworkSpace(graph),
         )
 

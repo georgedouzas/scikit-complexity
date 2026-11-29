@@ -37,12 +37,14 @@ def test_voter_system_refuses_initial_opinions_of_the_wrong_length():
 @pytest.mark.slow
 def test_single_voter_updates_keep_the_degree_weighted_magnetisation_a_martingale():
     """Test that one update per step on a star reaches consensus at 1 with the weighted start `(10 + 5) / 20`."""
-    voters = VoterElement('voters', opinion=np.asarray(STAR_OPINIONS), size=11)
-    imitation = VoterImitationInteraction('imitation', target='voters', schedule='single')
-    system = System(elements=[voters], interactions=[imitation], space=NetworkSpace(nx.star_graph(10))).prepare()
+    system = VoterSystem(nx.star_graph(10), update='single').prepare()
+    initial_state = {'voters.opinion': STAR_OPINIONS}
     ends = np.array(
         [
-            system.simulate(until=400, dt=400, random_state=seed).get_agents('voters', -1).values['opinion'].mean()
+            system.simulate(until=400, dt=400, initial_state=initial_state, random_state=seed)
+            .get_agents('voters', -1)
+            .values['opinion']
+            .mean()
             for seed in range(4000)
         ],
     )
@@ -50,16 +52,22 @@ def test_single_voter_updates_keep_the_degree_weighted_magnetisation_a_martingal
     assert ends.mean() == pytest.approx(0.75, abs=0.03)
 
 
-def test_voter_imitation_rejects_an_unknown_schedule():
-    """Test that an unknown schedule raises an error that lists the schedules."""
-    imitation = VoterImitationInteraction('imitation', target='voters', schedule='parallel')
+def test_voter_imitation_rejects_an_unknown_update():
+    """Test that an unknown update raises an error that names the interaction and lists the updates."""
+    imitation = VoterImitationInteraction('imitation', target='voters', update='parallel')
     system = System(
         elements=[VoterElement('voters', size=3)],
         interactions=[imitation],
         space=NetworkSpace(nx.path_graph(3)),
     )
-    with pytest.raises(ValidationError, match='random-sequential, single'):
+    with pytest.raises(ValidationError, match=r"update 'parallel' of imitation.*random-sequential, single"):
         system.prepare()
+
+
+def test_voter_system_rejects_an_unknown_update():
+    """Test that an unknown update raises an error that names the system and lists the updates."""
+    with pytest.raises(ValidationError, match=r"update 'parallel' of VoterSystem.*random-sequential, single"):
+        VoterSystem(nx.star_graph(3), update='parallel').prepare()
 
 
 def test_voter_system_reaches_consensus():
