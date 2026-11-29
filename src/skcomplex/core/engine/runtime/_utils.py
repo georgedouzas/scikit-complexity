@@ -147,20 +147,56 @@ def _prepare_runners(
     return composite, stepper if isinstance(stepper, BaseSolver) else None, runner, form
 
 
-def _compile_problem(
+def compile_problem(
     system: _CompositeSystem,
     *,
     solver: BaseSolver | None = None,
     backend: BaseBackend | None = None,
     observables: Sequence[Observable] = (),
 ) -> tuple[BaseProblemSpec, BaseSolver]:
-    """Return the problem compiled from a system and the solver of its runs."""
+    """Return the problem compiled from a system and the solver of its runs.
+
+    It turns the laws of a system into a problem once, such as the problem of the state `'population.x'` of a logistic
+    growth, so the runs of `run_problem` that change only starting values, schedules, or seeds skip compiling. The
+    systems and the analyses of the library compile through it, for an epidemic, a reaction, or a market alike.
+
+    Read more in the user guide, under Run experiments.
+
+    Args:
+        system:
+            The composite of the system.
+
+        solver:
+            The solver, or `None` for the solver of the composite or the default one.
+
+        backend:
+            The backend the problem is compiled for, such as `NumbaBackend()`, or `None` for the default one.
+
+        observables:
+            The observables compiled with the problem.
+
+    Returns:
+        problem:
+            The compiled problem, with the initial values of the system.
+
+        solver:
+            The solver of the runs, which every run copies.
+
+    See Also:
+        run_problem: Runs a system from the problem it returns.
+
+    Examples:
+        >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
+        >>> system = LogisticGrowthSystem().prepare().system_
+        >>> system.states_, type(system.solver_).__name__
+        (('population.x',), 'ScipyODESolver')
+    """
     composite, stepper, runner, form = _prepare_runners(system, solver, backend)
     simulation = Simulation(composite, compiler=form, solver=stepper, backend=runner, observables=observables).prepare()
     return simulation.problem_, simulation.stepper_
 
 
-def _run_problem(
+def run_problem(
     system: _CompositeSystem,
     compiled: tuple[BaseProblemSpec, BaseSolver] | None,
     *,
@@ -179,7 +215,80 @@ def _run_problem(
     record_draws: bool = False,
     replay: Trajectory | None = None,
 ) -> Trajectory:
-    """Return the trajectory of a run of a system, from its compiled problem if given."""
+    """Return the trajectory of a run of a system, from its compiled problem if given.
+
+    It runs a system from time 0 until `until`, from the problem that `compile_problem` built when one is given, so runs
+    that change only starting values, such as `{'population.x': 2.0}`, skip compiling. `BaseSystem.simulate` and the
+    experiments run through it, for an epidemic, a reaction, or a market alike.
+
+    Read more in the user guide, under Run experiments.
+
+    Args:
+        system:
+            The composite of the system.
+
+        compiled:
+            The problem compiled from the system with the solver of its runs, or `None` to compile the system.
+
+        until:
+            The end time of the run.
+
+        dt:
+            The time between frames, or `None` for the default of the form.
+
+        initial_state:
+            Initial values by dotted state name, or `None` for those of the problem.
+
+        solver:
+            The solver, or `None` for the one of the compiled problem, of the composite, or the default one.
+
+        backend:
+            The backend, or `None` for the default one.
+
+        observables:
+            The observables of a system that is compiled for the run.
+
+        observers:
+            The observers that receive every frame.
+
+        invariants:
+            The tolerance of every observable that must stay constant, or `None` for none.
+
+        schedule:
+            A function of time per dotted parameter name, or `None` for none.
+
+        random_state:
+            The seed or the generator of the random numbers of the run.
+
+        checked:
+            Whether to check after every frame that every state lies in its domain.
+
+        clock:
+            The clock that paces frames against wall time, or `None` to run as fast as possible.
+
+        record_draws:
+            Whether to record the named draws and jump firings of the run.
+
+        replay:
+            A trajectory recorded with its draws, whose draws the run forces, or `None`.
+
+    Returns:
+        trajectory:
+            The trajectory of the system from time 0 until the end time.
+
+    Raises:
+        ValidationError:
+            The system is not a system, or no end time is given.
+
+    See Also:
+        compile_problem: Compiles the problem it starts from.
+
+    Examples:
+        >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
+        >>> system = LogisticGrowthSystem().prepare()
+        >>> system.simulate(until=2, dt=1, initial_state={'population.x': 2.0}).times.tolist()
+        [0.0, 1.0, 2.0]
+    """
     if not isinstance(system, _CompositeSystem):
         error_msg = f'simulate takes a system, not {system!r}.'
         raise ValidationError(error_msg)

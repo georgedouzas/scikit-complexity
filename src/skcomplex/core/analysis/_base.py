@@ -21,7 +21,7 @@ from ..engine.problems import BaseProblemSpec, CompiledElementSpec, NetworkSnaps
 from ..engine.problems._composite_system import _CompositeSystem
 from ..engine.problems._layout_spec import LayoutSpec
 from ..engine.runtime import Trajectory
-from ..engine.runtime._utils import _compile_problem
+from ..engine.runtime._utils import compile_problem
 from ..enums import DataKind, DomainKind, FormKind
 from ..errors import AnalysisError, TagError, ValidationError
 from ..types import Array
@@ -363,7 +363,7 @@ def _get_problem(source: Trajectory | _CompositeSystem | BaseProblemSpec) -> Bas
     if isinstance(source, Trajectory):
         return source.problem
     if isinstance(source, _CompositeSystem):
-        return _compile_problem(source)[0]
+        return compile_problem(source)[0]
     return source
 
 

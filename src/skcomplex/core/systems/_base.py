@@ -23,7 +23,7 @@ from ..engine.compile._pass_compiler import PassCompiler
 from ..engine.problems import BaseProblemSpec
 from ..engine.problems._composite_system import _CompositeSystem
 from ..engine.runtime import BaseClock, BaseObserver, Trajectory
-from ..engine.runtime._utils import _run_problem
+from ..engine.runtime._utils import run_problem
 from ..engine.solvers import BaseSolver
 from ..enums import FormKind
 from ..errors import NotPreparedError
@@ -271,7 +271,7 @@ class BaseSystem(BaseComponent[None]):
         named = any(isinstance(value, str) for value in (starting or {}).values())
         compiled = None if named else (prepared._problem, prepared.solver_)
         end = self._get_end() if until is None else until
-        return _run_problem(
+        return run_problem(
             prepared._composite,
             compiled,
             until=0.0 if end is None and prepared.form_ == FormKind.STATIC else end,

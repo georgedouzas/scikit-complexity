@@ -9,7 +9,7 @@ from types import ModuleType
 
 from ..engine.problems import BaseProblemSpec, ProblemSpec
 from ..engine.problems._composite_system import _CompositeSystem
-from ..engine.runtime._utils import _compile_problem
+from ..engine.runtime._utils import compile_problem
 from ..errors import AnalysisError
 
 
@@ -76,7 +76,7 @@ def get_general_problem(system: _CompositeSystem | BaseProblemSpec, purpose: str
         >>> get_general_problem(trajectory.problem, 'Linear stability').states.names
         ['mass.x', 'mass.x_d1']
     """
-    problem = system if isinstance(system, BaseProblemSpec) else _compile_problem(system)[0]
+    problem = system if isinstance(system, BaseProblemSpec) else compile_problem(system)[0]
     if isinstance(problem, ProblemSpec):
         return problem
     error_msg = (
