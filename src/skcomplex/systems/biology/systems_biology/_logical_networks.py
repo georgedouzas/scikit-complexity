@@ -11,6 +11,7 @@ from itertools import product
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import NN, SR, Expression
 
 from ....core.components.elements import Element
@@ -187,6 +188,9 @@ class GeneralizedLogicalNetworkSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -211,12 +215,14 @@ class GeneralizedLogicalNetworkSystem(BaseSystem):
         levels: Mapping[str, int] | None = None,
         *,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(label, solver=solver, backend=backend)
         self.regulations = regulations
         self.levels = levels
+        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a generalised logical network of Thomas.
@@ -269,6 +275,9 @@ class PetriNetSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -294,6 +303,7 @@ class PetriNetSystem(BaseSystem):
         *,
         stochastic: bool = True,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -301,6 +311,7 @@ class PetriNetSystem(BaseSystem):
         self.places = places
         self.transitions = transitions
         self.stochastic = stochastic
+        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a Petri net.

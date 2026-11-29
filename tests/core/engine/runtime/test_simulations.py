@@ -590,14 +590,17 @@ def test_simulation_without_a_solver_runs_the_default_solver():
     assert type(simulation.stepper_) is DEFAULT_SOLVERS[simulation.problem_.form] is ScipyODESolver
 
 
-def test_simulation_runs_the_solver_instance_passed():
-    """Test that a simulation runs the solver instance it is given."""
+def test_simulation_runs_a_copy_of_the_solver_passed():
+    """Test that a simulation runs a copy of the solver it is given and never prepares the solver of the user."""
     system = System(
         elements=[PopulationElement('a', x=1)],
         interactions=[ExponentialGrowthInteraction('g', target='a', r=1.0)],
     )
     solver = ScipyODESolver(method='RK45')
-    assert Simulation(_compiled(system), solver=solver).prepare().run(until=0.1).stepper_ is solver
+    stepper = Simulation(_compiled(system), solver=solver).prepare().run(until=0.1).stepper_
+    assert stepper is not solver
+    assert stepper.method == 'RK45'
+    assert not hasattr(solver, 'problem_')
 
 
 def _get_degree(node):

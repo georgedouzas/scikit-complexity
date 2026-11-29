@@ -11,6 +11,7 @@ from math import prod
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import NN, SR, Expression
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 
@@ -215,6 +216,9 @@ class ProbabilisticBooleanNetworkSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -240,6 +244,7 @@ class ProbabilisticBooleanNetworkSystem(BaseSystem):
         inputs: Sequence[str] = SHMULEVICH_INPUTS,
         active: Sequence[str] = ('x1',),
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -247,6 +252,7 @@ class ProbabilisticBooleanNetworkSystem(BaseSystem):
         self.network = network
         self.inputs = inputs
         self.active = active
+        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a probabilistic Boolean network.

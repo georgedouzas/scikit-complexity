@@ -6,6 +6,7 @@
 from collections.abc import Sequence
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
@@ -91,6 +92,9 @@ class RepressilatorSystem(BaseSystem):
 
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -196,6 +200,7 @@ class RepressilatorSystem(BaseSystem):
         delta: float = 1.0,
         stochastic: bool = False,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -209,6 +214,7 @@ class RepressilatorSystem(BaseSystem):
         self.beta = beta
         self.delta = delta
         self.stochastic = stochastic
+        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the repressilator of Elowitz and Leibler.
@@ -372,6 +378,9 @@ class NegativeAutoregulationSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -402,6 +411,7 @@ class NegativeAutoregulationSystem(BaseSystem):
         delta: float = 1.0,
         stochastic: bool = True,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -414,6 +424,7 @@ class NegativeAutoregulationSystem(BaseSystem):
         self.beta = beta
         self.delta = delta
         self.stochastic = stochastic
+        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a gene that represses its own transcription.

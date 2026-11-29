@@ -128,9 +128,9 @@ from sklearn.base import clone
 
 from skcomplex.core.engine.viz import RerunObserver
 
-system = HareLynxSystem().prepare()
+system = HareLynxSystem(random_state=0).prepare()
 observer = RerunObserver('hare_lynx', save_path=Path(tempfile.mkdtemp()) / 'run.rrd')
-trajectory = system.set_params(random_state=0).prepare().simulate(until=10 * system.dt, observers=[observer])
+trajectory = system.simulate(until=10 * HareLynxSystem.dt, observers=[observer])
 copy = clone(system)
 hares = trajectory.get_values('hares.x').round(1)[:4].tolist()
 observer.logged_frames_ == len(trajectory.times), copy is not system, hares

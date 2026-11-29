@@ -395,6 +395,67 @@ Documented but ignored, for the user to decide:
 - **Schedules.** `ScheduleSpec` and `PhasesScheduleSpec` are removed as the design says. The phases a system declared
   through the schedule of its discrete time are gone with them, since no public owner took them.
 
+- **Solver copies (B2).** `Simulation` clones the solver it is given, and the solver a compiler names, before it
+  prepares it, so a run never sets anything on the solver of the user. A test checks that the solver of the user keeps
+  no learned attribute after a run.
+- **One seed (R2).** `BaseSystem` and `System` take `random_state=None`. It seeds what a system draws when it is built,
+  through `np.random.default_rng(random_state)`, and the dynamics of every run, through a stream spawned from
+  `np.random.SeedSequence(random_state)` as before, so the two never repeat each other's numbers. A seed gives the same
+  run every time, a generator is used as it is and so continues from run to run, and `None` gives fresh entropy. The
+  outer `System` seeds the runs of its nested systems, and a nested ready-made system keeps its own seed for its build.
+  `simulate` and the solvers take no seed.
+- **Run handed to the solver.** `BaseSolver` keeps no `__init__` of its own and has neither `random_state` nor `until`.
+  `BaseProblemSpec` gains the fields `random_state` and `until`, which `Simulation` sets on its copy of the problem for
+  every run with `dataclasses.replace`, as it already copies the problem for an initial state. Solvers read
+  `problem.random_state` through `_get_generator(problem)` and `problem.until` where they plan a whole run, such as
+  optimal control and fractional noise. A problem prepared by hand takes them the same way, as in
+  `RK4Solver().prepare(dataclasses.replace(problem, random_state=0))`, and a trajectory holds the problem of its run, so
+  `PontryaginSolver().prepare(trajectory.problem)` reads its horizon.
+- **Run settings (R3).** `BaseSystem` and `System` take `until`, `dt`, `observables` and `invariants`, so `set_params`
+  and `clone` see them. `simulate(until=..., dt=...)` still overrides the end and the time between frames of one run,
+  as `predict` takes how much to predict, so a prepared system runs to several ends without being prepared again. The
+  observables are compiled at `prepare`, so a new set of observables needs `prepare` again, and invariants are checked
+  at every run.
+- **One way each.** Observables are given only as the parameter `observables` of the system. `prepare(context)` takes no
+  observables and `simulate` takes none, and a ready-made system hands its observables to the `System` it builds
+  through `set_params`. Invariants are given only as the parameter `invariants`. Initial states are given only to
+  `simulate(initial_state=...)`, since they change from run to run as data does, and the class attribute
+  `initial_state` is removed, which no system set. A ready-made system that derives its starting values or observables
+  from its model still sets `initial_state_` and `observables_` in `_prepare`, as a learned attribute. The constitution
+  says that what a run records or checks is an argument of the run, and this choice reads it as a parameter of the
+  system that runs, which the constitution should say plainly.
+- **Transition until wave 3.** The ready-made systems keep their class attributes `until`, `dt`, `observables` and
+  `invariants`. `BaseSystem` reads them when the parameter is left at its default, through the private methods
+  `_get_end`, `_get_dt`, `_get_invariants` and `_prepare`, and the eight systems that declared `invariants` a `ClassVar`
+  now annotate it as the parameter it shadows. Wave 3 gives every ready-made system these parameters in its
+  constructor, moves the class attributes into them or into `_prepare`, and removes this fallback. The ready-made
+  systems also keep `context` in `_prepare`, now typed `None`. `LatticeGaugeFieldsSystem` no longer overrides
+  `simulate` and gives the Hamiltonian end and step through `_get_end` and `_get_dt`.
+- **Seeds of ready-made systems.** Every ready-made system whose call sites passed a seed to `simulate` and that runs or
+  may run stochastically gained `random_state=None`. Ten ready-made systems whose call sites recorded other observables
+  gained `observables=()`. Wave 3 gives the others theirs and changes the defaults of 0 or 1 to `None`. Seven systems
+  whose seed is a plain `int` that they add to annotate `random_state` as `int` on the class until wave 3 types it.
+- **Private compile and run (W2).** `compile_problem` and `run_problem` became `_compile_problem` and `_run_problem` of
+  `engine/runtime/_simulate.py`, the one place that compiles a system and runs it. `System.prepare` compiles through
+  `_compile_problem`, `BaseSystem` runs through `_run_problem`, the analyses compile through it in
+  `analysis/_utils.get_general_problem`, which replaces `compile_problem` and only checks that the problem is general,
+  and in `analysis/_base._get_problem`, and the direct `Simulation` runs of the large deviations start from a problem
+  compiled through it. `experiments/_utils.get_problem` only reads the problem a prepared system compiled. The
+  experiments seed each run through the private `BaseSystem._simulate`, which `simulate` calls with the seed of the
+  system, until W3 gives them one seeding scheme.
+- **Composite.** `_CompositeSystem` stays a private engine record, since the engine compiles it and may not import
+  `System`. It lost the class attributes of run settings and `get_run_settings`, and keeps only `observables`, which the
+  compilers attach to its copies. The experiments take only systems, so `AnySystem` is removed, `SystemSource` is
+  `BaseSystem | Callable[..., BaseSystem]`, and the paths that ran a composite are gone, with `_replicate` and its
+  helpers.
+- **Trajectory (S3).** `Trajectory` stores every constructor argument unmodified under its own name, so
+  `agents_by_frame` is `agents` and `events` is kept as given. `get_member(index, system)` takes the prepared original
+  system, typed by the protocol `SimulatorProtocol` of the new module `engine/runtime/types.py`, since the engine may
+  not import `BaseSystem`, and reads its layout from a run of no length. `Trajectory` is not frozen in wave 1. A frozen
+  dataclass must be a spec or end in `Result` under the conventions, so freezing it means renaming it
+  `TrajectoryResult` across the library or changing that convention, which is the user's choice. The simulation builds
+  a new trajectory with its draws in place of setting them on the one the recorder returns.
+
 ### Duplicates across packages (decided by the user, 2026-11-29)
 
 The user's rules: follow the scikit-learn way, and put a part in the core when it is useful for other current or

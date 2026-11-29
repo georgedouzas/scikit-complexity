@@ -183,8 +183,8 @@ of value stay outside it.
 
 - A value that only names an expression is a Python expression in the laws, such as `leverage = s.debt / s.equity`. A
   function of the namespace shares it between laws.
-- What a run records or checks is an argument of the run. `system.simulate(observables=[...])` records named values,
-  and `system.simulate(invariants={name: tolerance})` checks that the observables it names stay constant.
+- What a run records or checks is a parameter of the system that runs. `System(observables=[...])` records named
+  values, and `System(invariants={name: tolerance})` checks that the observables it names stay constant.
 
 A law can also be a Python function of time and the current values, which covers rules that have no closed form. The
 values are keyed by dotted name. Here a cull removes one deer a year while the herd holds more than 50.

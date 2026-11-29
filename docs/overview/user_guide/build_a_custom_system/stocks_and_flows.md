@@ -135,7 +135,7 @@ between two agents at once. A negative holding is an amount owed, and the total 
 traders, an [`Element`](../core_components/elements.md#element) with `size=3`, each hold 10 units of cash, and at every
 step each one lends a unit to the first trader in exchange for a claim, through a rule, an
 [`UpdateLaw`](../core_components/laws.md#updatelaw) whose value is a function. A run checks that an expression keeps
-its first value with `simulate(invariants={name: tolerance})`, where the name is an observable of the run, here the
+its first value with the parameter `invariants={name: tolerance}` of the system, where the name is an observable of the run, here the
 total net worth.
 
 ```python

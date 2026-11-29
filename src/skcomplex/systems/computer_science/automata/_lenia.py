@@ -261,6 +261,9 @@ class LeniaSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -300,6 +303,7 @@ class LeniaSystem(BaseSystem):
         channels: int = 1,
         kernels: Sequence[Kernel] | None = None,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -313,6 +317,7 @@ class LeniaSystem(BaseSystem):
         self.beta = beta
         self.channels = channels
         self.kernels = kernels
+        self.random_state = random_state
 
     @staticmethod
     def _get_initial_values(shape: tuple[int, ...], channels: int, initial: npt.ArrayLike | None) -> AnyArray:

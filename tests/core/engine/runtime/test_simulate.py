@@ -36,7 +36,6 @@ class DecaySystem(BaseSystem):
 
     until = 2.0
     dt = 0.5
-    initial_state: ClassVar[Mapping[str, object]] = {'tank.x': 4.0}
     observables = (Observable('double', _double, element='tank'),)
 
     def __init__(self, label: str = 'decay', k: float = 1.0) -> None:
@@ -46,6 +45,7 @@ class DecaySystem(BaseSystem):
     def _prepare(self, context: Sequence[Observable] | None = None) -> None:
         """Set the system of one decaying tank."""
         super()._prepare(context)
+        self.initial_state_ = {'tank.x': 4.0}
         tank = Element('tank', values={'x': 1.0})
         self.system_ = System(self.label, elements=[tank], interactions=[_decay(k=self.k)])
 
@@ -61,7 +61,7 @@ class LeakySystem(BaseSystem):
     until = 2.0
     dt = 0.5
     observables = (Observable('level', _level, element='tank'),)
-    invariants: ClassVar[Mapping[str, float]] = {'tank.level': 1e-9}
+    invariants: Mapping[str, float] | None = {'tank.level': 1e-9}
     schedule: ClassVar[Mapping[str, object]] = {'tank.k': lambda t: 0.0}
 
     def _prepare(self, context: Sequence[Observable] | None = None) -> None:
@@ -110,7 +110,7 @@ def test_simulate_takes_the_time_between_frames_and_observers():
 def test_simulate_requires_an_end_time():
     """Test that a system without a tuned end time needs `until`."""
     system = System(elements=[Element('tank', values={'x': 1.0})], interactions=[_decay()]).prepare()
-    with pytest.raises(ValidationError, match=r'has no tuned end time\. Pass `until`'):
+    with pytest.raises(ValidationError, match=r'has no end time\. Pass `until`'):
         system.simulate()
 
 

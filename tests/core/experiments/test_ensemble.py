@@ -101,8 +101,8 @@ def test_ensemble_of_a_deterministic_system_with_a_solver_that_draws():
         ensemble(system, replicates=2, until=1, solver=ScipyODESolver())
 
 
-def test_ensemble_prepares_once(monkeypatch):
-    """Test that an ensemble of 5 runs of a system prepares it once and simulates it with 5 streams."""
+def test_ensemble_prepares_a_seeded_system_once_per_run(monkeypatch):
+    """Test that an ensemble of 5 runs of a system with its own seed prepares it with 5 seeds and gives 5 runs."""
     calls = []
     prepare = System._prepare
 
@@ -112,7 +112,7 @@ def test_ensemble_prepares_once(monkeypatch):
 
     monkeypatch.setattr(System, '_prepare', counted)
     result = ensemble(PoissonProcessSystem(3), replicates=5, until=10, outputs=['counters.count'], random_state=0)
-    assert len(calls) == 1
+    assert len(calls) == 5
     assert len({tuple(series.ravel()) for series in result.get_series('counters.count')}) == 5
 
 
