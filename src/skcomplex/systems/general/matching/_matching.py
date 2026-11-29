@@ -822,18 +822,8 @@ class MatchingInteraction[SystemT: SystemViewProtocol](Interaction):
                 The settings are no dict, hold an unknown key or an unknown option, or the partner settings are
                 invalid.
         """
-        params = {} if self.rule_params is None else self.rule_params
-        if not isinstance(params, Mapping):
-            error_msg = f'The rule_params of {self.label!r} are {params!r}. Give a dict of the settings of the rule.'
-            raise ValidationError(error_msg)
         settings = RULES[self.rule] if isinstance(self.rule, str) else {}
-        for key in params:
-            if key not in settings:
-                error_msg = (
-                    f'Unknown key {key!r} in the rule_params of {self.label!r}. The rule {self.rule!r} takes '
-                    f'{", ".join(map(repr, settings)) or "no settings"}.'
-                )
-                raise ValidationError(error_msg)
+        self._check_settings('rule_params', self.rule_params, 'rule', self.rule, settings)
         for name, options in OPTIONS.items():
             if name in settings and self._get_setting(name) not in options:
                 error_msg = (
