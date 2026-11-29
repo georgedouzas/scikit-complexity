@@ -142,10 +142,6 @@ class BaseNeighborhood(BaseComponent[None]):
         """
         return ()
 
-    def _prepare(self, context: None = None) -> None:
-        """Leave the neighbourhood as it is, since it has nothing to prepare by default."""
-        super()._prepare(context)
-
 
 class BaseSpace(BaseComponent[None]):
     """An abstract space, where the members of a group live and who neighbours whom.
