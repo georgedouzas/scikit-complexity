@@ -27,7 +27,6 @@ from ._imex_euler import IMEXEulerSolver
 from ._kinetics import KineticSolver
 from ._l1 import L1Solver
 from ._lammps import LammpsSolver
-from ._lammps_fix_spec import LammpsFixSpec
 from ._lattice import LatticeSolver
 from ._maps import IterationSolver
 from ._mesa import AgentView, MesaSolver, SystemView
@@ -76,7 +75,6 @@ __all__: list[str] = [
     'IterationSolver',
     'KineticSolver',
     'L1Solver',
-    'LammpsFixSpec',
     'LammpsSolver',
     'LatticeSolver',
     'MesaSolver',

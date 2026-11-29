@@ -446,8 +446,8 @@ def get_pair_coefficients(value):
     return f'{float(value("epsilon")[0])} {float(value("sigma")[0])}'
 
 
-def get_drag_fix(fix):
-    return f'fix {fix.name} {fix.group} viscous {float(fix.value("gamma")[0])}'
+def get_drag_fix(name, group, value, **kwargs):
+    return f'fix {name} {group} viscous {float(value("gamma")[0])}'
 
 
 side = np.arange(10) * 1.2
@@ -468,10 +468,11 @@ The positions come back from LAMMPS as 21 frames of 100 atoms in 2 dimensions. T
 the interactions in LAMMPS.
 
 - `pairs` maps pair potential classes to native LAMMPS pair styles, with a function that writes their coefficients.
-- `fixes` maps interaction classes to native fixes, with a function that writes the fix.
+- `fixes` maps interaction classes to native fixes, with a function that writes the fix. It is called with the keyword
+  arguments `name`, `group`, `value`, `mass`, and `seed`, and takes `**kwargs` for those it ignores.
 
 Both maps are written for each class of one's own, as above, and the ready-made particle systems come with theirs. A
-function in `fixes` reads a seed from the random state of the run with `fix.seed()`, for a stochastic fix such as
+function in `fixes` reads a seed from the random state of the run with `seed()`, for a stochastic fix such as
 `fix langevin`.
 
 Before the first frame the solver checks the system. It raises one error that lists every element, interaction, and

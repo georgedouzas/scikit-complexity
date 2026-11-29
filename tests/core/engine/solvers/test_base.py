@@ -159,11 +159,11 @@ def test_public_names_are_classes_under_the_bases():
 
 
 def test_public_records_are_the_solver_contract():
-    """The public records are the step a solver runs, the fixes of LAMMPS, and the states of a structure.
+    """The public records are the step a solver runs and the states of a structure.
 
-    The fixes and the states are what users pass and get back.
+    The states are what users get back.
     """
-    expected = {'LammpsFixSpec', 'StepSpec', 'StructureStateSpec'}
+    expected = {'StepSpec', 'StructureStateSpec'}
     assert {name for name in solvers.__all__ if dataclasses.is_dataclass(getattr(solvers, name))} == expected
 
 

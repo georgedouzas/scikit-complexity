@@ -39,9 +39,8 @@ from ..problems._composite_system import _CompositeSystem
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._group_element import _GroupElement
 from ..problems._steps import step_count
-from ..types import PairArguments
+from ..types import FixCommand, PairArguments
 from ._external import ExternalSolver
-from ._lammps_fix_spec import FixCommand, LammpsFixSpec
 
 LAMMPS_ARGUMENTS = ['-screen', 'none', '-log', 'none', '-nocite']
 MPI_LIBRARY = Path(sys.prefix, 'lib', 'libmpi.so.12')
@@ -80,7 +79,11 @@ class LammpsSolver(ExternalSolver):
             returns the coefficients of `pair_coeff` without the cutoff, which the solver appends.
 
         fixes:
-            The function that returns the native LAMMPS fix command of interaction classes from the values of the fix.
+            The function that returns the native LAMMPS fix command of interaction classes. It is called with the
+            keyword arguments `name`, the unique name of the fix, `group`, the LAMMPS group of the atoms it acts on,
+            `value`, the function that returns the current value of a parameter of the interaction by name, `mass`,
+            the function that returns the mass of the atoms of its target, and `seed`, the function that draws a
+            random seed, and takes `**kwargs` for those it ignores.
 
         random_state:
             The seed or generator of stochastic solvers.
@@ -115,7 +118,6 @@ class LammpsSolver(ExternalSolver):
 
     See Also:
         VelocityVerletSolver: Runs the same scheme in the library itself.
-        LammpsFixSpec: The values a native fix reads.
 
     Examples:
         >>> from skcomplex.core.engine.solvers import ExternalSolver, LammpsSolver
@@ -359,14 +361,15 @@ class LammpsSolver(ExternalSolver):
                 continue
             role = item.interaction._get_role('target')
             target = self._get_role_path(item, role) if role in item.roles else None
-            fix = LammpsFixSpec(
-                name=f'fix{index}',
-                group=f'group{self.atom_numbers_[target]}' if target is not None else 'all',
-                value=functools.partial(self._get_parameter, problem, p, item.path),
-                mass=functools.partial(self._get_target_mass, problem, p, target),
-                seed=self._seed,
+            commands.append(
+                command(
+                    name=f'fix{index}',
+                    group=f'group{self.atom_numbers_[target]}' if target is not None else 'all',
+                    value=functools.partial(self._get_parameter, problem, p, item.path),
+                    mass=functools.partial(self._get_target_mass, problem, p, target),
+                    seed=self._seed,
+                ),
             )
-            commands.append(command(fix))
         if self.external_ is not None:
             commands.append('fix external all external pf/callback 1 1')
         return commands

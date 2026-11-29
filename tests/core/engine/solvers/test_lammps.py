@@ -287,6 +287,23 @@ def test_lammps_thermostat_temperature_changes_live():
     assert temperature[-10:].mean() == pytest.approx(3.0, rel=0.1)
 
 
+
+def test_lammps_calls_a_fix_with_keyword_arguments():
+    """Test that the function of a fix is called with the name, group, value, mass, and seed as keyword arguments."""
+    calls = []
+
+    def command(**kwargs):
+        calls.append(kwargs)
+        return f'fix {kwargs["name"]} {kwargs["group"]} viscous {float(kwargs["value"]("gamma")[0])}'
+
+    system = _lennard_jones_gas(interactions=[DampingInteraction('air', target='gas', gamma=0.3)])
+    native = _run(system, VelocityVerletSolver(dt=0.005), 0.2).get_values('gas.x')
+    external = _run(system, LammpsSolver(dt=0.005, fixes={DampingInteraction: command}), 0.2).get_values('gas.x')
+    assert np.allclose(external, native, atol=1e-6)
+    assert set(calls[0]) == {'name', 'group', 'value', 'mass', 'seed'}
+    assert calls[0]['mass']() > 0
+    assert isinstance(calls[0]['seed'](), int)
+
 @pytest.mark.benchmark
 def test_lammps_runs_10000_atoms_in_real_time():
     """Test that 10000 Lennard-Jones atoms keep a real-time clock within 0.2 seconds on LAMMPS."""

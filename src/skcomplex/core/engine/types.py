@@ -40,6 +40,7 @@ type TracedFunction = Callable[[object, TracedArray, TracedArray], TracedArray]
 type InterpolatingStepFunction = Callable[[float, Array, float, float], tuple[Array, Interpolant]]
 type AgentsFunction = Callable[[str], Sequence[object] | None]
 type PairArguments = Callable[[Callable[[str], Array]], str]
+type FixCommand = Callable[..., str]
 type Cost = Callable[[SimpleNamespace], object] | float
 type Drawn = dict[str, Array]
 type CellShape = tuple[IntArray, Array, Array]

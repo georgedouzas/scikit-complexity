@@ -9,8 +9,7 @@ The laws are the named particle forces, pair potentials, and thermostats.
 from collections.abc import Callable
 
 from .....core.components.interactions import BaseInteraction
-from .....core.engine.solvers import LammpsFixSpec
-from .....core.engine.types import PairArguments
+from .....core.engine.types import FixCommand, PairArguments
 from .....core.types import Array
 from ._constant_force import ConstantForceInteraction
 from ._damping import DampingInteraction
@@ -28,24 +27,31 @@ LAMMPS_PAIRS: dict[type[BaseInteraction], tuple[str, PairArguments]] = {
 }
 
 
-def _addforce(fix: LammpsFixSpec) -> str:
+def _addforce(name: str, group: str, value: Callable[[str], Array], **kwargs: object) -> str:
     """Return the `fix addforce` command of a constant force."""
-    force = [*map(float, fix.value('F')), 0.0, 0.0, 0.0]
-    return f'fix {fix.name} {fix.group} addforce {force[0]} {force[1]} {force[2]}'
+    force = [*map(float, value('F')), 0.0, 0.0, 0.0]
+    return f'fix {name} {group} addforce {force[0]} {force[1]} {force[2]}'
 
 
-def _viscous(fix: LammpsFixSpec) -> str:
+def _viscous(name: str, group: str, value: Callable[[str], Array], **kwargs: object) -> str:
     """Return the `fix viscous` command of a linear damping."""
-    return f'fix {fix.name} {fix.group} viscous {float(fix.value("gamma")[0])}'
+    return f'fix {name} {group} viscous {float(value("gamma")[0])}'
 
 
-def _langevin(fix: LammpsFixSpec) -> str:
+def _langevin(
+    name: str,
+    group: str,
+    value: Callable[[str], Array],
+    mass: Callable[[], float],
+    seed: Callable[[], int],
+    **kwargs: object,
+) -> str:
     """Return the `fix langevin` command of a Langevin thermostat."""
-    temperature, gamma = float(fix.value('temperature')[0]), float(fix.value('gamma')[0])
-    return f'fix {fix.name} {fix.group} langevin {temperature} {temperature} {fix.mass() / gamma} {fix.seed()}'
+    temperature, gamma = float(value('temperature')[0]), float(value('gamma')[0])
+    return f'fix {name} {group} langevin {temperature} {temperature} {mass() / gamma} {seed()}'
 
 
-LAMMPS_FIXES: dict[type[BaseInteraction], Callable[[LammpsFixSpec], str]] = {
+LAMMPS_FIXES: dict[type[BaseInteraction], FixCommand] = {
     ConstantForceInteraction: _addforce,
     DampingInteraction: _viscous,
     LangevinThermostatInteraction: _langevin,
