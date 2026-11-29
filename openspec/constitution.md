@@ -306,8 +306,9 @@ to fill in as the project takes shape.
   cloning, and the interactions hold their laws in `laws_`. Elements and groups derive from
   `BaseElement`, and interactions from `BaseInteraction`, which both take the label and the values of the declared
   states, parameters, and roles in one explicit constructor and list them in `get_params`, through the declaration
-  helpers they share. A system holds its elements, interactions, and nested systems, and is none of them. What a
-  run records or checks, such as observables and invariants, is an argument of the run. An element or interaction
+  helpers they share. A system holds its elements, interactions, and nested systems, and is none of them. The
+  settings of its runs, the seed, the end time, the time between frames, and what a run records or checks, such as
+  observables and invariants, are constructor parameters of the system, so `set_params` and `clone` see them. An element or interaction
   type declares its fields with `state`, `parameter`, and `role`, and a constructor setting
   that is not a declaration is taken by an explicit keyword-only `__init__` of the type. No element class is turned
   into a dataclass or given generated attributes. Every law derives from `BaseLaw` in `skcomplex.core.components.laws`
@@ -410,4 +411,4 @@ to fill in as the project takes shape.
   `BaseObserver`, and `BaseVisual`. Forms, space kinds, and traits are open vocabularies, and the law kinds are the
   seven above.
 
-**Version**: 1.15.1 | **Ratified**: 2023-01-01 | **Last Amended**: 2026-11-29
+**Version**: 1.16.0 | **Ratified**: 2023-01-01 | **Last Amended**: 2026-11-29
