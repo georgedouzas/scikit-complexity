@@ -39,12 +39,6 @@ class KineticSolver(Solver):
         dt:
             The largest time step.
 
-        random_state:
-            The seed or generator of stochastic solvers.
-
-        until:
-            The end time of the run the solver prepares for, infinite for a run that goes on until it is stopped.
-
     See Also:
         GillespieSolver: Runs jumps of counted units exactly.
 
@@ -76,14 +70,9 @@ class KineticSolver(Solver):
         self,
         n: int = 10_000,
         dt: float = 0.01,
-        *,
-        random_state: int | np.random.Generator | None = None,
-        until: float = math.inf,
     ) -> None:
         self.n = n
         self.dt = dt
-        self.random_state = random_state
-        self.until = until
 
     def _check_problem(self, problem: ProblemSpec) -> KineticProblemSpec:
         """Return a problem of encounter laws.

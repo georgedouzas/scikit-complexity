@@ -3,7 +3,6 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-import math
 from collections import deque
 
 import numpy as np
@@ -42,12 +41,6 @@ class Yoshida4Solver(Solver):
     Args:
         dt:
             The largest internal time step.
-
-        random_state:
-            The seed or generator of stochastic solvers.
-
-        until:
-            The end time of the run the solver prepares for, infinite for a run that goes on until it is stopped.
 
     Attributes:
         first_:
@@ -89,13 +82,8 @@ class Yoshida4Solver(Solver):
     def __init__(
         self,
         dt: float = 1e-3,
-        *,
-        random_state: int | np.random.Generator | None = None,
-        until: float = math.inf,
     ) -> None:
         self.dt = dt
-        self.random_state = random_state
-        self.until = until
 
     def _prepare(self, context: ProblemSpec | None) -> None:
         """Prepare the stepper and split the states of the problem into two blocks.

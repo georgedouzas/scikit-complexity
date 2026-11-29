@@ -36,17 +36,6 @@ class BaseSolver[P: BaseProblemSpec](BaseConfig[P, StepSpec]):
 
     Read more in the user guide, under Solvers.
 
-    Args:
-        random_state:
-            The seed or generator of stochastic solvers. A seed starts a stream spawned from
-            `np.random.SeedSequence(random_state)`, so the dynamics never repeat the numbers that
-            `np.random.default_rng(random_state)` gives a factory or a user for initial states. A generator is used
-            as it is.
-
-        until:
-            The end time of the run the solver prepares for, infinite for a run that goes on until it is stopped,
-            which solvers that plan or draw a whole run read.
-
     Attributes:
         problem_:
             The problem the solver is prepared to.
@@ -100,10 +89,6 @@ class BaseSolver[P: BaseProblemSpec](BaseConfig[P, StepSpec]):
     agents_: Mapping[str, list[object]]
     state_: Array
     draw_recorder_: DrawRecorder | None
-
-    def __init__(self, *, random_state: int | np.random.Generator | None = None, until: float = math.inf) -> None:
-        self.random_state = random_state
-        self.until = until
 
     @classmethod
     def _get_form(cls) -> FormKind | str:
@@ -213,7 +198,7 @@ class BaseSolver[P: BaseProblemSpec](BaseConfig[P, StepSpec]):
             error_msg = f'{type(self).__name__} solves the {form} form, but the problem has the {problem.form} form.'
             raise SolverError(error_msg)
         self.problem_ = problem
-        self.rng_ = self._get_generator()
+        self.rng_ = self._get_generator(problem)
         if isinstance(problem, ProblemSpec):
             problem.stream.bind(self.rng_)
         self.initial_state_ = problem.initial_state.copy()
@@ -231,14 +216,15 @@ class BaseSolver[P: BaseProblemSpec](BaseConfig[P, StepSpec]):
         del name, value
         return False
 
-    def _get_generator(self) -> np.random.Generator:
-        """Return the generator of the random state.
+    @staticmethod
+    def _get_generator(problem: BaseProblemSpec) -> np.random.Generator:
+        """Return the generator of the random state of the run of a problem.
 
         For a seed, it is spawned from its seed sequence.
         """
-        if isinstance(self.random_state, np.random.Generator):
-            return self.random_state
-        return np.random.default_rng(np.random.SeedSequence(self.random_state).spawn(1)[0])
+        if isinstance(problem.random_state, np.random.Generator):
+            return problem.random_state
+        return np.random.default_rng(np.random.SeedSequence(problem.random_state).spawn(1)[0])
 
     def _advance(self, t: float, x: Array, p: Array, until: float) -> Array:
         """Advance the state from time `t` to time `until`.

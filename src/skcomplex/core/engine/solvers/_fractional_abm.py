@@ -3,7 +3,6 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-import math
 
 import numpy as np
 from scipy.special import gamma
@@ -28,12 +27,6 @@ class FractionalABMSolver(CaputoSolver):
         dt:
             The fixed step. Frames must fall on multiples of it.
 
-        random_state:
-            The seed or generator of stochastic solvers.
-
-        until:
-            The end time of the run the solver prepares for, infinite for a run that goes on until it is stopped.
-
     Attributes:
         orders_:
             The order of every state component.
@@ -53,13 +46,8 @@ class FractionalABMSolver(CaputoSolver):
     def __init__(
         self,
         dt: float = 0.01,
-        *,
-        random_state: int | np.random.Generator | None = None,
-        until: float = math.inf,
     ) -> None:
         self.dt = dt
-        self.random_state = random_state
-        self.until = until
 
     def _restart(self, t: float, x: Array) -> None:
         """Start the history of drifts and the weights of the predictor and the corrector."""

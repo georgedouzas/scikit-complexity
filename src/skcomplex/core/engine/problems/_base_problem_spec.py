@@ -5,9 +5,11 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 from dataclasses import KW_ONLY, dataclass, field
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression
 from sage.modules.free_module_element import FreeModuleElement
 
@@ -163,6 +165,16 @@ class BaseProblemSpec(BaseSpec):
             The observables of the system tree, each with the path of the system that declares it, empty for the
             root, which the compiler collects.
 
+        random_state:
+            The seed or the generator of the random numbers of the run the problem is solved in, or `None` for fresh
+            entropy. A seed starts a stream spawned from `np.random.SeedSequence(random_state)`, so the dynamics never
+            repeat the numbers that `np.random.default_rng(random_state)` gives a system for what it draws when it is
+            built. A generator is used as it is. The simulation sets it from the `random_state` of the system.
+
+        until:
+            The end time of the run the problem is solved in, infinite for a run that goes on until it is stopped,
+            which solvers that plan or draw a whole run read. The simulation sets it for every run.
+
     See Also:
         ProblemSpec: The problem of the general compiler.
         OperatorProblemSpec: The problem of operator systems.
@@ -193,6 +205,8 @@ class BaseProblemSpec(BaseSpec):
     transfer_network: TransferNetworkSpec | None = field(default=None, repr=False)
     topology: TopologyKernel | None = field(default=None, repr=False)
     observables: tuple[tuple[str, Observable], ...] = field(default=(), repr=False)
+    random_state: int | np.random.Generator | None = field(default=None, repr=False)
+    until: float = math.inf
 
     @property
     def partition_problems(self) -> tuple[BaseProblemSpec, ...]:

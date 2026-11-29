@@ -1155,12 +1155,6 @@ class MesaSolver(ExternalSolver):
             is a multiple of `period`. Rules join a phase with `UpdateLaw(s.target, quote, phase='quote')`.
             which rules join with `UpdateLaw(s.target, quote, phase='quote')`.
 
-        random_state:
-            The seed or generator of the random numbers, or `None`.
-
-        until:
-            The end time of the run the solver prepares for.
-
     Attributes:
         system_:
             The Mesa system.
@@ -1184,10 +1178,8 @@ class MesaSolver(ExternalSolver):
         *,
         activation: str = 'random',
         phases: Mapping[str, Mapping[str, object]] | None = None,
-        random_state: int | np.random.Generator | None = None,
-        until: float = math.inf,
     ) -> None:
-        super().__init__(random_state=random_state, until=until)
+        super().__init__()
         self.activation = activation
         self.phases = phases
 

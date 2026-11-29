@@ -282,11 +282,11 @@ class OptimalControlSolver(Solver):
         super()._prepare(context)
         problem = self.problem_
         control_problem = self._get_control_problem(problem)
-        if not math.isfinite(self.until):
+        if not math.isfinite(problem.until):
             error_msg = 'An optimal control run needs a finite horizon. Run the simulation with `run(until=...)`.'
             raise SolverError(error_msg)
         self.control_problem_ = control_problem
-        self.horizon_ = float(self.until)
+        self.horizon_ = float(problem.until)
         self.rates_ = self._get_function(control_problem, control_problem.rates)
         self.running_ = self._get_function(control_problem, [control_problem.running])
         self.terminal_ = self._get_function(control_problem, [control_problem.terminal])

@@ -6,8 +6,6 @@
 import math
 from abc import abstractmethod
 
-import numpy as np
-
 from ...enums import FormKind
 from ...types import Array
 from ..types import Interpolant
@@ -30,12 +28,6 @@ class SDESolver(Solver):
         dt:
             The largest internal time step.
 
-        random_state:
-            The seed or generator of stochastic solvers.
-
-        until:
-            The end time of the run the solver prepares for, infinite for a run that goes on until it is stopped.
-
     See Also:
         EulerMaruyamaSolver: The default solver of noise in continuous time.
         HeunSolver: Averages the drift over each step.
@@ -55,13 +47,8 @@ class SDESolver(Solver):
     def __init__(
         self,
         dt: float = 1e-3,
-        *,
-        random_state: int | np.random.Generator | None = None,
-        until: float = math.inf,
     ) -> None:
         self.dt = dt
-        self.random_state = random_state
-        self.until = until
 
     @abstractmethod
     def _increment(

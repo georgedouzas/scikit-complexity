@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-import math
+import dataclasses
 from collections.abc import Callable, Mapping, Sequence
 
 import numpy as np
@@ -69,12 +69,6 @@ class CoSimulationSolver(Solver):
         split:
             Whether to split a problem of one form into one partition per subsystem.
 
-        random_state:
-            The seed or generator of stochastic solvers.
-
-        until:
-            The end time of the run the solver prepares for, infinite for a run that goes on until it is stopped.
-
     Attributes:
         steppers_:
             The stepper of every partition by partition name.
@@ -125,16 +119,11 @@ class CoSimulationSolver(Solver):
         sync_dt: float | None = None,
         scheme: str = 'gauss-seidel',
         split: bool = False,
-        *,
-        random_state: int | np.random.Generator | None = None,
-        until: float = math.inf,
     ) -> None:
         self.solvers = solvers
         self.sync_dt = sync_dt
         self.scheme = scheme
         self.split = split
-        self.random_state = random_state
-        self.until = until
 
     def _prepare(self, context: ProblemSpec | None) -> None:
         """Partition the problem when asked, and build and seed the partition steppers.
@@ -179,7 +168,7 @@ class CoSimulationSolver(Solver):
                 error_msg = f'The compiler returned a {type(partitioned).__name__}, not a ProblemSpec.'
                 raise TypeError(error_msg)
             problem = partitioned
-        self.problem_, self.rng_ = problem, self._get_generator()
+        self.problem_, self.rng_ = problem, self._get_generator(context)
         generators = self.rng_.spawn(len(problem.partitions))
         given = dict(self.solvers or {})
         self.steppers_: dict[str, Solver] = {}
@@ -192,7 +181,7 @@ class CoSimulationSolver(Solver):
                 error_msg = f'Partition {partition.name} has the {form} form, which has no default solver. Give one.'
                 raise ValidationError(error_msg)
             stepper = clone(solver) if solver is not None else DEFAULT_SOLVERS[FormKind(form)]()
-            stepper.set_params(random_state=generator, until=self.until).prepare(partition.problem)
+            stepper.prepare(dataclasses.replace(partition.problem, random_state=generator, until=context.until))
             self.steppers_[partition.name] = stepper
         self._held = [
             (path, reduction, self._get_reducer(reduction, problem.time))

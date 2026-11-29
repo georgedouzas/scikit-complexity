@@ -3,9 +3,6 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-import math
-
-import numpy as np
 
 from ...components.laws import RateLaw
 from ...components.laws._boundary import _BoundaryLaw
@@ -41,12 +38,6 @@ class SSPRKSolver(Solver):
         dt:
             The largest step, and the step without conservation laws.
 
-        random_state:
-            The seed or generator of stochastic solvers.
-
-        until:
-            The end time of the run the solver prepares for, infinite for a run that goes on until it is stopped.
-
     See Also:
         RK4Solver: Steps smooth flows with the classical Runge-Kutta rule.
 
@@ -78,15 +69,10 @@ class SSPRKSolver(Solver):
         order: int = 3,
         cfl: float = 0.4,
         dt: float = 0.01,
-        *,
-        random_state: int | np.random.Generator | None = None,
-        until: float = math.inf,
     ) -> None:
         self.order = order
         self.cfl = cfl
         self.dt = dt
-        self.random_state = random_state
-        self.until = until
 
     def _prepare(self, context: ProblemSpec | None) -> None:
         """Prepare the stepper and check its order.

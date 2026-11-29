@@ -43,12 +43,6 @@ class RootSolver(Solver):
         tolerance:
             The largest residual of a solution.
 
-        random_state:
-            The seed or generator of the solver, which draws nothing.
-
-        until:
-            The end time of the run the solver prepares for, which a static system does not read.
-
     Attributes:
         initial_state_:
             The solved state vector, the one frame of the run.
@@ -68,10 +62,8 @@ class RootSolver(Solver):
         *,
         method: str = 'auto',
         tolerance: float = 1e-9,
-        random_state: int | np.random.Generator | None = None,
-        until: float = np.inf,
     ) -> None:
-        super().__init__(random_state=random_state, until=until)
+        super().__init__()
         self.method = method
         self.tolerance = tolerance
 

@@ -4,8 +4,6 @@
 # License: MIT
 
 
-import math
-
 import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression, solve
@@ -67,12 +65,6 @@ class PontryaginSolver(OptimalControlSolver):
         max_iterations:
             The largest number of sweeps.
 
-        random_state:
-            The seed or generator of stochastic solvers.
-
-        until:
-            The end time of the run the solver prepares for, infinite for a run that goes on until it is stopped.
-
     Attributes:
         solution_:
             The optimal solution of the run.
@@ -111,8 +103,6 @@ class PontryaginSolver(OptimalControlSolver):
         relaxation: float = 0.5,
         tolerance: float = 1e-6,
         max_iterations: int = 1000,
-        random_state: int | np.random.Generator | None = None,
-        until: float = math.inf,
     ) -> None:
         self.objective = objective
         self.terminal = terminal
@@ -121,8 +111,6 @@ class PontryaginSolver(OptimalControlSolver):
         self.relaxation = relaxation
         self.tolerance = tolerance
         self.max_iterations = max_iterations
-        self.random_state = random_state
-        self.until = until
 
     def _prepare(self, context: ProblemSpec | None) -> None:
         """Raise an error for a missing objective, an unknown sense, or a bad setting.
