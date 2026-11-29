@@ -323,9 +323,7 @@ class UpdateLaw(BaseLaw):
         given = (self.rule_params or {}).get('field', 'GF(2)')
         field = str(given).replace(' ', '')
         if field != 'QQ' and not (field.startswith('GF(') and field.endswith(')') and field[3:-1].isdigit()):
-            error_msg = (
-                f"{owner} has the unknown field {given!r} in rule_params. Use 'QQ' or 'GF(p)' for a prime p."
-            )
+            error_msg = f"{owner} has the unknown field {given!r} in rule_params. Use 'QQ' or 'GF(p)' for a prime p."
             raise ValidationError(error_msg)
 
     def _check_target(self) -> None:
