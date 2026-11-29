@@ -60,7 +60,7 @@
       tests and docs
 - [x] 5.7 Merge the two `FreeFlightInteraction` classes into one in `systems/physics/common/particles`, used by both
       billiard systems, and drop their old exports
-- [ ] 5.8 Replace the mechanics copy of the core helpers `_resolve` and `_evaluate` with one public core function in
+- [x] 5.8 Replace the mechanics copy of the core helpers `_resolve` and `_evaluate` with one public core function in
       the scikit-learn way, named by its operation, which `invariants` and `poisson_brackets` both call
 - [ ] 5.9 Add the kind `'reddening'` to the core `rolling` analysis, and read the reddening trend of `early_warning`
       from it, removing the climate copy of `_trend`

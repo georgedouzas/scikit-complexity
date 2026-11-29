@@ -28,6 +28,7 @@ from ._emergence import EmergenceResult, emergence
 from ._entropy import EntropyResult, entropy
 from ._ergodicity import ErgodicityResult, ergodicity
 from ._events import EventsResult, events
+from ._expressions import express
 from ._fit import FitLawResult, fit_law
 from ._information import InformationResult, information
 from ._invariants import InvariantsResult, invariants
@@ -139,6 +140,7 @@ __all__: list[str] = [
     'epsilon_machine',
     'ergodicity',
     'events',
+    'express',
     'fit_law',
     'information',
     'invariants',

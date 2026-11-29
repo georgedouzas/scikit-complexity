@@ -12,7 +12,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from .....core.analysis import InvariantsResult, invariants
+from .....core.analysis import InvariantsResult, express, invariants
 from .....core.analysis.types import DataSource
 from .....core.components import Observable
 from .....core.components.interactions import BaseInteraction
@@ -82,7 +82,7 @@ def poisson_brackets(source: DataSource, expressions: Sequence[Observable]) -> d
     """
     base = invariants(source, expressions=expressions)
     pairs = _get_pairs(base)
-    values = {expression.label: _evaluate(base.namespace, expression) for expression in expressions}
+    values = {expression.label: express(base.namespace, expression) for expression in expressions}
     return {
         (first, second): sum(_get_bracket_terms(values[first], values[second], pairs), SR(0)).simplify_full()
         for first, second in itertools.combinations(values, 2)
@@ -173,24 +173,6 @@ def noether(
     return NoetherResult(invariant, SR(0) if invariant else remainder, SR(charge).simplify_full())
 
 
-def _resolve(namespace: SimpleNamespace, path: str) -> object:
-    """Return the namespace of the element or state at a path of the system."""
-    value: object = namespace
-    for part in path.replace('/', '.').split('.'):
-        if not hasattr(value, part):
-            error_msg = f'The system has no element or state at {path!r}. Give the path of a state, such as `a.x`.'
-            raise AnalysisError(error_msg)
-        value = getattr(value, part)
-    return value
-
-
-def _evaluate(namespace: SimpleNamespace, expression: Observable) -> Expression:
-    """Return the expression of an observable in the symbols of the system."""
-    value = expression.expression
-    scope = namespace if expression.element is None else _resolve(namespace, expression.element)
-    return SR(value(scope) if callable(value) else value)
-
-
 def _components(value: object) -> list[Expression]:
     """Return the components of a scalar or vector value as expressions."""
     return [SR(item) for item in value] if isinstance(value, FreeModuleElement | list | tuple) else [SR(value)]
@@ -202,9 +184,9 @@ def _get_interaction_namespace(base: InvariantsResult, interaction: BaseInteract
     for name in interaction.get_requirements().roles:
         value = getattr(interaction, name)
         if isinstance(value, str):
-            roles[name] = _resolve(base.namespace, value)
+            roles[name] = express(base.namespace, value)
         elif value:
-            roles[name] = tuple(_resolve(base.namespace, item) for item in value)
+            roles[name] = tuple(express(base.namespace, item) for item in value)
     own = getattr(base.namespace, interaction.label, SimpleNamespace())
     return SimpleNamespace(**vars(own), **roles, t=base.dynamics.problem.time)
 
@@ -259,7 +241,7 @@ def _get_variations(
     """Return the variation of every component the generator of a symmetry moves."""
     variations: dict[Expression, Expression] = {}
     for path, variation in generator(namespace).items():
-        states, changes = _components(_resolve(namespace, path)), _components(variation)
+        states, changes = _components(express(namespace, path)), _components(variation)
         if len(states) != len(changes):
             error_msg = (
                 f'The symmetry {label!r} varies {path} by {len(changes)} components for {len(states)}. Give '

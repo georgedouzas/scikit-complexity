@@ -372,3 +372,11 @@ future cases.
   docstring of the mechanics copy, which says why the particle moves along straight lines. `BilliardsSystem` and
   `CircularBilliardSystem` import it from `skcomplex.systems.physics.common.particles`, and neither
   `nonlinear_oscillators` nor `mechanics` exports it any more.
+- **Expressions.** `express(namespace, expression)` of `skcomplex.core.analysis` replaces the private `_resolve` and
+  `_evaluate` of the core and their copy in the mechanics family. An `Observable` gives its formula and a dotted or
+  slashed path gives what it names, the symbol of a state, the vector of a vector state, or the namespace of an
+  element, since the mechanics family reads the elements its roles name. It takes the namespace that `invariants`
+  already builds, the `namespace` of `InvariantsResult`, so it compiles nothing again and the result gains no method.
+  Its module declares the tags of a system, as the other symbolic analyses do, but it is not listed for discovery,
+  since it reads a namespace and not a source. It serves the total population of an epidemic, the biomass of a food
+  web, the money of an exchange economy, and the charge of a circuit, besides the brackets and charges of mechanics.
