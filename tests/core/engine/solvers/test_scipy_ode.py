@@ -538,12 +538,18 @@ def test_explicit_methods_ignore_the_option(jacobian):
 
 
 def test_unknown_option_raises():
-    """Test that an unknown Jacobian option or method raises an error that lists the options."""
+    """Test that an unknown Jacobian option or method raises an error that names the option and lists the choices."""
     problem = FisherKPPSystem(10).prepare().system_._problem
-    with pytest.raises(SolverError, match="'auto', 'exact', 'dense'"):
+    with pytest.raises(ValidationError, match=r"jacobian of ScipyODESolver.*'auto', 'exact', 'dense'"):
         ScipyODESolver(jacobian='sparse', random_state=0).prepare(problem)
-    with pytest.raises(SolverError, match='BDF'):
+    with pytest.raises(ValidationError, match=r'method of ScipyODESolver.*BDF'):
         ScipyODESolver(method='Euler', random_state=0).prepare(problem)
+
+
+def test_unknown_method_raises_when_the_system_is_prepared():
+    """Test that a system with a solver of an unknown method fails at `prepare`, before it compiles or simulates."""
+    with pytest.raises(ValidationError, match="method of ScipyODESolver is 'bogus'"):
+        FisherKPPSystem(10, solver=ScipyODESolver(method='bogus')).prepare()
 
 
 def test_exact_option_with_callable_law_raises_on_initialize():

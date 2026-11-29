@@ -11,8 +11,8 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import step
-from skcomplex.core.engine.solvers import EulerSolver, StepSpec
-from skcomplex.core.errors import SolverError
+from skcomplex.core.engine.solvers import EulerSolver
+from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 
 
@@ -53,11 +53,10 @@ def test_run_splits_a_frame_into_steps():
 
 
 def test_run_rejects_a_step_that_is_not_positive():
-    """Test that a step that is not positive raises an error."""
+    """Test that a step that is not positive raises an error when the solver is prepared."""
     problem = _relaxing_system().prepare()._problem
-    stepper = EulerSolver(dt=0.0, random_state=0).prepare(problem)
-    with pytest.raises(SolverError, match='must be positive'):
-        stepper.run(StepSpec(0.0, problem.initial_state, problem.initial_parameters, 1.0))
+    with pytest.raises(ValidationError, match=r'dt of EulerSolver is 0\.0'):
+        EulerSolver(dt=0.0, random_state=0).prepare(problem)
 
 
 def _delayed_rate(s):

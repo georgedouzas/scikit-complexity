@@ -45,26 +45,43 @@ class InvariantObserver(BaseObserver):
     def __init__(self, invariants: Mapping[str, float]) -> None:
         self.invariants = invariants
 
+    def _check(self) -> None:
+        """Raise an error for an invariant without a path or with a negative tolerance.
+
+        Every invariant must name an observable with a nonnegative tolerance.
+
+        Raises:
+            ValidationError:
+                The invariants are no mapping, a path is no string, or a tolerance is no nonnegative number.
+        """
+        super()._check()
+        if not isinstance(self.invariants, Mapping):
+            error_msg = (
+                f'The invariants of InvariantObserver are {self.invariants!r}. Map the path of every observable to its '
+                'tolerance.'
+            )
+            raise ValidationError(error_msg)
+        for path, tolerance in self.invariants.items():
+            if not isinstance(path, str) or isinstance(tolerance, bool) or not isinstance(tolerance, int | float):
+                error_msg = (
+                    f'The invariant {path!r} in `invariants` of InvariantObserver needs a string path and a numeric '
+                    f'tolerance, not {tolerance!r}.'
+                )
+                raise ValidationError(error_msg)
+            if not tolerance >= 0:
+                error_msg = (
+                    f'The tolerance {tolerance!r} of the invariant {path} in `invariants` of InvariantObserver must be '
+                    'nonnegative.'
+                )
+                raise ValidationError(error_msg)
+
     def _prepare(self, context: BaseProblemSpec | None) -> None:
         """Forget the values of the invariants of an earlier run.
-
-        It first raises an error for an invariant without observable or with a negative tolerance. Every invariant must
-        name an observable with a nonnegative tolerance.
 
         Args:
             context:
                 The compiled problem the run advances.
         """
-        if not isinstance(self.invariants, Mapping):
-            error_msg = f'invariants = {self.invariants!r} must map the path of every observable to its tolerance.'
-            raise ValidationError(error_msg)
-        for path, tolerance in self.invariants.items():
-            if not isinstance(path, str) or isinstance(tolerance, bool) or not isinstance(tolerance, int | float):
-                error_msg = f'The invariant {path!r} needs a string path and a numeric tolerance, not {tolerance!r}.'
-                raise ValidationError(error_msg)
-            if not tolerance >= 0:
-                error_msg = f'The tolerance {tolerance!r} of the invariant {path} must be nonnegative.'
-                raise ValidationError(error_msg)
         del context
         self.initial_: dict[str, float] = {}
 

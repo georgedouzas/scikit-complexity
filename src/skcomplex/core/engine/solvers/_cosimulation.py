@@ -136,10 +136,22 @@ class CoSimulationSolver(Solver):
         self.random_state = random_state
         self.until = until
 
+    def _check(self) -> None:
+        """Raise an error for an unknown coupling scheme or a solver of a partition that is invalid.
+
+        Raises:
+            ValidationError:
+                The scheme is unknown, or an option of a solver of a partition is invalid.
+        """
+        super()._check()
+        if self.scheme not in SCHEMES:
+            error_msg = f'The scheme of CoSimulationSolver is {self.scheme!r}. Use one of {", ".join(SCHEMES)}.'
+            raise ValidationError(error_msg)
+        for solver in (self.solvers or {}).values():
+            solver._check()
+
     def _prepare(self, context: ProblemSpec | None) -> None:
         """Partition the problem when asked, and build and seed the partition steppers.
-
-        It first raises an error for an unknown coupling scheme.
 
         There is one stepper per partition.
 
@@ -152,16 +164,13 @@ class CoSimulationSolver(Solver):
                 No problem is passed.
 
             SolverError:
-                The problem is not a co-simulation and `split` is false. The scheme is unknown.
+                The problem is not a co-simulation and `split` is false.
 
             TypeError:
                 The compiler of the partitions does not return a problem of the compiler.
         """
-        if self.scheme not in SCHEMES:
-            error_msg = f'scheme = {self.scheme!r} must be one of {", ".join(SCHEMES)}.'
-            raise SolverError(error_msg)
         if context is None:
-            error_msg = 'A solver prepares on a compiled problem. Pass the problem to `prepare`.'
+            error_msg = 'CoSimulationSolver prepares on a compiled problem. Pass the problem to `prepare`.'
             raise ContextError(error_msg)
         problem = context
         initial_state = problem.initial_state.copy()
@@ -189,7 +198,10 @@ class CoSimulationSolver(Solver):
                 solver = solver._get_member_solver()
             form = partition.problem.form
             if solver is None and not isinstance(form, FormKind):
-                error_msg = f'Partition {partition.name} has the {form} form, which has no default solver. Give one.'
+                error_msg = (
+                    f'The partition {partition.name} has the {form} form, which has no default solver. Give one in '
+                    '`solvers` of CoSimulationSolver.'
+                )
                 raise ValidationError(error_msg)
             stepper = clone(solver) if solver is not None else DEFAULT_SOLVERS[FormKind(form)]()
             stepper.set_params(random_state=generator, until=self.until).prepare(partition.problem)
@@ -268,10 +280,16 @@ class CoSimulationSolver(Solver):
             for partition in self.problem_.partitions
         )
         if count < 1 or abs(count * interval - duration) > TOLERANCE * max(1.0, duration):
-            error_msg = f'sync_dt = {self.sync_dt!r} must divide the frame duration {duration!r}.'
+            error_msg = (
+                f'The sync_dt of CoSimulationSolver is {self.sync_dt!r}. Give a divisor of the frame duration '
+                f'{duration!r}.'
+            )
             raise ValidationError(error_msg)
         if stepwise and not EntrySpec._contains(ZZ, round(interval, 9)):
-            error_msg = f'sync_dt = {interval!r} must be a whole number of steps for discrete and agent partitions.'
+            error_msg = (
+                f'The sync_dt of CoSimulationSolver is {interval!r}. Give a whole number of steps for discrete and '
+                'agent partitions.'
+            )
             raise ValidationError(error_msg)
         return [
             (t + index * interval, until if index == count - 1 else t + (index + 1) * interval)

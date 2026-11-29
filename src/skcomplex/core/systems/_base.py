@@ -25,7 +25,7 @@ from ..engine.problems._composite_system import _CompositeSystem
 from ..engine.runtime import BaseClock, BaseObserver, Trajectory, run_problem
 from ..engine.solvers import BaseSolver
 from ..enums import FormKind
-from ..errors import NotPreparedError
+from ..errors import NotPreparedError, ValidationError
 
 AUTO = 'auto'
 SETTINGS = ('solver', 'backend')
@@ -111,6 +111,28 @@ class BaseSystem(BaseComponent[Sequence[Observable]]):
         super().__init__(label)
         self.solver = solver
         self.backend = backend
+
+    def _check(self) -> None:
+        """Raise an error for a label, a solver, or a backend the system cannot take.
+
+        A solver or a backend given as an object checks its own options too, so a bad option fails when the system is
+        prepared, not when it simulates.
+
+        Raises:
+            ValidationError:
+                The solver is not `'auto'` or a solver, the backend is not `'auto'` or a backend, or an option of
+                either is invalid, named in the message.
+        """
+        super()._check()
+        for name, kind in (('solver', BaseSolver), ('backend', BaseBackend)):
+            value = getattr(self, name)
+            if value != AUTO and not isinstance(value, kind):
+                error_msg = (
+                    f'The {name} of the system {self.label!r} must be {AUTO!r} or a {kind.__name__}, not {value!r}.'
+                )
+                raise ValidationError(error_msg)
+            if isinstance(value, kind):
+                value._check()
 
     def _get_composite(self) -> _CompositeSystem:
         """Return the composite of the components that the engine compiles.

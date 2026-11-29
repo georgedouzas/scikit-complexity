@@ -114,8 +114,9 @@ class BaseConfig[ContextT, InputT](_BaseEstimator[ContextT]):
     checks the arguments, raising a named error for one it cannot take, and sets the attributes that end in `_`. Its
     method `run(inputs, final=False)` does the one job of the prepared object, such as a step of a solver, and keeps
     what it produces in attributes that end in `_`. A last call with `final=True` also frees what `prepare` took, such
-    as an open file. A subclass writes the private methods `_check`, `_prepare`, and `_run`. It is the base of the solvers that
-    step a chemical reactor, the backends that run a forest fire, and the observers that record an epidemic.
+    as an open file. A subclass writes the private methods `_check`, `_prepare`, and `_run`. It is the base of the
+    solvers that step a chemical reactor, the backends that run a forest fire, and the observers that record an
+    epidemic.
 
     Read more in the user guide, under Extend the library.
 

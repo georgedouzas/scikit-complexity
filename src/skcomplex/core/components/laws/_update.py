@@ -375,8 +375,8 @@ class UpdateLaw(BaseLaw):
         Raises:
             ValidationError:
                 The value is a NumPy array, an increment law has a source, a local rule has a neighbourhood that
-                is no neighbourhood, an unknown schedule, an unknown rule, or a setting of a law of one member, or a
-                request or one of its settings is bad.
+                is no neighbourhood, an unknown schedule, an unknown rule, or a setting of a law of one member, a
+                request or one of its settings is bad, or the local rule the law runs as is invalid.
         """
         super()._check()
         self._check_array('value')
@@ -391,6 +391,8 @@ class UpdateLaw(BaseLaw):
         self._check_local_rule()
         self._check_arrays()
         self._check_activity()
+        if self.neighborhood is not None:
+            self._get_local_rule()._check()
 
     def _check_activity(self) -> None:
         """Raise an error for an activity that is no expression or that has no label."""
@@ -449,7 +451,5 @@ class UpdateLaw(BaseLaw):
                 The next value.
         """
         if self.neighborhood is not None:
-            rule = self._get_local_rule()
-            rule._check()
-            return rule._get_value(inputs)
+            return self._get_local_rule()._get_value(inputs)
         return self._evaluate(self.value, inputs)

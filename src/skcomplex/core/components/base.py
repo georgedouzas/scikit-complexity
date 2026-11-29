@@ -359,18 +359,31 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
                 state, a parameter, or a role is invalid.
         """
         self._check_label()
-        declared = self._get_declared().values()
-        for item in declared:
+        declared = self._get_declared()
+        for name, item in declared.items():
             if not isinstance(item.spec, _State | _Parameter | RoleSpec):
-                error_msg = f'A declared variable is a state, a parameter, or a role, but its spec is {item.spec!r}.'
+                error_msg = (
+                    f'The declared variable {name} of {self._get_owner()} is a state, a parameter, or a role, but its '
+                    f'spec is {item.spec!r}.'
+                )
                 raise ValidationError(error_msg)
-        for spec in [*self._get_specs().values(), *(item.spec for item in declared)]:
-            if isinstance(spec, _State):
-                self._check_declared_state(spec)
-            elif isinstance(spec, _Parameter):
-                self._check_declared_parameter(spec)
-            else:
-                spec._check()
+        specs = {**self._get_specs(), **{name: item.spec for name, item in declared.items()}}
+        for name, spec in specs.items():
+            try:
+                self._check_declared(spec)
+            except ValidationError as error:
+                error_msg = f'The argument {name} of {self._get_owner()} is invalid. {error}'
+                raise type(error)(error_msg) from error
+
+    @staticmethod
+    def _check_declared(spec: _Spec) -> None:
+        """Raise an error for the spec of a state, a parameter, or a role that is invalid."""
+        if isinstance(spec, _State):
+            BaseComponent._check_declared_state(spec)
+        elif isinstance(spec, _Parameter):
+            BaseComponent._check_declared_parameter(spec)
+        else:
+            spec._check()
 
     @staticmethod
     def _check_declared_group(spec: _State) -> None:

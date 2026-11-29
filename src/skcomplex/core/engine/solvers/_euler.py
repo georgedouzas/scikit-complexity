@@ -11,7 +11,7 @@ from ...components.laws import EventLaw, RateLaw
 from ...components.laws._boundary import _BoundaryLaw
 from ...components.spaces._continuous_time import _ContinuousTime
 from ...enums import FormKind, OrderKind
-from ...errors import SolverError
+from ...errors import ValidationError
 from ...types import Array
 from ..backends import SupportSpec
 from ..problems._steps import step_count
@@ -112,6 +112,18 @@ class EulerSolver(Solver):
             take=take,
         )
 
+    def _check(self) -> None:
+        """Raise an error for an internal step that is not positive.
+
+        Raises:
+            ValidationError:
+                The step dt is not positive.
+        """
+        super()._check()
+        if not self.dt > 0:
+            error_msg = f'The dt of {type(self).__name__} is {self.dt!r}. Give a positive step.'
+            raise ValidationError(error_msg)
+
     def _advance(self, t: float, x: Array, p: Array, until: float) -> Array:
         """Integrate the drift from time `t` to time `until` in equal steps.
 
@@ -133,14 +145,7 @@ class EulerSolver(Solver):
         Returns:
             state:
                 The state vector at time `until`.
-
-        Raises:
-            SolverError:
-                The internal step is not positive.
         """
-        if not self.dt > 0:
-            error_msg = f'dt = {self.dt!r} must be positive.'
-            raise SolverError(error_msg)
         if until <= t or self.problem_.drift is None:
             return x
         if BaseSolver._is_hybrid(self.problem_, t, until):

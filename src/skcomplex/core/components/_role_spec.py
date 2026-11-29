@@ -70,7 +70,7 @@ class RoleSpec(BaseSpec):
                 The role is both variadic and a noise role.
         """
         if self.variadic and self.noise:
-            error_msg = 'A role is either variadic or a noise role, not both.'
+            error_msg = 'A RoleSpec takes either variadic=True or noise=True, not both.'
             raise ValidationError(error_msg)
 
     def accepts(self, kind: ElementKind) -> bool:

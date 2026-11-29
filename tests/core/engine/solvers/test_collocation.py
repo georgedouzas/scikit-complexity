@@ -124,7 +124,7 @@ def test_collocation_harvests_bang_bang():
 
 def test_collocation_rejects_unknown_scheme():
     """Test that an unknown scheme is rejected when the solver is prepared."""
-    with pytest.raises(ValidationError, match='Unknown collocation scheme'):
+    with pytest.raises(ValidationError, match='scheme of CollocationSolver'):
         _linear_quadratic(CollocationSolver(scheme='euler')).simulate(until=1.0)
 
 

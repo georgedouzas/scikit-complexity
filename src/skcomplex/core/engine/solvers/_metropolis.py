@@ -125,21 +125,26 @@ class MetropolisSolver(BaseObjectiveSolver):
         """Return the form the solver solves."""
         return FormKind.STATIC
 
+    def _check(self) -> None:
+        """Raise an error for a temperature or a step that is not positive.
+
+        Raises:
+            ValidationError:
+                The temperature or the step is not positive.
+        """
+        super()._check()
+        for name in ('temperature', 'step'):
+            if not getattr(self, name) > 0:
+                error_msg = f'The {name} of MetropolisSolver must be positive, but it is {getattr(self, name)!r}.'
+                raise ValidationError(error_msg)
+
     def _prepare(self, context: ProblemSpec | None) -> None:
         """Prepare the solver for a problem, reading the objective.
 
         Args:
             context:
                 The compiled problem.
-
-        Raises:
-            ValidationError:
-                The temperature or the step is not positive.
         """
-        for name in ('temperature', 'step'):
-            if not getattr(self, name) > 0:
-                error_msg = f'The {name} of MetropolisSolver must be positive, but it is {getattr(self, name)!r}.'
-                raise ValidationError(error_msg)
         super()._prepare(context)
         self.evaluate_ = self._get_objective_function(self.problem_)
 

@@ -75,20 +75,25 @@ class GradientFlowSolver(BaseObjectiveSolver):
         """Return the form the solver solves."""
         return FormKind.STATIC
 
+    def _check(self) -> None:
+        """Raise an error for a step that is not positive.
+
+        Raises:
+            ValidationError:
+                The step is not positive.
+        """
+        super()._check()
+        if not self.dt > 0:
+            error_msg = f'The step dt of GradientFlowSolver must be positive, but it is {self.dt!r}.'
+            raise ValidationError(error_msg)
+
     def _prepare(self, context: ProblemSpec | None) -> None:
         """Prepare the solver for a problem, reading the objective and its gradient.
 
         Args:
             context:
                 The compiled problem.
-
-        Raises:
-            ValidationError:
-                The step is not positive.
         """
-        if not self.dt > 0:
-            error_msg = f'The step dt of GradientFlowSolver must be positive, but it is {self.dt!r}.'
-            raise ValidationError(error_msg)
         super()._prepare(context)
         self.evaluate_ = self._get_objective_function(self.problem_)
 

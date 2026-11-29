@@ -158,6 +158,17 @@ def test_prepare_rejects_bad_solver() -> None:
         meadow_system(solver='fast').prepare()
 
 
+def test_prepare_checks_the_options_of_its_solver_and_backend() -> None:
+    """A solver or a backend with an invalid option fails when the system is prepared, before it compiles."""
+    system = System('ecology', systems=[LotkaVolterraSystem(label='meadow')], solver=ScipyODESolver(method='bogus'))
+    with pytest.raises(ValidationError, match="method of ScipyODESolver is 'bogus'"):
+        system.prepare()
+    assert not hasattr(system, '_problem')
+    system = System('ecology', systems=[LotkaVolterraSystem(label='meadow')], backend=NumbaBackend(parallel='yes'))
+    with pytest.raises(ValidationError, match='parallel of NumbaBackend'):
+        system.prepare()
+
+
 def test_nested_system_runs_in_parent() -> None:
     """A system nested in another one runs inside it."""
     parent = System('world', systems=[meadow_system()]).prepare()

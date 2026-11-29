@@ -19,7 +19,7 @@ from ...components.laws._linear_program import _LinearProgramLaw
 from ...components.spaces import BaseSpace
 from ...components.spaces._continuous_time import _ContinuousTime
 from ...enums import FormKind, OrderKind
-from ...errors import SolverError
+from ...errors import SolverError, ValidationError
 from ...types import Array
 from ..backends import SupportSpec
 from ..problems import ProblemSpec, RunStateSpec
@@ -165,6 +165,23 @@ class ScipyODESolver(Solver):
         self.random_state = random_state
         self.until = until
 
+    def _check(self) -> None:
+        """Raise an error for an unknown method or Jacobian option.
+
+        Raises:
+            ValidationError:
+                The method or the Jacobian option is unknown.
+        """
+        super()._check()
+        if self.method != 'auto' and self.method not in METHODS:
+            error_msg = f'The method of ScipyODESolver is {self.method!r}. Use one of auto, {", ".join(METHODS)}.'
+            raise ValidationError(error_msg)
+        if self.jacobian not in JACOBIANS:
+            error_msg = (
+                f'The jacobian of ScipyODESolver is {self.jacobian!r}. Use one of {", ".join(map(repr, JACOBIANS))}.'
+            )
+            raise ValidationError(error_msg)
+
     def _prepare(self, context: ProblemSpec | None) -> None:
         """Prepare the stepper for a problem, with no integrator yet.
 
@@ -174,20 +191,13 @@ class ScipyODESolver(Solver):
 
         Raises:
             SolverError:
-                The problem is not an ODE, the method or the Jacobian option is unknown, or `LSODA` would store a dense
-                matrix larger than its limit.
+                The problem is not an ODE, or `LSODA` would store a dense matrix larger than its limit.
 
             ValidationError:
                 The exact Jacobian is asked for laws without a symbolic form.
         """
         super()._prepare(context)
         problem = self.problem_
-        if self.method != 'auto' and self.method not in METHODS:
-            error_msg = f'Unknown method {self.method!r}. Use one of auto, {", ".join(METHODS)}.'
-            raise SolverError(error_msg)
-        if self.jacobian not in JACOBIANS:
-            error_msg = f'Unknown Jacobian option {self.jacobian!r}. Use one of {", ".join(map(repr, JACOBIANS))}.'
-            raise SolverError(error_msg)
         self.jacobian_pattern_ = None
         self.jacobian_options_: dict[str, object] = {}
         self._exact = False

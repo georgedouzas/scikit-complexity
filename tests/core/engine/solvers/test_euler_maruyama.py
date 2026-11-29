@@ -12,7 +12,7 @@ from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import BaseLaw, NoiseLaw
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.solvers import EulerMaruyamaSolver, HeunSolver, StepSpec
-from skcomplex.core.errors import SolverError
+from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role, WienerProcess
 from skcomplex.systems.economics.finance import (
@@ -69,10 +69,8 @@ def test_euler_maruyama_nonpositive_dt_raises_error():
     """Test that the internal step must be positive."""
     system = System(elements=[AssetElement('s')], interactions=[GeometricBrownianMotionInteraction('gbm', target='s')])
     problem = system.prepare()._problem
-    stepper = EulerMaruyamaSolver(dt=0.0)
-    stepper.set_params(random_state=np.random.default_rng(0)).prepare(problem)
-    with pytest.raises(SolverError, match='positive'):
-        stepper.run(StepSpec(0.0, problem.initial_state, problem.initial_parameters, 1.0))
+    with pytest.raises(ValidationError, match=r'dt of EulerMaruyamaSolver is 0\.0'):
+        EulerMaruyamaSolver(dt=0.0, random_state=np.random.default_rng(0)).prepare(problem)
 
 
 def test_euler_maruyama_same_seed_on_both_backends():

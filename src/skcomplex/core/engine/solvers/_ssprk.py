@@ -12,7 +12,7 @@ from ...components.laws._boundary import _BoundaryLaw
 from ...components.spaces import BaseSpace
 from ...components.spaces._continuous_time import _ContinuousTime
 from ...enums import FormKind, OrderKind
-from ...errors import SolverError
+from ...errors import ValidationError
 from ...types import Array
 from ..backends import SupportSpec
 from ..problems import ProblemSpec
@@ -88,22 +88,27 @@ class SSPRKSolver(Solver):
         self.random_state = random_state
         self.until = until
 
+    def _check(self) -> None:
+        """Raise an error for an order other than 2 or 3.
+
+        Raises:
+            ValidationError:
+                The order is not 2 or 3.
+        """
+        super()._check()
+        if self.order not in {2, 3}:
+            error_msg = f'The order of SSPRKSolver is {self.order!r}. Give 2 or 3.'
+            raise ValidationError(error_msg)
+
     def _prepare(self, context: ProblemSpec | None) -> None:
-        """Prepare the stepper and check its order.
+        """Prepare the stepper and the smallest spacing of its fields.
 
         Args:
             context:
                 The compiled problem.
-
-        Raises:
-            SolverError:
-                The order is not 2 or 3, or the problem is not an ODE.
         """
         super()._prepare(context)
         problem = self.problem_
-        if self.order not in {2, 3}:
-            error_msg = f'SSPRKSolver has order 2 or 3, not {self.order}.'
-            raise SolverError(error_msg)
         self.spacing_ = min((min(volume.spacings) for volume in problem.volumes), default=None)
 
     def _step_size(self, x: Array, p: Array) -> float:

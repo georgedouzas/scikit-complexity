@@ -76,10 +76,21 @@ class ConservationObserver(BaseObserver):
             totals[quantity] = total - (float(np.sum(layout.read(state, boundary))) if boundary is not None else 0.0)
         return totals
 
+    def _check(self) -> None:
+        """Raise an error unless both tolerances are nonnegative numbers.
+
+        Raises:
+            ValidationError:
+                The relative or the absolute tolerance is no nonnegative number.
+        """
+        super()._check()
+        for name, value in (('rtol', self.rtol), ('atol', self.atol)):
+            if isinstance(value, bool) or not isinstance(value, int | float) or not value >= 0:
+                error_msg = f'The {name} of ConservationObserver is {value!r}. Give a nonnegative number.'
+                raise ValidationError(error_msg)
+
     def _prepare(self, context: BaseProblemSpec | None) -> None:
         """Keep the quantities of the problem.
-
-        It first raises an error unless both tolerances are nonnegative numbers.
 
         Args:
             context:
@@ -89,10 +100,6 @@ class ConservationObserver(BaseObserver):
             SimulationError:
                 No problem is passed, or the problem has no transfer network, such as a partitioned problem.
         """
-        for name, value in (('rtol', self.rtol), ('atol', self.atol)):
-            if isinstance(value, bool) or not isinstance(value, int | float) or not value >= 0:
-                error_msg = f'{name} = {value!r} must be a nonnegative number.'
-                raise ValidationError(error_msg)
         if context is None:
             error_msg = 'The conservation monitor prepares on a compiled problem. Pass the problem to `prepare`.'
             raise SimulationError(error_msg)

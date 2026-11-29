@@ -105,7 +105,7 @@ message, system.set_params(solver=RK4Solver()).prepare().simulate(until=2, dt=1.
 ).tolist()
 ```
 
-The message reads "A solver prepares on a compiled problem. Pass the problem to `prepare`." The fix gives the solver
+The message reads "RK4Solver prepares on a compiled problem. Pass the problem to `prepare`." The fix gives the solver
 to the system as its `solver`, and `prepare` of the system compiles the problem and prepares the solver on it. The run
 gives 30.0, 46.4, and 68.5 thousand hares.
 
@@ -476,8 +476,9 @@ except SpaceError as error:
 message, int(run(extent=[10.0, 10.0]).get_values('agents.count')[-1])
 ```
 
-The message reads "The layers park hold regions of a map, and the space has 3 dimensions. Give the space 2
-dimensions." The fix gives the space an extent of two dimensions, and the 10 agents then start in the park.
+The message reads "The layers park in `regions` of ContinuousSpace 'space' hold regions of a map, and the space has
+3 dimensions. Give the space 2 dimensions." The fix gives the space an extent of two dimensions, and the 10 agents
+then start in the park.
 
 ## SpaceTooLargeError
 
@@ -499,7 +500,7 @@ except SpaceTooLargeError as error:
 message, PhaseSpace(LatticeSpace((10, 10)), speeds, limit=10_000).prepare().size_
 ```
 
-The message reads "The phase space would take 80000 sites, above its limit of 10000." The fix uses fewer cells, here a
+The message reads "PhaseSpace 'space' would take 80000 sites, above its limit of 10000." The fix uses fewer cells, here a
 lattice of ten by ten with 3200 sites. For the ball of a group, the fix is a smaller radius or a finite quotient.
 
 ## PhaseSpaceTooLargeError
@@ -518,7 +519,7 @@ except PhaseSpaceTooLargeError as error:
 message, PhaseSpace(LatticeSpace((10, 10)), [('v', 64, -4.0, 4.0, False)], limit=100_000).prepare().size_
 ```
 
-The message reads "The phase space would take 640000 sites, above its limit of 100000." The fix uses fewer cells,
+The message reads "PhaseSpace 'space' would take 640000 sites, above its limit of 100000." The fix uses fewer cells,
 here a lattice of ten by ten with 6400 sites, or a higher `limit` when the memory allows.
 
 ## UnregisteredLawError
@@ -627,25 +628,29 @@ pass to the compiler, and the fix adds the pass that writes the field or splits 
 
 ## SolverError
 
-A solver that does not fit its problem, or that fails to advance it, raises this error. A fixed step must be positive.
+A solver that does not fit its problem, or that fails to advance it, raises this error. A spread that grows as the
+square of its size reaches infinity at time 1, so no solver advances it beyond.
 
 ```python
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.errors import SolverError
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+from skcomplex.core.systems import System
 
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
+spread = Interaction('spread', roles={'target': 'fire'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t), s.target.x**2)])
+system = System(elements=[Element('fire', values={'x': 1.0})], interactions=[spread])
 try:
-    system.set_params(solver=RK4Solver(dt=-0.1)).prepare().simulate(until=2, dt=1.0)
+    system.prepare().simulate(until=2)
 except SolverError as error:
     message = str(error)
-message, system.set_params(solver=RK4Solver(dt=0.1)).prepare().simulate(until=2, dt=1.0).get_values('prey.x').round(
-    1
-).tolist()
+message
 ```
 
-The message reads "dt = -0.1 must be positive." With a step of 0.1 the run gives 30.0, 46.4, and 68.5 thousand hares.
-A solver that fails to advance, such as an implicit solve with no solution near the last values, raises the same
+The message reads "The LSODA integrator failed at t = 0.99999...: its step makes no progress or the state is not
+finite. Check the system for a solution that blows up." A solver option that is invalid, such as a step that is not
+positive in `RK4Solver(dt=-0.1)`, is no `SolverError` but a `ValidationError`, raised when the system is prepared. A
+solver that fails to advance, such as an implicit solve with no solution near the last values, raises the same
 class. A smaller step or a stiff solver fixes that case.
 
 ## InfeasibleError

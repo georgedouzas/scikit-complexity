@@ -8,7 +8,7 @@ from abc import abstractmethod
 
 import numpy as np
 
-from ...errors import SolverError
+from ...errors import ValidationError
 from ...types import Array
 from ._caputo import CaputoSolver
 from ._rows import INITIAL_ROWS, _Rows
@@ -66,6 +66,18 @@ class ConvolutionSolver(CaputoSolver):
         self.memory = memory
         self.random_state = random_state
         self.until = until
+
+    def _check(self) -> None:
+        """Raise an error for a memory that is neither positive nor `None`.
+
+        Raises:
+            ValidationError:
+                The memory is not positive.
+        """
+        super()._check()
+        if self.memory is not None and not self.memory > 0:
+            error_msg = f'The memory of {type(self).__name__} is {self.memory!r}. Give a positive number or None.'
+            raise ValidationError(error_msg)
 
     @abstractmethod
     def _get_weights(self, alpha: Array, count: int) -> Array:
@@ -138,9 +150,6 @@ class ConvolutionSolver(CaputoSolver):
         The tail modes are the exponential modes of the tail.
         """
         del t
-        if self.memory is not None and not self.memory > 0:
-            error_msg = f'memory = {self.memory!r} must be positive or None.'
-            raise SolverError(error_msg)
         self._window = None if self.memory is None else max(1, round(self.memory / self.dt))
         self._rows = _Rows(np.zeros(x.size), self._window)
         self._table = self._get_weights(self._unique, INITIAL_ROWS if self._window is None else self._window)

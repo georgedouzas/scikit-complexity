@@ -125,7 +125,7 @@ class PhaseSpace(LatticeSpace):
         self.n_dim_ = len(self.shape_)
         self.size_ = int(np.prod(self.shape_, dtype=object))
         if self.size_ > self.limit:
-            error_msg = f'The phase space would take {self.size_} sites, above its limit of {self.limit}.'
+            error_msg = f'{self._get_owner()} would take {self.size_} sites, above its limit of {self.limit}.'
             raise PhaseSpaceTooLargeError(error_msg)
         widths = [(high - low) / size for _, size, low, high, _ in self.axes]
         self.spacings_ = (*position.spacings_, *widths)

@@ -1319,6 +1319,21 @@ class MesaSolver(ExternalSolver):
         self._populating = False
         self._collect()
 
+    def _check(self) -> None:
+        """Raise an error for an activation that is not one of the known orders.
+
+        Raises:
+            ValidationError:
+                The activation is unknown.
+        """
+        super()._check()
+        if self.activation not in ActivationKind:
+            error_msg = (
+                f'The activation of MesaSolver is {self.activation!r}. Give one of '
+                f'{", ".join(repr(str(kind)) for kind in ActivationKind)}.'
+            )
+            raise ValidationError(error_msg)
+
     def _get_phases(self, problem: ProblemSpec) -> list[_Phase]:
         """Return the phases of the solver and the system, with the default activation.
 
@@ -1329,17 +1344,7 @@ class MesaSolver(ExternalSolver):
         Returns:
             phases:
                 The phases of a step, in order.
-
-        Raises:
-            ValidationError:
-                The activation is not one of the known orders.
         """
-        if self.activation not in ActivationKind:
-            error_msg = (
-                f'The activation of the Mesa solver is {self.activation!r}. Give one of '
-                f'{", ".join(repr(str(kind)) for kind in ActivationKind)}.'
-            )
-            raise ValidationError(error_msg)
         declared = [
             *_Phase._get_phases_of('MesaSolver', self.phases),
             *(self._get_declared_phases(problem.system) if problem.system is not None else []),

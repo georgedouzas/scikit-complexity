@@ -13,7 +13,7 @@ from ...components.laws._boundary import _BoundaryLaw
 from ...components.spaces import BaseSpace
 from ...components.spaces._continuous_time import _ContinuousTime
 from ...enums import FormKind, OrderKind
-from ...errors import SolverError
+from ...errors import SolverError, ValidationError
 from ...types import Array
 from ..backends import SupportSpec
 from ..problems import ProblemSpec
@@ -170,6 +170,18 @@ class CaputoSolver(Solver):
         """
         raise NotImplementedError
 
+    def _check(self) -> None:
+        """Raise an error for an internal step that is not positive.
+
+        Raises:
+            ValidationError:
+                The step dt is not positive.
+        """
+        super()._check()
+        if not self.dt > 0:
+            error_msg = f'The dt of {type(self).__name__} is {self.dt!r}. Give a positive step.'
+            raise ValidationError(error_msg)
+
     def _advance(self, t: float, x: Array, p: Array, until: float) -> Array:
         """Integrate from time `t` to time `until` on the grid of the run.
 
@@ -192,11 +204,8 @@ class CaputoSolver(Solver):
 
         Raises:
             SolverError:
-                The internal step is not positive, or `until` is not on the grid of the run.
+                `until` is not on the grid of the run.
         """
-        if not self.dt > 0:
-            error_msg = f'dt = {self.dt!r} must be positive.'
-            raise SolverError(error_msg)
         if until <= t or self.problem_.drift is None:
             return x
         if self._continues(t, x):

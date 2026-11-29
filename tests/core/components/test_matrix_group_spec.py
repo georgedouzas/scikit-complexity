@@ -97,7 +97,7 @@ def test_holonomy_trace_is_gauge_invariant():
 
 @pytest.mark.parametrize(
     ('arguments', 'match'),
-    [({'name': 'SO'}, 'Unknown matrix group'), ({'degree': 0}, 'positive integer'), ({'degree': 2.0}, 'positive')],
+    [({'name': 'SO'}, 'name of MatrixGroupSpec'), ({'degree': 0}, 'positive integer'), ({'degree': 2.0}, 'positive')],
 )
 def test_check_rejects_unknown_groups_and_degrees(arguments, match):
     """Test that an unknown group or a degree that is not a positive integer raises an error."""

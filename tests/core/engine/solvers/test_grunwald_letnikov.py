@@ -21,7 +21,7 @@ from skcomplex.core.engine.solvers import (
 )
 from skcomplex.core.engine.solvers._defaults import DEFAULT_SOLVERS
 from skcomplex.core.enums import FormKind
-from skcomplex.core.errors import SolverError
+from skcomplex.core.errors import SolverError, ValidationError
 from skcomplex.core.systems import System
 
 SCHEMES = [GrunwaldLetnikovSolver, L1Solver, FractionalABMSolver]
@@ -145,13 +145,15 @@ def test_scheme_rejects_times_off_the_grid():
         stepper.run(StepSpec(0.0, problem.initial_state, problem.initial_parameters, 0.25))
 
 
-@pytest.mark.parametrize(('stepper', 'match'), [(L1Solver(dt=0.0), 'dt'), (L1Solver(memory=-1.0), 'memory')])
+@pytest.mark.parametrize(
+    ('stepper', 'match'),
+    [(L1Solver(dt=0.0), 'dt of L1Solver'), (L1Solver(memory=-1.0), 'memory')],
+)
 def test_scheme_rejects_invalid_settings(stepper, match):
-    """Test that a step or a memory window that is not positive is rejected."""
+    """Test that a step or a memory window that is not positive is rejected when the solver is prepared."""
     problem = _relaxing().prepare()._problem
-    stepper.set_params(random_state=np.random.default_rng(0)).prepare(problem)
-    with pytest.raises(SolverError, match=match):
-        stepper.run(StepSpec(0.0, problem.initial_state, problem.initial_parameters, 1.0))
+    with pytest.raises(ValidationError, match=match):
+        stepper.prepare(problem)
 
 
 def test_ordinary_stepper_rejects_fractional_form():

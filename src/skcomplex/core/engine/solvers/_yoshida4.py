@@ -15,7 +15,7 @@ from ...components.laws._boundary import _BoundaryLaw
 from ...components.spaces import BaseSpace
 from ...components.spaces._continuous_time import _ContinuousTime
 from ...enums import FormKind, OrderKind
-from ...errors import SolverError
+from ...errors import SolverError, ValidationError
 from ...types import Array
 from .._utils import components_of
 from ..backends import SupportSpec
@@ -211,6 +211,18 @@ class Yoshida4Solver(Solver):
         state[self.second_] += substep / 2 * rates[self.second_]
         return state, rates
 
+    def _check(self) -> None:
+        """Raise an error for an internal step that is not positive.
+
+        Raises:
+            ValidationError:
+                The step dt is not positive.
+        """
+        super()._check()
+        if not self.dt > 0:
+            error_msg = f'The dt of {type(self).__name__} is {self.dt!r}. Give a positive step.'
+            raise ValidationError(error_msg)
+
     def _advance(self, t: float, x: Array, p: Array, until: float) -> Array:
         """Integrate the two blocks from time `t` to time `until` in equal steps.
 
@@ -232,14 +244,7 @@ class Yoshida4Solver(Solver):
         Returns:
             state:
                 The state vector at time `until`.
-
-        Raises:
-            SolverError:
-                The internal step is not positive.
         """
-        if not self.dt > 0:
-            error_msg = f'dt = {self.dt!r} must be positive.'
-            raise SolverError(error_msg)
         drift = self.problem_.drift
         if until <= t or drift is None:
             return x

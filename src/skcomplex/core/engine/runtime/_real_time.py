@@ -42,11 +42,16 @@ class RealTimeClock(BaseClock):
     def __init__(self, speed: float = 1.0) -> None:
         self.speed = speed
 
-    def _prepare(self, context: None) -> None:
-        """Raise an error unless the speed is a positive number."""
-        super()._prepare(context)
+    def _check(self) -> None:
+        """Raise an error unless the speed is a positive number.
+
+        Raises:
+            ValidationError:
+                The speed is no positive number.
+        """
+        super()._check()
         if not isinstance(self.speed, int | float) or isinstance(self.speed, bool) or not self.speed > 0:
-            error_msg = f'speed = {self.speed!r} must be a positive number.'
+            error_msg = f'The speed of RealTimeClock is {self.speed!r}. Give a positive number.'
             raise ValidationError(error_msg)
 
     def _run(self, inputs: float | None) -> None:

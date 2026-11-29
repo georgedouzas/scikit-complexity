@@ -15,9 +15,9 @@ class BaseObserver(BaseConfig[BaseProblemSpec, FrameSpec]):
 
     A run calls `prepare(problem)` with the compiled problem before the first frame, `run(frame)` with every frame, such
     as the frame of time 0 that holds the starting values, and `run(final=True)` once the run stops, which frees what
-    `prepare` took, such as an open file. A subclass writes any of the private methods `_prepare`, `_run`, and
-    `_release`. Observers record the course of an epidemic, check that the money of an economy is conserved, and draw a
-    flock as it moves.
+    `prepare` took, such as an open file. A subclass writes any of the private methods `_check`, which `prepare`
+    calls first to check the settings, `_prepare`, `_run`, and `_release`. Observers record the course of an
+    epidemic, check that the money of an economy is conserved, and draw a flock as it moves.
 
     Read more in the user guide, under Observe.
 

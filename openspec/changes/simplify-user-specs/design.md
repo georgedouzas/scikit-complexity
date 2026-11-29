@@ -395,6 +395,59 @@ Documented but ignored, for the user to decide:
 - **Schedules.** `ScheduleSpec` and `PhasesScheduleSpec` are removed as the design says. The phases a system declared
   through the schedule of its discrete time are gone with them, since no public owner took them.
 
+- **One validation hook (R1, B4).** The estimator base of `skcomplex.core.base` calls the private `_check()` first in
+  `prepare`, before `_prepare(context)`. `_check` reads the arguments alone, never the context, and does nothing by
+  default, so a class without arguments to check writes none. The constitution calls the hooks abstract, but an
+  abstract `_check` would force one on every kernel, pass, and printer, which take no user arguments, so the default
+  is empty, as `_release` is. `BaseComponent._check` checks the label and the declared specs, `BaseInteraction._check`
+  adds the states and the roles of Wiener processes, and `_check_arguments` of the interactions is renamed `_check`
+  with no alias. An interaction prepared on the space of its system runs `_check` there too, so its arguments fail
+  when the system is prepared and not later in the census. Elements, spaces, neighbourhoods, and the discrete time
+  move their argument checks out of `_prepare` into `_check`, and keep in `_prepare` only what reads the context,
+  such as `on` against the network of the system. `CellComplexSpace` and the field `SpacetimeSpace` check through the
+  base of the spaces, not through `NetworkSpace` and `ContinuousSpace`, whose graph and box they do not take from the
+  user, until S2 gives them constructors of their own.
+- **Systems.** `BaseSystem._check` checks the label, the specs, and that `solver` and `backend` are `'auto'` or objects
+  of their kind, and calls the `_check` of a solver or backend object, so
+  `System(solver=ScipyODESolver(method='bogus')).prepare()` fails at `prepare`, before anything compiles. The
+  ready-made systems use the same hook, and wave 3 moves their checks into it. The ready-made systems that had a
+  `_check` of their own already, and the interactions of the fields that had one beside `_check_arguments`, now chain
+  with `super()._check()` and lose the explicit calls from `_prepare`.
+- **Solver, backend, and observer options.** The options checked only when a run started move into `_check`: the
+  method and Jacobian option of `ScipyODESolver`, the scheme, method, and nodes of `CollocationSolver`, the nodes and
+  relaxation of `PontryaginSolver`, the sense of the optimal control solvers, the scheme of `CoSimulationSolver` and
+  the `_check` of the solvers it is given, the precision of `GradientDescentSolver`, the step of `GradientFlowSolver`,
+  the temperature and step of `MetropolisSolver`, the order of `SSPRKSolver`, the memory of the convolution solvers,
+  the activation of `MesaSolver`, the inner solvers of `StrangSplittingSolver`, and the step `dt` of `RK4Solver`,
+  `EulerSolver`, `EulerMaruyamaSolver` and its subclasses, `CaputoSolver` and its subclasses,
+  `VelocityVerletSolver`, `Yoshida4Solver`, and `FractionalEulerMaruyamaSolver`. `NumbaBackend` checks `cache_dir` and
+  `parallel`, `ConservationObserver` its tolerances, `InvariantObserver` its invariants, and `RealTimeClock` its speed.
+  Checks that need the problem, such as a form a solver does not solve or a `sync_dt` that does not divide a frame,
+  stay where the problem is known.
+- **Checks while evaluating.** `UpdateLaw._check` checks the local rule a law with a neighbourhood runs as, so
+  `UpdateLaw._get_value` no longer checks it on every call. The check of an update law in
+  `BaseInteraction._get_local_rule` stays: it runs in the census, when the system is prepared, and it is the only check
+  of an update law that the census never sees, since the interaction turns it into a local rule first. Moving it needs
+  the census to turn the laws, which belongs to the compile path of wave 1.
+- **Error classes (E2).** `ValidationError` derives from `ValueError` as well as `SkcomplexError`, and
+  `NotPreparedError` from scikit-learn's `NotFittedError`, which is also a `ValueError` and an `AttributeError`. The
+  handlers of `ValueError` and `AttributeError` in the core were read, and none wraps a call that raises them. An
+  invalid option raises `ValidationError` in the solvers, not `SolverError`, which keeps a solver that does not fit
+  its problem or fails to advance it. A label that is no string raises `LabelError`, and the training interaction
+  read before it is prepared raises `NotPreparedError`. `HorizonError` moves into `skcomplex.core.errors` and leaves
+  the solvers package with no alias. `Observable._check` catches the pickling errors, `pickle.PicklingError`,
+  `AttributeError`, and `TypeError`, not `Exception`.
+- **Errors kept.** `AlgebraicStateError` and `UnregisteredLawError` are not removed: the search found that
+  `PassCompiler` raises the first and the plan pass the second, both as the error of an issue of the report, and a
+  test and the troubleshooting page catch the second. The audit counted them as never raised because no `raise`
+  statement names them.
+- **Messages.** An error names the owner as its class and label, `LatticeSpace 'space'`, through
+  `BaseComponent._get_owner`, or as its class alone for a solver, a backend, or an observer, which have no label, and
+  names the parameter, as in "The boundary of LatticeSpace 'space' is 'open'. Use one of ...". A declared state,
+  parameter, or role that is invalid raises with the argument and the owner before the reason. Messages of the
+  laws, of the analysis, and of the experiments are left for the agent of the law vocabularies and for wave 2, and
+  the messages of solvers and backends that report a failed run rather than an invalid argument keep their wording.
+
 ### Duplicates across packages (decided by the user, 2026-11-29)
 
 The user's rules: follow the scikit-learn way, and put a part in the core when it is useful for other current or

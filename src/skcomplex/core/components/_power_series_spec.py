@@ -66,11 +66,11 @@ class PowerSeriesSpec(BaseSpec):
                 The order is not a positive integer, or the field is neither `'QQ'`, `'RR'`, nor `'GF(p)'`.
         """
         if isinstance(self.order, bool) or not isinstance(self.order, int) or self.order < 1:
-            error_msg = f'The order of a truncated power series ring is a positive integer, but it is {self.order!r}.'
+            error_msg = f'The order of PowerSeriesSpec is {self.order!r}. Give a positive integer.'
             raise ValidationError(error_msg)
         text = self.field.replace(' ', '')
         if text not in {'QQ', 'RR'} and not (text.startswith('GF(') and text.endswith(')') and text[3:-1].isdigit()):
-            error_msg = f"Unknown field {self.field!r}. Use 'QQ', 'RR', or 'GF(p)' for a prime p."
+            error_msg = f"The field of PowerSeriesSpec is {self.field!r}. Use 'QQ', 'RR', or 'GF(p)' for a prime p."
             raise ValidationError(error_msg)
 
     @property

@@ -1461,7 +1461,7 @@ def test_unknown_activation_raises():
         interactions=[AgentRule('walk', target='walkers', rule=_walk)],
         solver=MesaSolver(activation='chaotic'),
     )
-    with pytest.raises(ValidationError, match="activation of the Mesa solver is 'chaotic'"):
+    with pytest.raises(ValidationError, match="activation of MesaSolver is 'chaotic'"):
         system.prepare().simulate(until=1)
 
 

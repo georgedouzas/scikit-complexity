@@ -77,7 +77,7 @@ def test_lattice_space_names_the_coordinates_of_its_cells(shape, axes):
         (LatticeSpace(4, geometry='hexagonal'), "geometry of LatticeSpace 'space'"),
         (LatticeSpace((2, 2, 2), geometry='triangular'), 'two dimensions'),
         (LatticeSpace(4, metric='hexagonal'), "metric of the square LatticeSpace 'space'"),
-        (LatticeSpace((3, 3), geometry='triangular', metric='manhattan'), "metric of the triangular LatticeSpace 'space'"),
+        (LatticeSpace((3, 3), geometry='triangular', metric='manhattan'), 'metric of the triangular LatticeSpace'),
         (LatticeSpace(4, metric='euclidean'), 'Use one of chebyshev, manhattan'),
     ],
 )

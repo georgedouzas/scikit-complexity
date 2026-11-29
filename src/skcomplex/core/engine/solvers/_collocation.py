@@ -14,7 +14,6 @@ from ...enums import OrderKind
 from ...errors import SolverError, ValidationError
 from ...types import Array
 from ..backends import SupportSpec
-from ..problems import ProblemSpec
 from ..types import Cost, GridFunction
 from ._optimal_control import OptimalControlSolver, _ControlProblem, _ControlSolution
 
@@ -125,32 +124,23 @@ class CollocationSolver(OptimalControlSolver):
         self.random_state = random_state
         self.until = until
 
-    def _prepare(self, context: ProblemSpec | None) -> None:
-        """Raise an error for a missing objective, an unknown setting, or too few nodes.
-
-        The unknown setting is a sense, scheme, or method.
-
-        Args:
-            context:
-                The compiled problem.
+    def _check(self) -> None:
+        """Raise an error for an unknown sense, scheme, or method, or too few nodes.
 
         Raises:
-            SolverError:
-                The solver has no objective.
-
             ValidationError:
                 The sense, the scheme, or the method is unknown, or the grid has fewer than 2 nodes.
         """
+        super()._check()
         if self.scheme not in SCHEMES:
-            error_msg = f'Unknown collocation scheme {self.scheme!r}. Use one of {", ".join(SCHEMES)}.'
+            error_msg = f'The scheme of CollocationSolver is {self.scheme!r}. Use one of {", ".join(SCHEMES)}.'
             raise ValidationError(error_msg)
         if self.method not in METHODS:
-            error_msg = f'Unknown optimiser method {self.method!r}. Use one of {", ".join(METHODS)}.'
+            error_msg = f'The method of CollocationSolver is {self.method!r}. Use one of {", ".join(METHODS)}.'
             raise ValidationError(error_msg)
         if not (isinstance(self.nodes, int) and self.nodes >= MIN_NODES):
-            error_msg = f'nodes = {self.nodes!r} must be an integer of at least {MIN_NODES}.'
+            error_msg = f'The nodes of CollocationSolver are {self.nodes!r}. Give an integer of at least {MIN_NODES}.'
             raise ValidationError(error_msg)
-        super()._prepare(context)
 
     def _unpack(self, z: Array, points: int) -> tuple[Array, Array]:
         """Return the states and the controls of the points from the vector of variables."""

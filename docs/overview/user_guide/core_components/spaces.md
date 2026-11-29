@@ -430,8 +430,9 @@ except SpaceError as error:
 message
 ```
 
-The message reads "A cell complex of a lattice takes a square lattice and no faces, which the lattice gives." The fix
-is a square lattice, or a `NetworkSpace` of the triangular graph with its faces given as node cycles.
+The message reads "The space of CellComplexSpace 'space' is a lattice, so it must be square and take no faces,
+which the lattice gives." The fix is a square lattice, or a `NetworkSpace` of the triangular graph with its faces
+given as node cycles.
 
 **A field realization.** A field names the complex after its use, such as the links of a gauge theory on a square
 lattice of a given side.
@@ -511,7 +512,7 @@ except PhaseSpaceTooLargeError as error:
 message
 ```
 
-The message reads "The phase space would take 640000 sites, above its limit of 100000." The fix is fewer cells per
+The message reads "PhaseSpace 'space' would take 640000 sites, above its limit of 100000." The fix is fewer cells per
 axis, or a higher `limit` when the memory allows.
 
 **A field realization.** A field names the class axis, such as the velocity of the molecules of a gas in one
@@ -1006,8 +1007,8 @@ except ValidationError as error:
 message
 ```
 
-The message reads "A nearest neighbourhood needs a whole number of neighbours of at least 1, but got 2.5." The fix is
-`NearestNeighborhood(2)`.
+The message reads "The k of NearestNeighborhood 'neighborhood' is 2.5. Give a whole number of neighbours of at
+least 1." The fix is `NearestNeighborhood(2)`.
 
 **A field realization.** A field fixes the number, such as the seven nearest birds that a starling follows.
 

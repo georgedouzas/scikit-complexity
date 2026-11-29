@@ -59,10 +59,16 @@ class SubshiftSpec(BaseSpec):
                 The forbidden patterns differ in length, or hold a value outside `0` to `states - 1`.
         """
         if len({len(pattern) for pattern in self.forbidden}) > 1:
-            error_msg = f'The forbidden patterns {self.forbidden!r} differ in length. Give one length, the neighbours.'
+            error_msg = (
+                f'The forbidden patterns {self.forbidden!r} of SubshiftSpec differ in length. Give one length, the '
+                'neighbours.'
+            )
             raise ValidationError(error_msg)
         if any(not 0 <= value < self.states for pattern in self.forbidden for value in pattern):
-            error_msg = f'The forbidden patterns {self.forbidden!r} hold values outside 0 to {self.states - 1}.'
+            error_msg = (
+                f'The forbidden patterns {self.forbidden!r} of SubshiftSpec hold values outside 0 to '
+                f'{self.states - 1}.'
+            )
             raise ValidationError(error_msg)
 
     @property

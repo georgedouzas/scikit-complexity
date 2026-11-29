@@ -188,6 +188,18 @@ class FractionalEulerMaruyamaSolver(Solver):
             raise SolverError(error_msg)
         return int(index)
 
+    def _check(self) -> None:
+        """Raise an error for an internal step that is not positive.
+
+        Raises:
+            ValidationError:
+                The step dt is not positive.
+        """
+        super()._check()
+        if not self.dt > 0:
+            error_msg = f'The dt of {type(self).__name__} is {self.dt!r}. Give a positive step.'
+            raise ValidationError(error_msg)
+
     def _advance(self, t: float, x: Array, p: Array, until: float) -> Array:
         """Integrate the drift and the noise from time `t` to time `until`.
 
@@ -215,12 +227,9 @@ class FractionalEulerMaruyamaSolver(Solver):
                 The run has no finite horizon, or `until` lies beyond it.
 
             SolverError:
-                The internal step is not positive, the increments would exceed `max_increments`, `until` is not on
-                the grid, or a Hurst index changed after the increments were drawn.
+                The increments would exceed `max_increments`, `until` is not on the grid, or a Hurst index
+                changed after the increments were drawn.
         """
-        if not self.dt > 0:
-            error_msg = f'dt = {self.dt!r} must be positive.'
-            raise SolverError(error_msg)
         problem = self.problem_
         if until <= t or problem.drift is None or problem.diffusion is None:
             return x

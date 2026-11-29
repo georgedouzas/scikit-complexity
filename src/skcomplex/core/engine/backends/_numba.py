@@ -145,6 +145,21 @@ class NumbaBackend(BaseBackend):
         self.cache_dir = cache_dir
         self.parallel = parallel
 
+    def _check(self) -> None:
+        """Raise an error for a cache directory that is no path or a parallel flag that is no boolean.
+
+        Raises:
+            ValidationError:
+                The cache directory is neither a path nor `None`, or `parallel` is no boolean.
+        """
+        super()._check()
+        if self.cache_dir is not None and not isinstance(self.cache_dir, str | Path):
+            error_msg = f'The cache_dir of NumbaBackend is {self.cache_dir!r}. Give a path or None.'
+            raise ValidationError(error_msg)
+        if not isinstance(self.parallel, bool):
+            error_msg = f'The parallel of NumbaBackend is {self.parallel!r}. Give True or False.'
+            raise ValidationError(error_msg)
+
     def _run(self, inputs: LoweredKernelsSpec | None) -> None:
         """Set the numeric functions of the form of the kernels.
 
@@ -159,7 +174,9 @@ class NumbaBackend(BaseBackend):
                 No kernels are passed, or they have no form.
         """
         if inputs is None or inputs.form is None:
-            error_msg = 'A backend runs on the kernels of a problem of one form. Pass a `LoweredKernelsSpec` to `run`.'
+            error_msg = (
+                'NumbaBackend runs on the kernels of a problem of one form. Pass a `LoweredKernelsSpec` to `run`.'
+            )
             raise ValidationError(error_msg)
         form, size, kernels, draws = inputs.form, inputs.size, inputs.kernels, inputs.draws
         used: dict[type[BaseLaw], list[LawKernel]] = {

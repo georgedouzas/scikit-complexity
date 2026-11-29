@@ -54,5 +54,5 @@ class NearestNeighborhood(BaseNeighborhood):
         """
         super()._check()
         if int(self.k) != self.k or int(self.k) < 1:
-            error_msg = f'A nearest neighbourhood needs a whole number of neighbours of at least 1, but got {self.k!r}.'
+            error_msg = f'The k of {self._get_owner()} is {self.k!r}. Give a whole number of neighbours of at least 1.'
             raise ValidationError(error_msg)

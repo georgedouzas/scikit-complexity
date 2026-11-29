@@ -95,7 +95,7 @@ class ExternalSolver(Solver):
                 The problem has a form, a complex state, an element, an interaction, or a law the library cannot run.
         """
         if context is None:
-            error_msg = 'A solver prepares on a compiled problem. Pass the problem to `prepare`.'
+            error_msg = f'{type(self).__name__} prepares on a compiled problem. Pass the problem to `prepare`.'
             raise ContextError(error_msg)
         problem = context
         forms = {self._get_form(), *self._get_forms()}

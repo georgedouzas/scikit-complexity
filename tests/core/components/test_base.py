@@ -230,7 +230,7 @@ class DeclaringComponent(BaseComponent):
 
 def test_prepare_rejects_a_declared_variable_of_no_kind():
     """Test that a variable declared from data is a state, a parameter, or a role."""
-    with pytest.raises(ValidationError, match='A declared variable is a state, a parameter, or a role'):
+    with pytest.raises(ValidationError, match='is a state, a parameter, or a role'):
         DeclaringComponent('c', spec='state').prepare()
 
 

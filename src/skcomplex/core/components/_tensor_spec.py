@@ -62,10 +62,10 @@ class TensorSpec(BaseSpec):
         The space must have two or three dimensions.
         """
         if self.symmetry not in SymmetryKind:
-            error_msg = f'The tensor symmetry is {self.symmetry!r}. Use one of {", ".join(SymmetryKind)}.'
+            error_msg = f'The symmetry of TensorSpec is {self.symmetry!r}. Use one of {", ".join(SymmetryKind)}.'
             raise ValidationError(error_msg)
         if self.n_dim not in TENSOR_DIMENSIONS:
-            error_msg = f'A tensor state needs a space of 2 or 3 dimensions, but its space has {self.n_dim}.'
+            error_msg = f'The n_dim of TensorSpec is {self.n_dim}. A tensor state needs a space of 2 or 3 dimensions.'
             raise ValidationError(error_msg)
 
     def _get_unit(self, row: int, column: int) -> IntArray:

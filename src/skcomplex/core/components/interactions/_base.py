@@ -477,8 +477,8 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             state, order = found
             if not isinstance(law, RateLaw) or not state.is_symbol():
                 error_msg = (
-                    f'A {law._get_name()} targets a fractional derivative, but only a RateLaw of a state takes one, '
-                    'such as `RateLaw(fractional(s.target.x, 0.5), -s.k * s.target.x)`.'
+                    f'A {law._get_name()} of {law.label!r} targets a fractional derivative, but only a RateLaw of a '
+                    'state takes one, such as `RateLaw(fractional(s.target.x, 0.5), -s.k * s.target.x)`.'
                 )
                 raise ValidationError(error_msg)
             return BaseInteraction._get_ordered(law, state, 1 if order == 1 else order)

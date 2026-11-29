@@ -307,9 +307,9 @@ def test_gauss_seidel_reads_already_advanced_values():
 
 
 def test_unknown_scheme_raises_error():
-    """Test that an unknown scheme is rejected."""
-    with pytest.raises(SolverError, match='gauss-seidel, jacobi'):
-        HarvestingSystem(solver=CoSimulationSolver(scheme='newton')).prepare().simulate(until=1)
+    """Test that an unknown scheme is rejected when the system is prepared."""
+    with pytest.raises(ValidationError, match=r'scheme of CoSimulationSolver.*gauss-seidel, jacobi'):
+        HarvestingSystem(solver=CoSimulationSolver(scheme='newton')).prepare()
 
 
 def test_single_form_needs_split():

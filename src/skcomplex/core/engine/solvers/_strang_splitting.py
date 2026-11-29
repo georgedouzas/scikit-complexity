@@ -9,11 +9,11 @@ from dataclasses import replace
 import numpy as np
 from sklearn.base import clone
 
-from ...components.laws import BaseLaw, RateLaw
+from ...components.laws import RateLaw
 from ...components.spaces import LatticeSpace, PhaseSpace
 from ...components.spaces._continuous_time import _ContinuousTime
 from ...enums import FormKind, OrderKind
-from ...errors import SolverError
+from ...errors import SolverError, ValidationError
 from ...types import Array
 from ..backends import SupportSpec
 from ..problems import ProblemSpec, RunStateSpec
@@ -116,15 +116,29 @@ class StrangSplittingSolver(Solver):
             rates = rates + np.asarray(volume.run(RunStateSpec(t, x, p)).values_, dtype=float)
         return rates
 
-    def _get_inner(self, solver: Solver | None, law: type[BaseLaw], dt: float, problem: ProblemSpec) -> Solver:
-        """Return an inner solver prepared on a part of the problem.
+    def _check(self) -> None:
+        """Raise an error for an inner solver that does not advance rate laws or has an invalid option.
 
-        An error is raised for a law it does not advance.
+        Raises:
+            ValidationError:
+                The transport or the collision solver does not advance rate laws, or one of its options is invalid.
         """
+        super()._check()
+        for name in ('transport', 'collision'):
+            inner = getattr(self, name)
+            if inner is None:
+                continue
+            if inner._get_support().get_missing('laws', {RateLaw}):
+                error_msg = (
+                    f'The {name} of StrangSplittingSolver is {type(inner).__name__}, which does not advance '
+                    f'{RateLaw._get_name()}. Give a solver of rate laws, such as RK4Solver.'
+                )
+                raise ValidationError(error_msg)
+            inner._check()
+
+    def _get_inner(self, solver: Solver | None, dt: float, problem: ProblemSpec) -> Solver:
+        """Return an inner solver prepared on a part of the problem."""
         inner = RK4Solver(dt=dt) if solver is None else clone(solver)
-        if inner._get_support().get_missing('laws', {law}):
-            error_msg = f'StrangSplittingSolver advances {law._get_name()} with {type(inner).__name__}, which lacks it.'
-            raise SolverError(error_msg)
         return inner.prepare(problem)
 
     def _prepare(self, context: ProblemSpec | None) -> None:
@@ -138,7 +152,7 @@ class StrangSplittingSolver(Solver):
 
         Raises:
             SolverError:
-                The problem has no flux or no source rates, or an inner solver does not advance its part of the problem.
+                The problem has no flux or no source rates.
         """
         super()._prepare(context)
         problem = self.problem_
@@ -148,8 +162,8 @@ class StrangSplittingSolver(Solver):
         plain = replace(problem, accelerated=None, jacobian=None, sources=None)
         transport = replace(plain, drift=self._get_flux_differences)
         collision = replace(plain, drift=problem.sources, volumes=(), linear=())
-        self.transport_ = self._get_inner(self.transport, RateLaw, self.dt / 2, transport)
-        self.collision_ = self._get_inner(self.collision, RateLaw, self.dt, collision)
+        self.transport_ = self._get_inner(self.transport, self.dt / 2, transport)
+        self.collision_ = self._get_inner(self.collision, self.dt, collision)
 
     def _advance(self, t: float, x: Array, p: Array, until: float) -> Array:
         """Advance from time `t` to time `until` in equal split steps no longer than `dt`.

@@ -259,10 +259,22 @@ class OptimalControlSolver(Solver):
         cost = self._get_cost(times, states, controls, p)
         return _ControlSolution(times, full, dict(costates or {}), cost, iterations)
 
+    def _check(self) -> None:
+        """Raise an error for an unknown sense of the objective.
+
+        Raises:
+            ValidationError:
+                The sense is neither `'min'` nor `'max'`.
+        """
+        super()._check()
+        if self.sense not in SENSES:
+            error_msg = f'The sense of {type(self).__name__} is {self.sense!r}. Use one of {", ".join(SENSES)}.'
+            raise ValidationError(error_msg)
+
     def _prepare(self, context: ProblemSpec | None) -> None:
         """Prepare the solver for a problem and read its optimal control problem.
 
-        It first raises an error for a missing objective or an unknown sense.
+        It raises an error for a missing objective.
 
         Args:
             context:
@@ -272,13 +284,7 @@ class OptimalControlSolver(Solver):
             SolverError:
                 The problem is not an ODE, or has no bounded adaptive parameter or laws the solver cannot differentiate
                 symbolically, or the run has no end. The solver has no objective.
-
-            ValidationError:
-                The sense is neither `'min'` nor `'max'`.
         """
-        if self.sense not in SENSES:
-            error_msg = f'Unknown sense {self.sense!r} of the objective. Use one of {", ".join(SENSES)}.'
-            raise ValidationError(error_msg)
         super()._prepare(context)
         problem = self.problem_
         control_problem = self._get_control_problem(problem)

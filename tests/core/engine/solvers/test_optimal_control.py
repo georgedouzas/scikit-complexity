@@ -23,7 +23,7 @@ def test_optimal_control_needs_an_objective(linear_quadratic, solver):
 
 def test_optimal_control_rejects_an_unknown_sense(linear_quadratic):
     """Test that a sense other than minimum or maximum is rejected."""
-    with pytest.raises(ValidationError, match='Unknown sense'):
+    with pytest.raises(ValidationError, match='sense of PontryaginSolver'):
         linear_quadratic(PontryaginSolver(sense='best')).simulate(until=1.0)
 
 

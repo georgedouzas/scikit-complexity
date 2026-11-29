@@ -507,7 +507,7 @@ class JaxBackend(BaseBackend):
                 The form is neither a discrete map nor ordinary differential equations, or a law has no JAX form.
         """
         if inputs is None:
-            error_msg = 'A backend runs on the kernels of a problem. Pass a `LoweredKernelsSpec` to `run`.'
+            error_msg = f'{type(self).__name__} runs on the kernels of a problem. Pass a `LoweredKernelsSpec` to `run`.'
             raise ValidationError(error_msg)
         form, kernels = inputs.form, inputs.kernels
         if form not in FORMS:

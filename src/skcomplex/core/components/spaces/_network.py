@@ -309,7 +309,7 @@ class NetworkSpace(BaseSpace):
         as the largest degree, plus one column for the node itself when the neighbourhood includes it.
         """
         if not isinstance(neighborhood, AdjacencyNeighborhood):
-            error_msg = f'A network reads an adjacency neighbourhood, but it was given {neighborhood!r}.'
+            error_msg = f'{self._get_owner()} reads an adjacency neighbourhood, but it was given {neighborhood!r}.'
             raise ValidationError(error_msg)
         self._check_layer(neighborhood.layer)
         size = self.size_

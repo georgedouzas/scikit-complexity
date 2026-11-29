@@ -332,12 +332,14 @@ class LatticeSpace(BaseSpace):
         """
         offsets = neighborhood._get_offsets(self.n_dim_)
         if offsets is None:
-            error_msg = f'A lattice reads a lattice neighbourhood of offsets, but it was given {neighborhood!r}.'
+            error_msg = (
+                f'{self._get_owner()} reads a lattice neighbourhood of offsets, but it was given {neighborhood!r}.'
+            )
             raise ValidationError(error_msg)
         if offsets and len(offsets[0]) != self.n_dim_:
             error_msg = (
-                f'The neighbourhood has offsets of dimension {len(offsets[0])}, but the lattice has {self.n_dim_} '
-                'dimensions.'
+                f'The neighbourhood {neighborhood.label!r} has offsets of dimension {len(offsets[0])}, but '
+                f'{self._get_owner()} has {self.n_dim_} dimensions.'
             )
             raise ValidationError(error_msg)
         coordinates = np.indices(self.shape_).reshape(self.n_dim_, -1)

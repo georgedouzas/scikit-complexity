@@ -280,10 +280,23 @@ class GradientDescentSolver(BaseSolver[LearningProblemSpec]):
             means['loss'] = loss
         return StructureStateSpec(reporters={f'{path}/{label}': value for label, value in means.items()})
 
+    def _check(self) -> None:
+        """Raise an error for an unknown precision.
+
+        Raises:
+            ValidationError:
+                The precision is unknown.
+        """
+        super()._check()
+        if self.precision not in PRECISIONS:
+            error_msg = (
+                f'The precision of GradientDescentSolver is {self.precision!r}. Choose one of '
+                f'{", ".join(map(repr, PRECISIONS))}.'
+            )
+            raise ValidationError(error_msg)
+
     def _prepare(self, context: LearningProblemSpec | None) -> None:
         """Prepare the solver for a learning problem.
-
-        It first raises an error for an unknown precision.
 
         It gets a new optimizer state and the measures of frame 0.
 
@@ -292,18 +305,12 @@ class GradientDescentSolver(BaseSolver[LearningProblemSpec]):
                 The learning problem.
 
         Raises:
-            ValidationError:
-                The precision is unknown.
-
             ContextError:
                 No problem is passed.
 
             SolverError:
                 The problem is not a learning problem.
         """
-        if self.precision not in PRECISIONS:
-            error_msg = f'The precision is {self.precision!r}. Choose one of {", ".join(map(repr, PRECISIONS))}.'
-            raise ValidationError(error_msg)
         super()._prepare(context)
         if not isinstance(self.problem_, LearningProblemSpec):
             error_msg = f'GradientDescentSolver solves learning problems, not a {type(self.problem_).__name__}.'

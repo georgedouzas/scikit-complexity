@@ -91,7 +91,7 @@ class Tags(BaseSpec):
             unknown = sorted(set(values) - set(known))
             if unknown:
                 accepted = ', '.join(repr(str(item)) for item in known)
-                error_msg = f'The {name} tag {unknown[0]!r} is unknown. Use one of {accepted}.'
+                error_msg = f'The {name} tag {unknown[0]!r} of Tags is unknown. Use one of {accepted}.'
                 raise ValidationError(error_msg)
 
     @property

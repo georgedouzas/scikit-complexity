@@ -92,7 +92,7 @@ class NumpyBackend(BaseBackend):
                 No kernels are passed.
         """
         if inputs is None:
-            error_msg = 'A backend runs on the kernels of a problem. Pass a `LoweredKernelsSpec` to `run`.'
+            error_msg = f'{type(self).__name__} runs on the kernels of a problem. Pass a `LoweredKernelsSpec` to `run`.'
             raise ValidationError(error_msg)
         form, size, kernels = inputs.form, inputs.size, inputs.kernels
         boundary = kernels.get(_BoundaryLaw)

@@ -393,13 +393,16 @@ class CellComplexSpace(NetworkSpace):
         """
         for face in faces:
             if len(face) < TRIANGLE_NODES:
-                error_msg = f'The face {face} has {len(face)} nodes. A face has at least {TRIANGLE_NODES} nodes.'
+                error_msg = (
+                    f'The face {face} in `faces` of {self._get_owner()} has {len(face)} nodes. A face has at least '
+                    f'{TRIANGLE_NODES} nodes.'
+                )
                 raise SpaceError(error_msg)
             for first, second in zip(face, (*face[1:], face[0]), strict=True):
                 if not self.graph.has_edge(first, second) and not self.graph.has_edge(second, first):
                     error_msg = (
-                        f'The face {face} uses the edge ({first}, {second}), which the graph does not have. Give a '
-                        'node cycle along the edges of the graph.'
+                        f'The face {face} in `faces` of {self._get_owner()} uses the edge ({first}, {second}), which '
+                        'the graph does not have. Give a node cycle along the edges of the graph.'
                     )
                     raise SpaceError(error_msg)
 
@@ -513,7 +516,10 @@ class CellComplexSpace(NetworkSpace):
         """Set the graph, the faces, and the incidence of the cells of a network."""
         self.graph = place.graph
         if any(first == second for first, second in nx.selfloop_edges(self.graph)):
-            error_msg = 'A cell complex of a network holds no loops. Remove the loops of the graph.'
+            error_msg = (
+                f'The space of {self._get_owner()} is a network with loops, which a cell complex does not hold. '
+                'Remove the loops of the graph.'
+            )
             raise SpaceError(error_msg)
         sources, targets = NetworkSpace._get_edges(self, self.graph)
         faces = self._get_network_faces(place)
@@ -753,13 +759,19 @@ class CellComplexSpace(NetworkSpace):
         It first raises an error for a space or faces the complex cannot take.
         """
         if not isinstance(self.space, LatticeSpace | NetworkSpace):
-            error_msg = f'A cell complex derives from a lattice or a network space, not {self.space!r}.'
+            error_msg = f'The space of {self._get_owner()} must be a lattice or a network space, not {self.space!r}.'
             raise SpaceError(error_msg)
         if isinstance(self.space, LatticeSpace) and (self.space.geometry != 'square' or self.faces is not None):
-            error_msg = 'A cell complex of a lattice takes a square lattice and no faces, which the lattice gives.'
+            error_msg = (
+                f'The space of {self._get_owner()} is a lattice, so it must be square and take no faces, which the '
+                'lattice gives.'
+            )
             raise SpaceError(error_msg)
         if isinstance(self.faces, str) and self.faces not in FACES:
-            error_msg = f'Unknown faces {self.faces!r}. Use None, one of {", ".join(FACES)}, or a sequence of cycles.'
+            error_msg = (
+                f'The faces of {self._get_owner()} are {self.faces!r}. Use None, one of {", ".join(FACES)}, or a '
+                'sequence of cycles.'
+            )
             raise ValidationError(error_msg)
         self.mesh_ = None
         self.cells_ = np.empty((0, 0), dtype=np.intp)

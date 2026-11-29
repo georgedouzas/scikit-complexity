@@ -30,7 +30,8 @@ class BaseSolver[P: BaseProblemSpec](BaseConfig[P, StepSpec]):
     problem from one time to the next, such as the `ScipyODESolver` that `LogisticGrowthSystem` picks.
     `prepare(problem)` readies it for a problem, and `run(step)` moves the state of a `StepSpec` from its time to its
     end time and keeps the state there in `state_`. The last call `run(step, final=True)` frees what `prepare` took,
-    such as an outside program. A subclass writes the private methods `_get_form`, `_get_support`, and `_advance`. A
+    such as an outside program. A subclass writes the private methods `_get_form`, `_get_support`, and `_advance`,
+    and checks its options in `_check`, which `prepare` and the `prepare` of a system that holds it call first. A
     solver that draws random numbers whatever laws it solves, such as a Monte Carlo run of particles, sets the class
     attribute `draws`. Solvers move the populations of an ecosystem, the spins of a magnet, and the prices of a market.
 
@@ -205,7 +206,7 @@ class BaseSolver[P: BaseProblemSpec](BaseConfig[P, StepSpec]):
                 The problem has a form the solver does not solve.
         """
         if context is None:
-            error_msg = 'A solver prepares on a compiled problem. Pass the problem to `prepare`.'
+            error_msg = f'{type(self).__name__} prepares on a compiled problem. Pass the problem to `prepare`.'
             raise ContextError(error_msg)
         problem = context
         form = self._get_form()
@@ -288,7 +289,7 @@ class BaseSolver[P: BaseProblemSpec](BaseConfig[P, StepSpec]):
                 No step is passed.
         """
         if inputs is None:
-            error_msg = 'A solver runs on a step. Pass the step to `run`.'
+            error_msg = f'{type(self).__name__} runs on a step. Pass the step to `run`.'
             raise ValidationError(error_msg)
         t, x, p, until = inputs.t, inputs.x, inputs.p, inputs.until
         self.state_ = self._advance(t, x, p, until) if until > t else x
@@ -396,7 +397,7 @@ class BaseSolver[P: BaseProblemSpec](BaseConfig[P, StepSpec]):
         problem = locator.problem
         smallest = EventLocator._find_smallest_delay(problem)
         if dt > smallest:
-            error_msg = f'dt = {dt} exceeds the smallest delay {smallest}. Take a smaller step.'
+            error_msg = f'The step dt = {dt} of the solver exceeds the smallest delay {smallest}. Take a smaller step.'
             raise SolverError(error_msg)
         state, time = x.copy(), t
         for bound in EventLocator._find_bounds(problem, t, until):

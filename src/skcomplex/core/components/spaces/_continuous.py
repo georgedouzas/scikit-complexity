@@ -97,7 +97,7 @@ class ContinuousSpace(BaseSpace):
 
     def _check_region(self, layer: str, index: int, region: object) -> None:
         """Raise an error for a region that is not a valid polygon in two dimensions."""
-        name = f'The region {index} of the layer {layer!r}'
+        name = f'The region {index} of the layer {layer!r} in `regions` of {self._get_owner()}'
         if not isinstance(region, Polygon) or region.has_z:
             error_msg = f'{name} is {region!r}. Give a Shapely polygon in two dimensions.'
             raise SpaceError(error_msg)
@@ -113,7 +113,8 @@ class ContinuousSpace(BaseSpace):
         layers = self.regions or {}
         if layers and self.n_dim_ != REGION_DIMENSIONS:
             error_msg = (
-                f'The layers {", ".join(layers)} hold regions of a map, and the space has {self.n_dim_} dimensions. '
+                f'The layers {", ".join(layers)} in `regions` of {self._get_owner()} hold regions of a map, and the '
+                f'space has {self.n_dim_} dimensions. '
                 f'Give the space {REGION_DIMENSIONS} dimensions.'
             )
             raise SpaceError(error_msg)

@@ -88,9 +88,10 @@ class BaseBackend(BaseConfig[None, LoweredKernelsSpec]):
     """An abstract backend, which writes the numeric functions of a compiled problem.
 
     A system compiles its laws into kernels, and a backend turns them into the functions a solver calls, such as the
-    rate function `f(t, x, p)` of `x' = f(t, x, p)`. It stores its settings in `__init__`, `prepare()` takes nothing,
-    and `run(kernels)` keeps the functions in `functions_`. A subclass names itself with `_get_name` and says what it
-    can write with `_get_support`. One backend runs the growth of a herd, a spin lattice, and an epidemic on a network.
+    rate function `f(t, x, p)` of `x' = f(t, x, p)`. It stores its settings in `__init__` and checks them in `_check`,
+    `prepare()` takes nothing, and `run(kernels)` keeps the functions in `functions_`. A subclass names itself with
+    `_get_name` and says what it can write with `_get_support`. One backend runs the growth of a herd, a spin lattice,
+    and an epidemic on a network.
 
     Read more in the user guide, under Backends.
 

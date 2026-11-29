@@ -9,7 +9,7 @@ from skcomplex.core.errors import ValidationError
 
 def test_tags_reject_an_unknown_value():
     """Test that a tag outside the values of its field is refused, with the field and its values named."""
-    with pytest.raises(ValidationError, match=r"The space tag 'torus' is unknown\. Use one of 'none'"):
+    with pytest.raises(ValidationError, match=r"The space tag 'torus' of Tags is unknown\. Use one of 'none'"):
         Tags(space=frozenset({'torus'}))._check()
 
 

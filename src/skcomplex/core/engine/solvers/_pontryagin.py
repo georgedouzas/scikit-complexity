@@ -17,7 +17,6 @@ from ...enums import OrderKind
 from ...errors import SolverError, ValidationError
 from ...types import Array
 from ..backends import SupportSpec
-from ..problems import ProblemSpec
 from ..types import Cost, GridFunction
 from ._optimal_control import OptimalControlSolver, _ControlProblem, _ControlSolution
 
@@ -124,29 +123,20 @@ class PontryaginSolver(OptimalControlSolver):
         self.random_state = random_state
         self.until = until
 
-    def _prepare(self, context: ProblemSpec | None) -> None:
-        """Raise an error for a missing objective, an unknown sense, or a bad setting.
-
-        Bad settings are too few nodes or a bad relaxation.
-
-        Args:
-            context:
-                The compiled problem.
+    def _check(self) -> None:
+        """Raise an error for an unknown sense, too few nodes, or a bad relaxation.
 
         Raises:
-            SolverError:
-                The solver has no objective.
-
             ValidationError:
                 The sense is unknown, the grid has fewer than 2 nodes, or the relaxation is not in `(0, 1]`.
         """
+        super()._check()
         if not (isinstance(self.nodes, int) and self.nodes >= MIN_NODES):
-            error_msg = f'nodes = {self.nodes!r} must be an integer of at least {MIN_NODES}.'
+            error_msg = f'The nodes of PontryaginSolver are {self.nodes!r}. Give an integer of at least {MIN_NODES}.'
             raise ValidationError(error_msg)
         if not 0 < self.relaxation <= 1:
-            error_msg = f'relaxation = {self.relaxation!r} must lie in (0, 1].'
+            error_msg = f'The relaxation of PontryaginSolver is {self.relaxation!r}. Give a number in (0, 1].'
             raise ValidationError(error_msg)
-        super()._prepare(context)
 
     def _get_costates(self, times: Array, states: Array, controls: Array, p: Array) -> Array:
         """Return the costates on a grid.

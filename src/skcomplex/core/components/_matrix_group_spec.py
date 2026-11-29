@@ -64,10 +64,10 @@ class MatrixGroupSpec(BaseSpec):
                 The name is unknown, or the degree is not a positive integer.
         """
         if self.name not in MATRIX_GROUPS:
-            error_msg = f'Unknown matrix group {self.name!r}. Use one of {", ".join(MATRIX_GROUPS)}.'
+            error_msg = f'The name of MatrixGroupSpec is {self.name!r}. Use one of {", ".join(MATRIX_GROUPS)}.'
             raise ValidationError(error_msg)
         if not isinstance(self.degree, int) or self.degree < 1:
-            error_msg = f'The degree of a matrix group is a positive integer, but got {self.degree!r}.'
+            error_msg = f'The degree of MatrixGroupSpec is {self.degree!r}. Give a positive integer.'
             raise ValidationError(error_msg)
 
     @functools.cached_property

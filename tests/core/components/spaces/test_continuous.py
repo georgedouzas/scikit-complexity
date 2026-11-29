@@ -91,10 +91,10 @@ def test_continuous_space_clones_with_its_regions():
 @pytest.mark.parametrize(
     ('region', 'message'),
     [
-        (Polygon([(0, 0), (1, 1), (1, 0), (0, 1)]), "region 1 of the layer 'places' is not a valid polygon"),
-        (Polygon(), "region 1 of the layer 'places' is not a valid polygon"),
-        (Point(0.0, 0.0), "region 1 of the layer 'places' is <POINT"),
-        (Polygon([(0, 0, 1), (1, 0, 1), (1, 1, 1)]), "region 1 of the layer 'places' is <POLYGON Z"),
+        (Polygon([(0, 0), (1, 1), (1, 0), (0, 1)]), "of ContinuousSpace 'space' is not a valid polygon"),
+        (Polygon(), "of ContinuousSpace 'space' is not a valid polygon"),
+        (Point(0.0, 0.0), "of ContinuousSpace 'space' is <POINT"),
+        (Polygon([(0, 0, 1), (1, 0, 1), (1, 1, 1)]), "of ContinuousSpace 'space' is <POLYGON Z"),
     ],
 )
 def test_continuous_space_rejects_invalid_regions(region, message):
