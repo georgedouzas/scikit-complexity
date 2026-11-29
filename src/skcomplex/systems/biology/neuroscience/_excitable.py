@@ -20,7 +20,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import neighbors, uniform, where
+from ....core.components.laws.utils import draw, neighbors, where
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -169,7 +169,7 @@ class KinouchiCopelliSystem(BaseSystem):
         phase = s.target.phase
         excited = neighbors(where(s.target.other.phase == EXCITED, 1, 0))
         probability = 1 - exp(-s.target.stimulus) * (1 - s.target.p) ** excited
-        moves = uniform('transition_excitation') < probability
+        moves = draw('transition_excitation', 'uniform') < probability
         return [UpdateLaw(phase, where(phase == 0, where(moves, EXCITED, 0), phase), source=0)]
 
     @staticmethod

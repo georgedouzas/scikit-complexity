@@ -18,7 +18,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import bernoulli, total
+from ....core.components.laws.utils import draw, total
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -195,8 +195,14 @@ class CovidTransmissionInteraction(Interaction):
         pressure = sum(
             beta * total(s.other.i, weights=weights) for beta, weights in zip(betas, self.contacts, strict=True)
         )
-        infected = bernoulli('infect', 1 - exp(-s.psi * pressure), temperature=self.temperature, hard=self.hard)
-        recovered = bernoulli('recover', s.gamma, temperature=self.temperature, hard=self.hard)
+        infected = draw(
+            'infect',
+            'bernoulli',
+            p=1 - exp(-s.psi * pressure),
+            temperature=self.temperature,
+            hard=self.hard,
+        )
+        recovered = draw('recover', 'bernoulli', p=s.gamma, temperature=self.temperature, hard=self.hard)
         self.laws_: list[BaseLaw] = [
             UpdateLaw(s.s, s.s - s.s * infected),
             UpdateLaw(s.i, s.i + s.s * infected - s.i * recovered),

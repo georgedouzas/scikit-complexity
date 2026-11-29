@@ -20,7 +20,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import count, hyperedges, total, uniform, where
+from ....core.components.laws.utils import count, draw, hyperedges, total, where
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -124,10 +124,10 @@ class ExposureInteraction(Interaction):
         others = total(member.members.infected, over=member.members) - member.infected
         share = others / (count(over=member.members) - 1)
         dose = hyperedges(context.rate * share**context.exponent)
-        draw = uniform('exposure')
-        infection = where(draw < 1 - exp(-dose), 1, 0)
+        exposure = draw('exposure', 'uniform')
+        infection = where(exposure < 1 - exp(-dose), 1, 0)
         self.laws_: list[BaseLaw] = [
-            UpdateLaw(member.infected, where(member.infected == 1, where(draw < member.recovery, 0, 1), infection)),
+            UpdateLaw(member.infected, where(member.infected == 1, where(exposure < member.recovery, 0, 1), infection)),
         ]
 
 

@@ -67,7 +67,7 @@ Here 1000 walkers wait a Pareto time of index 0.5, which has no finite mean, and
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw
-from skcomplex.core.components.laws.utils import draw, normal
+from skcomplex.core.components.laws.utils import draw
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 
@@ -81,7 +81,7 @@ class Trapping(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         x, waiting = s.target.x, draw('wait', 'pareto', b=s.alpha)
-        self.laws_ = [JumpLaw(waiting=waiting, reset={x: x + normal('jump', 0, 1)}, label='jumps')]
+        self.laws_ = [JumpLaw(waiting=waiting, reset={x: x + draw('jump', 'norm', loc=0, scale=1)}, label='jumps')]
 
 
 walkers = Element('walkers', values={'x': 0.0}, size=1000)
@@ -97,7 +97,7 @@ The clocks follow these rules.
 - Draws in the waiting time and the reset take a fresh value at every renewal of every member, and every use of one
   name in a renewal reads the same value.
 - A waiting time that is a single draw must come from a distribution with nonnegative support. Compiling rejects one
-  that can be negative, such as `normal`.
+  that can be negative, such as `draw('x', 'norm')`.
 
 A system or partition whose only laws are such jumps compiles to the renewal form. `RenewalSolver` runs it exactly, from
 renewal to renewal with no time grid, and a frame holds the states the last renewal at or before its time set.

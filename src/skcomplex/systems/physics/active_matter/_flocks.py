@@ -22,7 +22,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element, Period
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
-from ....core.components.laws.utils import neighbors, uniform, where
+from ....core.components.laws.utils import draw, neighbors, where
 from ....core.components.spaces import (
     BaseNeighborhood,
     BaseSpace,
@@ -166,7 +166,7 @@ class CohesiveAlignmentInteraction(Interaction):
         distance = sqrt(dx**2 + dy**2)
         force = where(distance < s.r_c, -REPULSION, (distance - s.r_e) / (4 * (s.r_a - s.r_e)))
         count = neighbors(1, over=near)
-        angle = uniform('noise', -math.pi, math.pi)
+        angle = draw('noise', 'uniform', loc=-math.pi, scale=math.pi - (-math.pi))
         along_x = (
             s.alpha * neighbors(cos(member.other.theta), over=near)
             + s.beta * neighbors(force * dx / distance, over=others)
@@ -371,7 +371,12 @@ class HeadingAlignmentInteraction(Interaction):
         side = where(cos(other.theta - member.theta) >= 0, 1, -1) if self.nematic else None
         heading = self._get_heading(other.theta, context.t)
         mean = neighbors(heading, over=over, reduce='circular-mean', weight=side)
-        noise = uniform('noise', -member.eta * math.pi, member.eta * math.pi)
+        noise = draw(
+            'noise',
+            'uniform',
+            loc=-member.eta * math.pi,
+            scale=member.eta * math.pi - (-member.eta * math.pi),
+        )
         self.laws_ = [UpdateLaw(member.theta, mean + noise)]
 
 

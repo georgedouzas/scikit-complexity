@@ -17,7 +17,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
-from ....core.components.laws.utils import categorical, where
+from ....core.components.laws.utils import draw, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -218,7 +218,7 @@ class BrockMirmanGrowthSystem(BaseSystem):
             sum(where(regime == row, chain[row][column], 0) for row in range(len(chain)))
             for column in range(len(chain[0]))
         ]
-        return categorical('productivity', weights)
+        return draw('productivity', 'categorical', weights=weights)
 
     def _prepare(self, context: Sequence[Observable] | None = None) -> None:
         """Set the system of the components built from the model parameters."""

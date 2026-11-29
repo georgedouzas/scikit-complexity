@@ -17,7 +17,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
-from ....core.components.laws.utils import bernoulli, clip, normal, where
+from ....core.components.laws.utils import clip, draw, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -116,7 +116,7 @@ class ResidentMapInteraction(Interaction):
         super()._prepare(context)
         s = context
         x, y = s.target.x, s.target.y
-        resident = (x - s.eta * (x - s.mean)) * exp(-s.alpha * y) + sqrt(x) * s.sigma * normal('chi_x')
+        resident = (x - s.eta * (x - s.mean)) * exp(-s.alpha * y) + sqrt(x) * s.sigma * draw('chi_x', 'norm')
         self.laws_ = [UpdateLaw(x, clip(resident, low=0))]
 
 
@@ -181,8 +181,8 @@ class InvaderMapInteraction(Interaction):
         super()._prepare(context)
         s = context
         x, y = s.target.x, s.target.y
-        grown = y * (1 + s.beta) + sqrt(y) * s.sigma * normal('chi_y')
-        self.laws_ = [UpdateLaw(y, clip(where(bernoulli('mutation', s.p) > 0, y + s.nu * x, grown), low=0))]
+        grown = y * (1 + s.beta) + sqrt(y) * s.sigma * draw('chi_y', 'norm')
+        self.laws_ = [UpdateLaw(y, clip(where(draw('mutation', 'bernoulli', p=s.p) > 0, y + s.nu * x, grown), low=0))]
 
 
 class IntrinsicInstabilitySystem(BaseSystem):

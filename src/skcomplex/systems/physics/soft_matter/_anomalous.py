@@ -18,7 +18,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from ....core.components.laws.utils import draw, normal
+from ....core.components.laws.utils import draw
 from ....core.components.spaces import ContinuousSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver, FractionalEulerMaruyamaSolver, RK4Solver
@@ -106,7 +106,9 @@ class WaitingJumpInteraction(Interaction):
         super()._prepare(context)
         s = context
         waiting = draw('wait', 'pareto', b=s.alpha, scale=s.tau0)
-        reset = {item: item + normal(f'jump{index}', 0, s.sigma) for index, item in enumerate(s.target.x)}
+        reset = {
+            item: item + draw(f'jump{index}', 'norm', loc=0, scale=s.sigma) for index, item in enumerate(s.target.x)
+        }
         self.laws_ = [JumpLaw(waiting=waiting, reset=reset, label=self.label)]
 
 
@@ -252,7 +254,7 @@ class LevyJumpInteraction(Interaction):
 
     def _get_direction(self, size: int) -> list[Expression]:
         """Return a unit vector of uniformly random direction, drawn from standard normal components."""
-        components = [normal(f'direction{index}') for index in range(size)]
+        components = [draw(f'direction{index}', 'norm') for index in range(size)]
         length = sqrt(sum(component**2 for component in components))
         return [component / length for component in components]
 
@@ -346,7 +348,7 @@ class LevyFlightTimeInteraction(Interaction):
 
     def _get_direction(self, size: int) -> list[Expression]:
         """Return a unit vector of uniformly random direction, drawn from standard normal components."""
-        components = [normal(f'direction{index}') for index in range(size)]
+        components = [draw(f'direction{index}', 'norm') for index in range(size)]
         length = sqrt(sum(component**2 for component in components))
         return [component / length for component in components]
 

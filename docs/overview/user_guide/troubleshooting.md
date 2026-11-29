@@ -574,13 +574,13 @@ this error. Here a rate draws a random number, which only update and renewal law
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import normal
+from skcomplex.core.components.laws.utils import draw
 from skcomplex.core.errors import IncompatibleLawsError
 from skcomplex.core.systems import System
 
 
 def grow(s):
-    return [RateLaw(s.target.x.diff(s.t), normal('kick', 0.55, 0.1) * s.target.x)]
+    return [RateLaw(s.target.x.diff(s.t), draw('kick', 'norm', loc=0.55, scale=0.1) * s.target.x)]
 
 
 hares = Element('hares', values={'x': 30.0})

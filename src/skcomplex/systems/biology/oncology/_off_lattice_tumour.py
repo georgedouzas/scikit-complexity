@@ -210,7 +210,7 @@ class TumourGrowthInteraction(Interaction):
         probability = max(0.0, cell.p0 * (1.0 - self._get_edge_distance(cell, system) / cell.dmax))
         if not system.draw('divide', 'bernoulli', p=probability):
             return
-        angle = system.draw('direction', 'uniform', low=0.0, high=2.0 * math.pi)
+        angle = system.draw('direction', 'uniform', scale=2.0 * math.pi)
         offset = DAUGHTER_DISTANCE / 2 * cell.s * np.array([math.cos(angle), math.sin(angle)])
         centre = np.asarray(cell.location, dtype=float)
         cell.age = 0.0
@@ -223,7 +223,7 @@ class TumourGrowthInteraction(Interaction):
         healthy = [item for item in neighbours if not item.cancer]
         if not healthy or not system.draw('invade', 'bernoulli', p=cell.p_psc):
             return
-        chosen = healthy[min(int(system.draw('invaded', 'uniform', low=0.0, high=len(healthy))), len(healthy) - 1)]
+        chosen = healthy[min(int(system.draw('invaded', 'uniform', scale=len(healthy))), len(healthy) - 1)]
         chosen.cancer = 1
         chosen.age = 0.0
 

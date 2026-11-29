@@ -19,6 +19,7 @@ from skcomplex.core.components.laws import ConstraintLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import (
     circular_mean,
     count,
+    draw,
     hyperedges,
     log_sum_exp,
     maximum,
@@ -28,7 +29,6 @@ from skcomplex.core.components.laws.utils import (
     reduction,
     shift_member,
     total,
-    uniform,
     variance,
 )
 from skcomplex.core.components.laws.utils._reductions import (
@@ -505,7 +505,7 @@ def _move(s):
                 neighbors(sin(member.other.theta), over=RadiusNeighborhood(RADIUS, center=True)),
                 neighbors(cos(member.other.theta), over=RadiusNeighborhood(RADIUS, center=True)),
             )
-            + uniform('noise', -member.eta / 2, member.eta / 2),
+            + draw('noise', 'uniform', loc=-member.eta / 2, scale=member.eta / 2 - (-member.eta / 2)),
         ),
         UpdateLaw(member.x, member.x + member.v0 * vector([cos(member.theta), sin(member.theta)])),
     ]

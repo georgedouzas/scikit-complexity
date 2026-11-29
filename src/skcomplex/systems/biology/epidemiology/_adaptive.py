@@ -19,7 +19,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, JumpLaw, UpdateLaw
-from ....core.components.laws.utils import neighbors, uniform, where
+from ....core.components.laws.utils import draw, neighbors, where
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -450,14 +450,14 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
         """Return the infection of a node by at least one infected neighbour along its edges."""
         i = s.target.i
         probability = 1 - (1 - s.target.lam) ** neighbors(s.target.other.i)
-        moves = uniform('transition_infection') < probability
+        moves = draw('transition_infection', 'uniform') < probability
         return [UpdateLaw(i, where(i == 0, where(moves, 1, 0), i), source=0)]
 
     @staticmethod
     def _get_recovery(s: SimpleNamespace) -> list[BaseLaw]:
         """Return the recovery of an infected node with probability `mu` in a step."""
         i = s.target.i
-        moves = uniform('transition_recovery') < s.target.mu
+        moves = draw('transition_recovery', 'uniform') < s.target.mu
         return [UpdateLaw(i, where(i == 1, where(moves, 0, 1), i), source=1)]
 
     def _prepare(self, context: Sequence[Observable] | None = None) -> None:

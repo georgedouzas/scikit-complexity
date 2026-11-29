@@ -14,7 +14,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import bernoulli
+from ....core.components.laws.utils import draw
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -92,7 +92,7 @@ class RandomBranchMapInteraction(Interaction):
         """
         super()._prepare(context)
         x = context.target.x
-        first = bernoulli('branch', context.p1)
+        first = draw('branch', 'bernoulli', p=context.p1)
         self.laws_: list[BaseLaw] = [UpdateLaw(x, first * (1 + x) / 2 + (1 - first) * context.mu * x**2)]
 
 

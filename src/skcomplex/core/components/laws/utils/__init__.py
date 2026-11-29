@@ -14,7 +14,7 @@ from ._components import components
 from ._conditions import both, either, mod, where
 from ._contractions import contraction
 from ._delays import distributed_delay
-from ._draws import bernoulli, categorical, draw, normal, uniform
+from ._draws import draw
 from ._fractional import fractional
 from ._history import residence
 from ._integrals import cumulative_integral, integral_transform, integration_variable
@@ -65,10 +65,8 @@ from ._tensors import (
 __all__: list[str] = [
     'advection',
     'antisymmetric_part',
-    'bernoulli',
     'bilinear',
     'both',
-    'categorical',
     'circular_mean',
     'clip',
     'codifferential',
@@ -108,7 +106,6 @@ __all__: list[str] = [
     'mod',
     'moment',
     'neighbors',
-    'normal',
     'operator_product',
     'pairs',
     'partial',
@@ -131,7 +128,6 @@ __all__: list[str] = [
     'tensor_divergence',
     'total',
     'transfer',
-    'uniform',
     'upwind',
     'variance',
     'vector_gradient',

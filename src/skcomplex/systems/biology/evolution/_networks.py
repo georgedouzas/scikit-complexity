@@ -21,7 +21,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import both, minimum, mod, neighbors, total, uniform, where
+from ....core.components.laws.utils import both, draw, minimum, mod, neighbors, total, where
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
@@ -145,7 +145,7 @@ class AutocatalyticGrowthInteraction(Interaction):
         newcomer = where(total(s.fresh) > 1 / 2, 1, 0) * (1 - s.fresh)
         self.laws_: list[BaseLaw] = [
             UpdateLaw(s.x, grown / total(grown)),
-            UpdateLaw(s.tie, uniform('tie')),
+            UpdateLaw(s.tie, draw('tie', 'uniform')),
             UpdateLaw(s.fresh, 0),
             UpdateLaw('add-node', least, request_params={'edges': self.k}),
             UpdateLaw('remove-node', least),

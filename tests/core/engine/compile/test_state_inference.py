@@ -28,9 +28,9 @@ from skcomplex.core.components.laws import (
     UpdateLaw,
 )
 from skcomplex.core.components.laws.utils import (
-    bernoulli,
     components,
     divergence,
+    draw,
     laplacian,
     neighbors,
     variance,
@@ -891,7 +891,7 @@ class Regulation(Interaction):
         s = context
         regulator = s.others[1].active
         allowed = where(s.edge.sign > 0, regulator, 1 - regulator)
-        retained = bernoulli('retained', s.p) * allowed
+        retained = draw('retained', 'bernoulli', p=s.p) * allowed
         self.laws_: list[BaseLaw] = [UpdateLaw(s.edge.active, retained, phase='regulation')]
 
 

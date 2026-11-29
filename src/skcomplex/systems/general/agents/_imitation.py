@@ -16,7 +16,7 @@ from ....core.base import BaseSpec
 from ....core.components import Tags
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, JumpLaw, UpdateLaw
-from ....core.components.laws.utils import categorical, neighbors, uniform, where
+from ....core.components.laws.utils import draw, neighbors, where
 from ....core.components.spaces import AdjacencyNeighborhood
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.enums import ScheduleKind
@@ -317,7 +317,7 @@ class ImitationInteraction(Interaction):
         else:
             weights = [probability * counts[option] for option in self.options]
         stay = degree - sum(weights, SR(0)) + where(degree == 0, 1, 0)
-        index = categorical(self._get_draw_name(value, 'imitation'), [stay, *weights])
+        index = draw(self._get_draw_name(value, 'imitation'), 'categorical', weights=[stay, *weights])
         return value + sum(
             (where(index == position + 1, option - value, 0) for position, option in enumerate(self.options)),
             SR(0),
@@ -343,7 +343,7 @@ class ImitationInteraction(Interaction):
             UpdateLaw(
                 value,
                 where(
-                    uniform(self._get_draw_name(value, 'imitation'))
+                    draw(self._get_draw_name(value, 'imitation'), 'uniform')
                     < self._get_parameter_symbol('probability', namespace),
                     imitated,
                     value,

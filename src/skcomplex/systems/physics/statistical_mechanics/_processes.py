@@ -19,7 +19,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
-from ....core.components.laws.utils import bernoulli, shift_member
+from ....core.components.laws.utils import draw, shift_member
 from ....core.components.spaces import BaseSpace, LatticeSpace, RadiusNeighborhood
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
@@ -212,7 +212,7 @@ class ParallelHopInteraction(Interaction):
         super()._prepare(context)
         occupied = context.target.occupied
         ahead = shift_member(occupied, 1, boundary=self.boundary)
-        leaves = occupied * (1 - ahead) * bernoulli('hop', context.p)
+        leaves = occupied * (1 - ahead) * draw('hop', 'bernoulli', p=context.p)
         self.laws_ = [UpdateLaw({occupied: -1, ahead: 1}, leaves, increment=True, label=self.label)]
 
 
@@ -251,7 +251,7 @@ class LaneEntryInteraction(Interaction):
         """
         super()._prepare(context)
         occupied = context.target.occupied
-        enters = (1 - occupied) * bernoulli('entry', context.alpha)
+        enters = (1 - occupied) * draw('entry', 'bernoulli', p=context.alpha)
         self.laws_ = [UpdateLaw({occupied: +1}, enters, increment=True, label=self.label)]
 
 
@@ -290,7 +290,7 @@ class LaneExitInteraction(Interaction):
         """
         super()._prepare(context)
         occupied = context.target.occupied
-        leaves = occupied * bernoulli('exit', context.beta)
+        leaves = occupied * draw('exit', 'bernoulli', p=context.beta)
         self.laws_ = [UpdateLaw({occupied: -1}, leaves, increment=True, label=self.label)]
 
 

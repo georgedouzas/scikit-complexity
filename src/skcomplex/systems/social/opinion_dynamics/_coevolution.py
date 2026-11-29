@@ -19,7 +19,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import neighbors, uniform, where
+from ....core.components.laws.utils import draw, neighbors, where
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -335,7 +335,7 @@ class CoevolvingVoterSystem(BaseSystem):
         voter = namespace.target
         discordant = neighbors(abs(voter.other.opinion - voter.opinion))
         copying = voter.activity * (1 - voter.rewiring) * discordant / (neighbors(1) + SMALLEST_DEGREE)
-        return where(uniform('u') < copying, 1 - voter.opinion, voter.opinion)
+        return where(draw('u', 'uniform') < copying, 1 - voter.opinion, voter.opinion)
 
     def _prepare(self, context: Sequence[Observable] | None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
@@ -438,8 +438,8 @@ class JoinAClubSystem(BaseSystem):
         agent = namespace.target
         field = neighbors(2 * agent.other.opinion - 1) + agent.appeal
         joining = 1 / (1 + exp(-2 * agent.beta * field))
-        choice = where(uniform('u') < joining, 1, 0)
-        return where(uniform('d') < agent.deciding, choice, agent.opinion)
+        choice = where(draw('u', 'uniform') < joining, 1, 0)
+        return where(draw('d', 'uniform') < agent.deciding, choice, agent.opinion)
 
     def _prepare(self, context: Sequence[Observable] | None = None) -> None:
         """Set `system_` to the components built from the model parameters."""

@@ -7,7 +7,7 @@ import rerun.blueprint as rrb
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import uniform
+from skcomplex.core.components.laws.utils import draw
 from skcomplex.core.engine.problems import AgentSnapshotResult
 from skcomplex.core.engine.viz import AgentsVisual, HistogramVisual, RerunObserver
 from skcomplex.core.systems import System
@@ -180,7 +180,7 @@ def test_traits_visual_logs_the_states_of_a_group(monkeypatch, tmp_path):
     walk = Interaction(
         'walk',
         roles={'target': 'walkers'},
-        laws=lambda s: [UpdateLaw(s.target.x, s.target.x + uniform('step', -1, 1))],
+        laws=lambda s: [UpdateLaw(s.target.x, s.target.x + draw('step', 'uniform', loc=-1, scale=1 - (-1)))],
     )
     system = System(elements=[WalkerElement('walkers', size=50)], interactions=[walk])
     views = [type(view).__name__ for view in _views(default_blueprint(_problem_of(system)))]

@@ -20,7 +20,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
-from ....core.components.laws.utils import total, uniform, where
+from ....core.components.laws.utils import draw, total, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -119,7 +119,7 @@ class SKReinforcementInteraction(Interaction):
         up = 1 / (1 + exp(-2 * s.Q / s.temperature))
         self.laws_ = [
             UpdateLaw(s.Q, (1 - s.alpha) * s.Q + s.alpha * reward),
-            UpdateLaw(s.sigma, where(uniform('u') < up, 1, -1)),
+            UpdateLaw(s.sigma, where(draw('u', 'uniform') < up, 1, -1)),
         ]
 
 

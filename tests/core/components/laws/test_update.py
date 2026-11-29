@@ -15,7 +15,7 @@ from skcomplex.core.components.laws import (
     RateLaw,
     UpdateLaw,
 )
-from skcomplex.core.components.laws.utils import bernoulli, shift_member, total, where
+from skcomplex.core.components.laws.utils import draw, shift_member, total, where
 from skcomplex.core.components.spaces import LatticeNeighborhood, LatticeSpace, RadiusNeighborhood
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
@@ -334,13 +334,13 @@ def test_update_rule_naming_random_without_stochastic_receives_none():
     """Test that a rule naming `random` on a law not stochastic receives `None`."""
     received = []
 
-    def draw(values, *, random, **kwargs):
+    def record(values, *, random, **kwargs):
         """Return the values and record what `random` is."""
         received.append(random)
         return values
 
     row = Element('row', values={'x': np.zeros(5)}, space=ROW)
-    law = Interaction('draw', roles={'target': 'row'}, laws=lambda s: [UpdateLaw(s.target.x, draw, arrays=True)])
+    law = Interaction('draw', roles={'target': 'row'}, laws=lambda s: [UpdateLaw(s.target.x, record, arrays=True)])
     System(elements=[row], interactions=[law]).prepare().simulate(until=1)
     assert received == [None]
 
@@ -384,7 +384,7 @@ class StepTransferInteraction(Interaction):
         """Set the increment of every cell, which loses its unit and gains the unit of the cell behind it."""
         super()._prepare(context)
         level = context.target.level
-        move = bernoulli('move', 0.5)
+        move = draw('move', 'bernoulli', p=0.5)
         leaves = level * (1 - shift_member(level, 1)) * move
         arrives = shift_member(level, -1) * (1 - level) * shift_member(move, -1)
         self.laws_ = [UpdateLaw(level, level - leaves + arrives, increment=True)]

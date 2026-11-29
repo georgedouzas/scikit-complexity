@@ -439,7 +439,7 @@ import numpy as np
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import minimum, neighbors, uniform, where
+from skcomplex.core.components.laws.utils import draw, minimum, neighbors, where
 from skcomplex.core.components.spaces import LatticeNeighborhood, LatticeSpace
 from skcomplex.core.systems import System
 
@@ -450,7 +450,7 @@ def extinction(s):
     fitness = s.target.fitness
     around = neighbors(s.target.other.fitness, over=BESIDE, reduce='min')
     renewed = minimum(fitness, around) == minimum(fitness)
-    return [UpdateLaw(fitness, where(renewed, uniform('fitness'), fitness), label='extinction')]
+    return [UpdateLaw(fitness, where(renewed, draw('fitness', 'uniform'), fitness), label='extinction')]
 
 
 fitness = np.random.default_rng(0).random(100)

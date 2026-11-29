@@ -922,7 +922,7 @@ which the lattice solver runs with lookup tables and fused loops.
 
 **How it combines.** A state takes one update law, unless each of its laws says how it combines: an `increment` law
 adds a change, and a law with a `source` changes only members that hold that value. Update laws take random draws,
-such as `normal`.
+such as `draw('step', 'norm')`.
 
 **Limits and errors.** An increment changes every value, so it takes no source, and preparing a system with it
 raises a `ValidationError` for both.

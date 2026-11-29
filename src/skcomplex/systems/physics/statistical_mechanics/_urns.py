@@ -17,7 +17,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
-from ....core.components.laws.utils import bernoulli
+from ....core.components.laws.utils import draw
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -61,7 +61,7 @@ class EhrenfestMoveInteraction(Interaction):
         """
         super()._prepare(context)
         n = context.target.n
-        self.laws_ = [UpdateLaw(n, n + 1 - 2 * bernoulli('pick', n / context.N))]
+        self.laws_ = [UpdateLaw(n, n + 1 - 2 * draw('pick', 'bernoulli', p=n / context.N))]
 
 
 class EhrenfestUrnSystem(BaseSystem):

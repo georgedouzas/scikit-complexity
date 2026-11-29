@@ -324,7 +324,7 @@ len(recorded.draws.firing_times), bool((replayed.states == recorded.states).all(
 The recorded run fires 614 reactions in twenty years. Every replay follows the same path, and its log-probability is
 1537.1 for a birth rate of 0.45, 1538.8 for 0.55, and 1535.9 for 0.65. The rate that drew the path scores highest.
 
-- The draws of the laws of stochastic maps, such as `normal('kick', 0, s)`, and the named draws that agent rules make
+- The draws of the laws of stochastic maps, such as `draw('kick', 'norm', loc=0, scale=s)`, and the named draws that agent rules make
   through `system.draw(name, distribution, **arguments)` are recorded. A draw from `system.rng` is not, so rules draw
   every random outcome that matters to a likelihood by name.
 - A replayed Gillespie run fires the recorded laws at the recorded times and adds the log propensity of every firing

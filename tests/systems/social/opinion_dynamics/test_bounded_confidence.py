@@ -78,7 +78,7 @@ def test_deffuant_records_one_outcome_per_encounter_with_its_probability():
     """Test that a recorded run holds one Bernoulli outcome per encounter with its compromise probability."""
     trajectory = DeffuantSystem(50, steepness=20.0).prepare().simulate(until=10, random_state=0, record_draws=True)
     record = trajectory.draws.draws['meetings.outcome']
-    assert record.kind == 'bernoulli'
+    assert record.distribution == 'bernoulli'
     assert record.values.size == 50 * 10
     assert set(np.unique(record.values)) <= {0.0, 1.0}
     assert np.all((record.arguments['p'] > 0) & (record.arguments['p'] < 1))

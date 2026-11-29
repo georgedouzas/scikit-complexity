@@ -15,7 +15,7 @@ from sage.sets.real_set import RealSet
 
 from .....core.components.interactions import Interaction
 from .....core.components.laws import BaseLaw, UpdateLaw
-from .....core.components.laws.utils import normal, uniform, where
+from .....core.components.laws.utils import draw, where
 from .....core.types import Role
 
 
@@ -89,8 +89,8 @@ class EdgeDrawInteraction(Interaction):
         super()._prepare(context)
         edge = context.edge
         weight = getattr(edge, self.state)
-        drawn = uniform(self._get_name('draw'), self.low, self.high)
-        kept = weight + context.noise * normal(self._get_name('drift')) if self.noise else weight
+        drawn = draw(self._get_name('draw'), 'uniform', loc=self.low, scale=self.high - self.low)
+        kept = weight + context.noise * draw(self._get_name('drift'), 'norm') if self.noise else weight
         self.laws_: list[BaseLaw] = [
             UpdateLaw(weight, where(edge.fresh > 1 / 2, drawn, kept)),
             UpdateLaw(edge.fresh, 0),

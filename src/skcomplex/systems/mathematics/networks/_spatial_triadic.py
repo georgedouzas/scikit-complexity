@@ -20,7 +20,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import bernoulli, components, where
+from ....core.components.laws.utils import components, draw, where
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -177,7 +177,7 @@ class SignedRegulationInteraction(Interaction):
             silent *= 1 - positive * regulator.active
         allowed = blocked * where(positives > 0, 1 - silent, 1)
         self.laws_: list[BaseLaw] = [
-            UpdateLaw(s.edge.active, bernoulli('retained', s.p) * allowed, phase=self.phase),
+            UpdateLaw(s.edge.active, draw('retained', 'bernoulli', p=s.p) * allowed, phase=self.phase),
         ]
 
 
@@ -390,9 +390,9 @@ class SpatialTriadicPercolationSystem(BaseSystem):
                 / scale,
             )
             draws = rng.uniform(size=decay.shape)
-            for row, (chance, draw) in enumerate(zip(decay, draws, strict=True)):
-                against = np.flatnonzero((draw >= positive * chance) & (draw < (positive + negative) * chance))
-                towards = np.flatnonzero(draw < positive * chance)
+            for row, (chance, drawn) in enumerate(zip(decay, draws, strict=True)):
+                against = np.flatnonzero((drawn >= positive * chance) & (drawn < (positive + negative) * chance))
+                towards = np.flatnonzero(drawn < positive * chance)
                 regulators.append((*ends[start + row].tolist(), *against.tolist(), *towards.tolist()))
                 negatives.append(against.size)
                 positives.append(towards.size)

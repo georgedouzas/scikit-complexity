@@ -33,7 +33,6 @@ from ._base import BaseLowering, BasePass
 from ._compilation import Compilation
 from ._members import MemberLowering
 
-NORMAL_KINDS = frozenset({DrawKind.NORMAL})
 SHIFT = 'shift_member'
 RELAXATION_FLOOR = 1e-12
 DISTRIBUTIONS = tuple(
@@ -167,8 +166,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
             outside = [item.subs(dict.fromkeys(shifted, 0)) for item in items]
             for draw in draws_in(outside):
                 known = declared.setdefault(draw.name, draw)
-                if (known.kind, known.distribution, known.parameters, known.arguments) != (
-                    draw.kind,
+                if (known.distribution, known.parameters, known.arguments) != (
                     draw.distribution,
                     draw.parameters,
                     draw.arguments,
@@ -184,13 +182,13 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
         sanitized = re.sub(r'[^0-9A-Za-z]', '_', owner)
         slots: dict[str, Expression] = {}
         for name, draw in declared.items():
-            slot = symbol(f'{draw.kind}_{name}_{sanitized}')
+            slot = symbol(f'{draw.distribution}_{name}_{sanitized}')
             slots[name] = slot
-            sampled = draw if draw.kind == 'draw' else None
+            sampled = draw if draw.sampled else None
             request = _Request(
                 owner,
                 name,
-                draw.kind in NORMAL_KINDS,
+                draw.distribution == DrawKind.NORM,
                 spec.rows,
                 slot,
                 spec,
@@ -419,15 +417,12 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
         is held in a choice of the uniform value, which is never negative, so Sage keeps it apart from the exact value
         and it evaluates to exactly 0.
         """
-        if draw.kind == 'draw':
+        if draw.sampled:
             return slot
-        if draw.kind == 'uniform':
-            low, high = arguments
-            return low + (high - low) * slot
-        if draw.kind == 'normal':
-            mean, deviation = arguments
-            return mean + deviation * slot
-        if draw.kind == 'bernoulli':
+        if draw.distribution in {DrawKind.UNIFORM, DrawKind.NORM}:
+            loc, scale = arguments
+            return loc + scale * slot
+        if draw.distribution == DrawKind.BERNOULLI:
             exact = where(slot < arguments[0], 1, 0)
         else:
             total = sum(arguments[1:], arguments[0])
@@ -455,7 +450,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
         into `[1e-12, 1 - 1e-12]`, so its logit and its gradient stay finite.
         """
         temperature = SR(draw.temperature)
-        if draw.kind == 'bernoulli':
+        if draw.distribution == DrawKind.BERNOULLI:
             p = clip(arguments[0], RELAXATION_FLOOR, 1 - RELAXATION_FLOOR)
             return logistic(log(p) - log(1 - p) - log(slot) + log(1 - slot), 0, temperature)
         total = sum(arguments[1:], arguments[0])
@@ -488,7 +483,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
         if draw is None:
             error_msg = f'The draw {request.name!r} of {request.owner} takes no distribution to sample from.'
             raise ValidationError(error_msg)
-        if any(item.kind == 'draw' for item in draws_in(list(draw.arguments))):
+        if any(item.sampled for item in draws_in(list(draw.arguments))):
             error_msg = (
                 f'The draw {draw.name!r} of {request.owner} takes another draw from a scipy.stats distribution as an '
                 'argument. Give its arguments as states, parameters, and uniform, normal, Bernoulli, or categorical '
@@ -531,7 +526,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
                 The description of the law that holds the draw.
 
             draw:
-                The draw, of kind `'draw'`.
+                The draw, sampled from its distribution of `scipy.stats`.
 
         Returns:
             distribution:

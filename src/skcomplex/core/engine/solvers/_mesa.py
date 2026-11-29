@@ -28,7 +28,7 @@ from ...components.laws._draw import _Draw
 from ...components.laws._rule import _RuleLaw
 from ...components.spaces import BaseSpace, ContinuousSpace, DelaunayNeighborhood, LatticeSpace, NetworkSpace
 from ...components.spaces._discrete_time import _DiscreteTime
-from ...enums import ActivationKind, FormKind, OrderKind, VariableKind
+from ...enums import ActivationKind, DrawKind, FormKind, OrderKind, VariableKind
 from ...errors import ConservationError, SimulationError, SpaceError, ValidationError
 from ...types import Array
 from .._utils import declarations_of, default_of
@@ -41,7 +41,6 @@ from ..problems._compiled_element_spec import _Variable
 from ..problems._composite_system import _CompositeSystem
 from ..problems._declared_element import _DeclaredElement
 from ..problems._draw_kernel import DrawKernel
-from ..problems._draw_recorder import KEYWORDS
 from ..problems._group_element import _GroupElement
 from ..problems._layout_spec import LayoutSpec
 from ..problems._metric_search import MetricSearch
@@ -210,8 +209,9 @@ class SystemView:
                 The name of the draw, unique among the draws of the owner.
 
             distribution:
-                `'uniform'` with `low` and `high`, `'normal'` with `mean` and `deviation`, `'bernoulli'` with `p`,
-                `'categorical'` with `weights`, or the name of a `scipy.stats` distribution with its keywords.
+                The name of a distribution of `scipy.stats` with its keywords, such as `'norm'` or `'uniform'` with
+                `loc` and `scale` or `'bernoulli'` with `p`, or `'categorical'` with `weights`, as `draw` of the laws
+                takes them.
 
             **arguments:
                 The arguments of the distribution by keyword.
@@ -222,24 +222,18 @@ class SystemView:
 
         Raises:
             ValidationError:
-                The distribution is unknown or an argument is missing.
+                The distribution is unknown, or an argument is missing or unknown.
         """
-        if distribution == 'categorical':
-            draw, values = _Draw('categorical', name), list(np.ravel(arguments.get('weights', [])))
-        elif distribution in KEYWORDS:
-            missing = [keyword for keyword in KEYWORDS[distribution] if keyword not in arguments]
-            if missing:
-                error_msg = f'A {distribution} draw takes the arguments {", ".join(KEYWORDS[distribution])}.'
-                raise ValidationError(error_msg)
-            draw, values = _Draw(distribution, name), [arguments[keyword] for keyword in KEYWORDS[distribution]]
-        elif isinstance(getattr(stats, distribution, None), stats.rv_continuous | stats.rv_discrete):
-            draw, values = _Draw('draw', name, distribution, tuple(arguments)), list(arguments.values())
-        else:
+        named = _Draw._get_arguments(name, distribution, arguments)
+        if distribution not in DrawKind and not hasattr(stats, distribution):
             error_msg = (
-                f'The draw {name!r} takes the distribution {distribution!r}, which is neither uniform, normal, '
-                'bernoulli, categorical, nor a scipy.stats distribution.'
+                f'The draw {name!r} takes the distribution {distribution!r}, which scipy.stats does not provide.'
             )
             raise ValidationError(error_msg)
+        if distribution == 'categorical':
+            draw, values = _Draw(distribution, name), list(np.ravel(np.asarray(named['weights'], dtype=float)))
+        else:
+            draw, values = _Draw(distribution, name, tuple(named)), list(named.values())
         sampled = DrawKernel._sample_draw(draw, values, 1, self.rng)
         recorder = self._stepper.draw_recorder_
         if recorder is not None:

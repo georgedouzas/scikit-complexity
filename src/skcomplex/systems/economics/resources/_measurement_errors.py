@@ -18,7 +18,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import both, normal, where
+from ....core.components.laws.utils import both, draw, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -137,7 +137,7 @@ class QuotaHarvestInteraction(Interaction):
         noisy = (
             fishery.x
             + (fishery.r0 * growth - quota) * fishery.step
-            + fishery.sigma_r * growth * sqrt(fishery.step) * normal('growth', 0, 1)
+            + fishery.sigma_r * growth * sqrt(fishery.step) * draw('growth', 'norm', loc=0, scale=1)
         )
         self.laws_: list[BaseLaw] = [
             UpdateLaw(fishery.x, where(both(fishery.x > 0, noisy > 0), noisy, 0)),
@@ -150,7 +150,7 @@ class QuotaHarvestInteraction(Interaction):
 
         It is floored at zero without restocking.
         """
-        quota = fishery.x + normal('error', 0, 1) * fishery.error - fishery.K / 2
+        quota = fishery.x + draw('error', 'norm', loc=0, scale=1) * fishery.error - fishery.K / 2
         return where(quota > 0, quota, fishery.restocking * quota)
 
 

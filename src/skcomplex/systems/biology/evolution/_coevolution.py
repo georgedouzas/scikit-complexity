@@ -19,7 +19,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
-from ....core.components.laws.utils import minimum, neighbors, uniform, where
+from ....core.components.laws.utils import draw, minimum, neighbors, where
 from ....core.components.spaces import (
     AdjacencyNeighborhood,
     BaseSpace,
@@ -152,7 +152,7 @@ class ExtinctionInteraction(Interaction):
             return
         around = neighbors(context.target.other.fitness, over=SPECIES_NEIGHBORHOODS[self.neighbors], reduce='min')
         renewed = minimum(fitness, around) == minimum(fitness)
-        self.laws_ = [UpdateLaw(fitness, where(renewed, uniform('fitness'), fitness), label='extinction')]
+        self.laws_ = [UpdateLaw(fitness, where(renewed, draw('fitness', 'uniform'), fitness), label='extinction')]
 
 
 class BakSneppenSystem(BaseSystem):

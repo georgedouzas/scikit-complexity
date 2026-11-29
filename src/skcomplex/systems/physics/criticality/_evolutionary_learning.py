@@ -19,7 +19,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
-from ....core.components.laws.utils import both, minimum, mod, total, uniform, where
+from ....core.components.laws.utils import both, draw, minimum, mod, total, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -145,7 +145,7 @@ class SKLearningInteraction(Interaction):
 
         The probability of the action is `exp(±Q / T) / (exp(Q / T) + exp(-Q / T))`.
         """
-        return where(uniform('action') < (1 + tanh(incentive / temperature)) / 2, 1, -1)
+        return where(draw('action', 'uniform') < (1 + tanh(incentive / temperature)) / 2, 1, -1)
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the replacement of the least fit agent, the learning, and the action.
@@ -161,7 +161,7 @@ class SKLearningInteraction(Interaction):
         if self.evolving:
             least = both(agents.fitness <= minimum(agents.fitness), mod(s.t, self.settling + 1) < 1 / 2)
             incentive = where(least, 0, agents.incentive)
-            temperature = where(least, uniform('newcomer', 0, s.max_temperature), agents.temperature)
+            temperature = where(least, draw('newcomer', 'uniform', scale=s.max_temperature), agents.temperature)
         learned = (1 - s.memory) * incentive + s.memory * field
         action = self._get_softmax_action(learned, temperature)
         self.laws_ = [

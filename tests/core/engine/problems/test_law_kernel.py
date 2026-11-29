@@ -8,7 +8,7 @@ from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import CallSpec, JumpLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import categorical, divergence, reduction, total, where
+from skcomplex.core.components.laws.utils import divergence, draw, reduction, total, where
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.solvers import RK4Solver, SSPRKSolver
@@ -155,7 +155,7 @@ def _step(s):
     """Return the step of a two-state chain that draws its next state from the row of `MATRIX` of its state."""
     x = s.target.x
     weights = [where(x == 0, MATRIX[0][column], MATRIX[1][column]) for column in range(2)]
-    return [UpdateLaw(x, categorical('step', weights))]
+    return [UpdateLaw(x, draw('step', 'categorical', weights=weights))]
 
 
 def _stepper(seed):

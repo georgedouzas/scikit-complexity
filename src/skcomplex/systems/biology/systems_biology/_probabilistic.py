@@ -18,7 +18,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import categorical, where
+from ....core.components.laws.utils import draw, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
@@ -178,7 +178,7 @@ class ProbabilisticFunctionInteraction(Interaction):
 
         One draw serves the value and its record.
         """
-        return categorical('function', list(self.probabilities))
+        return draw('function', 'categorical', weights=list(self.probabilities))
 
     def _get_drawn_value(self, namespace: SimpleNamespace) -> Expression:
         """Return the value of the drawn truth table of the inputs."""

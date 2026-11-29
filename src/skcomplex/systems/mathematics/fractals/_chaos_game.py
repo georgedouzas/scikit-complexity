@@ -14,7 +14,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import categorical, where
+from ....core.components.laws.utils import draw, where
 from ....core.components.spaces import ContinuousSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -155,7 +155,7 @@ class RandomAffineMapInteraction(Interaction):
 
     def _get_image(self, namespace: SimpleNamespace) -> FreeModuleElement:
         """Return the image of the position by the map drawn among the maps."""
-        chosen = categorical('map', list(self.weights))
+        chosen = draw('map', 'categorical', weights=list(self.weights))
         position = getattr(namespace.target, self.state)
         x, y = position[0], position[1]
         images: list[tuple[Expression, Expression]] = [

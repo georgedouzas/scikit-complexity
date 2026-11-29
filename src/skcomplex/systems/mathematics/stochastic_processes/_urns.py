@@ -15,7 +15,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, JumpLaw, UpdateLaw
-from ....core.components.laws.utils import categorical, where
+from ....core.components.laws.utils import draw, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
@@ -136,7 +136,7 @@ class PolyaStepInteraction(Interaction):
         """
         super()._prepare(context)
         balls = context.target.balls
-        drawn = categorical('colour', list(balls))
+        drawn = draw('colour', 'categorical', weights=list(balls))
         added = [count + self.added * where(drawn == colour, 1, 0) for colour, count in enumerate(balls)]
         self.laws_: list[BaseLaw] = [UpdateLaw(balls, vector(added))]
 

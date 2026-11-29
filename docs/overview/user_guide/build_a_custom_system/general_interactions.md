@@ -583,21 +583,21 @@ A reaction between species at a product propensity is a recipe on these jumps an
 
 A member moves between discrete values, such as states of health or of ownership, by an update law with a random draw
 in discrete time, or by a jump law in continuous time. Here each of 1000 holders leaves the value 1 for the value 2
-with the probability 0.2 per step. `bernoulli('leave', 0.2)` is a draw of 1 with probability 0.2 for every member at
+with the probability 0.2 per step. `draw('leave', 'bernoulli', p=0.2)` is a draw of 1 with probability 0.2 for every member at
 every step.
 
 ```python
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import bernoulli, neighbors, where
+from skcomplex.core.components.laws.utils import draw, neighbors, where
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.systems import System
 
 
 def leave(s):
     state = s.target.state
-    return [UpdateLaw(state, where(state == 1, 1 + bernoulli('leave', 0.2), state))]
+    return [UpdateLaw(state, where(state == 1, 1 + draw('leave', 'bernoulli', p=0.2), state))]
 
 
 holders = Element('holders', values={'state': 1}, size=1000)
@@ -867,7 +867,7 @@ import numpy as np
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import bernoulli, shift_member
+from skcomplex.core.components.laws.utils import draw, shift_member
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 
@@ -881,7 +881,7 @@ class Hops(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         n = s.target.occupied
-        hop = n * (1 - shift_member(n, 1)) * bernoulli('hop', self.p)
+        hop = n * (1 - shift_member(n, 1)) * draw('hop', 'bernoulli', p=self.p)
         self.laws_ = [UpdateLaw(n, n - hop + shift_member(hop, -1))]
 
 

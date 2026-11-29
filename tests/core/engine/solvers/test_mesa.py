@@ -927,7 +927,7 @@ def _toss(agent, system):
     copy = np.random.Generator(type(system.rng.bit_generator)())
     copy.bit_generator.state = system.rng.bit_generator.state
     agent.expected = 2 + 3 * copy.random()
-    agent.drawn = system.draw('toss', 'uniform', low=2, high=5)
+    agent.drawn = system.draw('toss', 'uniform', loc=2, scale=3)
 
 
 def _coins(rule):
@@ -943,7 +943,7 @@ def test_rule_draw_samples_from_the_generator_of_the_system():
     np.testing.assert_allclose(agents['drawn'], agents['expected'])
     record = trajectory.draws.draws['toss.toss']
     assert record.values.size == 15
-    assert np.all(record.arguments['low'] == 2)
+    assert np.all(record.arguments['loc'] == 2)
 
 
 def test_rule_draw_rejects_an_unknown_distribution():

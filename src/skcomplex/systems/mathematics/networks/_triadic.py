@@ -19,7 +19,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import bernoulli, components, where
+from ....core.components.laws.utils import components, draw, where
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -176,7 +176,7 @@ class TriadicRegulationInteraction(Interaction):
         s = context
         regulator = s.others[1].active
         allowed = where(s.edge.sign > 0, regulator, 1 - regulator)
-        retained = bernoulli('retained', s.p) * allowed
+        retained = draw('retained', 'bernoulli', p=s.p) * allowed
         self.laws_: list[BaseLaw] = [UpdateLaw(s.edge.active, retained, phase=self.phase)]
 
 

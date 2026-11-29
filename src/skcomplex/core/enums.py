@@ -355,11 +355,12 @@ class PathReductionKind(StrEnum):
 
 
 class DrawKind(StrEnum):
-    """A kind of random draw of a law, such as normal.
+    """A distribution that every backend draws from itself, such as the normal one.
 
-    It names the distribution a law draws a random number from, such as `'bernoulli'` for a coin that lands heads with
-    a given chance, and `'draw'` for any distribution of `scipy.stats`. A person catches a disease with a chance, a
-    price moves by a normal step, and a seed lands in a random cell.
+    It names a distribution of a random draw, such as `'bernoulli'` for a coin that lands heads with a given chance,
+    by its name in `scipy.stats`, and `'categorical'` for one of several categories. A draw from any other
+    distribution of `scipy.stats` is sampled by its `rvs` method. A person catches a disease with a chance, a price
+    moves by a normal step, and a seed lands in a random cell.
 
     Read more in the user guide, under Laws.
 
@@ -368,15 +369,14 @@ class DrawKind(StrEnum):
 
     Examples:
         >>> from skcomplex.core.enums import DrawKind
-        >>> DrawKind.BERNOULLI == 'bernoulli'
-        True
+        >>> [kind.value for kind in DrawKind]
+        ['uniform', 'norm', 'bernoulli', 'categorical']
     """
 
     UNIFORM = 'uniform'
-    NORMAL = 'normal'
+    NORM = 'norm'
     BERNOULLI = 'bernoulli'
     CATEGORICAL = 'categorical'
-    DRAW = 'draw'
 
 
 class ExecutorKind(StrEnum):

@@ -19,7 +19,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction, RandomPartition
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import mean, uniform, where
+from ....core.components.laws.utils import draw, mean, where
 from ....core.components.spaces import BaseSpace, LatticeSpace, NetworkSpace
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
@@ -278,7 +278,7 @@ class SampledDiscussionsInteraction(Interaction):
         """
         super()._prepare(context)
         share = mean(context.target.opinion, over=context.target)
-        votes = sum(where(uniform(f'pick_{index}') < share, 1, 0) for index in range(self.size))
+        votes = sum(where(draw(f'pick_{index}', 'uniform') < share, 1, 0) for index in range(self.size))
         self.laws_ = [UpdateLaw(context.target.opinion, where(votes > self.size / 2, 1, 0))]
 
 
