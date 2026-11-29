@@ -41,9 +41,21 @@
 - [ ] 4.2 Turn `NetworkSnapshotSpec`, `AgentSnapshotSpec` and `SignatureSpec` into frozen `*Result` classes, and
       `RequirementSpec` with `_InteractionRequirementSpec` into one public `RequirementsResult`
 
-## 5. Docs and close
+## 5. Removal and dead code
 
-- [ ] 5.1 Update every example, guide page and README section that builds a removed spec
-- [ ] 5.2 Add the tests of public specs and of trajectory results, in the tests that mirror the packages
-- [ ] 5.3 Run black, ruff, mypy, pydoclint, interrogate, lint-imports and the convention checks, the test groups of
+- [ ] 5.1 Remove every spec class that the audit table replaces, with its module, its export, its tests and every
+      mention in docs and docstrings, and check with a search that none of their names is left in src, tests, docs
+      or the README
+- [ ] 5.2 Audit every class, method and function of `src/skcomplex` for dead code, with a dead code finder and a
+      search for each candidate's callers, including private helpers, unused parameters, unused constants and
+      branches that no caller reaches, and remove what nothing uses. Known cases: the parameters `triad` and `extra`
+      of `TriadVertexElement`, which nothing reads since Holme-Kim growth uses the `further` edges of `'add-node'`
+- [ ] 5.3 Record in design.md what was removed and anything kept that looks unused, with the reason, such as public
+      API or an extension point
+
+## 6. Docs and close
+
+- [ ] 6.1 Update every example, guide page and README section that builds a removed spec
+- [ ] 6.2 Add the tests of public specs and of trajectory results, in the tests that mirror the packages
+- [ ] 6.3 Run black, ruff, mypy, pydoclint, interrogate, lint-imports and the convention checks, the test groups of
       every touched package, and the full suite at the end

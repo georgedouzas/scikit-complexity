@@ -161,3 +161,14 @@ here.
   across interactions.
 - **Hilbert spaces.** `HilbertSpec` is replaced by plain keywords on the quantum elements, and `mode_space()` returns a
   dict to unpack into them.
+
+## Removal and dead code (asked by the user, 2026-11-29)
+
+- Every spec the audit table replaces is removed with its module, export, tests and mentions, with no alias, and a
+  search confirms no name is left.
+- The whole of `src/skcomplex` is audited for dead code. The finder is `vulture` (2.16, released 2026-03-25, actively
+  maintained), run once in a throwaway environment and not added to the project. Each candidate is confirmed by a
+  search for its callers in src, tests and docs before it is removed, since vulture misses dynamic use such as names
+  read by string, `__all__` exports and methods the engine calls by convention, like `_prepare` and `_check`.
+- Public API that nothing inside the library calls is kept when it is documented for users, and the kept cases are
+  listed here with their reason.
