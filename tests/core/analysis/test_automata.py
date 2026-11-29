@@ -19,10 +19,6 @@ from skcomplex.core.components import SubshiftSpec
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import (
-    LinearRuleSpec,
-    OuterTotalisticSpec,
-    TableSpec,
-    TotalisticSpec,
     UpdateLaw,
 )
 from skcomplex.core.components.spaces import (
@@ -37,7 +33,7 @@ from skcomplex.systems.biology.systems_biology import RandomBooleanNetworkSystem
 from skcomplex.systems.computer_science.automata import ElementaryAutomatonSystem, lamplighter
 from skcomplex.systems.computer_science.common.automata import CayleySpace, MemoryNeighborhood
 
-LIFE = OuterTotalisticSpec({(0, 3): 1, (1, 2): 1, (1, 3): 1})
+LIFE = {(0, 3): 1, (1, 2): 1, (1, 3): 1}
 GOLDEN_RATIO = (1 + np.sqrt(5)) / 2
 QUOTIENT_EDEN = [0, 1, 2, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 25, 26, 28, 29, 30]
 LIFE_EDEN = [*QUOTIENT_EDEN, 33, 35]
@@ -64,14 +60,14 @@ class SubshiftCellElement(Element):
         return {'alive': Annotated[int, self.subshift]}
 
 
-def _rule_laws(s, *, rule, neighborhood, schedule=None):
+def _rule_laws(s, *, value, neighborhood, **settings):
     """Return the update law of the cells by a rule of their neighbourhood."""
-    return [UpdateLaw(s.target.alive, rule, neighborhood=neighborhood, schedule=schedule)]
+    return [UpdateLaw(s.target.alive, value, neighborhood=neighborhood, **settings)]
 
 
-def _automaton_system(space, neighborhood, rule, **settings):
-    """Return the system of an automaton of a space, a neighbourhood, and a rule."""
-    laws = functools.partial(_rule_laws, rule=rule, neighborhood=neighborhood, **settings)
+def _automaton_system(space, neighborhood, value, **settings):
+    """Return the system of an automaton of a space, a neighbourhood, and a rule with its settings."""
+    laws = functools.partial(_rule_laws, value=value, neighborhood=neighborhood, **settings)
     interaction = Interaction('rule', roles={'target': 'cells'}, laws=laws)
     return System(elements=[CellElement('cells', space=space)], interactions=[interaction])
 
@@ -118,8 +114,8 @@ def _step(system, configuration):
 def _elementary(number, size):
     """Return an elementary automaton by its Wolfram number on a ring."""
     patterns = [(left, center, right) for left in (0, 1) for center in (0, 1) for right in (0, 1)]
-    table = TableSpec({pattern: (number >> (4 * pattern[0] + 2 * pattern[1] + pattern[2])) & 1 for pattern in patterns})
-    return _automaton_system(LatticeSpace(size), LatticeNeighborhood(((-1,), (0,), (1,))), table)
+    table = {pattern: (number >> (4 * pattern[0] + 2 * pattern[1] + pattern[2])) & 1 for pattern in patterns}
+    return _automaton_system(LatticeSpace(size), LatticeNeighborhood(((-1,), (0,), (1,))), table, rule='table')
 
 
 def _cycle(size):
@@ -129,7 +125,12 @@ def _cycle(size):
 
 def test_life_is_not_surjective_with_a_garden_of_eden():
     """Test that Life on a 6 x 6 torus is not surjective and that the found configuration has no preimage."""
-    life = _automaton_system(LatticeSpace((6, 6)), RadiusNeighborhood(1, metric='chebyshev'), LIFE)
+    life = _automaton_system(
+        LatticeSpace((6, 6)),
+        RadiusNeighborhood(1, metric='chebyshev'),
+        LIFE,
+        rule='outer-totalistic',
+    )
     assert not _automaton('surjective', life, method='sat').surjective
     eden = _automaton('garden-of-eden', life, random_state=0).pattern
     assert eden is not None
@@ -155,7 +156,7 @@ def test_enumeration_limit_raises():
 
 def test_inverse_of_the_shift_is_the_opposite_shift():
     """Test that the inverse of the shift reads the other neighbour, and that their composition is the identity."""
-    shift = _automaton_system(LatticeSpace(8), LatticeNeighborhood(((1,),)), TableSpec({(1,): 1}))
+    shift = _automaton_system(LatticeSpace(8), LatticeNeighborhood(((1,),)), {(1,): 1}, rule='table')
     back = _automaton('inverse', shift, max_radius=1).inverse
     configuration = np.random.default_rng(0).integers(2, size=8)
     np.testing.assert_array_equal(_step(back, configuration), np.roll(configuration, 1))
@@ -166,7 +167,7 @@ def test_inverse_of_the_shift_is_the_opposite_shift():
 
 def test_inverse_on_a_group_space():
     """Test that the inverse of the rotation of the cyclic group of order 6 is found within the ball of radius 1."""
-    rotation = _automaton_system(_cycle(6), MemoryNeighborhood(('a',)), TableSpec({(1,): 1}))
+    rotation = _automaton_system(_cycle(6), MemoryNeighborhood(('a',)), {(1,): 1}, rule='table')
     configuration = np.array([1, 0, 0, 1, 1, 0])
     back = _automaton('inverse', rotation, max_radius=1).inverse
     np.testing.assert_array_equal(_step(back, _step(rotation, configuration)), configuration)
@@ -175,7 +176,13 @@ def test_inverse_on_a_group_space():
 def test_laplacian_over_gf2_matches_its_circulant():
     """Test that the discrete Laplacian on the cycle of length 5 over GF(2) is invertible as its circulant matrix is."""
     space = _cycle(5)
-    laplacian = _automaton_system(space, MemoryNeighborhood(('a^-1', '1', 'a')), LinearRuleSpec((1, -2, 1), 'GF(2)'))
+    laplacian = _automaton_system(
+        space,
+        MemoryNeighborhood(('a^-1', '1', 'a')),
+        (1, -2, 1),
+        rule='linear',
+        rule_params={'field': 'GF(2)'},
+    )
     column = np.zeros(5, dtype=int)
     column[[1, 4]] = 1
     expected = matrix(GF(2), circulant(column).tolist()).is_invertible()
@@ -188,11 +195,23 @@ def test_laplacian_over_gf2_matches_its_circulant():
 
 def test_linear_automaton_on_the_integers():
     """Test that rule 90 is surjective but not invertible on Z, and the identity plus shift over QQ likewise."""
-    rule90 = _automaton_system(LatticeSpace(7), LatticeNeighborhood(((-1,), (1,))), LinearRuleSpec((1, 1), 'GF(2)'))
+    rule90 = _automaton_system(
+        LatticeSpace(7),
+        LatticeNeighborhood(((-1,), (1,))),
+        (1, 1),
+        rule='linear',
+        rule_params={'field': 'GF(2)'},
+    )
     assert _automaton('surjective', rule90, infinite=True).surjective
     assert _automaton('pre-injective', rule90, infinite=True).pre_injective
     assert not _automaton('injective', rule90, infinite=True).injective
-    shift = _automaton_system(LatticeSpace(7), LatticeNeighborhood(((1,),)), LinearRuleSpec((2,), 'QQ'))
+    shift = _automaton_system(
+        LatticeSpace(7),
+        LatticeNeighborhood(((1,),)),
+        (2,),
+        rule='linear',
+        rule_params={'field': 'QQ'},
+    )
     assert _automaton('injective', shift, infinite=True).injective
     assert _automaton('injective', shift).injective
 
@@ -213,7 +232,8 @@ def test_configuration_entropy_of_an_automaton_image():
     majority = _automaton_system(
         LatticeSpace(12),
         LatticeNeighborhood(((-1,), (0,), (1,))),
-        TotalisticSpec({2: 1, 3: 1}),
+        {2: 1, 3: 1},
+        rule='totalistic',
     )
     assert _automaton('entropy', majority, windows=windows).entropy[0] < 0.9
 
@@ -258,14 +278,20 @@ def test_kind_reads_its_system():
 
 def test_reference_values_on_a_lattice():
     """Test that the decisions, gardens of Eden, inverses, and compositions on lattices keep their recorded values."""
-    life = _automaton_system(LatticeSpace((6, 6)), RadiusNeighborhood(1, metric='chebyshev'), LIFE)
+    life = _automaton_system(
+        LatticeSpace((6, 6)),
+        RadiusNeighborhood(1, metric='chebyshev'),
+        LIFE,
+        rule='outer-totalistic',
+    )
     assert not _automaton('surjective', life).surjective
     assert not _automaton('injective', life).injective
     assert np.flatnonzero(_automaton('garden-of-eden', life, random_state=0).pattern).tolist() == LIFE_EDEN
     majority = _automaton_system(
         LatticeSpace(5),
         LatticeNeighborhood(((-1,), (0,), (1,))),
-        TotalisticSpec(lambda total: total >= 2),
+        lambda total: total >= 2,
+        rule='totalistic',
     )
     assert _automaton('garden-of-eden', majority).pattern.tolist() == [0, 0, 1, 0, 1]
     assert _automaton('garden-of-eden', _elementary(90, 8)).pattern.tolist() == [0, 0, 0, 0, 0, 0, 0, 1]
@@ -283,7 +309,7 @@ def test_reference_values_on_a_lattice():
         170: (True, True),
         204: (True, True),
     }
-    shift = _automaton_system(LatticeSpace(8), LatticeNeighborhood(((1,),)), TableSpec({(1,): 1}))
+    shift = _automaton_system(LatticeSpace(8), LatticeNeighborhood(((1,),)), {(1,): 1}, rule='table')
     assert _automaton('inverse', _elementary(30, 8)).inverse is None
     back = _automaton('inverse', shift).inverse
     assert _law(back).over.prepare().offsets_ == ((-1,), (0,), (1,))
@@ -305,7 +331,7 @@ def test_reference_values_on_a_lattice():
 def test_reference_values_on_a_group():
     """Test that the kinds on a cyclic group and on a quotient of the lamplighter group keep their recorded values."""
     space = _cycle(6)
-    rotation = _automaton_system(space, MemoryNeighborhood(('a',)), TableSpec({(1,): 1}))
+    rotation = _automaton_system(space, MemoryNeighborhood(('a',)), {(1,): 1}, rule='table')
     assert _step(rotation, [1, 0, 0, 1, 1, 0]).tolist() == [0, 1, 1, 0, 0, 1]
     assert space.prepare()._get_index_table(MemoryNeighborhood(('a',))).ravel().tolist() == [1, 3, 0, 5, 2, 4]
     assert _automaton('injective', rotation).injective
@@ -322,14 +348,14 @@ def test_reference_values_on_a_group():
     ]
     quotient = CayleySpace(libgap.PermGroupOnLevel(lamplighter(), 3))
     memory = MemoryNeighborhood(('1', 'a', 'b'))
-    parity = _automaton_system(quotient, memory, TotalisticSpec(lambda total: total % 2))
+    parity = _automaton_system(quotient, memory, lambda total: total % 2, rule='totalistic')
     assert _automaton('injective', parity, method='sat').injective
     assert _automaton('surjective', parity, method='sat').surjective
-    majority = _automaton_system(quotient, memory, TotalisticSpec(lambda total: total >= 2))
+    majority = _automaton_system(quotient, memory, lambda total: total >= 2, rule='totalistic')
     assert not _automaton('injective', majority).injective
     assert not _automaton('pre-injective', majority, window=[0, 1]).pre_injective
     assert np.flatnonzero(_automaton('garden-of-eden', majority, random_state=0).pattern).tolist() == QUOTIENT_EDEN
-    linear = _automaton_system(quotient, memory, LinearRuleSpec((1, 1, 1), 'GF(2)'))
+    linear = _automaton_system(quotient, memory, (1, 1, 1), rule='linear', rule_params={'field': 'GF(2)'})
     assert _automaton('matrix', linear).matrix.rank() == 32
     assert _automaton('injective', linear).injective
     assert _automaton('surjective', linear).surjective
@@ -337,14 +363,20 @@ def test_reference_values_on_a_group():
 
 def test_reference_values_of_linear_decisions_and_measures():
     """Test that the linear decisions, the difference pattern, and the entropies keep their recorded values."""
-    rule90 = _automaton_system(LatticeSpace(6), LatticeNeighborhood(((-1,), (1,))), LinearRuleSpec((1, 1), 'GF(2)'))
+    rule90 = _automaton_system(
+        LatticeSpace(6),
+        LatticeNeighborhood(((-1,), (1,))),
+        (1, 1),
+        rule='linear',
+        rule_params={'field': 'GF(2)'},
+    )
     assert not _automaton('injective', rule90).injective
     assert not _automaton('surjective', rule90).surjective
     assert not _automaton('injective', rule90, infinite=True).injective
     assert _automaton('surjective', rule90, infinite=True).surjective
     assert _automaton('pre-injective', rule90, infinite=True).pre_injective
     memory = MemoryNeighborhood(('a^-1', '1', 'a'))
-    laplacian = _automaton_system(_cycle(5), memory, LinearRuleSpec((1, -2, 1), 'GF(2)'))
+    laplacian = _automaton_system(_cycle(5), memory, (1, -2, 1), rule='linear', rule_params={'field': 'GF(2)'})
     assert _step(laplacian, [1, 0, 0, 1, 0]).tolist() == [0, 0, 1, 0, 1]
     assert not _automaton('pre-injective', laplacian).pre_injective
     settings = {'configuration': np.zeros(41, dtype=int), 'site': 20, 'steps': 10}
@@ -359,7 +391,8 @@ def test_reference_values_of_linear_decisions_and_measures():
     majority = _automaton_system(
         LatticeSpace(12),
         LatticeNeighborhood(((-1,), (0,), (1,))),
-        TotalisticSpec({2: 1, 3: 1}),
+        {2: 1, 3: 1},
+        rule='totalistic',
     )
     image = _automaton('entropy', majority, windows=[LatticeSpace(12, boundary='fixed')]).entropy
     assert image.tolist() == pytest.approx([0.8954196310386876])
@@ -367,7 +400,13 @@ def test_reference_values_of_linear_decisions_and_measures():
 
 def test_rule_90_matrix_and_step_agree():
     """Test that rule 90 on a ring of 6 cells steps as its matrix over GF(2) maps, with recorded entries and symbol."""
-    rule90 = _automaton_system(LatticeSpace(6), LatticeNeighborhood(((-1,), (1,))), LinearRuleSpec((1, 1), 'GF(2)'))
+    rule90 = _automaton_system(
+        LatticeSpace(6),
+        LatticeNeighborhood(((-1,), (1,))),
+        (1, 1),
+        rule='linear',
+        rule_params={'field': 'GF(2)'},
+    )
     configuration = np.array([1, 0, 1, 1, 0, 0])
     found = _automaton('matrix', rule90).matrix
     entries = np.asarray([[int(entry) for entry in row] for row in found.rows()])
@@ -389,7 +428,9 @@ def test_reference_values_of_polynomials_and_matrices():
     laplacian = _automaton_system(
         LatticeSpace(5),
         LatticeNeighborhood(((-1,), (0,), (1,))),
-        LinearRuleSpec((1, -2, 1), 'QQ'),
+        (1, -2, 1),
+        rule='linear',
+        rule_params={'field': 'QQ'},
     )
     polynomial = _automaton('polynomial', laplacian).polynomial
     assert str(polynomial) == 'x0^-1 - 2 + x0'
@@ -399,12 +440,14 @@ def test_reference_values_of_polynomials_and_matrices():
     modular = _automaton_system(
         LatticeSpace(5),
         LatticeNeighborhood(((-1,), (0,), (1,))),
-        LinearRuleSpec((1, -2, 1), 'GF(3)'),
+        (1, -2, 1),
+        rule='linear',
+        rule_params={'field': 'GF(3)'},
     )
     assert str(_automaton('polynomial', modular).polynomial) == 'x0^-1 + 1 + x0'
     assert [int(entry) for entry in _automaton('matrix', modular).matrix.rows()[0]] == [1, 1, 0, 0, 1]
     offsets = LatticeNeighborhood(((1, 0), (0, -1)))
-    plane = _automaton_system(LatticeSpace((3, 3)), offsets, LinearRuleSpec((1, 1), 'GF(2)'))
+    plane = _automaton_system(LatticeSpace((3, 3)), offsets, (1, 1), rule='linear', rule_params={'field': 'GF(2)'})
     assert str(_automaton('polynomial', plane).polynomial) == 'x0 + x1^-1'
 
 
@@ -413,11 +456,12 @@ def test_matrix_on_a_ball_and_polynomial_without_offsets_raise():
     fixed = _automaton_system(
         LatticeSpace(5, boundary='fixed'),
         LatticeNeighborhood(((-1,), (0,), (1,))),
-        LinearRuleSpec((1, 1, 1)),
+        (1, 1, 1),
+        rule='linear',
     )
     with pytest.raises(AnalysisError, match='not on a ball'):
         _automaton('matrix', fixed)
-    group = _automaton_system(_cycle(5), MemoryNeighborhood(('a',)), LinearRuleSpec((1,)))
+    group = _automaton_system(_cycle(5), MemoryNeighborhood(('a',)), (1,), rule='linear')
     with pytest.raises(AnalysisError, match='with offsets'):
         _automaton('polynomial', group)
 
@@ -428,7 +472,12 @@ def test_local_map_is_read_by_the_decisions():
     positions = [4, *[(1 + first) * 3 + (1 + second) for first, second in neighbors]]
     configurations = np.zeros((512, 9), dtype=int)
     configurations[:, positions] = list(itertools.product((0, 1), repeat=9))
-    life = _automaton_system(LatticeSpace((3, 3)), RadiusNeighborhood(1, metric='chebyshev'), LIFE)
+    life = _automaton_system(
+        LatticeSpace((3, 3)),
+        RadiusNeighborhood(1, metric='chebyshev'),
+        LIFE,
+        rule='outer-totalistic',
+    )
     local_map = _step(life, configurations)[:, 4]
     assert local_map.size == 512
     assert int(local_map.sum()) == 140
@@ -440,7 +489,8 @@ def test_rule_values_outside_the_states_raise():
     wrong = _automaton_system(
         LatticeSpace(5),
         LatticeNeighborhood(((-1,), (0,), (1,))),
-        TotalisticSpec(lambda total: total),
+        lambda total: total,
+        rule='totalistic',
     )
     with pytest.raises(AnalysisError, match='outside the integers 0 to 1'):
         automaton(wrong)
@@ -448,11 +498,17 @@ def test_rule_values_outside_the_states_raise():
 
 def test_rules_that_are_no_map_of_configurations_raise():
     """Test that a stochastic rule, an asynchronous rule, a rule naming a parameter, and two rules are rejected."""
-    rule = TotalisticSpec({1: 1})
+    rule = {1: 1}
     space = LatticeSpace(5)
     with pytest.raises(AnalysisError, match='synchronous'):
         automaton(
-            _automaton_system(space, LatticeNeighborhood(((-1,), (0,), (1,))), rule, schedule='random-sequential'),
+            _automaton_system(
+                space,
+                LatticeNeighborhood(((-1,), (0,), (1,))),
+                rule,
+                rule='totalistic',
+                schedule='random-sequential',
+            ),
         )
 
     def needs_degree(*values, degree):
@@ -461,7 +517,7 @@ def test_rules_that_are_no_map_of_configurations_raise():
 
     with pytest.raises(AnalysisError, match='of the cells alone'):
         automaton(_automaton_system(space, LatticeNeighborhood(((-1,), (0,), (1,))), needs_degree))
-    double = _automaton_system(space, LatticeNeighborhood(((-1,), (0,), (1,))), rule)
+    double = _automaton_system(space, LatticeNeighborhood(((-1,), (0,), (1,))), rule, rule='totalistic')
     first = double.interactions[0]
     double.interactions = [first, Interaction('again', roles=first.roles, laws=first.laws)]
     with pytest.raises(AnalysisError, match='one local rule'):
@@ -470,7 +526,7 @@ def test_rules_that_are_no_map_of_configurations_raise():
 
 def test_composition_runs_in_a_simulation():
     """Test that the system of a composition runs as the identity in a simulation."""
-    shift = _automaton_system(LatticeSpace(8), LatticeNeighborhood(((1,),)), TableSpec({(1,): 1}))
+    shift = _automaton_system(LatticeSpace(8), LatticeNeighborhood(((1,),)), {(1,): 1}, rule='table')
     back = _automaton('inverse', shift).inverse
     composition = _automaton('compose', shift, second=back).composition
     start = np.array([1, 0, 1, 1, 0, 0, 0, 1])
@@ -567,19 +623,18 @@ class ParityInteraction(Interaction):
 
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
-        parity = TotalisticSpec({total: total % 2 for total in range(4)})
+        parity = {total: total % 2 for total in range(4)}
         neighborhood = LatticeNeighborhood(((-1,), (0,), (1,)))
-        self.laws_ = [UpdateLaw(context.target.alive, parity, neighborhood=neighborhood)]
+        self.laws_ = [UpdateLaw(context.target.alive, parity, neighborhood=neighborhood, rule='totalistic')]
 
 
 def test_automaton_of_a_system_with_plain_cells():
     """Test that a `System` of plain cells with a local rule is an automaton, as its declared form is."""
-    rule = LinearRuleSpec((1, 1), 'GF(2)')
     neighborhood = LatticeNeighborhood(((-1,), (1,)))
     interaction = Interaction(
         'rule',
         roles={'target': 'cells'},
-        laws=lambda s: [UpdateLaw(s.target.alive, rule, neighborhood=neighborhood)],
+        laws=lambda s: [UpdateLaw(s.target.alive, (1, 1), neighborhood=neighborhood, rule='linear')],
     )
     system = System(elements=[Element('cells', values={'alive': 0}, space=LatticeSpace(7))], interactions=[interaction])
     assert _automaton('surjective', system, infinite=True).surjective
@@ -593,7 +648,8 @@ def test_automaton_of_an_interaction_that_sets_an_update_with_a_neighbourhood():
     declared = _automaton_system(
         LatticeSpace(5),
         LatticeNeighborhood(((-1,), (0,), (1,))),
-        TotalisticSpec({0: 0, 1: 1, 2: 0, 3: 1}),
+        {0: 0, 1: 1, 2: 0, 3: 1},
+        rule='totalistic',
     )
     assert _automaton('injective', system).injective == _automaton('injective', declared).injective
 

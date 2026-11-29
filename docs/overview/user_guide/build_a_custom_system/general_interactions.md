@@ -54,7 +54,7 @@ you need in the list below, then follow the link to its subsection.
 - Learn from payoffs: `EquationInteraction`, in [Learning](#learning).
 - Move amounts between stocks, form groups, or rewire a network: rate laws whose targets map stocks to signs and
   [`FlowInteraction`](../core_components/general.md#flowinteraction), the binding `along=RandomPartition(k)`, and
-  update laws of a `TopologyRequestSpec`, in [Agents, groups, and exchange](#agents-groups-and-exchange).
+  update laws whose target is the kind of a change of a network, in [Agents, groups, and exchange](#agents-groups-and-exchange).
 - Move agents, create and remove them, let them choose, imitate, and evolve, match partners, fire reactions, or give
   the encounters of a kinetic system: the recipes that several fields share, in
   [General realizations](../core_components/general.md).
@@ -408,13 +408,15 @@ import numpy as np
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import TotalisticSpec, UpdateLaw
+from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.spaces import LatticeSpace, RadiusNeighborhood
 from skcomplex.core.systems import System
 
-rule, nearest = TotalisticSpec({1: 1}), RadiusNeighborhood(1, metric='manhattan')
+nearest = RadiusNeighborhood(1, metric='manhattan')
 parity = Interaction(
-    'parity', roles={'target': 'cells'}, laws=lambda s: [UpdateLaw(s.target.c, rule, neighborhood=nearest)]
+    'parity',
+    roles={'target': 'cells'},
+    laws=lambda s: [UpdateLaw(s.target.c, {1: 1}, neighborhood=nearest, rule='totalistic')],
 )
 cells = Element('cells', values={'c': np.eye(5)[2]}, space=LatticeSpace(5))
 system = System(elements=[cells], interactions=[parity]).prepare()
@@ -915,8 +917,9 @@ space, as [Networks](networks.md#random-groups-and-neighbourhoods) shows.
 
 ### Network topology
 
-An [`UpdateLaw`](../core_components/laws.md#updatelaw) whose target is a `TopologyRequestSpec` changes the network
-itself, with the probability its value gives. Here every edge of a ring of five in a
+An [`UpdateLaw`](../core_components/laws.md#updatelaw) whose target is the kind of a change, such as
+`'remove-edge'`, changes the network itself, with the probability its value gives. Here every edge of a ring of five
+in a
 [`NetworkSpace`](../core_components/spaces.md#networkspace) is removed in one step, through an interaction that runs
 along the edges.
 
@@ -925,14 +928,13 @@ import networkx as nx
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import TopologyRequestSpec, UpdateLaw
+from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.spaces import NetworkSpace
 from skcomplex.core.systems import System
 
 space = NetworkSpace(nx.cycle_graph(5))
 nodes, links = Element('nodes', space=space), Element('links', space=space, on='edges')
-removal = TopologyRequestSpec('remove-edge')
-expiry = Interaction('expiry', among='nodes', along=True, laws=lambda s: [UpdateLaw(removal, 1.0)])
+expiry = Interaction('expiry', among='nodes', along=True, laws=lambda s: [UpdateLaw('remove-edge', 1.0)])
 system = System(elements=[nodes, links], interactions=[expiry], space=space).prepare()
 trajectory = system.simulate(until=1, random_state=0)
 len(trajectory.get_network(0).sources), len(trajectory.get_network(1).sources)
@@ -940,8 +942,8 @@ len(trajectory.get_network(0).sources), len(trajectory.get_network(1).sources)
 
 The ring has 5 edges at the start and none after the step.
 
-`TopologyRequestSpec(kind, edges=1, toward=None, ...)` adds or removes nodes and edges of a network, and rewires edges,
-preferentially towards a weight. An interaction without roles fires it once per step, such as a node that arrives from
+`UpdateLaw(kind, value, request_params={'edges': 1, 'toward': None, ...})` adds or removes nodes and edges of a
+network, and rewires edges, preferentially towards a weight. An interaction without roles fires it once per step, such as a node that arrives from
 outside the network, as [Networks](networks.md#topology-requests) shows.
 
 ### When no general class fits

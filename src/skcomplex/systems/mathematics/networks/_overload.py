@@ -18,7 +18,7 @@ from sage.sets.real_set import RealSet
 from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
-from ....core.components.laws import BaseLaw, TopologyRequestSpec, UpdateLaw
+from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import components, shortest_paths, where
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
@@ -108,7 +108,7 @@ class OverloadInteraction(Interaction):
         self.laws_: list[BaseLaw] = [
             UpdateLaw(node.load, shortest_paths(1)),
             UpdateLaw(node.giant, components(1, reduce='largest')),
-            UpdateLaw(TopologyRequestSpec('remove-node'), where(shortest_paths(1) > node.capacity, 1, 0)),
+            UpdateLaw('remove-node', where(shortest_paths(1) > node.capacity, 1, 0)),
         ]
 
 

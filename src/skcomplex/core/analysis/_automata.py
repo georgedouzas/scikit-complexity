@@ -24,13 +24,9 @@ from ..components.interactions import BaseInteraction, Interaction
 from ..components.laws import (
     BaseLaw,
     CallSpec,
-    LinearRuleSpec,
-    OuterTotalisticSpec,
-    TableSpec,
-    TotalisticSpec,
     UpdateLaw,
 )
-from ..components.laws._local_rule import _LocalRuleLaw
+from ..components.laws._local_rule import _LinearRule, _LocalRuleLaw, _OuterTotalisticRule, _TableRule, _TotalisticRule
 from ..components.spaces import BaseNeighborhood, BaseSpace, LatticeNeighborhood, LatticeSpace
 from ..engine.compile._pass_compiler import PassCompiler
 from ..engine.problems._composite_system import _CompositeSystem
@@ -549,7 +545,7 @@ def _decide(
     infinite: bool,
 ) -> AutomatonResult:
     """Return whether the automaton is injective, surjective, or pre-injective."""
-    if isinstance(automaton.law._get_rule(), LinearRuleSpec):
+    if isinstance(automaton.law._get_rule(), _LinearRule):
         decision = (
             _linear_injective(automaton, infinite=infinite)
             if kind == 'injective'
@@ -772,7 +768,7 @@ def _get_rule_source(rule: _LocalRule | None) -> str | None:
     """
     if rule is None:
         return None
-    return LINEAR if isinstance(rule.law.rule, LinearRuleSpec) else AUTOMATON
+    return LINEAR if isinstance(rule.law.rule, _LinearRule) else AUTOMATON
 
 
 def _get_states(domain: object, rule: object) -> int | None:
@@ -788,11 +784,11 @@ def _get_states(domain: object, rule: object) -> int | None:
             error_msg = f'An automaton has the cell values 0 to n - 1, but its state has the domain {domain}.'
             raise AnalysisError(error_msg)
         return len(values)
-    if isinstance(rule, LinearRuleSpec):
+    if isinstance(rule, _LinearRule):
         return rule.characteristic or None
-    if isinstance(rule, TableSpec):
+    if isinstance(rule, _TableRule):
         return rule.n_states
-    return rule.states if isinstance(rule, TotalisticSpec | OuterTotalisticSpec) else None
+    return rule.states if isinstance(rule, _TotalisticRule | _OuterTotalisticRule) else None
 
 
 def _read_automaton(system: _CompositeSystem, rule: _LocalRule) -> _Automaton:
@@ -829,7 +825,7 @@ def _get_local_map(automaton: _Automaton) -> IntArray:
     The values are indexed by the code of the pattern.
     """
     law = automaton.law
-    if isinstance(law._get_rule(), LinearRuleSpec):
+    if isinstance(law._get_rule(), _LinearRule):
         return np.empty(0, dtype=np.int64)
     if automaton.states is None:
         error_msg = (
@@ -1089,13 +1085,22 @@ def _get_rule_system(
     neighborhood: BaseNeighborhood,
     rule: object,
     name: str,
+    *,
+    states: int | None = None,
 ) -> System:
     """Return a `System` of the analysed elements with a new local rule.
 
-    The interaction sets an update law with the rule and the neighbourhood on the same state.
+    The interaction sets an update law with the rule and the neighbourhood on the same state. A rule with a number of
+    states is a table of that many values, and any other rule a function.
     """
     source = automaton.rule
-    laws = functools.partial(_get_local_rule_laws, state=automaton.state, rule=rule, neighborhood=neighborhood)
+    laws = functools.partial(
+        _get_local_rule_laws,
+        state=automaton.state,
+        rule=rule,
+        neighborhood=neighborhood,
+        states=states,
+    )
     interaction = Interaction(
         f'{source.label}_{name}',
         roles={'target': source.target},
@@ -1110,9 +1115,16 @@ def _get_local_rule_laws(
     state: str,
     rule: object,
     neighborhood: BaseNeighborhood,
+    states: int | None,
 ) -> list[BaseLaw]:
-    """Return the update law of a state of the target by a rule of its neighbourhood."""
-    return [UpdateLaw(getattr(s.target, state), rule, neighborhood=neighborhood)]
+    """Return the update law of a state of the target by a rule of its neighbourhood.
+
+    A rule with a number of states is a table of that many values.
+    """
+    target = getattr(s.target, state)
+    if states is None:
+        return [UpdateLaw(target, rule, neighborhood=neighborhood)]
+    return [UpdateLaw(target, rule, neighborhood=neighborhood, rule='table', rule_params={'states': states})]
 
 
 def _inverse(automaton: _Automaton, system: System, max_radius: int = 2) -> System | None:
@@ -1137,7 +1149,7 @@ def _inverse(automaton: _Automaton, system: System, max_radius: int = 2) -> Syst
             continue
         rows = _patterns(states, table.shape[1])
         mapping = {tuple(int(item) for item in rows[code]): int(value) for code, value in pairs}
-        return _get_rule_system(automaton, system, ball, TableSpec(mapping, states=states), 'inverse')
+        return _get_rule_system(automaton, system, ball, mapping, 'inverse', states=states)
     return None
 
 
@@ -1159,7 +1171,7 @@ def _compose(automaton: _Automaton, second: _CompositeSystem, system: System) ->
     It holds the elements of the system, and both automata act on the same space.
     """
     rule = _find_rule(second)
-    if rule is None or isinstance(rule.law.rule, LinearRuleSpec):
+    if rule is None or isinstance(rule.law.rule, _LinearRule):
         error_msg = 'Composed automata are systems with a local rule that is not linear.'
         raise AnalysisError(error_msg)
     other = _read_automaton(second, rule)
@@ -1507,10 +1519,10 @@ def _get_window_entropy(automaton: _Automaton, window: BaseSpace) -> float:
     return float(np.log(count) / max(interior.size, 1))
 
 
-def _get_linear_rule(automaton: _Automaton) -> LinearRuleSpec:
+def _get_linear_rule(automaton: _Automaton) -> _LinearRule:
     """Return the linear rule of the automaton, or raise an error for any other rule."""
     rule = automaton.law._get_rule()
-    if not isinstance(rule, LinearRuleSpec):
+    if not isinstance(rule, _LinearRule):
         error_msg = f'The kind reads a linear automaton, not {rule!r}.'
         raise AnalysisError(error_msg)
     return rule

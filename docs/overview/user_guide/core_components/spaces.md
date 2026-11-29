@@ -44,13 +44,13 @@ live when exactly one of its two neighbours is live, and a single live cell grow
 system step in discrete time.
 
 ```python continuation
-from skcomplex.core.components.laws import TotalisticSpec, UpdateLaw
+from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.spaces import RadiusNeighborhood
 
 cells = Element('cells', values={'c': [0, 0, 0, 1, 0, 0, 0]}, space=LatticeSpace(7))
 pair = RadiusNeighborhood(1, metric='manhattan')
 rule = Interaction(
-    'rule', roles={'target': 'cells'}, laws=lambda s: [UpdateLaw(s.target.c, TotalisticSpec({1: 1}), neighborhood=pair)]
+    'rule', roles={'target': 'cells'}, laws=lambda s: [UpdateLaw(s.target.c, {1: 1}, neighborhood=pair, rule='totalistic')]
 )
 automaton = System(elements=[cells], interactions=[rule]).prepare()
 automaton.simulate(until=2).get_values('cells.c').astype(int).tolist()
@@ -175,8 +175,8 @@ largest degree, the largest number of edges at a node.
 **How it combines.** An element with `space=` sits on its nodes, with `on='edges'` on its edges, and with
 `on='hyperedges'` on its hyperedges, links of more than two nodes. A `LayerSpec` adds a named relation over the same
 nodes, such as the colleagues of each person at work, which an `AdjacencyNeighborhood` reads by its label and an
-interaction runs along with `along='work'`. An `UpdateLaw` of a `TopologyRequestSpec` adds and removes edges during a
-run.
+interaction runs along with `along='work'`. An `UpdateLaw` whose target is a kind of request, such as `'add-edge'`,
+adds and removes edges during a run.
 
 **Limits and errors.** The nodes are fixed for a run, and a node has no position of its own beyond the layout of the
 graph. Every layer holds the nodes of the graph, and `prepare` raises a `ValidationError` for a layer with other

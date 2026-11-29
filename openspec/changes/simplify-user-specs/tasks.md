@@ -9,7 +9,7 @@
 
 - [x] 2.1 Replace the matching specs with the option `rule` of `MatchingInteraction` in `systems/general/matching`,
       as the user answers in 1.3
-- [ ] 2.2 Replace the rule specs with an option of the local rules of `UpdateLaw`, or keep them as law operands, as
+- [x] 2.2 Replace the rule specs with an option of the local rules of `UpdateLaw`, or keep them as law operands, as
       the user answers in 1.3
 - [ ] 2.3 Replace `FiniteVolumeSpec` with keywords of `LatticeSpace`, and `WienerProcessSpec` as the user answers in
       1.3, and remove `ScheduleSpec` and `PhasesScheduleSpec`

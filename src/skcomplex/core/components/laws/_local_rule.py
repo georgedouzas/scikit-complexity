@@ -3,28 +3,96 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import KW_ONLY, dataclass
 from typing import ClassVar
 
 import numpy as np
 import numpy.typing as npt
-from sage.all__sagemath_symbolics import Expression
+from sage.all__sagemath_symbolics import GF, QQ, Expression
+from sage.rings.ring import Field
 
-from ...base import BaseSpec
 from ...errors import ValidationError
 from ...types import IntArray
 from ..spaces import BaseNeighborhood, BaseSpace, LatticeNeighborhood, LatticeSpace, NetworkSpace
 from ..spaces._discrete_time import _DiscreteTime
 from ._base import BaseLaw
-from ._linear_rule_spec import LinearRuleSpec
-from ._outer_totalistic_spec import OuterTotalisticSpec
 from ._requirement_spec import RequirementSpec
-from ._table_spec import TableSpec
-from ._totalistic_spec import TotalisticSpec
 
 SCHEDULES = ('synchronous', 'random-sequential', 'random-site', 'checkerboard', 'colored')
 TABLE_AXES = 2
+
+
+@dataclass(frozen=True)
+class _TableRule:
+    """The next value of a cell for every ordered pattern of its neighbours.
+
+    Patterns the mapping leaves out take `default`, and `states` is the number of values of a cell, or `None` for one
+    more than the largest value in the patterns.
+    """
+
+    mapping: Mapping[tuple[int, ...], float]
+    default: float = 0.0
+    states: int | None = None
+
+    @property
+    def n_states(self) -> int:
+        """Number of state values.
+
+        It is the given `states` or one more than the largest value in the patterns, at least 2.
+        """
+        if self.states is not None:
+            return self.states
+        largest = max((value for pattern in self.mapping for value in pattern), default=0)
+        return max(int(largest) + 1, 2)
+
+
+@dataclass(frozen=True)
+class _TotalisticRule:
+    """The next value of a cell from the sum of the values of its neighbours.
+
+    The rule is a mapping from the sum to the next value, whose missing sums take `default`, or a function of the array
+    of sums, and the values run from `0` to `states - 1`.
+    """
+
+    rule: Mapping[int, float] | Callable[[IntArray], npt.ArrayLike]
+    default: float = 0.0
+    states: int = 2
+
+
+@dataclass(frozen=True)
+class _OuterTotalisticRule:
+    """The next value of a cell from its value and the sum of its neighbours.
+
+    The rule is a mapping from the pair `(value, sum)` to the next value, whose missing pairs take `default`, or a
+    function of the arrays of values and sums, and the values run from `0` to `states - 1`.
+    """
+
+    rule: Mapping[tuple[int, int], float] | Callable[[IntArray, IntArray], npt.ArrayLike]
+    default: float = 0.0
+    states: int = 2
+
+
+@dataclass(frozen=True)
+class _LinearRule:
+    """The next value of a cell as a weighted sum of its neighbours.
+
+    The sum is counted in the field `'GF(p)'` of a prime number `p` of elements or in the rationals `'QQ'`.
+    """
+
+    coefficients: Sequence[float]
+    field: str = 'GF(2)'
+
+    @property
+    def sage_field(self) -> Field:
+        """Sage field of the coefficients."""
+        text = self.field.replace(' ', '')
+        return QQ if text == 'QQ' else GF(int(text[3:-1]))
+
+    @property
+    def characteristic(self) -> int:
+        """Characteristic of the field, 0 for the rationals."""
+        return int(self.sage_field.characteristic())
 
 
 @dataclass(frozen=True)
@@ -58,8 +126,8 @@ class _LocalRuleLaw(BaseLaw):
             space, which may move with the group element that the first read state holds at every site.
 
         rule:
-            A function, a `TableSpec`, a `TotalisticSpec` rule, an `OuterTotalisticSpec` rule, a `LinearRuleSpec`, or an
-            object whose `get_table()` returns a `TableSpec`, such as a rule code.
+            A function, a table, a totalistic, an outer totalistic, or a linear rule, or an object whose `get_table()`
+            returns the mapping of a table, such as a rule code.
 
         reads:
             The lattice states whose neighbourhoods a function rule reads, or `None` for the targets.
@@ -82,7 +150,7 @@ class _LocalRuleLaw(BaseLaw):
 
     Raises:
         ValidationError:
-            The schedule or the rule spec is invalid, or a run lacks the space or a read state.
+            The schedule is invalid, or a run lacks the space or a read state.
     """
 
     law_tag: ClassVar[str] = 'update'
@@ -115,21 +183,19 @@ class _LocalRuleLaw(BaseLaw):
         return RequirementSpec(time=(_DiscreteTime,), space=(LatticeSpace, NetworkSpace), sites=True)
 
     def _check(self) -> None:
-        """Raise an error for an unknown schedule or an invalid rule spec."""
+        """Raise an error for an unknown schedule."""
         super()._check()
         if self.schedule not in SCHEDULES:
             error_msg = f'Unknown schedule {self.schedule!r}. Use one of {", ".join(SCHEDULES)}.'
             raise ValidationError(error_msg)
-        if isinstance(self.rule, BaseSpec):
-            self.rule._check()
 
     def _get_rule(self) -> object:
         """Return a rule code as its table, and any other rule unchanged.
 
-        The table comes from its `get_table()` method.
+        The mapping of the table comes from its `get_table()` method.
         """
         convert = getattr(self.rule, 'get_table', None)
-        return convert() if not callable(self.rule) and callable(convert) else self.rule
+        return _TableRule(convert()) if not callable(self.rule) and callable(convert) else self.rule
 
     def _get_neighborhood(self, space: BaseSpace) -> BaseNeighborhood:
         """Return the neighbourhood the rule reads on a prepared space.
@@ -137,7 +203,7 @@ class _LocalRuleLaw(BaseLaw):
         A neighbourhood with lattice offsets becomes the list of its offsets on the space. For an outer totalistic
         rule, the site itself comes first, where the neighbourhood puts it or else as the zero offset.
         """
-        outer = isinstance(self._get_rule(), OuterTotalisticSpec)
+        outer = isinstance(self._get_rule(), _OuterTotalisticRule)
         centered = self.over._get_centered() if outer else None
         if centered is not None:
             return centered
@@ -184,7 +250,7 @@ class _LocalRuleLaw(BaseLaw):
         It is reduced modulo the field size.
         """
         rule = self._get_rule()
-        if not isinstance(rule, LinearRuleSpec) or len(columns) != len(rule.coefficients):
+        if not isinstance(rule, _LinearRule) or len(columns) != len(rule.coefficients):
             error_msg = f'The rule {rule!r} is not a linear rule of {len(columns)} neighbours.'
             raise ValidationError(error_msg)
         image = np.stack([np.asarray(column) for column in columns], axis=-1) @ np.asarray(rule.coefficients)
@@ -192,7 +258,7 @@ class _LocalRuleLaw(BaseLaw):
         return np.rint(image).astype(np.int64) % characteristic if characteristic else image
 
     @staticmethod
-    def _get_totalistic_values(rule: TotalisticSpec, patterns: IntArray) -> npt.NDArray[np.generic]:
+    def _get_totalistic_values(rule: _TotalisticRule, patterns: IntArray) -> npt.NDArray[np.generic]:
         """Return the next value of every row of neighbourhood values from its sum."""
         sums = patterns.sum(axis=1)
         if callable(rule.rule):
@@ -200,7 +266,7 @@ class _LocalRuleLaw(BaseLaw):
         return np.asarray([rule.rule.get(total, rule.default) for total in sums.tolist()])
 
     @staticmethod
-    def _get_outer_values(rule: OuterTotalisticSpec, patterns: IntArray) -> npt.NDArray[np.generic]:
+    def _get_outer_values(rule: _OuterTotalisticRule, patterns: IntArray) -> npt.NDArray[np.generic]:
         """Return the next value of every row of neighbourhood values.
 
         It comes from its first cell and the sum of the others.
@@ -217,18 +283,18 @@ class _LocalRuleLaw(BaseLaw):
         The cells are in the order the rule reads them.
         """
         rule = self._get_rule()
-        if isinstance(rule, LinearRuleSpec):
+        if isinstance(rule, _LinearRule):
             return self._get_linear_values(*patterns.T)
-        if isinstance(rule, TableSpec):
+        if isinstance(rule, _TableRule):
             return np.asarray([rule.mapping.get(tuple(row), rule.default) for row in patterns.tolist()])
-        if isinstance(rule, TotalisticSpec):
+        if isinstance(rule, _TotalisticRule):
             return self._get_totalistic_values(rule, patterns)
-        if isinstance(rule, OuterTotalisticSpec):
+        if isinstance(rule, _OuterTotalisticRule):
             return self._get_outer_values(rule, patterns)
         if callable(rule):
             return rule(*patterns.T, **keywords)
         error_msg = (
-            f'The rule {rule!r} is not a TableSpec, a totalistic rule, a linear rule, a rule code with a get_table() '
+            f'The rule {rule!r} is not a table, a totalistic rule, a linear rule, a rule code with a get_table() '
             'method, or a function.'
         )
         raise ValidationError(error_msg)

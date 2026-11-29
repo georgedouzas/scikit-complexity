@@ -68,4 +68,6 @@ class LifeRuleInteraction(Interaction):
         super()._prepare(context)
         rule = life(self.born, self.survive)
         alive = context.target.alive
-        self.laws_: list[BaseLaw] = [UpdateLaw(alive, rule, neighborhood=self.neighborhood, label=self.label)]
+        self.laws_: list[BaseLaw] = [
+            UpdateLaw(alive, rule, neighborhood=self.neighborhood, rule='outer-totalistic', label=self.label),
+        ]

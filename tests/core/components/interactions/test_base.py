@@ -20,9 +20,9 @@ from skcomplex.core.components.laws import (
     NoiseLaw,
     ObjectiveLaw,
     RateLaw,
-    TotalisticSpec,
     UpdateLaw,
 )
+from skcomplex.core.components.laws._local_rule import _TotalisticRule
 from skcomplex.core.components.laws.utils import clip
 from skcomplex.core.components.spaces import (
     ContinuousSpace,
@@ -563,9 +563,21 @@ class ParityInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the parity of the cells as a local rule."""
         super()._prepare(context)
-        parity = TotalisticSpec(lambda total: total % 2)
         neighborhood = RadiusNeighborhood(1, center=True)
-        self.laws_ = [UpdateLaw(context.target.alive, parity, neighborhood=neighborhood, phase=self.phase)]
+        self.laws_ = [
+            UpdateLaw(
+                context.target.alive,
+                self._get_parity,
+                neighborhood=neighborhood,
+                rule='totalistic',
+                phase=self.phase,
+            ),
+        ]
+
+    @staticmethod
+    def _get_parity(total):
+        """Return the parity of the sums of the neighbours."""
+        return total % 2
 
 
 def test_update_with_a_neighborhood_is_a_local_rule():
@@ -573,7 +585,7 @@ def test_update_with_a_neighborhood_is_a_local_rule():
     alive = var('alive')
     laws = ParityInteraction('parity')._get_laws_of(SimpleNamespace(target=SimpleNamespace(alive=alive)))
     assert [(law.targets, law.label) for law in laws] == [(alive, '')]
-    assert isinstance(laws[0].rule, TotalisticSpec)
+    assert isinstance(laws[0].rule, _TotalisticRule)
 
 
 def test_local_rule_with_a_setting_of_one_member_raises():

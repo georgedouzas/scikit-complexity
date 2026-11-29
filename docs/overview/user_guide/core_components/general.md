@@ -1053,14 +1053,13 @@ the order of `schedule`. The `step` chooses where an agent goes:
 An agent takes a step with the probability `probability` and then with the probability `accept(agent, destination,
 system)`. An exclusive movement never enters a cell held by another agent, and every step charges its `cost`.
 
-**How it combines.** It moves the members of a group on a `LatticeSpace`, a `NetworkSpace`, or a
-`ContinuousSpace` of two or three sides, and it changes where agents stand, while an `UpdateLaw` of a
-`TopologyRequestSpec` changes the space itself. In three dimensions, placement,
-steps, radius queries, the minimum image of a periodic box, and the locations of a trajectory use every side, and
-`system.dimensions` returns every side. The solver rejects a continuous space with any other number of sides, or
-without an extent, before the first frame, and the compile report holds the issue `location-dimension` for an initial
-location whose length differs from the dimension of its space. `AgentsVisual` draws agents in three dimensions as
-`Points3D`.
+**How it combines.** It moves the members of a group on a `LatticeSpace`, a `NetworkSpace`, or a `ContinuousSpace` of
+two or three sides, and it changes where agents stand, while an `UpdateLaw` whose target is a kind of request, such as
+`'add-edge'`, changes the space itself. In three dimensions, placement, steps, radius queries, the minimum image of a
+periodic box, and the locations of a trajectory use every side, and `system.dimensions` returns every side. The solver
+rejects a continuous space with any other number of sides, or without an extent, before the first frame, and the compile
+report holds the issue `location-dimension` for an initial location whose length differs from the dimension of its
+space. `AgentsVisual` draws agents in three dimensions as `Points3D`.
 
 **Limits and errors.** It runs in discrete time with the agent solver. The step `'best'` maximizes a score, so
 `prepare` raises a `ValidationError` without one.

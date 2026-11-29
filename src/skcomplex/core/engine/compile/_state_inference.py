@@ -30,7 +30,6 @@ from ...components.laws import (
     NoiseLaw,
     ObjectiveLaw,
     RateLaw,
-    TopologyRequestSpec,
     UpdateLaw,
 )
 from ...components.laws._linear_program import _LinearProgramLaw
@@ -984,16 +983,9 @@ class _StateInference:
         sizes: list[int] = []
         for record in census.records:
             law = record.law
-            requests = (
-                [law.target]
-                if isinstance(law, UpdateLaw)
-                else list(law.changes or {}) if isinstance(law, JumpLaw) else []
-            )
-            sizes.extend(
-                int(item.hyperedge)
-                for item in requests
-                if isinstance(item, TopologyRequestSpec) and item.hyperedge is not None
-            )
+            request = law._get_request() if isinstance(law, UpdateLaw | JumpLaw) else None
+            if request is not None and request.hyperedge is not None:
+                sizes.append(int(request.hyperedge))
         return frozenset(sizes)
 
     def _get_edge_spaces(self, system: _CompositeSystem, space: BaseSpace | None = None) -> frozenset[int]:
@@ -1043,10 +1035,9 @@ class _StateInference:
         kinds: set[str] = set()
         for record in census.records:
             law = record.law
-            if isinstance(law, UpdateLaw) and isinstance(law.target, TopologyRequestSpec):
-                kinds.add(law.target.kind)
-            if isinstance(law, JumpLaw):
-                kinds.update(item.kind for item in law.changes or {} if isinstance(item, TopologyRequestSpec))
+            request = law._get_request() if isinstance(law, UpdateLaw | JumpLaw) else None
+            if request is not None:
+                kinds.add(request.kind)
         return frozenset(kinds)
 
     @staticmethod

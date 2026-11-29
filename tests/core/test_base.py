@@ -20,7 +20,6 @@ from skcomplex.core.components.laws import (
     RateLaw,
     RequirementSpec,
     SamplerSpec,
-    TopologyRequestSpec,
 )
 from skcomplex.core.components.laws.utils import series
 from skcomplex.core.components.spaces import LatticeSpace, RadiusNeighborhood, ScheduleSpec
@@ -199,7 +198,7 @@ def test_specs_are_frozen_records():
     assert not issubclass(BaseSpec, BaseConfig)
     assert not hasattr(BaseSpec, 'prepare')
     assert not hasattr(BaseSpec, 'run')
-    for spec in (RoleSpec, VisualSpec, Observable, HilbertSpec, TopologyRequestSpec):
+    for spec in (RoleSpec, VisualSpec, Observable, HilbertSpec):
         assert spec.__bases__ == (BaseSpec,)
         assert spec.__dataclass_params__.frozen
     assert PhasesScheduleSpec.__bases__ == (ScheduleSpec,)

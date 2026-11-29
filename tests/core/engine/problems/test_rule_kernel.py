@@ -11,7 +11,7 @@ from sage.all__sagemath_symbolics import ZZ
 from skcomplex.core.components import PowerSeriesSpec
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import TotalisticSpec, UpdateLaw
+from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.spaces import (
     BaseSpace,
     LatticeNeighborhood,
@@ -147,7 +147,7 @@ def test_lookup_rules_reject_power_series_states():
     rule = Interaction(
         'sum',
         roles={'target': 'cells'},
-        laws=lambda s: [UpdateLaw(s.target.value, TotalisticSpec({1: 1}), neighborhood=FORWARD)],
+        laws=lambda s: [UpdateLaw(s.target.value, {1: 1}, neighborhood=FORWARD, rule='totalistic')],
     )
     with pytest.raises(ValidationError, match='one component'):
         System(elements=[cells], interactions=[rule]).prepare().simulate(until=1)

@@ -19,7 +19,7 @@ from sage.sets.real_set import RealSet
 from ....core.components import Observable
 from ....core.components.elements import Element, VisualSpec
 from ....core.components.interactions import Interaction
-from ....core.components.laws import BaseLaw, TopologyRequestSpec, UpdateLaw
+from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import neighbors, total, where
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
@@ -244,4 +244,4 @@ class SequentiallyLinearEcosystemSystem(BaseSystem):
     def _get_extinction(self, s: SimpleNamespace) -> list[BaseLaw]:
         """Return the replacement of a species whose abundance falls below its threshold by a new species."""
         extinct = where(s.source.x < s.source.threshold, 1, 0)
-        return [UpdateLaw(TopologyRequestSpec('replace-node', self.k), extinct)]
+        return [UpdateLaw('replace-node', extinct, request_params={'edges': self.k})]

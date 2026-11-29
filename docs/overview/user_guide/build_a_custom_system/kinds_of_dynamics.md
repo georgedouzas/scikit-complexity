@@ -37,7 +37,7 @@ system from, and the column "Engine" names what compiles and runs them.
 | fields | [`Element`](../core_components/elements.md#element) with `space=`, `FiniteVolumeSpec`, [`CellComplexSpace`](../core_components/spaces.md#cellcomplexspace) of a mesh, `laplacian` and the other operators | the fields passes, `IMEXEulerSolver`, `CrankNicolsonSolver`, `SSPRKSolver` |
 | kinetics | [`RateLaw`](../core_components/laws.md#ratelaw) of [`bilinear`](kinetic_systems_of_active_particles.md#the-bilinear-form), `moment` | the encounter passes, `KineticSolver` |
 | fractional | [`fractional`](../core_components/laws.md#fractional)`(x, alpha)` with `alpha` in `(0, 1)`, [`NoiseLaw`](../core_components/laws.md#noiselaw)`(..., hurst=)` | the fractional passes, `FractionalABMSolver`, `GrunwaldLetnikovSolver`, `FractionalEulerMaruyamaSolver` |
-| topology | `TopologyRequestSpec` | the topology passes |
+| topology | `UpdateLaw` or `JumpLaw` of a kind of request | the topology passes |
 | particles | a vector position `x` with laws of `x.diff(t, 2)`, `neighbors` within a `RadiusNeighborhood`, [`GradientInteraction`](../core_components/general.md#gradientinteraction) | `VelocityVerletSolver`, `Yoshida4Solver`, `LammpsSolver` |
 | control | allowed values in `Annotated`, [`ObjectiveLaw`](../core_components/laws.md#objectivelaw)`(cost, controls=...)` | `PontryaginSolver`, `CollocationSolver` |
 

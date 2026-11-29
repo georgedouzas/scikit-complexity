@@ -16,18 +16,14 @@ from ._draw_spec import DrawSpec
 from ._event import EventLaw
 from ._jump import JumpLaw
 from ._linear_objective_spec import LinearObjectiveSpec
-from ._linear_rule_spec import LinearRuleSpec
 from ._move_spec import MoveSpec
 from ._noise import NoiseLaw
 from ._objective import ObjectiveLaw
 from ._objective_spec import ObjectiveSpec
-from ._outer_totalistic_spec import OuterTotalisticSpec
 from ._rate import RateLaw
 from ._requirement_spec import RequirementSpec
 from ._sampler_spec import SamplerSpec
-from ._table_spec import TableSpec
-from ._topology_request_spec import EDGE_KINDS, TopologyRequestSpec
-from ._totalistic_spec import TotalisticSpec
+from ._topology_request import EDGE_KINDS
 from ._update import UpdateLaw
 
 __all__: list[str] = [
@@ -40,17 +36,12 @@ __all__: list[str] = [
     'EventLaw',
     'JumpLaw',
     'LinearObjectiveSpec',
-    'LinearRuleSpec',
     'MoveSpec',
     'NoiseLaw',
     'ObjectiveLaw',
     'ObjectiveSpec',
-    'OuterTotalisticSpec',
     'RateLaw',
     'RequirementSpec',
     'SamplerSpec',
-    'TableSpec',
-    'TopologyRequestSpec',
-    'TotalisticSpec',
     'UpdateLaw',
 ]

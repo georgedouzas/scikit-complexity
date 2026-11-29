@@ -84,7 +84,7 @@ class TowardsPass(BasePass):
                 references = dict(node_spec.references)
                 namespace = SpecsPass._copy_with_source(nodes, node_spec.namespace, references)
                 weights: list[BaseLaw] = [
-                    UpdateLaw(_Weight(request, score=part == 'score'), SR(function(namespace)))
+                    UpdateLaw(_Weight(request, score=part == 'score', network=id(space)), SR(function(namespace)))
                     for part, function in (('toward', request.toward), ('score', request.score))
                     if function is not None
                 ]

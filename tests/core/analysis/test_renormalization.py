@@ -7,7 +7,7 @@ import pytest
 from skcomplex.core.analysis import renormalization
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import TopologyRequestSpec, UpdateLaw
+from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.spaces import NetworkSpace
 from skcomplex.core.errors import AnalysisError
 from skcomplex.core.systems import System
@@ -116,8 +116,8 @@ def test_prepare_reads_the_last_frame_of_a_trajectory_with_its_node_states():
     space = NetworkSpace(nx.complete_graph(2))
     nodes = Element('nodes', values={'angle': [0.0, 0.0]}, space=space)
     links = Element('links', space=space, on='edges')
-    request = TopologyRequestSpec('add-node', values=(('angle', lambda rng: rng.uniform(0.0, 6.0)),))
-    growth = Interaction('growth', laws=[UpdateLaw(request, 1)])
+    request = {'values': (('angle', lambda rng: rng.uniform(0.0, 6.0)),)}
+    growth = Interaction('growth', laws=[UpdateLaw('add-node', 1, request_params=request)])
     system = System(elements=[nodes, links], interactions=[growth])
     trajectory = system.prepare().simulate(until=6, random_state=0)
     analysis = renormalization(trajectory, kind='geometric', steps=1)

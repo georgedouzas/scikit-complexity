@@ -11,11 +11,7 @@ from sage.all__sagemath_symbolics import cos, var
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import (
-    LinearRuleSpec,
     ObjectiveLaw,
-    OuterTotalisticSpec,
-    TableSpec,
-    TotalisticSpec,
     UpdateLaw,
 )
 from skcomplex.core.components.laws.utils import neighbors
@@ -37,16 +33,18 @@ from skcomplex.core.types import Array, Role
 from skcomplex.systems.physics.criticality import HexagonalForestFireSystem
 from skcomplex.systems.physics.statistical_mechanics import GraphIsingSystem
 
-LIFE = OuterTotalisticSpec({(0, 3): 1, (1, 2): 1, (1, 3): 1})
+LIFE = {(0, 3): 1, (1, 2): 1, (1, 3): 1}
 MOORE = RadiusNeighborhood(1, metric='chebyshev')
 
 
-def _local(label, state, rule, neighborhood, space, *, schedule=None, **values):
+def _local(label, state, function, neighborhood, space, *, rule=None, schedule=None, **values):
     """Return a group on a space whose value `state` follows a local rule of its neighbourhood."""
     local = Interaction(
         'rule',
         roles={'target': label},
-        laws=lambda s: [UpdateLaw(getattr(s.target, state), rule, neighborhood=neighborhood, schedule=schedule)],
+        laws=lambda s: [
+            UpdateLaw(getattr(s.target, state), function, neighborhood=neighborhood, rule=rule, schedule=schedule),
+        ],
     )
     return System(elements=[Element(label, values={state: 0.0} | values, space=space)], interactions=[local])
 
@@ -134,8 +132,16 @@ def test_grid_graph_matches_square_lattice():
     graph.add_edges_from((site, int(other)) for site, row in enumerate(table) for other in row)
     glider = np.zeros((20, 20))
     glider[1, 2] = glider[2, 3] = glider[3, 1] = glider[3, 2] = glider[3, 3] = 1
-    on_lattice = _local('cells', 'alive', LIFE, MOORE, lattice, alive=glider)
-    on_graph = _local('cells', 'alive', LIFE, AdjacencyNeighborhood(), NetworkSpace(graph), alive=glider.ravel())
+    on_lattice = _local('cells', 'alive', LIFE, MOORE, lattice, rule='outer-totalistic', alive=glider)
+    on_graph = _local(
+        'cells',
+        'alive',
+        LIFE,
+        AdjacencyNeighborhood(),
+        NetworkSpace(graph),
+        rule='outer-totalistic',
+        alive=glider.ravel(),
+    )
     expected = on_lattice.prepare().simulate(until=40, dt=1).get_values('cells.alive')
     found = on_graph.prepare().simulate(until=40, dt=1).get_values('cells.alive')
     assert np.array_equal(found, expected)
@@ -146,8 +152,16 @@ def test_totalistic_rule_counts_real_neighbours_on_star():
     """Test that a totalistic count on a star with 5 leaves gives every leaf 1 and the centre its live leaves."""
 
     values = np.array([1.0, 1.0, 1.0, 0.0, 0.0, 0.0])
-    rule = TotalisticSpec(lambda total: total)
-    system = _local('star', 'value', rule, AdjacencyNeighborhood(), NetworkSpace(nx.star_graph(5)), value=values)
+    star = NetworkSpace(nx.star_graph(5))
+    system = _local(
+        'star',
+        'value',
+        lambda total: total,
+        AdjacencyNeighborhood(),
+        star,
+        rule='totalistic',
+        value=values,
+    )
     assert system.prepare().simulate(until=1, dt=1).states[-1].tolist() == [2, 1, 1, 1, 1, 1]
 
 
@@ -167,11 +181,12 @@ def test_function_rule_reads_degrees_on_star():
 def test_lattice_groups_on_networks_reject_tables_and_capacities():
     """Test that a table of ordered patterns and a capacity are rejected on a network."""
 
-    table = TableSpec({(1, 1): 1})
-    system = _local('nodes', 'value', table, AdjacencyNeighborhood(), NetworkSpace(nx.cycle_graph(4)))
+    table, ring = {(1, 1): 1}, NetworkSpace(nx.cycle_graph(4))
+    system = _local('nodes', 'value', table, AdjacencyNeighborhood(), ring, rule='table')
     with pytest.raises(ValidationError, match='totalistic'):
         system.prepare()
-    system = _local('nodes', 'value', table, AdjacencyNeighborhood(), NetworkSpace(nx.cycle_graph(4), capacity=1))
+    full = NetworkSpace(nx.cycle_graph(4), capacity=1)
+    system = _local('nodes', 'value', table, AdjacencyNeighborhood(), full, rule='table')
     with pytest.raises(ValidationError, match='capacity'):
         system.prepare()
 
@@ -308,8 +323,8 @@ def test_graph_lattices_stream_nodes_and_static_edges():
 def test_linear_rule_runs_as_its_law_steps():
     """Test that a linear rule compiles to a function rule, and that a run agrees with the law of Life and rule 90."""
     start = np.array([0, 0, 1, 0, 0, 0])
-    rule90 = LinearRuleSpec((1, 1), 'GF(2)')
-    system = _local('cells', 'alive', rule90, LatticeNeighborhood(((-1,), (1,))), LatticeSpace(6), alive=start)
+    pair = LatticeNeighborhood(((-1,), (1,)))
+    system = _local('cells', 'alive', (1, 1), pair, LatticeSpace(6), rule='linear', alive=start)
     trajectory = system.prepare().simulate(until=2, dt=1)
     values = trajectory.get_values('cells.alive')
     assert values[1].astype(int).tolist() == [0, 1, 0, 1, 0, 0]
@@ -320,11 +335,10 @@ def test_life_simulation_agrees_with_the_run_of_its_law():
     """Test that a simulation of Life and the run of its law give the same next configuration."""
     start = np.zeros(25)
     start[[1, 7, 10, 11, 12]] = 1
-    rule = OuterTotalisticSpec({(0, 3): 1, (1, 2): 1, (1, 3): 1})
-    space = LatticeSpace((5, 5))
-    system = _local('cells', 'alive', rule, RadiusNeighborhood(1, metric='chebyshev'), space, alive=start)
+    space, moore = LatticeSpace((5, 5)), RadiusNeighborhood(1, metric='chebyshev')
+    system = _local('cells', 'alive', LIFE, moore, space, rule='outer-totalistic', alive=start)
     trajectory = system.prepare().simulate(until=1, dt=1)
-    law = UpdateLaw(var('alive'), rule, neighborhood=RadiusNeighborhood(1, metric='chebyshev'))
+    law = UpdateLaw(var('alive'), LIFE, neighborhood=moore, rule='outer-totalistic')
     image = law._get_value({'space': space, 'alive': start.astype(int)})
     np.testing.assert_array_equal(trajectory.get_values('cells.alive')[-1].astype(int), image)
 
@@ -347,7 +361,7 @@ class LifeInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the life rule of the cells."""
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.target.alive, LIFE, neighborhood=MOORE)]
+        self.laws_ = [UpdateLaw(context.target.alive, LIFE, neighborhood=MOORE, rule='outer-totalistic')]
 
 
 def _life_step(alive):

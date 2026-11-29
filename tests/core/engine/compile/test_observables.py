@@ -11,7 +11,7 @@ from sage.all__sagemath_symbolics import I, exp
 from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw, TopologyRequestSpec, UpdateLaw
+from skcomplex.core.components.laws import RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import distributed_delay, inverse_helmholtz, mean, total
 from skcomplex.core.components.spaces import LatticeSpace, NetworkSpace
 from skcomplex.core.engine._utils import symbol
@@ -601,8 +601,8 @@ def _age(s):
 def test_reductions_over_a_grown_group_read_only_its_members():
     """Test that a network that gains one node per step counts and sums its nodes, not the spare rows of the group."""
     goods = Element('goods', values={'age': 1.0}, space=NetworkSpace(nx.empty_graph(3)))
-    request = TopologyRequestSpec('add-node', independent=True, one=True)
-    growth = Interaction('growth', roles={'goods': 'goods'}, laws=[UpdateLaw(request, 1.0)])
+    request = {'independent': True, 'one': True}
+    growth = Interaction('growth', roles={'goods': 'goods'}, laws=[UpdateLaw('add-node', 1.0, request_params=request)])
     observables = [
         Observable('count', group='goods', reduce='count'),
         Observable('total', group='goods', variable='age', reduce='sum'),

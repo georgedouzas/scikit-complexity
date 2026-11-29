@@ -6,7 +6,7 @@ import pytest
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import TopologyRequestSpec, UpdateLaw
+from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.spaces import NetworkSpace
 from skcomplex.core.engine.problems._topology_kernel import TopologyKernel
 from skcomplex.core.errors import ValidationError
@@ -21,7 +21,7 @@ def test_topology_kernel_get_independent():
 
 def test_topology_kernel_changes_edges():
     """Test `TopologyKernel._changes_edges` on a small case."""
-    rewire, removal = TopologyRequestSpec('rewire'), TopologyRequestSpec('remove-node')
+    rewire, removal = UpdateLaw('rewire', 1)._get_request(), UpdateLaw('remove-node', 1)._get_request()
     assert (TopologyKernel._changes_edges(rewire), TopologyKernel._changes_edges(removal)) == (True, False)
 
 
@@ -30,8 +30,8 @@ def _grown_graph(closing: float, until: int = 30) -> nx.Graph:
     space = NetworkSpace(nx.complete_graph(4))
     nodes = Element('nodes', values={'age': 0.0}, space=space)
     links = Element('links', space=space, on='edges')
-    request = TopologyRequestSpec('add-node', further=2, closing=closing)
-    growth = Interaction('growth', laws=[UpdateLaw(request, 1)])
+    request = {'further': 2, 'closing': closing}
+    growth = Interaction('growth', laws=[UpdateLaw('add-node', 1, request_params=request)])
     system = System('system', elements=[nodes, links], interactions=[growth], space=space)
     return system.prepare().simulate(until=until, random_state=0).get_network(-1).get_graph()
 
@@ -59,8 +59,13 @@ def _linked_system(keep: str = 'source', mark: str | None = 'added') -> System:
     space = NetworkSpace(graph)
     nodes = Element('nodes', values={'age': 0.0}, space=space)
     links = Element('links', values={'added': 0.0}, space=space, on='edges')
-    request = TopologyRequestSpec('add-edge', keep=keep, values=(('added', 1.0),), mark=mark)
-    shortcut = Interaction('shortcut', among='nodes', along=True, laws=lambda s: [UpdateLaw(request, 1 - s.edge.added)])
+    request = {'keep': keep, 'values': (('added', 1.0),), 'mark': mark}
+    shortcut = Interaction(
+        'shortcut',
+        among='nodes',
+        along=True,
+        laws=lambda s: [UpdateLaw('add-edge', 1 - s.edge.added, request_params=request)],
+    )
     return System('system', elements=[nodes, links], interactions=[shortcut], space=space)
 
 
@@ -96,11 +101,11 @@ def test_topology_kernel_marks_the_node_a_request_fired_for():
     space = NetworkSpace(nx.empty_graph(5))
     nodes = Element('nodes', values={'joined': 0.0}, space=space)
     links = Element('links', space=space, on='edges')
-    request = TopologyRequestSpec('add-edge', mark='joined')
+    request = {'mark': 'joined'}
     linking = Interaction(
         'linking',
         roles={'target': 'nodes'},
-        laws=lambda s: [UpdateLaw(request, 1 - s.target.joined)],
+        laws=lambda s: [UpdateLaw('add-edge', 1 - s.target.joined, request_params=request)],
     )
     system = System('system', elements=[nodes, links], interactions=[linking], space=space)
     trajectory = system.prepare().simulate(until=1, random_state=0)

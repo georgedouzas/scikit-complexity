@@ -104,7 +104,7 @@ class NoisyRuleInteraction(Interaction):
 
     def _get_function(self) -> Callable[..., Array]:
         """Return the elementary rule whose output a uniform draw below the noise flips."""
-        mapping = Wolfram(self.rule).get_table().mapping
+        mapping = Wolfram(self.rule).get_table()
         outputs = np.array(
             [mapping[(left, center, right)] for left, center, right in itertools.product((0, 1), repeat=3)],
         )

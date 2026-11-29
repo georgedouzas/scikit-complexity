@@ -15,7 +15,7 @@ import numpy as np
 from skcomplex.core.analysis import automaton
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import LinearRuleSpec, UpdateLaw
+from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.spaces import LatticeNeighborhood, LatticeSpace
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.core.systems import System
@@ -45,7 +45,9 @@ laplacian = System(
         Interaction(
             'laplacian',
             roles={'target': 'cells'},
-            laws=lambda s: [UpdateLaw(s.target.value, LinearRuleSpec((1, -2, 1), 'GF(3)'), neighborhood=ring)],
+            laws=lambda s: [
+                UpdateLaw(s.target.value, (1, -2, 1), neighborhood=ring, rule='linear', rule_params={'field': 'GF(3)'}),
+            ],
         ),
     ],
 )

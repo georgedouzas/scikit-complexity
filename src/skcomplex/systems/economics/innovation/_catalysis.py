@@ -15,7 +15,7 @@ import networkx as nx
 from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
-from ....core.components.laws import JumpLaw, TopologyRequestSpec
+from ....core.components.laws import JumpLaw
 from ....core.components.laws.utils import count, where
 from ....core.components.spaces import NetworkSpace
 from ....core.engine.backends import BaseBackend
@@ -99,19 +99,13 @@ class TapCatalysisSystem(BaseSystem):
         A new good forms a production function with its parents and catalyses every other good, and every other good
         catalyses it, each with the probability `pc`.
         """
-        request = TopologyRequestSpec(
-            'add-node',
-            toward=lambda node: self.pc,
-            hyperedge=order + 1,
-            independent=True,
-            direction='both',
-        )
+        request = {'toward': lambda node: self.pc, 'hyperedge': order + 1, 'independent': True, 'direction': 'both'}
 
         def laws(namespace: SimpleNamespace) -> list[JumpLaw]:
             present = count(over=namespace.target)
             combinations = math.prod(present - parent for parent in range(order)) / math.factorial(order)
             rate = where(present < self.goods, self.alpha**order * combinations, 0)
-            return [JumpLaw(rate, {request: 1})]
+            return [JumpLaw(rate, ('add-node', request))]
 
         return laws
 

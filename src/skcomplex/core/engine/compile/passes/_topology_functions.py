@@ -9,7 +9,8 @@ from dataclasses import replace
 from sage.all__sagemath_symbolics import SR
 
 from ....components import EntrySpec
-from ....components.laws import BaseLaw, JumpLaw, TopologyRequestSpec, UpdateLaw
+from ....components.laws import BaseLaw, JumpLaw, UpdateLaw
+from ....components.laws._topology_request import _TopologyRequest
 from ....components.spaces import NetworkSpace
 from ....enums import VariableKind
 from ....errors import PipelineError, ValidationError
@@ -32,11 +33,13 @@ from ._specs import SpecsPass
 class _Weight:
     """Target of the weight or the score of the candidate nodes of a topology request.
 
-    It is lowered like laws.
+    It is lowered like laws. The kernel of a weight depends only on its function and the network it reads, the
+    identity of the space in `network`, so requests that share both share the kernel.
     """
 
-    request: TopologyRequestSpec
+    request: _TopologyRequest
     score: bool = False
+    network: int = 0
 
 
 class TopologyFunctionsPass(BasePass):
@@ -106,9 +109,9 @@ class TopologyFunctionsPass(BasePass):
     @staticmethod
     def _get_compiled_request(
         spec: KernelSpec,
-        request: TopologyRequestSpec,
+        request: _TopologyRequest,
         networks: dict[int, _NetworkRows],
-        weights: dict[tuple[int, bool], LawKernel],
+        weights: dict[tuple[int, bool, int], LawKernel],
         declarations: _Declarations,
     ) -> _CompiledRequest:
         """Return a request of a spec with its network, rows, and kernels.
@@ -158,14 +161,14 @@ class TopologyFunctionsPass(BasePass):
             spec.owner,
             network,
             rows,
-            toward=weights.get((id(request), False)),
-            score=weights.get((id(request), True)),
+            toward=weights.get((id(request.toward), False, id(space))),
+            score=weights.get((id(request.score), True, id(space))),
         )
 
     @staticmethod
     def _check_hyperedge_size(
         spec: KernelSpec,
-        request: TopologyRequestSpec,
+        request: _TopologyRequest,
         hyperedges: _CapacityRows,
         declarations: _Declarations,
     ) -> None:
@@ -215,7 +218,7 @@ class TopologyFunctionsPass(BasePass):
         apart: Laws,
         declarations: _Declarations,
         reductions: _ReductionSchedule,
-        jumps: dict[int, tuple[KernelSpec, TopologyRequestSpec]],
+        jumps: dict[int, tuple[KernelSpec, _TopologyRequest]],
     ) -> TopologyKernel | None:
         """Return the topology pass of the network groups and law requests, or `None`.
 
@@ -229,7 +232,11 @@ class TopologyFunctionsPass(BasePass):
             (spec, laws) for spec, laws in apart if not all(TopologyFunctionsPass._is_weight(law) for law in laws)
         ]
         weights = {
-            (id(target.request), target.score): TopologyFunctionsPass._request_kernel(spec, law.value, declarations)
+            (
+                id(target.request.score if target.score else target.request.toward),
+                target.score,
+                target.network,
+            ): TopologyFunctionsPass._request_kernel(spec, law.value, declarations)
             for spec, laws in towards
             for law in laws
             if isinstance(law, UpdateLaw) and isinstance(target := law._get_targets()[0], _Weight)

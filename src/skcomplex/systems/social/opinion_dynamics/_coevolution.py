@@ -18,7 +18,7 @@ from sage.sets.real_set import RealSet
 from ....core.components import Observable
 from ....core.components.elements import Element, VisualSpec
 from ....core.components.interactions import Interaction
-from ....core.components.laws import BaseLaw, TopologyRequestSpec, UpdateLaw
+from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import neighbors, uniform, where
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
@@ -203,8 +203,8 @@ class SeparationInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        request = TopologyRequestSpec('rewire', toward=self._get_weight, keep=self.keep)
-        self.laws_: list[BaseLaw] = [UpdateLaw(request, self._get_chance(context))]
+        request = {'toward': self._get_weight, 'keep': self.keep}
+        self.laws_: list[BaseLaw] = [UpdateLaw('rewire', self._get_chance(context), request_params=request)]
 
     def _get_weight(self, node: SimpleNamespace) -> object:
         """Return the weight of a candidate node as a new end.

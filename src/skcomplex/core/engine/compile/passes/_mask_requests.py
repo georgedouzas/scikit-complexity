@@ -63,7 +63,11 @@ class MaskRequestsPass(BasePass):
             return laws
         return [
             (
-                UpdateLaw(law._get_targets()[0], MaskRequestsPass._get_masked_value(law.value, mask))
+                UpdateLaw(
+                    law._get_targets()[0],
+                    MaskRequestsPass._get_masked_value(law.value, mask),
+                    request_params=law.request_params,
+                )
                 if isinstance(law, UpdateLaw)
                 else law
             )

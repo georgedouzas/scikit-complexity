@@ -289,7 +289,7 @@ class KernelsPass(BasePass):
                             spec._get_target_references(target)[0],
                             increment if BaseLaw._is_function(increment) else float(SR(increment)),
                         )
-                        for target, increment in (law.changes or {}).items()
+                        for target, increment in law._get_changes().items()
                     ]
                     laws_of[id(output)] = (spec, law)
                     outputs[(JumpLaw, False, None)].append(output)

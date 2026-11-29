@@ -10,7 +10,8 @@ import numpy as np
 import numpy.typing as npt
 
 from ...components import EntrySpec
-from ...components.laws import EDGE_KINDS, JumpLaw, TopologyRequestSpec, UpdateLaw
+from ...components.laws import EDGE_KINDS, JumpLaw, UpdateLaw
+from ...components.laws._topology_request import _TopologyRequest
 from ...errors import CapacityError, ValidationError
 from ...types import Array, Indices, Pair
 from ._base import BaseKernel
@@ -289,7 +290,7 @@ class _CompiledRequest:
         ('growth', 'single')
     """
 
-    request: TopologyRequestSpec
+    request: _TopologyRequest
     owner: str
     network: _NetworkRows
     rows: str
@@ -327,7 +328,7 @@ class TopologyKernel(BaseKernel):
             The state vector after the requests of the last run.
 
     See Also:
-        TopologyRequestSpec: A request of a law to change the network.
+        UpdateLaw: Requests a change of the network with a chance at every step.
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import BarabasiAlbertSystem
@@ -1371,7 +1372,7 @@ class TopologyKernel(BaseKernel):
         return True
 
     @staticmethod
-    def _get_initial_values(request: TopologyRequestSpec, rng: np.random.Generator) -> dict[str, object]:
+    def _get_initial_values(request: _TopologyRequest, rng: np.random.Generator) -> dict[str, object]:
         """Return the values of a new node or edge of a request.
 
         Values given as functions of the generator are drawn.
@@ -1557,7 +1558,7 @@ class TopologyKernel(BaseKernel):
                 self._clear(hyperedges, int(hyperedge), p)
 
     @staticmethod
-    def _request_of(law: object) -> TopologyRequestSpec | None:
+    def _request_of(law: object) -> _TopologyRequest | None:
         """Return the checked topology request an update or jump law targets.
 
         A law that targets states returns `None`.
@@ -1572,28 +1573,15 @@ class TopologyKernel(BaseKernel):
 
         Raises:
             ValidationError:
-                A jump changes states and requests a topology change at once, or fires a request more than once.
+                The kind or a setting of the request is bad.
         """
-        if isinstance(law, UpdateLaw):
-            if not isinstance(law.target, TopologyRequestSpec):
-                return None
-            law.target._check()
-            return law.target
-        changes = (law.changes or {}) if isinstance(law, JumpLaw) else {}
-        requests = [item for item in changes if isinstance(item, TopologyRequestSpec)]
-        if not requests:
-            return None
-        if len(changes) > 1 or changes[requests[0]] != 1:
-            error_msg = (
-                f'A jump requests {requests[0]!r} next to other changes or with an increment other than 1. A jump that '
-                'changes the topology fires one request, `JumpLaw(rate, {request: 1})`.'
-            )
-            raise ValidationError(error_msg)
-        requests[0]._check()
-        return requests[0]
+        request = law._get_request() if isinstance(law, UpdateLaw | JumpLaw) else None
+        if isinstance(law, UpdateLaw | JumpLaw) and request is not None:
+            law._check()
+        return request
 
     @staticmethod
-    def _changes_edges(request: TopologyRequestSpec) -> bool:
+    def _changes_edges(request: _TopologyRequest) -> bool:
         """Check whether a request changes the edges of its layer.
 
         Edge requests and new nodes that join others change them.

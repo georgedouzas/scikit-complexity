@@ -17,7 +17,7 @@ from sage.sets.real_set import RealSet
 from ....core.components import Observable
 from ....core.components.elements import Element, VisualSpec
 from ....core.components.interactions import Interaction
-from ....core.components.laws import TopologyRequestSpec, UpdateLaw
+from ....core.components.laws import UpdateLaw
 from ....core.components.laws.utils import components
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
@@ -140,7 +140,11 @@ class ExplosivePercolationSystem(BaseSystem):
             Interaction(
                 'linking',
                 laws=[
-                    UpdateLaw(TopologyRequestSpec('add-edge', candidates=self.candidates, score=self._get_product), 1),
+                    UpdateLaw(
+                        'add-edge',
+                        1,
+                        request_params={'candidates': self.candidates, 'score': self._get_product},
+                    ),
                 ],
             ),
         ]

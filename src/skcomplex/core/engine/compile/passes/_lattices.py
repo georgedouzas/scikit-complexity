@@ -16,16 +16,18 @@ from sage.modules.free_module_element import FreeModuleElement
 
 from ....components.laws import (
     BaseLaw,
-    LinearRuleSpec,
     MoveSpec,
     ObjectiveSpec,
-    OuterTotalisticSpec,
     SamplerSpec,
-    TableSpec,
-    TotalisticSpec,
     UpdateLaw,
 )
-from ....components.laws._local_rule import _LocalRuleLaw
+from ....components.laws._local_rule import (
+    _LinearRule,
+    _LocalRuleLaw,
+    _OuterTotalisticRule,
+    _TableRule,
+    _TotalisticRule,
+)
 from ....components.laws._sample import _SampleLaw
 from ....components.laws.utils._reductions import neighborhoods_in
 from ....components.spaces import (
@@ -248,15 +250,6 @@ class LatticeProblemPass(BasePass):
         return tuple(steps)
 
     @staticmethod
-    def _convert_to_table(rule: object) -> object:
-        """Return a rule code as its table.
-
-        The table comes from its `get_table()` method, and any other rule is unchanged.
-        """
-        convert = getattr(rule, 'get_table', None)
-        return convert() if not callable(rule) and callable(convert) else rule
-
-    @staticmethod
     def _get_calls(expression: Expression, name: str) -> list[Expression]:
         """Return the calls of a symbolic function by name inside an expression.
 
@@ -424,7 +417,7 @@ class LatticeProblemPass(BasePass):
 
         It is `None` for a function rule.
         """
-        if isinstance(rule, TableSpec):
+        if isinstance(rule, _TableRule):
             base = rule.n_states
             values = np.full(base**n_offsets, float(rule.default))
             for pattern, value in rule.mapping.items():
@@ -433,9 +426,9 @@ class LatticeProblemPass(BasePass):
                     raise ValidationError(error_msg)
                 values[int(np.ravel_multi_index(tuple(int(item) for item in pattern), (base,) * n_offsets))] = value
             return _Lookup('table', base, values)
-        if isinstance(rule, TotalisticSpec | OuterTotalisticSpec):
+        if isinstance(rule, _TotalisticRule | _OuterTotalisticRule):
             sums = np.arange(n_offsets * (rule.states - 1) + 1)
-            if isinstance(rule, TotalisticSpec):
+            if isinstance(rule, _TotalisticRule):
                 if callable(rule.rule):
                     values = np.broadcast_to(np.asarray(rule.rule(sums), dtype=float), sums.shape).copy()
                 else:
@@ -641,12 +634,8 @@ class LatticeProblemPass(BasePass):
             else translations.reshape(translations.shape[0], -1)
         )
         n_offsets = table.shape[1] if translations is None else translations.shape[2]
-        rule = (
-            law._get_linear_values
-            if isinstance(law.rule, LinearRuleSpec)
-            else LatticeProblemPass._convert_to_table(law.rule)
-        )
-        if isinstance(space, NetworkSpace) and isinstance(rule, TableSpec):
+        rule = law._get_linear_values if isinstance(law.rule, _LinearRule) else law._get_rule()
+        if isinstance(space, NetworkSpace) and isinstance(rule, _TableRule):
             error_msg = (
                 f'{owner} uses a table of ordered patterns on a network, whose sites have different degrees. Use a '
                 'totalistic or an outer totalistic rule, or a function rule.'

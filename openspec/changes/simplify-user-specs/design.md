@@ -190,3 +190,20 @@ here.
 - **Partner checks.** The checks of the partner settings live in `pairs`, which still checks them on every call.
   `MatchingInteraction` reuses them in `_check` through an empty call of `pairs` and names itself and `rule_params`
   in the error.
+
+- **Rule and request targets.** `UpdateLaw` tells a topology request from a value by the type of its target: a string
+  is the kind of a request, such as `UpdateLaw('rewire', 0.1, request_params={'keep': 'target'})`, since a value is a
+  symbol, a vector of symbols, a tuple of them, or the group of a role, never a string. `JumpLaw` takes the pair as
+  its `changes`, `JumpLaw(rate, ('rewire', {'keep': 'source'}))`, in place of a mapping, because a dict cannot be the
+  key of a mapping and a jump that changes the network changes no value besides.
+- **Values of the rules.** With `rule=`, the value of the law holds what the spec held first: the mapping of a table,
+  the mapping or the function of a totalistic or outer totalistic rule, or the coefficients of a linear rule.
+  `rule_params` takes `default` and `states` for the first three, and `field` for a linear rule. Without `rule`, the
+  value is a function or a rule code whose `get_table()` returns the mapping of a table, as before, so `Wolfram(30)`
+  still runs as a value and its `get_table()` returns the plain mapping. `life()` returns the mapping of the outer
+  totalistic rule, given with `rule='outer-totalistic'`.
+- **Private records.** The engine and the analyses read a rule and a request through private plain records,
+  `_TableRule`, `_TotalisticRule`, `_OuterTotalisticRule`, `_LinearRule` and `_TopologyRequest`, which `UpdateLaw` and
+  `JumpLaw` build from their options, as `privatize-engine-records` did for the engine. Every check of the removed
+  specs moved to `_check` of the laws, and the checks of a request, which both laws share, are private methods of
+  `BaseLaw`.

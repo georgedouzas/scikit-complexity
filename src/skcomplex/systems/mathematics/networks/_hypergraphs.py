@@ -19,7 +19,7 @@ from sage.sets.real_set import RealSet
 from ....core.components import Observable
 from ....core.components.elements import Element, VisualSpec
 from ....core.components.interactions import Interaction
-from ....core.components.laws import BaseLaw, RateLaw, TopologyRequestSpec, UpdateLaw
+from ....core.components.laws import BaseLaw, RateLaw, UpdateLaw
 from ....core.components.laws.utils import neighbors, total
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
@@ -331,8 +331,8 @@ class GrowingSimplicialComplexSystem(BaseSystem):
         nodes = VertexElement('nodes', age=1.0, space=space)
         links = Element('links', space=space, on='edges')
         triangles = SimplexElement('triangles', space=space)
-        request = TopologyRequestSpec('add-node', hyperedge=3, values=(('age', 0.0),))
-        growth = Interaction('growth', laws=[UpdateLaw(request, 1)])
+        request = {'hyperedge': 3, 'values': (('age', 0.0),)}
+        growth = Interaction('growth', laws=[UpdateLaw('add-node', 1, request_params=request)])
         ageing = SimplexAgeingInteraction('triangle_ageing')
         self.system_ = System(
             self.label,

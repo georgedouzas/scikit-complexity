@@ -17,7 +17,7 @@ from sage.sets.real_set import RealSet
 from ....core.components import Observable
 from ....core.components.elements import Element, VisualSpec
 from ....core.components.interactions import Interaction
-from ....core.components.laws import BaseLaw, TotalisticSpec, UpdateLaw
+from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.spaces import BaseSpace, LatticeSpace, NetworkSpace, RadiusNeighborhood
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
@@ -361,8 +361,9 @@ class MajorityRuleInteraction(Interaction):
         """
         super()._prepare(context)
         opinion = context.target.opinion
-        rule = TotalisticSpec(self._is_majority)
-        self.laws_: list[BaseLaw] = [UpdateLaw(opinion, rule, neighborhood=MOORE, label=self.label)]
+        self.laws_: list[BaseLaw] = [
+            UpdateLaw(opinion, self._is_majority, neighborhood=MOORE, rule='totalistic', label=self.label),
+        ]
 
 
 class MajorityRuleSystem(BaseSystem):

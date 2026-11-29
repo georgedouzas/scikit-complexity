@@ -16,7 +16,7 @@ from sage.all__sagemath_symbolics import ZZ
 from ....core.components import Observable, SubshiftSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
-from ....core.components.laws import BaseLaw, TotalisticSpec, UpdateLaw
+from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.spaces import BaseNeighborhood, BaseSpace, LatticeNeighborhood, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -190,10 +190,10 @@ class ParityRuleInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        parity = TotalisticSpec({total: total % 2 for total in range(len(self.neighborhood.elements) + 1)})
+        parity = {total: total % 2 for total in range(len(self.neighborhood.elements) + 1)}
         alive = context.target.alive
         self.laws_: list[BaseLaw] = [
-            UpdateLaw(alive, parity, neighborhood=self.neighborhood, label=self.label),
+            UpdateLaw(alive, parity, neighborhood=self.neighborhood, rule='totalistic', label=self.label),
         ]
 
 

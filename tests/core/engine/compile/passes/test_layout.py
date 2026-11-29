@@ -10,7 +10,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import JumpLaw, RateLaw, TopologyRequestSpec, UpdateLaw
+from skcomplex.core.components.laws import JumpLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import count, total, where
 from skcomplex.core.components.spaces import LatticeSpace, NetworkSpace
 from skcomplex.core.errors import ValidationError
@@ -159,11 +159,11 @@ def test_matrix_argument_shaped_by_the_members_of_a_group_is_a_matrix_parameter(
 def test_a_law_counts_the_members_of_a_group_with_no_values():
     """Test that new nodes arrive at a rate of one until a law that counts the nodes of a bare group sees five."""
     space = NetworkSpace(nx.empty_graph(3, create_using=nx.DiGraph))
-    request = TopologyRequestSpec('add-node', independent=True)
+    request = {'independent': True}
     growth = Interaction(
         'growth',
         roles={'target': 'nodes'},
-        laws=lambda s: [JumpLaw(where(count(over=s.target) < 5, 1.0, 0), {request: 1})],
+        laws=lambda s: [JumpLaw(where(count(over=s.target) < 5, 1.0, 0), ('add-node', request))],
     )
     system = System(elements=[Element('nodes', space=space)], interactions=[growth], space=space).prepare()
     assert len(system.simulate(until=50, random_state=0).get_network(-1).nodes) == 5
