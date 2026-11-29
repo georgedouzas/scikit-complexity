@@ -973,3 +973,23 @@ Every law derives from `BaseLaw`. The rate law above changes `x` and equals a la
 
 See its [fact sheet](../../../components/laws.md#baselaw)
 and its [API entry][skcomplex.core.components.laws.BaseLaw].
+
+## RequirementsResult
+
+`get_requirements()` of a law class and of an interaction returns a `RequirementsResult`, what the laws need of a
+system: the classes of time and of space they run in, where an empty field accepts any class, whether they also run on
+any space with sites, and, for an interaction, its roles and the law classes it returns. A law written outside the
+library returns one from its class method `_get_requirements`.
+
+```python
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import RateLaw, RequirementsResult, UpdateLaw
+
+growth = Interaction('growth', roles={'target': 'rabbits'}, laws=lambda s: [RateLaw(s.target.n, 1.0)])
+law, interaction = UpdateLaw.get_requirements(), growth.get_requirements()
+isinstance(interaction, RequirementsResult), law.roles, list(interaction.roles)
+```
+
+The law needs discrete time and binds no roles, and the interaction reads the role `target`.
+
+See its [API entry][skcomplex.core.components.laws.RequirementsResult].

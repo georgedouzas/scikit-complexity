@@ -10,7 +10,6 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.laws.utils import mean
-from skcomplex.core.engine.compile import PhaseSpec
 from skcomplex.core.engine.runtime import Trajectory
 from skcomplex.core.engine.solvers import AgentView, MesaSolver, SystemView
 from skcomplex.core.errors import ValidationError
@@ -319,7 +318,7 @@ def test_choice_interaction_agent_utility_reads_the_history_of_the_system():
     system = System(
         elements=[group],
         interactions=[choice, PayoffFeedback('feedback', phase='report')],
-        solver=MesaSolver(phases=[PhaseSpec('choice'), PhaseSpec('report')]),
+        solver=MesaSolver(phases={'choice': {}, 'report': {}}),
     )
     trajectory = system.prepare().simulate(5, random_state=0)
     assert 0.0 < trajectory.get_agents('members', 1).values['option'].mean() < 1.0

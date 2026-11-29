@@ -12,13 +12,14 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN, SR, Expression
 
 from ....core.components import EntrySpec
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import BaseInteraction
 from ....core.components.spaces import BaseSpace
 from ....core.engine.compile import BaseCompiler, FlattenPass, IssueSpec, _Composite
 from ....core.engine.problems import BaseProblemSpec, CompiledElementSpec, LayoutSpec
 from ....core.enums import FormKind
 from ....core.errors import IncompatibleLawsError, RewritingError, SkcomplexError, ValidationError
+from ....core.types import Visual
 from . import _patch, _word
 from ._patch_kernel import PatchKernel
 from ._production import ProductionLaw
@@ -280,10 +281,10 @@ class RewritingCompiler(BaseCompiler):
         return kernel
 
     @staticmethod
-    def _get_visual_of(element: Element, space: BaseSpace | None) -> VisualSpec:
+    def _get_visual_of(element: Element, space: BaseSpace | None) -> Visual:
         """Return the visual of a word or a patch, the drawing its class gives."""
         prepared = 'default_visual_' in vars(element)
-        default: VisualSpec = (element if prepared else element.prepare(space)).default_visual_
+        default: Visual = (element if prepared else element.prepare(space)).default_visual_
         return default
 
     @staticmethod

@@ -11,12 +11,11 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from ....components.elements import VisualSpec
 from ....components.laws import BaseLaw, CallSpec, EventLaw, JumpLaw, ObjectiveLaw, RateLaw
 from ....components.spaces import LatticeSpace
 from ....enums import FormKind, VariableKind
 from ....errors import PipelineError, ValidationError
-from ....types import Array, Indices
+from ....types import Array, Indices, Visual
 from ..._utils import components_of, declarations_of, symbols_of
 from ...enums import ReadKind
 from ...problems import CompiledElementSpec, LayoutSpec, ProblemSpec
@@ -890,12 +889,12 @@ class ProblemPass(BasePass):
         return history
 
     @staticmethod
-    def _get_visual_of(node: _Node) -> VisualSpec:
+    def _get_visual_of(node: _Node) -> Visual:
         """Return the visual of an element or a group.
 
         It is the drawing its class gives, or that a group or a field works out from its member class and space.
         """
         element = node.as_element
         prepared = 'default_visual_' in vars(element)
-        default: VisualSpec = (element if prepared else element.prepare(node.space)).default_visual_
+        default: Visual = (element if prepared else element.prepare(node.space)).default_visual_
         return default

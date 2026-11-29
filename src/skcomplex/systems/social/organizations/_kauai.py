@@ -22,7 +22,7 @@ from shapely import Polygon
 from shapely.geometry import shape
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
 from ....core.components.spaces import BaseSpace, ContinuousSpace
@@ -163,7 +163,7 @@ class ResidentElement(Element):
         10
     """
 
-    visual = VisualSpec('agents', {'color_by': 'sentiment', 'color_range': (-1.0, 1.0)})
+    visual = ('agents', {'color_by': 'sentiment', 'color_range': (-1.0, 1.0)})
 
     def __init__(
         self,

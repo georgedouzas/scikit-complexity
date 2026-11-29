@@ -13,7 +13,7 @@ from ...errors import ValidationError
 from ..spaces._continuous_time import _ContinuousTime
 from ..spaces._static_time import _StaticTime
 from ._base import BaseLaw
-from ._requirement_spec import RequirementSpec
+from ._requirements_result import RequirementsResult
 
 
 @dataclass(frozen=True)
@@ -105,14 +105,14 @@ class ObjectiveLaw(BaseLaw):
             return tuple(self.value)
         return (self.value,)
 
-    def _get_law_requirements(self) -> RequirementSpec:
+    def _get_law_requirements(self) -> RequirementsResult:
         """Return the time the law needs, continuous with controls and static otherwise."""
-        return RequirementSpec(time=(_ContinuousTime,)) if self.controls is not None else self._get_requirements()
+        return RequirementsResult(time=(_ContinuousTime,)) if self.controls is not None else self._get_requirements()
 
     @classmethod
-    def _get_requirements(cls) -> RequirementSpec:
+    def _get_requirements(cls) -> RequirementsResult:
         """Return what the law requires of a system: static time."""
-        return RequirementSpec(time=(_StaticTime,))
+        return RequirementsResult(time=(_StaticTime,))
 
     def _check(self) -> None:
         """Raise an error for an objective that is no expression or varies no state.

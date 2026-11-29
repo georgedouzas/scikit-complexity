@@ -13,7 +13,7 @@ import numpy as np
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
@@ -53,7 +53,7 @@ class CombinatorialEntityElement(Element):
         3
     """
 
-    visual = VisualSpec('agents', {'color_by': 'exists'})
+    visual = ('agents', {'color_by': 'exists'})
 
     def __init__(
         self,

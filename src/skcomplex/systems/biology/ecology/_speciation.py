@@ -15,7 +15,7 @@ from sage.all__sagemath_symbolics import NN
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
@@ -59,7 +59,7 @@ class OrganismElement(Element):
         10
     """
 
-    visual = VisualSpec('agents', {'color_by': 'species'})
+    visual = ('agents', {'color_by': 'species'})
 
     def __init__(
         self,

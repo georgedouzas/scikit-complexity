@@ -8,7 +8,7 @@ import pytest
 from scipy.special import expit
 
 from skcomplex.core.components.elements import Element
-from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, LayerSpec, NetworkSpace
+from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, NetworkSpace
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
@@ -328,7 +328,7 @@ def test_agent_imitation_reads_the_neighbours_of_its_layer():
     """Test that agent imitation on a layer copies the neighbours of that layer, not those of the network graph."""
     work = nx.Graph([(0, 2)])
     work.add_node(1)
-    space = NetworkSpace(nx.path_graph(3), layers=[LayerSpec('work', work)])
+    space = NetworkSpace(nx.path_graph(3), layers={'work': work})
     group = _agents(space, {'node': [0, 1, 2]}, state=[1.0, 0.0, 0.0])
     imitation = ImitationInteraction('imitation', target='players', schedule='synchronous', layer='work')
     system = System(elements=[group], interactions=[imitation])

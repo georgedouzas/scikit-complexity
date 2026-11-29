@@ -12,7 +12,7 @@ import rerun as rr
 import rerun.blueprint as rrb
 
 from ...components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, NetworkSpace
-from ..problems import AgentSnapshotSpec, BaseProblemSpec, CompiledElementSpec
+from ..problems import AgentSnapshotResult, BaseProblemSpec, CompiledElementSpec
 from ..problems._base_problem_spec import _CompiledAgents
 from ._base import GRID_RADIUS, NODE_SPACING, UPWARD, BaseVisual
 
@@ -98,7 +98,7 @@ class AgentsVisual(BaseVisual):
         self.span_: tuple[float, float] | None = None
         super()._prepare(context)
 
-    def _get_agent_colors(self, snapshot: AgentSnapshotSpec) -> npt.NDArray[np.uint8] | None:
+    def _get_agent_colors(self, snapshot: AgentSnapshotResult) -> npt.NDArray[np.uint8] | None:
         """Return one color per agent over the given range or a widened one.
 
         Without a given range, the range widens to every value so far.
@@ -143,7 +143,7 @@ class AgentsVisual(BaseVisual):
         self,
         recording: rr.RecordingStream,
         path: str,
-        snapshot: AgentSnapshotSpec,
+        snapshot: AgentSnapshotResult,
         space: BaseSpace | None,
     ) -> None:
         """Log the agents of a group at one frame.

@@ -180,7 +180,7 @@ class BaseConfig[ContextT, InputT](_BaseEstimator[ContextT]):
 class BaseSpec:
     """An abstract spec, a frozen value that a class reads, records, or builds.
 
-    A spec is a frozen dataclass whose fields are what it is, such as the visual `VisualSpec('points')`. It says what a
+    A spec is a frozen dataclass whose fields are what it is, such as the role `RoleSpec(variadic=True)`. It says what a
     class reads, records what a run produced, or holds what a compiler built. It never changes, so it is changed with
     `dataclasses.replace`, and it has neither `prepare` nor `run`. A subclass that checks its fields writes the private
     method `_check`, which the class that reads the spec calls. Specs mark the conserved money of an account, the axis
@@ -194,9 +194,9 @@ class BaseSpec:
     Examples:
         >>> import dataclasses
         >>> from skcomplex.core.base import BaseSpec
-        >>> from skcomplex.core.components.elements import VisualSpec
-        >>> isinstance(VisualSpec('points'), BaseSpec), dataclasses.replace(VisualSpec('points'), kind='line').kind
-        (True, 'line')
+        >>> from skcomplex.core.components import RoleSpec
+        >>> isinstance(RoleSpec(), BaseSpec), dataclasses.replace(RoleSpec(), variadic=True).variadic
+        (True, True)
     """
 
     def _check(self) -> None:

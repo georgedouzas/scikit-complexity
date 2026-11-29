@@ -10,7 +10,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import divergence, laplacian
-from skcomplex.core.components.spaces import FiniteVolumeSpec, LatticeSpace
+from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine.solvers import SSPRKSolver
 from skcomplex.core.systems import System
 
@@ -35,7 +35,7 @@ def test_numerical_fluxes_conserve(riemann):
         100,
         spacing=2 * math.pi / 100,
         discretization='finite-volume',
-        scheme=FiniteVolumeSpec(riemann=riemann),
+        scheme=riemann,
     )
     line = Element('line', values={'u': initial}, space=space)
     flux = Interaction('flux', roles={'target': 'line'}, laws=_shock_laws)

@@ -10,7 +10,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import exp
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, ConstraintLaw
 from ....core.components.laws.utils import log_sum_exp
@@ -63,7 +63,7 @@ class WordElement(Element):
         1.0
     """
 
-    visual = VisualSpec('histograms', {'color_by': 'probability'})
+    visual = ('histograms', {'color_by': 'probability'})
 
     def __init__(
         self,

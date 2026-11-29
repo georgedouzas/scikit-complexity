@@ -3,24 +3,28 @@
 import pytest
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.core.components.laws import MoveSpec, ObjectiveSpec, SamplerSpec
-from skcomplex.core.components.laws._sample import _SampleLaw
+from skcomplex.core.components.laws._sample import _Move, _SampleLaw, _Sampler, _SiteObjective
 from skcomplex.core.components.spaces import RadiusNeighborhood
 from skcomplex.core.errors import ValidationError
 
 SPIN = var('spin')
-ENERGY = ObjectiveSpec(-SPIN, RadiusNeighborhood(1, metric='manhattan'))
+ENERGY = _SiteObjective(-SPIN, RadiusNeighborhood(1, metric='manhattan'))
 
 
 def test_sample_targets_the_state_of_its_move():
     """Test that a Monte Carlo sample targets the moved state, with or without a sampler."""
-    assert _SampleLaw(ENERGY, MoveSpec(SPIN), SamplerSpec('glauber', 2.0))._get_targets() == (SPIN,)
-    assert _SampleLaw(ENERGY, MoveSpec(SPIN, 'random-value', values=(0.0, 1.0)))._get_targets() == (SPIN,)
+    assert _SampleLaw(ENERGY, _Move(SPIN), _Sampler('glauber', 2.0))._get_targets() == (SPIN,)
+    assert _SampleLaw(ENERGY, _Move(SPIN, 'random-value', values=(0.0, 1.0)))._get_targets() == (SPIN,)
 
 
 @pytest.mark.parametrize(
     ('move', 'sampler', 'message'),
-    [(MoveSpec(SPIN, 'swap'), None, 'Unknown move'), (MoveSpec(SPIN), SamplerSpec('other'), 'Unknown sampler')],
+    [
+        (_Move(SPIN, 'swap'), None, 'Unknown move'),
+        (_Move(SPIN, 'function'), None, 'callable function'),
+        (_Move(SPIN), _Sampler('other'), 'Unknown sampler'),
+        (_Move(SPIN), _Sampler(schedule='parallel'), 'Unknown Monte Carlo schedule'),
+    ],
 )
 def test_sample_checks_its_move_and_sampler(move, sampler, message):
     """Test that a Monte Carlo sample checks its move and its sampler."""

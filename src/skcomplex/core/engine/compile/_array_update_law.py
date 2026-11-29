@@ -10,7 +10,7 @@ from typing import ClassVar
 from sage.all__sagemath_symbolics import Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components.laws import BaseLaw, RequirementSpec
+from ...components.laws import BaseLaw, RequirementsResult
 from ...components.spaces import LatticeSpace, NetworkSpace
 from ...components.spaces._discrete_time import _DiscreteTime
 from ...errors import ValidationError
@@ -80,15 +80,15 @@ class ArrayUpdateLaw(BaseLaw):
         return tuple(self.target) if isinstance(self.target, FreeModuleElement) else (self.target,)
 
     @classmethod
-    def _get_requirements(cls) -> RequirementSpec:
+    def _get_requirements(cls) -> RequirementsResult:
         """Return what array updates require: discrete time on a lattice or a network."""
-        return RequirementSpec(time=(_DiscreteTime,), space=(LatticeSpace, NetworkSpace))
+        return RequirementsResult(time=(_DiscreteTime,), space=(LatticeSpace, NetworkSpace))
 
-    def _get_law_requirements(self) -> RequirementSpec:
+    def _get_law_requirements(self) -> RequirementsResult:
         """Return what this array update requires of a system: only a lattice with a score."""
         if self.score is None:
             return self._get_requirements()
-        return RequirementSpec(time=(_DiscreteTime,), space=(LatticeSpace,))
+        return RequirementsResult(time=(_DiscreteTime,), space=(LatticeSpace,))
 
     def _check(self) -> None:
         """Raise an error for a function that cannot be called."""

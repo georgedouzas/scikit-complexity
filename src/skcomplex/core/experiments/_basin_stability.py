@@ -16,8 +16,7 @@ from ..enums import DomainKind
 from ..errors import ValidationError
 from ._designs import _get_rows
 from ._replicate import _run_replicated
-from ._runs import _check_count, _check_source, _run_experiment
-from ._scenario_spec import ScenarioSpec
+from ._runs import _check_count, _check_source, _run_experiment, _Scenario
 from ._utils import build_system, get_problem
 from .types import Row, SystemSource
 
@@ -158,7 +157,7 @@ def basin_stability(
         result = _run_experiment(
             system,
             rows,
-            [ScenarioSpec()],
+            [_Scenario()],
             1,
             analyses=None,
             until=until,

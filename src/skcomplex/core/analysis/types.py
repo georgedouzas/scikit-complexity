@@ -11,14 +11,14 @@ import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression
 
-from ..engine.problems import NetworkSnapshotSpec
+from ..engine.problems import NetworkSnapshotResult
 from ..engine.runtime import Trajectory
 from ..systems import BaseSystem
 from ..types import AnyArray, Array
 
 type Point = Mapping[str, Expression | float]
 type Partition = npt.ArrayLike | Callable[[AnyArray], npt.ArrayLike]
-type DataSource = Trajectory | BaseSystem | nx.Graph | NetworkSnapshotSpec | npt.ArrayLike
+type DataSource = Trajectory | BaseSystem | nx.Graph | NetworkSnapshotResult | npt.ArrayLike
 type Run = Trajectory | npt.ArrayLike
 type Runs = DataSource | list[Run]
 type TangentFunction = Callable[[float, Array, Array, Array], Array]

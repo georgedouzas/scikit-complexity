@@ -24,7 +24,6 @@ from ....core.components.laws.utils import pairs, transfer
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
-from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Role
@@ -1328,6 +1327,6 @@ class MetaphoriaSystem(BaseSystem):
                 EstateInteraction('census', people='people'),
             ],
             space=space,
-            solver=MesaSolver(phases=[PhaseSpec(name) for name in PHASES]),
+            solver=MesaSolver(phases={name: {} for name in PHASES}),
         )
         self.observables_ = tuple(MetaphoriaSystem._get_metaphoria_observables(self.system_))

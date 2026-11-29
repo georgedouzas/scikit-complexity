@@ -19,7 +19,7 @@ from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import divergence, laplacian, shifted
-from ....core.components.spaces import BaseSpace, FiniteVolumeSpec, LatticeSpace
+from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SSPRKSolver
 from ....core.systems import BaseSystem, System
@@ -270,7 +270,7 @@ class LighthillWhithamRichardsSystem(BaseSystem):
             spacing=1 / self.n,
             boundary={'rho': 'zero-flux'},
             discretization='finite-volume',
-            scheme=FiniteVolumeSpec(riemann='godunov'),
+            scheme='godunov',
         )
         road = LighthillWhithamRichardsElement(
             'road',

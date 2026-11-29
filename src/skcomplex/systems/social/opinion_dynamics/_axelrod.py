@@ -14,7 +14,7 @@ from sage.sets.real_set import RealSet
 from scipy import ndimage
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
@@ -71,7 +71,7 @@ class VillageElement(Element):
         4
     """
 
-    visual = VisualSpec('agents', {'color_by': 'culture'})
+    visual = ('agents', {'color_by': 'culture'})
 
     def __init__(
         self,

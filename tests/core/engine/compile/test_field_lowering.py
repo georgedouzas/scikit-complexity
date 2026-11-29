@@ -22,7 +22,7 @@ from skcomplex.core.components.laws.utils import (
     laplacian,
     shifted,
 )
-from skcomplex.core.components.spaces import AxisSpec, CellComplexSpace, LatticeSpace, NetworkSpace, PhaseSpace
+from skcomplex.core.components.spaces import CellComplexSpace, LatticeSpace, NetworkSpace, PhaseSpace
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.problems import RunStateSpec
@@ -354,7 +354,7 @@ def test_convolve_acts_along_the_positions_of_a_phase_space(boundary):
     """Test that a convolution on a phase space convolves every class slice along the positions alone."""
     field = np.random.default_rng(0).random((30, 4))
     position = LatticeSpace((30,), spacing=0.5, boundary=boundary)
-    space = PhaseSpace(position, [AxisSpec('h', 4, 0.0, 1.0)])
+    space = PhaseSpace(position, [('h', 4, 0.0, 1.0, False)])
     kernel = exp(-abs(displacement(0)))
     rate = np.reshape(_rate(lambda s: convolve(s.u, kernel), space, {'u': field}), (30, 4))
     weights = np.exp(-0.5 * np.abs(np.arange(-29, 30))) * 0.5
@@ -369,7 +369,7 @@ def test_convolve_acts_along_the_positions_of_a_phase_space(boundary):
 
 def test_convolve_on_a_phase_space_lowers_recruitment_at_fixed_edges():
     """Test that a uniform density convolved over positions with fixed zero edges is lower at the edges."""
-    space = PhaseSpace(LatticeSpace((40,), spacing=0.25, boundary='fixed'), [AxisSpec('h', 3, 0.0, 1.0)])
+    space = PhaseSpace(LatticeSpace((40,), spacing=0.25, boundary='fixed'), [('h', 3, 0.0, 1.0, False)])
     kernel = exp(-abs(displacement(0))) / 2
     rate = np.reshape(_rate(lambda s: convolve(s.u, kernel), space, {'u': np.ones((40, 3))}), (40, 3))
     assert np.allclose(rate, rate[:, :1])
@@ -517,7 +517,7 @@ def test_identical_operators_apply_once_per_evaluation(monkeypatch):
 def _colliding_gas(kernel):
     """Return a system of a gas on two velocity axes whose rate is its collision integral with a kernel."""
 
-    axes = [AxisSpec('vx', 8, -4.0, 4.0), AxisSpec('vy', 8, -4.0, 4.0)]
+    axes = [('vx', 8, -4.0, 4.0, False), ('vy', 8, -4.0, 4.0, False)]
     space = PhaseSpace(LatticeSpace((1,)), axes).prepare()
     vx, vy = np.meshgrid(space.coordinates_['vx'], space.coordinates_['vy'], indexing='ij')
     start = np.exp(-((vx - 1) ** 2 + vy**2) / 2) + np.exp(-((vx + 1) ** 2 + vy**2) / 2)

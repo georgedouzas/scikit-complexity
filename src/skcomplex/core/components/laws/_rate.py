@@ -13,7 +13,7 @@ from sage.structure.element import Matrix
 from ..spaces._continuous_time import _ContinuousTime
 from ..types import Target
 from ._base import BaseLaw
-from ._requirement_spec import RequirementSpec
+from ._requirements_result import RequirementsResult
 
 
 @dataclass(frozen=True)
@@ -78,9 +78,9 @@ class RateLaw(BaseLaw):
         return (self.target,)
 
     @classmethod
-    def _get_requirements(cls) -> RequirementSpec:
+    def _get_requirements(cls) -> RequirementsResult:
         """Return what the law requires of a system: continuous time."""
-        return RequirementSpec(time=(_ContinuousTime,))
+        return RequirementsResult(time=(_ContinuousTime,))
 
     def _check(self) -> None:
         """Raise an error for a value that is a NumPy array."""

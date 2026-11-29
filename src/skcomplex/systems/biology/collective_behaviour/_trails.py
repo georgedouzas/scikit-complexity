@@ -13,7 +13,7 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw, UpdateLaw
 from ....core.components.laws.utils import laplacian
@@ -161,7 +161,7 @@ class WalkerElement(Element):
         4
     """
 
-    visual = VisualSpec('agents', {'color_by': 'goal_x'})
+    visual = ('agents', {'color_by': 'goal_x'})
 
     def __init__(
         self,

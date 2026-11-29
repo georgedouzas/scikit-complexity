@@ -16,7 +16,7 @@ from sage.all__sagemath_symbolics import SR, Expression, cos, oo, sin
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import count, neighbors, total
@@ -564,7 +564,7 @@ class KuramotoSakaguchiChimeraSystem(BaseSystem):
 class RingSitedOscillatorElement(SitedOscillatorElement):
     """Phase oscillator with a place, drawn on the phase ring at its place."""
 
-    visual = VisualSpec('phase_ring', {'phase': 'theta', 'position': 'x'})
+    visual = ('phase_ring', {'phase': 'theta', 'position': 'x'})
 
 
 class NonlocalRingChimeraSystem(BaseSystem):

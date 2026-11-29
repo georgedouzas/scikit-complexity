@@ -158,15 +158,15 @@ with the correlation 0.8 as an argument.
 import numpy as np
 
 from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction, WienerProcessSpec
+from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import NoiseLaw
 from skcomplex.core.engine.solvers import EulerMaruyamaSolver
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Role, WienerProcess
 
 
 class CorrelatedNoise(Interaction):
-    def __init__(self, label, *, first: Role, second: Role, noise: WienerProcessSpec):
+    def __init__(self, label, *, first: Role, second: Role, noise: WienerProcess):
         super().__init__(label)
         self.first = first
         self.second = second
@@ -178,7 +178,7 @@ class CorrelatedNoise(Interaction):
         self.laws_ = [NoiseLaw(s.first.n, 1.0, process=first), NoiseLaw(s.second.n, 1.0, process=second)]
 
 
-processes = WienerProcessSpec('market', dimension=2, covariance=[[1.0, 0.8], [0.8, 1.0]])
+processes = ('market', 2, [[1.0, 0.8], [0.8, 1.0]])
 market = System(
     elements=[Element('a', values={'n': 0.0}), Element('b', values={'n': 0.0})],
     interactions=[CorrelatedNoise('drive', first='a', second='b', noise=processes)],
@@ -193,9 +193,9 @@ The measured correlation of the increments is the 0.8 of the covariance.
 - Without a process, every element and every group member takes its own independent process.
 - Laws of one element, or of one member, that name the same label share one increment. So a reaction can drive every
   species it changes with one process.
-- A `WienerProcessSpec(label, dimension, covariance)` from `skcomplex.core.components.interactions` declares
-  processes whose increments over a step `h` have the covariance `h C`.
-- A `WienerProcessSpec` is no element. An interaction takes it as an argument, and its noise laws name process `k`
+- A tuple `(label, dimension, covariance)`, bound to an argument typed `WienerProcess` of `skcomplex.core.types`,
+  declares processes whose increments over a step `h` have the covariance `h C`.
+- Wiener processes are no element. An interaction takes them as an argument, and its noise laws name process `k`
   with `s.<argument>.dW[k]`, which every element, and every member of a group, can share.
 - Interactions of one system that bind processes of one label share them and their correlations.
 - The covariance is fixed when the system compiles. NumPy factors it once, so the steppers scale standard normal
@@ -258,7 +258,7 @@ This section matches a solver to the noise of a system. Solvers and backends dec
 
 - `'diagonal'` is one process per state.
 - `'shared'` is a process that drives several states.
-- `'correlated'` is the processes of a `WienerProcessSpec` with a covariance.
+- `'correlated'` is Wiener processes `(label, dimension, covariance)` with a covariance.
 - `'conserved'` is the link processes of conserved noise.
 
 `EulerMaruyamaSolver`, `HeunSolver`, and the NumPy and Numba backends support all four. `MilsteinSolver`, whose

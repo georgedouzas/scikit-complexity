@@ -18,7 +18,6 @@ from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
-from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
 from ....core.types import IntArray, Role
@@ -387,5 +386,5 @@ class MinorityGameSystem(BaseSystem):
             self.label,
             elements=[players],
             interactions=[choice, game, scoring, *([evolution] if self.evolutionary else [])],
-            solver=MesaSolver(phases=[PhaseSpec('choose'), PhaseSpec('play'), PhaseSpec('score')]),
+            solver=MesaSolver(phases={'choose': {}, 'play': {}, 'score': {}}),
         )

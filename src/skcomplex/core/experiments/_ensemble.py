@@ -12,8 +12,7 @@ from ..engine.solvers import BaseSolver
 from ..errors import TagError
 from ..systems import BaseSystem
 from ._results import ExperimentResult
-from ._runs import _check_source, _run_experiment
-from ._scenario_spec import ScenarioSpec
+from ._runs import _check_source, _run_experiment, _Scenario
 from ._utils import build_system
 from .types import AnySystem, Output, SystemSource
 
@@ -127,7 +126,7 @@ def ensemble(
     return _run_experiment(
         system,
         [{}],
-        [ScenarioSpec()],
+        [_Scenario()],
         replicates,
         analyses=analyses,
         until=until,

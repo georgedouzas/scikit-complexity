@@ -13,7 +13,7 @@ from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
 from ....core.components.spaces import BaseSpace, LatticeSpace
@@ -72,7 +72,7 @@ class PredatorElement(Element):
         50
     """
 
-    visual = VisualSpec('agents', {'radius': 0.4})
+    visual = ('agents', {'radius': 0.4})
 
     def __init__(
         self,
@@ -129,7 +129,7 @@ class PreyElement(Element):
         200
     """
 
-    visual = VisualSpec('agents', {'radius': 0.3})
+    visual = ('agents', {'radius': 0.3})
 
     def __init__(
         self,

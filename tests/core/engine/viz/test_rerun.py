@@ -9,7 +9,7 @@ import rerun as rr
 import rerun.blueprint as rrb
 from sage.all__sagemath_symbolics import I
 
-from skcomplex.core.components.elements import Element, VisualSpec
+from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw, UpdateLaw
 from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, NetworkSpace
@@ -264,18 +264,18 @@ def _gas():
 
 def test_rerun_observer_builds_the_visuals_the_specs_name():
     """Test that the observer builds the visual a spec names with its options, its path, and its recording."""
-    visuals = {'gas': VisualSpec('points', {'position': 'x', 'radius': 0.2})}
+    visuals = {'gas': ('points', {'position': 'x', 'radius': 0.2})}
     observer = RerunObserver(visuals=visuals).prepare(_gas())
     visual = observer.visuals_[0]
     assert isinstance(visual, PointsVisual)
     assert (visual.radius, visual.path, visual.recording_) == (0.2, 'gas', observer.recording_)
     with pytest.raises(KeyError, match='unknown'):
-        RerunObserver(visuals={'gas': VisualSpec('unknown')}).prepare(_gas())
+        RerunObserver(visuals={'gas': ('unknown', {})}).prepare(_gas())
 
 
 def test_rerun_observer_draws_an_element_as_its_visuals_say():
     """Test that a drawing given to the observer by path replaces the drawing of the element."""
-    visuals = {'gas': VisualSpec('points', {'position': 'x', 'radius': 0.5})}
+    visuals = {'gas': ('points', {'position': 'x', 'radius': 0.5})}
     observer = RerunObserver(visuals=visuals).prepare(_gas())
     visual = observer.visuals_[0]
     assert isinstance(visual, PointsVisual)
@@ -284,7 +284,7 @@ def test_rerun_observer_draws_an_element_as_its_visuals_say():
 
 def test_rerun_observer_rejects_visuals_of_an_unknown_path():
     """Test that a drawing given for a path that is not an element raises an error listing the elements."""
-    observer = RerunObserver(visuals={'liquid': VisualSpec('points', {'position': 'x'})})
+    observer = RerunObserver(visuals={'liquid': ('points', {'position': 'x'})})
     with pytest.raises(ValidationError, match=r"visuals names 'liquid'.*The elements are 'gas'"):
         observer.prepare(_gas())
 
@@ -542,7 +542,7 @@ def test_default_blueprint_shows_other_states_of_points_over_whole_run():
     class WalkerElement(Element):
         """Walker element."""
 
-        visual = VisualSpec('points', {'position': 'x'})
+        visual = ('points', {'position': 'x'})
 
         def __init__(self, label: str, *, x: object = 0.0, energy: object = 0.0, size: int | None = None) -> None:
             super().__init__(label, size=size)
@@ -703,7 +703,7 @@ def test_rerun_observer_reads_a_radius_from_the_parameters_of_an_element():
     class CellElement(Element):
         """Cell drawn with half its diameter as radius."""
 
-        visual = VisualSpec('points', {'position': 'x', 'radius': 'R_0 / 2'})
+        visual = ('points', {'position': 'x', 'radius': 'R_0 / 2'})
 
         def __init__(self, label: str, x: object = 0.0, R_0: float = 1.0, size: int | None = None) -> None:
             super().__init__(label, size=size)
@@ -729,7 +729,7 @@ def test_rerun_observer_evaluates_an_expression_only_for_a_numeric_option():
     class CellElement(Element):
         """Cell drawn with an expression for both its radius and its title."""
 
-        visual = VisualSpec(LabelledPointsVisual, {'position': 'x', 'radius': 'R_0 / 2', 'title': 'R_0 / 2'})
+        visual = (LabelledPointsVisual, {'position': 'x', 'radius': 'R_0 / 2', 'title': 'R_0 / 2'})
 
         def __init__(self, label: str, x: object = 0.0, R_0: float = 1.0, size: int | None = None) -> None:
             super().__init__(label, size=size)

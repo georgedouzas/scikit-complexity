@@ -1354,7 +1354,6 @@ import numpy as np
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.engine.compile import PhaseSpec
 from skcomplex.core.engine.solvers import MesaSolver
 from skcomplex.core.systems import System
 from skcomplex.systems.general.agents import EvolutionInteraction
@@ -1370,7 +1369,7 @@ scoring = Interaction(
     'scoring', roles={'target': 'agents'}, laws=lambda s: [UpdateLaw(s.target, score, phase='scoring')]
 )
 evolution = EvolutionInteraction('evolution', target='agents', phase='evolution')
-solver = MesaSolver(phases=[PhaseSpec('scoring'), PhaseSpec('evolution')])
+solver = MesaSolver(phases={'scoring': {}, 'evolution': {}})
 system = System(elements=[agents], interactions=[scoring, evolution], solver=solver).prepare()
 trajectory = system.simulate(until=30, random_state=0)
 final = np.array(trajectory.get_agents('agents', 30).values['strategy'].tolist())
@@ -1737,7 +1736,6 @@ import numpy as np
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.engine.compile import PhaseSpec
 from skcomplex.core.engine.solvers import MesaSolver
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
@@ -1798,7 +1796,7 @@ auction = System(
         ),
         ClerkInteraction('clerk'),
     ],
-    solver=MesaSolver(phases=[PhaseSpec('quote'), PhaseSpec('trade')]),
+    solver=MesaSolver(phases={'quote': {}, 'trade': {}}),
 ).prepare()
 trajectory = auction.simulate(until=5, random_state=0)
 prices = [round(float(price), 3) for price in trajectory.get_values('auction.value')[1:]]
@@ -2082,7 +2080,7 @@ filled patch, with the counts of its symbols or tiles as time series. Words and 
 ```python
 from skcomplex.systems.general.rewriting import GeometryVisual, WordElement
 
-WordElement.visual.kind is GeometryVisual, GeometryVisual(filled=True)
+WordElement.visual[0] is GeometryVisual, GeometryVisual(filled=True)
 ```
 
 See its [API entry][skcomplex.systems.general.rewriting].

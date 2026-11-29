@@ -32,7 +32,6 @@ from ._oligopoly import (
     OligopolyEquilibriaSystem,
     PricePointElement,
     PricingFirmElement,
-    PricingGameSpec,
 )
 from ._perishables import CustomerElement, PerishableGoodsDuopolySystem, ProductElement
 from ._prices import RiccatiPricesSystem
@@ -114,7 +113,6 @@ __all__: list[str] = [
     'PriceAdjustmentInteraction',
     'PricePointElement',
     'PricingFirmElement',
-    'PricingGameSpec',
     'ProduceMarketSystem',
     'ProductElement',
     'ProgramMemberElement',

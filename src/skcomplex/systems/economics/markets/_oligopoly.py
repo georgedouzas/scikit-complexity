@@ -16,14 +16,12 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.base import BaseSpec
 from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, ConstraintLaw
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
-from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
@@ -250,26 +248,10 @@ class PricingFirmView(AgentViewProtocol, Protocol):
 
 
 @dataclass(frozen=True, eq=False)
-class PricingGameSpec(BaseSpec):
-    """Grid of prices of two firms, each with a loyal share.
+class _PricingGame:
+    """Grid of increasing prices of two firms, each with the loyal share `alpha`.
 
-    The firms share the switchers who pay the lower price.
-
-    Args:
-        prices:
-            The prices the firms choose among, increasing.
-
-        alpha:
-            The loyal share of every firm.
-
-        beta:
-            The share of switchers.
-
-    Examples:
-        >>> import numpy as np
-        >>> from skcomplex.systems.economics.markets import PricingGameSpec
-        >>> PricingGameSpec(np.array([0.5, 1.0]), 0.25, 0.5).beta
-        0.5
+    The firms share the switchers, of share `beta`, who pay the lower price.
     """
 
     prices: Array
@@ -473,7 +455,7 @@ class OligopolyEquilibriaSystem(BaseSystem):
 
         The payoffs are summed against the rival.
         """
-        game = PricingGameSpec(prices, alpha, beta)
+        game = _PricingGame(prices, alpha, beta)
         firms = PricingFirmElement(
             'firms',
             price=np.full(DUOPOLY, prices[-1]),
@@ -503,7 +485,7 @@ class OligopolyEquilibriaSystem(BaseSystem):
             label,
             elements=[firms],
             interactions=[choice, beliefs],
-            solver=MesaSolver(phases=[PhaseSpec('choose'), PhaseSpec('learn')]),
+            solver=MesaSolver(phases={'choose': {}, 'learn': {}}),
         )
 
     def _prepare(self, context: Sequence[Observable] | None = None) -> None:

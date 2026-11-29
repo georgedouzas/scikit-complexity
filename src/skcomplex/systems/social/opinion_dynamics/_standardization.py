@@ -19,7 +19,6 @@ from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
-from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import AnyArray, Array, Role
@@ -302,5 +301,5 @@ class StandardizedAgentsSystem(BaseSystem):
                     laws=lambda s: [UpdateLaw(s.target, self._set_spin, phase=PHASE)],
                 ),
             ],
-            solver=MesaSolver(phases=[PhaseSpec(PHASE, activation='visits', groups=('agents',))]),
+            solver=MesaSolver(phases={PHASE: {'activation': 'visits', 'groups': ('agents',)}}),
         )

@@ -15,7 +15,7 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
 from ....core.components.laws.utils import components
@@ -24,7 +24,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
 
-SIZE_VISUAL = VisualSpec('sites', {'states': ['cluster_size']})
+SIZE_VISUAL = ('sites', {'states': ['cluster_size']})
 
 
 class ClusterNodeElement(Element):

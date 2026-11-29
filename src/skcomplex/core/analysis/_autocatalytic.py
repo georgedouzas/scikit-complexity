@@ -9,7 +9,7 @@ from dataclasses import dataclass
 import numpy as np
 import numpy.typing as npt
 
-from ..engine.problems import NetworkSnapshotSpec
+from ..engine.problems import NetworkSnapshotResult
 from ..engine.runtime import Trajectory
 from ..enums import DataKind
 from ..errors import AnalysisError
@@ -58,7 +58,7 @@ class AutocatalyticSetsResult:
         [False]
     """
 
-    snapshots: list[NetworkSnapshotSpec]
+    snapshots: list[NetworkSnapshotResult]
     reactions: list[Indices]
     products: list[Indices]
     sizes: npt.NDArray[np.int_]
@@ -109,12 +109,12 @@ def autocatalytic_sets(
     Examples:
         >>> import numpy as np
         >>> from skcomplex.core.analysis import autocatalytic_sets
-        >>> from skcomplex.core.engine.problems import NetworkSnapshotSpec
+        >>> from skcomplex.core.engine.problems import NetworkSnapshotResult
         >>> edges, reactions = np.array([[3, 4, 0], [2, 3, 4]]), np.array([[0, 1, 2], [2, 0, 3], [3, 1, 4]])
-        >>> autocatalytic_sets(NetworkSnapshotSpec(np.arange(5), *edges, np.arange(3), reactions)).reactions[0].tolist()
-        [0, 1, 2]
+        >>> autocatalytic_sets(NetworkSnapshotResult(np.arange(5), *edges, np.arange(3), reactions)).reactions[0]
+        array([0, 1, 2])
     """
-    if isinstance(source, NetworkSnapshotSpec):
+    if isinstance(source, NetworkSnapshotResult):
         snapshots = [source]
     elif isinstance(source, Trajectory):
         chosen = range(len(source.times)) if frames is None else frames
@@ -143,7 +143,7 @@ def autocatalytic_sets(
     )
 
 
-def _largest_raf(snapshot: NetworkSnapshotSpec, food: Sequence[int] | None) -> tuple[Indices, Indices]:
+def _largest_raf(snapshot: NetworkSnapshotResult, food: Sequence[int] | None) -> tuple[Indices, Indices]:
     """Return the reactions of the largest RAF of a snapshot and the nodes they make.
 
     Args:
@@ -182,7 +182,7 @@ def _largest_raf(snapshot: NetworkSnapshotSpec, food: Sequence[int] | None) -> t
     return chosen, np.asarray([products[index] for index in kept], dtype=np.intp)
 
 
-def _reactions_of(snapshot: NetworkSnapshotSpec) -> Indices:
+def _reactions_of(snapshot: NetworkSnapshotResult) -> Indices:
     """Return the hyperedges of a snapshot, one row of member nodes per reaction.
 
     The rows are padded with -1.
@@ -190,7 +190,7 @@ def _reactions_of(snapshot: NetworkSnapshotSpec) -> Indices:
     return np.zeros((0, 2), dtype=np.intp) if snapshot.hyperedges is None else snapshot.hyperedges
 
 
-def _food(snapshot: NetworkSnapshotSpec, products: list[int], food: Sequence[int] | None) -> set[int]:
+def _food(snapshot: NetworkSnapshotResult, products: list[int], food: Sequence[int] | None) -> set[int]:
     """Return the food set.
 
     It is the given node rows, or the nodes present that no reaction produces.

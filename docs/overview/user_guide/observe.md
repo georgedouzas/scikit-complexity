@@ -228,8 +228,8 @@ holds the visual of every element in `visuals_`.
 ```
 
 Both populations are drawn by a `ScalarsVisual`, one at the path `prey` and one at `predators`. The visuals of
-[`skcomplex.core.engine.viz`][skcomplex.core.engine.viz] are named by a kind, which a
-[`VisualSpec`][skcomplex.core.components.elements.VisualSpec] gives:
+[`skcomplex.core.engine.viz`][skcomplex.core.engine.viz] are named by a kind, the first item of the tuple
+`(kind, options)` that draws an element:
 
 | Kind | Visual | What it draws |
 | --- | --- | --- |
@@ -248,7 +248,7 @@ Both populations are drawn by a `ScalarsVisual`, one at the path `prey` and one 
 | `'expectations'` | `ExpectationVisual` | the local expectations of operator elements and groups |
 | `'linear_program'` | `LinearProgramVisual` | the linear program of an element |
 
-A visual of a system package has no kind and is named by its class, as `VisualSpec(CayleyVisual)` does. `CayleyVisual`
+A visual of a system package has no kind and is named by its class, as `(CayleyVisual, {})` does. `CayleyVisual`
 of [`skcomplex.systems.computer_science.common.automata`][skcomplex.systems.computer_science.common.automata] draws
 every state of a lattice group on the Cayley graph of a group, and a group on such a space takes it by default.
 
@@ -267,17 +267,16 @@ The default visuals follow the kind of element:
   complex scalar appears as the series `<path>/<state>/real` and `<path>/<state>/imag`.
 
 An element class gives its default drawing in its class attribute `visual`, such as
-`visual = VisualSpec('points', {'position': 'x'})`. The observer draws chosen elements otherwise with `visuals`, a
+`visual = ('points', {'position': 'x'})`. The observer draws chosen elements otherwise with `visuals`, a
 mapping from the path of an element to its drawing. Below, two atoms joined by a spring move in three dimensions, and
 the observer draws the second atom as points coloured by its velocity `x'` with
-`visuals={'b': VisualSpec('points', {'position': 'x', 'color_by': "x'"})}`.
+`visuals={'b': ('points', {'position': 'x', 'color_by': "x'"})}`.
 
 ```python continuation
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.components.elements import VisualSpec
 from skcomplex.core.systems import System
 
 
@@ -286,7 +285,7 @@ def spring(s):
     return [RateLaw(s.a.x.diff(s.t, 2), pull), RateLaw(s.b.x.diff(s.t, 2), -pull)]
 
 
-speed = VisualSpec('points', {'position': 'x', 'color_by': "x'"})
+speed = ('points', {'position': 'x', 'color_by': "x'"})
 molecule = System(
     elements=[
         Element('a', values={'x': [0.0, 0.0, 0.0]}),
@@ -305,7 +304,7 @@ by a `PointsVisual` with the colours of its speed, and its 3D spatial view comes
 [`BaseVisual`][skcomplex.core.engine.viz.BaseVisual]. `prepare(problem)` finds the element at the entity path `path` in
 a compiled problem and sets its views in `views_`, and `run(frame)` logs the element at one frame to the recording
 `recording`. A new visual implements the hook `_log` for elements or `_log_agents` for agents, declares its views with
-`_views`, and is given to a `VisualSpec` as its class.
+`_views`, and is given as the first item of the tuple of a visual, in place of a kind.
 
 ### Layouts and blueprints
 

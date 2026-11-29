@@ -358,8 +358,8 @@ class PhaseSpaceTooLargeError(SpaceTooLargeError):
         SpaceTooLargeError: Raised for any space that would hold too many sites.
 
     Examples:
-        >>> from skcomplex.core.components.spaces import AxisSpec, LatticeSpace, PhaseSpace
-        >>> PhaseSpace(LatticeSpace(100), [AxisSpec('v', 100, 0.0, 1.0)], limit=10).prepare()
+        >>> from skcomplex.core.components.spaces import LatticeSpace, PhaseSpace
+        >>> PhaseSpace(LatticeSpace(100), [('v', 100, 0.0, 1.0, False)], limit=10).prepare()
         Traceback (most recent call last):
             ...
         skcomplex.core.errors.PhaseSpaceTooLargeError: The phase space would take 10000 sites, above its limit of 10.

@@ -17,7 +17,7 @@ from sage.sets.real_set import RealSet
 
 from ....core import systems
 from ....core.components import Observable
-from ....core.components.elements import Element, Period, VisualSpec
+from ....core.components.elements import Element, Period
 from ....core.components.interactions import Interaction
 from ....core.components.laws import EventLaw, RateLaw
 from ....core.engine.backends import BaseBackend
@@ -131,7 +131,7 @@ class CartPendulumElement(Element):
         5.0
     """
 
-    visual = VisualSpec('bodies', {'positions': _get_cart_and_bob, 'rods': True, 'traced': [1]})
+    visual = ('bodies', {'positions': _get_cart_and_bob, 'rods': True, 'traced': [1]})
 
     def __init__(
         self,
@@ -277,7 +277,7 @@ class DoublePendulumElement(Element):
         2.0
     """
 
-    visual = VisualSpec(
+    visual = (
         'bodies',
         {'positions': _get_double_bobs, 'pivot': (0.0, 0.0), 'rods': True, 'traced': [1]},
     )

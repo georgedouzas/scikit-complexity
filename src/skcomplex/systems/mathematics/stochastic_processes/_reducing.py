@@ -15,7 +15,7 @@ from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.types import AgentViewProtocol
@@ -50,7 +50,7 @@ class BallElement(Element):
         10.0
     """
 
-    visual = VisualSpec('agents', {'color_by': 'level'})
+    visual = ('agents', {'color_by': 'level'})
 
     def __init__(
         self,
@@ -137,7 +137,7 @@ class FragmentElement(Element):
         100.0
     """
 
-    visual = VisualSpec('agents', {'color_by': 'length'})
+    visual = ('agents', {'color_by': 'length'})
 
     def __init__(
         self,

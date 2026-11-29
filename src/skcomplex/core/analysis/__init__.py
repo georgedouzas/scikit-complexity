@@ -52,7 +52,7 @@ from ._rolling import RollingResult, rolling
 from ._scaling import ScalingResult, scaling
 from ._sections import SectionResult, section
 from ._shape import ChainShapeResult, chain_shape
-from ._signature_spec import SignatureSpec
+from ._signature_result import SignatureResult
 from ._signatures import SignaturesResult, signatures
 from ._sparse_identification import SparseIdentificationResult, sparse_identification
 from ._spectrum import SpectrumResult, spectrum
@@ -108,7 +108,7 @@ __all__: list[str] = [
     'RollingResult',
     'ScalingResult',
     'SectionResult',
-    'SignatureSpec',
+    'SignatureResult',
     'SignaturesResult',
     'SparseIdentificationResult',
     'SpectrumResult',

@@ -11,7 +11,7 @@ from typing import Annotated, Protocol
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from .....core.components.elements import Element, VisualSpec
+from .....core.components.elements import Element
 from .....core.components.types import AgentViewProtocol
 
 SOLVENT = 0
@@ -60,7 +60,7 @@ class BalanceSheetElement(Element):
         3
     """
 
-    visual = VisualSpec('agents', {'color_by': 'status'})
+    visual = ('agents', {'color_by': 'status'})
 
     def __init__(
         self,

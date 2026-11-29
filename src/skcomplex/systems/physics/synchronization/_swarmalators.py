@@ -15,7 +15,6 @@ from sage.all__sagemath_symbolics import cos, oo, sin, sqrt
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import VisualSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import neighbors
@@ -60,7 +59,7 @@ class SwarmalatorElement(SitedOscillatorElement):
         [0.0, 1.0]
     """
 
-    visual = VisualSpec('points', {'position': 'x', 'color_by': 'theta', 'radius': 0.03})
+    visual = ('points', {'position': 'x', 'color_by': 'theta', 'radius': 0.03})
 
 
 class SwarmalatorCouplingInteraction(Interaction):

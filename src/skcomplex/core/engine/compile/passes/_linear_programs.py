@@ -13,8 +13,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression
 from scipy import sparse
 
-from ....components.laws import LinearObjectiveSpec
-from ....components.laws._linear_program import _LinearProgramLaw
+from ....components.laws._linear_program import _LinearObjective, _LinearProgramLaw
 from ....types import Array, Indices
 from ..._utils import symbol, symbols_of
 from ...enums import LinearProgramBound
@@ -318,7 +317,7 @@ class LinearProgramsPass(BasePass):
         return issues
 
     @staticmethod
-    def _copy_without_absolutes(objective: LinearObjectiveSpec) -> Expression:
+    def _copy_without_absolutes(objective: _LinearObjective) -> Expression:
         """Return an objective with every absolute value replaced by a placeholder symbol."""
         expression = SR(objective.expression)
         return expression.subs(
@@ -331,7 +330,7 @@ class LinearProgramsPass(BasePass):
     @staticmethod
     def _get_absolute_problem(
         spec: KernelSpec,
-        objective: LinearObjectiveSpec,
+        objective: _LinearObjective,
         columns: Mapping[_Key, int],
     ) -> str | None:
         """Return what keeps the absolute values of an objective from a split.
@@ -533,7 +532,7 @@ class _Lowering:
                 ),
             )
 
-    def _add_objective_row(self, bound: _BoundLaw, objective: LinearObjectiveSpec, position: int) -> None:
+    def _add_objective_row(self, bound: _BoundLaw, objective: _LinearObjective, position: int) -> None:
         """Add the costs of an objective.
 
         The absolute values of its variables get parts.

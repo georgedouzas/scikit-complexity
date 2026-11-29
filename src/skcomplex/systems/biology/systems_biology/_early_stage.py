@@ -14,7 +14,7 @@ from scipy.optimize import minimize_scalar
 
 from ....core.base import BaseConfig
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -83,7 +83,7 @@ class PathCellElement(Element):
         0.0
     """
 
-    visual = VisualSpec('image', {'states': ('cell',), 'low': 0.0, 'high': 'cells - 1'})
+    visual = ('image', {'states': ('cell',), 'low': 0.0, 'high': 'cells - 1'})
 
     def __init__(
         self,

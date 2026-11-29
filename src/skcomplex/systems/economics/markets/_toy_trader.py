@@ -14,7 +14,7 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
@@ -98,7 +98,7 @@ class ToyTraderElement(Element):
         3
     """
 
-    visual = VisualSpec('agents', {'color_by': 'money'})
+    visual = ('agents', {'color_by': 'money'})
 
     def __init__(
         self,

@@ -73,7 +73,7 @@ The grid has 6 sites in the shape `(2, 3)`, and the first row sits at `(0, 0)`, 
 **How it combines.** An `Element` with `space=` holds one member per site, and its laws may read the operators
 of space, such as the Laplacian. The lattice says how a field on it becomes
 numbers: `discretization` is `'finite-difference'`, `'spectral'`, or `'finite-volume'`, `scheme` is the
-`FiniteVolumeSpec` of a finite-volume field, `symmetry` keeps a state odd or even along an axis, and `boundary` may give
+`scheme` and `scheme_params` of a finite-volume field, `symmetry` keeps a state odd or even along an axis, and `boundary` may give
 the edge of each state, such as `LatticeSpace(64, discretization='spectral', boundary={'T': ('fixed', 0.0)})`. A
 local rule reads a `RadiusNeighborhood` or a `LatticeNeighborhood` around each site, an interaction with `along=True`
 reads the two ends of every edge, and the `neighbors` reduction reads the nearest neighbours. `CellComplexSpace` and
@@ -173,7 +173,7 @@ laws once per edge, and each law reads the states of both ends. A local rule rea
 largest degree, the largest number of edges at a node.
 
 **How it combines.** An element with `space=` sits on its nodes, with `on='edges'` on its edges, and with
-`on='hyperedges'` on its hyperedges, links of more than two nodes. A `LayerSpec` adds a named relation over the same
+`on='hyperedges'` on its hyperedges, links of more than two nodes. The dict `layers` adds named relations over the same
 nodes, such as the colleagues of each person at work, which an `AdjacencyNeighborhood` reads by its label and an
 interaction runs along with `along='work'`. An `UpdateLaw` whose target is a kind of request, such as `'add-edge'`,
 adds and removes edges during a run.
@@ -183,11 +183,10 @@ graph. Every layer holds the nodes of the graph, and `prepare` raises a `Validat
 nodes.
 
 ```python continuation
-from skcomplex.core.components.spaces import LayerSpec
 from skcomplex.core.errors import ValidationError
 
 try:
-    NetworkSpace(nx.path_graph(3), layers=[LayerSpec('work', nx.path_graph(4))]).prepare()
+    NetworkSpace(nx.path_graph(3), layers={'work': nx.path_graph(4)}).prepare()
 except ValidationError as error:
     message = str(error)
 message
@@ -468,9 +467,8 @@ position and the velocity of the molecules.
 
 ```python
 from skcomplex.core.components.spaces import LatticeSpace, PhaseSpace
-from skcomplex.core.components.spaces import AxisSpec
 
-gas = PhaseSpace(LatticeSpace((16,), spacing=0.5), [AxisSpec('v', 32, -4.0, 4.0)]).prepare()
+gas = PhaseSpace(LatticeSpace((16,), spacing=0.5), [('v', 32, -4.0, 4.0, False)]).prepare()
 gas.size_, gas.shape_, gas.coordinates_['v'][:2].round(3).tolist()
 ```
 
@@ -483,7 +481,7 @@ periodic.
 ```python continuation
 import math
 
-direction = AxisSpec('angle', 8, 0.0, 2 * math.pi, periodic=True)
+direction = ('angle', 8, 0.0, 2 * math.pi, True)
 bacteria = PhaseSpace(LatticeSpace((10,)), [direction]).prepare()
 bacteria.size_, bacteria.axes_periodic_
 ```
@@ -506,7 +504,7 @@ axes are frequencies that sum to at most one, as in `TrimorphicMultilevelSelecti
 from skcomplex.core.errors import PhaseSpaceTooLargeError
 
 try:
-    PhaseSpace(LatticeSpace((100, 100)), [AxisSpec('v', 64, -4.0, 4.0)], limit=100_000).prepare()
+    PhaseSpace(LatticeSpace((100, 100)), [('v', 64, -4.0, 4.0, False)], limit=100_000).prepare()
 except PhaseSpaceTooLargeError as error:
     message = str(error)
 message
@@ -521,7 +519,7 @@ dimension.
 ```python continuation
 class VelocitySpace(PhaseSpace):
     def __init__(self, positions=32, velocities=64, *, speed=6.0, label='gas'):
-        super().__init__(LatticeSpace((positions,)), [AxisSpec('v', velocities, -speed, speed)], label=label)
+        super().__init__(LatticeSpace((positions,)), [('v', velocities, -speed, speed, False)], label=label)
 
 
 VelocitySpace(8, 16).prepare().shape_
@@ -638,7 +636,7 @@ import numpy as np
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import AdjacencyNeighborhood, LatticeSpace, LayerSpec, NetworkSpace
+from skcomplex.core.components.spaces import AdjacencyNeighborhood, LatticeSpace, NetworkSpace
 from skcomplex.core.systems import System
 
 
@@ -659,13 +657,13 @@ system.simulate(until=2).get_values('people.x').astype(int).tolist()
 With `center=True` the rule receives the node itself first. The infection moves one person along the line at every
 step.
 
-At work the same people have other contacts. A `LayerSpec` adds the network of colleagues over the same nodes, and
+At work the same people have other contacts. A layer adds the network of colleagues over the same nodes, and
 the neighbourhood reads it by its label.
 
 ```python continuation
 office = nx.empty_graph(5)
 office.add_edges_from([(0, 4), (4, 3)])
-town = NetworkSpace(nx.path_graph(5), layers=[LayerSpec('work', office)])
+town = NetworkSpace(nx.path_graph(5), layers={'work': office})
 colleagues = Element('people', values={'x': [1, 0, 0, 0, 0]}, space=town)
 at_work = AdjacencyNeighborhood(center=True, layer='work')
 spread = Interaction('spread', roles={'target': 'people'}, laws=spread_over(at_work))

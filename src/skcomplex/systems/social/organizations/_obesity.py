@@ -18,14 +18,13 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import pairs
 from ....core.components.spaces import BaseSpace, ContinuousSpace
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
-from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Role
@@ -169,7 +168,7 @@ class EaterElement(Element):
         ('people', 5)
     """
 
-    visual = VisualSpec('agents', {'color_by': 'bmi', 'color_range': (18.5, 35.0)})
+    visual = ('agents', {'color_by': 'bmi', 'color_range': (18.5, 35.0)})
 
     def __init__(
         self,
@@ -564,7 +563,7 @@ class ObesitySystem(BaseSystem):
                     laws=partial(self._get_meals, phase=phase),
                 ),
             ]
-        phases = (PhaseSpec('home'), PhaseSpec('work'), PhaseSpec('evening'), PhaseSpec('week', period=DAYS_PER_WEEK))
+        phases = {'home': {}, 'work': {}, 'evening': {}, 'week': {'period': DAYS_PER_WEEK}}
         self.system_ = System(
             self.label,
             elements=[people, restaurants],

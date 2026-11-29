@@ -7,7 +7,7 @@ from collections.abc import Mapping
 
 import numpy.typing as npt
 
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace
 
 
@@ -54,7 +54,7 @@ class PointElement(Element):
         1.0
     """
 
-    visual = VisualSpec('points', {'position': 'x'})
+    visual = ('points', {'position': 'x'})
 
     def __init__(
         self,

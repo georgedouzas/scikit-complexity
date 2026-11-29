@@ -8,7 +8,7 @@ from dataclasses import KW_ONLY, dataclass
 
 from sage.all__sagemath_symbolics import Expression
 
-from ...components.laws import BaseLaw, RequirementSpec
+from ...components.laws import BaseLaw, RequirementsResult
 from ...components.spaces._continuous_time import _ContinuousTime
 
 
@@ -60,12 +60,12 @@ class RenewalLaw(BaseLaw):
         return tuple(self.reset or {})
 
     @classmethod
-    def _get_requirements(cls) -> RequirementSpec:
+    def _get_requirements(cls) -> RequirementsResult:
         """Return what the law requires of a system.
 
         The law requires continuous time.
         """
-        return RequirementSpec(time=(_ContinuousTime,))
+        return RequirementsResult(time=(_ContinuousTime,))
 
     def _get_value(self, inputs: object) -> object:
         """Return the new values of the states at given values of the symbols of the reset.

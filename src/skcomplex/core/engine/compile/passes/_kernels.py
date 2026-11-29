@@ -14,7 +14,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from ....components.interactions import WienerProcessSpec
+from ....components.interactions._wiener_process import _WienerProcess
 from ....components.laws import BaseLaw, CallSpec, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ....components.laws._boundary import _BoundaryLaw
 from ....components.laws._flow_term import FlowTermLaw
@@ -354,11 +354,11 @@ class KernelsPass(BasePass):
     @staticmethod
     def _get_noise_process(
         key: ProcessKey | None,
-        wieners: Mapping[str, WienerProcessSpec],
+        wieners: Mapping[str, _WienerProcess],
     ) -> _NoiseProcess | None:
         """Return the named Wiener process of a process key.
 
-        It holds the covariance factor of a `WienerProcessSpec`.
+        It holds the covariance factor of Wiener processes.
         """
         if key is None:
             return None

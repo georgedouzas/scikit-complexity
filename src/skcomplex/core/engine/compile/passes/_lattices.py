@@ -16,9 +16,6 @@ from sage.modules.free_module_element import FreeModuleElement
 
 from ....components.laws import (
     BaseLaw,
-    MoveSpec,
-    ObjectiveSpec,
-    SamplerSpec,
     UpdateLaw,
 )
 from ....components.laws._local_rule import (
@@ -28,7 +25,7 @@ from ....components.laws._local_rule import (
     _TableRule,
     _TotalisticRule,
 )
-from ....components.laws._sample import _SampleLaw
+from ....components.laws._sample import _Move, _SampleLaw, _Sampler, _SiteObjective
 from ....components.laws.utils._reductions import neighborhoods_in
 from ....components.spaces import (
     AdjacencyNeighborhood,
@@ -214,7 +211,7 @@ class LatticeProblemPass(BasePass):
             if not hasattr(spec.namespace, 'intensity'):
                 error_msg = f'{spec.owner} declares a sample without a sampler and no parameter `intensity`.'
                 raise ValidationError(error_msg)
-            sampler = SamplerSpec(intensity=spec.namespace.intensity)
+            sampler = _Sampler(intensity=spec.namespace.intensity)
         return LatticeProblemPass._compile_monte_carlo(law.objective, law.move, sampler, context)
 
     @staticmethod
@@ -311,7 +308,7 @@ class LatticeProblemPass(BasePass):
         return None if odd and even else 'parity'
 
     @staticmethod
-    def _resolve_schedule(sampler: SamplerSpec, space: BaseSpace, over: object, cofaces: bool) -> SamplerSpec:
+    def _resolve_schedule(sampler: _Sampler, space: BaseSpace, over: object, cofaces: bool) -> _Sampler:
         """Return the sampler with an `'auto'` schedule fitted to the lattice.
 
         Sums over cofaces take the colored schedule, and other sums take the checkerboard when it fits and the random
@@ -455,7 +452,7 @@ class LatticeProblemPass(BasePass):
         expression: Expression,
         target: Expression,
         *,
-        objective: ObjectiveSpec,
+        objective: _SiteObjective,
         context: _LatticeContext,
         neighbors: Sequence[Expression],
         masks: Sequence[Expression],
@@ -857,9 +854,9 @@ class LatticeProblemPass(BasePass):
 
     @staticmethod
     def _lower_neighbors(
-        objective: ObjectiveSpec,
-        move: MoveSpec,
-        sampler: SamplerSpec,
+        objective: _SiteObjective,
+        move: _Move,
+        sampler: _Sampler,
         context: _LatticeContext,
         target: _LatticeState,
     ) -> LoweredObjective:
@@ -894,9 +891,9 @@ class LatticeProblemPass(BasePass):
 
     @staticmethod
     def _lower_cofaces(
-        objective: ObjectiveSpec,
-        move: MoveSpec,
-        sampler: SamplerSpec,
+        objective: _SiteObjective,
+        move: _Move,
+        sampler: _Sampler,
         context: _LatticeContext,
         target: _LatticeState,
     ) -> LoweredObjective:
@@ -919,9 +916,9 @@ class LatticeProblemPass(BasePass):
 
     @staticmethod
     def _compile_monte_carlo(
-        objective: ObjectiveSpec,
-        move: MoveSpec,
-        sampler: SamplerSpec,
+        objective: _SiteObjective,
+        move: _Move,
+        sampler: _Sampler,
         context: _LatticeContext,
     ) -> MonteCarloKernel:
         """Return Monte Carlo sampling compiled from an objective, a move, and a sampler.
@@ -1037,7 +1034,7 @@ class LatticeProblemPass(BasePass):
         if isinstance(law, _LocalRuleLaw):
             return law.schedule
         if isinstance(law, _SampleLaw):
-            return (law.sampler or SamplerSpec()).schedule
+            return (law.sampler or _Sampler()).schedule
         return None
 
     @staticmethod

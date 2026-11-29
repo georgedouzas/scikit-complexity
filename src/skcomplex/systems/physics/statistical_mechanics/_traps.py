@@ -16,7 +16,7 @@ from sage.all__sagemath_symbolics import exp, oo
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import JumpLaw
 from ....core.components.laws.utils import draw, uniform
@@ -60,7 +60,7 @@ class TrapWalkerElement(Element):
         0.5
     """
 
-    visual = VisualSpec('points', {'position': 'x', 'color_by': 'E', 'color_range': (0.0, 5.0)})
+    visual = ('points', {'position': 'x', 'color_by': 'E', 'color_range': (0.0, 5.0)})
 
     def __init__(
         self,

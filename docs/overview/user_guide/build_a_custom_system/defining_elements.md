@@ -264,7 +264,7 @@ takes.
 | `JumpLaw` | `rate`, and each value of `changes` | `f(t, values)` or `CallSpec` |
 | `JumpLaw` on a clock of waiting times | `waiting` | `f(rng, size=, t=, **values)` |
 | `EventLaw` | `guard`, and each value of `reset` | `f(t, values)` or `CallSpec(f, relative=True)` |
-| `FiniteVolumeSpec` | `speed` | `f(t, values)`, which gives the wave speed of the Rusanov flux |
+| `LatticeSpace` | `scheme_params['speed']` | `f(t, values)`, which gives the wave speed of the Rusanov flux |
 | `reduction(function, expression)` | `function` | `f(array)` of the values of the members |
 | `Observable` | `function` | `f(t, values)` |
 
@@ -376,7 +376,7 @@ each says so when given a function.
   symbols.
 - A conservation law `RateLaw(u, -divergence(flux))` on a finite-volume field takes the derivative of its flux, for the
   wave speeds and for the critical points of the Godunov flux, so a function goes in the `speed` of the
-  `FiniteVolumeSpec` of the field.
+  `scheme` and `scheme_params` of the lattice of the field.
 - A crossing and a jump change read no delays.
 - A reset of a renewal stays symbolic, because it shares its draws with the waiting time.
 

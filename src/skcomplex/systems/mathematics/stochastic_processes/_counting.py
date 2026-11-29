@@ -11,7 +11,7 @@ from sage.all__sagemath_symbolics import NN
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, JumpLaw, UpdateLaw
 from ....core.components.types import AgentViewProtocol
@@ -111,7 +111,7 @@ class BernoulliTrialElement(Element):
         2.0
     """
 
-    visual = VisualSpec('histograms', {'color_by': 'successes'})
+    visual = ('histograms', {'color_by': 'successes'})
 
     def __init__(
         self,

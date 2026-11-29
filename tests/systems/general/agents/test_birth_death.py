@@ -11,7 +11,6 @@ from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, NetworkSpace
 from skcomplex.core.components.types import AgentViewProtocol, SystemViewProtocol
-from skcomplex.core.engine.compile import PhaseSpec
 from skcomplex.core.engine.runtime import Trajectory
 from skcomplex.core.engine.solvers import MesaSolver
 from skcomplex.core.errors import ValidationError
@@ -384,7 +383,7 @@ def test_live_culls_a_random_member_of_its_group_after_a_replacement():
     system = System(
         elements=[parents],
         interactions=[life],
-        solver=MesaSolver(phases=[PhaseSpec('default', activation='visits', visits=0.5)]),
+        solver=MesaSolver(phases={'default': {'activation': 'visits', 'visits': 0.5}}),
     )
     trajectory = system.prepare().simulate(1, random_state=0)
     assert len(trajectory.get_agents('parents', 1).ids) == 4

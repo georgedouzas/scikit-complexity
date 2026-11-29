@@ -202,13 +202,12 @@ and the decline fixes `gamma`. A real study takes `n_starts=5` or more, so the b
 
 A scenario changes the system before or during a run. Isolating the sick boys from the others lowers the rate of
 infection, which the study models as halving `beta` from a given day. The system takes the fitted rates, rounded.
-[compare_scenarios][skcomplex.core.experiments.compare_scenarios] runs every
-[ScenarioSpec][skcomplex.core.experiments.ScenarioSpec] on it. The `schedule` of a scenario changes the parameter
+[compare_scenarios][skcomplex.core.experiments.compare_scenarios] runs every scenario of the dict of their
+settings by name on it. The `schedule` of a scenario changes the parameter
 `beta` of the interaction `infection` at the given day. An output is a path, kept as a series and as its last value, or
 a function of the trajectory, here the highest number of boys in bed.
 
 ```python
-from skcomplex.core.experiments import ScenarioSpec
 from skcomplex.core.experiments import compare_scenarios
 from skcomplex.systems.biology.epidemiology import SIRSystem
 
@@ -218,11 +217,11 @@ def peak_in_bed(trajectory):
 
 
 fitted = SIRSystem(susceptible=760.0, infected=3.0, recovered=0.0, beta=0.00223, gamma=0.447)
-scenarios = [
-    ScenarioSpec(),
-    ScenarioSpec('isolation from day 4', schedule=[(4.0, 'infection.beta', 0.00223 / 2)]),
-    ScenarioSpec('isolation from day 2', schedule=[(2.0, 'infection.beta', 0.00223 / 2)]),
-]
+scenarios = {
+    'baseline': {},
+    'isolation from day 4': {'schedule': [(4.0, 'infection.beta', 0.00223 / 2)]},
+    'isolation from day 2': {'schedule': [(2.0, 'infection.beta', 0.00223 / 2)]},
+}
 outcomes = compare_scenarios(fitted, scenarios, until=30, dt=1.0, outputs=['I.x', 'R.x', peak_in_bed])
 [(row['scenario'], round(row['peak_in_bed']), round(row['R.x'])) for row in outcomes.rows]
 ```

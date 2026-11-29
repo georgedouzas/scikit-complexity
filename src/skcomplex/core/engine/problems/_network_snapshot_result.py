@@ -1,4 +1,4 @@
-"""Define the network snapshot spec."""
+"""Define the result of a network at one frame."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
@@ -9,12 +9,10 @@ import networkx as nx
 import numpy as np
 import numpy.typing as npt
 
-from ...base import BaseSpec
-
 
 @dataclass(frozen=True)
-class NetworkSnapshotSpec(BaseSpec):
-    """A spec of the nodes, links, and hyperedges of a network at one frame.
+class NetworkSnapshotResult:
+    """A result of the nodes, links, and hyperedges of a network at one frame.
 
     It holds the nodes, the sources and targets of the links, the links themselves, and the hyperedges of a network
     whose links change, such as the 50 links added to 100 nodes by explosive percolation. `Trajectory.get_network`
@@ -66,9 +64,9 @@ class NetworkSnapshotSpec(BaseSpec):
 
         Examples:
             >>> import numpy as np
-            >>> from skcomplex.core.engine.problems import NetworkSnapshotSpec
+            >>> from skcomplex.core.engine.problems import NetworkSnapshotResult
             >>> rows = np.array([0, 1, 2])
-            >>> snapshot = NetworkSnapshotSpec(rows, np.array([0, 1]), np.array([1, 2]), np.array([0, 1]))
+            >>> snapshot = NetworkSnapshotResult(rows, np.array([0, 1]), np.array([1, 2]), np.array([0, 1]))
             >>> sorted(snapshot.get_graph().edges())
             [(0, 1), (1, 2)]
         """

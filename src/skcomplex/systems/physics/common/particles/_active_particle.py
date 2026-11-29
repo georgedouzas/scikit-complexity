@@ -9,10 +9,10 @@ The particle has a position `x` and an orientation `theta`.
 import math
 from typing import Annotated
 
-from .....core.components.elements import Element, Period, VisualSpec
+from .....core.components.elements import Element, Period
 from .....core.components.spaces import BaseSpace
 
-POINTS = VisualSpec('points', {'position': 'x', 'radius': 0.2})
+POINTS = ('points', {'position': 'x', 'radius': 0.2})
 
 
 class ActiveParticleElement(Element):

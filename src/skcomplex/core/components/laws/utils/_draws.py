@@ -11,10 +11,10 @@ from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
 from ....errors import ValidationError
-from .._draw_spec import DrawSpec
+from .._draw import RELAXED_KINDS, _Draw
 from ._operators import _OperatorFunction
 
-DRAWS: dict[str, DrawSpec] = {}
+DRAWS: dict[str, _Draw] = {}
 DRAW_FUNCTIONS: dict[str, _OperatorFunction] = {}
 
 
@@ -39,13 +39,27 @@ def _call(
 ) -> Expression:
     """Return the symbolic call of a draw of a kind under a name.
 
-    The name and the relaxation are checked first. A relaxed draw has its own label, which names its temperature.
+    The name and the relaxation are checked first: a temperature is positive and only Bernoulli and categorical
+    draws take one, and `hard` needs a temperature. A relaxed draw has its own label, which names its temperature.
     """
     if not isinstance(name, str) or not name.isidentifier():
         error_msg = f'The name of a {kind} draw must be a valid Python name, such as `turn`, but it is {name!r}.'
         raise ValidationError(error_msg)
-    spec = DrawSpec(kind, name, distribution, keywords, temperature=temperature, hard=hard)
-    spec._check()
+    if temperature is None and hard:
+        error_msg = f'The draw {name!r} takes `hard=True` only with a temperature.'
+        raise ValidationError(error_msg)
+    if temperature is not None and kind not in RELAXED_KINDS:
+        error_msg = (
+            f'The {kind} draw {name!r} has a temperature, but only Bernoulli and categorical draws take one. Remove '
+            'the temperature.'
+        )
+        raise ValidationError(error_msg)
+    if temperature is not None and (
+        isinstance(temperature, bool) or not isinstance(temperature, int | float) or temperature <= 0
+    ):
+        error_msg = f'The draw {name!r} takes a positive temperature, but got {temperature!r}.'
+        raise ValidationError(error_msg)
+    spec = _Draw(kind, name, distribution, keywords, temperature=temperature, hard=hard)
     label = f'{distribution or kind}_{name}{"".join(f"_{keyword}" for keyword in keywords)}'
     if temperature is not None:
         label += '_relaxed' + re.sub(r'\W', '_', repr(float(temperature))) + ('_hard' if hard else '')
@@ -282,7 +296,7 @@ def draw(name: str, distribution: str, **parameters: object) -> Expression:
     return _call('draw', name, tuple(parameters.values()), distribution, tuple(parameters))
 
 
-def draws_in(expression: object) -> list[DrawSpec]:
+def draws_in(expression: object) -> list[_Draw]:
     """Return every random draw of an expression with its arguments.
 
     The compiler reads them to draw the values of every step, such as the draws `u` and `flip` in
@@ -312,7 +326,7 @@ def draws_in(expression: object) -> list[DrawSpec]:
     """
     items = list(expression) if isinstance(expression, FreeModuleElement | list | tuple) else [expression]
     stack = [SR(item) for item in items if isinstance(item, Expression | int | float)]
-    found: dict[str, DrawSpec] = {}
+    found: dict[str, _Draw] = {}
     while stack:
         item = stack.pop()
         operator = item.operator()

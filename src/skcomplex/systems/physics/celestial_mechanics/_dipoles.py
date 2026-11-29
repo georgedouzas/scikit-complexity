@@ -13,7 +13,7 @@ from types import SimpleNamespace
 from sage.all__sagemath_symbolics import Expression, sqrt
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -53,7 +53,7 @@ class DipoleChargeElement(Element):
         2.0
     """
 
-    visual = VisualSpec('bodies', {'positions': ('x', 'y', 'z'), 'trail': None, 'marks': [(0.0, 0.0, 0.0)]})
+    visual = ('bodies', {'positions': ('x', 'y', 'z'), 'trail': None, 'marks': [(0.0, 0.0, 0.0)]})
 
     def __init__(
         self,

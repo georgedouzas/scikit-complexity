@@ -23,14 +23,28 @@ from ..enums import ExecutorKind
 from ..errors import ExperimentError, ValidationError
 from ..systems import BaseSystem
 from ._results import ExperimentResult, _RunResult
-from ._scenario_spec import ScenarioSpec
 from ._utils import build_system, get_problem
-from .types import Output, Row, SystemSource
+from .types import AnySystem, Output, Row, SystemSource
 
 TIME_TOLERANCE = 1e-12
+SCENARIO_SETTINGS = ('overrides', 'schedule', 'system')
 
 
 type Problems = MutableMapping[Hashable, tuple[BaseProblemSpec, BaseSolver] | BaseSystem]
+
+
+@dataclass(frozen=True)
+class _Scenario:
+    """A named variant of a system, built by `compare_scenarios`.
+
+    `overrides` maps a name `set_params` takes, or a dotted path, to its value before the run, `schedule` holds the
+    changes `(time, dotted parameter path, value)` during the run, and `system` replaces the system, or is `None`.
+    """
+
+    name: str = 'baseline'
+    overrides: Mapping[str, object] | None = None
+    schedule: Sequence[tuple[float, str, object]] = ()
+    system: AnySystem | None = None
 
 
 @dataclass(frozen=True)
@@ -81,7 +95,7 @@ class _Task:
     index: int
     source: SystemSource
     row: Row
-    scenario: ScenarioSpec
+    scenario: _Scenario
     replicate: int
     seed: np.random.SeedSequence
     until: float | None
@@ -284,7 +298,7 @@ def _step_function(
 
 def _schedule(
     problem: BaseProblemSpec,
-    scenario: ScenarioSpec,
+    scenario: _Scenario,
     parameters: Mapping[str, object],
 ) -> dict[str, Callable[[float], npt.ArrayLike]]:
     """Return every parameter a run fixes or a scenario changes as a function of time.
@@ -595,7 +609,7 @@ def _get_system_seed(seed: np.random.SeedSequence) -> int:
 def _run_experiment(
     source: object,
     rows: Sequence[Row],
-    scenarios: Sequence[ScenarioSpec],
+    scenarios: Sequence[_Scenario],
     replicates: int,
     *,
     analyses: Sequence[Callable[[Trajectory], object]] | None,

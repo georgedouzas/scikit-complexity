@@ -16,7 +16,6 @@ from sage.all__sagemath_symbolics import CC, Expression, oo
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import VisualSpec
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import BaseLaw
 from ....core.components.laws.utils import local_operator
@@ -97,7 +96,7 @@ class SpinElement(SubsystemElement):
         2
     """
 
-    visual = VisualSpec('expectations')
+    visual = ('expectations', {})
 
     def __init__(
         self,

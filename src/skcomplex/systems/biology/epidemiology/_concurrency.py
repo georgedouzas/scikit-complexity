@@ -16,7 +16,7 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import JumpLaw, RateLaw
 from ....core.components.spaces import NetworkSpace
@@ -32,13 +32,13 @@ FRACTION = RealSet.closed(0, 1)
 class PersonElement(HostElement):
     """Person of a partnership network, drawn by whether it is infected."""
 
-    visual = VisualSpec('sites', {'states': ['i'], 'low': 0, 'high': 1})
+    visual = ('sites', {'states': ['i'], 'low': 0, 'high': 1})
 
 
 class PartnershipEdgeElement(Element):
     """Partnership between two people, hidden from the drawing."""
 
-    visual = VisualSpec('sites', {'states': []})
+    visual = ('sites', {'states': []})
 
 
 class PartnershipEpidemicElement(Element):

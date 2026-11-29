@@ -22,7 +22,6 @@ from ....core.components.laws import UpdateLaw
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
-from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
 from ...general.agents import ChoiceInteraction, MovementInteraction
@@ -377,5 +376,5 @@ class PerishableGoodsDuopolySystem(BaseSystem):
             ],
             interactions=[choice, movement, purchase, satisfaction_update],
             space=space,
-            solver=MesaSolver(phases=[PhaseSpec(PHASE, activation='visits', groups=('customers',))]),
+            solver=MesaSolver(phases={PHASE: {'activation': 'visits', 'groups': ('customers',)}}),
         )

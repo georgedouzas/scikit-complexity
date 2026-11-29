@@ -1,4 +1,4 @@
-"""Define the agent snapshot spec."""
+"""Define the result of the agents of one group at one frame."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
@@ -6,13 +6,12 @@
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
-from ...base import BaseSpec
 from ...types import AnyArray, IntArray
 
 
 @dataclass(frozen=True)
-class AgentSnapshotSpec(BaseSpec):
-    """A spec of the agents of one group alive at one frame.
+class AgentSnapshotResult:
+    """A result of the agents of one group alive at one frame.
 
     It holds the ids of the agents, such as `[1, 2, 3, 4, 5]` for five traders, their values by name, their places, and
     the members their roles name. `Trajectory.get_agents` returns one, for the traders of a market, the birds of a

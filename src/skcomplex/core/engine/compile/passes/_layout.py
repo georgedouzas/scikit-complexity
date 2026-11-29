@@ -17,7 +17,8 @@ from sage.modules.free_module_element import FreeModuleElement
 from sage.sets.real_set import RealSet
 
 from ....components import EntrySpec, PowerSeriesSpec, TensorSpec
-from ....components.interactions import BaseInteraction, WienerProcessSpec
+from ....components.interactions import BaseInteraction
+from ....components.interactions._wiener_process import _WienerProcess
 from ....components.laws._linear_program import _LinearProgramLaw
 from ....components.laws.utils import coordinate
 from ....components.laws.utils._phase import COORDINATE_PREFIX
@@ -242,7 +243,7 @@ class LayoutPass(BasePass):
                 if wiener.dimension == 1
                 else vector(symbol(f'{base}_{index}') for index in range(wiener.dimension))
             )
-            process = _Node(path, node.scope, wiener, node.space, WienerProcessSpec, interaction=True)
+            process = _Node(path, node.scope, wiener, node.space, _WienerProcess, interaction=True)
             processes[path] = _Block(process, {'dW': handle})
             for index, item in enumerate(components_of(handle)):
                 handles[item] = (path, index)
@@ -870,7 +871,7 @@ class LayoutPass(BasePass):
         return np.ascontiguousarray(flat).view(float) if domain is CC else np.asarray(flat, dtype=float)
 
     @staticmethod
-    def _get_noise_processes(nodes: list[_Node]) -> dict[str, WienerProcessSpec]:
+    def _get_noise_processes(nodes: list[_Node]) -> dict[str, _WienerProcess]:
         """Return the Wiener processes bound by the noise roles of a tree, by path.
 
         The noise roles are those of the interactions of a system tree. Interactions of one system that bind processes
@@ -884,12 +885,12 @@ class LayoutPass(BasePass):
             processes:
                 The Wiener processes by path, in the order the interactions first bind them.
         """
-        processes: dict[str, WienerProcessSpec] = {}
+        processes: dict[str, _WienerProcess] = {}
         for node in nodes:
             if not isinstance(node.component, BaseInteraction):
                 continue
             for name, declaration in declarations_of(node.component, VariableKind.ROLE).items():
                 value = binding_of(node.component, name)
-                if declaration.noise and isinstance(value, WienerProcessSpec):
+                if declaration.noise and isinstance(value, _WienerProcess):
                     processes.setdefault(f'{node.scope}{value.label}', value)
         return processes

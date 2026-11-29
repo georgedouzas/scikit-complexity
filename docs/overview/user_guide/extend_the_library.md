@@ -228,7 +228,7 @@ message, hasattr(tank, 'free_'), TankElement('tank').prepare().free_
 The message reads "The capacity of 'tank' is -1.0. Give a positive capacity." The failed tank sets no `free_`, and a
 tank with the default capacity of 10 and level of 1 has 9.0 free. The fix is a positive capacity.
 
-A spec, such as `VisualSpec`, is a frozen value, not an estimator, so it has neither `prepare` nor `run`. The component
+A spec, such as `RoleSpec`, is a frozen value, not an estimator, so it has neither `prepare` nor `run`. The component
 that holds a spec checks it through the private hook `_check` of the spec when it reads it.
 
 ## Package layout
@@ -328,8 +328,7 @@ This section lists the modules that every package of the core shares.
 - `skcomplex.core.types` holds the types that every layer reads, such as arrays, functions, and keys.
 - `skcomplex.core.enums` holds the kinds that every layer reads, such as `DataKind`, `FormKind`, and `ElementKind`.
 - `skcomplex.core.base` holds `BaseSpec`, the base of the specs, frozen values that declare, record, or hold what the
-  classes read. Each spec lives beside the class that reads it, such as `VisualSpec` beside the elements and
-  `RoleSpec` beside the components.
+  classes read. Each spec lives beside the class that reads it, such as `RoleSpec` beside the components.
 
 ### The core
 
@@ -348,7 +347,7 @@ runs. They are listed in their import order, so a module imports only the module
 
 `skcomplex.core.systems` holds `BaseSystem`, the base of the ready-made systems, and `System`, the composite of
 elements, interactions, and nested systems.
-- `specs`: the specs that name classes of the components, as a compilation reads them, such as `ScenarioSpec`.
+- `specs`: the specs that name classes of the components, as a compilation reads them, such as `RoleSpec`.
 
 ### The engine
 

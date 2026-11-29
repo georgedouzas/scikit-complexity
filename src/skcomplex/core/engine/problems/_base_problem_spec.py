@@ -13,12 +13,12 @@ from sage.modules.free_module_element import FreeModuleElement
 
 from ...base import BaseSpec
 from ...components import Observable
-from ...components.elements import Element, VisualSpec
+from ...components.elements import Element
 from ...components.interactions import BaseInteraction
 from ...components.laws import BaseLaw
 from ...components.spaces import BaseSpace
 from ...enums import FormKind
-from ...types import Array
+from ...types import Array, Visual
 from ._compiled_element_spec import CompiledElementSpec, _Variable
 from ._composite_system import _CompositeSystem
 from ._group_element import _GroupElement
@@ -70,7 +70,7 @@ class _CompiledAgents:
     values: Mapping[str, object]
     parameters: Mapping[str, str]
     rules: tuple[BaseLaw, ...]
-    visual: VisualSpec
+    visual: Visual
     objects: tuple[str, ...] = ()
     roles: Mapping[str, str] = field(default_factory=dict)
 

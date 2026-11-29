@@ -14,7 +14,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from ....components.interactions import WienerProcessSpec
+from ....components.interactions._wiener_process import _WienerProcess
 from ....components.laws import BaseLaw, NoiseLaw, RateLaw
 from ....components.laws._noise import NOISE_CONVENTIONS
 from ....errors import ValidationError
@@ -86,7 +86,7 @@ class NoisePass(BasePass):
     def _get_noise_correction(
         term: _NoiseTerm,
         terms: list[_NoiseTerm],
-        wieners: Mapping[str, WienerProcessSpec],
+        wieners: Mapping[str, _WienerProcess],
     ) -> BaseLaw | None:
         """Return the drift correction `alpha sum C_jl G_kl dG_ij/dx_k` of a noise term.
 
@@ -200,7 +200,7 @@ class NoisePass(BasePass):
         if found is None:
             error_msg = (
                 f'A noise law of {spec.owner} names the process {item!r}, which is not a label or the handle `dW` of a '
-                '`WienerProcessSpec` bound to a role.'
+                'Wiener processes bound to a role.'
             )
             raise ValidationError(error_msg)
         return ('wiener', *found)
@@ -227,7 +227,7 @@ class NoisePass(BasePass):
         return [NoisePass._get_process_key(spec, item, declarations) for item in items]
 
     @staticmethod
-    def _get_process_covariance(first: object, second: object, wieners: Mapping[str, WienerProcessSpec]) -> float:
+    def _get_process_covariance(first: object, second: object, wieners: Mapping[str, _WienerProcess]) -> float:
         """Return the covariance per unit time of the increments of two processes.
 
         The processes are keys or independent markers.

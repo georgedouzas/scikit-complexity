@@ -11,14 +11,14 @@ import pytest
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components.elements import Element, VisualSpec
-from skcomplex.core.components.interactions import Interaction, WienerProcessSpec
+from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import NoiseLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import mean, total
 from skcomplex.core.components.spaces import BaseSpace
 from skcomplex.core.engine.runtime import Trajectory
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Role, WienerProcess
 
 QUEUE_LENGTH = 2
 
@@ -59,7 +59,7 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
 class BodyElement(Element):
     """Body at the vector position `x` with the mass `m`, whose velocity is the value `x'`."""
 
-    visual = VisualSpec('points', {'position': 'x'})
+    visual = ('points', {'position': 'x'})
 
     def __init__(
         self,
@@ -125,7 +125,7 @@ def _summed(inputs: tuple[Role, ...], weights: float | Sequence[float] = 1.0) ->
 
 
 def _correlated(covariance: npt.ArrayLike | None) -> System:
-    """Return two holdings driven by a `WienerProcessSpec` of a covariance."""
+    """Return two holdings driven by Wiener processes of a covariance."""
     return System(
         elements=[HoldingElement('a'), HoldingElement('b')],
         interactions=[
@@ -133,7 +133,7 @@ def _correlated(covariance: npt.ArrayLike | None) -> System:
                 'drive',
                 first='a',
                 second='b',
-                noise=WienerProcessSpec('market', dimension=2, covariance=covariance),
+                noise=('market', 2, covariance),
             ),
         ],
     )
@@ -155,9 +155,9 @@ class CallableGrowthInteraction(Interaction):
 
 
 class DriveInteraction(Interaction):
-    """Unit noise on two elements from the two processes of a `WienerProcessSpec`."""
+    """Unit noise on two elements from the two processes of Wiener processes."""
 
-    def __init__(self, label: str, *, first: Role, second: Role, noise: WienerProcessSpec) -> None:
+    def __init__(self, label: str, *, first: Role, second: Role, noise: WienerProcess) -> None:
         super().__init__(label)
         self.first = first
         self.second = second

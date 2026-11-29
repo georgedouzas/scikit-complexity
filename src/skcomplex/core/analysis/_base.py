@@ -18,7 +18,7 @@ from .. import systems
 from ..components import Tags
 from ..components.spaces import ContinuousSpace, LatticeSpace, NetworkSpace
 from ..engine.compile._pass_compiler import PassCompiler
-from ..engine.problems import BaseProblemSpec, CompiledElementSpec, NetworkSnapshotSpec
+from ..engine.problems import BaseProblemSpec, CompiledElementSpec, NetworkSnapshotResult
 from ..engine.problems._composite_system import _CompositeSystem
 from ..engine.problems._layout_spec import LayoutSpec
 from ..engine.runtime import Trajectory
@@ -485,7 +485,7 @@ def _get_data_kinds(source: DataSource | BaseProblemSpec) -> list[DataKind]:
             The data kinds present, in the order agents, field, network, path, series.
     """
     source = _composite(source) if not isinstance(source, BaseProblemSpec) else source
-    if isinstance(source, nx.Graph | NetworkSnapshotSpec):
+    if isinstance(source, nx.Graph | NetworkSnapshotResult):
         return [DataKind.NETWORK]
     if not isinstance(source, Trajectory | _CompositeSystem | BaseProblemSpec):
         dimensions = np.ndim(source)
@@ -880,7 +880,7 @@ def _read_networks(source: DataSource) -> list[nx.Graph]:
     """
     if isinstance(source, nx.Graph):
         return [source]
-    if isinstance(source, NetworkSnapshotSpec):
+    if isinstance(source, NetworkSnapshotResult):
         return [source.get_graph()]
     if not isinstance(source, Trajectory):
         error_msg = f'Networks are read from a trajectory or a graph, not from {type(source).__name__}.'
@@ -976,7 +976,7 @@ def _runs_of(source: Runs) -> list[Run]:
     """
     if isinstance(source, Trajectory):
         return [source]
-    if isinstance(source, _CompositeSystem | NetworkSnapshotSpec | nx.Graph):
+    if isinstance(source, _CompositeSystem | NetworkSnapshotResult | nx.Graph):
         error_msg = f'Runs are read from trajectories or arrays, not from {type(source).__name__}.'
         raise AnalysisError(error_msg)
     if isinstance(source, list):

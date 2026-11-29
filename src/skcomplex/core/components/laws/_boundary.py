@@ -8,7 +8,7 @@ from typing import ClassVar
 
 from ..types import Target
 from ._base import BaseLaw
-from ._requirement_spec import RequirementSpec
+from ._requirements_result import RequirementsResult
 
 
 @dataclass(frozen=True)
@@ -53,12 +53,12 @@ class _BoundaryLaw(BaseLaw):
         return (self.target,)
 
     @classmethod
-    def _get_requirements(cls) -> RequirementSpec:
+    def _get_requirements(cls) -> RequirementsResult:
         """Return what the law requires of a system: nothing.
 
         It holds in any time.
         """
-        return RequirementSpec()
+        return RequirementsResult()
 
     def _check(self) -> None:
         """Raise an error for a value that is a NumPy array."""

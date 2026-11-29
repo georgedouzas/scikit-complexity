@@ -11,7 +11,7 @@ import numpy as np
 import numpy.typing as npt
 from scipy import stats
 
-from ...components.laws import DrawSpec
+from ...components.laws._draw import _Draw
 from ...errors import ValidationError
 from ...types import Array, Indices
 from ._base import BaseKernel
@@ -43,7 +43,7 @@ class _NamedDraw:
     """
 
     label: str
-    draw: DrawSpec
+    draw: _Draw
     start: int
     rows: int
     arguments: Callable[[float, Array, Array], list[npt.ArrayLike]] | None
@@ -181,7 +181,7 @@ class DrawKernel(BaseKernel):
             order[:] = rng.permutation(order.size)
 
     @staticmethod
-    def _get_slot_values(draw: DrawSpec, arguments: Sequence[npt.ArrayLike], values: Array) -> Array:
+    def _get_slot_values(draw: _Draw, arguments: Sequence[npt.ArrayLike], values: Array) -> Array:
         """Return the uniform or normal values the lowered law turns into values of a draw.
 
         A draw from `scipy.stats` keeps its values.
@@ -206,7 +206,7 @@ class DrawKernel(BaseKernel):
         return values
 
     @staticmethod
-    def _sample_draw(draw: DrawSpec, arguments: Sequence[npt.ArrayLike], size: int, rng: np.random.Generator) -> Array:
+    def _sample_draw(draw: _Draw, arguments: Sequence[npt.ArrayLike], size: int, rng: np.random.Generator) -> Array:
         """Return values of a draw for a number of members.
 
         The arguments of the draw hold one value or one per member.

@@ -37,17 +37,17 @@ class _NoiseProcess:
 
     Args:
         key:
-            The identity of the process: a local label of a component, or the path of a `WienerProcessSpec`.
+            The identity of the process: a local label of a component, or the path of shared Wiener processes.
 
         index:
-            The process within a `WienerProcessSpec`.
+            The process within shared Wiener processes.
 
         dimension:
-            The number of processes of a `WienerProcessSpec`, or 0 for a local label, which takes one process per
+            The number of processes of shared Wiener processes, or 0 for a local label, which takes one process per
             member.
 
         factor:
-            The factor `L` with `L L^T = C` of the covariance of a `WienerProcessSpec`, or `None` for the identity.
+            The factor `L` with `L L^T = C` of the covariance of shared Wiener processes, or `None` for the identity.
 
         links:
             For the link processes of a conserved noise, the process of every evaluation index among the `dimension`

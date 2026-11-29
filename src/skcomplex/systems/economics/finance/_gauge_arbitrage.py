@@ -18,7 +18,7 @@ from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
 from ....core.components.laws.utils import codifferential, exterior_derivative
@@ -96,7 +96,7 @@ class ExchangeLinkElement(Element):
         0.5
     """
 
-    visual = VisualSpec('cell', {'state': 'A'})
+    visual = ('cell', {'state': 'A'})
 
     def __init__(
         self,

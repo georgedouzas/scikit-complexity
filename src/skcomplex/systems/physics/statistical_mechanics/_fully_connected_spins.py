@@ -17,7 +17,7 @@ from sage.all__sagemath_symbolics import Expression, exp, oo
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import JumpLaw
 from ....core.components.laws.utils import count, mean, total, where
@@ -47,7 +47,7 @@ class FullyConnectedSpinElement(Element):
         1.0
     """
 
-    visual = VisualSpec('image', {'states': ('spin',), 'low': -1.0, 'high': 1.0})
+    visual = ('image', {'states': ('spin',), 'low': -1.0, 'high': 1.0})
 
     def __init__(self, label: str, *, spin: object = 1.0, space: BaseSpace | None = None) -> None:
         super().__init__(label, space=space)

@@ -11,21 +11,21 @@
       as the user answers in 1.3
 - [x] 2.2 Replace the rule specs with an option of the local rules of `UpdateLaw`, or keep them as law operands, as
       the user answers in 1.3
-- [ ] 2.3 Replace `FiniteVolumeSpec` with keywords of `LatticeSpace`, and `WienerProcessSpec` as the user answers in
+- [x] 2.3 Replace `FiniteVolumeSpec` with keywords of `LatticeSpace`, and `WienerProcessSpec` as the user answers in
       1.3, and remove `ScheduleSpec` and `PhasesScheduleSpec`
 - [x] 2.4 Replace the optimiser specs of `computer_science/evolutionary_computation` with the option `algorithm` of
       `OptimizationInteraction` and `EvolutionaryOptimisersSystem`
 
 ## 3. Records to plain values
 
-- [ ] 3.1 Replace `AxisSpec` and `LayerSpec` with tuples and dicts of the spaces, and drop the `LayerSpec` branch of
+- [x] 3.1 Replace `AxisSpec` and `LayerSpec` with tuples and dicts of the spaces, and drop the `LayerSpec` branch of
       `over` in the reductions
-- [ ] 3.2 Replace `VisualSpec` with a tuple in the class attribute `visual` of every element and in the visuals of
+- [x] 3.2 Replace `VisualSpec` with a tuple in the class attribute `visual` of every element and in the visuals of
       `RerunObserver`
 - [ ] 3.3 Replace `PartnerSpec` and `PartnerMatchingSpec` with keywords of `pairs`, the `partners` argument and
       `MatchingInteraction`, `DatasetSpec` with parameters of `TrainingInteraction`, and `TopologyRequestSpec` as the
       user answers in 1.3
-- [ ] 3.4 Replace `ScenarioSpec` and `PhaseSpec` with dicts of `compare_scenarios` and of the solvers
+- [x] 3.4 Replace `ScenarioSpec` and `PhaseSpec` with dicts of `compare_scenarios` and of the solvers
 - [x] 3.5 Replace the record specs of rewriting, `AffineSpec`, `GeometrySpec`, `ModuleSpec` and `PrototileSpec`,
       with parameters, tuples or dicts
 - [x] 3.6 Replace the record specs of the fields, `ClampSpec`, `RadiusSpec`, `RowScoreSpec`, `RegionScoreSpec`,
@@ -36,9 +36,9 @@
 
 ## 4. Private and results
 
-- [ ] 4.1 Make `DrawSpec`, `MoveSpec`, `ObjectiveSpec`, `SamplerSpec`, `LinearObjectiveSpec`, `HolonomyScoreSpec` and
+- [x] 4.1 Make `DrawSpec`, `MoveSpec`, `ObjectiveSpec`, `SamplerSpec`, `LinearObjectiveSpec`, `HolonomyScoreSpec` and
       `PricingGameSpec` private records of the modules that build them
-- [ ] 4.2 Turn `NetworkSnapshotSpec`, `AgentSnapshotSpec` and `SignatureSpec` into frozen `*Result` classes, and
+- [x] 4.2 Turn `NetworkSnapshotSpec`, `AgentSnapshotSpec` and `SignatureSpec` into frozen `*Result` classes, and
       `RequirementSpec` with `_InteractionRequirementSpec` into one public `RequirementsResult`
 
 ## 5. Removal and dead code

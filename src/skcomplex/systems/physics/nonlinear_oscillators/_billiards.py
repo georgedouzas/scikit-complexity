@@ -19,7 +19,7 @@ from sage.all__sagemath_symbolics import SR, Expression, oo
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import EventLaw, RateLaw
 from ....core.components.laws.utils import where
@@ -163,7 +163,7 @@ class SinaiBilliardElement(Element):
         angles = np.linspace(0.0, 2 * np.pi, 100)
         return [square, radius * np.column_stack([np.cos(angles), np.sin(angles)])]
 
-    visual = VisualSpec(
+    visual = (
         'bodies',
         {'positions': ('x', 'y'), 'trail': None, 'outline': _get_sinai_walls},
     )
@@ -234,7 +234,7 @@ class ThreeDiskBilliardElement(Element):
         distance = spacing / math.sqrt(3)
         return [circle + distance * np.array([math.cos(angle), math.sin(angle)]) for angle in ANGLES]
 
-    visual = VisualSpec(
+    visual = (
         'bodies',
         {'positions': ('x', 'y'), 'trail': None, 'outline': _get_three_disk_walls},
     )

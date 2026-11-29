@@ -18,9 +18,9 @@ import rerun.blueprint as rrb
 from rerun import bindings
 from sage.all__sagemath_symbolics import SR
 
-from ...components.elements import VisualSpec
 from ...components.spaces import NetworkSpace
 from ...errors import ValidationError
+from ...types import Visual
 from ..problems import BaseProblemSpec, CompiledElementSpec, FrameSpec
 from ..problems._base_problem_spec import _CompiledAgents
 from ..problems._declared_element import _DeclaredElement
@@ -117,7 +117,7 @@ class RerunObserver(BaseObserver):
             Whether the default blueprint has a time series view of the parameters.
 
         visuals:
-            How to draw elements by path, such as `{'oscillators': VisualSpec('phase_ring', {'phase': 'theta'})}`, in
+            How to draw elements by path, such as `{'oscillators': ('phase_ring', {'phase': 'theta'})}`, in
             place of the drawing each element has by default, or `None` to keep every default.
 
     Attributes:
@@ -160,7 +160,7 @@ class RerunObserver(BaseObserver):
         blueprint: Literal['default'] | rrb.Blueprint | None = None,
         primary: str | None = None,
         parameters: bool = False,
-        visuals: Mapping[str, VisualSpec] | None = None,
+        visuals: Mapping[str, Visual] | None = None,
     ) -> None:
         self.application_id = application_id
         self.spawn = spawn
@@ -278,11 +278,11 @@ class RerunObserver(BaseObserver):
         It is built with the options of the spec. An option the visual lists in `numeric_options`, given as an
         expression of the parameters of the element, such as `'R_0 / 2'`, takes its value at the start of the run.
         """
-        spec = (self.visuals or {}).get(element.path, element.visual)
-        visual: type[BaseVisual] = VISUALS[spec.kind] if isinstance(spec.kind, str) else spec.kind
+        kind, given = (self.visuals or {}).get(element.path, element.visual)
+        visual: type[BaseVisual] = VISUALS[kind] if isinstance(kind, str) else kind
         options = {
             name: self._get_option_value(value, element, problem) if name in visual.numeric_options else value
-            for name, value in spec.options.items()
+            for name, value in given.items()
         }
         return visual(**options, path=element.path, recording=self.recording_)
 

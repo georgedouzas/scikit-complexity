@@ -4,7 +4,6 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import vector
 
-from skcomplex.core.components.elements import VisualSpec
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.spaces import ContinuousSpace
@@ -38,4 +37,4 @@ def test_point_holds_one_position_and_velocity_per_member():
 
 def test_point_is_drawn_at_its_position():
     """Test that a point is drawn as a point at its position."""
-    assert PointElement.visual == VisualSpec('points', {'position': 'x'})
+    assert PointElement.visual == ('points', {'position': 'x'})

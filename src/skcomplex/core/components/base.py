@@ -19,7 +19,7 @@ from sklearn.base import BaseEstimator
 from ..base import _BaseEstimator
 from ..enums import SymmetryKind
 from ..errors import ValidationError
-from ..types import Role
+from ..types import Role, WienerProcess
 from ._declared_variable import _DeclaredVariable
 from ._parameter import _Parameter
 from ._role_spec import RoleSpec, _Spec
@@ -30,6 +30,7 @@ from ._tensor_spec import TENSOR_DIMENSIONS
 MATRIX_AXES = 2
 ROLE_CONTAINERS = (tuple, list, Sequence, Mapping, dict)
 STATE_ROLES = ('position', 'site', 'direction', 'phase', 'velocity', None)
+ROLE_ANNOTATIONS = {Role: Annotated[str, RoleSpec()], WienerProcess: Annotated[tuple, RoleSpec(noise=True)]}
 
 
 class BaseComponent[ContextT](_BaseEstimator[ContextT]):
@@ -117,9 +118,9 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         """Return the `Annotated` form an annotation stands for.
 
         A short annotation such as `State[float]` stands for the `Annotated` form it aliases, `Role` stands for a role
-        of one element, and any other annotation stands for itself. A short annotation inside `Annotated`, such as
-        `Annotated[Role, 'boolean']`, stands for the form it aliases with the further metadata added. A role that may
-        be `None`, such as `Role | None`, stands for an optional role.
+        of one element, `WienerProcess` for a role of Wiener processes, and any other annotation stands for itself. A
+        short annotation inside `Annotated`, such as `Annotated[Role, 'boolean']`, stands for the form it aliases with
+        the further metadata added. A role that may be `None`, such as `Role | None`, stands for an optional role.
         """
         others = [item for item in get_args(annotation) if item is not NoneType]
         if get_origin(annotation) in (UnionType, Union) and len(others) == 1 < len(get_args(annotation)):
@@ -136,8 +137,8 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
                 base, *metadata = get_args(aliased)
                 return Annotated[base, *metadata, *extra]
             return annotation
-        if annotation is Role:
-            return Annotated[str, RoleSpec()]
+        if annotation is Role or annotation is WienerProcess:
+            return ROLE_ANNOTATIONS[annotation]
         alias = get_origin(annotation) or annotation
         return getattr(alias, '__value__', annotation) if isinstance(alias, TypeAliasType) else annotation
 

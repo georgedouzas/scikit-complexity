@@ -15,11 +15,24 @@ from ..spaces._continuous_time import _ContinuousTime
 from ..spaces._discrete_time import _DiscreteTime
 from ..spaces._static_time import _StaticTime
 from ._base import BaseLaw
-from ._linear_objective_spec import LinearObjectiveSpec
-from ._requirement_spec import RequirementSpec
+from ._requirements_result import RequirementsResult
 
 INFEASIBLE_POLICIES = ('raise', 'zero', 'hold')
 RELATIONS = (operator.eq, operator.le, operator.ge)
+SENSES = ('max', 'min')
+
+
+@dataclass(frozen=True)
+class _LinearObjective:
+    """The objective of a linear program, to make least or greatest.
+
+    Its expression is linear in the variables of the program.
+    The compiler builds it from an `ObjectiveLaw` whose value is linear in its targets, and `sense` is `'max'` or
+    `'min'`.
+    """
+
+    expression: object
+    sense: str = 'max'
 
 
 @dataclass(frozen=True)
@@ -64,15 +77,15 @@ class _LinearProgramLaw(BaseLaw):
 
     Raises:
         ValidationError:
-            A constraint is not a relation, an objective is not a `LinearObjectiveSpec`, or the policy is unknown,
-            raised by `_check`.
+            A constraint is not a relation, an objective has an unknown sense, or the policy is unknown, raised by
+            `_check`.
     """
 
     law_tag: ClassVar[str] = 'equation'
 
     variables: Sequence[Expression]
     constraints: Sequence[Expression]
-    objectives: Sequence[LinearObjectiveSpec] = ()
+    objectives: Sequence[_LinearObjective] = ()
     _: KW_ONLY
     active: Expression | None = None
     infeasible: str = 'raise'
@@ -89,17 +102,17 @@ class _LinearProgramLaw(BaseLaw):
         return tuple(self.variables)
 
     @classmethod
-    def _get_requirements(cls) -> RequirementSpec:
+    def _get_requirements(cls) -> RequirementsResult:
         """Return what the law requires of a system: continuous, discrete, or static time."""
-        return RequirementSpec(time=(_ContinuousTime, _DiscreteTime, _StaticTime))
+        return RequirementsResult(time=(_ContinuousTime, _DiscreteTime, _StaticTime))
 
     def _check(self) -> None:
         """Raise an error for no variables, a bad constraint or objective, or a bad policy.
 
         Raises:
             ValidationError:
-                The program has no variables, a constraint is not a relation, an objective is not a
-                `LinearObjectiveSpec`, or the policy is unknown.
+                The program has no variables, a constraint is not a relation, an objective has an unknown
+                sense, or the policy is unknown.
         """
         super()._check()
         if not len(self.variables):
@@ -112,10 +125,9 @@ class _LinearProgramLaw(BaseLaw):
                 )
                 raise ValidationError(error_msg)
         for objective in self.objectives:
-            if not isinstance(objective, LinearObjectiveSpec):
-                error_msg = f'An objective of a linear program is a `LinearObjectiveSpec`, not {objective!r}.'
+            if objective.sense not in SENSES:
+                error_msg = f'Unknown sense {objective.sense!r} of an objective. Use one of {", ".join(SENSES)}.'
                 raise ValidationError(error_msg)
-            objective._check()
         if self.infeasible not in INFEASIBLE_POLICIES:
             error_msg = (
                 f'Unknown choice {self.infeasible!r} for constraints that cannot all hold. Use one of '

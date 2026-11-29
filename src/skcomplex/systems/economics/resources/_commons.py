@@ -15,14 +15,13 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, Member, VisualSpec
+from ....core.components.elements import Element, Member
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import transfer
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.components.types import AgentViewProtocol, Pairing, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
-from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.errors import SimulationError
 from ....core.systems import BaseSystem, System
@@ -149,7 +148,7 @@ class CowElement(Element):
         3
     """
 
-    visual = VisualSpec('agents', {'color_by': 'energy'})
+    visual = ('agents', {'color_by': 'energy'})
 
     def __init__(
         self,
@@ -215,7 +214,7 @@ class PastureElement(Element):
         4
     """
 
-    visual = VisualSpec('agents', {'color_by': 'grass', 'color_range': (0.0, 2.0)})
+    visual = ('agents', {'color_by': 'grass', 'color_range': (0.0, 2.0)})
 
     def __init__(
         self,
@@ -722,5 +721,5 @@ class TragedyOfTheCommonsSystem(BaseSystem):
                 regulator,
             ],
             space=space,
-            solver=MesaSolver(phases=[PhaseSpec('grazing'), PhaseSpec('growth'), PhaseSpec('herding')]),
+            solver=MesaSolver(phases={'grazing': {}, 'growth': {}, 'herding': {}}),
         )

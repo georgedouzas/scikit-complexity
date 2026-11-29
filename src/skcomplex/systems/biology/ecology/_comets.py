@@ -11,7 +11,7 @@ from collections.abc import Sequence
 import numpy as np
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import laplacian
@@ -45,7 +45,7 @@ class ColonyCellElement(Element):
         {'v_grow': 0.0}
     """
 
-    visual = VisualSpec('image', {'states': [FluxBalanceInteraction.get_flux_name(GROWTH)]})
+    visual = ('image', {'states': [FluxBalanceInteraction.get_flux_name(GROWTH)]})
 
 
 class CometsSystem(BaseSystem):

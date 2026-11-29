@@ -5,7 +5,6 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from skcomplex.core.components.elements import VisualSpec
 from skcomplex.core.engine.runtime import BaseObserver
 from skcomplex.core.engine.viz import BodiesVisual, RerunObserver
 from skcomplex.core.errors import ValidationError
@@ -105,7 +104,7 @@ def test_bodies_visual_bounds_cover_rods_at_full_length():
 def test_bodies_visual_is_registered():
     """Test that a Rerun observer draws an element whose visual spec names `bodies` with the bodies visual."""
     problem = CircularBilliardSystem().prepare().simulate(until=0).problem
-    element = replace(problem.elements[0], visual=VisualSpec('bodies', {'positions': ('x', 'y')}))
+    element = replace(problem.elements[0], visual=('bodies', {'positions': ('x', 'y')}))
     problem = replace(problem, elements=(element, *problem.elements[1:]))
     assert isinstance(RerunObserver().prepare(problem).visuals_[0], BodiesVisual)
 

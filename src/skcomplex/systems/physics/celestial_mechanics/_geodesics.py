@@ -18,7 +18,7 @@ from sage.all__sagemath_symbolics import QQ, SR, Expression, cos, matrix, sin
 from sage.structure.element import Matrix
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, ScipyODESolver
 from ....core.errors import ValidationError
@@ -66,7 +66,7 @@ class GeodesicParticleElement(Element):
         [0.0, 10.0, 1.5708, 0.0]
     """
 
-    visual = VisualSpec(
+    visual = (
         'bodies',
         {
             'positions': _get_equatorial_position,

@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from dataclasses import KW_ONLY, dataclass
 from typing import ClassVar, cast
 
-from ....core.components.laws import BaseLaw, RequirementSpec, UpdateLaw
+from ....core.components.laws import BaseLaw, RequirementsResult, UpdateLaw
 from ....core.errors import RewritingError
 from .types import Letters, Module
 
@@ -81,7 +81,7 @@ class ProductionLaw(BaseLaw):
         return ()
 
     @classmethod
-    def _get_requirements(cls) -> RequirementSpec:
+    def _get_requirements(cls) -> RequirementsResult:
         """Return what the law requires of a system: the discrete time of an update."""
         return UpdateLaw.get_requirements()
 

@@ -14,7 +14,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import NN
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.types import AgentViewProtocol
@@ -66,7 +66,7 @@ class StrategyElement(Element):
         3
     """
 
-    visual = VisualSpec('agents', {'color_by': 'score'})
+    visual = ('agents', {'color_by': 'score'})
 
     def __init__(
         self,
@@ -262,7 +262,7 @@ class AgedStrategyElement(StrategyElement):
         3
     """
 
-    visual = VisualSpec('agents', {'color_by': 'score'})
+    visual = ('agents', {'color_by': 'score'})
 
     def __init__(
         self,

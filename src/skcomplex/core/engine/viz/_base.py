@@ -16,7 +16,7 @@ from ...base import BaseConfig
 from ...components.spaces import BaseSpace, NetworkSpace
 from ...errors import ValidationError
 from ..enums import ComplexComponentKind
-from ..problems import AgentSnapshotSpec, BaseProblemSpec, CompiledElementSpec, FrameSpec
+from ..problems import AgentSnapshotResult, BaseProblemSpec, CompiledElementSpec, FrameSpec
 from ..problems._base_problem_spec import _CompiledAgents
 from ..problems._layout_spec import LayoutSpec
 
@@ -251,7 +251,7 @@ class BaseVisual(BaseConfig[BaseProblemSpec, FrameSpec]):
         self,
         recording: rr.RecordingStream,
         path: str,
-        snapshot: AgentSnapshotSpec,
+        snapshot: AgentSnapshotResult,
         space: BaseSpace | None,
     ) -> None:
         """Log the agents of a group at one frame.

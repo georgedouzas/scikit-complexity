@@ -1,4 +1,4 @@
-"""Define the signature spec."""
+"""Define the result of the default analysis of one kind of data."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
@@ -7,14 +7,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from ..base import BaseSpec
 from ..enums import DataKind
 from ..types import Array
 
 
 @dataclass(frozen=True)
-class SignatureSpec(BaseSpec):
-    """A spec of the default analysis of one kind of data, ready to plot.
+class SignatureResult:
+    """A result of the default analysis of one kind of data, ready to plot.
 
     It holds the title, the labels and scales of the axes, the curves, and the values worth stating of one figure,
     such as the power spectrum of the prey and the predators of a Lotka-Volterra run on log axes. It gives the first
@@ -51,7 +50,7 @@ class SignatureSpec(BaseSpec):
             Whether the curves are drawn as points rather than lines.
 
     See Also:
-        signatures: Returns one spec per kind of data of a trajectory.
+        signatures: Returns one result per kind of data of a trajectory.
 
     Examples:
         >>> from skcomplex.core.analysis import signatures

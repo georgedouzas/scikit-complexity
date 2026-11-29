@@ -8,7 +8,7 @@ from collections.abc import Callable, Mapping
 import numpy as np
 import scipy.sparse
 
-from ...components.laws import MoveSpec, SamplerSpec
+from ...components.laws._sample import _Move, _Sampler
 from ...errors import SolverError
 from ...types import Array, Indices
 from ._base import BaseKernel
@@ -89,8 +89,8 @@ class MonteCarloKernel(BaseKernel):
         arguments: _Arguments,
         *,
         intensity: Callable[..., object],
-        move: MoveSpec,
-        sampler: SamplerSpec,
+        move: _Move,
+        sampler: _Sampler,
         classes: tuple[Indices, ...] = (),
         masked: bool = False,
         bond: Callable[..., object] | None = None,

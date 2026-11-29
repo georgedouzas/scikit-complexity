@@ -28,4 +28,4 @@ def test_patch_checks_its_prototiles_and_tiles(patch, message):
 def test_patch_is_drawn_as_its_geometry():
     """Test that a prepared patch is drawn as the geometry of its tiles, as outlines by default."""
     patch = PatchElement('cantor', [('interval', {})], prototiles=INTERVAL).prepare()
-    assert (patch.default_visual_.kind, patch.filled) == (GeometryVisual, False)
+    assert (patch.default_visual_[0], patch.filled) == (GeometryVisual, False)

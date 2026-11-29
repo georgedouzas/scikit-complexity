@@ -17,7 +17,7 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import neighbors, total, where
@@ -56,7 +56,7 @@ class AbundanceElement(Element):
         0.001
     """
 
-    visual = VisualSpec('sites', {'states': ['x']})
+    visual = ('sites', {'states': ['x']})
 
     def __init__(
         self,
@@ -76,7 +76,7 @@ class AbundanceElement(Element):
 class InfluenceEdgeElement(WeightedEdgeElement):
     """Influence of one species on another, hidden from the drawing."""
 
-    visual = VisualSpec('sites', {'states': []})
+    visual = ('sites', {'states': []})
 
 
 class LinearGrowthInteraction(Interaction):

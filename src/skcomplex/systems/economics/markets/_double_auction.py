@@ -20,7 +20,6 @@ from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
-from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
@@ -441,5 +440,5 @@ class DoubleAuctionSystem(BaseSystem):
                 market,
                 AuctionLedgerInteraction('ledger', phase='close'),
             ],
-            solver=MesaSolver(phases=[PhaseSpec('trade', repeat=self.rounds), PhaseSpec('close')]),
+            solver=MesaSolver(phases={'trade': {'repeat': self.rounds}, 'close': {}}),
         )

@@ -10,20 +10,20 @@ import matplotlib.pyplot as plt
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
-from skcomplex.core.analysis import SignatureSpec, SignaturesResult
+from skcomplex.core.analysis import SignatureResult, SignaturesResult
 
 PANEL_WIDTH = 5.0
 PANEL_HEIGHT = 4.0
 STATED_VALUES = 3
 
 
-def _caption(signature: SignatureSpec) -> str:
+def _caption(signature: SignatureResult) -> str:
     """Return the title of a signature followed by the first stated values."""
     stated = [f'{name} = {value:.3g}' for name, value in list(signature.values.items())[:STATED_VALUES]]
     return '\n'.join([signature.title, ', '.join(stated)]) if stated else signature.title
 
 
-def plot_signature(signature: SignatureSpec, axes: Axes) -> Axes:
+def plot_signature(signature: SignatureResult, axes: Axes) -> Axes:
     """Draw one signature on axes.
 
     It draws its curves, its scales, its labels, and its title with values.

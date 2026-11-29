@@ -21,10 +21,8 @@ from sklearn.base import clone
 from ...base import BaseConfig
 from ...components import EntrySpec, Observable, RoleSpec
 from ...components.elements import BaseElement
-from ...components.interactions import (
-    BaseInteraction,
-    WienerProcessSpec,
-)
+from ...components.interactions import BaseInteraction
+from ...components.interactions._wiener_process import _WienerProcess
 from ...components.laws import (
     ConstraintLaw,
     JumpLaw,
@@ -33,7 +31,7 @@ from ...components.laws import (
     RateLaw,
     UpdateLaw,
 )
-from ...components.laws._draw_spec import RELAXED_KINDS
+from ...components.laws._draw import RELAXED_KINDS
 from ...components.laws._flow_term import FlowTermLaw
 from ...components.laws._linear_program import _LinearProgramLaw
 from ...components.laws._neighbor_reduction import _NeighborReduction
@@ -1094,7 +1092,7 @@ class PassCompiler(BaseCompiler):
         )
         fix = (
             f'Name one of the layers {known}, or add the layer with '
-            f'`NetworkSpace(graph, layers=[LayerSpec({layer!r}, ...)])`.'
+            f'`NetworkSpace(graph, layers={{{layer!r}: ...}})`.'
         )
         return [IssueSpec('binding', node.path, message, fix)]
 
@@ -1785,7 +1783,7 @@ class PassCompiler(BaseCompiler):
             ]
             found = [nodes.get(f'{node.scope}{label}'.partition('[')[0]) for label in labels]
             spaces += [getattr(item.component, 'space', None) for item in found if item is not None]
-        axes = [axis.name for space in spaces if isinstance(space, PhaseSpace) for axis in space.axes]
+        axes = [name for space in spaces if isinstance(space, PhaseSpace) for name, *_ in space.axes]
         return list(dict.fromkeys(axes))
 
     @staticmethod
@@ -1801,13 +1799,13 @@ class PassCompiler(BaseCompiler):
         if not (isinstance(record.law, RateLaw) and reads):
             return None
         axes = space.axes if isinstance(space, PhaseSpace) else []
-        if len(axes) == COLLISION_AXES and not any(axis.periodic for axis in axes):
+        if len(axes) == COLLISION_AXES and not any(periodic for *_, periodic in axes):
             return None
         lives = type(space).__name__ if space is not None else 'no space'
         message = (
             f'The {PassCompiler._get_law_name(record)} needs two interval class axes, but the field lives on {lives}.'
         )
-        fix = "Declare two interval axes, each an `AxisSpec(name, size, low, high)`, such as 'vx' and 'vy'."
+        fix = "Declare two interval axes, each a tuple `(name, size, low, high, False)`, such as 'vx' and 'vy'."
         return IssueSpec('law-space', record.path, message, fix)
 
     @staticmethod
@@ -2053,8 +2051,8 @@ class PassCompiler(BaseCompiler):
         return None
 
     @staticmethod
-    def _get_covariance_problem(wiener: WienerProcessSpec) -> str | None:
-        """Return why the dimension or covariance of a `WienerProcessSpec` is invalid.
+    def _get_covariance_problem(wiener: _WienerProcess) -> str | None:
+        """Return why the dimension or covariance of Wiener processes is invalid.
 
         It is `None` when they are valid.
         """
@@ -2155,7 +2153,7 @@ class PassCompiler(BaseCompiler):
     def _get_sharer(
         record: _CensusRecord,
         noisy: list[_CensusRecord],
-        wieners: dict[str, WienerProcessSpec],
+        wieners: dict[str, _WienerProcess],
     ) -> _CensusRecord | None:
         """Return a noise law of another component that drives a state an amplitude reads.
 
@@ -2177,7 +2175,7 @@ class PassCompiler(BaseCompiler):
         return None
 
     @staticmethod
-    def _get_scope_issues(records: list[_CensusRecord], wieners: dict[str, WienerProcessSpec]) -> list[IssueSpec]:
+    def _get_scope_issues(records: list[_CensusRecord], wieners: dict[str, _WienerProcess]) -> list[IssueSpec]:
         """Return the noise laws whose drift correction needs another amplitude.
 
         The convention of the law has a drift correction that needs an amplitude of another component.
@@ -2212,7 +2210,7 @@ class PassCompiler(BaseCompiler):
     @staticmethod
     def _get_noise_needs(
         records: list[_CensusRecord],
-        wieners: dict[str, WienerProcessSpec],
+        wieners: dict[str, _WienerProcess],
     ) -> dict[NoiseKind, _CensusRecord]:
         """Return the noise structures a system uses.
 
@@ -2270,7 +2268,7 @@ class PassCompiler(BaseCompiler):
     @staticmethod
     def _get_noise_support_issues(
         records: list[_CensusRecord],
-        wieners: dict[str, WienerProcessSpec],
+        wieners: dict[str, _WienerProcess],
         solver: object,
         backend: object,
     ) -> list[IssueSpec]:

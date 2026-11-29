@@ -15,7 +15,7 @@ from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.spaces import BaseSpace, ContinuousSpace
@@ -83,7 +83,7 @@ class MotoristElement(Element):
         3
     """
 
-    visual = VisualSpec('agents', {'position': 'x', 'color_by': 'v'})
+    visual = ('agents', {'position': 'x', 'color_by': 'v'})
 
     def __init__(
         self,
@@ -224,7 +224,7 @@ class DriverElement(Element):
         2
     """
 
-    visual = VisualSpec('agents', {'color_by': 'speed'})
+    visual = ('agents', {'color_by': 'speed'})
 
     def __init__(
         self,

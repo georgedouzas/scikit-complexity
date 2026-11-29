@@ -20,7 +20,6 @@ from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
-from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
@@ -455,5 +454,5 @@ class LabourMarketSystem(BaseSystem):
                 JobOffersInteraction('offers', firms='firms', workers='workers'),
                 market,
             ],
-            solver=MesaSolver(phases=[PhaseSpec('offers'), PhaseSpec('matching')]),
+            solver=MesaSolver(phases={'offers': {}, 'matching': {}}),
         )

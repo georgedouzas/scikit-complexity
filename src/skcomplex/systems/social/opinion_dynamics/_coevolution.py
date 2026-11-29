@@ -16,7 +16,7 @@ from sage.all__sagemath_symbolics import exp, oo
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import neighbors, uniform, where
@@ -26,7 +26,7 @@ from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
 
-OPINION_VISUAL = VisualSpec('sites', {'states': ['opinion'], 'low': 0.0, 'high': 1.0})
+OPINION_VISUAL = ('sites', {'states': ['opinion'], 'low': 0.0, 'high': 1.0})
 SMALLEST_DEGREE = 1e-9
 FIRST_OPINION_SHARE = 0.5
 

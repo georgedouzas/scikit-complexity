@@ -12,7 +12,7 @@ from ...errors import ValidationError
 from ..spaces._continuous_time import _ContinuousTime
 from ..spaces._static_time import _StaticTime
 from ._base import BaseLaw
-from ._requirement_spec import RequirementSpec
+from ._requirements_result import RequirementsResult
 
 
 @dataclass(frozen=True)
@@ -73,9 +73,9 @@ class ConstraintLaw(BaseLaw):
         return ()
 
     @classmethod
-    def _get_requirements(cls) -> RequirementSpec:
+    def _get_requirements(cls) -> RequirementsResult:
         """Return what the law requires of a system: continuous or static time."""
-        return RequirementSpec(time=(_ContinuousTime, _StaticTime))
+        return RequirementsResult(time=(_ContinuousTime, _StaticTime))
 
     def _get_sides(self) -> tuple[Expression, Expression]:
         """Return the two sides of the equation as expressions.

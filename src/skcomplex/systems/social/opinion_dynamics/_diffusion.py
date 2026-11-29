@@ -14,7 +14,7 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace
@@ -85,7 +85,7 @@ class BelieverElement(Element):
         ('people', 'BelieverElement', 4)
     """
 
-    visual = VisualSpec('agents', {'color_by': 'caring', 'color_range': (0.0, 3.0)})
+    visual = ('agents', {'color_by': 'caring', 'color_range': (0.0, 3.0)})
 
     def __init__(
         self,
@@ -150,7 +150,7 @@ class AdopterElement(Element):
         ('people', 'AdopterElement', 10)
     """
 
-    visual = VisualSpec('agents', {'color_by': 'adopted', 'color_range': (0.0, 1.0)})
+    visual = ('agents', {'color_by': 'adopted', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,

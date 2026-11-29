@@ -156,8 +156,8 @@ class PointsVisual(BaseVisual):
         positions = [
             np.atleast_2d(np.asarray(frame.get_value(other.states[self.position]), dtype=float))
             for other in frame.problem.elements
-            if other.visual.kind == 'points'
-            and other.visual.options.get('position') == self.position
+            if other.visual[0] == 'points'
+            and other.visual[1].get('position') == self.position
             and self.position in other.states
         ]
         same = [item for item in positions if item.shape[1] == points.shape[1]]

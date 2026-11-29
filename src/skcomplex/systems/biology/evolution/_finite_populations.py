@@ -19,13 +19,12 @@ from sage.sets.real_set import RealSet
 from scipy.special import expit
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.spaces import BaseSpace
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
-from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Role
@@ -89,7 +88,7 @@ class ClimberElement(Element):
         10
     """
 
-    visual = VisualSpec('agents', {'color_by': 'fitness', 'color_range': (0.0, 1.0)})
+    visual = ('agents', {'color_by': 'fitness', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,
@@ -173,7 +172,7 @@ class IndividualElement(Element):
         10
     """
 
-    visual = VisualSpec('agents', {'color_by': 'trait'})
+    visual = ('agents', {'color_by': 'trait'})
 
     def __init__(
         self,
@@ -193,13 +192,13 @@ class IndividualElement(Element):
 class ClimbingIndividualElement(IndividualElement):
     """Individual of a climbing population, drawn by its fitness."""
 
-    visual = VisualSpec('agents', {'color_by': 'fitness'})
+    visual = ('agents', {'color_by': 'fitness'})
 
 
 class TangledOrganismElement(IndividualElement):
     """Organism of the Tangled Nature system, drawn by its distinct genomes."""
 
-    visual = VisualSpec('histograms', {'color_by': 'trait', 'shown': ('distinct',)})
+    visual = ('histograms', {'color_by': 'trait', 'shown': ('distinct',)})
 
 
 class ClimbingInteraction(Interaction):
@@ -759,7 +758,7 @@ class TangledNatureSystem(BaseSystem):
             self.label,
             elements=[TangledOrganismElement(ORGANISMS, trait=genome, size=self.organisms)],
             interactions=[life_cycle],
-            solver=MesaSolver(phases=[PhaseSpec('generation', activation='visits', visits=1 / self.p_kill)]),
+            solver=MesaSolver(phases={'generation': {'activation': 'visits', 'visits': 1 / self.p_kill}}),
         )
 
 

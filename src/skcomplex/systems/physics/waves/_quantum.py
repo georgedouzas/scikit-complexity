@@ -17,7 +17,7 @@ from sage.all__sagemath_symbolics import CC, oo
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import laplacian, local_operator
@@ -65,7 +65,7 @@ class SiteElement(SubsystemElement):
         3
     """
 
-    visual = VisualSpec('expectations')
+    visual = ('expectations', {})
 
     def __init__(
         self,

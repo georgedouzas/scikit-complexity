@@ -17,7 +17,6 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
-from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
@@ -355,5 +354,5 @@ class BrockHommesSystem(BaseSystem):
             self.label,
             elements=[traders],
             interactions=[learning, choice, pricing],
-            solver=MesaSolver(phases=[PhaseSpec('learning'), PhaseSpec('choice'), PhaseSpec('pricing')]),
+            solver=MesaSolver(phases={'learning': {}, 'choice': {}, 'pricing': {}}),
         )

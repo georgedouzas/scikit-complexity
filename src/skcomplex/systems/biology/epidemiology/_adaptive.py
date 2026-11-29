@@ -16,7 +16,7 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, JumpLaw, UpdateLaw
 from ....core.components.laws.utils import neighbors, uniform, where
@@ -39,13 +39,13 @@ DEFAULT_DEGREE = 6.0
 class AdaptiveHostElement(HostElement):
     """Host of an adaptive network, drawn by whether it is infected."""
 
-    visual = VisualSpec('sites', {'states': ['i'], 'low': 0, 'high': 1})
+    visual = ('sites', {'states': ['i'], 'low': 0, 'high': 1})
 
 
 class ContactEdgeElement(Element):
     """Contact between two hosts, hidden from the drawing."""
 
-    visual = VisualSpec('sites', {'states': []})
+    visual = ('sites', {'states': []})
 
 
 class ActiveHostElement(Element):
@@ -82,7 +82,7 @@ class ActiveHostElement(Element):
         0.1
     """
 
-    visual = VisualSpec('sites', {'states': ['i'], 'low': 0, 'high': 1})
+    visual = ('sites', {'states': ['i'], 'low': 0, 'high': 1})
 
     def __init__(
         self,
@@ -122,7 +122,7 @@ class ContactHostElement(Element):
         1.0
     """
 
-    visual = VisualSpec('sites', {'states': ['state'], 'low': 0, 'high': 2})
+    visual = ('sites', {'states': ['state'], 'low': 0, 'high': 2})
 
     def __init__(
         self,

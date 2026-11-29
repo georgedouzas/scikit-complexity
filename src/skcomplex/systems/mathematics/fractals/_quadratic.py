@@ -14,7 +14,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import sqrt
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import bernoulli, where
@@ -136,7 +136,7 @@ class QuadraticMapElement(Element):
         0.25
     """
 
-    visual = VisualSpec('image', {'states': ('n',), 'low': 0.0})
+    visual = ('image', {'states': ('n',), 'low': 0.0})
 
     def __init__(
         self,

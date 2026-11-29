@@ -7,7 +7,6 @@ from typing import ClassVar
 
 from ...errors import ValidationError
 from ._base import _BaseTime
-from ._schedule_spec import ScheduleSpec
 
 SCHEDULES = ('synchronous', 'random-sequential')
 
@@ -15,8 +14,8 @@ SCHEDULES = ('synchronous', 'random-sequential')
 class _DiscreteTime(_BaseTime):
     """A time that advances in steps, in which updates and rules change the states.
 
-    The laws it accepts are updates, agent rules, local rules, rewrites, and Monte Carlo samples. A `schedule` may order
-    the laws of one step in phases.
+    The laws it accepts are updates, agent rules, local rules, rewrites, and Monte Carlo samples. A `schedule` orders
+    the updates of one step.
 
     Unlike `_ContinuousTime`, which flows, it advances by whole steps. Choose it when the model is a map, a cellular
     automaton, or an agent-based model.
@@ -27,8 +26,7 @@ class _DiscreteTime(_BaseTime):
     Args:
         schedule:
             `'synchronous'`, every update reads the states of the start of the step, `'random-sequential'`, members
-            update one after another in a new random order, or a `ScheduleSpec` that a formalism defines, such as the
-            phases of agents.
+            update one after another in a new random order.
 
         label:
             The label of the time in its system.
@@ -36,23 +34,21 @@ class _DiscreteTime(_BaseTime):
 
     time_tag: ClassVar[str] = 'discrete'
 
-    def __init__(self, schedule: str | ScheduleSpec = 'synchronous', *, label: str = 'time') -> None:
+    def __init__(self, schedule: str = 'synchronous', *, label: str = 'time') -> None:
         super().__init__(label)
         self.schedule = schedule
 
     def _prepare(self, context: None = None) -> None:
         """Set the schedule.
 
-        It first raises an error for a schedule that is neither known nor a `ScheduleSpec`.
+        It first raises an error for an unknown schedule.
 
         Args:
             context:
                 Nothing, since a time is prepared alone.
         """
         super()._prepare(context)
-        if isinstance(self.schedule, ScheduleSpec):
-            self.schedule._check()
-        elif self.schedule not in SCHEDULES:
-            error_msg = f'Unknown schedule {self.schedule!r}. Use one of {", ".join(SCHEDULES)}, or a ScheduleSpec.'
+        if self.schedule not in SCHEDULES:
+            error_msg = f'Unknown schedule {self.schedule!r}. Use one of {", ".join(SCHEDULES)}.'
             raise ValidationError(error_msg)
         self.schedule_ = self.schedule

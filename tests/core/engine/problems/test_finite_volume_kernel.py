@@ -13,7 +13,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import divergence
-from skcomplex.core.components.spaces import AxisSpec, BaseSpace, LatticeSpace, PhaseSpace
+from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, PhaseSpace
 from skcomplex.core.engine.solvers import SSPRKSolver, StepSpec
 from skcomplex.core.errors import SolverError
 from skcomplex.core.systems import System
@@ -131,7 +131,7 @@ def test_max_speed_rejects_states_outside_the_hyperbolic_region():
 def test_max_speed_divides_by_the_smallest_cell_volume(space_type):
     """Test that the wave speed of a field on a simplex is doubled by its half cells, and kept on a phase space."""
     position = LatticeSpace((1,), discretization='finite-volume')
-    space = space_type(position, [AxisSpec('x', 8, 0.0, 1.0), AxisSpec('y', 8, 0.0, 1.0)])
+    space = space_type(position, [('x', 8, 0.0, 1.0, False), ('y', 8, 0.0, 1.0, False)])
     groups = AmountElement('groups', space=space)
     flow = Interaction(
         'flow',

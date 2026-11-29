@@ -19,7 +19,7 @@ from sage.all__sagemath_symbolics import SR, Expression, cos, oo, sqrt
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.spaces import ContinuousSpace
@@ -92,7 +92,7 @@ class KeplerBodyElement(Element):
         10.0
     """
 
-    visual = VisualSpec('bodies', {'positions': ('x', 'y'), 'trail': None, 'marks': _get_star})
+    visual = ('bodies', {'positions': ('x', 'y'), 'trail': None, 'marks': _get_star})
 
     def __init__(
         self,
@@ -152,7 +152,7 @@ class RotatingFrameBodyElement(Element):
         0.1
     """
 
-    visual = VisualSpec('bodies', {'positions': ('x', 'y'), 'trail': None, 'marks': _get_primaries})
+    visual = ('bodies', {'positions': ('x', 'y'), 'trail': None, 'marks': _get_primaries})
 
     def __init__(
         self,

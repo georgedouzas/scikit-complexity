@@ -11,7 +11,7 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from .....core.components.elements import Element, VisualSpec
+from .....core.components.elements import Element
 from .....core.components.spaces import BaseSpace
 
 
@@ -46,7 +46,7 @@ class NetworkNodeElement(Element):
         [1.0, 2.0, 1.0]
     """
 
-    visual = VisualSpec('agents', {'color_by': 'community'})
+    visual = ('agents', {'color_by': 'community'})
 
     def __init__(
         self,

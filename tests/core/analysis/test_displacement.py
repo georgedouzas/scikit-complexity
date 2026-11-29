@@ -10,7 +10,7 @@ import pytest
 from sage.all__sagemath_symbolics import NN
 
 from skcomplex.core.analysis import DisplacementResult, displacement
-from skcomplex.core.components.elements import Element, VisualSpec
+from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace
@@ -64,7 +64,7 @@ def test_displacement_refuses_states_that_are_no_positions():
 class WalkerElement(Element):
     """Walkers that count their steps, drawn as agents."""
 
-    visual = VisualSpec('agents', {})
+    visual = ('agents', {})
 
     def __init__(
         self,

@@ -9,7 +9,7 @@ from typing import ClassVar
 
 import numpy as np
 
-from ....core.components.laws import BaseLaw, RequirementSpec, UpdateLaw
+from ....core.components.laws import BaseLaw, RequirementsResult, UpdateLaw
 from ....core.errors import RewritingError
 from ._patch_structure_spec import PLACEMENT_DEFAULTS
 from .types import Placement
@@ -67,7 +67,7 @@ class SubstitutionLaw(BaseLaw):
         return ()
 
     @classmethod
-    def _get_requirements(cls) -> RequirementSpec:
+    def _get_requirements(cls) -> RequirementsResult:
         """Return what the law requires of a system: the discrete time of an update."""
         return UpdateLaw.get_requirements()
 

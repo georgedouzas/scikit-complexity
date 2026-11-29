@@ -3,8 +3,7 @@
 import pytest
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.core.components.laws import LinearObjectiveSpec
-from skcomplex.core.components.laws._linear_program import _LinearProgramLaw
+from skcomplex.core.components.laws._linear_program import _LinearObjective, _LinearProgramLaw
 from skcomplex.core.components.spaces._continuous_time import _ContinuousTime
 from skcomplex.core.components.spaces._discrete_time import _DiscreteTime
 from skcomplex.core.components.spaces._static_time import _StaticTime
@@ -30,7 +29,6 @@ def test_prepare_targets_the_variables():
         (([], []), 'at least one variable'),
         (([V], [V + 1]), 'Sage relation'),
         (([V], [V < 1]), 'Sage relation'),
-        (([V], [V <= 1], [V]), 'LinearObjectiveSpec'),
     ],
 )
 def test_check_rejects_a_malformed_program(arguments, message):
@@ -44,4 +42,4 @@ def test_check_rejects_an_unknown_policy_and_sense():
     with pytest.raises(ValidationError, match='raise, zero, hold'):
         _LinearProgramLaw([V], [V <= 1], infeasible='stop')._check()
     with pytest.raises(ValidationError, match='max, min'):
-        _LinearProgramLaw([V], [V <= 1], [LinearObjectiveSpec(V, sense='most')])._check()
+        _LinearProgramLaw([V], [V <= 1], [_LinearObjective(V, sense='most')])._check()

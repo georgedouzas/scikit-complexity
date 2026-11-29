@@ -9,7 +9,7 @@ from dataclasses import dataclass
 import numpy as np
 import numpy.typing as npt
 
-from ...components.laws import DrawSpec
+from ...components.laws._draw import _Draw
 from ...errors import SolverError, ValidationError
 from ...types import Array, Indices
 from ..enums import ReadKind
@@ -27,8 +27,8 @@ READ_SOURCES = frozenset({ReadKind.SINGLE, ReadKind.MEMBER})
 type MemberFunction = tuple[Callable[..., object], tuple[ReferenceSpec | str, ...]]
 """Function of the states and parameters of renewing members and of the values drawn for them, with its readers."""
 
-type Sampler = tuple[DrawSpec, MemberFunction]
-"""DrawSpec of a renewal law with the function of its arguments."""
+type Sampler = tuple[_Draw, MemberFunction]
+"""Draw of a renewal law with the function of its arguments."""
 
 
 @dataclass(frozen=True)
@@ -255,7 +255,7 @@ class RenewalKernel(BaseKernel):
         if not np.all(waiting >= 0):
             error_msg = (
                 f'The renewal law {self.label} drew the waiting time {waiting[~(waiting >= 0)][0]}, but waiting '
-                'times must be nonnegative. DrawSpec them from a distribution with nonnegative support.'
+                'times must be nonnegative. Draw them from a distribution with nonnegative support.'
             )
             raise SolverError(error_msg)
         return times + waiting

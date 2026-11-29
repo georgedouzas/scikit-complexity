@@ -11,30 +11,10 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.spaces import BaseSpace, CellComplexSpace, LatticeSpace
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
-from skcomplex.systems.physics.common.fields import HolonomyScoreSpec, WilsonSamplingInteraction
+from skcomplex.systems.physics.common.fields import WilsonSamplingInteraction
 
 ISOSPIN = MatrixGroupSpec('SU', 2)
 COLOR = MatrixGroupSpec('SU', 3)
-
-
-def test_holonomy_score_keeps_its_group_and_hits():
-    """Test that a valid score keeps its group and its number of hits."""
-    score = HolonomyScoreSpec(np.sum, MatrixGroupSpec('SU', 3), hits=3)
-    assert (score.group.degree, score.hits) == (3, 3)
-
-
-@pytest.mark.parametrize(
-    ('arguments', 'match'),
-    [
-        ({'function': 1.0, 'group': MatrixGroupSpec()}, 'callable'),
-        ({'function': np.sum, 'group': 'SU(2)'}, 'MatrixGroupSpec'),
-        ({'function': np.sum, 'group': MatrixGroupSpec(), 'hits': 0}, 'at least one move'),
-    ],
-)
-def test_holonomy_score_rejects_what_it_cannot_run(arguments, match):
-    """Test that a function that is not callable, a group that is no spec, or no hits raise an error."""
-    with pytest.raises(ValidationError, match=match):
-        HolonomyScoreSpec(**arguments)._check()
 
 
 class IsospinLinkElement(Element):
@@ -167,6 +147,19 @@ def test_holonomy_score_rejects_moves_rules_and_schedules_of_scalars(arguments, 
     """Test that a holonomy score refuses a flip, the heat-bath rule, and the checkerboard schedule."""
     with pytest.raises(ValidationError, match=match):
         _matrix_sampling(ISOSPIN, **arguments).prepare()
+
+
+@pytest.mark.parametrize(
+    ('group', 'arguments', 'match'),
+    [
+        ('SU(2)', {}, "group of sampling 'wilson' is a MatrixGroupSpec"),
+        (ISOSPIN, {'hits': 0}, "sampling 'wilson' proposes at least one move"),
+    ],
+)
+def test_matrix_sampling_rejects_a_group_that_is_no_spec_and_no_hits(group, arguments, match):
+    """Test that a group that is no matrix group, or no hits, raise an error that names the sampling."""
+    with pytest.raises(ValidationError, match=match):
+        _matrix_sampling(group, **arguments).prepare()
 
 
 def test_holonomy_score_needs_a_group_on_the_edges_of_a_cell_complex():

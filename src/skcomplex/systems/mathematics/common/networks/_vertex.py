@@ -8,10 +8,10 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from .....core.components.elements import Element, VisualSpec
+from .....core.components.elements import Element
 from .....core.components.spaces import BaseSpace
 
-DEGREE_VISUAL = VisualSpec('sites', {'states': ['degree']})
+DEGREE_VISUAL = ('sites', {'states': ['degree']})
 
 
 class VertexElement(Element):

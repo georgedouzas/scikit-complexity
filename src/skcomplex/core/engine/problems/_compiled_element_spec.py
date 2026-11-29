@@ -12,8 +12,9 @@ from sage.all__sagemath_symbolics import RR
 
 from ...base import BaseSpec
 from ...components import MatrixGroupSpec
-from ...components.elements import Element, VisualSpec
+from ...components.elements import Element
 from ...enums import VariableKind
+from ...types import Visual
 from ._group_element import _GroupElement
 
 
@@ -197,7 +198,7 @@ class CompiledElementSpec(BaseSpec):
     element: Element | _GroupElement
     states: Mapping[str, str]
     parameters: Mapping[str, str]
-    visual: VisualSpec
+    visual: Visual
     members: int | None = None
     adaptive: Mapping[str, _Variable] = field(default_factory=dict)
     lattice_shape: tuple[int, ...] | None = None

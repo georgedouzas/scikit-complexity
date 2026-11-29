@@ -8,7 +8,6 @@ import pytest
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.engine.compile import PhaseSpec
 from skcomplex.core.engine.runtime import Trajectory
 from skcomplex.core.engine.solvers import AgentView, MesaSolver, SystemView
 from skcomplex.core.errors import ValidationError
@@ -109,7 +108,7 @@ def _run_evolution(evolution: EvolutionInteraction, strategies: np.ndarray, unti
     system = System(
         elements=[group],
         interactions=[ScoringInteraction('scoring', target='agents'), evolution],
-        solver=MesaSolver(phases=[PhaseSpec('scoring'), PhaseSpec('evolution')]),
+        solver=MesaSolver(phases={'scoring': {}, 'evolution': {}}),
     )
     return system.prepare().simulate(until, random_state=seed)
 

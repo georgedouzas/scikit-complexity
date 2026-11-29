@@ -8,7 +8,7 @@ from typing import ClassVar
 
 from sage.all__sagemath_symbolics import Expression
 
-from .....core.components.laws import BaseLaw, RateLaw, RequirementSpec
+from .....core.components.laws import BaseLaw, RateLaw, RequirementsResult
 from .....core.components.laws.utils import has_operator
 from .....core.errors import ValidationError
 
@@ -56,7 +56,7 @@ class GeneratorLaw(BaseLaw):
         return ()
 
     @classmethod
-    def _get_requirements(cls) -> RequirementSpec:
+    def _get_requirements(cls) -> RequirementsResult:
         """Return what the law requires of a system: the continuous time of a rate."""
         return RateLaw.get_requirements()
 

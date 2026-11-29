@@ -18,6 +18,39 @@ from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 
 
+@pytest.mark.parametrize(
+    ('settings', 'message'),
+    [
+        ({'scheme': 'roe'}, "unknown scheme 'roe'"),
+        ({'scheme': 'rusanov', 'scheme_params': {'limiter': 'superbee'}}, "unknown limiter 'superbee'"),
+        ({'scheme': 'godunov', 'scheme_params': {'speed': len}}, "unknown key 'speed' in `scheme_params`"),
+        ({'scheme': 'rusanov', 'scheme_params': [('limiter', None)]}, 'Give a dict of the settings'),
+        ({'scheme_params': {'limiter': None}}, '`scheme_params` but no scheme'),
+    ],
+)
+def test_finite_volume_lattice_rejects_a_scheme_it_cannot_run(settings, message):
+    """Test that an unknown scheme or limiter, a speed of the Godunov flux, no dict, or no scheme raise an error."""
+    with pytest.raises(ValidationError, match=message):
+        LatticeSpace(8, discretization='finite-volume', **settings).prepare()
+
+
+def test_lattice_of_another_discretization_takes_no_scheme():
+    """Test that a finite-difference lattice rejects a finite-volume scheme, and so does a field on it."""
+    with pytest.raises(ValidationError, match="discretization='finite-volume'"):
+        LatticeSpace(8, scheme='rusanov').prepare()
+    field = Element('line', values={'u': 0.0}, space=LatticeSpace(8, scheme='rusanov'))
+    with pytest.raises(ValidationError, match="discretization='finite-volume'"):
+        System(elements=[field]).prepare()
+
+
+def test_finite_volume_lattice_builds_the_scheme_of_its_fields():
+    """Test that the scheme and its settings reach the fields, and no scheme leaves the default to them."""
+    space = LatticeSpace(8, discretization='finite-volume', scheme='godunov', scheme_params={'limiter': 'van-leer'})
+    scheme = space.prepare()._get_scheme()
+    assert (scheme.riemann, scheme.limiter, scheme.speed) == ('godunov', 'van-leer', None)
+    assert LatticeSpace(8, discretization='finite-volume').prepare()._get_scheme() is None
+
+
 def test_lattice_space_prepares_its_facts():
     """Test that a prepared lattice of shape (4, 5) has 20 sites in two dimensions and 20 positions."""
     space = LatticeSpace((4, 5), spacing=0.5).prepare()

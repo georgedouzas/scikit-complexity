@@ -21,7 +21,6 @@ from skcomplex.core.components.spaces import (
     LatticeSpace,
     NetworkSpace,
 )
-from skcomplex.core.engine.compile import PhaseSpec
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.compile.passes._agents_problem import AGENT_RESERVED_NAMES
 from skcomplex.core.engine.solvers import AgentView, MesaSolver, StepSpec
@@ -803,19 +802,19 @@ def _stepped(
     return solver
 
 
-def _visited_system(phase: PhaseSpec, size: int = 4, interactions=()) -> System:
+def _visited_system(phases: dict, size: int = 4, interactions=()) -> System:
     """Return a group of visited agents whose rule runs in a phase of the solver."""
     visited = Element('visited', values={'visits': 0.0, 'trait': 0.0, 'weight': 2.0}, size=size)
     return System(
         elements=[visited],
         interactions=[_rule('visit', 'visited', _visit, phase='visit'), *interactions],
-        solver=MesaSolver(phases=[phase]),
+        solver=MesaSolver(phases=phases),
     )
 
 
-def _visits(visits: float) -> PhaseSpec:
+def _visits(visits: float) -> dict:
     """Return a phase of visits of agents drawn with replacement."""
-    return PhaseSpec('visit', activation='visits', visits=visits)
+    return {'visit': {'activation': 'visits', 'visits': visits}}
 
 
 def test_visits_draw_agents_with_replacement():
@@ -841,8 +840,8 @@ def test_composition_counts_the_values_of_a_state():
 
 def test_periodic_phase_runs_every_period_steps_from_its_offset():
     """Test that a phase of period three and offset one runs in the steps 1, 4, and 7 only."""
-    phase = PhaseSpec('visit', activation='sequential', period=3, offset=1)
-    assert _stepped(_visited_system(phase, size=1), until=8).storage_['visit']['times'] == [1.0, 4.0, 7.0]
+    phases = {'visit': {'activation': 'sequential', 'period': 3, 'offset': 1}}
+    assert _stepped(_visited_system(phases, size=1), until=8).storage_['visit']['times'] == [1.0, 4.0, 7.0]
 
 
 class OccupancyReader(Interaction):
@@ -1257,7 +1256,7 @@ def _market(label='system', solver=None, workers=0):
 
 def test_offer_before_acceptance():
     """Every acceptance refers to an offer made earlier in the same step."""
-    solver = MesaSolver(phases=[PhaseSpec('offers'), PhaseSpec('acceptance')])
+    solver = MesaSolver(phases={'offers': {}, 'acceptance': {}})
     trajectory = _market(solver=solver, workers=5).prepare().simulate(until=10, random_state=0)
     workers = trajectory.get_agents('workers', 10)
     assert np.all(workers.values['stale'] == 0)
@@ -1272,7 +1271,7 @@ def test_undeclared_phase_raises():
 
 def test_run_reads_the_phases_of_a_nested_system():
     """Test that rules run in a phase that the solver of a nested system declares."""
-    nested = _market('market', solver=MesaSolver(phases=[PhaseSpec('offers')]))
+    nested = _market('market', solver=MesaSolver(phases={'offers': {}}))
     trajectory = System(systems=[nested]).prepare().simulate(until=3, random_state=0)
     assert np.all(trajectory.get_agents('market/employers', 3).values['offer'] == 4.0)
 
@@ -1287,7 +1286,7 @@ def test_phases_keep_unphased_systems():
     system = System(
         elements=[counters],
         interactions=[_rule('tick', 'counters', tick)],
-        solver=MesaSolver(phases=[PhaseSpec('extra', repeat=2)]),
+        solver=MesaSolver(phases={'extra': {'repeat': 2}}),
     )
     trajectory = system.prepare().simulate(until=4, random_state=0)
     assert trajectory.get_agents('counters', 4).values['count'].tolist() == [4.0, 4.0, 4.0]
@@ -1297,21 +1296,21 @@ def test_sequential_and_by_type_order():
     """Sequential activation follows creation, and by-type activation follows the listed groups."""
     seen = []
 
-    def system(phase):
+    def system(phases):
         return System(
             elements=[Element('first', size=3), Element('second', size=3)],
             interactions=[
                 _rule('one', 'first', lambda agent, system: seen.append(('first', agent.id)), phase='go'),
                 _rule('two', 'second', lambda agent, system: seen.append(('second', agent.id)), phase='go'),
             ],
-            solver=MesaSolver(phases=[phase]),
+            solver=MesaSolver(phases=phases),
         )
 
-    by_type = PhaseSpec('go', activation='by-type', groups=['second', 'first'])
+    by_type = {'go': {'activation': 'by-type', 'groups': ['second', 'first']}}
     system(by_type).prepare().simulate(until=1, random_state=0)
     assert [group for group, _ in seen] == ['second'] * 3 + ['first'] * 3
     seen.clear()
-    system(PhaseSpec('go', 'sequential')).prepare().simulate(until=1, random_state=0)
+    system({'go': {'activation': 'sequential'}}).prepare().simulate(until=1, random_state=0)
     assert [identity for _, identity in seen] == sorted(identity for _, identity in seen)
 
 
@@ -1446,7 +1445,7 @@ def test_phases_of_the_solver_run_in_order():
             Settle('settle', target='clerk', traders='traders', rule=settle, phase='settle'),
             AgentRule('quote', target='traders', rule=quote, phase='quote'),
         ],
-        solver=MesaSolver(phases=[PhaseSpec('quote'), PhaseSpec('settle')]),
+        solver=MesaSolver(phases={'quote': {}, 'settle': {}}),
     )
     trajectory = system.prepare().simulate(until=3, random_state=0)
     for frame in (1, 2, 3):

@@ -14,7 +14,6 @@ import numpy.typing as npt
 import qutip
 from sage.all__sagemath_symbolics import CC
 
-from .....core.components.elements import VisualSpec
 from .....core.errors import ValidationError
 from ._subsystem import SubsystemElement
 
@@ -87,7 +86,7 @@ class ModeElement(SubsystemElement):
         5
     """
 
-    visual = VisualSpec('expectations')
+    visual = ('expectations', {})
 
     def __init__(
         self,

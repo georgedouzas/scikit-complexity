@@ -26,7 +26,7 @@ from ....core.components.laws.utils import (
     reduce_axes,
     where,
 )
-from ....core.components.spaces import AxisSpec, FiniteVolumeSpec, LatticeSpace, PhaseSpace
+from ....core.components.spaces import LatticeSpace, PhaseSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, RK4Solver
 from ....core.errors import ValidationError
@@ -253,9 +253,10 @@ class ForestSizeStructureSystem(BaseSystem):
             spacing=self.width / self.positions,
             boundary='fixed',
             discretization='finite-volume',
-            scheme=FiniteVolumeSpec(limiter=None),
+            scheme='rusanov',
+            scheme_params={'limiter': None},
         )
-        space = PhaseSpace(position, [AxisSpec('h', self.heights, self.sapling, self.top)])
+        space = PhaseSpace(position, [('h', self.heights, self.sapling, self.top, False)])
         centres = space.prepare().coordinates_['h']
         start = np.tile(0.1 * (centres / self.sapling) ** -2.0, (self.positions, 1))
         forest = PopulationDensityElement('forest', x=start, space=space)

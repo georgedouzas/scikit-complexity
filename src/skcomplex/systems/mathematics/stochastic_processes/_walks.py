@@ -14,7 +14,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import NN, ZZ, sqrt
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ....core.components.laws.utils import bernoulli, both, normal, where
@@ -465,7 +465,7 @@ class AgeingWalkerElement(Element):
         3.0
     """
 
-    visual = VisualSpec('agents', {'color_by': 'x'})
+    visual = ('agents', {'color_by': 'x'})
 
     def __init__(
         self,

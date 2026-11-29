@@ -356,7 +356,7 @@ finite set `{0, 1}`. Change the value with an `UpdateLaw` or a `JumpLaw`, or all
 def _role_cell(name: str, role: RoleSpec) -> str:
     """Return one role of an interaction with the domains it accepts."""
     if role.noise:
-        return f'`{name}`: a `WienerProcessSpec`'
+        return f'`{name}`: Wiener processes `(label, dimension, covariance)`'
     return f'`{name}`: {_values(role.domains, empty="any domain")}'
 
 

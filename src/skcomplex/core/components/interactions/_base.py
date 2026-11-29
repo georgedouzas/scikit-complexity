@@ -30,7 +30,7 @@ from .._role_spec import RoleSpec
 from .._state import _State
 from .._tags import Tags
 from ..base import BaseComponent
-from ..laws import BaseLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
+from ..laws import BaseLaw, NoiseLaw, ObjectiveLaw, RateLaw, RequirementsResult, UpdateLaw
 from ..laws._flow_term import FlowTermLaw
 from ..laws._ordered_noise import _OrderedNoiseLaw
 from ..laws._ordered_rate import _OrderedRateLaw
@@ -41,11 +41,10 @@ from ..laws.utils._history import delayed, derivative, lag
 from ..laws.utils._relaxations import relaxation_of
 from ..spaces import BaseNeighborhood, BaseSpace, ContinuousSpace
 from ..types import AgentViewProtocol, SystemViewProtocol
-from ._interaction_requirement_spec import _InteractionRequirementSpec
-from ._wiener_process_spec import WienerProcessSpec
 
 GRID_CANDIDATES = ('neighbors', 'cell', 'local')
 RATE_DOMAINS = (DomainKind.REAL, DomainKind.INTEGER, DomainKind.COMPLEX, DomainKind.VECTOR)
+WIENER_SIZE = 3
 
 
 class _RealFunction(SymbolicFunction):
@@ -165,8 +164,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         list or an array of numbers is a vector parameter of its length, such as the stiffness of a trap along each
         axis, and a square matrix of numbers a matrix parameter. The allowed values of an argument come from
         `Annotated`, as for the values of an element, such as `k: Annotated[float, RealSet.open(0, oo)] = 1.0` for a
-        positive rate. An argument whose value is a `WienerProcessSpec` binds those processes, as the market noise
-        that drives the prices of several assets does. The parameters keep the order of the arguments.
+        positive rate. The parameters keep the order of the arguments.
         """
         specs = self._get_specs()
         allowed = self._get_allowed()
@@ -174,9 +172,6 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         declared = {}
         for name in inspect.signature(type(self)).parameters:
             value = params.get(name)
-            if isinstance(value, WienerProcessSpec) and name not in specs:
-                declared[name] = _DeclaredVariable(value, RoleSpec(noise=True))
-                continue
             if name in specs or name == 'label' or not self._is_numeric(value):
                 continue
             vector, n_dim, tensor = self._get_shape_of(value)
@@ -1000,31 +995,45 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         return int(best[int(system.rng.integers(len(best)))])
 
     def _check_processes(self) -> None:
-        """Raise an error for a `WienerProcessSpec` argument that holds something else.
+        """Raise an error for a role of Wiener processes that binds no valid tuple.
 
-        Such an argument binds a set of Wiener processes, such as `noise=WienerProcessSpec('market')`, so a path such
-        as `'market'` binds nothing.
+        The tuple is `(label, dimension, covariance)`.
+
+        A role annotated with `WienerProcess`, or declared with `role(noise=True)`, binds a set of Wiener processes,
+        such as `noise=('market', 2, None)`, so a path such as `'market'` binds nothing. The label is a string and the
+        dimension a positive whole number.
 
         Raises:
             RoleError:
-                An argument annotated with `WienerProcessSpec` holds a value other than one, or `None` when it is
-                optional.
+                A role of Wiener processes binds a value that is no tuple of three items, a label that is no string, or
+                a dimension that is no positive whole number.
         """
-        params = self.get_params(deep=False)
-        for name, argument in inspect.signature(type(self).__init__, eval_str=True).parameters.items():
-            annotation = self._get_annotated(argument.annotation)
-            options = get_args(annotation) if get_origin(annotation) in (Union, UnionType) else (annotation,)
-            value = params.get(name)
-            if WienerProcessSpec not in options or isinstance(value, WienerProcessSpec):
+        for name, spec in self._get_specs().items():
+            if not isinstance(spec, RoleSpec) or not spec.noise:
                 continue
-            if value is None and type(None) in options:
+            value = self._get_binding(name)
+            if value is None:
                 continue
-            error_msg = (
-                f'Interaction {self.label!r} takes a WienerProcessSpec for {name}, but got {value!r}. Give the '
-                f"processes, such as {name}=WienerProcessSpec('market'), and give one spec to several interactions to "
-                'share them.'
-            )
-            raise RoleError(error_msg)
+            if not isinstance(value, tuple) or len(value) != WIENER_SIZE:
+                error_msg = (
+                    f'Interaction {self.label!r} binds its role of Wiener processes {name!r} to {value!r}. Give the '
+                    f"tuple (label, dimension, covariance), such as {name}=('market', 1, None), and give one label to "
+                    'several interactions to share the processes.'
+                )
+                raise RoleError(error_msg)
+            label, dimension, _ = value
+            if not isinstance(label, str):
+                error_msg = (
+                    f'Interaction {self.label!r} binds Wiener processes to {name!r} with the label {label!r}, which is '
+                    'no string.'
+                )
+                raise RoleError(error_msg)
+            if isinstance(dimension, bool) or not isinstance(dimension, int) or dimension < 1:
+                error_msg = (
+                    f'Interaction {self.label!r} binds the Wiener processes {label!r} to {name!r} with the dimension '
+                    f'{dimension!r}. Give a positive whole number.'
+                )
+                raise RoleError(error_msg)
 
     def _check_states(self) -> None:
         """Raise an error for a type with states or adaptive parameters without a shape.
@@ -1207,7 +1216,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         self._check_arguments()
         self.laws_: Sequence[BaseLaw] = []
 
-    def get_requirements(self) -> _InteractionRequirementSpec:
+    def get_requirements(self) -> RequirementsResult:
         """Return what the interaction needs.
 
         It needs the element kinds and states of its roles, and its laws' time and space.
@@ -1226,7 +1235,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         """
         laws = self._get_law_classes()
         needs = [law.get_requirements() for law in laws]
-        return _InteractionRequirementSpec(
+        return RequirementsResult(
             time=self._get_accepted([need.time for need in needs]),
             space=self._get_accepted([need.space for need in needs]),
             sites=any(need.sites for need in needs),

@@ -9,7 +9,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import CallSpec, JumpLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import categorical, divergence, reduction, total, where
-from skcomplex.core.components.spaces import FiniteVolumeSpec, LatticeSpace
+from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.solvers import RK4Solver, SSPRKSolver
 from skcomplex.core.errors import BackendWarning, ValidationError
@@ -272,11 +272,17 @@ def _burgers_speed(t, values):
     return values['u']
 
 
-def _burgers(scheme):
+def _burgers(scheme, scheme_params=None):
     """Return the final values of a Burgers field under a finite-volume scheme."""
     n = 40
     centers = (np.arange(n) + 0.5) * 2 * np.pi / n
-    space = LatticeSpace(n, spacing=2 * np.pi / n, discretization='finite-volume', scheme=scheme)
+    space = LatticeSpace(
+        n,
+        spacing=2 * np.pi / n,
+        discretization='finite-volume',
+        scheme=scheme,
+        scheme_params=scheme_params,
+    )
     field = Element('line', values={'u': 1.0 + 0.5 * np.sin(centers)}, space=space)
     flux = Interaction(
         'flux',
@@ -289,4 +295,4 @@ def _burgers(scheme):
 
 def test_scheme_speed_function_equals_the_eigenvalues():
     """Test that a wave speed given as a function gives the run of the same speed from the Jacobian."""
-    assert _burgers(FiniteVolumeSpec(speed=_burgers_speed)) == pytest.approx(_burgers(None), abs=1e-9)
+    assert _burgers('rusanov', {'speed': _burgers_speed}) == pytest.approx(_burgers(None), abs=1e-9)
