@@ -432,9 +432,13 @@ Documented but ignored, for the user to decide:
   systems also keep `context` in `_prepare`, now typed `None`. `LatticeGaugeFieldsSystem` no longer overrides
   `simulate` and gives the Hamiltonian end and step through `_get_end` and `_get_dt`.
 - **Seeds of ready-made systems.** Every ready-made system whose call sites passed a seed to `simulate` and that runs or
-  may run stochastically gained `random_state=None`. Ten ready-made systems whose call sites recorded other observables
-  gained `observables=()`. Wave 3 gives the others theirs and changes the defaults of 0 or 1 to `None`. Seven systems
-  do arithmetic on a plain `int` seed, so they annotate `random_state` as `int` on the class until wave 3 types it.
+  may run stochastically gained `random_state=None`. The ready-made systems whose call sites record other observables
+  gained `observables=()`, and `LotkaVolterraSystem`, whose invariants the guide checks, gained `invariants=None`. Wave
+  3 gives every other system these parameters and changes the defaults of 0 or 1 to `None`. Seven systems do arithmetic
+  on a plain `int` seed, so they annotate `random_state` as `int` on the class until wave 3 types it. The run helpers of
+  the system tests set only the settings a system takes and keep a seed it already holds, and an ensemble prepares a
+  system with a seed once per run, since its seed now also seeds the build, until W3 settles the seeding of the
+  experiments.
 - **Private compile and run (W2).** `skcomplex.core.engine.runtime` no longer exports `compile_problem` and
   `run_problem`. They live in the private module `engine/runtime/_utils.py`, renamed from `_simulate.py`, the one place
   that compiles a system and runs it, so only the library reaches them. They keep names without an underscore because
