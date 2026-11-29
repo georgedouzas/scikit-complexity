@@ -19,7 +19,7 @@ from ....core.analysis import distribution
 from ....core.components import Observable
 from ....core.components.elements import Element, Member, Quantity
 from ....core.components.interactions import BaseInteraction, Interaction
-from ....core.components.laws import BaseLaw, PartnerSpec, UpdateLaw
+from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import pairs, transfer
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.components.types import AgentViewProtocol
@@ -28,7 +28,8 @@ from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Role
-from ...general.matching import MatchingInteraction, MatchSpec, PartnerMatchingSpec
+from ...general.matching import MatchingInteraction
+from ...general.matching.types import Match
 from ..common.resources import RegrowthInteraction
 
 PROPENSITIES = {'fertility': 0.3, 'exploration': 1.0, 'enterprise': 0.3, 'restlessness': 0.1}
@@ -891,14 +892,16 @@ class FoodMarketInteraction(MatchingInteraction[SystemView]):
     `reserve` steps within the budget of their money, with the firms, which provide their stock at their price. The
     market reads the `shortfall` of a person as `reserve * need - food`, and a purchase lowers it by raising the food.
     Every purchase moves the money to the firm, which books it as revenue, and the food to the buyer. Build it with
-    `PartnerMatchingSpec(sight, 'score', score=FoodMarketInteraction.score, value='provider')`, whose score prefers the
-    lowest price. Besides the reporters of a matching, the reporter `gdp` sums the value of the sales of a step.
+    `rule='partner'` and `rule_params={'candidates': sight, 'choice': 'score', 'score': FoodMarketInteraction.score,
+    'value': 'provider'}`, whose score prefers the lowest price. Besides the reporters of a matching, the reporter `gdp`
+    sums the value of the sales of a step.
 
     Examples:
-        >>> from skcomplex.core.components.laws import PartnerSpec
         >>> from skcomplex.systems.economics.macroeconomics import FoodMarketInteraction
-        >>> rule = PartnerMatchingSpec(5.0, 'score', score=FoodMarketInteraction.score, value='provider')
-        >>> FoodMarketInteraction('shops', requesters='people', providers='businesses', rule=rule).reports[-1]
+        >>> params = {'candidates': 5.0, 'choice': 'score', 'score': FoodMarketInteraction.score, 'value': 'provider'}
+        >>> FoodMarketInteraction(
+        ...     'shops', requesters='people', providers='businesses', rule='partner', rule_params=params
+        ... ).reports[-1]
         'gdp'
     """
 
@@ -923,21 +926,27 @@ class FoodMarketInteraction(MatchingInteraction[SystemView]):
         return -float(firm.price) if isinstance(firm, BusinessView) else -math.inf
 
     @staticmethod
-    def sell(match: MatchSpec, system: SystemView) -> None:
+    def sell(*, provider: object, quantity: float, value: float, **kwargs: object) -> None:
         """Book the value of a sale as revenue of the firm.
 
         Args:
-            match:
-                The match of a buyer with a firm.
+            provider:
+                The firm that sells.
 
-            system:
-                The system view of the market.
+            quantity:
+                The food sold.
+
+            value:
+                The price per unit of food.
+
+            **kwargs:
+                The other arguments of the match, which the booking does not read.
         """
-        del system
-        if isinstance(match.provider, BusinessView):
-            match.provider.revenue += match.quantity * match.value
+        del kwargs
+        if isinstance(provider, BusinessView):
+            provider.revenue += quantity * value
 
-    def _report_matches(self, matches: list[MatchSpec], unmatched: float, system: SystemView) -> None:
+    def _report_matches(self, matches: list[Match], unmatched: float, system: SystemView) -> None:
         """Report the price, the volume, the unmatched quantity, and the sales value.
 
         The sales are those of the step.
@@ -953,7 +962,7 @@ class FoodMarketInteraction(MatchingInteraction[SystemView]):
                 The system view of the market.
         """
         super()._report_matches(matches, unmatched, system)
-        system.report('gdp', sum(match.quantity * match.value for match in matches))
+        system.report('gdp', sum(quantity * value for _, _, quantity, value in matches))
 
     @staticmethod
     def _get_shortfall(person: SettlerView) -> float:
@@ -966,12 +975,13 @@ class FoodMarketInteraction(MatchingInteraction[SystemView]):
             return self._get_shortfall(cast(SettlerView, agent))
         return super()._read(agent, name, default)
 
-    def _settle(self, match: MatchSpec, system: SystemView) -> None:
+    def _settle(self, match: Match, system: SystemView) -> None:
         """Settle a sale and give the buyer the food it bought."""
         super()._settle(match, system)
         if self._get_sides(self.quantity)[0] == 'shortfall':
-            person = cast(SettlerView, match.requester)
-            shortfall = self._get_shortfall(person) - match.quantity
+            requester, _, quantity, _ = match
+            person = cast(SettlerView, requester)
+            shortfall = self._get_shortfall(person) - quantity
             person.food = person.reserve * person.need - shortfall
 
 
@@ -981,17 +991,17 @@ class LabourMarketInteraction(MatchingInteraction[SystemView]):
     They take it in random order. A matching of the people, who request a job, with the firms, which provide their
     vacancies: a person whose `hireable` limit admits a job takes the firm of the highest wage within its sight that
     still has a vacancy, and moves to it. The market reads the `hireable` limit of a person as unlimited for an
-    unemployed adult and as none otherwise. Build it with
-    `PartnerMatchingSpec(sight, 'score', score=LabourMarketInteraction.score, value='provider')`.
+    unemployed adult and as none otherwise. Build it with `rule='partner'` and `rule_params={'candidates': sight,
+    'choice': 'score', 'score': LabourMarketInteraction.score, 'value': 'provider'}`.
 
     Examples:
-        >>> from skcomplex.core.components.laws import PartnerSpec
         >>> from skcomplex.systems.economics.macroeconomics import LabourMarketInteraction
         >>> LabourMarketInteraction(
         ...     'jobs',
         ...     requesters='people',
         ...     providers='businesses',
-        ...     rule=PartnerMatchingSpec(5.0, 'score', score=LabourMarketInteraction.score, value='provider'),
+        ...     rule='partner',
+        ...     rule_params={'candidates': 5.0, 'choice': 'score', 'score': LabourMarketInteraction.score},
         ...     reserve=('hireable', 'reserve'),
         ...     quantity=('quantity', 'vacancies'),
         ...     on_match=LabourMarketInteraction.hire,
@@ -1018,18 +1028,21 @@ class LabourMarketInteraction(MatchingInteraction[SystemView]):
         return float(firm.wage) if isinstance(firm, BusinessView) else -math.inf
 
     @staticmethod
-    def hire(match: MatchSpec, system: SystemView) -> None:
+    def hire(*, requester: object, provider: object, **kwargs: object) -> None:
         """Employ a matched person at its firm and move it there.
 
         Args:
-            match:
-                The match of a person with a firm.
+            requester:
+                The person who takes the job.
 
-            system:
-                The system view of the market.
+            provider:
+                The firm with the vacancy.
+
+            **kwargs:
+                The other arguments of the match, which the hire does not read.
         """
-        del system
-        person, firm = match.requester, match.provider
+        del kwargs
+        person, firm = requester, provider
         if isinstance(person, SettlerView) and isinstance(firm, BusinessView):
             person.employer = float(firm.id)
             person.move_to(firm.location)
@@ -1195,7 +1208,7 @@ class MetaphoriaSystem(BaseSystem):
         holders: list[SettlerView] | list[BusinessView] = cast(list[SettlerView], system.get_agents('people'))
         if not any(holder.alive for holder in holders):
             holders = cast(list[BusinessView], system.get_agents('businesses'))
-        found = cast(Dividends, list(pairs(banks, holders, system.rng, PartnerSpec('all', 'uniform'))))
+        found = cast(Dividends, list(pairs(banks, holders, system.rng, 'partners')))
         for index in system.rng.permutation(len(found)):
             bank, holder = found[int(index)]
             income = bank.money + bank.loans
@@ -1257,7 +1270,13 @@ class MetaphoriaSystem(BaseSystem):
             'jobs',
             requesters='people',
             providers='businesses',
-            rule=PartnerMatchingSpec(SIGHT, 'score', score=LabourMarketInteraction.score, value='provider'),
+            rule='partner',
+            rule_params={
+                'candidates': SIGHT,
+                'choice': 'score',
+                'score': LabourMarketInteraction.score,
+                'value': 'provider',
+            },
             reserve=('hireable', 'reserve'),
             quantity=('quantity', 'vacancies'),
             phase='hiring',
@@ -1267,7 +1286,13 @@ class MetaphoriaSystem(BaseSystem):
             'shops',
             requesters='people',
             providers='businesses',
-            rule=PartnerMatchingSpec(SIGHT, 'score', score=FoodMarketInteraction.score, value='provider'),
+            rule='partner',
+            rule_params={
+                'candidates': SIGHT,
+                'choice': 'score',
+                'score': FoodMarketInteraction.score,
+                'value': 'provider',
+            },
             reserve=('reserve', 'price'),
             quantity=('shortfall', 'stock'),
             cap='money',

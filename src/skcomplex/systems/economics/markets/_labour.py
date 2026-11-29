@@ -24,7 +24,7 @@ from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
-from ...general.matching import MatchingInteraction, MatchSpec, StableMatchingSpec
+from ...general.matching import MatchingInteraction
 
 
 @runtime_checkable
@@ -278,7 +278,7 @@ class JobOffersInteraction(Interaction):
             worker.duration = float(searching)
 
 
-def hire(trade: MatchSpec, system: SystemView) -> None:
+def hire(requester: object, provider: object, quantity: float, value: float, system: SystemView) -> None:
     """Record the employer, the wage, and the steps of the hire on the hired worker.
 
     The steps are those of the hire and of its offer. The hired worker keeps its search flag `supply` until the next
@@ -286,17 +286,26 @@ def hire(trade: MatchSpec, system: SystemView) -> None:
     the step.
 
     Args:
-        trade:
-            The match of a firm, the requester of labour, with a worker, its provider.
+        requester:
+            The firm, the requester of labour.
+
+        provider:
+            The hired worker, the provider of labour.
+
+        quantity:
+            The matched quantity of labour.
+
+        value:
+            The wage of the hire.
 
         system:
             The system view of the market.
     """
-    worker, firm = trade.provider, trade.requester
+    worker, firm = provider, requester
     if not isinstance(worker, JobseekerView) or not isinstance(firm, EmployerView):
         return
-    worker.employer, worker.wage, worker.duration = float(firm.id), trade.value, 0.0
-    worker.supply += trade.quantity
+    worker.employer, worker.wage, worker.duration = float(firm.id), value, 0.0
+    worker.supply += quantity
     worker.hired, worker.offer = system.time, firm.posted
 
 
@@ -428,11 +437,12 @@ class LabourMarketSystem(BaseSystem):
             decline=self.decline,
             size=self.n_workers,
         )
-        market = MatchingInteraction(
+        market = MatchingInteraction[SystemView](
             'labour',
             requesters='firms',
             providers='workers',
-            rule=StableMatchingSpec(value='requester'),
+            rule='stable',
+            rule_params={'value': 'requester'},
             reserve=('bid', 'ask'),
             quantity=('demand', 'supply'),
             phase='matching',

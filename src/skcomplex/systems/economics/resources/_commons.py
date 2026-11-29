@@ -20,7 +20,7 @@ from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import transfer
 from ....core.components.spaces import BaseSpace, LatticeSpace
-from ....core.components.types import AgentViewProtocol, SystemViewProtocol
+from ....core.components.types import AgentViewProtocol, Pairing, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
@@ -28,8 +28,8 @@ from ....core.errors import SimulationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
 from ...general.agents import BirthDeathInteraction
-from ...general.matching import MatchingInteraction, MatchSpec, PartnerMatchingSpec, RandomSearchSpec
-from ...general.matching.types import MatchingRule
+from ...general.matching import MatchingInteraction
+from ...general.matching.types import Match
 from ..common.policy import PolicyRuleInteraction
 
 UNLIMITED = 1e9
@@ -295,7 +295,8 @@ class GrazingInteraction(MatchingInteraction[SystemView]):
     """Grazing of the meadow, a matching of the cows with the pastures.
 
     After the matching every cow eats and burns energy. The rule of the matching pairs the cows with the pastures, such
-    as `PartnerMatchingSpec('local', 'score', score=GrazingInteraction.score, value='provider')`, which pairs every cow,
+    as `rule='partner'` with `rule_params={'candidates': 'local', 'choice': 'score', 'score': GrazingInteraction.score,
+    'value': 'provider'}`, which pairs every cow,
     in random order, with the free pasture of most grass in its cell or the cells around it, ties broken at random. A
     pasture takes one cow, its default quantity of one unit. Every matched cow moves to its pasture and eats up to its
     appetite as a transfer of grass to its energy, and its herder earns milk for what it ate. Then every cow burns its
@@ -312,7 +313,10 @@ class GrazingInteraction(MatchingInteraction[SystemView]):
             The path of the group of pastures.
 
         rule:
-            The spec of the algorithm that pairs the cows with the pastures.
+            The name of the algorithm that pairs the cows with the pastures, as in `MatchingInteraction`.
+
+        rule_params:
+            The settings of the rule, or `None` for its defaults.
 
         phase:
             The phase the grazing runs in.
@@ -341,14 +345,22 @@ class GrazingInteraction(MatchingInteraction[SystemView]):
         *,
         requesters: Role,
         providers: Role,
-        rule: MatchingRule = RandomSearchSpec(),
+        rule: str | Pairing = 'random-search',
+        rule_params: Mapping[str, object] | None = None,
         phase: str | None = 'grazing',
         herders: Role,
         appetite: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         metabolism: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         milk: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
     ) -> None:
-        super().__init__(label, requesters=requesters, providers=providers, rule=rule, phase=phase)
+        super().__init__(
+            label,
+            requesters=requesters,
+            providers=providers,
+            rule=rule,
+            rule_params=rule_params,
+            phase=phase,
+        )
         self.herders = herders
         self.appetite = appetite
         self.metabolism = metabolism
@@ -381,7 +393,7 @@ class GrazingInteraction(MatchingInteraction[SystemView]):
             raise SimulationError(error_msg)
         return herder
 
-    def _settle(self, match: MatchSpec, system: SystemView) -> None:
+    def _settle(self, match: Match, system: SystemView) -> None:
         """Move the cow of a match to its pasture and feed it.
 
         Its herder is paid for what it ate.
@@ -393,7 +405,7 @@ class GrazingInteraction(MatchingInteraction[SystemView]):
             system:
                 The system view of the grazing.
         """
-        cow, pasture = match.requester, match.provider
+        cow, pasture, _, _ = match
         if not isinstance(cow, CowView) or not isinstance(pasture, PastureView):
             return
         cow.move_to(pasture.location)
@@ -691,7 +703,13 @@ class TragedyOfTheCommonsSystem(BaseSystem):
             'grazing',
             requesters='cows',
             providers='meadow',
-            rule=PartnerMatchingSpec('local', 'score', score=GrazingInteraction.score, value='provider'),
+            rule='partner',
+            rule_params={
+                'candidates': 'local',
+                'choice': 'score',
+                'score': GrazingInteraction.score,
+                'value': 'provider',
+            },
             herders='herders',
         )
         self.system_ = System(

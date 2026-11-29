@@ -8,12 +8,10 @@ from sage.modules.free_module_element import FreeModuleElement
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import PartnerSpec, UpdateLaw
+from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.components.types import AgentViewProtocol, Process, SystemViewProtocol, Target
 from skcomplex.core.systems import System
-from skcomplex.systems.general.matching import RandomSearchSpec
-from skcomplex.systems.general.matching.types import MatchingRule
 
 
 def test_targets_are_symbolic_expressions_or_vectors():
@@ -54,14 +52,6 @@ def test_agent_views_have_an_id_a_location_and_a_life():
     )
     assert isinstance(view, AgentViewProtocol)
     assert not isinstance(SimpleNamespace(id=1), AgentViewProtocol)
-
-
-def test_matching_rules_are_the_matching_specs():
-    """Test that a matching rule is one of the specs of the matching algorithms."""
-    rules = typing.get_args(MatchingRule.__value__)
-    assert RandomSearchSpec in rules
-    assert PartnerSpec in rules
-    assert len(rules) == 8
 
 
 def test_views_of_the_agent_stepper_offer_every_member_of_the_protocols() -> None:

@@ -20,15 +20,15 @@ from ....core.components.elements import Element, VisualSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.spaces import BaseSpace, LatticeSpace
-from ....core.components.types import AgentViewProtocol
+from ....core.components.types import AgentViewProtocol, Pairing
 from ....core.engine.backends import BaseBackend
 from ....core.engine.compile import PhaseSpec
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
 from ...general.agents import ImitationInteraction
-from ...general.matching import ContinuousMatchingSpec, MatchingInteraction, MatchSpec, RandomSearchSpec
-from ...general.matching.types import MatchingRule
+from ...general.matching import MatchingInteraction
+from ...general.matching.types import Match
 from ..common.forecasting import heuristics
 
 LOWEST_PRICE = 0.01
@@ -362,7 +362,10 @@ class BookInteraction(MatchingInteraction[SystemView]):
             The path of the group of selling traders.
 
         rule:
-            The spec of the algorithm that matches the orders, such as `ContinuousMatchingSpec()`.
+            The name of the algorithm that matches the orders, such as `'continuous'`, as in `MatchingInteraction`.
+
+        rule_params:
+            The settings of the rule, or `None` for its defaults.
 
         reserve:
             The states with the limit prices of the buyers and of the sellers.
@@ -380,7 +383,8 @@ class BookInteraction(MatchingInteraction[SystemView]):
             The phase the book clears in.
 
         on_match:
-            A function of every trade and the system view, run after the transfers, or `None`.
+            A function of every trade, run after the transfers with the keyword arguments of `MatchingInteraction`, or
+            `None`.
 
         opening:
             The price before the first trade.
@@ -399,13 +403,14 @@ class BookInteraction(MatchingInteraction[SystemView]):
         *,
         requesters: Role,
         providers: Role,
-        rule: MatchingRule = RandomSearchSpec(),
+        rule: str | Pairing = 'random-search',
+        rule_params: Mapping[str, object] | None = None,
         reserve: str | tuple[str, str] = ('bid', 'ask'),
         quantity: str | tuple[str, str] = ('demand', 'supply'),
         cap: str = 'money',
         transfers: Sequence[tuple[str, int]] = (('money', -1), ('shares', 1)),
         phase: str | None = 'trade',
-        on_match: Callable[[MatchSpec, SystemView], None] | None = None,
+        on_match: Callable[..., None] | None = None,
         opening: float = 100.0,
     ) -> None:
         super().__init__(
@@ -413,6 +418,7 @@ class BookInteraction(MatchingInteraction[SystemView]):
             requesters=requesters,
             providers=providers,
             rule=rule,
+            rule_params=rule_params,
             reserve=reserve,
             quantity=quantity,
             cap=cap,
@@ -422,7 +428,7 @@ class BookInteraction(MatchingInteraction[SystemView]):
         )
         self.opening = opening
 
-    def _report_matches(self, matches: list[MatchSpec], unmatched: float, system: SystemView) -> None:
+    def _report_matches(self, matches: list[Match], unmatched: float, system: SystemView) -> None:
         """Report the last traded price and the traded volume.
 
         When nothing trades, it reports the previous price.
@@ -439,9 +445,9 @@ class BookInteraction(MatchingInteraction[SystemView]):
         """
         del unmatched
         last = system.get_history('price', 1)
-        price = matches[-1].value if matches else (float(last[-1]) if len(last) else self.opening)
+        price = matches[-1][3] if matches else (float(last[-1]) if len(last) else self.opening)
         system.report('price', price)
-        system.report('volume', sum(match.quantity for match in matches))
+        system.report('volume', sum(quantity for _, _, quantity, _ in matches))
 
 
 class OrderBookSystem(BaseSystem):
@@ -571,7 +577,7 @@ class OrderBookSystem(BaseSystem):
                     'book',
                     requesters='traders',
                     providers='traders',
-                    rule=ContinuousMatchingSpec(),
+                    rule='continuous',
                     opening=self.fundamental,
                 ),
                 AccountingInteraction('accounts', target='traders'),
