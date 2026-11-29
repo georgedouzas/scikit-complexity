@@ -56,7 +56,7 @@
 - [ ] 5.5 Read each duplicate the cleanup kept across packages, the two `FreeFlightInteraction` classes and the field
       copies of the core helpers `_resolve`, `_evaluate` and `_trend`, and report whether one copy can serve all and
       what would move where, without changing code, for the user to decide
-- [ ] 5.6 Check every constructor parameter stored as an attribute for a reader, and remove the dead ones with their
+- [x] 5.6 Check every constructor parameter stored as an attribute for a reader, and remove the dead ones with their
       tests and docs
 - [x] 5.3 Record in design.md what was removed and anything kept that looks unused, with the reason, such as public
       API or an extension point
