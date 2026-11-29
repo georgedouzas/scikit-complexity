@@ -770,6 +770,11 @@ follow from them. The user accepts or rejects each one.
 - All other proposals accepted: B1 to B4, S1 to S7, W1 to W6, N1, N2, E1, E2 and D1. For D1 the README analogy is
   made true by letting `solver` and `backend` take names beside instances, with `solver_params` and `backend_params`.
 
+- `Trajectory` becomes the frozen `TrajectoryResult`, decided by the user on 2026-11-29, in wave 2 with the other
+  results.
+- The paths that call `_prepare` directly on a built clone, `BaseSystem._get_composite` and the composite of
+  `analysis/_base`, go through `_check` first, in wave 2.
+
 ### Order of the work (task 7.3)
 
 The proposals are applied in waves so that no two agents edit the same files, and each wave builds on the last.
