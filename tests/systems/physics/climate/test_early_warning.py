@@ -18,7 +18,7 @@ def test_early_warning_equals_the_rolling_analysis():
     """Test that every indicator equals the detrended rolling statistic of its kind, the main one autocorrelation."""
     series = _approaching_fold(np.random.default_rng(8))
     warning = early_warning(series, window=300)
-    for kind in ('variance', 'autocorrelation', 'skewness'):
+    for kind in ('variance', 'autocorrelation', 'skewness', 'reddening'):
         found = rolling(series, kind=kind, window=300, detrend=True)
         np.testing.assert_array_equal(getattr(warning, kind), found.statistic)
         np.testing.assert_array_equal(getattr(warning, f'{kind}_trend'), found.trend)

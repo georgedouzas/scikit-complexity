@@ -380,3 +380,8 @@ future cases.
   Its module declares the tags of a system, as the other symbolic analyses do, but it is not listed for discovery,
   since it reads a namespace and not a source. It serves the total population of an epidemic, the biomass of a food
   web, the money of an exchange economy, and the charge of a circuit, besides the brackets and charges of mechanics.
+- **Reddening.** `rolling(kind='reddening')` computes the reddening that `early_warning` computed before, the ratio
+  of the mean power of the lowest eighth of the frequencies of a window to that of the highest half, with the same
+  numbers. `early_warning` reads its four indicators from `rolling`, so its copies of the trend and of the rolling
+  windows are gone and `EarlyWarningResult` is unchanged. A window whose high frequencies carry no power gives `nan`
+  as before, and the trend leaves it out as it leaves out the windows before the first full one.

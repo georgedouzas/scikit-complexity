@@ -17,7 +17,7 @@ from ._analysis_tags import AnalysisTags
 from ._base import _check_choice, _read_real, _read_series
 from .types import DataSource
 
-KINDS = ('variance', 'autocorrelation', 'skewness')
+KINDS = ('variance', 'autocorrelation', 'skewness', 'reddening')
 MIN_WINDOW = 3
 TAGS = AnalysisTags(DataKind.SERIES)
 
@@ -73,7 +73,9 @@ def rolling(
     Every window holds the `window` values that end at a sample, possibly with a linear trend removed first, and the
     statistic of the window is set at that sample. The trend of the statistic is the tau of Kendall against time, such
     as 1 for the variance of `[0, 1, 0, 2, 0, 3]`, whose swings grow. It finds the early warnings of a tipping point,
-    such as a rising variance before a lake turns turbid, a market crashes, or a climate shifts.
+    such as a rising variance before a lake turns turbid, a market crashes, or a climate shifts, or a reddening
+    spectrum before an epileptic seizure. The reddening of `[3, -3, 3, -2, 2, -1, 1, 0, 1, 1]` rises as its fast swings
+    die out.
 
     Read more in the user guide, under Analyse.
 
@@ -83,7 +85,9 @@ def rolling(
 
         kind:
             What to return. `'variance'` gives the variance of every window, `'autocorrelation'` the correlation of
-            every window with itself one step later, and `'skewness'` the skewness of every window.
+            every window with itself one step later, `'skewness'` the skewness of every window, and `'reddening'`
+            the ratio of the mean power of the lowest eighth of the frequencies of every window to that of the
+            highest half, which rises as fluctuations slow down, as in Dakos et al. (2012).
 
         variables:
             The variables of a trajectory to read, or `None` for every scalar series.
@@ -110,6 +114,8 @@ def rolling(
         >>> from skcomplex.core.analysis import rolling
         >>> rolling([0, 1, 0, 2, 0, 3], window=3).trend.tolist()
         [1.0]
+        >>> rolling([3, -3, 3, -2, 2, -1, 1, 0, 1, 1], kind='reddening', window=4).trend.round(2).tolist()
+        [0.9]
     """
     _check_choice('rolling', 'kind', kind, KINDS)
     if window is None or window < MIN_WINDOW:
@@ -123,12 +129,25 @@ def rolling(
     return RollingResult(series.values, series.labels, statistic, trend)
 
 
+def _reddening(segment: Array) -> float:
+    """Return the ratio of the mean power of low frequencies to that of high ones.
+
+    The low frequencies are the lowest eighth, and the high ones the highest half.
+    """
+    power = np.abs(np.fft.rfft(segment)[1:]) ** 2
+    low = power[: max(power.size // 8, 1)]
+    high = power[power.size // 2 :]
+    return float(low.mean() / high.mean()) if high.mean() > 0 else float('nan')
+
+
 def _statistic(segment: Array, kind: str) -> float:
     """Return the statistic of one kind of a window."""
     if kind == 'variance':
         return float(segment.var())
     if kind == 'autocorrelation':
         return float(np.corrcoef(segment[:-1], segment[1:])[0, 1])
+    if kind == 'reddening':
+        return _reddening(segment)
     return float(stats.skew(segment))
 
 

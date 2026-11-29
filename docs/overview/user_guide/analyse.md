@@ -451,8 +451,9 @@ phase. The second series copies the first with a lag of one, so 1.0 bit flows fr
   exponent and diffusion coefficient are fitted over a chosen range of lags.
 - The fluctuation analyses come from `nolds`. Detrended fluctuation analysis of any order gives `H + 1` for an
   integrated series such as a random walk, as above. The rescaled range is the other kind.
-- `rolling` gives the variance, the lag-one autocorrelation, or the skewness in rolling windows, with its trend.
-  A rising trend of these is an early warning of tipping.
+- `rolling` gives the variance, the lag-one autocorrelation, the skewness, or the reddening of the spectrum in rolling
+  windows, with its trend. A rising trend of these is an early warning of tipping, before a lake turns turbid, a
+  market crashes, a climate shifts, or a seizure starts.
 - `information` measures structure and information flow by its `kind`, such as `'mutual'` and `'transfer'`, as
   in Lindgren's information theory of complex systems.
 - `entropy` gives the Shannon, block, rate, excess, permutation, and Lempel-Ziv entropies by its `kind`. Its
