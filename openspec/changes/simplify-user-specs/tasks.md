@@ -59,3 +59,6 @@
 - [ ] 6.2 Add the tests of public specs and of trajectory results, in the tests that mirror the packages
 - [ ] 6.3 Run black, ruff, mypy, pydoclint, interrogate, lint-imports and the convention checks, the test groups of
       every touched package, and the full suite at the end
+- [ ] 6.4 Add delta specs that rewrite every requirement of the main specs that names a removed spec class, so that
+      after the sync no main spec names one, as `isotope-labelling`, `learning-dynamics`, `symbolic-analysis`,
+      `constraint-satisfaction`, `rewriting-systems`, `molecular-structures` and `search-processes` do now

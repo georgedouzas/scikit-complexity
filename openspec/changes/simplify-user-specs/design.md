@@ -162,6 +162,11 @@ here.
 - **Hilbert spaces.** `HilbertSpec` is replaced by plain keywords on the quantum elements, and `mode_space()` returns a
   dict to unpack into them.
 
+- **Answers of the user while applying (2026-11-29).** `TrainingInteraction` takes only its data as a dict, and its
+  optimizer settings `learning_rate`, `momentum`, `beta1` and `beta2` stay keywords, since a `simulate` schedule
+  changes them between epochs. The public base `SubsystemElement` in `physics/common/quantum` stays as the shared
+  base of the qubit, mode, spin and site elements.
+
 ## Removal and dead code (asked by the user, 2026-11-29)
 
 - Every spec the audit table replaces is removed with its module, export, tests and mentions, with no alias, and a
