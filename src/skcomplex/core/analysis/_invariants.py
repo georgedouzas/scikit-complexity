@@ -19,6 +19,7 @@ from ..errors import AnalysisError
 from ..systems import System
 from ._analysis_tags import AnalysisTags
 from ._base import _get_system, _read_system
+from ._expressions import express
 from ._stability import StabilityResult, _Dynamics
 from .types import DataSource
 
@@ -123,6 +124,7 @@ def invariants(
     See Also:
         stability: Finds the fixed points of a system and whether they are stable.
         symbolic: Derives the equations of a system as symbolic expressions.
+        express: Returns an observable or a path of a system in the symbols of its states.
 
     Examples:
         >>> from skcomplex.core.analysis import invariants
@@ -146,7 +148,7 @@ def invariants(
     rng = np.random.default_rng(random_state)
     rates, conserved, methods = {}, {}, {}
     for expression in expressions:
-        value = _evaluate(namespace, expression)
+        value = express(namespace, expression)
         terms = [value.diff(SR(dynamics.problem.time))]
         terms += [value.diff(item) * rate for item, rate in zip(dynamics.symbols, dynamics.rates, strict=True)]
         rate, is_conserved, method = _decide(dynamics, terms, rng, samples)
@@ -164,27 +166,6 @@ def _check_inputs(expressions: Sequence[Observable], samples: int) -> None:
     if not isinstance(samples, int) or samples < 1:
         error_msg = f'samples = {samples!r} must be a positive integer.'
         raise AnalysisError(error_msg)
-
-
-def _resolve(namespace: SimpleNamespace, path: str) -> object:
-    """Return the namespace of the element or state at a path of the system.
-
-    An error is raised when there is none.
-    """
-    value: object = namespace
-    for part in path.replace('/', '.').split('.'):
-        if not hasattr(value, part):
-            error_msg = f'The system has no element or state at {path!r}. Give the path of a state, such as `a.x`.'
-            raise AnalysisError(error_msg)
-        value = getattr(value, part)
-    return value
-
-
-def _evaluate(namespace: SimpleNamespace, expression: Observable) -> Expression:
-    """Return the expression of an observable in the symbols of the system."""
-    value = expression.expression
-    scope = namespace if expression.element is None else _resolve(namespace, expression.element)
-    return SR(value(scope) if callable(value) else value)
 
 
 def _vanishes(dynamics: _Dynamics, terms: list[Expression], rng: np.random.Generator, samples: int) -> bool:

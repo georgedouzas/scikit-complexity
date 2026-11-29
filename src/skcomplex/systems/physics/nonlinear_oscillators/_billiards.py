@@ -21,13 +21,14 @@ from sage.sets.real_set import RealSet
 from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
-from ....core.components.laws import EventLaw, RateLaw
+from ....core.components.laws import EventLaw
 from ....core.components.laws.utils import where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
+from ..common.particles import FreeFlightInteraction
 
 ANGLES = (-math.pi / 2, math.pi / 6, 5 * math.pi / 6)
 SHAPES = ('sinai', 'mushroom', 'three_disk')
@@ -257,40 +258,6 @@ class ThreeDiskBilliardElement(Element):
         self.vy = vy
         self.spacing = spacing
         self.radius = radius
-
-
-class FreeFlightInteraction(Interaction):
-    """Free flight `x' = vx`, `y' = vy` of a particle in the plane.
-
-    Args:
-        label:
-            The label of the interaction.
-
-        target:
-            The path of the particle.
-
-    Examples:
-        >>> from skcomplex.systems.physics.nonlinear_oscillators import FreeFlightInteraction
-        >>> FreeFlightInteraction('flight', target='particle').target
-        'particle'
-    """
-
-    law_classes = (RateLaw,)
-
-    def __init__(self, label: str, *, target: Role) -> None:
-        super().__init__(label)
-        self.target = target
-
-    def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the rates of the position of the particle.
-
-        Args:
-            context:
-                The namespace of the particle and the time `t`.
-        """
-        super()._prepare(context)
-        p, t = context.target, context.t
-        self.laws_ = [RateLaw(p.x.diff(t), p.vx), RateLaw(p.y.diff(t), p.vy)]
 
 
 class BilliardWallInteraction(Interaction):

@@ -6,7 +6,6 @@ The package covers Duffing, Toda, Van der Pol, Stuart-Landau, Adler, impulses, b
 from ._billiards import (
     BilliardsSystem,
     BilliardWallInteraction,
-    FreeFlightInteraction,
     MushroomBilliardElement,
     SinaiBilliardElement,
     ThreeDiskBilliardElement,
@@ -43,7 +42,6 @@ __all__: list[str] = [
     'ForcedTodaSystem',
     'ForcedVanDerPolInteraction',
     'ForcedVanDerPolSystem',
-    'FreeFlightInteraction',
     'HenonHeilesElement',
     'HenonHeilesSystem',
     'ImpulsiveOscillatorElement',

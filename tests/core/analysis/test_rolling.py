@@ -1,4 +1,4 @@
-"""Test the rolling variance, autocorrelation, and skewness of series, such as series approaching a tipping point."""
+"""Test the rolling statistics of series, such as series approaching a tipping point."""
 
 import numpy as np
 import pytest
@@ -67,3 +67,26 @@ def test_rolling_rejects_kinds_and_windows():
         rolling(np.zeros(20))
     with pytest.raises(AnalysisError, match='must lie between'):
         _rolling('variance', np.zeros(10), 20)
+
+
+def test_rolling_reddening_keeps_the_values_of_early_warning():
+    """Test that the rolling reddening of a short series keeps the values of early warnings, with and without trend."""
+    series = np.array([0.0, 1.0, -0.5, 2.0, 0.3, -1.2, 2.5, 0.1, 1.7, -0.8, 3.0, 0.4])
+    expected = {
+        False: [0.001016, 0.128463, 0.093845, 0.149363, 0.076189],
+        True: [0.009853, 0.108176, 0.09895, 0.115951, 0.021207],
+    }
+    for detrend, values in expected.items():
+        result = rolling(series, kind='reddening', window=8, detrend=detrend)
+        assert np.isnan(result.statistic[0, :7]).all()
+        np.testing.assert_allclose(result.statistic[0, 7:], values, atol=1e-6)
+        assert result.trend.tolist() == pytest.approx([0.2])
+
+
+def test_rolling_reddening_rises_as_a_series_slows_down():
+    """Test that the reddening of an AR(1) series whose coefficient rises towards 1 has a positive trend."""
+    rng = np.random.default_rng(8)
+    series = np.zeros(3000)
+    for t in range(1, series.size):
+        series[t] = (0.1 + 0.88 * t / series.size) * series[t - 1] + rng.standard_normal()
+    assert rolling(series, kind='reddening', window=300, detrend=True).trend[0] > 0

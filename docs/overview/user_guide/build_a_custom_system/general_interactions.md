@@ -290,7 +290,17 @@ momentum = Observable('angular_momentum', lambda s: s.planet.x * s.planet.py - s
 invariants(system, expressions=[momentum]).conserved
 ```
 
-The angular momentum is conserved. The mechanics family of physics adds `poisson_brackets`, the brackets over the canonical
+The angular momentum is conserved. `express` writes an `Observable`, or the path of a state such as `'planet.x'`, in the
+symbols of the states of a system, as the symbolic analyses read it.
+
+```python continuation
+from skcomplex.core.analysis import express
+
+express(invariants(system).namespace, momentum)
+```
+
+The formula is `x py - y px` in the symbols of the planet. The same call gives the total population of an epidemic or
+the money of an exchange economy. The mechanics family of physics adds `poisson_brackets`, the brackets over the canonical
 pairs, and `noether`, which checks a symmetry against the Hamiltonian or the Lagrangian and gives its Noether charge,
 the quantity that a continuous symmetry conserves.
 

@@ -410,6 +410,23 @@ future cases.
   four indicators that `rolling` did not compute. Reddening is an early-warning indicator of critical transitions
   in climate, ecology, finance and medicine (Dakos et al. 2012), so `rolling` gains the kind `'reddening'`, and
   `early_warning` reads all four trends from `rolling`.
+- **Free flight.** `FreeFlightInteraction` lives in `systems/physics/common/particles/_free_flight.py` and keeps the
+  docstring of the mechanics copy, which says why the particle moves along straight lines. `BilliardsSystem` and
+  `CircularBilliardSystem` import it from `skcomplex.systems.physics.common.particles`, and neither
+  `nonlinear_oscillators` nor `mechanics` exports it any more.
+- **Expressions.** `express(namespace, expression)` of `skcomplex.core.analysis` replaces the private `_resolve` and
+  `_evaluate` of the core and their copy in the mechanics family. An `Observable` gives its formula and a dotted or
+  slashed path gives what it names, the symbol of a state, the vector of a vector state, or the namespace of an
+  element, since the mechanics family reads the elements its roles name. It takes the namespace that `invariants`
+  already builds, the `namespace` of `InvariantsResult`, so it compiles nothing again and the result gains no method.
+  Its module declares the tags of a system, as the other symbolic analyses do, but it is not listed for discovery,
+  since it reads a namespace and not a source. It serves the total population of an epidemic, the biomass of a food
+  web, the money of an exchange economy, and the charge of a circuit, besides the brackets and charges of mechanics.
+- **Reddening.** `rolling(kind='reddening')` computes the reddening that `early_warning` computed before, the ratio
+  of the mean power of the lowest eighth of the frequencies of a window to that of the highest half, with the same
+  numbers. `early_warning` reads its four indicators from `rolling`, so its copies of the trend and of the rolling
+  windows are gone and `EarlyWarningResult` is unchanged. A window whose high frequencies carry no power gives `nan`
+  as before, and the trend leaves it out as it leaves out the windows before the first full one.
 
 ## Audit for the scikit-learn way (task 7.1)
 
