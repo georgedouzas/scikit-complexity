@@ -18,7 +18,7 @@ from ..types import Array
 from ._analysis_tags import AnalysisTags
 from ._base import _composite, _read_system
 from ._stability import StabilityResult
-from ._utils import compile_problem
+from ._utils import get_general_problem
 from .types import DataSource
 
 TAGS = AnalysisTags(DataKind.SYSTEM)
@@ -164,7 +164,7 @@ def linearization(
             'linearization computes the regulator from both state_weights and control_weights. Give both, or neither.'
         )
         raise AnalysisError(error_msg)
-    problem = compile_problem(_read_system(source), 'Linearization')
+    problem = get_general_problem(_read_system(source), 'Linearization')
     if problem.form != FormKind.ODE:
         error_msg = f'linearization takes systems under continuous time, but the system is a {problem.form}.'
         raise ValidationError(error_msg)

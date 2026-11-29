@@ -144,11 +144,12 @@ def basin_stability(
     rows = _get_rows(bounds, 'random', n, random_state, integers)
     if vectorized:
         values = {path: np.asarray([row[path] for row in rows], dtype=float) for path in bounds}
-        trajectory, problem = _run_replicated(system, values, until, dt, random_state)
+        trajectory, original = _run_replicated(system, values, until, dt, random_state)
+        problem = get_problem(original)
         if not isinstance(problem, ProblemSpec):
             error_msg = f'A vectorised basin reads the members of a general problem, not of a {type(problem).__name__}.'
             raise ValidationError(error_msg)
-        labels = [classifier(trajectory.get_member(index, problem)) for index in range(n)]
+        labels = [classifier(trajectory.get_member(index, original)) for index in range(n)]
     else:
 
         def attractor(trajectory: Trajectory) -> object:

@@ -7,9 +7,9 @@ from functools import cache
 from importlib import import_module
 from types import ModuleType
 
-from ..engine.compile._pass_compiler import PassCompiler
 from ..engine.problems import BaseProblemSpec, ProblemSpec
 from ..engine.problems._composite_system import _CompositeSystem
+from ..engine.runtime._simulate import _compile_problem
 from ..errors import AnalysisError
 
 
@@ -32,7 +32,7 @@ def load_module(name: str) -> ModuleType:
             The imported module.
 
     See Also:
-        compile_problem: Returns the problem of the general compiler of a system.
+        get_general_problem: Returns the problem of the general compiler of a system.
 
     Examples:
         >>> from skcomplex.core.analysis._utils import load_module
@@ -42,7 +42,7 @@ def load_module(name: str) -> ModuleType:
     return import_module(name)
 
 
-def compile_problem(system: _CompositeSystem | BaseProblemSpec, purpose: str) -> ProblemSpec:
+def get_general_problem(system: _CompositeSystem | BaseProblemSpec, purpose: str) -> ProblemSpec:
     """Return the problem of the general compiler of a system, or the problem itself.
 
     The analyses that read the states, the parameters, and the laws of a system, such as `stability` or `loops`, call
@@ -70,13 +70,13 @@ def compile_problem(system: _CompositeSystem | BaseProblemSpec, purpose: str) ->
         load_module: Imports a module on the first call.
 
     Examples:
-        >>> from skcomplex.core.analysis._utils import compile_problem
+        >>> from skcomplex.core.analysis._utils import get_general_problem
         >>> from skcomplex.systems.physics.mechanics import HarmonicOscillatorSystem
         >>> trajectory = HarmonicOscillatorSystem().prepare().simulate(until=1.0)
-        >>> compile_problem(trajectory.problem, 'Linear stability').states.names
+        >>> get_general_problem(trajectory.problem, 'Linear stability').states.names
         ['mass.x', 'mass.x_d1']
     """
-    problem = system if isinstance(system, BaseProblemSpec) else PassCompiler().prepare(system).run().problem_
+    problem = system if isinstance(system, BaseProblemSpec) else _compile_problem(system)[0]
     if isinstance(problem, ProblemSpec):
         return problem
     error_msg = (

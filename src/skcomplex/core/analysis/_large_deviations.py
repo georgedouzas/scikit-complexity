@@ -14,6 +14,7 @@ from scipy import linalg, special
 from ..engine.problems import ProblemSpec
 from ..engine.problems._composite_system import _CompositeSystem
 from ..engine.runtime import Trajectory
+from ..engine.runtime._simulate import _compile_problem
 from ..engine.runtime._simulations import Simulation
 from ..enums import DataKind
 from ..errors import AnalysisError
@@ -363,7 +364,8 @@ def _clone(
     steps = round(until / interval)
     rng = np.random.default_rng(random_state)
     settings = {'dt': interval, **(simulation or {})}
-    first = Simulation(system).set_params(**settings).prepare().run(until=interval)
+    compiled = system if isinstance(system, ProblemSpec) else _compile_problem(system)[0]
+    first = Simulation(compiled).set_params(**settings).prepare().run(until=interval)
     problem = first.problem_
     states = np.tile(problem.initial_state, (population, 1))
     log_growth, effective = 0.0, float(population)

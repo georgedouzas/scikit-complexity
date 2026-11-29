@@ -8,6 +8,8 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping, Sequence
 
+import numpy as np
+
 from ..components import EntrySpec, Observable
 from ..components.base import BaseComponent
 from ..components.elements import BaseElement
@@ -19,7 +21,7 @@ from ..engine.problems._composite_system import _CompositeSystem
 from ..engine.problems._neighborhood_kernel import NeighborhoodKernel
 from ..engine.problems._reduction_kernel import ReductionKernel
 from ..engine.problems._rule_kernel import RuleKernel
-from ..engine.runtime import compile_problem
+from ..engine.runtime._simulate import _compile_problem
 from ..engine.solvers import BaseSolver, MetropolisSolver
 from ..enums import FormKind
 from ..errors import ValidationError
@@ -83,6 +85,11 @@ class System(BaseSystem):
         interactions: Sequence[BaseInteraction] = (),
         systems: Sequence[BaseComponent] = (),
         space: BaseSpace | None = None,
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = None,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = AUTO,
         backend: BaseBackend | str = AUTO,
     ) -> None:
@@ -105,13 +112,41 @@ class System(BaseSystem):
             space:
                 The space the elements live on, or `None` for none.
 
+            random_state:
+                The seed or the generator of the random numbers of every run, or `None` for fresh entropy. A seed
+                starts the stream of a run spawned from `np.random.SeedSequence(random_state)`, and a generator is used
+                as it is. What a nested ready-made system draws when it is built comes from its own `random_state`.
+
+            until:
+                The end time of a run, or `None` for none. A static system, which only solves its objectives and
+                constraints, needs none.
+
+            dt:
+                The time between frames, or `None` for the default of the form of the problem.
+
+            observables:
+                The observables compiled with the problem and recorded at every frame, such as the total of two
+                populations.
+
+            invariants:
+                The tolerance of each observable that must stay constant, or `None` for none.
+
             solver:
                 The solver of the problem, or `'auto'` for the default solver of the problem.
 
             backend:
                 The backend that evaluates the compiled functions, or `'auto'` for the default one.
         """
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.elements = elements
         self.interactions = interactions
         self.systems = systems
@@ -300,12 +335,12 @@ class System(BaseSystem):
             form = 'differential-algebraic equations'
         self.form_ = f'{form} with events' if getattr(problem, 'events', ()) else form
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Check the components, compile the problem, and choose the solver and backend.
+    def _prepare(self, context: None = None) -> None:
+        """Check the components, compile the problem with the observables, and choose the solver and backend.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         self._check_runners()
@@ -314,11 +349,11 @@ class System(BaseSystem):
         if isinstance(solver, MetropolisSolver) and solver.moves:
             solver = solver._get_member_solver()
         self._backend = self.backend if isinstance(self.backend, BaseBackend) else None
-        self._problem, self.solver_ = compile_problem(
+        self._problem, self.solver_ = _compile_problem(
             self._composite,
             solver=solver,
             backend=self._backend,
-            observables=context or (),
+            observables=self.observables_,
         )
         self.backend_ = self._backend or self._get_backend_of(self._problem)
         self._set_learned(self._problem)

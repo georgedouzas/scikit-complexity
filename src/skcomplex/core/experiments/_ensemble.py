@@ -10,18 +10,10 @@ from ..components import Observable
 from ..engine.runtime import Trajectory
 from ..engine.solvers import BaseSolver
 from ..errors import TagError
-from ..systems import BaseSystem
 from ._results import ExperimentResult
 from ._runs import _check_source, _run_experiment, _Scenario
 from ._utils import build_system
-from .types import AnySystem, Output, SystemSource
-
-
-def _get_solver(system: AnySystem) -> object:
-    """Return the solver a system holds or tunes, or `'auto'` or `None` if none."""
-    if isinstance(system, BaseSystem):
-        return system.solver
-    return system.get_run_settings()['solver']
+from .types import Output, SystemSource
 
 
 def ensemble(
@@ -115,7 +107,7 @@ def ensemble(
         [0, 1, 2]
     """
     built = build_system(_check_source(system), {}, solver)
-    stepper = solver if solver is not None else _get_solver(built)
+    stepper = solver if solver is not None else built.solver
     if built.get_tags().randomness == 'deterministic' and not getattr(stepper, 'draws', False):
         error_msg = (
             f'ensemble needs the randomness stochastic, but {type(built).__name__} has the randomness deterministic. '

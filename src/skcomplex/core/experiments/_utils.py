@@ -8,17 +8,15 @@ from collections.abc import Mapping
 import numpy as np
 from sklearn.base import clone
 
-from ..engine.compile._pass_compiler import PassCompiler
 from ..engine.problems import BaseProblemSpec
-from ..engine.problems._composite_system import _CompositeSystem
-from ..engine.runtime import Trajectory, run_problem
+from ..engine.runtime import Trajectory
 from ..engine.solvers import BaseSolver
 from ..errors import ExperimentError, ValidationError
 from ..systems import BaseSystem
-from .types import AnySystem, SystemSource
+from .types import SystemSource
 
 
-def build_system(source: SystemSource, arguments: Mapping[str, object], solver: BaseSolver | None = None) -> AnySystem:
+def build_system(source: SystemSource, arguments: Mapping[str, object], solver: BaseSolver | None = None) -> BaseSystem:
     """Return a copy of the system of a source with parameters set.
 
     It clones a system and sets the parameters with `set_params`, as `cross_val_score` clones an estimator, so the
@@ -35,7 +33,7 @@ def build_system(source: SystemSource, arguments: Mapping[str, object], solver: 
             The parameters by name.
 
         solver:
-            The solver that replaces the one of a system that holds its solver as a setting, or `None` to keep it.
+            The solver that replaces the one of the system, or `None` to keep it.
 
     Returns:
         system:
@@ -57,11 +55,10 @@ def build_system(source: SystemSource, arguments: Mapping[str, object], solver: 
         >>> build_system(LogisticGrowthSystem(), {'r': 0.3}).r
         0.3
     """
-    if isinstance(source, BaseSystem | _CompositeSystem):
-        deep = isinstance(source, BaseSystem)
-        unknown = sorted(set(arguments) - set(source.get_params(deep=deep)))
+    if isinstance(source, BaseSystem):
+        unknown = sorted(set(arguments) - set(source.get_params(deep=True)))
         if unknown:
-            names = ', '.join(sorted(source.get_params(deep=deep)))
+            names = ', '.join(sorted(source.get_params(deep=True)))
             error_msg = (
                 f'{", ".join(unknown)} is not a parameter of {type(source).__name__}. Its parameters are {names}, '
                 'and dotted paths such as `growth.r` name the states and parameters of its components.'
@@ -70,18 +67,18 @@ def build_system(source: SystemSource, arguments: Mapping[str, object], solver: 
         system = clone(source).set_params(**arguments)
     else:
         system = source(**arguments)
-        if not isinstance(system, BaseSystem | _CompositeSystem):
+        if not isinstance(system, BaseSystem):
             error_msg = f'The factory of an experiment returns a system, not {type(system).__name__}.'
             raise ExperimentError(error_msg)
-    if solver is not None and isinstance(system, BaseSystem):
+    if solver is not None:
         system.set_params(solver=solver)
     return system
 
 
-def get_problem(system: AnySystem) -> BaseProblemSpec:
+def get_problem(system: BaseSystem) -> BaseProblemSpec:
     """Return the compiled problem of a system.
 
-    It prepares the system when it is not prepared yet and returns the problem its laws compile into, whose layouts name
+    It prepares the system when it is not prepared yet and returns the problem `prepare` compiled, whose layouts name
     the states and the parameters, such as the growth rate of a population. Experiments read it to find the values they
     set, for an epidemic, a reaction, or a market alike.
 
@@ -104,19 +101,15 @@ def get_problem(system: AnySystem) -> BaseProblemSpec:
         >>> get_problem(LogisticGrowthSystem()).backend
         'numpy'
     """
-    if isinstance(system, BaseSystem):
-        prepared = system if hasattr(system, 'system_') else system.prepare()
-        return prepared.system_._problem
-    problem: BaseProblemSpec = PassCompiler().prepare(system.prepare().system_).run().problem_
-    return problem
+    prepared = system if hasattr(system, 'system_') else system.prepare()
+    return prepared.system_._problem
 
 
 def simulate_system(
-    system: AnySystem,
+    system: BaseSystem,
     until: float | None,
     *,
     dt: float | None = None,
-    solver: BaseSolver | None = None,
     random_state: int | np.random.Generator | None = None,
     replay: Trajectory | None = None,
 ) -> Trajectory:
@@ -138,8 +131,6 @@ def simulate_system(
         dt:
             The time between frames, or `None` for the tuned one.
 
-        solver:
-            The solver of a system of the old kind, or `None` for the tuned one.
 
         random_state:
             The seed or the generator of the run.
@@ -160,7 +151,5 @@ def simulate_system(
         >>> float(simulate_system(LogisticGrowthSystem(), until=5.0).times[-1])
         5.0
     """
-    if isinstance(system, BaseSystem):
-        prepared = system if hasattr(system, 'system_') else system.prepare()
-        return prepared.simulate(until, dt=dt, random_state=random_state, replay=replay)
-    return run_problem(system, None, until=until, dt=dt, solver=solver, random_state=random_state, replay=replay)
+    prepared = system if hasattr(system, 'system_') else system.prepare()
+    return prepared._simulate(until, dt=dt, random_state=random_state, replay=replay)

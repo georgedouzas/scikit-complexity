@@ -31,7 +31,7 @@ from ._analysis_tags import AnalysisTags
 from ._base import _check_choice, _check_settings, _composite, _get_system, _read_system
 from ._groups import _Expansion
 from ._symbolic import _declare_domains
-from ._utils import compile_problem
+from ._utils import get_general_problem
 from .types import DataSource, Point
 
 KINDS = ('fixed-points', 'dispersion')
@@ -251,7 +251,7 @@ class StabilityResult:
             AnalysisError:
                 The system is not an ODE or a discrete map, reads delayed states, or a parameter is unknown.
         """
-        problem = compile_problem(system, 'Linear stability')
+        problem = get_general_problem(system, 'Linear stability')
         if problem.form not in {FormKind.ODE, FormKind.DISCRETE}:
             error_msg = f'Only ODE systems and maps have a vector field to analyse, but the system is a {problem.form}.'
             raise AnalysisError(error_msg)
