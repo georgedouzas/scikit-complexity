@@ -38,6 +38,19 @@ from skcomplex.systems.physics.common.quantum import (
 from skcomplex.systems.physics.statistical_mechanics._quantum_spins import SPIN_HALF, SpinElement
 
 
+class QubitSpace:
+    """Hilbert space of a qubit as a plain object of the protocol, for plain elements."""
+
+    dimension = QUBIT['dimension']
+    operators = QUBIT['operators']
+    basis = QUBIT['basis']
+    display = QUBIT['display']
+
+    def _get_compiler(self) -> QuantumCompiler:
+        """Return the compiler of quantum systems."""
+        return QuantumCompiler()
+
+
 class ExchangeInteraction(Interaction):
     """Isotropic exchange of every pair of neighbouring spins, set from the namespace of the pair."""
 
@@ -93,7 +106,7 @@ def _fixed(q):
 
 def _chain(size, psi='up', interactions=()):
     """Return a chain of spins one half on a periodic lattice."""
-    chain = SpinElement('chain', psi=psi, hilbert=SPIN_HALF, space=LatticeSpace(size))
+    chain = SpinElement('chain', psi=psi, **SPIN_HALF, space=LatticeSpace(size))
     return System(elements=[chain], interactions=list(interactions))
 
 
@@ -233,7 +246,7 @@ def test_operator_compiler_get_hilbert_state():
 def test_dimension_rejects_an_element_without_a_hilbert_space():
     """Test that a subsystem without a Hilbert space raises an error."""
     with pytest.raises(ValidationError, match='takes no Hilbert space'):
-        _ = OperatorCompiler._get_view_of(SpinElement('p', hilbert=None)).dimension
+        _ = OperatorCompiler._get_view_of(SpinElement('p', dimension=None)).dimension
 
 
 def test_compiler_gives_the_dimensions_of_a_chain_and_a_mode():
@@ -241,7 +254,7 @@ def test_compiler_gives_the_dimensions_of_a_chain_and_a_mode():
     system = System(
         elements=[
             SpinElement('chain', space=LatticeSpace(10)),
-            ModeElement('cavity', hilbert=mode_space(4)),
+            ModeElement('cavity', **mode_space(4)),
         ],
     )
     problem = QuantumCompiler().prepare(system).run().problem_
@@ -266,7 +279,7 @@ class TwoStateElement(Element):
         super().__init__(label)
         self.phi = phi
         self.tag = tag
-        self.hilbert = QUBIT
+        self.hilbert = QubitSpace()
 
 
 def test_compiler_couples_the_neighbours_of_a_plain_element():
@@ -276,7 +289,7 @@ def test_compiler_couples_the_neighbours_of_a_plain_element():
     """
     states = ['up'] * 5 + ['down']
     plain = System(
-        elements=[Element('chain', values={'psi': states, 'hilbert': QUBIT}, space=LatticeSpace(6))],
+        elements=[Element('chain', values={'psi': states, 'hilbert': QubitSpace()}, space=LatticeSpace(6))],
         interactions=[ExchangeInteraction('h', among='chain', J=0.7)],
     )
     spins = _chain(6, states, [ExchangeInteraction('h', among='chain', J=4 * 0.7)])
@@ -290,12 +303,12 @@ def test_compiler_couples_the_neighbours_of_a_plain_element():
 def test_compiler_reads_the_complex_value_of_a_plain_element_as_its_state():
     """Test that the state of a plain element is its value with complex allowed values, or its only other value."""
     assert OperatorCompiler._get_plain_state(TwoStateElement('q')) == 'phi'
-    assert OperatorCompiler._get_plain_state(Element('q', values={'psi': 'up', 'hilbert': QUBIT})) == 'psi'
+    assert OperatorCompiler._get_plain_state(Element('q', values={'psi': 'up', 'hilbert': QubitSpace()})) == 'psi'
 
 
 def test_system_runs_a_plain_quantum_element_with_the_compiler_its_hilbert_space_names():
     """Test that a system of a plain element that takes a Hilbert space prepares the quantum problem by itself."""
-    system = System(elements=[Element('qubit', values={'psi': 'up', 'hilbert': QUBIT})]).prepare()
+    system = System(elements=[Element('qubit', values={'psi': 'up', 'hilbert': QubitSpace()})]).prepare()
     assert type(system.solver_).__name__ == 'LindbladSolver'
 
 
@@ -310,3 +323,27 @@ def test_system_runs_a_one_off_interaction_of_a_qubit():
     observable = Observable('sz', local_z, group='q', reduce='sum')
     trajectory = system.simulate(until=math.pi / 4, dt=math.pi / 4, observables=[observable])
     assert trajectory.get_values('sz')[-1] == pytest.approx(-1.0, abs=1e-6)
+
+
+@pytest.mark.parametrize(
+    ('settings', 'message'),
+    [
+        ({'dimension': 0}, "dimension of QubitElement 'q' must be a positive integer"),
+        ({'dimension': True}, 'positive integer'),
+        ({'operators': {'z': (np.eye(3), True)}}, "operator 'z' in the operators of QubitElement 'q'"),
+        ({'basis': {'up': 2}}, "basis state 'up' in the basis of QubitElement 'q'"),
+        ({'operators': {'x': (np.eye(2), True)}}, "display operator 'z' of QubitElement 'q'"),
+    ],
+)
+def test_compiler_checks_the_space_of_a_subsystem(settings, message):
+    """Test that the space of a subsystem needs a positive dimension, square operators, basis states, and its display."""
+    with pytest.raises(ValidationError, match=message):
+        OperatorCompiler._get_view_of(QubitElement('q', **settings))
+
+
+def test_subsystem_names_the_quantum_compiler():
+    """Test that a subsystem names the compiler of quantum systems and holds its space in plain keywords."""
+    qubit = QubitElement('q')
+    assert isinstance(qubit._get_compiler(), QuantumCompiler)
+    assert qubit.get_params()['dimension'] == 2
+    assert 'dimension' not in qubit._get_hints()

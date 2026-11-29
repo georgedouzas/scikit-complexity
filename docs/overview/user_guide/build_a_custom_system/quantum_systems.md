@@ -23,27 +23,40 @@ spectrum.energies.round(6).tolist()
 The two lowest energies are -2.0 and -1.0, in units of the coupling.
 
 The core names the machinery of operators for its mathematics, linear operator dynamics on tensor products, while the
-quantum package of physics keeps the words of physics. It holds the Hilbert space of a subsystem, the laws that build
-the Hamiltonian and the dissipators, and the solvers that run them.
+quantum package of physics keeps the words of physics. It holds the elements of subsystems, the laws that build the
+Hamiltonian and the dissipators, and the solvers that run them.
 
-Every subsystem holds its state `psi` in the Hilbert space of a `HilbertSpec`, which names its operators. A subsystem
-of your own declares the operators it needs. Typical subsystems have these operators.
+Every subsystem holds its state `psi` in a Hilbert space that it takes as plain keywords: `dimension`, `operators`, a
+mapping from operator name to its matrix and whether it is Hermitian, `basis`, a mapping from the label of a basis state
+to its index, and `display`, the operator whose expectation visuals show. A subsystem of your own derives from
+`SubsystemElement` and declares the operators it needs. Typical subsystems have these operators.
 
 - A spin has the components `x`, `y`, `z` and the ladder operators `plus` and `minus` of spin `j`.
 - A qubit has the Pauli matrices.
-- A mode has `annihilate`, `create`, and `number`, truncated at `quanta`.
+- A mode has `annihilate`, `create`, and `number`, truncated at `quanta`. `mode_space(quanta)` returns the dict of its
+  keywords, to unpack into the mode.
 - A particle on the sites of a lattice or a network has its `laplacian` and its `adjacency`.
 
 A group of subsystems, such as an [`Element`](../core_components/elements.md#element) of spins with one member per
 site of a space, is the tensor product of the spaces of its members, in member order. The initial state of every subsystem is a basis
-label, an index, or a vector. The `HilbertSpec` names the compiler of quantum systems, so `prepare` compiles a system
-of such elements to the operator form by itself.
+label, an index, or a vector. A `SubsystemElement` names the compiler of quantum systems, so `prepare` compiles a
+system of such elements to the operator form by itself. Here a cavity holds a mode truncated at four quanta.
+
+```python
+from skcomplex.systems.physics.common.quantum import ModeElement, mode_space
+
+cavity = ModeElement('cavity', psi=2, **mode_space(4))
+cavity.dimension, sorted(cavity.operators)
+```
+
+The mode has dimension 5 and the operators `annihilate`, `create`, and `number`. Compiling checks that every operator
+is a square matrix of the dimension and that every basis index lies within it, with an error that names the element.
 
 ## Operators and laws
 
 This section writes the generator of a system from the operators of its subsystems. A spin one half is an
-[`Element`](../core_components/elements.md#element) whose state `psi` lives in the two-dimensional space of a
-`HilbertSpec` with the three spin components. Neighbouring spins on a ring exchange their spin with the coupling `J`,
+[`Element`](../core_components/elements.md#element) whose state `psi` lives in a two-dimensional space with the three
+spin components. Neighbouring spins on a ring exchange their spin with the coupling `J`,
 the Heisenberg exchange `J (Sx Sx + Sy Sy + Sz Sz)`. An
 [`Interaction`](../core_components/interactions.md#interaction) bound `among` the spins writes the exchange once for a
 bond and sets it as a `GeneratorLaw`, as the Heisenberg chain of the catalog does. Here the chain has six sites and starts in

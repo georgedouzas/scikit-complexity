@@ -6,9 +6,9 @@ The Schrödinger equation runs as two real fields or as a particle on the sites 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
-from typing import Annotated
+from typing import Annotated, Any
 
 import numpy as np
 import numpy.typing as npt
@@ -27,12 +27,12 @@ from ....core.engine.solvers import BaseSolver, ETDRK4Solver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
-from ..common.quantum import DissipatorLaw, GeneratorLaw, HilbertSpec
+from ..common.quantum import DissipatorLaw, GeneratorLaw, SubsystemElement
 
 FORMULATIONS = ('fields', 'operators')
 
 
-class SiteElement(Element):
+class SiteElement(SubsystemElement):
     """Single particle on the sites of a lattice or a network.
 
     Its basis state `k` is the particle at site `k`.
@@ -46,8 +46,18 @@ class SiteElement(Element):
         psi:
             The state in the Hilbert space: the initial site, or a vector of amplitudes over the sites.
 
-        hilbert:
-            The Hilbert space of the sites, whose basis state `k` is site `k`.
+        dimension:
+            The dimension of the Hilbert space, the number of sites, or `None` for no space.
+
+        operators:
+            The matrix of every local operator by name and whether it is Hermitian, such as `{'z': (matrix, True)}`.
+
+        basis:
+            The index of every basis state by label, such as `{'up': 0, 'down': 1}`.
+
+        display:
+            The operator whose expectation visuals show for a group, or `None` for the probabilities of the basis
+            states, `None` by default.
 
     Examples:
         >>> from skcomplex.systems.physics.waves._quantum import SiteElement
@@ -62,11 +72,17 @@ class SiteElement(Element):
         label: str,
         psi: Annotated[object, CC] = 0,
         *,
-        hilbert: HilbertSpec | None = None,
+        dimension: int | None = None,
+        operators: Mapping[str, tuple[npt.ArrayLike, bool]] | None = None,
+        basis: Mapping[str, int] | None = None,
+        display: str | None = None,
     ) -> None:
         super().__init__(label)
         self.psi = psi
-        self.hilbert = hilbert
+        self.dimension = dimension
+        self.operators = operators
+        self.basis = basis
+        self.display = display
 
 
 class WaveFunctionElement(Element):
@@ -342,15 +358,15 @@ class SchrodingerSystem(BaseSystem):
         potential: npt.ArrayLike | None = None,
         *,
         projectors: bool = False,
-    ) -> HilbertSpec:
-        """Return the Hilbert space of a particle on the sites of a lattice or a network.
+    ) -> dict[str, Any]:
+        """Return the keywords of the Hilbert space of a particle on the sites of a lattice or a network.
 
         Its basis state `k` is site `k`, and its dimension is the number of sites. Its operators are the Laplacian,
         `laplacian`, the adjacency of the neighbouring sites, `adjacency`, with a potential of every site the operator
         `potential` with the potential on its diagonal, and with projectors the projector `site_<k>` on every site `k`.
         The Laplacian of a lattice is spectral when the lattice is periodic and of finite differences otherwise, with
         the spacing of the lattice, and the Laplacian of a network is its graph Laplacian. Another space raises a
-        `ValidationError`.
+        `ValidationError`. The keywords are those of `SiteElement`, to unpack into it.
         """
         if not isinstance(space, LatticeSpace | NetworkSpace):
             error_msg = f'A particle on sites needs a LatticeSpace or a NetworkSpace, not {space!r}.'
@@ -370,7 +386,7 @@ class SchrodingerSystem(BaseSystem):
             operators['potential'] = (np.diag(np.broadcast_to(np.asarray(potential, dtype=float), (size,))), True)
         for site in range(size if projectors else 0):
             operators[f'site_{site}'] = (sp.csr_array(([1.0], ([site], [site])), shape=(size, size)), True)
-        return HilbertSpec(size, operators, display=None)
+        return {'dimension': size, 'operators': operators, 'basis': {}, 'display': None}
 
     def __init__(
         self,
@@ -436,7 +452,7 @@ class SchrodingerSystem(BaseSystem):
                     SiteElement(
                         'packet',
                         amplitudes,
-                        hilbert=self._get_site_space(space, potential, projectors=self.gamma > 0),
+                        **self._get_site_space(space, potential, projectors=self.gamma > 0),
                     ),
                 ],
                 interactions=interactions,

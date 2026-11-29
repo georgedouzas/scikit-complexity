@@ -64,11 +64,12 @@ type SpectralBlock = tuple[IntTuple, list[Indices], ComplexArray]
 class HilbertSpaceProtocol(Protocol):
     """A protocol of the vector space of the states of a subsystem, such as a qubit.
 
-    A field package defines the space of a subsystem, such as the two states of a qubit with its Pauli operators, and
-    the operator compiler reads its dimension, its named local operators, its basis states, and the compiler of its
-    systems. An element that takes such a space and declares a complex value is a subsystem, and a group of them is the
-    tensor product of their spaces. It describes a qubit of a quantum computer, a spin of a magnet, and an atom in a
-    cavity.
+    A field package defines the elements of subsystems, such as a qubit with its two states and its Pauli operators,
+    which hold their space as the plain keywords `dimension`, `operators`, `basis`, and `display`, and the operator
+    compiler reads them and the compiler of its systems. An element that holds such a space, or a plain element whose
+    values hold an object of the protocol, and that declares a complex value is a subsystem, and a group of them is the
+    tensor product of their spaces. The operator compiler checks the space, and a dimension of `None` takes none. It
+    describes a qubit of a quantum computer, a spin of a magnet, and an atom in a cavity.
 
     Read more in the user guide, under Extend the library.
 
@@ -78,29 +79,26 @@ class HilbertSpaceProtocol(Protocol):
     Examples:
         >>> from skcomplex.core.engine.types import HilbertSpaceProtocol
         >>> from skcomplex.systems.physics.common.quantum import QubitElement
-        >>> space = QubitElement('a').hilbert
+        >>> space = QubitElement('a')
         >>> isinstance(space, HilbertSpaceProtocol), space.dimension
         (True, 2)
     """
 
     @property
-    def dimension(self) -> int:
-        """The dimension of the space."""
+    def dimension(self) -> int | None:
+        """The dimension of the space, or `None` for no space."""
 
     @property
-    def operators(self) -> Mapping[str, tuple[npt.ArrayLike, bool]]:
-        """The matrix of every local operator by name and whether it is Hermitian."""
+    def operators(self) -> Mapping[str, tuple[npt.ArrayLike, bool]] | None:
+        """The matrix of every local operator by name and whether it is Hermitian, or `None` for none."""
 
     @property
-    def basis(self) -> Mapping[str, int]:
-        """The index of every basis state by label."""
+    def basis(self) -> Mapping[str, int] | None:
+        """The index of every basis state by label, or `None` for none."""
 
     @property
     def display(self) -> str | None:
         """The operator whose expectation visuals show for a group, or `None`."""
-
-    def _check(self) -> None:
-        """Raise an error for a dimension, an operator, or a basis state that misfits."""
 
     def _get_compiler(self) -> object:
         """Return the compiler of the systems of the space."""

@@ -1,8 +1,10 @@
 """Test the measures of operator systems: spectra, ground states, purity, and entanglement."""
 
+from collections.abc import Mapping
 from typing import Annotated
 
 import numpy as np
+import numpy.typing as npt
 import pytest
 from sage.all__sagemath_symbolics import CC
 
@@ -10,12 +12,12 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.errors import AnalysisError, ParameterError, ValidationError
 from skcomplex.core.systems import System
 from skcomplex.systems.biology.common.populations import PopulationElement
-from skcomplex.systems.physics.common.quantum import HilbertSpec, operator_measures
+from skcomplex.systems.physics.common.quantum import SubsystemElement, operator_measures
 from skcomplex.systems.physics.statistical_mechanics import QuantumHeisenbergSystem, total_magnetization
 from skcomplex.systems.physics.statistical_mechanics._quantum_spins import SPIN_HALF
 
 
-class SpinsElement(Element):
+class SpinsElement(SubsystemElement):
     """Spins one half, one per member."""
 
     def __init__(
@@ -23,12 +25,18 @@ class SpinsElement(Element):
         label: str,
         psi: Annotated[object, CC] = 'up',
         *,
-        hilbert: HilbertSpec = SPIN_HALF,
+        dimension: int | None = SPIN_HALF['dimension'],
+        operators: Mapping[str, tuple[npt.ArrayLike, bool]] | None = SPIN_HALF['operators'],
+        basis: Mapping[str, int] | None = SPIN_HALF['basis'],
+        display: str | None = SPIN_HALF['display'],
         size: int | None = None,
     ) -> None:
         super().__init__(label, size=size)
         self.psi = psi
-        self.hilbert = hilbert
+        self.dimension = dimension
+        self.operators = operators
+        self.basis = basis
+        self.display = display
 
 
 def _operator(kind, source, **settings):

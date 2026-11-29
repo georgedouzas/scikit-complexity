@@ -26,7 +26,6 @@ from skcomplex.core.components.spaces import LatticeSpace, RadiusNeighborhood, S
 from skcomplex.core.engine.compile import PhasesScheduleSpec
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
-from skcomplex.systems.physics.common.quantum import HilbertSpec
 
 
 class ScalingConfig(BaseConfig):
@@ -198,7 +197,7 @@ def test_specs_are_frozen_records():
     assert not issubclass(BaseSpec, BaseConfig)
     assert not hasattr(BaseSpec, 'prepare')
     assert not hasattr(BaseSpec, 'run')
-    for spec in (RoleSpec, VisualSpec, Observable, HilbertSpec):
+    for spec in (RoleSpec, VisualSpec, Observable):
         assert spec.__bases__ == (BaseSpec,)
         assert spec.__dataclass_params__.frozen
     assert PhasesScheduleSpec.__bases__ == (ScheduleSpec,)

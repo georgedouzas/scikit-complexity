@@ -6,10 +6,11 @@ The module holds the quantum Heisenberg XXZ chain with a field and dephasing.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
-from typing import Annotated, ClassVar
+from typing import Annotated, Any, ClassVar
 
+import numpy.typing as npt
 import qutip
 from sage.all__sagemath_symbolics import CC, Expression, oo
 from sage.sets.real_set import RealSet
@@ -25,19 +26,19 @@ from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
-from ..common.quantum import DissipatorLaw, GeneratorLaw, HilbertSpec
+from ..common.quantum import DissipatorLaw, GeneratorLaw, SubsystemElement
 
 MIN_SPIN_DIMENSION = 2
 INITIAL_STATES = ('neel', 'flip', 'domain_wall', 'ground')
 BOUNDARIES = {'periodic': 'periodic', 'open': 'fixed'}
 
 
-def _get_spin_space(j: float) -> HilbertSpec:
+def _get_spin_space(j: float) -> dict[str, Any]:
     """Return the Hilbert space of a spin of quantum number `j`.
 
     The quantum number is a positive multiple of one half. The basis runs from `m = j` down to `m = -j`, and the
-    operators are the spin components `x`, `y`, `z` and the ladder operators `plus` and `minus`. Another quantum number
-    raises a `ValidationError`.
+    operators are the spin components `x`, `y`, `z` and the ladder operators `plus` and `minus`. The space is the dict
+    of the keywords of a spin, to unpack into `SpinElement`. Another quantum number raises a `ValidationError`.
     """
     size = 2 * j + 1
     if not float(size).is_integer() or size < MIN_SPIN_DIMENSION:
@@ -50,13 +51,13 @@ def _get_spin_space(j: float) -> HilbertSpec:
         'plus': (qutip.jmat(j, '+').full(), False),
         'minus': (qutip.jmat(j, '-').full(), False),
     }
-    return HilbertSpec(int(size), operators, basis={'up': 0, 'down': int(size) - 1})
+    return {'dimension': int(size), 'operators': operators, 'basis': {'up': 0, 'down': int(size) - 1}, 'display': 'z'}
 
 
 SPIN_HALF = _get_spin_space(0.5)
 
 
-class SpinElement(Element):
+class SpinElement(SubsystemElement):
     """Spins of the Hilbert space they take.
 
     Every spin has the spin components `x`, `y`, `z` and the ladder operators.
@@ -72,16 +73,26 @@ class SpinElement(Element):
         psi:
             The state in the Hilbert space: `'up'`, `'down'`, a basis index, or a vector, or one state per spin.
 
-        hilbert:
-            The Hilbert space of a spin, with the spin components `x`, `y`, `z` and the ladder operators `plus` and
-            `minus` as its operators, by default that of a spin one half.
+        dimension:
+            The dimension of the Hilbert space, 2 for a spin one half by default.
+
+        operators:
+            The matrix of every local operator by name and whether it is Hermitian, such as `{'z': (matrix, True)}`, by default the spin components `x`, `y`, `z` and the
+            ladder operators `plus` and `minus` of a spin one half.
+
+        basis:
+            The index of every basis state by label, such as `{'up': 0, 'down': 1}`, `up` and `down` by default.
+
+        display:
+            The operator whose expectation visuals show for a group, or `None` for the probabilities of the basis
+            states, `'z'` by default.
 
         space:
             The lattice of the spins, or `None` for one spin.
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics._quantum_spins import SpinElement
-        >>> SpinElement('s').hilbert.dimension
+        >>> SpinElement('s').dimension
         2
     """
 
@@ -92,12 +103,18 @@ class SpinElement(Element):
         label: str,
         psi: Annotated[object, CC] = 'up',
         *,
-        hilbert: HilbertSpec = SPIN_HALF,
+        dimension: int | None = SPIN_HALF['dimension'],
+        operators: Mapping[str, tuple[npt.ArrayLike, bool]] | None = SPIN_HALF['operators'],
+        basis: Mapping[str, int] | None = SPIN_HALF['basis'],
+        display: str | None = SPIN_HALF['display'],
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.psi = psi
-        self.hilbert = hilbert
+        self.dimension = dimension
+        self.operators = operators
+        self.basis = basis
+        self.display = display
 
 
 class DephasingInteraction(Interaction):

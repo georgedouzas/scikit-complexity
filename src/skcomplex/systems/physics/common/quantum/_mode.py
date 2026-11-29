@@ -6,21 +6,25 @@ The module holds its Hilbert space truncated at a number of quanta, and the elem
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from typing import Annotated
+from collections.abc import Mapping
+from typing import Annotated, Any
 
 import numpy as np
+import numpy.typing as npt
 import qutip
 from sage.all__sagemath_symbolics import CC
 
-from .....core.components.elements import Element, VisualSpec
+from .....core.components.elements import VisualSpec
 from .....core.errors import ValidationError
-from ._hilbert_spec import HilbertSpec
+from ._subsystem import SubsystemElement
 
 
-def mode_space(quanta: int = 4) -> HilbertSpec:
+def mode_space(quanta: int = 4) -> dict[str, Any]:
     """Return the Hilbert space of a bosonic mode truncated at a number of quanta.
 
-    Its operators are `annihilate`, `create`, and `number`, and its basis state `n` holds `n` quanta.
+    Its operators are `annihilate`, `create`, and `number`, and its basis state `n` holds `n` quanta. The space is the
+    dict of the keywords `dimension`, `operators`, `basis`, and `display` of a mode, to unpack into it, as in
+    `ModeElement('cavity', **mode_space(4))`.
 
     Args:
         quanta:
@@ -28,7 +32,7 @@ def mode_space(quanta: int = 4) -> HilbertSpec:
 
     Returns:
         space:
-            The Hilbert space.
+            The keywords of the Hilbert space by name.
 
     Raises:
         ValidationError:
@@ -36,7 +40,7 @@ def mode_space(quanta: int = 4) -> HilbertSpec:
 
     Examples:
         >>> from skcomplex.systems.physics.common.quantum import mode_space
-        >>> mode_space(4).dimension
+        >>> mode_space(4)['dimension']
         5
     """
     if isinstance(quanta, bool) or not isinstance(quanta, int | np.integer) or quanta < 1:
@@ -48,13 +52,14 @@ def mode_space(quanta: int = 4) -> HilbertSpec:
         'create': (qutip.create(size).full(), False),
         'number': (qutip.num(size).full(), True),
     }
-    return HilbertSpec(size, operators, display='number')
+    return {'dimension': size, 'operators': operators, 'basis': {}, 'display': 'number'}
 
 
-class ModeElement(Element):
+class ModeElement(SubsystemElement):
     """Bosonic mode of the Hilbert space it takes.
 
-    The mode has `annihilate`, `create`, and `number`.
+    The mode has `annihilate`, `create`, and `number`. The keywords of a mode truncated at a number of quanta are those
+    of `mode_space(quanta)`, unpacked into it.
 
     Args:
         label:
@@ -63,12 +68,22 @@ class ModeElement(Element):
         psi:
             The state in the Hilbert space: the number of quanta, or a vector.
 
-        hilbert:
-            The Hilbert space, `mode_space(quanta)`.
+        dimension:
+            The dimension of the Hilbert space, or `None` for no space.
+
+        operators:
+            The matrix of every local operator by name and whether it is Hermitian, such as `{'z': (matrix, True)}`.
+
+        basis:
+            The index of every basis state by label, such as `{'up': 0, 'down': 1}`.
+
+        display:
+            The operator whose expectation visuals show for a group, or `None` for the probabilities of the basis
+            states, `'number'` by default.
 
     Examples:
         >>> from skcomplex.systems.physics.common.quantum import ModeElement, mode_space
-        >>> ModeElement('cavity', hilbert=mode_space(4)).hilbert.dimension
+        >>> ModeElement('cavity', **mode_space(4)).dimension
         5
     """
 
@@ -79,8 +94,14 @@ class ModeElement(Element):
         label: str,
         psi: Annotated[object, CC] = 0,
         *,
-        hilbert: HilbertSpec | None = None,
+        dimension: int | None = None,
+        operators: Mapping[str, tuple[npt.ArrayLike, bool]] | None = None,
+        basis: Mapping[str, int] | None = None,
+        display: str | None = 'number',
     ) -> None:
         super().__init__(label)
         self.psi = psi
-        self.hilbert = hilbert
+        self.dimension = dimension
+        self.operators = operators
+        self.basis = basis
+        self.display = display

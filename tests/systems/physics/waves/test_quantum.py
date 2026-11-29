@@ -51,7 +51,7 @@ def test_schrodinger_dephased_packet_keeps_its_trace(tmp_path):
 
 def test_site_operators_hold_projectors_and_the_adjacency():
     """Test that a particle on sites has projectors, the adjacency, and the Laplacian of its network."""
-    site = SiteElement('p', hilbert=SchrodingerSystem._get_site_space(NetworkSpace(nx.cycle_graph(4)), projectors=True))
+    site = SiteElement('p', **SchrodingerSystem._get_site_space(NetworkSpace(nx.cycle_graph(4)), projectors=True))
     operators = OperatorCompiler._get_view_of(site).get_local_operators()
     assert operators['site_2'].matrix.toarray()[2, 2] == 1
     assert operators['adjacency'].matrix.sum() == 8
@@ -61,5 +61,5 @@ def test_site_operators_hold_projectors_and_the_adjacency():
 def test_fixed_lattice_laplacian_has_the_finite_difference_diagonal():
     """Test that the Laplacian of a fixed lattice of unit spacing has the diagonal -2."""
     space = SchrodingerSystem._get_site_space(LatticeSpace(16, boundary='fixed'))
-    assert space.dimension == 16
-    assert float(space.operators['laplacian'][0].trace()) == -32.0
+    assert space['dimension'] == 16
+    assert float(space['operators']['laplacian'][0].trace()) == -32.0

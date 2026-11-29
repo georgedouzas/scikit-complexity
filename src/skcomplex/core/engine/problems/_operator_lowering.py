@@ -350,8 +350,8 @@ class _OperatorView:
 
     @property
     def dimension(self) -> int:
-        """Dimension of the Hilbert space."""
-        return self.space.dimension
+        """Dimension of the Hilbert space, which the operator compiler checked to be positive."""
+        return int(self.space.dimension or 0)
 
     @property
     def display(self) -> str | None:
@@ -370,7 +370,7 @@ class _OperatorView:
         """
         return {
             name: _LocalOperator(name, _LocalOperator._get_sparse_matrix(matrix), hermitian=hermitian)
-            for name, (matrix, hermitian) in self.space.operators.items()
+            for name, (matrix, hermitian) in (self.space.operators or {}).items()
         }
 
     def get_basis_index(self, label: object) -> int:
@@ -388,15 +388,15 @@ class _OperatorView:
             ValidationError:
                 The label names no basis state.
         """
-        space = self.space
-        if isinstance(label, str) and label in space.basis:
-            return space.basis[label]
-        if isinstance(label, int | np.integer) and not isinstance(label, bool) and 0 <= label < space.dimension:
+        basis, dimension = self.space.basis or {}, self.dimension
+        if isinstance(label, str) and label in basis:
+            return basis[label]
+        if isinstance(label, int | np.integer) and not isinstance(label, bool) and 0 <= label < dimension:
             return int(label)
-        labels = ', '.join(map(repr, space.basis)) or 'none'
+        labels = ', '.join(map(repr, basis)) or 'none'
         error_msg = (
             f'{type(self.element).__name__} {self.label!r}: {label!r} is no basis state. Use a label ({labels}) or an '
-            f'index from 0 to {space.dimension - 1}.'
+            f'index from 0 to {dimension - 1}.'
         )
         raise ValidationError(error_msg)
 

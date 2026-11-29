@@ -33,7 +33,7 @@ system from, and the column "Engine" names what compiles and runs them.
 | lattices | [`UpdateLaw`](../core_components/laws.md#updatelaw) with a neighbourhood, [`relax`](../core_components/laws.md#relax), [`Element`](../core_components/elements.md#element) with `space=`, [`LatticeSpace`](../core_components/spaces.md#latticespace), `ObjectiveSpec`, `SamplerSpec` | `LatticeSolver`, `MonteCarloSolver` |
 | finitely generated groups | `CayleySpace` and `MemoryNeighborhood` of [`skcomplex.systems.computer_science.common.automata`][skcomplex.systems.computer_science.common.automata] | `CayleyVisual` of the same package |
 | rewriting | [`ProductionLaw`](../core_components/general.md#productionlaw), [`SubstitutionLaw`](../core_components/general.md#substitutionlaw), [`WordElement`](../core_components/general.md#wordelement), [`PatchElement`](../core_components/general.md#patchelement) of `skcomplex.systems.general.rewriting` | the rewriting compiler, `RewritingSolver`, `GeometryVisual` |
-| operator | `local_operator`, `dagger`, and the `GeneratorLaw`, `DissipatorLaw`, and `HilbertSpec` of the [quantum package](quantum_systems.md) | the operator compiler, and `UnitarySolver`, `LindbladSolver`, and `JumpTrajectoriesSolver` of the quantum package |
+| operator | `local_operator`, `dagger`, and the `GeneratorLaw`, `DissipatorLaw`, and `SubsystemElement` of the [quantum package](quantum_systems.md) | the operator compiler, and `UnitarySolver`, `LindbladSolver`, and `JumpTrajectoriesSolver` of the quantum package |
 | fields | [`Element`](../core_components/elements.md#element) with `space=`, `FiniteVolumeSpec`, [`CellComplexSpace`](../core_components/spaces.md#cellcomplexspace) of a mesh, `laplacian` and the other operators | the fields passes, `IMEXEulerSolver`, `CrankNicolsonSolver`, `SSPRKSolver` |
 | kinetics | [`RateLaw`](../core_components/laws.md#ratelaw) of [`bilinear`](kinetic_systems_of_active_particles.md#the-bilinear-form), `moment` | the encounter passes, `KineticSolver` |
 | fractional | [`fractional`](../core_components/laws.md#fractional)`(x, alpha)` with `alpha` in `(0, 1)`, [`NoiseLaw`](../core_components/laws.md#noiselaw)`(..., hurst=)` | the fractional passes, `FractionalABMSolver`, `GrunwaldLetnikovSolver`, `FractionalEulerMaruyamaSolver` |
@@ -49,7 +49,7 @@ lowers each law to the problem of its form, such as a right-hand side of an ordi
 
 A package of your own can bring a form of its own. Its compiler derives from `BaseCompiler` of
 `skcomplex.core.engine.compile`, with passes on `BasePass` and lowerings on `BaseLowering`. An element or a value of
-the package names it, as `HilbertSpec` names the operator compiler, and `prepare` chooses it by itself. This is the one
+the package names it, as `SubsystemElement` names the operator compiler, and `prepare` chooses it by itself. This is the one
 hook to the compiled form. The compiler has two main public methods.
 
 - `prepare(system)` validates its settings and the system, and sets `report_`, the issues it found.

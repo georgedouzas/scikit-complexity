@@ -13,7 +13,7 @@ from skcomplex.core.engine._utils import symbol
 from skcomplex.core.engine.compile.passes._operator_compiler import OperatorCompiler
 from skcomplex.core.engine.problems._operator_lowering import OperatorLowering, _LocalOperator, _Operator
 from skcomplex.core.errors import ValidationError
-from skcomplex.systems.physics.common.quantum import HilbertSpec, ModeElement, QubitElement, mode_space
+from skcomplex.systems.physics.common.quantum import ModeElement, QubitElement, mode_space
 from skcomplex.systems.physics.statistical_mechanics._quantum_spins import SpinElement, _get_spin_space
 
 
@@ -51,7 +51,7 @@ def test_operator_arithmetic_combines_terms():
 
 def test_operator_product_keeps_its_order():
     """Test that a product of operators keeps the order of its factors."""
-    a, m = _namespace(QubitElement('q'), 'q'), _namespace(ModeElement('m', hilbert=mode_space(4)), 'm')
+    a, m = _namespace(QubitElement('q'), 'q'), _namespace(ModeElement('m', **mode_space(4)), 'm')
     assert a.plus.multiply(m.annihilate).text == 'q.plus*m.annihilate'
     assert m.annihilate.multiply(a.plus).text == 'm.annihilate*q.plus'
 
@@ -71,7 +71,7 @@ def test_operator_rejects_non_scalars():
 
 def test_operator_adjoint_reverses_and_conjugates():
     """Test that the adjoint reverses products, adjoins factors, and conjugates coefficients."""
-    a, m = _namespace(QubitElement('q'), 'q'), _namespace(ModeElement('m', hilbert=mode_space(4)), 'm')
+    a, m = _namespace(QubitElement('q'), 'q'), _namespace(ModeElement('m', **mode_space(4)), 'm')
     adjoint = a.plus.multiply(m.annihilate).multiply(1j).get_adjoint()
     assert adjoint.text == '(-1j)*m.create*q.minus'
     assert _LocalOperator('hop', qutip.sigmap()).get_adjoint().get_adjoint().name == 'hop'
@@ -79,7 +79,7 @@ def test_operator_adjoint_reverses_and_conjugates():
 
 def test_spin_local_operators_match_qutip():
     """Test that spin operators are QuTiP's angular momentum matrices."""
-    operators = OperatorCompiler._get_view_of(SpinElement('s', hilbert=_get_spin_space(1))).get_local_operators()
+    operators = OperatorCompiler._get_view_of(SpinElement('s', **_get_spin_space(1))).get_local_operators()
     for name, component in (('x', 'x'), ('y', 'y'), ('z', 'z'), ('plus', '+'), ('minus', '-')):
         assert np.allclose(operators[name].matrix.toarray(), qutip.jmat(1, component).full())
 
@@ -93,7 +93,7 @@ def test_qubit_local_operators_are_pauli_matrices():
 
 def test_mode_local_operators_match_qutip():
     """Test that mode operators are QuTiP's truncated ladder and number operators."""
-    operators = OperatorCompiler._get_view_of(ModeElement('a', hilbert=mode_space(4))).get_local_operators()
+    operators = OperatorCompiler._get_view_of(ModeElement('a', **mode_space(4))).get_local_operators()
     assert np.allclose(operators['annihilate'].matrix.toarray(), qutip.destroy(5).full())
     assert np.allclose(operators['number'].matrix.toarray(), qutip.num(5).full())
 
@@ -101,7 +101,7 @@ def test_mode_local_operators_match_qutip():
 def test_initial_vector_resolves_labels_and_vectors():
     """Test that initial states come from labels, indices, and normalised vectors."""
     assert OperatorCompiler._get_view_of(SpinElement('s', psi='down')).get_initial_vector().tolist() == [0, 1]
-    mode = ModeElement('a', psi=2, hilbert=mode_space(2))
+    mode = ModeElement('a', psi=2, **mode_space(2))
     assert OperatorCompiler._get_view_of(mode).get_initial_vector().tolist() == [0, 0, 1]
     vector = np.array([1, 1j]) / np.sqrt(2)
     assert np.allclose(OperatorCompiler._get_view_of(QubitElement('q', psi=vector)).get_initial_vector(), vector)
@@ -124,7 +124,7 @@ def test_operators_keep_the_projectors_and_the_adjacency_of_their_space():
         'laplacian': (adjacency - np.diag(adjacency.sum(axis=1)), True),
         'site_2': (projector, True),
     }
-    site = SpinElement('p', psi=0, hilbert=HilbertSpec(4, operators, display=None))
+    site = SpinElement('p', psi=0, dimension=4, operators=operators, basis={}, display=None)
     operators = OperatorCompiler._get_view_of(site).get_local_operators()
     assert operators['site_2'].matrix.toarray()[2, 2] == 1
     assert operators['adjacency'].matrix.sum() == 8

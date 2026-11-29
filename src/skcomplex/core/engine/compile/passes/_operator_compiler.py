@@ -181,8 +181,8 @@ class OperatorCompiler(BaseCompiler):
 
         Raises:
             ValidationError:
-                The element takes no Hilbert space, declares no complex state, or has a state whose dimension differs
-                from the dimension of its space.
+                The element takes no Hilbert space, declares no complex state, has a space that misfits, or has a state
+                whose dimension differs from the dimension of its space.
         """
         space = OperatorCompiler._get_hilbert_of(element)
         if space is None:
@@ -195,7 +195,7 @@ class OperatorCompiler(BaseCompiler):
                 "state complex allowed values, such as `psi: Annotated[object, CC] = 'up'`."
             )
             raise ValidationError(error_msg)
-        space._check()
+        OperatorCompiler._check_space(element, space)
         domain = (
             CC if OperatorCompiler._is_plain(element) else declarations_of(element, VariableKind.STATE)[state].domain
         )
@@ -209,6 +209,38 @@ class OperatorCompiler(BaseCompiler):
         return _OperatorView(element, state, space)
 
     @staticmethod
+    def _check_space(element: BaseElement, space: HilbertSpaceProtocol) -> None:
+        """Raise an error for a dimension, operator, basis state, or display of a space that misfits.
+
+        Raises:
+            ValidationError:
+                The dimension is not a positive integer, an operator is not a square matrix of the dimension, a basis
+                index is out of range, or the display operator is not one of the operators.
+        """
+        owner = f'{type(element).__name__} {element.label!r}'
+        dimension, operators, basis = space.dimension, space.operators or {}, space.basis or {}
+        if isinstance(dimension, bool) or not isinstance(dimension, int | np.integer) or dimension < 1:
+            error_msg = f'The dimension of {owner} must be a positive integer, but it is {dimension!r}.'
+            raise ValidationError(error_msg)
+        for name, (matrix, _) in operators.items():
+            if np.shape(matrix) != (dimension, dimension):
+                error_msg = (
+                    f'The operator {name!r} in the operators of {owner}, of dimension {dimension}, has the shape '
+                    f'{np.shape(matrix)}. Give a square matrix of the dimension.'
+                )
+                raise ValidationError(error_msg)
+        for label, index in basis.items():
+            if not 0 <= index < dimension:
+                error_msg = (
+                    f'The basis state {label!r} in the basis of {owner} has the index {index}, outside the dimension '
+                    f'{dimension}.'
+                )
+                raise ValidationError(error_msg)
+        if space.display is not None and operators and space.display not in operators:
+            error_msg = f'The display operator {space.display!r} of {owner} is not one of {", ".join(operators)}.'
+            raise ValidationError(error_msg)
+
+    @staticmethod
     def _get_hilbert_of(element: BaseElement) -> HilbertSpaceProtocol | None:
         """Return the Hilbert space an element takes.
 
@@ -220,11 +252,14 @@ class OperatorCompiler(BaseCompiler):
 
         Returns:
             space:
-                The first argument of the element that is a Hilbert space, or `None`.
+                The element itself when it holds a space, or else the first of its values that is a Hilbert space, or
+                `None`.
         """
         member = OperatorCompiler._get_member_of(element)
         if member is None:
             return None
+        if isinstance(member, HilbertSpaceProtocol):
+            return member if member.dimension is not None else None
         values = [*member.get_params(deep=False).values(), *(getattr(member, 'values', None) or {}).values()]
         return next((value for value in values if isinstance(value, HilbertSpaceProtocol)), None)
 
@@ -291,7 +326,7 @@ class OperatorCompiler(BaseCompiler):
 
         It is the value whose allowed values in `Annotated` are complex, such as `psi: Annotated[object, CC] = 'up'`,
         or else the only value besides the Hilbert space, such as `psi` of
-        `Element('qubit', values={'psi': 'up', 'hilbert': QUBIT})`.
+        `Element('qubit', values={'psi': 'up', 'hilbert': space})` for an object `space` of `HilbertSpaceProtocol`.
         """
         values = {
             name: value
