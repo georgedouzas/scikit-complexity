@@ -639,3 +639,12 @@ follow from them. The user accepts or rejects each one.
 
 - **D1.** One shape of a custom system in the guide, docstrings that show `prepare().simulate(...)`, `until` by
   keyword, no parts prepared directly, no engine kernels driven by hand, and the README solver analogy made true.
+
+### Answers of the user on the proposals (2026-11-29)
+
+- R1 accepted: `_check` at `prepare` for every component, system, solver, backend and observer.
+- R2 accepted: one constructor `random_state`, default `None`, seeding the build and the run. `simulate` and the
+  solvers stop taking one.
+- R3 accepted: `until` and `dt` are constructor parameters, and observables, initial states and invariants have one
+  way each.
+- R4 accepted: one-off `Interaction` and `Element` stay beside subclasses.
