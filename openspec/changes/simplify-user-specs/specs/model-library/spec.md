@@ -49,9 +49,9 @@ backend.
 ### Requirement: Repeated agent economy systems
 The library SHALL provide `GoodsTradersSystem`, `shops`, `barter`, `order_book`, `TragedyOfTheCommonsSystem`, and
 `ridesharing` as system classes, each with a curated gallery example. Each SHALL be a `System` under discrete
-time with a phases schedule, with agents as elements with update rules in groups, built on the core's matching, transfer,
-and invariant laws and on the trading realizations of `skcomplex.systems.economics.realizations`, and none SHALL add a
-core primitive.
+time with a phases schedule, with agents as elements with update rules in groups, built on the matching of
+`skcomplex.systems.general.matching`, transfer and invariant laws, and `skcomplex.systems.economics.common.exchange`,
+and none SHALL add a core primitive.
 
 #### Scenario: Barter reaches the contract curve
 - **WHEN** `barter` runs Edgeworth exchange between two traders with Cobb-Douglas preferences until no trade improves
@@ -285,7 +285,7 @@ the form had in the core, and its tests SHALL move with it.
 #### Scenario: Learning and price search in economics
 - **WHEN** the oligopoly, Brock-Hommes, perishables, El Farol, and minority systems score options, and the shops search
   their prices
-- **THEN** they use `PayoffLearningInteraction` of `skcomplex.systems.economics.common` and `PriceAdjustmentInteraction`
+- **THEN** they use `PayoffLearningInteraction` of `skcomplex.systems.economics.common.learning` and `PriceAdjustmentInteraction`
   of `skcomplex.systems.economics.markets`, both subclasses of `Interaction` with an `UpdateLaw`
 
 #### Scenario: Physics-only interactions
@@ -312,7 +312,7 @@ in `biology.collective_behaviour`, and the region and holonomy scores in their s
 
 #### Scenario: Search and satisfiability in computer science
 - **WHEN** `EvolutionaryOptimisersSystem` and `perceptron_satisfiability` run with the same seeds as before the move
-- **THEN** their reports are the same, and `skcomplex.core.specs` holds no algorithm or constraint spec of either
+- **THEN** their reports are the same, and no module of `skcomplex.core` holds an algorithm or constraint spec of either
 
 #### Scenario: Policy rules in economics
 - **WHEN** the banking, Mark-0, and commons systems set parameters from what they read every round

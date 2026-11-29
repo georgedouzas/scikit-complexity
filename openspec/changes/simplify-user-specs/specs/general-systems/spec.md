@@ -9,10 +9,10 @@ it.
 #### Scenario: Import a general system
 - **WHEN** a user imports `DynamicalSystem`, `NetworkDynamicalSystem`, `ReactionDiffusionSystem`, or
   `StockFlowSystem` from `skcomplex.systems.general.dynamics`
-- **THEN** the import succeeds, and the class is a subclass of `BaseSystem` from `skcomplex.core.components.systems`
+- **THEN** the import succeeds, and the class is a subclass of `BaseSystem` from `skcomplex.core.systems`
 
 #### Scenario: The core holds none of them
-- **WHEN** a user imports `DynamicalSystem` from `skcomplex.core.components.systems`
+- **WHEN** a user imports `DynamicalSystem` from `skcomplex.core.systems`
 - **THEN** the import fails with `ImportError`, and no module under `src/skcomplex/core` imports
   `skcomplex.systems.general.dynamics`
 
