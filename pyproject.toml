@@ -210,6 +210,7 @@ checks = [
     "pydoclint>=0.9.1",
     "deptry>=0.25.1",
     "import-linter>=2.15",
+    "vulture>=2.16",
 ]
 tests = [
     "pytest>=8.2.2",
