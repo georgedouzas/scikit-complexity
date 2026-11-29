@@ -150,6 +150,19 @@ def test_requests_remove_and_add_edges_and_nodes():
     assert np.allclose(trajectory.get_values('links.w')[-1][snapshot.edges], 5.0)
 
 
+def test_edge_requests_from_laws_of_the_edges_run_for_every_edge():
+    """Test that an `'add-edge'` request of a law that reads the edge runs for the edge rows."""
+    adding = Interaction(
+        'adding',
+        among='nodes',
+        along=True,
+        laws=lambda s: [UpdateLaw(TopologyRequestSpec('add-edge'), s.edge.w / 2)],
+    )
+    elements = _network(NetworkSpace(nx.path_graph(4)))
+    trajectory = System(elements=elements, interactions=[adding]).prepare().simulate(until=0)
+    assert [(item.owner, item.rows) for item in trajectory.problem.topology.requests] == [('adding', 'edge')]
+
+
 def _prevalence(w, seed):
     """Return the mean prevalence of SIS with rewiring at rate `w` late in a run on a random graph."""
     space = NetworkSpace(nx.gnp_random_graph(200, 0.04, seed=seed))

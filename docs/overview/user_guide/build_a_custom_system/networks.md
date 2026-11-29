@@ -680,6 +680,11 @@ After 50 steps the network holds 50 edges, and every one of them joins two nodes
 
 - The weight `toward` reads the node a new edge starts from as `node.source`, beside the candidate. That node is the new
   node of `'add-node'`, with the values it drew, the adding node of `'add-edge'`, and the kept end of `'rewire'`.
+- An `'add-edge'` request fired for an edge starts its new edge at the end `keep` names, as `'rewire'` keeps it, so a
+  link of a ring adds a shortcut from its lattice end.
+- `mark` names a variable of the member or edge a request fires for, which is set to 1 when it fires. A law that
+  fires while the mark is 0 fires once, as each ring edge of `RandomGraphEnsemblesSystem(ensemble='newman_watts')`
+  adds at most one shortcut.
 - An interaction without roles fires its requests once per step, and an interaction with a role once for every member
   it binds, with the probability its law gives that member.
 - Where fewer candidates have a positive weight than the edges to draw, the new ends are drawn uniformly.

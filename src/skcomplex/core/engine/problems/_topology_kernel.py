@@ -350,6 +350,25 @@ class TopologyKernel(BaseKernel):
         self.channels = channels
         self.reductions = reductions
 
+    def _prepare(self, context: object | None) -> None:
+        """Raise an error for a mark that names no variable of the rows of its request.
+
+        Args:
+            context:
+                Unused.
+
+        Raises:
+            ValidationError:
+                A request marks a variable that no group of its nodes, edges, or hyperedges holds.
+        """
+        for item in (*self.requests, *(self.channels or {}).values()):
+            if item.request.mark is not None and not self._get_marked(item):
+                error_msg = (
+                    f'{item.owner} marks {item.request.mark!r} when its request fires, but the {item.rows} rows it '
+                    'runs for have no variable of that name. Give the element of those rows the variable.'
+                )
+                raise ValidationError(error_msg)
+
     @property
     def layers(self) -> tuple[tuple[str, str | None], ...]:
         """Path of the first group on the nodes and the layer of every network layer.
@@ -1157,6 +1176,30 @@ class TopologyKernel(BaseKernel):
         start = hyperedges.members.start + row * width
         p[start : start + width] = [*members, *([-1] * (width - len(members)))]
 
+    @staticmethod
+    def _get_kept(item: _CompiledRequest, row: int, p: Array) -> int:
+        """Return the node row of the end of an edge row that a request keeps.
+
+        It is the source or the target of the edge by `keep`, and the source of an undirected edge is its first end in
+        node order.
+
+        Args:
+            item:
+                The compiled request, which runs for every edge of its layer.
+
+            row:
+                The edge row.
+
+            p:
+                The parameter vector.
+
+        Returns:
+            node:
+                The node row of the kept end.
+        """
+        sources, targets = item.network.edges[item.request.layer].get_ends(p)
+        return int(sources[row] if item.request.keep == 'source' else targets[row])
+
     def _rewire(
         self,
         item: _CompiledRequest,
@@ -1170,8 +1213,7 @@ class TopologyKernel(BaseKernel):
         """Move the free end of an edge row to a node drawn by the weights of a request."""
         request, network = item.request, item.network
         edges = network.edges[request.layer]
-        sources, targets = edges.get_ends(p)
-        kept = int(sources[row] if request.keep == 'source' else targets[row])
+        kept = self._get_kept(item, row, p)
         allowed = self._get_allowed(item, kept, p)
         chosen = self._draw(self._get_weights(item, kept, t, x, p), allowed, 1, rng)
         if not chosen:
@@ -1193,7 +1235,8 @@ class TopologyKernel(BaseKernel):
     ) -> None:
         """Apply one request for one row.
 
-        A row whose node, edge, or hyperedge is no longer present is skipped.
+        A row whose node, edge, or hyperedge is no longer present is skipped. An `'add-edge'` request for an edge row
+        starts its new edges from the kept end of the edge, and a request with a mark sets it to 1 on the row.
         """
         request, network = item.request, item.network
         if not self._holds(item, row, p):
@@ -1210,6 +1253,8 @@ class TopologyKernel(BaseKernel):
                 self._join_further(item, node, t, x, p, rng=rng)
         elif kind == 'add-edge' and item.rows == 'single':
             self._join_pairs(item, t, x, p, rng=rng)
+        elif kind == 'add-edge' and item.rows == 'edge':
+            self._join(item, self._get_kept(item, row, p), t, x, p, rng=rng)
         elif kind in {'remove-node', 'remove-edge', 'remove-hyperedge'}:
             self._remove(item, row, p)
         else:
@@ -1222,6 +1267,58 @@ class TopologyKernel(BaseKernel):
                 'rewire': self._rewire,
             }
             changes[kind](item, row, t, x, p, rng=rng)
+        if request.mark is not None:
+            self._mark(item, row, x, p)
+
+    @staticmethod
+    def _get_marked(item: _CompiledRequest) -> tuple[_CapacityRows, ...]:
+        """Return the groups of the rows a request runs for that hold its mark.
+
+        Args:
+            item:
+                The compiled request.
+
+        Returns:
+            groups:
+                The groups on the nodes, the edge group of the layer, or the group on the hyperedges, whose variables
+                include the mark.
+        """
+        network = item.network
+        if item.rows == 'edge':
+            groups: tuple[_CapacityRows, ...] = (network.edges[item.request.layer],)
+        elif item.rows == 'node':
+            groups = network.nodes
+        elif item.rows == 'hyperedge' and network.hyperedges is not None:
+            groups = (network.hyperedges,)
+        else:
+            groups = ()
+        return tuple(group for group in groups if item.request.mark in group.variables)
+
+    def _mark(self, item: _CompiledRequest, row: int, x: Array, p: Array) -> None:
+        """Set the mark of a request to 1 on the row it fired for.
+
+        A row that no longer holds a member is left unmarked.
+
+        Args:
+            item:
+                The compiled request, which has a mark.
+
+            row:
+                The row.
+
+            x:
+                The state vector, changed in place.
+
+            p:
+                The parameter vector, changed in place.
+        """
+        for group in self._get_marked(item):
+            if not group.get_present(p)[row]:
+                continue
+            entry, is_state = group.variables[str(item.request.mark)]
+            vector = x if is_state else p
+            start = entry.start + row * entry.columns
+            vector[start : start + entry.columns] = 1.0
 
     def _remove(self, item: _CompiledRequest, row: int, p: Array) -> None:
         """Remove the node, the edge, or the hyperedge of a row by the kind of a request.

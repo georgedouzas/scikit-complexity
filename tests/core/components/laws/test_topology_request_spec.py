@@ -27,6 +27,8 @@ from skcomplex.core.errors import ValidationError
         (TopologyRequestSpec('add-node', edges=0, further=1), 'adds further edges'),
         (TopologyRequestSpec('add-node', further=1, independent=True), 'adds further edges'),
         (TopologyRequestSpec('add-node', further=1, hyperedge=3), 'adds further edges'),
+        (TopologyRequestSpec('add-edge', mark=''), 'named by a string'),
+        (TopologyRequestSpec('add-edge', mark=1), 'named by a string'),
     ],
 )
 def test_topology_request_spec_checks_its_kind_end_and_edges(spec, message):

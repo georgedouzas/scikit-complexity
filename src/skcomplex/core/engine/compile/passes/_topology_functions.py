@@ -146,8 +146,8 @@ class TopologyFunctionsPass(BasePass):
             'contract-edge': 'node',
             'duplicate-node': 'node',
         }.get(request.kind)
-        once = request.kind == 'add-edge' and rows == 'single'
-        if needs is not None and needs != rows and not once:
+        joins = request.kind == 'add-edge' and rows in {'single', 'edge'}
+        if needs is not None and needs != rows and not joins:
             error_msg = f'{spec.owner} requests {request!r}, which runs for every {needs}, from laws of every {rows}.'
             raise ValidationError(error_msg)
         if request.kind == 'remove-hyperedge' and network.hyperedges is None:

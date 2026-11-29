@@ -47,7 +47,8 @@ class TopologyRequestSpec(BaseSpec):
             `'add-edge'`, `'remove-edge'`, or `'rewire'` to change the edges of its layer, `'add-node'`,
             `'remove-node'`, or `'replace-node'` to change the nodes, `'add-hyperedge'` or `'remove-hyperedge'` to
             change the hyperedges, `'close-triangle'` to join two neighbours of a node, `'contract-edge'` to merge a
-            neighbour into a node, or `'duplicate-node'` to copy a node. `'replace-node'` removes the node and adds a
+            neighbour into a node, or `'duplicate-node'` to copy a node. `'add-edge'` runs for a node, which joins
+            `edges` new ends, or for an edge, whose kept end joins them. `'replace-node'` removes the node and adds a
             new node that joins new ends like `'add-node'`. `'add-hyperedge'` runs for a node, which forms a new
             hyperedge with `hyperedge - 1` other nodes drawn by `toward`, and `'remove-hyperedge'` runs for every
             hyperedge and removes it. `'close-triangle'` joins two neighbours of the node that are not yet joined,
@@ -65,7 +66,8 @@ class TopologyRequestSpec(BaseSpec):
             namespace holds the node the new edge starts from as `node.source`.
 
         keep:
-            The end of an edge that a rewiring keeps, `'source'` or `'target'`.
+            The end of an edge that a rewiring keeps, and that an `'add-edge'` request fired for an edge starts its new
+            edges from, `'source'` or `'target'`. The source of an undirected edge is its first end in node order.
 
         layer:
             The layer whose edges the request changes, or `None` for the graph of the network.
@@ -117,6 +119,11 @@ class TopologyRequestSpec(BaseSpec):
         closing:
             The probability that a further edge of a new node joins a neighbour of one of its first contacts.
 
+        mark:
+            The name of a variable of the member or edge the request fires for, set to 1 when it fires, such as
+            `'added'` for a link that has added its shortcut, or `None` for no mark. A law that reads the mark fires
+            the request only once.
+
     See Also:
         UpdateLaw: Fires the request with a chance at every step.
         JumpLaw: Fires the request at a rate.
@@ -143,19 +150,20 @@ class TopologyRequestSpec(BaseSpec):
     parent: float = 0.0
     further: int = 0
     closing: float = 1.0
+    mark: str | None = None
 
     def _check(self) -> None:
         """Raise an error for an unknown kind, end, or direction, or a bad number.
 
         Raises:
             ValidationError:
-                The kind, the kept end, or the direction is unknown, the number of edges is negative or not whole, a
-                hyperedge has fewer than two members or belongs to a request other than `'add-node'` and
-                `'add-hyperedge'`, `'add-hyperedge'` has no hyperedge, the candidates are not a whole number of at
-                least 1 or belong to a request other than `'add-edge'` or to independent ends, a score is not
-                callable or belongs to a request other than `'add-edge'`, a probability of duplication lies outside
-                `[0, 1]`, or further edges are not a whole number, belong to a request other than `'add-node'` with
-                first edges drawn by weight, or close triangles with a probability outside `[0, 1]`.
+                The kind, the kept end, or the direction is unknown, the mark is not a name, the number of edges is
+                negative or not whole, a hyperedge has fewer than two members or belongs to a request other than
+                `'add-node'` and `'add-hyperedge'`, `'add-hyperedge'` has no hyperedge, the candidates are not a whole
+                number of at least 1 or belong to a request other than `'add-edge'` or to independent ends, a score is
+                not callable or belongs to a request other than `'add-edge'`, a probability of duplication lies
+                outside `[0, 1]`, or further edges are not a whole number, belong to a request other than `'add-node'`
+                with first edges drawn by weight, or close triangles with a probability outside `[0, 1]`.
         """
         if self.kind not in TopologyKind:
             error_msg = f'Unknown topology request {self.kind!r}. Use one of {", ".join(TopologyKind)}.'
@@ -165,6 +173,9 @@ class TopologyRequestSpec(BaseSpec):
             raise ValidationError(error_msg)
         if self.direction not in DIRECTIONS:
             error_msg = f'New edges leave a node, enter it, or both, {", ".join(DIRECTIONS)}, not {self.direction!r}.'
+            raise ValidationError(error_msg)
+        if self.mark is not None and (not isinstance(self.mark, str) or not self.mark):
+            error_msg = f'A request marks a variable named by a string, not {self.mark!r}.'
             raise ValidationError(error_msg)
         if int(self.edges) != self.edges or self.edges < 0:
             error_msg = f'A topology request adds a whole number of edges of at least 0, not {self.edges!r}.'

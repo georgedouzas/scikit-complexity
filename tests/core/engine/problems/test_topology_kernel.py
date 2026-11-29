@@ -9,6 +9,7 @@ from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import TopologyRequestSpec, UpdateLaw
 from skcomplex.core.components.spaces import NetworkSpace
 from skcomplex.core.engine.problems._topology_kernel import TopologyKernel
+from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 
 
@@ -49,3 +50,67 @@ def test_topology_kernel_closes_triangles_with_the_neighbours_of_the_first_conta
     for node in range(4, 34):
         joined = [other for other in graph.neighbors(node) if other < node]
         assert any(all(graph.has_edge(first, other) for other in joined if other != first) for first in joined)
+
+
+def _linked_system(keep: str = 'source', mark: str | None = 'added') -> System:
+    """Return six nodes with one link from node 1 to node 4 that adds an edge from its kept end while unmarked."""
+    graph = nx.empty_graph(6)
+    graph.add_edge(1, 4)
+    space = NetworkSpace(graph)
+    nodes = Element('nodes', values={'age': 0.0}, space=space)
+    links = Element('links', values={'added': 0.0}, space=space, on='edges')
+    request = TopologyRequestSpec('add-edge', keep=keep, values=(('added', 1.0),), mark=mark)
+    shortcut = Interaction('shortcut', among='nodes', along=True, laws=lambda s: [UpdateLaw(request, 1 - s.edge.added)])
+    return System('system', elements=[nodes, links], interactions=[shortcut], space=space)
+
+
+@pytest.mark.parametrize(('keep', 'kept', 'other'), [('source', 1, 4), ('target', 4, 1)])
+def test_topology_kernel_adds_an_edge_from_the_kept_end_of_an_edge(keep, kept, other):
+    """Test that an edge request fired for an edge row starts its new edge at the kept end, not at the row number."""
+    system = _linked_system(keep).prepare()
+    for seed in range(8):
+        graph = system.simulate(until=1, random_state=seed).get_network(-1).get_graph()
+        new = [edge for edge in graph.edges if set(edge) != {1, 4}]
+        assert len(new) == 1
+        assert kept in new[0]
+        assert other not in new[0]
+
+
+def test_topology_kernel_marks_the_edge_a_request_fired_for():
+    """Test that the fired edge is marked, so a request sure to fire while unmarked adds one edge only."""
+    trajectory = _linked_system().prepare().simulate(until=4, random_state=0)
+    added = np.asarray(trajectory.get_values('links.added'))
+    assert trajectory.get_network(-1).get_graph().number_of_edges() == 2
+    assert added[0, 0] == 0
+    assert np.nansum(added[-1]) == 2
+
+
+def test_topology_kernel_without_a_mark_fires_again():
+    """Test that without a mark the edge keeps firing and adds an edge at every step."""
+    trajectory = _linked_system(mark=None).prepare().simulate(until=3, random_state=0)
+    assert trajectory.get_network(-1).get_graph().number_of_edges() == 4
+
+
+def test_topology_kernel_marks_the_node_a_request_fired_for():
+    """Test that a node request keeps its meaning, a new edge from the node itself, and marks the node."""
+    space = NetworkSpace(nx.empty_graph(5))
+    nodes = Element('nodes', values={'joined': 0.0}, space=space)
+    links = Element('links', space=space, on='edges')
+    request = TopologyRequestSpec('add-edge', mark='joined')
+    linking = Interaction(
+        'linking',
+        roles={'target': 'nodes'},
+        laws=lambda s: [UpdateLaw(request, 1 - s.target.joined)],
+    )
+    system = System('system', elements=[nodes, links], interactions=[linking], space=space)
+    trajectory = system.prepare().simulate(until=1, random_state=0)
+    graph = trajectory.get_network(-1).get_graph()
+    assert graph.number_of_edges() >= 3
+    assert np.all(np.asarray(trajectory.get_values('nodes.joined'))[-1] == 1)
+
+
+def test_topology_kernel_rejects_a_mark_the_rows_do_not_hold():
+    """Test that a mark that names no variable of the rows of the request raises an error naming it."""
+    system = _linked_system(mark='visited')
+    with pytest.raises(ValidationError, match="'visited'"):
+        system.prepare().simulate(until=1)
