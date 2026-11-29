@@ -10,7 +10,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.errors import AnalysisError, ParameterError, ValidationError
 from skcomplex.core.systems import System
 from skcomplex.systems.biology.common.populations import PopulationElement
-from skcomplex.systems.physics.common.quantum import HilbertSpec, SectorSpec, operator_measures
+from skcomplex.systems.physics.common.quantum import HilbertSpec, operator_measures
 from skcomplex.systems.physics.statistical_mechanics import QuantumHeisenbergSystem, total_magnetization
 from skcomplex.systems.physics.statistical_mechanics._quantum_spins import SPIN_HALF
 
@@ -51,13 +51,13 @@ def test_spectrum_uses_parameters_and_sectors():
     system = QuantumHeisenbergSystem(n_sites=4).prepare().system_
     ferro = _operator('spectrum', system, n_states=1, parameters={'exchange.J': -1.0})
     assert ferro.energies[0] == pytest.approx(-1.0)
-    sector = _operator('spectrum', system, n_states=1, sector=SectorSpec(total_magnetization, 2.0))
+    sector = _operator('spectrum', system, n_states=1, sector=(total_magnetization, 2.0))
     assert sector.energies[0] == pytest.approx(1.0)
     large = _operator(
         'spectrum',
         QuantumHeisenbergSystem(n_sites=12).prepare().system_,
         n_states=1,
-        sector=SectorSpec(total_magnetization, 0.0),
+        sector=(total_magnetization, 0.0),
     )
     assert large.energies[0] / 12 == pytest.approx(0.25 - np.log(2), abs=0.02)
 
@@ -68,7 +68,11 @@ def test_spectrum_rejects_bad_requests():
     with pytest.raises(ParameterError):
         _operator('spectrum', system, parameters={'exchange.K': 1.0})
     with pytest.raises(AnalysisError, match='eigenvalue'):
-        _operator('spectrum', system, sector=SectorSpec(total_magnetization, 7.0))
+        _operator('spectrum', system, sector=(total_magnetization, 7.0))
+    with pytest.raises(AnalysisError, match='Give a pair'):
+        _operator('spectrum', system, sector=(total_magnetization,))
+    with pytest.raises(AnalysisError, match='Give a pair'):
+        _operator('spectrum', system, sector=(2.0, total_magnetization))
     with pytest.raises(ValidationError, match='no operator element'):
         _operator('spectrum', System(elements=[PopulationElement('rabbits')]))
 

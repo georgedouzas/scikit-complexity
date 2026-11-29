@@ -16,7 +16,7 @@ import numpy as np
 from scipy.special import jv
 
 from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.systems.physics.common.quantum import SectorSpec, operator_measures
+from skcomplex.systems.physics.common.quantum import operator_measures
 from skcomplex.systems.physics.statistical_mechanics import QuantumHeisenbergSystem, total_magnetization
 
 SYSTEM = 'quantum_heisenberg'
@@ -38,7 +38,7 @@ magnon = QuantumHeisenbergSystem(delta=0.0).prepare().simulate(until=4.0)
 
 
 sizes = np.arange(4, 15, 2)
-sector = SectorSpec(total_magnetization, 0.0)
+sector = (total_magnetization, 0.0)
 energies = [
     operator_measures(QuantumHeisenbergSystem(n_sites=int(n)).prepare().system_, n_states=1, sector=sector).energies[0]
     / n
