@@ -43,7 +43,7 @@ class CorrelatedGeometricBrownianMotionSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.finance import CorrelatedGeometricBrownianMotionSystem
-        >>> CorrelatedGeometricBrownianMotionSystem(rho=0.5).prepare().system_.interactions[1].process.covariance
+        >>> CorrelatedGeometricBrownianMotionSystem(rho=0.5).prepare().system_.interactions[1].process[2]
         [[1.0, 0.5], [0.5, 1.0]]
     """
 
