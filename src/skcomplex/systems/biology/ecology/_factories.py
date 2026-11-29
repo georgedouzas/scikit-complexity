@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -478,6 +478,9 @@ class LotkaVolterraSystem(BaseSystem):
         observables:
             The observables compiled with the problem, or none for the tuned ones.
 
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -508,6 +511,7 @@ class LotkaVolterraSystem(BaseSystem):
         K: float | None = None,
         label: str = 'system',
         observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -520,6 +524,7 @@ class LotkaVolterraSystem(BaseSystem):
         self.d = d
         self.K = K
         self.observables = observables
+        self.invariants = invariants
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of prey and predators whose populations oscillate.
