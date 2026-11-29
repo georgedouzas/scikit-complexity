@@ -207,3 +207,45 @@ here.
   `JumpLaw` build from their options, as `privatize-engine-records` did for the engine. Every check of the removed
   specs moved to `_check` of the laws, and the checks of a request, which both laws share, are private methods of
   `BaseLaw`.
+- **Visuals.** The class attribute `visual` of an element and the values of `RerunObserver(visuals=...)` are the tuple
+  `(kind, options)`, typed `Visual` in `skcomplex.core.types` as `tuple[str | type, Mapping[str, object]]`, where the
+  kind is the name of a visual of the engine or a visual class. The options are always given, `('agents', {})` for
+  none, and the default visual of an element is `('scalars', {})`, so there is one way to write a visual.
+- **Axes.** An axis of `PhaseSpace(axes=...)` is the tuple `(name, size, low, high, periodic)` of five items, typed
+  `Axis` in `skcomplex.core.types`, with `periodic` always given, so a tuple has one length. `PhaseSpace` checks every
+  axis when it is prepared, which `AxisSpec` never did, and names `axes` of the phase space in the error.
+- **Layers.** `NetworkSpace(layers=...)` takes a dict of graphs by label, `None` for none, so two layers of one label
+  cannot be given and the check of repeated labels is gone. `NetworkSpace` checks the dict, its labels and graphs.
+- **Requirements.** `RequirementsResult` lives in `skcomplex.core.components.laws`, where `RequirementSpec` lived, so
+  laws written outside the library import it from the same package. Its fields are `time`, `space`, `sites`, `roles`
+  and `laws`, and `roles` and `laws` are empty for a law.
+- **Private records.** `DrawSpec` became `_Draw` in `laws/_draw.py`, whose checks of a temperature moved to the draw
+  functions that build it. `MoveSpec`, `SamplerSpec` and `ObjectiveSpec` became `_Move`, `_Sampler` and
+  `_SiteObjective` in `laws/_sample.py`, beside `_SampleLaw`, whose `_check` holds their checks.
+  `LinearObjectiveSpec` became `_LinearObjective` beside `_LinearProgramLaw`, whose `_check` checks the sense.
+  `HolonomyScoreSpec` became `_HolonomyScore`, whose group and hits `WilsonSamplingInteraction` checks, and
+  `PricingGameSpec` became `_PricingGame` of `OligopolyEquilibriaSystem`.
+- **Phases.** The `phases` of `MesaSolver` and `IterationSolver` are a dict of the settings of every phase by name,
+  such as `{'trade': {'repeat': 3}}`, `None` for none, with the keys `activation`, `repeat`, `groups`, `visits`,
+  `period` and `offset`. The engine reads them as the private record `_Phase` of `engine/compile/_phase.py`, built and
+  checked by one function `_get_phases` that both solvers and the functions pass call, since the check is the same for
+  every owner. With `PhasesScheduleSpec` gone, `_DiscreteTime` takes its string schedules alone, and phases reach a run
+  only through the solvers.
+- **Scenarios.** `compare_scenarios(scenarios=...)` takes a dict of the settings of every scenario by name, such as
+  `{'baseline': {}, 'distancing': {'overrides': {'beta': 0.0001}}}`, with the keys `overrides`, `schedule` and
+  `system`. The runs read the private record `_Scenario` of `experiments/_runs.py`, which the other experiments build
+  for their one baseline scenario.
+- **Finite volumes.** `LatticeSpace(scheme=...)` names the numerical flux, `'rusanov'` or `'godunov'`, or `None` for
+  the Rusanov flux with the minmod limiter, and `scheme_params` takes `limiter` for both and `speed` for `'rusanov'`
+  alone. `scheme_params` without a scheme raises, as `rule_params` without a rule does. The fields read the private
+  record `_FiniteVolumeScheme` that the lattice builds.
+- **Wiener processes.** A role of Wiener processes is an argument annotated `WienerProcess`, a type of
+  `skcomplex.core.types` that `_get_annotated` reads as `role(noise=True)`, as it reads `Role`, or a role declared with
+  `role(noise=True)`. It binds the tuple `(label, dimension, covariance)`, such as `('market', 2, None)`, and
+  interactions that bind one label share the processes, as before. A tuple has no type of its own, so an argument
+  without that annotation no longer binds processes by its value, and the test of an unannotated argument now
+  annotates it. `binding_of` turns the tuple of a noise role into the private record `_WienerProcess` that the
+  compiler reads, and `BaseInteraction._check_processes` checks the tuple, its label and its dimension, naming the
+  interaction and the role.
+- **Schedules.** `ScheduleSpec` and `PhasesScheduleSpec` are removed as the design says. The phases a system declared
+  through the schedule of its discrete time are gone with them, since no public owner took them.
