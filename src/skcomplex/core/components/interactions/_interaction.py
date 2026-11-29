@@ -166,7 +166,7 @@ class Interaction(BaseInteraction):
         super()._check_arguments()
 
     def _check_along(self) -> None:
-        """Raise an error for an unknown `along`, a bad setting of `along_params`, or groups without `among`."""
+        """Raise an error for an unknown `along` or a bad setting of it."""
         if self.along is None:
             if self.along_params is not None:
                 error_msg = f'{self.label!r} has `along_params` but no `along`. Give what the laws run along.'
@@ -233,7 +233,7 @@ class Interaction(BaseInteraction):
         return self.within
 
     def _get_layer(self) -> str | None:
-        """Return the layer of the edges the laws run along, or `None` for the graph or no edges."""
+        """Return the layer of the edges the laws run along, or `None`."""
         layer = self._get_along_setting('layer')
         return str(layer) if self._runs_on_edges() and layer is not None else None
 

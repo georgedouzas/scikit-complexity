@@ -15,7 +15,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import NN, ZZ, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -461,7 +461,7 @@ class SznajdSystem(BaseSystem):
         self.share = share
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         graph = self.graph
@@ -543,7 +543,7 @@ class GalamMajoritySystem(BaseSystem):
         self.share = share
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         citizens = CitizenElement(
@@ -636,7 +636,7 @@ class SocialImpactSystem(BaseSystem):
         self.noise = noise
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

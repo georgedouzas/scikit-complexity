@@ -5,7 +5,7 @@ from typing import ClassVar
 import numpy as np
 import pytest
 
-from skcomplex.core.components import Observable
+from skcomplex.core.components import ObservableSpec
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
@@ -106,7 +106,7 @@ def test_interest_rate_rule():
         interactions=[InflationInteraction('pricing', target='shops'), CentralBankInteraction('bank', phase='policy')],
         solver=MesaSolver(phases={'policy': {}}),
     )
-    observables = [Observable('price_level', group='shops', variable='price')]
+    observables = [ObservableSpec('price_level', group='shops', variable='price')]
     trajectory = system.prepare().simulate(until=40, random_state=0, observables=observables)
     rate, inflation = trajectory.get_values('bank.rate'), trajectory.get_values('bank.inflation')
     changed = np.diff(rate) != 0

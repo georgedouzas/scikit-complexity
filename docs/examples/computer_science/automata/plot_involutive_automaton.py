@@ -26,7 +26,7 @@ trajectory = (
 )
 
 # %%
-# Period two
+# PeriodSpec two
 # ----------
 # Every configuration should come back after two steps, so the distance to the start alternates between a positive
 # value and 0, and over all rings of 12 cells the second step returns every one of them.

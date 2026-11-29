@@ -17,7 +17,7 @@ from sage.matrix.matrix0 import Matrix
 from sage.modules.free_module_element import FreeModuleElement
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace, ContinuousSpace
 from ....core.engine.backends import BaseBackend
@@ -248,7 +248,7 @@ class SquirmersSystem(BaseSystem):
         self.spacing = spacing
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of spherical squirmers that swim at `2 B1 / 3`.
 
         Args:

@@ -15,7 +15,7 @@ from sage.all__sagemath_symbolics import SR, Expression
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -324,7 +324,7 @@ class ThreeGeneBooleanNetworkSystem(BaseSystem):
         super().__init__(label, solver=solver, backend=backend)
         self.x = x
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the three-gene Boolean network of Raman.
 
         Args:
@@ -390,7 +390,7 @@ class MammalianCellCycleSystem(BaseSystem):
         self.active = active
         self.knockouts = knockouts
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the Boolean system of the mammalian cell cycle.
 
         Args:
@@ -461,7 +461,7 @@ class BooleanRepressilatorSystem(BaseSystem):
         self.x = x
         self.delay = delay
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the Boolean repressilator.
 
         Args:
@@ -560,7 +560,7 @@ class NoisyBooleanNetworkSystem(BaseSystem):
         self.eta = eta
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the Boolean network of Huepe and Aldana-González.
 
         Args:

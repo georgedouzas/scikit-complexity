@@ -15,7 +15,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -358,7 +358,7 @@ class NetworkRandomWalkSystem(BaseSystem):
             interactions=[PagerankInteraction('links', target='nodes', damping=1.0, n_nodes=size)],
         )
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the walkers on the network and their steps, or of the master equation.
 
         Args:
@@ -515,7 +515,7 @@ class PagerankSystem(BaseSystem):
         self.graph = graph
         self.damping = damping
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the pages with uniform ranks and their iteration."""
         super()._prepare(context)
         graph = NetworkRandomWalkSystem._get_graph_or_default(self.graph)

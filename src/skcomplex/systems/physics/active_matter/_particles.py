@@ -15,8 +15,8 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, cos, oo, sin, sqrt, vector
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Period
+from ....core.components import ObservableSpec
+from ....core.components.elements import Element, PeriodSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import NoiseLaw, RateLaw, UpdateLaw
 from ....core.components.spaces import BaseSpace, ContinuousSpace
@@ -448,7 +448,7 @@ class TumblerElement(Element):
         *,
         x: object = 0.0,
         y: object = 0.0,
-        theta: Annotated[object, Period(2 * math.pi)] = 0.0,
+        theta: Annotated[object, PeriodSpec(2 * math.pi)] = 0.0,
         speed: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         tumble_rate: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         width: Annotated[float, RealSet.open(0, oo)] = 10.0,
@@ -595,7 +595,7 @@ class ActiveBrownianParticlesSystem(BaseSystem):
         self.size = size
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of active Brownian particles in the plane.
 
         Args:
@@ -695,7 +695,7 @@ class ChiralActiveParticlesSystem(BaseSystem):
         self.size = size
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of chiral active particles.
 
         Args:
@@ -794,7 +794,7 @@ class ActiveOrnsteinUhlenbeckParticlesSystem(BaseSystem):
         self.size = size
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of active Ornstein-Uhlenbeck particles in the plane.
 
         Args:
@@ -891,7 +891,7 @@ class RunAndTumbleSystem(BaseSystem):
         self.size = size
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of run-and-tumble agents in a periodic square.
 
         Args:
@@ -987,7 +987,7 @@ class DepotBrownianParticlesSystem(BaseSystem):
         self.D = D
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of Brownian particles with energy depots.
 
         Args:
@@ -1104,7 +1104,7 @@ class InertialActiveBrownianParticlesSystem(BaseSystem):
         self.size = size
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of active Brownian particles with inertia.
 
         Args:

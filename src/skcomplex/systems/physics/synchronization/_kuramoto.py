@@ -15,7 +15,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, cos, oo, sin
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -274,7 +274,7 @@ class DelayedKuramotoSystem(BaseSystem):
         self.spread = spread
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of Kuramoto phase oscillators coupled all to all through delayed signals.
 
         Args:
@@ -380,7 +380,7 @@ class KuramotoSystem(BaseSystem):
         self.sigma = sigma
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of Kuramoto oscillators coupled all to all.
 
         Args:
@@ -528,7 +528,7 @@ class KuramotoSakaguchiChimeraSystem(BaseSystem):
         self.spread = spread
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of two populations of identical phase oscillators with phase lag.
 
         Args:
@@ -630,7 +630,7 @@ class NonlocalRingChimeraSystem(BaseSystem):
         self.omega = omega
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of identical phase oscillators on a ring, each coupled to its `R` nearest neighbours.
 
         Args:
@@ -721,7 +721,7 @@ class OttAntonsenSystem(BaseSystem):
         self.Delta = Delta
         self.omega = omega
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the order parameter, a Stuart-Landau oscillator.
 
         Args:

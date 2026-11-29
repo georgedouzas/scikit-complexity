@@ -12,7 +12,7 @@ from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw, UpdateLaw
@@ -365,7 +365,7 @@ class PheromoneForagingSystem(BaseSystem):
         if isinstance(ant, AntView):
             ant.arrived = self._get_arrived(ant, system)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of ants that find food and lay a pheromone trail home.
 
         Args:

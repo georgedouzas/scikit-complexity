@@ -12,7 +12,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, exp, oo, sqrt
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw, UpdateLaw
@@ -679,7 +679,7 @@ class BoidsSystem(BaseSystem):
         self.alignment = alignment
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of Reynolds' boids in two dimensions.
 
         Args:
@@ -786,7 +786,7 @@ class Boids3dSystem(BaseSystem):
         self.alignment = alignment
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of Boids in three dimensions.
 
         Args:
@@ -903,7 +903,7 @@ class BirdSwarmSystem(BaseSystem):
         self.l_r = l_r
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the birds at random places and velocities held together by a pair potential.
 
         Args:

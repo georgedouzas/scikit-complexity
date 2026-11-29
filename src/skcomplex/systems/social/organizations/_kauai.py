@@ -21,7 +21,7 @@ from sage.sets.real_set import RealSet
 from shapely import Polygon
 from shapely.geometry import shape
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
@@ -516,7 +516,7 @@ class KauaiPopulationSystem(BaseSystem):
     topics = ('agents', 'continuous space', 'region layers', 'census', 'sentiment')
     references = ('Carmichael et al. 2019',)
     until = 30
-    observables = (Observable('mean_sentiment', group='residents', variable='sentiment', kind='mean'),)
+    observables = (ObservableSpec('mean_sentiment', group='residents', variable='sentiment', kind='mean'),)
 
     def __init__(
         self,
@@ -560,7 +560,7 @@ class KauaiPopulationSystem(BaseSystem):
             weights[weighted, topic] = rng.uniform(MIN_WEIGHT, 1.0, n_weighted)
         return weights
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         regions = load_island_layers() if self.layers is None else self.layers

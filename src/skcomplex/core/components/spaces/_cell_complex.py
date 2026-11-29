@@ -16,7 +16,7 @@ import xgi
 
 from ...errors import SpaceError, ValidationError
 from ...types import Array, Indices
-from .._tags import Tags
+from .._tags import TagsSpec
 from ._lattice import LatticeSpace
 from ._network import NetworkSpace
 
@@ -138,9 +138,9 @@ class CellComplexSpace(NetworkSpace):
 
     space_tags: ClassVar[tuple[str, ...]] = ('cell complex',)
 
-    def _get_tags(self) -> Tags:
+    def _get_tags(self) -> TagsSpec:
         """Return the tags of the cell complex, and no laws."""
-        return Tags(space=frozenset(self.space_tags))
+        return TagsSpec(space=frozenset(self.space_tags))
 
     def __init__(
         self,

@@ -12,7 +12,7 @@ from types import SimpleNamespace
 
 from sage.all__sagemath_symbolics import Expression, sqrt
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -207,7 +207,7 @@ class StormerProblemSystem(BaseSystem):
         self.vz = vz
         self.alpha = alpha
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a charged particle moving in the magnetic dipole field of a planet.
 
         Args:

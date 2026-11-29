@@ -13,7 +13,7 @@ from sage.all__sagemath_symbolics import SR, Expression, oo, tanh
 from sage.sets.real_set import RealSet
 from scipy.ndimage import convolve
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
@@ -515,7 +515,7 @@ class DelayedLIFNetworkSystem(BaseSystem):
         """Return the directed links of a random network without self-links."""
         return list(nx.gnp_random_graph(n_neurons, probability, seed=rng, directed=True).edges)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a random network of leaky integrate-and-fire neurons.
 
         Args:
@@ -669,7 +669,7 @@ class LegionSystem(BaseSystem):
         neighbours = convolve(stimulus, NEAREST, mode='constant')
         return total / np.maximum(neighbours, 1.0)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a LEGION network.
 
         Args:

@@ -16,7 +16,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
 from ....core.components.laws.utils import moment
@@ -399,7 +399,7 @@ def security_density(s: SimpleNamespace, forces: int) -> Expression:
     return moment(s.x, 0, np.arange(forces, dtype=float))
 
 
-def criminality_observables(classes: int, forces: int) -> list[Observable]:
+def criminality_observables(classes: int, forces: int) -> list[ObservableSpec]:
     """Return the mean criminality, the criminal fraction, and the security density.
 
     The density is that of the security forces of the system.
@@ -422,9 +422,9 @@ def criminality_observables(classes: int, forces: int) -> list[Observable]:
     """
     criminality = criminality_grid(classes)
     return [
-        Observable('mean_criminality', partial(mean_criminality, criminality=criminality), group='citizens'),
-        Observable('criminal_fraction', partial(criminal_fraction, criminality=criminality), group='citizens'),
-        Observable('security_forces', partial(security_density, forces=forces), group='security'),
+        ObservableSpec('mean_criminality', partial(mean_criminality, criminality=criminality), group='citizens'),
+        ObservableSpec('criminal_fraction', partial(criminal_fraction, criminality=criminality), group='citizens'),
+        ObservableSpec('security_forces', partial(security_density, forces=forces), group='security'),
     ]
 
 
@@ -523,7 +523,7 @@ class CriminalitySystem(BaseSystem):
         self.recruitment = recruitment
         self.retirement = retirement
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         citizens = np.zeros(self.classes)

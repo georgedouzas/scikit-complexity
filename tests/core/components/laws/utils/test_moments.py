@@ -8,7 +8,7 @@ import pytest
 from sage.all__sagemath_symbolics import oo, var
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components import Observable
+from skcomplex.core.components import ObservableSpec
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
@@ -104,9 +104,9 @@ def activity_variance(s):
 
 
 OBSERVABLES = [
-    Observable('density', density, group='wealth'),
-    Observable('mean_activity', mean_activity, group='wealth'),
-    Observable('variance', activity_variance, group='wealth'),
+    ObservableSpec('density', density, group='wealth'),
+    ObservableSpec('mean_activity', mean_activity, group='wealth'),
+    ObservableSpec('variance', activity_variance, group='wealth'),
 ]
 
 

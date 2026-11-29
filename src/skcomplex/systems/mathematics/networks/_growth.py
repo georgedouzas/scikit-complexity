@@ -15,7 +15,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import exp, ln, oo, pi, sin
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import UpdateLaw
@@ -324,7 +324,7 @@ class BarabasiAlbertSystem(BaseSystem):
             return lambda node: node.fitness * (neighbors(1) + offset)
         return BarabasiAlbertSystem._get_degree if offset == 0 else lambda node: neighbors(1) + offset
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to Barabási-Albert growth, whose degrees follow a power law `P(k) ~ k^-3`.
 
         Args:
@@ -408,7 +408,7 @@ class HolmeKimSystem(BaseSystem):
         self.triad = triad
         self.seed_nodes = seed_nodes
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to Holme-Kim growth, scale-free like Barabási-Albert growth with clustering that stays high."""
         super()._prepare(context)
         space = NetworkSpace(nx.complete_graph(self.seed_nodes))
@@ -477,7 +477,7 @@ class VertexCopyingSystem(BaseSystem):
         self.randomness = randomness
         self.seed_nodes = seed_nodes
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         nodes = CopyingVertexElement('nodes', age=1.0, space=NetworkSpace(nx.complete_graph(self.seed_nodes)))
@@ -588,7 +588,7 @@ class PopularitySimilarityNetworkSystem(BaseSystem):
         )
         return 1 - logistic(distance, radius - 2 * ln(spread), 2 * temperature)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to popularity-similarity growth, scale-free and clustered, by hyperbolic distance.
 
         Args:
@@ -682,7 +682,7 @@ class GraphletArrivalSystem(BaseSystem):
         super().__init__(label, solver=solver, backend=backend)
         self.alpha = alpha
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to growth by the arrival of three-node graphlets, a tree of exponent rising with alpha."""
         super()._prepare(context)
         nodes = VertexElement('nodes', age=1.0, space=NetworkSpace(nx.path_graph(2)))

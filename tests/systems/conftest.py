@@ -4,7 +4,7 @@ from collections.abc import Callable
 
 import numpy as np
 
-from skcomplex.core.components import Observable
+from skcomplex.core.components import ObservableSpec
 from skcomplex.core.engine.problems import BaseProblemSpec, FrameSpec
 from skcomplex.core.engine.runtime import BaseObserver, ConservationObserver, Trajectory
 from skcomplex.core.systems import BaseSystem
@@ -22,7 +22,7 @@ def _run(system: BaseSystem, until: float, dt: float = 1, random_state: int = 0)
     return _simulate(system, until=until, dt=dt, random_state=random_state)
 
 
-def _observables(observed: BaseSystem | None) -> list[Observable]:
+def _observables(observed: BaseSystem | None) -> list[ObservableSpec]:
     """Return the standard observables of a ready-made system, or none without one."""
     return [] if observed is None else list(observed.observables)
 

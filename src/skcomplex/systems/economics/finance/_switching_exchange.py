@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 from sage.all__sagemath_symbolics import Expression
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.laws.utils import draw, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -89,7 +89,7 @@ class KirmanExchangeRateSystem(DynamicalSystem):
     references = ('Caiani et al. 2016 §1.3.2', 'Kirman 1993')
     until = 20000
     draws = True
-    observables = (Observable('fundamentalists', _get_share, element='market'),)
+    observables = (ObservableSpec('fundamentalists', _get_share, element='market'),)
 
     def __init__(
         self,

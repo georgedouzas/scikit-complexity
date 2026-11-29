@@ -16,8 +16,8 @@ from sage.modules.free_module_element import FreeModuleElement
 from sage.sets.real_set import RealSet
 from sage.structure.element import Matrix
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Tensor
+from ....core.components import ObservableSpec
+from ....core.components.elements import Element, SymmetrySpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import (
@@ -77,7 +77,7 @@ class NematicDensitySiteElement(Element):
         label: str,
         *,
         rho: object = 1.0,
-        Q: Annotated[object, Tensor('traceless')] = 0.0,
+        Q: Annotated[object, SymmetrySpec('traceless')] = 0.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
@@ -400,7 +400,7 @@ class NematicGelSiteElement(Element):
         self,
         label: str,
         *,
-        Q: Annotated[object, Tensor('traceless')] = 0.0,
+        Q: Annotated[object, SymmetrySpec('traceless')] = 0.0,
         a: float = -1.0,
         c: Annotated[float, RealSet.open(0, oo)] = 2.0,
         K: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
@@ -666,7 +666,7 @@ class DryActiveNematicsSystem(BaseSystem):
         self.perturbation = perturbation
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the noisy density and tensor with their alignment, energy, and current.
 
         Args:
@@ -825,8 +825,8 @@ class ActiveGelsSystem(BaseSystem):
     until = 0.5
     dt = 0.025
     observables = (
-        Observable('u_x', _get_velocity_x, group='gel', kind=_get_sites),
-        Observable('u_y', _get_velocity_y, group='gel', kind=_get_sites),
+        ObservableSpec('u_x', _get_velocity_x, group='gel', kind=_get_sites),
+        ObservableSpec('u_y', _get_velocity_y, group='gel', kind=_get_sites),
     )
 
     def __init__(
@@ -894,7 +894,7 @@ class ActiveGelsSystem(BaseSystem):
             return PolarGelSiteElement('gel', p=start, space=space, **constants)
         return NematicGelSiteElement('gel', Q=start, space=space, **constants)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the gel and the flow of its order.
 
         Args:

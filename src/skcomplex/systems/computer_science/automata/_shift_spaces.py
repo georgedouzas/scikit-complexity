@@ -16,7 +16,7 @@ import numpy.typing as npt
 import scipy.optimize
 from sage.all__sagemath_symbolics import ZZ
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -358,7 +358,7 @@ class GapSubshiftSystem(BaseSystem):
     references = ('Ceccherini-Silberstein and Coornaert 2023',)
     until = 100
     dt = 1
-    observables = (Observable('density', group='cells', variable='alive'),)
+    observables = (ObservableSpec('density', group='cells', variable='alive'),)
 
     def __init__(
         self,
@@ -422,7 +422,7 @@ class GapSubshiftSystem(BaseSystem):
             cells += [1.0] + [0.0] * int(generator.choice(probabilities.size, p=probabilities))
         return np.asarray(cells[-size:])
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a window drawn from the maximal entropy measure and its shift."""
         super()._prepare(context)
         _, probabilities, hazards = self._get_gap_law(self._get_gap_lengths(self.size, self.gaps))
@@ -496,7 +496,7 @@ class ContextFreeSubshiftSystem(BaseSystem):
         self.initial = initial
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a ring of balanced blocks and its random moves."""
         super()._prepare(context)
         if self.initial is None:
@@ -565,7 +565,7 @@ class MorseSubshiftSystem(BaseSystem):
         super().__init__(label, solver=solver, backend=backend)
         self.axiom = axiom
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the word and its substitution."""
         super()._prepare(context)
         self.system_ = System(
@@ -642,7 +642,7 @@ class AddingMachineSystem(BaseSystem):
         self.base = base
         self.initial = initial
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the digits and the addition of 1."""
         super()._prepare(context)
         if self.base < MIN_BASE:

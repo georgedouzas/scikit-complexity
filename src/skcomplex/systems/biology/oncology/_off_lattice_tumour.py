@@ -14,7 +14,7 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 from scipy.spatial import cKDTree
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -311,7 +311,7 @@ class OffLatticeTumourGrowthSystem(BaseSystem):
     topics = ('tumour growth', 'agents', 'off-lattice', 'springs', 'delaunay', 'stochastic')
     references = ('Wang et al. 2024', 'Jenner et al. 2020', 'Meineke et al. 2001')
     until = 240.0
-    observables = (Observable('tumour_area', group='cells', variable='cancer', kind=_get_tumour_area),)
+    observables = (ObservableSpec('tumour_area', group='cells', variable='cancer', kind=_get_tumour_area),)
 
     def __init__(
         self,
@@ -340,7 +340,7 @@ class OffLatticeTumourGrowthSystem(BaseSystem):
         self.lam = lam
         self.initial_radius = initial_radius
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the cells on a hexagonal layout with a cancer cluster at the centre.
 
         Args:

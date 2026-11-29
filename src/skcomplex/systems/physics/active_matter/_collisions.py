@@ -16,8 +16,8 @@ from sage.all__sagemath_symbolics import Expression, cos, oo, sin
 from sage.sets.real_set import RealSet
 from scipy.spatial import KDTree
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Period
+from ....core.components import ObservableSpec
+from ....core.components.elements import Element, PeriodSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
 from ....core.components.spaces import BaseSpace, ContinuousSpace
@@ -82,7 +82,7 @@ class FlockerElement(Element):
         *,
         x: object = 0.0,
         y: object = 0.0,
-        theta: Annotated[object, Period(2 * math.pi)] = 0.0,
+        theta: Annotated[object, PeriodSpec(2 * math.pi)] = 0.0,
         size: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
@@ -278,9 +278,9 @@ class BinaryCollisionFlockingSystem(BaseSystem):
     until = 200
     dt = 1
     observables = (
-        Observable('mean_cos', _get_cosine, group='birds'),
-        Observable('mean_sin', _get_sine, group='birds'),
-        Observable('polarization', _get_polarization),
+        ObservableSpec('mean_cos', _get_cosine, group='birds'),
+        ObservableSpec('mean_sin', _get_sine, group='birds'),
+        ObservableSpec('polarization', _get_polarization),
     )
 
     def __init__(
@@ -308,7 +308,7 @@ class BinaryCollisionFlockingSystem(BaseSystem):
         self.substeps = substeps
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of self-propelled particles that flock through aligning binary collisions.
 
         Args:

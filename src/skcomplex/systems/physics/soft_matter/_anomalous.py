@@ -14,7 +14,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, oo, sqrt, vector
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import JumpLaw, NoiseLaw, RateLaw, UpdateLaw
@@ -517,7 +517,7 @@ class ContinuousTimeRandomWalkSystem(BaseSystem):
         self.sigma = sigma
         self.n_dim = n_dim
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of walkers that wait power-law times and jump by Gaussian steps.
 
         Args:
@@ -604,7 +604,7 @@ class LevyWalkSystem(BaseSystem):
         self.n_dim = n_dim
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of walkers that fly at constant speed for power-law flight times.
 
         Args:
@@ -701,7 +701,7 @@ class AnnealedTransientTimeMotionSystem(BaseSystem):
         self.n_dim = n_dim
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of walkers whose diffusion coefficient changes at random times.
 
         Args:
@@ -785,7 +785,7 @@ class FractionalBrownianMotionSystem(BaseSystem):
         self.D = D
         self.n_dim = n_dim
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of walkers driven by fractional Brownian motion.
 
         Args:
@@ -864,7 +864,7 @@ class LevyFlightSystem(BaseSystem):
         self.l0 = l0
         self.n_dim = n_dim
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of walkers that jump with power-law lengths in random directions.
 
         Args:

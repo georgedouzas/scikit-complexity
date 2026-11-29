@@ -13,7 +13,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import NN, ZZ, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
@@ -230,8 +230,8 @@ class StandardizedAgentsSystem(BaseSystem):
     references = ('Bertin 2021', 'Bertin and Jensen 2019')
     until = 1000
     observables = (
-        Observable('q', group='agents', variable='spin', kind=_get_standardization),
-        Observable('m', group='agents', variable='spin', kind='mean'),
+        ObservableSpec('q', group='agents', variable='spin', kind=_get_standardization),
+        ObservableSpec('m', group='agents', variable='spin', kind='mean'),
     )
 
     def __init__(
@@ -263,7 +263,7 @@ class StandardizedAgentsSystem(BaseSystem):
         del system
         agent.spin = float(StandardizationInteraction._get_spins(np.array(agent.configuration)))
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

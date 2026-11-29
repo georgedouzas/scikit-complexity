@@ -16,8 +16,8 @@ DIFFERENTIABLE_LAWS = frozenset({LawTag.RATE, LawTag.UPDATE, LawTag.CONSTRAINT})
 
 
 @dataclass(frozen=True)
-class Tags(BaseSpec):
-    """A set of tags that say what a component, a solver, or a backend handles.
+class TagsSpec(BaseSpec):
+    """A spec of the tags that say what a component, a solver, or a backend handles.
 
     They say the times a component runs in, the domains of its values, its spaces, the kinds of its laws, whether it
     draws random numbers, and whether its structure changes, such as a continuous time and rate and noise laws for a
@@ -58,9 +58,9 @@ class Tags(BaseSpec):
         BaseComponent: Gives its tags through `get_tags`.
 
     Examples:
-        >>> from skcomplex.core.components import Tags
-        >>> tags = Tags(time=frozenset({'continuous'}), laws=frozenset({'rate', 'noise'}), randomness='stochastic')
-        >>> Tags(time=frozenset({'continuous'}), laws=frozenset({'rate'})).get_missing(tags)
+        >>> from skcomplex.core.components import TagsSpec
+        >>> tags = TagsSpec(time=frozenset({'continuous'}), laws=frozenset({'rate', 'noise'}), randomness='stochastic')
+        >>> TagsSpec(time=frozenset({'continuous'}), laws=frozenset({'rate'})).get_missing(tags)
         {'laws': ['noise']}
     """
 
@@ -104,7 +104,7 @@ class Tags(BaseSpec):
         randomness = self.randomness == 'deterministic' or (self.randomness == 'stochastic' and self.reparameterized)
         return randomness and self.laws is not None and bool(self.laws) and self.laws <= DIFFERENTIABLE_LAWS
 
-    def get_missing(self, tags: Tags) -> dict[str, list[str]]:
+    def get_missing(self, tags: TagsSpec) -> dict[str, list[str]]:
         """Return the tags of a system that these supported tags do not support, by field.
 
         A field of the supported tags that is empty supports any value. The system needs one of its times to be

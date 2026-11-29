@@ -15,7 +15,7 @@ from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw, UpdateLaw
@@ -582,7 +582,7 @@ class TumourAngiogenesisSystem(BaseSystem):
         """Return the cells of the members of a group as their values `x` and `y`."""
         return {'x': np.array([cell[0] for cell in cells]), 'y': np.array([cell[1] for cell in cells])}
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a tumour.
 
         Args:

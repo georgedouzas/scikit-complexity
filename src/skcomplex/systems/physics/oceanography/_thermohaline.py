@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 from sage.all__sagemath_symbolics import abs_symbolic
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -144,7 +144,7 @@ class StommelSystem(BaseSystem):
         self.eta2 = eta2
         self.eta3 = eta3
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the two ocean boxes and their circulation.
 
         Args:

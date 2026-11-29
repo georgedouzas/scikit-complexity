@@ -12,7 +12,7 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import Expression, oo, sin
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
@@ -226,7 +226,7 @@ class CardiovascularSystem(BaseSystem):
         self.C_venous = C_venous
         self.volume = volume
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set a closed lumped system of the systemic circulation.
 
         Args:

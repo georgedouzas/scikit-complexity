@@ -182,7 +182,7 @@ Analyses read what a value means from where it lives and how it is typed, not fr
 
 - A value named after an axis of the space of its element, such as `x` and `y` on a continuous space, is a position,
   and its first derivative, `x'`, is the velocity.
-- A value typed `Annotated[float, Period(2 * pi)]` is an angle, read as a phase, or as a heading when its element has
+- A value typed `Annotated[float, PeriodSpec(2 * pi)]` is an angle, read as a phase, or as a heading when its element has
   a position.
 - The scalar values of any other element of many members count as series, one per member. A displacement refuses
   them, since they are no positions.

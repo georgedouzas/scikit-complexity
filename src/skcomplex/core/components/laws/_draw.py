@@ -42,9 +42,23 @@ class _Draw:
 
     @staticmethod
     def _get_arguments(name: str, distribution: str, parameters: Mapping[str, object]) -> dict[str, object]:
-        """Return the arguments of a draw by keyword, with the defaults of `loc` and `scale`.
+        """Return the arguments of a draw by keyword, with their defaults.
 
         The compiler checks the name and the keywords of any other distribution of `scipy.stats`.
+
+        Args:
+            name:
+                The name of the draw, for the messages.
+
+            distribution:
+                The name of the distribution.
+
+            parameters:
+                The parameters given by keyword.
+
+        Returns:
+            arguments:
+                The arguments by keyword, with the defaults of a distribution of `DrawKind`.
 
         Raises:
             ValidationError:
@@ -76,10 +90,10 @@ class _Draw:
 
     @property
     def sampled(self) -> bool:
-        """Whether the draw is sampled by the `rvs` method of its distribution of `scipy.stats`."""
+        """Whether the `rvs` method of its distribution of `scipy.stats` samples the draw."""
         return self.distribution not in PARAMETERS
 
     @property
     def parameters(self) -> dict[str, Expression]:
-        """Arguments of a sampled draw by keyword, empty for the distributions of `DrawKind`."""
+        """Arguments of a sampled draw by keyword, empty for a distribution of `DrawKind`."""
         return dict(zip(self.keywords, self.arguments, strict=True)) if self.sampled else {}

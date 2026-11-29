@@ -13,8 +13,8 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Quantity
+from ....core.components import ObservableSpec
+from ....core.components.elements import Element, QuantitySpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
 from ....core.components.laws.utils import where
@@ -71,8 +71,8 @@ class RiceBalanceElement(Element):
         self,
         label: str,
         *,
-        area_cultivated: Annotated[float, RealSet.closed_open(0, oo), Quantity('land')] = 68000.0,
-        population: Annotated[float, RealSet.closed_open(0, oo), Quantity('people')] = 2800000.0,
+        area_cultivated: Annotated[float, RealSet.closed_open(0, oo), QuantitySpec('land')] = 68000.0,
+        population: Annotated[float, RealSet.closed_open(0, oo), QuantitySpec('people')] = 2800000.0,
         total_land_available: Annotated[float, RealSet.open(0, oo)] = 120000.0,
         planning_time: Annotated[float, RealSet.open(0, oo)] = 15.0,
         land_fraction_lost: Annotated[float, RealSet.closed_open(0, oo)] = 0.00085,
@@ -173,7 +173,7 @@ class RiceFoodBalanceSystem(BaseSystem):
     dt = 0.25
     observables = tuple(
         [
-            Observable(name, expression, element='region')
+            ObservableSpec(name, expression, element='region')
             for name, expression in (
                 ('food_available', _get_food_available),
                 ('food_required', _get_food_required),
@@ -236,7 +236,7 @@ class RiceFoodBalanceSystem(BaseSystem):
             RateLaw({population: -1}, population / s.target.life_expectancy, label='death_rate'),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         region = RiceBalanceElement(

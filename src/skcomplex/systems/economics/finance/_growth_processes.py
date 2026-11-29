@@ -11,7 +11,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -346,11 +346,11 @@ class ReflectingFloorInteraction(Interaction):
             firm.x = max(firm.x, floor)
 
 
-def _get_size_observables() -> list[Observable]:
+def _get_size_observables() -> list[ObservableSpec]:
     """Return the mean and the largest size of the firms."""
     return [
-        Observable('mean_size', group='firms', variable='x'),
-        Observable('max_size', group='firms', kind='max', variable='x'),
+        ObservableSpec('mean_size', group='firms', variable='x'),
+        ObservableSpec('max_size', group='firms', kind='max', variable='x'),
     ]
 
 
@@ -429,7 +429,7 @@ class GibratProcessSystem(BaseSystem):
         self.factors = factors
         self.weights = weights
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         firms = GibratFirmElement('firms', x=self.x, previous=self.x, mu=self.mu, sigma=self.sigma, size=self.n_firms)
@@ -504,7 +504,7 @@ class MultiplicativeProcessSystem(BaseSystem):
         self.sigma = sigma
         self.c = c
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         firms = GibratFirmElement('firms', x=self.x, previous=self.x, mu=self.mu, sigma=self.sigma, size=self.n_firms)
@@ -585,7 +585,7 @@ class KestenProcessSystem(BaseSystem):
         self.b_low = b_low
         self.b_high = b_high
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         firms = KestenFirmElement(

@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 from sage.all__sagemath_symbolics import Expression, pi
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, ScipyODESolver
 from ....core.systems import BaseSystem, System
@@ -143,8 +143,8 @@ class ImmunoOncologyQspSystem(BaseSystem):
     until = 180.0
     dt = 1.0
     observables = (
-        Observable('diameter', _get_diameter),
-        Observable('effector_treg_ratio', _get_effector_treg_ratio),
+        ObservableSpec('diameter', _get_diameter),
+        ObservableSpec('effector_treg_ratio', _get_effector_treg_ratio),
     )
 
     def __init__(
@@ -198,7 +198,7 @@ class ImmunoOncologyQspSystem(BaseSystem):
         self.k12 = k12
         self.k21 = k21
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of cells and the antibody of the patient, and their reactions.
 
         Args:

@@ -13,8 +13,8 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Quantity
+from ....core.components import ObservableSpec
+from ....core.components.elements import Element, QuantitySpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
 from ....core.components.laws.utils import minimum
@@ -131,13 +131,13 @@ class HilsaElement(Element):
         self,
         label: str,
         *,
-        eggs: Annotated[float, RealSet.closed_open(0, oo), Quantity('fish')] = 0.0,
-        larvae: Annotated[float, RealSet.closed_open(0, oo), Quantity('fish')] = 0.0,
-        juveniles: Annotated[float, RealSet.closed_open(0, oo), Quantity('fish')] = 0.0,
-        yearlings: Annotated[float, RealSet.closed_open(0, oo), Quantity('fish')] = 0.0,
-        adults: Annotated[float, RealSet.closed_open(0, oo), Quantity('fish')] = 0.0,
-        migrants: Annotated[float, RealSet.closed_open(0, oo), Quantity('fish')] = 0.0,
-        spawners: Annotated[float, RealSet.closed_open(0, oo), Quantity('fish')] = 375.0,
+        eggs: Annotated[float, RealSet.closed_open(0, oo), QuantitySpec('fish')] = 0.0,
+        larvae: Annotated[float, RealSet.closed_open(0, oo), QuantitySpec('fish')] = 0.0,
+        juveniles: Annotated[float, RealSet.closed_open(0, oo), QuantitySpec('fish')] = 0.0,
+        yearlings: Annotated[float, RealSet.closed_open(0, oo), QuantitySpec('fish')] = 0.0,
+        adults: Annotated[float, RealSet.closed_open(0, oo), QuantitySpec('fish')] = 0.0,
+        migrants: Annotated[float, RealSet.closed_open(0, oo), QuantitySpec('fish')] = 0.0,
+        spawners: Annotated[float, RealSet.closed_open(0, oo), QuantitySpec('fish')] = 375.0,
         female_fraction: Annotated[float, RealSet.closed_open(0, oo)] = FEMALE_FRACTION,
         eggs_per_nest: Annotated[float, RealSet.closed_open(0, oo)] = 2e5,
         max_nests: Annotated[float, RealSet.closed_open(0, oo)] = MAX_NESTS,
@@ -266,9 +266,9 @@ class HilsaFisherySystem(BaseSystem):
     until = 120.0
     dt = 0.5
     observables = (
-        Observable('nests', _nests, element='hilsa'),
-        Observable('adult_weight', _get_adult_weight, element='hilsa'),
-        Observable('juvenile_weight', _get_juvenile_weight, element='hilsa'),
+        ObservableSpec('nests', _nests, element='hilsa'),
+        ObservableSpec('adult_weight', _get_adult_weight, element='hilsa'),
+        ObservableSpec('juvenile_weight', _get_juvenile_weight, element='hilsa'),
     )
 
     @staticmethod
@@ -429,7 +429,7 @@ class HilsaFisherySystem(BaseSystem):
             inflow *= 1 - losses.get(name, fraction)
         return {**stages, 'spawners': spawners}
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         hilsa = HilsaElement(

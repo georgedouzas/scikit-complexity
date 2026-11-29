@@ -5,7 +5,7 @@
 
 from collections.abc import Mapping, Sequence
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
@@ -208,7 +208,7 @@ class StockFlowSystem(BaseSystem):
             for name, (leaves, enters, rate) in self._get_flows().items()
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Check the flows and set `system_` to the stocks and their flows.
 
         Args:

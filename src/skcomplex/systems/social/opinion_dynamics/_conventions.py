@@ -9,7 +9,7 @@ from typing import Protocol, cast
 import numpy as np
 import numpy.typing as npt
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
@@ -162,7 +162,7 @@ class NamingGameSystem(BaseSystem):
         super().__init__(label, solver=solver, backend=backend)
         self.n_agents = n_agents
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         namers = NamerElement('namers', words=np.zeros((self.n_agents, self.n_agents)), size=self.n_agents)

@@ -23,7 +23,7 @@ observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default',
 trajectory = CircadianClockSystem().prepare().simulate(observers=[observer])
 
 # %%
-# Period of the clock
+# PeriodSpec of the clock
 # -------------------
 # The time between peaks of the mRNA should be close to 24 hours for the published parameters. Changing the maximal
 # degradation rate of PER, the parameter Goldbeter used to system the period mutants of the fly, should shift the period

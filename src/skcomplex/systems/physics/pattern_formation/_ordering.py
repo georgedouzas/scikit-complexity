@@ -15,7 +15,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import NoiseLaw
@@ -230,7 +230,7 @@ class AllenCahnSystem(BaseSystem):
         self.kappa = kappa
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a phase field that relaxes without conserving its mean.
 
         Args:
@@ -327,7 +327,7 @@ class CahnHilliardSystem(BaseSystem):
         self.temperature = temperature
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a phase field that relaxes and conserves its mean.
 
         Args:

@@ -46,7 +46,7 @@ class ConservationObserver(BaseObserver):
             The largest absolute total of every quantity seen so far.
 
     See Also:
-        Quantity: Marks a value that holds a conserved quantity.
+        QuantitySpec: Marks a value that holds a conserved quantity.
         InvariantObserver: Checks that observables stay near their first value.
 
     Examples:

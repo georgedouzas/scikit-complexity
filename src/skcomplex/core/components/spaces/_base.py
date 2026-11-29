@@ -13,7 +13,7 @@ import numpy.typing as npt
 
 from ...errors import SpaceError
 from ...types import IntTuple
-from .._tags import Tags
+from .._tags import TagsSpec
 from ..base import BaseComponent
 
 
@@ -194,9 +194,9 @@ class BaseSpace(BaseComponent[None]):
 
     space_tags: ClassVar[tuple[str, ...]] = ()
 
-    def _get_tags(self) -> Tags:
+    def _get_tags(self) -> TagsSpec:
         """Return the tags of the space: the first space tag of its class, and no laws."""
-        return Tags(space=frozenset(self.space_tags[:1]))
+        return TagsSpec(space=frozenset(self.space_tags[:1]))
 
     def _get_lacks(self) -> frozenset[str]:
         """Return the options lattices offer that the space does not.
@@ -377,6 +377,6 @@ class _BaseTime(BaseComponent[None]):
 
     time_tag: ClassVar[str] = ''
 
-    def _get_tags(self) -> Tags:
+    def _get_tags(self) -> TagsSpec:
         """Return the tags of the time: the time tag of its class, and no laws."""
-        return Tags(time=frozenset({self.time_tag} - {''}))
+        return TagsSpec(time=frozenset({self.time_tag} - {''}))

@@ -11,7 +11,7 @@ import numpy as np
 import numpy.typing as npt
 from scipy.special import comb
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -179,7 +179,7 @@ class HigherOrderRandomLotkaVolterraSystem(BaseSystem):
             tensor[i, j, k] = tensor[i, k, j] = values[:, position]
         return tensor
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a random Lotka-Volterra community of third order.
 
         Its interactions are of third order.

@@ -9,7 +9,7 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
 from skcomplex.core.analysis import coarse_grain, spectrum
-from skcomplex.core.components import Observable
+from skcomplex.core.components import ObservableSpec
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
@@ -97,8 +97,8 @@ def test_density_over_a_state_starts_a_distribution():
     distribution = AmountElement('wealth', x=densities, space=LatticeSpace(9, boundary='fixed'))
     system = System(elements=[distribution])
     observables = [
-        Observable('density', density, group='wealth'),
-        Observable('mean', mean_class, group='wealth'),
+        ObservableSpec('density', density, group='wealth'),
+        ObservableSpec('mean', mean_class, group='wealth'),
     ]
     trajectory = system.prepare(observables).simulate(until=0, observables=observables, dt=1.0)
     assert trajectory.get_values('density')[0] == pytest.approx(1.0)

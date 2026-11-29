@@ -13,7 +13,7 @@ from typing import Annotated, Protocol, cast
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw, UpdateLaw
@@ -295,7 +295,7 @@ class AssemblyGrowthSystem(BaseSystem):
         self.k = k
         self.alpha = alpha
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the numbers of objects at successive assembly indices.
 
         Args:
@@ -352,7 +352,7 @@ class PolymerAssemblyPoolSystem(BaseSystem):
         super().__init__(label, solver=solver, backend=backend)
         self.mode = mode
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set an assembly pool of linear polymers grown from one monomer.
 
         Args:

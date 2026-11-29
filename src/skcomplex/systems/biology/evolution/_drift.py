@@ -13,7 +13,7 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import sqrt
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import NoiseLaw, RateLaw, UpdateLaw
@@ -162,7 +162,7 @@ class KimuraDiffusionSystem(BaseSystem):
         self.Ns = Ns
         self.replicates = replicates
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of replicate populations.
 
         Args:

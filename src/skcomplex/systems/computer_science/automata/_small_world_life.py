@@ -12,7 +12,7 @@ from types import SimpleNamespace
 import networkx as nx
 import numpy as np
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import both, either, neighbors, where
@@ -121,7 +121,7 @@ class SmallWorldLifeSystem(BaseSystem):
     references = ('Watts and Strogatz 1998', 'Gros 2015')
     until = 100
     dt = 1
-    observables = (Observable('density', group='cells', variable='alive', kind=_get_alive_fraction),)
+    observables = (ObservableSpec('density', group='cells', variable='alive', kind=_get_alive_fraction),)
 
     def __init__(
         self,
@@ -155,7 +155,7 @@ class SmallWorldLifeSystem(BaseSystem):
                     graph.add_edge(row * columns + column, (row + down) % rows * columns + (column + right) % columns)
         return graph
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the cells on a rewired Moore torus and the rules of life."""
         super()._prepare(context)
         if not 0 <= self.p <= 1:

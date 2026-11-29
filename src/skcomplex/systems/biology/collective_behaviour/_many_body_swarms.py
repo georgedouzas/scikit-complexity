@@ -11,7 +11,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, exp, oo, sqrt, vector
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import hyperedges, neighbors
@@ -412,7 +412,7 @@ class ManyBodyAlignmentSwarmSystem(BaseSystem):
         self.R = R
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the agents and their interactions of every body order.
 
         Args:

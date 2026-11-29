@@ -13,7 +13,7 @@ from sage.all__sagemath_symbolics import SR, Expression, exp, oo
 from sage.sets.real_set import RealSet
 
 from ....core.base import BaseSpec
-from ....core.components import Tags
+from ....core.components import TagsSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, JumpLaw, UpdateLaw
 from ....core.components.laws.utils import draw, neighbors, where
@@ -24,7 +24,13 @@ from ....core.errors import ValidationError
 from ....core.types import Role
 
 RULES = ('random', 'majority', 'best', 'better', 'fermi')
-SCHEDULES = (None, ScheduleKind.SYNCHRONOUS, ScheduleKind.SEQUENTIAL, ScheduleKind.RANDOM_SEQUENTIAL)
+SCHEDULES = (
+    None,
+    ScheduleKind.SYNCHRONOUS.value,
+    ScheduleKind.SEQUENTIAL.value,
+    ScheduleKind.RANDOM_SEQUENTIAL.value,
+    ScheduleKind.MEMBER.value,
+)
 TIES = ('first', 'random')
 
 
@@ -114,7 +120,7 @@ class ImitationInteraction(Interaction):
 
     draws = True
 
-    def _get_tags(self) -> Tags:
+    def _get_tags(self) -> TagsSpec:
         """Return the tags of the rule, the updates, or the jumps of the imitation.
 
         A schedule sets the rule, and a probability sets updates that draw.

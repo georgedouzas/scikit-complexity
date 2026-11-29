@@ -11,7 +11,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -224,7 +224,7 @@ class ToyFirmInvestmentSystem(BaseSystem):
     topics = ('business cycle', 'agents', 'firms')
     references = ('Caiani et al. 2016', 'Delli Gatti et al. 2010')
     until = 100
-    observables = (Observable('production', group='firms', kind='sum', variable='Y'),)
+    observables = (ObservableSpec('production', group='firms', kind='sum', variable='Y'),)
 
     def __init__(
         self,
@@ -247,7 +247,7 @@ class ToyFirmInvestmentSystem(BaseSystem):
         self.pbar = pbar
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         profits = self.pbar + 2.0 * np.random.default_rng(self.random_state).random(self.n_firms)

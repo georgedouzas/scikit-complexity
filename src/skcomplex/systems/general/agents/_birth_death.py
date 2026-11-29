@@ -7,7 +7,7 @@ from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import ClassVar
 
-from ....core.components import Tags
+from ....core.components import TagsSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.spaces import BaseSpace
@@ -143,7 +143,7 @@ class BirthDeathInteraction(Interaction):
 
     law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
 
-    def _get_tags(self) -> Tags:
+    def _get_tags(self) -> TagsSpec:
         """Return the tags of the rules of births and deaths.
 
         These rules change the membership of groups.

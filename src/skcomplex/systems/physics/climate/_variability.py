@@ -13,7 +13,7 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import NoiseLaw, RateLaw
@@ -152,7 +152,7 @@ class HasselmannSystem(BaseSystem):
         self.lam = lam
         self.sigma = sigma
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the anomaly damped by its feedback under weather noise.
 
         Args:
@@ -268,7 +268,7 @@ class ENSOSystem(BaseSystem):
         self.alpha = alpha
         self.delta = delta
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the anomaly of the eastern Pacific and its delayed feedback.
 
         Args:

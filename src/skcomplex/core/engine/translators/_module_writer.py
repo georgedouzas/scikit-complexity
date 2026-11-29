@@ -26,7 +26,7 @@ BASE_IMPORTS = frozenset(
         (ELEMENTS_MODULE, 'Element'),
         (SYSTEMS_MODULE, 'BaseSystem'),
         (SYSTEMS_MODULE, 'System'),
-        (COMPONENTS_MODULE, 'Observable'),
+        (COMPONENTS_MODULE, 'ObservableSpec'),
     },
 )
 ELEMENT_CLASS = '''class {name}(Element):
@@ -85,7 +85,7 @@ SYSTEM_CLASS = '''class {name}(BaseSystem):
         super().__init__(label, solver=solver, backend=backend)
 {assignments}
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the element of the stocks and the constants and the interactions of the flows and rates.
 
         Args:
@@ -411,9 +411,9 @@ class _ModuleWriter:
         The observable is of the element or reduced over the group.
         """
         if not self.variables.members:
-            return f'{INDENT * 2}Observable({name!r}, _observed__{name}, element={self.label!r}),'
+            return f'{INDENT * 2}ObservableSpec({name!r}, _observed__{name}, element={self.label!r}),'
         reduction = '_member_values' if self.variables.is_per_member(name) else "'mean'"
-        return f'{INDENT * 2}Observable({name!r}, _observed__{name}, group={self.label!r}, kind={reduction}),'
+        return f'{INDENT * 2}ObservableSpec({name!r}, _observed__{name}, group={self.label!r}, kind={reduction}),'
 
     def _write_observables(self, flows: Mapping[str, object], relaxations: Sequence[str]) -> tuple[list[str], str]:
         """Return the functions of the observables, and the source of their tuple items."""
@@ -585,7 +585,7 @@ class _ModuleWriter:
         observed, observables = self._write_observables(flows, relaxations)
         if flows and not rates and not variables.members:
             imports = self.expressions.imports
-            imports -= BASE_IMPORTS - {(SAGE_MODULE, 'Expression'), (COMPONENTS_MODULE, 'Observable')}
+            imports -= BASE_IMPORTS - {(SAGE_MODULE, 'Expression'), (COMPONENTS_MODULE, 'ObservableSpec')}
             imports -= {(STOCK_FLOW_MODULE, 'FlowInteraction')}
             imports |= {(STOCK_FLOW_MODULE, 'StockFlowSystem'), (f'{STOCK_FLOW_MODULE}.types', 'FlowTable')}
             blocks = [*helpers, *amounts, *observed, self._write_stock_flow_system(flows, observables)]

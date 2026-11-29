@@ -15,7 +15,7 @@ from typing import Protocol, cast
 
 import numpy as np
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -235,7 +235,7 @@ class DNAComputationSystem(BaseSystem):
     topics = ('dna computing', 'molecular computation', 'hamiltonian path', 'agents', 'stochastic')
     references = ('Adleman 1994', 'Raman 2021')
     until = 60
-    observables = (Observable('solutions', group='strands', variable='path', kind=_get_adleman_solutions),)
+    observables = (ObservableSpec('solutions', group='strands', variable='path', kind=_get_adleman_solutions),)
 
     def __init__(
         self,
@@ -256,7 +256,7 @@ class DNAComputationSystem(BaseSystem):
         self.end = end
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a tube of random edge oligos and their ligation."""
         super()._prepare(context)
         nodes = {node for edge in self.edges for node in edge}

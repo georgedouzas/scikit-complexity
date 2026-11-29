@@ -18,7 +18,7 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, JumpLaw
@@ -230,7 +230,7 @@ class SimplicialContagionSystem(BaseSystem):
     references = ('Iacopini et al. 2019', 'Majhi et al. 2022')
     until = 20.0
     dt = 0.5
-    observables = (Observable('prevalence', group='nodes', variable='infected'),)
+    observables = (ObservableSpec('prevalence', group='nodes', variable='infected'),)
 
     def __init__(
         self,
@@ -275,7 +275,7 @@ class SimplicialContagionSystem(BaseSystem):
         graph.add_edges_from(edge for edge in members if len(edge) == PAIR)
         return graph, [*graph.edges, *(edge for edge in members if len(edge) == TRIANGLE)]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         pairs = math.comb(self.n_nodes - 1, PAIR - 1)

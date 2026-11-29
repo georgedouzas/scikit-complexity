@@ -15,7 +15,7 @@ from sage.all__sagemath_symbolics import oo
 from sage.modules.free_module_element import FreeModuleElement
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.laws.utils import pulse_train
 from ....core.components.spaces import BaseSpace, ContinuousSpace
@@ -258,7 +258,7 @@ class HydrodynamicallyCoupledTrapsSystem(BaseSystem):
         self.off_time = off_time
         self.step = step
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to two spheres in blinking traps that share one fluid.
 
         Args:

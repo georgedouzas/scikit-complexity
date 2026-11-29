@@ -13,15 +13,15 @@ from ..types import AnyArray
 
 
 @dataclass(frozen=True)
-class Observable(BaseSpec):
+class ObservableSpec(BaseSpec):
     """A spec of a named value of a system that a run computes at every frame.
 
     A run computes it from the values of the system and records it in its trajectory under `<system path>/<label>`, or
-    `<element>.<label>` for one element, such as the mean wealth of the traders in
-    `Observable('mean_wealth', group='traders', variable='wealth')`. It is a function of the elements of the system, of
-    one element, or of one member, or a reduction such as a sum or a mean over the members of a group. Laws of other
-    systems read it through a role bound to its path. It measures the total population of an epidemic, the energy of a
-    pendulum, and the magnetization of a lattice of spins.
+    `<element>.<label>` for one element, such as the mean wealth of the traders in `ObservableSpec('mean_wealth',
+    group='traders', variable='wealth')`. It is a function of the elements of the system, of one element, or of one
+    member, or a reduction such as a sum or a mean over the members of a group. Laws of other systems read it through a
+    role bound to its path. It measures the total population of an epidemic, the energy of a pendulum, and the
+    magnetization of a lattice of spins.
 
     Read more in the user guide, under Observe.
 
@@ -55,8 +55,8 @@ class Observable(BaseSpec):
         System: Takes observables as an argument of `simulate`.
 
     Examples:
-        >>> from skcomplex.core.components import Observable
-        >>> Observable('mean_wealth', group='traders', variable='wealth').kind
+        >>> from skcomplex.core.components import ObservableSpec
+        >>> ObservableSpec('mean_wealth', group='traders', variable='wealth').kind
         'mean'
     """
 

@@ -15,7 +15,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import Expression, I, exp, oo, sin
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import neighbors
@@ -165,8 +165,8 @@ class AligningActiveBrownianParticlesSystem(BaseSystem):
     until = 100.0
     dt = 1.0
     observables = (
-        Observable('mean_heading', _get_heading, group='swimmers'),
-        Observable('polarization', _get_polarization),
+        ObservableSpec('mean_heading', _get_heading, group='swimmers'),
+        ObservableSpec('polarization', _get_polarization),
     )
 
     def __init__(
@@ -194,7 +194,7 @@ class AligningActiveBrownianParticlesSystem(BaseSystem):
         self.D_t = D_t
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of active Brownian particles in a periodic box whose headings align.
 
         Args:

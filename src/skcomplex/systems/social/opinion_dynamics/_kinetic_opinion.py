@@ -16,7 +16,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.laws.utils import moment
 from ....core.components.spaces import LatticeSpace
 from ....core.engine.backends import BaseBackend
@@ -192,7 +192,7 @@ class OpinionEncountersInteraction(EncounterInteraction):
         return persuasion_table(int(self.levels), int(self.confidence), s.persuasion, s.repulsion)
 
 
-def opinion_observables(levels: int) -> list[Observable]:
+def opinion_observables(levels: int) -> list[ObservableSpec]:
     """Return the mean opinion and the variance of the opinions of a distribution.
 
     The distribution is `opinions`.
@@ -212,8 +212,8 @@ def opinion_observables(levels: int) -> list[Observable]:
     """
     opinions = opinion_grid(levels)
     return [
-        Observable('mean_opinion', partial(mean_opinion, opinions=opinions), group='opinions'),
-        Observable('opinion_variance', partial(opinion_variance, opinions=opinions), group='opinions'),
+        ObservableSpec('mean_opinion', partial(mean_opinion, opinions=opinions), group='opinions'),
+        ObservableSpec('opinion_variance', partial(opinion_variance, opinions=opinions), group='opinions'),
     ]
 
 
@@ -289,7 +289,7 @@ class KineticOpinionSystem(BaseSystem):
         self.repulsion = repulsion
         self.eta = eta
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         initial = 1.0 + 0.1 * opinion_grid(self.levels)

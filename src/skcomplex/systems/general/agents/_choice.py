@@ -24,7 +24,13 @@ from ....core.types import Role
 
 RULES = ('logit', 'metropolis', 'fermi', 'best')
 PROPOSALS = ('others', 'all')
-SCHEDULES = (None, ScheduleKind.SYNCHRONOUS, ScheduleKind.SEQUENTIAL, ScheduleKind.RANDOM_SEQUENTIAL)
+SCHEDULES = (
+    None,
+    ScheduleKind.SYNCHRONOUS.value,
+    ScheduleKind.SEQUENTIAL.value,
+    ScheduleKind.RANDOM_SEQUENTIAL.value,
+    ScheduleKind.MEMBER.value,
+)
 TIES = ('random', 'first')
 MIN_OPTIONS = 2
 

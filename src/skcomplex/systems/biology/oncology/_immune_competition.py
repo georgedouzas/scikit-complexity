@@ -14,7 +14,7 @@ import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.laws.utils import moment
 from ....core.components.spaces import LatticeSpace
 from ....core.engine.backends import BaseBackend
@@ -111,7 +111,7 @@ def mean_activity(s: SimpleNamespace, activities: npt.NDArray[np.float64]) -> Ex
     return moment(s.x, 1, activities, normalized=True)
 
 
-def immune_observables(classes: int) -> list[Observable]:
+def immune_observables(classes: int) -> list[ObservableSpec]:
     """Return the tumour density, mean progression, and mean immune activation.
 
     The progression is the mean tumour progression of the system.
@@ -131,9 +131,9 @@ def immune_observables(classes: int) -> list[Observable]:
     """
     activities = activity_grid(classes)
     return [
-        Observable('tumour_density', partial(cell_density, activities=activities), group='tumour'),
-        Observable('tumour_progression', partial(mean_activity, activities=activities), group='tumour'),
-        Observable('immune_activation', partial(mean_activity, activities=activities), group='immune'),
+        ObservableSpec('tumour_density', partial(cell_density, activities=activities), group='tumour'),
+        ObservableSpec('tumour_progression', partial(mean_activity, activities=activities), group='tumour'),
+        ObservableSpec('immune_activation', partial(mean_activity, activities=activities), group='immune'),
     ]
 
 
@@ -227,7 +227,7 @@ class ImmuneCompetitionSystem(BaseSystem):
         self.kill = kill
         self.inhibition = inhibition
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the competition between tumour cells and immune cells.
 
         Args:

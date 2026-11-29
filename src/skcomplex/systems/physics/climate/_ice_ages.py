@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 from sage.all__sagemath_symbolics import cos, pi
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -223,7 +223,7 @@ class SaltzmanGlaciationSystem(BaseSystem):
         self.u = u
         self.nu = nu
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the climate and its feedbacks.
 
         Args:
@@ -418,7 +418,7 @@ class CarbonCycleSystem(BaseSystem):
         self.c_x = c_x
         self.nu = nu
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the ocean and its carbon balance.
 
         Args:
@@ -571,7 +571,7 @@ class VanDerPolIceAgesSystem(BaseSystem):
         self.gamma = gamma
         self.tau = tau
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the climate and its relaxation oscillation.
 
         Args:

@@ -14,7 +14,7 @@ from dataclasses import dataclass, fields, is_dataclass
 import numpy as np
 import numpy.typing as npt
 
-from ..components import Observable
+from ..components import ObservableSpec
 from ..engine.problems import BaseProblemSpec
 from ..engine.problems._composite_system import _CompositeSystem
 from ..engine.runtime import Trajectory, compile_problem, run_problem
@@ -103,7 +103,7 @@ class _Task:
     solver: BaseSolver | None
     outputs: Sequence[Output] | None
     warmup: float
-    observables: Sequence[Observable]
+    observables: Sequence[ObservableSpec]
     analyses: tuple[tuple[str, Callable[[Trajectory], object]], ...]
 
 
@@ -618,7 +618,7 @@ def _run_experiment(
     solver: BaseSolver | None,
     outputs: Sequence[Output] | None,
     warmup: float,
-    observables: Sequence[Observable],
+    observables: Sequence[ObservableSpec],
     random_state: int | None,
     executor: str | Executor,
     reseeded: bool = False,

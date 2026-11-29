@@ -10,7 +10,7 @@ from typing import Annotated, Protocol, cast
 import numpy as np
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -362,7 +362,7 @@ class ShepherdingSystem(BaseSystem):
         self.goal = goal
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a shepherd that drives a scattered flock to a goal.
 
         Args:

@@ -7,7 +7,7 @@ import pytest
 from sage.all__sagemath_symbolics import var
 
 from skcomplex.core.analysis import loops, symbolic
-from skcomplex.core.components.elements import Element, Quantity
+from skcomplex.core.components.elements import Element, QuantitySpec
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw, UpdateLaw
 from skcomplex.core.components.laws._flow_term import FlowTermLaw
@@ -123,8 +123,8 @@ class LedgerElement(Element):
         self,
         label: str,
         *,
-        a: Annotated[float, Quantity('money')] = 10.0,
-        b: Annotated[float, Quantity('money')] = 0.0,
+        a: Annotated[float, QuantitySpec('money')] = 10.0,
+        b: Annotated[float, QuantitySpec('money')] = 0.0,
         c: float = 0.0,
     ) -> None:
         super().__init__(label)
@@ -160,7 +160,7 @@ class PeopleElement(Element):
         self,
         label: str,
         *,
-        n: Annotated[float, Quantity('people')] = 10.0,
+        n: Annotated[float, QuantitySpec('people')] = 10.0,
         b: float = 0.03,
         d: float = 0.01,
     ) -> None:
@@ -191,7 +191,7 @@ def test_population_births_dominate_and_set_the_net_inflow():
 class TubElement(Element):
     """Tub of water, a quantity that only flows."""
 
-    def __init__(self, label: str, *, water: Annotated[float, Quantity('water')] = 0.0) -> None:
+    def __init__(self, label: str, *, water: Annotated[float, QuantitySpec('water')] = 0.0) -> None:
         super().__init__(label)
         self.water = water
 

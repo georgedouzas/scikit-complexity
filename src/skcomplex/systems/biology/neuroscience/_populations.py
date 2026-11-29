@@ -13,7 +13,7 @@ from sage.all__sagemath_symbolics import SR, Expression, cos, oo, sin
 from sage.sets.real_set import RealSet
 from scipy import stats
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
@@ -511,7 +511,7 @@ class WilsonCowanSystem(BaseSystem):
         )
         return inhibition
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the Wilson-Cowan system of interacting excitatory and inhibitory populations.
 
         Args:
@@ -626,7 +626,7 @@ class ThetaNeuronsSystem(BaseSystem):
         levels = (np.arange(size) + 0.5) / size
         return [float(value) for value in center + width * stats.cauchy.ppf(levels)]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a network of theta neurons.
 
         Args:
@@ -713,7 +713,7 @@ class WinnersTakeAllSystem(BaseSystem):
         self.tau = tau
         self.x = x
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a winner-take-all network of units.
 
         Args:
@@ -814,7 +814,7 @@ class PolyhomeostaticNeuronSystem(BaseSystem):
         gradient: Expression = 1 - (2 + 1 / neuron.mu) * rate + rate**2 / neuron.mu
         return gradient
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a neuron.
 
         Args:

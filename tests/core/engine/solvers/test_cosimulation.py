@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from skcomplex.core.components import Observable
+from skcomplex.core.components import ObservableSpec
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import ObjectiveLaw, RateLaw, UpdateLaw
@@ -252,7 +252,7 @@ def test_held_observable_reduces_element_group():
         roles={'target': 'ledger/tally', 'source': 'herds/largest'},
         laws=lambda s: [UpdateLaw(s.target.k, s.source.value)],
     )
-    largest = Observable('herds/largest', group='herd', kind=np.max, variable='x')
+    largest = ObservableSpec('herds/largest', group='herd', kind=np.max, variable='x')
     trajectory = _ledger(copy).prepare([largest]).simulate(until=1, dt=1)
     assert trajectory.get_values('herds/largest.value')[0] == 3.0
     assert trajectory.get_values('ledger/tally.k')[-1] == pytest.approx(3.0)

@@ -17,7 +17,7 @@ import rerun as rr
 from scipy.optimize import minimize_scalar
 from scipy.special import rel_entr
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -603,15 +603,15 @@ class FuzzyOilDropSystem(BaseSystem):
         self.width = width
         self.temperature = temperature
 
-    def _get_observables(self) -> tuple[Observable, ...]:
+    def _get_observables(self) -> tuple[ObservableSpec, ...]:
         """Return the relative distance and the environment factor of the chain."""
         state = ANGLE_STATE if self.dynamics == 'folding' else COORDINATE_STATE
         return (
-            Observable(
+            ObservableSpec(
                 'RD',
                 function=partial(FuzzyOilDropSystem._read_observed_value, 'relative-distance', self.entry, state),
             ),
-            Observable(
+            ObservableSpec(
                 'K',
                 function=partial(FuzzyOilDropSystem._read_observed_value, 'environment-factor', self.entry, state),
             ),
@@ -645,7 +645,7 @@ class FuzzyOilDropSystem(BaseSystem):
         positions = geometry.run(row).read_effective_atoms()
         return FuzzyOilDropSystem._read_value(structure, 'relative-distance', positions) + self._read_clashes(positions)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the fuzzy oil drop of a protein.
 
         Args:

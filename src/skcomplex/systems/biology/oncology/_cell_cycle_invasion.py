@@ -12,7 +12,7 @@ from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, JumpLaw
@@ -259,7 +259,7 @@ class CellCycleInvasionSystem(BaseSystem):
     references = ('Carr et al. 2021', 'Simpson et al. 2018', 'Wang et al. 2024')
     until = 48.0
     dt = 1.0
-    observables = tuple(Observable(f'{phase}_cells', group='cells', variable=phase, kind='sum') for phase in PHASES)
+    observables = tuple(ObservableSpec(f'{phase}_cells', group='cells', variable=phase, kind='sum') for phase in PHASES)
 
     def __init__(
         self,
@@ -292,7 +292,7 @@ class CellCycleInvasionSystem(BaseSystem):
         self.scratch = scratch
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the sites of the lattice with the initial monolayer and its scratch.
 
         Args:

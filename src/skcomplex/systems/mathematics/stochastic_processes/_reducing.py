@@ -14,7 +14,7 @@ from typing import Annotated, Protocol
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -305,7 +305,7 @@ class SampleSpaceReducingSystem(BaseSystem):
         self.n_states = n_states
         self.lam = lam
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the balls at the top state and their jumps."""
         super()._prepare(context)
         jump = ReducingJumpInteraction('jump', target='balls', n_states=self.n_states, lam=self.lam)
@@ -363,7 +363,7 @@ class FragmentationSystem(BaseSystem):
         self.size = size
         self.rate = rate
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the initial object and its breaking."""
         super()._prepare(context)
         self.system_ = System(
@@ -430,7 +430,7 @@ class CascadingSampleSpaceReducingSystem(BaseSystem):
         self.n_states = n_states
         self.mu = mu
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of one ball at the top state per cascade and their jumps."""
         super()._prepare(context)
         self.system_ = System(

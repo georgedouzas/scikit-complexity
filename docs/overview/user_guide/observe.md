@@ -21,7 +21,7 @@ The hares rise from 30.0 to 81.2 thousand in 1903 and fall to 18.6 thousand in 1
 ## Observables
 
 An observable is a quantity that a run computes at every frame from the states, such as the total of two populations.
-An [`Observable`][skcomplex.core.components.Observable] pairs a label with an expression, a function of the
+An [`ObservableSpec`][skcomplex.core.components.Observable] pairs a label with an expression, a function of the
 namespace `s` of the system that returns a symbolic expression. `simulate` takes the observables in `observables`,
 records them in the trajectory under their labels, and logs them to Rerun when an observer runs.
 
@@ -32,7 +32,7 @@ The Lotka and Volterra model conserves a quantity along every cycle,
 import numpy as np
 from sage.all__sagemath_symbolics import log
 
-from skcomplex.core.components import Observable
+from skcomplex.core.components import ObservableSpec
 
 
 def total(s):
@@ -43,7 +43,7 @@ def conserved(s):
     return 0.024 * s.prey.x - 0.80 * log(s.prey.x) + 0.028 * s.predators.x - 0.55 * log(s.predators.x)
 
 
-observables = [Observable('total', total), Observable('V', conserved)]
+observables = [ObservableSpec('total', total), ObservableSpec('V', conserved)]
 observed = system.prepare().simulate(until=20, dt=1.0, observables=observables)
 observed.get_values('total').round(1)[:4].tolist(), np.ptp(observed.get_values('V')) < 1e-4
 ```
@@ -58,7 +58,7 @@ An observable must pickle with its system, so its functions are module-level fun
 from skcomplex.core.errors import ValidationError
 
 try:
-    system.prepare().simulate(until=1, observables=[Observable('total', lambda s: s.prey.x + s.predators.x)])
+    system.prepare().simulate(until=1, observables=[ObservableSpec('total', lambda s: s.prey.x + s.predators.x)])
 except ValidationError as error:
     message = str(error)
 message.splitlines()[1][:80]
@@ -78,7 +78,7 @@ def speed(s):
     return s.oscillator.x.diff(s.t)
 
 
-regulated = LqrOscillatorSystem().prepare().simulate(observables=[Observable('speed', speed)])
+regulated = LqrOscillatorSystem().prepare().simulate(observables=[ObservableSpec('speed', speed)])
 np.allclose(regulated.get_values('speed'), regulated.get_values("oscillator.x'"))
 ```
 
@@ -97,7 +97,7 @@ near 1 means the phases sit together, and near 0 that they spread around the cir
 import numpy as np
 from sage.all__sagemath_symbolics import I, exp
 
-from skcomplex.core.components import Observable
+from skcomplex.core.components import ObservableSpec
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
@@ -121,7 +121,7 @@ oscillators = System(
     elements=[Element('phases', values=values, size=100)],
     interactions=[Interaction('turn', roles={'target': 'phases'}, laws=turn)],
 ).prepare()
-observables = [Observable('z', phase_vector, group='phases'), Observable('order', order_parameter)]
+observables = [ObservableSpec('z', phase_vector, group='phases'), ObservableSpec('order', order_parameter)]
 order = oscillators.simulate(until=50, dt=1.0, observables=observables).get_values('order')
 round(float(order[0]), 3), round(float(order[-1]), 3)
 ```
@@ -172,7 +172,7 @@ coupled = System(
         MeanField('coupling', target='phases', X='X', Y='Y', K=2.0),
     ],
 )
-observables = [Observable('X', cosine, group='phases'), Observable('Y', sine, group='phases')]
+observables = [ObservableSpec('X', cosine, group='phases'), ObservableSpec('Y', sine, group='phases')]
 synchronised = coupled.prepare(observables).simulate(until=20, dt=1.0, observables=observables)
 X, Y = synchronised.get_values('X'), synchronised.get_values('Y')
 round(float(np.hypot(X[0], Y[0])), 2), round(float(np.hypot(X[-1], Y[-1])), 2)

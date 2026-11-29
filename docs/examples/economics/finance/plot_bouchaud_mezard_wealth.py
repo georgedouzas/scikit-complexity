@@ -19,7 +19,7 @@ import rerun.blueprint as rrb
 from scipy import stats
 
 from skcomplex.core.analysis import distribution
-from skcomplex.core.components import Observable
+from skcomplex.core.components import ObservableSpec
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.economics.finance import BouchaudMezardWealthSystem
 
@@ -35,7 +35,7 @@ def gini(wealth: np.ndarray) -> float:
 system = BouchaudMezardWealthSystem(n_agents=N_AGENTS, J=J, sigma=SIGMA)
 observables = [
     *system.prepare().observables_,
-    Observable('gini', group='agents', variable='W', kind=gini),
+    ObservableSpec('gini', group='agents', variable='W', kind=gini),
 ]
 whole_run = rrb.TimeRange(start=rrb.TimeRangeBoundary.infinite(), end=rrb.TimeRangeBoundary.infinite())
 blueprint = rrb.Blueprint(

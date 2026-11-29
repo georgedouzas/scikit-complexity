@@ -11,7 +11,7 @@ import numpy as np
 from SALib.analyze import morris as morris_analysis
 from SALib.analyze import sobol as sobol_analysis
 
-from ..components import Observable
+from ..components import ObservableSpec
 from ..engine.solvers import BaseSolver
 from ..errors import AnalysisError
 from ..types import Array
@@ -106,7 +106,7 @@ def sensitivity(
     until: float | None = None,
     dt: float | None = None,
     solver: BaseSolver | None = None,
-    observables: Sequence[Observable] = (),
+    observables: Sequence[ObservableSpec] = (),
     random_state: int | None = None,
     executor: str | Executor = 'serial',
 ) -> SensitivityResult:

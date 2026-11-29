@@ -15,7 +15,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -513,9 +513,9 @@ class OrderBookSystem(BaseSystem):
     until = 200
     invariants: ClassVar[Mapping[str, float]] = {f'total_{name}': 1e-6 for name in HOLDINGS}
     observables = (
-        Observable('chartists', group='traders', variable='strategy', kind='mean'),
-        Observable('mean_wealth', group='traders', variable='wealth', kind='mean'),
-        *(Observable(f'total_{name}', group='traders', variable=name, kind='sum') for name in HOLDINGS),
+        ObservableSpec('chartists', group='traders', variable='strategy', kind='mean'),
+        ObservableSpec('mean_wealth', group='traders', variable='wealth', kind='mean'),
+        *(ObservableSpec(f'total_{name}', group='traders', variable=name, kind='sum') for name in HOLDINGS),
     )
 
     def __init__(
@@ -545,7 +545,7 @@ class OrderBookSystem(BaseSystem):
         self.imitation = imitation
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

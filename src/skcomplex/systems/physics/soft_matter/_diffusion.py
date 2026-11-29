@@ -15,7 +15,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, exp, oo, sin, sqrt, vector
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import NoiseLaw, RateLaw, UpdateLaw
@@ -531,7 +531,7 @@ class BrownianMotionSystem(BaseSystem):
         self.n_dim = n_dim
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to free Brownian particles with or without inertia.
 
         Args:
@@ -642,7 +642,7 @@ class OpticalTrapSystem(BaseSystem):
         self.blink_period = blink_period
         self.duty = duty
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of overdamped particles in a harmonic optical trap.
 
         Args:
@@ -728,7 +728,7 @@ class KramersEscapeSystem(BaseSystem):
         self.D = D
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of particles in a double well that start in the left well.
 
         Args:
@@ -808,7 +808,7 @@ class MultiplicativeNoiseSystem(BaseSystem):
         self.L = L
         self.convention = convention
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of free particles in a box with position-dependent noise.
 
         Args:
@@ -891,7 +891,7 @@ class ScaledBrownianMotionSystem(BaseSystem):
         self.K = K
         self.t0 = t0
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of walkers whose diffusion coefficient changes in time.
 
         Args:
@@ -985,7 +985,7 @@ class DiffusionInASpeckleFieldSystem(BaseSystem):
         self.D = D
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of Brownian particles in a random speckle field.
 
         Args:

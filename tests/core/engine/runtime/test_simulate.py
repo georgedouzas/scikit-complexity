@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from scipy import stats
 
-from skcomplex.core.components import Observable, Tags
+from skcomplex.core.components import ObservableSpec, TagsSpec
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw, RateLaw, UpdateLaw
@@ -37,13 +37,13 @@ class DecaySystem(BaseSystem):
     until = 2.0
     dt = 0.5
     initial_state: ClassVar[Mapping[str, object]] = {'tank.x': 4.0}
-    observables = (Observable('double', _double, element='tank'),)
+    observables = (ObservableSpec('double', _double, element='tank'),)
 
     def __init__(self, label: str = 'decay', k: float = 1.0) -> None:
         super().__init__(label)
         self.k = k
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of one decaying tank."""
         super()._prepare(context)
         tank = Element('tank', values={'x': 1.0})
@@ -60,11 +60,11 @@ class LeakySystem(BaseSystem):
 
     until = 2.0
     dt = 0.5
-    observables = (Observable('level', _level, element='tank'),)
+    observables = (ObservableSpec('level', _level, element='tank'),)
     invariants: ClassVar[Mapping[str, float]] = {'tank.level': 1e-9}
     schedule: ClassVar[Mapping[str, object]] = {'tank.k': lambda t: 0.0}
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of one tank that leaks at the rate of its value `k`."""
         super()._prepare(context)
         leak = Interaction(
@@ -136,12 +136,12 @@ def test_simulate_runs_a_solver_that_supports_the_tags():
 
 def test_tags_choose_the_default_solver_when_one_default_supports_them():
     """Test that tags that fit one default solver choose it, and that other tags leave the choice to the form."""
-    static = Tags(time=frozenset({'static'}), laws=frozenset({'constraint'}))
-    sampling = Tags(time=frozenset({'discrete'}), space=frozenset({'lattice'}), laws=frozenset({'sampling'}))
+    static = TagsSpec(time=frozenset({'static'}), laws=frozenset({'constraint'}))
+    sampling = TagsSpec(time=frozenset({'discrete'}), space=frozenset({'lattice'}), laws=frozenset({'sampling'}))
     assert isinstance(_choose_solver(static), RootSolver)
     assert isinstance(_choose_solver(sampling), MonteCarloSolver)
-    assert _choose_solver(Tags(time=frozenset({'continuous'}), laws=frozenset({'rate'}))) is None
-    assert _choose_solver(Tags(laws=None)) is None
+    assert _choose_solver(TagsSpec(time=frozenset({'continuous'}), laws=frozenset({'rate'}))) is None
+    assert _choose_solver(TagsSpec(laws=None)) is None
 
 
 def test_simulate_reads_the_tuned_invariants_and_schedule():
@@ -159,7 +159,7 @@ def test_prepare_rejects_a_tuned_backend_of_other_spaces():
     class CellsSystem(BaseSystem):
         """System of decaying cells on a lattice."""
 
-        def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+        def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
             """Set the system of the cells."""
             super()._prepare(context)
             cells = Element('cells', values={'x': 1.0}, space=LatticeSpace((3,)))

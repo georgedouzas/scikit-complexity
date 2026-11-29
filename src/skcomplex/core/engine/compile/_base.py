@@ -13,7 +13,7 @@ from types import SimpleNamespace
 from sage.all__sagemath_symbolics import Expression
 
 from ...base import BaseConfig
-from ...components import Observable
+from ...components import ObservableSpec
 from ...components.laws import BaseLaw
 from ...enums import FormKind, SeverityKind
 from ...errors import (
@@ -143,7 +143,7 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
         self,
         backend: BaseBackend | None = None,
         solver: object = None,
-        observables: Sequence[Observable] = (),
+        observables: Sequence[ObservableSpec] = (),
     ) -> None:
         self.backend = backend
         self.solver = solver
@@ -167,7 +167,7 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
         if self.backend is not None and not isinstance(self.backend, BaseBackend):
             error_msg = f'The backend is a {type(self.backend).__name__}. Pass a backend instance or `None`.'
             raise ValidationError(error_msg)
-        wrong = [item for item in self.observables if not isinstance(item, Observable)]
+        wrong = [item for item in self.observables if not isinstance(item, ObservableSpec)]
         if wrong:
             error_msg = f'The observables hold a {type(wrong[0]).__name__}. Pass observable specs.'
             raise ValidationError(error_msg)
@@ -374,7 +374,7 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
         return expression(SimpleNamespace(**vars(getattr(namespace, element)), t=namespace.t))
 
     @staticmethod
-    def _get_of_root(observable: Observable) -> Observable:
+    def _get_of_root(observable: ObservableSpec) -> ObservableSpec:
         """Return an observable of an element as an observable of the root system.
 
         The observable of the root system is labelled `<element>.<label>`.
@@ -390,7 +390,7 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
         )
 
     @staticmethod
-    def _get_observables_of(system: _CompositeSystem, scope: str = '') -> Iterator[tuple[str, Observable]]:
+    def _get_observables_of(system: _CompositeSystem, scope: str = '') -> Iterator[tuple[str, ObservableSpec]]:
         """Yield every observable of a system tree.
 
         Each comes with the path of the system that declares it.
@@ -422,7 +422,7 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
     @staticmethod
     def _get_attached(
         system: _CompositeSystem,
-        by_scope: dict[str, list[Observable]],
+        by_scope: dict[str, list[ObservableSpec]],
         scope: str,
     ) -> _CompositeSystem:
         """Return a copy of a system that holds the observables of its scope.
@@ -438,7 +438,7 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
         return copied
 
     @staticmethod
-    def _copy_with_observables(system: _CompositeSystem, observables: Sequence[Observable]) -> _CompositeSystem:
+    def _copy_with_observables(system: _CompositeSystem, observables: Sequence[ObservableSpec]) -> _CompositeSystem:
         """Return a copy of a system tree with observables in the systems they name.
 
         Every observable is declared in the system its label names.
@@ -458,7 +458,7 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
             ValidationError:
                 An observable names a nested system that does not exist.
         """
-        by_scope: dict[str, list[Observable]] = {}
+        by_scope: dict[str, list[ObservableSpec]] = {}
         for observable in observables:
             observable._check()
             checked = BaseCompiler._get_of_root(observable)

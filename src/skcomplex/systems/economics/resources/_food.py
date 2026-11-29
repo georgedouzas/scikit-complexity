@@ -14,8 +14,8 @@ from sage.all__sagemath_symbolics import SR, Expression, oo, vector
 from sage.modules.free_module_element import FreeModuleElement
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable, Tags
-from ....core.components.elements import Element, Quantity
+from ....core.components import ObservableSpec, TagsSpec
+from ....core.components.elements import Element, QuantitySpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, NoiseLaw, RateLaw
 from ....core.components.laws.utils import series
@@ -146,9 +146,9 @@ class RiceSectorElement(Element):
         self,
         label: str,
         *,
-        available_land: Annotated[object, RealSet.closed_open(0, oo), Quantity('land')] = 0.088,
-        rice_area: Annotated[object, RealSet.closed_open(0, oo), Quantity('land')] = 0.680647,
-        population: Annotated[object, RealSet.closed_open(0, oo), Quantity('people')] = 18.1024,
+        available_land: Annotated[object, RealSet.closed_open(0, oo), QuantitySpec('land')] = 0.088,
+        rice_area: Annotated[object, RealSet.closed_open(0, oo), QuantitySpec('land')] = 0.680647,
+        population: Annotated[object, RealSet.closed_open(0, oo), QuantitySpec('people')] = 18.1024,
         potential: Annotated[object, RealSet.closed_open(0, oo)] = 6.0,
         soil_quality: Annotated[object, RealSet.closed_open(0, oo)] = 0.99,
         practice: Annotated[object, RealSet.closed_open(0, oo)] = 0.61,
@@ -252,7 +252,7 @@ class PartialAdjustmentInteraction(Interaction):
 
     law_classes = (RateLaw, NoiseLaw)
 
-    def _get_tags(self) -> Tags:
+    def _get_tags(self) -> TagsSpec:
         """Return the tags of the rate law, with a noise law for a noise."""
         return self._get_variant_tags((RateLaw, NoiseLaw) if self.noise is not None else (RateLaw,))
 
@@ -436,7 +436,7 @@ class FoodSecuritySystem(BaseSystem):
     dt = 0.25
     observables = tuple(
         [
-            Observable(name, expression, element='rice')
+            ObservableSpec(name, expression, element='rice')
             for name, expression in (
                 ('input_ratio', _get_input_ratio),
                 ('productivity', _get_productivity),
@@ -481,7 +481,7 @@ class FoodSecuritySystem(BaseSystem):
             RateLaw(s.practice, series(s.training, *LEARNING_EFFECT) * (1 - s.practice) / s.learning_time),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         sector = RiceSectorElement(

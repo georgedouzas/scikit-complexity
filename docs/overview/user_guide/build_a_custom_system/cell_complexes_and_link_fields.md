@@ -111,7 +111,7 @@ from typing import Annotated
 import numpy as np
 from sage.all__sagemath_symbolics import cos, pi
 
-from skcomplex.core.components.elements import Element, Period
+from skcomplex.core.components.elements import Element, PeriodSpec
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import ObjectiveLaw
 from skcomplex.core.components.laws.utils import exterior_derivative, neighbors
@@ -121,7 +121,7 @@ from skcomplex.core.systems import System
 
 
 class AngleLinkElement(Element):
-    def __init__(self, label, *, theta: Annotated[object, Period(2 * pi)] = 0.0, space=None, on=None):
+    def __init__(self, label, *, theta: Annotated[object, PeriodSpec(2 * pi)] = 0.0, space=None, on=None):
         super().__init__(label, space=space, on=on)
         self.theta = theta
 

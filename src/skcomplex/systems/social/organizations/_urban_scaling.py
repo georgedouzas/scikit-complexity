@@ -12,7 +12,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, ConstraintLaw
@@ -160,7 +160,7 @@ class GravityUrbanScalingSystem(BaseSystem):
 
     topics = ('urban scaling', 'gravity system', 'static', 'allometry')
     references = ('Ribeiro and Netto 2024, arXiv 2404.02642', 'Ribeiro et al. 2017')
-    observables = (Observable('total_contacts', group='residents', variable='contacts', kind='sum'),)
+    observables = (ObservableSpec('total_contacts', group='residents', variable='contacts', kind='sum'),)
 
     def __init__(
         self,
@@ -179,7 +179,7 @@ class GravityUrbanScalingSystem(BaseSystem):
         self.gamma = gamma
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         radius = np.sqrt(self.population**self.alpha / np.pi)

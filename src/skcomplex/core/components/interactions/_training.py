@@ -12,7 +12,7 @@ from sage.sets.real_set import RealSet
 
 from ...enums import ElementKind, OptimizerKind
 from ...errors import ValidationError
-from .._observable_spec import Observable
+from .._observable_spec import ObservableSpec
 from .._role_spec import RoleSpec
 from ..laws import BaseLaw
 from ._interaction import Interaction
@@ -100,10 +100,10 @@ class TrainingInteraction(Interaction):
         GradientDescentSolver: Runs the epochs of a training.
 
     Examples:
-        >>> from skcomplex.core.components import Observable
+        >>> from skcomplex.core.components import ObservableSpec
         >>> from skcomplex.core.components.interactions import TrainingInteraction
-        >>> data = {'values': {'inputs.x': [[[0.0]], [[1.0]]]}}
-        >>> TrainingInteraction('fit', system='net', trained=['W'], loss=Observable('error', 0), data=data).optimizer
+        >>> data, loss = {'values': {'inputs.x': [[[0.0]], [[1.0]]]}}, ObservableSpec('error', 0)
+        >>> TrainingInteraction('fit', system='net', trained=['W'], loss=loss, data=data).optimizer
         'adam'
     """
 
@@ -117,13 +117,13 @@ class TrainingInteraction(Interaction):
         *,
         system: Annotated[str, RoleSpec(elements=(ElementKind.ANY,))],
         trained: Sequence[str],
-        loss: Observable,
+        loss: ObservableSpec,
         data: Mapping[str, object],
         optimizer: str = 'adam',
         optimizer_params: Mapping[str, float] | None = None,
         batch_size: int = 32,
         truncation: int | None = None,
-        metrics: Sequence[Observable] = (),
+        metrics: Sequence[ObservableSpec] = (),
     ) -> None:
         super().__init__(label)
         self.system = system
@@ -137,15 +137,16 @@ class TrainingInteraction(Interaction):
         self.metrics = metrics
 
     def _get_hyperparameters(self) -> dict[str, tuple[float, RealSet]]:
-        """Return the value and the domain of every setting of the optimizer, the defaults of `OPTIMIZERS` first.
+        """Return the value and the domain of every setting of the optimizer.
 
+        The defaults of `OPTIMIZERS` fill the settings that are not given.
         The learning problem holds them as its parameters, which a schedule of `simulate` changes between epochs.
         """
         settings = {**OPTIMIZERS[OptimizerKind(self.optimizer)], **(self.optimizer_params or {})}
         return {name: (float(value), SETTING_DOMAINS[name]) for name, value in settings.items()}
 
     def _check_optimizer(self) -> None:
-        """Raise an error for an unknown optimizer, an unknown setting, or a setting outside its domain."""
+        """Raise an error for an unknown optimizer or a bad setting of it."""
         if self.optimizer not in OptimizerKind:
             error_msg = (
                 f'The optimizer of {self.label!r} is {self.optimizer!r}, which is not supported. Choose one of '
@@ -198,8 +199,8 @@ class TrainingInteraction(Interaction):
             )
             raise ValidationError(error_msg)
         observables = [self.loss, *self.metrics]
-        if not all(isinstance(item, Observable) for item in observables):
-            error_msg = f'The loss and the metrics of {self.label!r} are observables. Give `Observable`s.'
+        if not all(isinstance(item, ObservableSpec) for item in observables):
+            error_msg = f'The loss and the metrics of {self.label!r} are observables. Give `ObservableSpec`s.'
             raise ValidationError(error_msg)
         labels = ['loss', *(item.label for item in self.metrics)]
         if len(set(labels)) < len(labels):

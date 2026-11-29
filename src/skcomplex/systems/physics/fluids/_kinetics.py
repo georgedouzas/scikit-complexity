@@ -15,7 +15,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo, sqrt
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -176,7 +176,7 @@ class WaveBreakingSystem(BaseSystem):
         self.amplitude = amplitude
         self.g = g
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a modulated wave train on a periodic interval of length 2 pi.
 
         Args:
@@ -269,7 +269,7 @@ class DiscreteVelocityBoltzmannSystem(BaseSystem):
         """
         return s.target.kappa * (s.target.f_minus**2 - s.target.f_plus**2)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a gas on a periodic line that starts from a pulse of right movers.
 
         Args:

@@ -296,7 +296,9 @@ def _reduce(
 
 
 def _counted(expression: object, where: object) -> object:
-    """Return the condition of a count, the members whose expression is nonzero among those `where` selects.
+    """Return the condition of a count, the members whose expression is not 0.
+
+    They are counted among those that `where` selects.
 
     A condition given as the expression selects the members that meet it, and the number 1 selects every member.
     """
@@ -371,16 +373,11 @@ def reduction(
         hyperedges: Reduces over the hyperedges around every member.
 
     Examples:
-        >>> import numpy as np
-        >>> from sage.all__sagemath_symbolics import cos, var
+        >>> from sage.all__sagemath_symbolics import var
         >>> from skcomplex.core.components.laws.utils import reduction
         >>> x = var('x')
-        >>> reduction(x, where=x > 0.5)
-        reduction(x, where=x > 0.5)
-        >>> reduction(cos(var('theta')), kind='mean')
-        reduction(cos(theta), kind='mean')
-        >>> reduction(x, kind=np.median)
-        reduction(x, kind=median)
+        >>> reduction(x, kind='mean', where=x > 0.5)
+        reduction(x, kind='mean', where=x > 0.5)
     """
     if weights is not None and (callable(kind) or kind not in WEIGHTED_KINDS):
         error_msg = (

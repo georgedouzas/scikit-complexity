@@ -10,7 +10,7 @@ from typing import Annotated, ClassVar
 from sage.all__sagemath_symbolics import Expression, oo, sin
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
@@ -154,7 +154,7 @@ class VibrationEnergyHarvesterSystem(BaseSystem):
     references = ('Trzaska 2023',)
     until = 10.0
     dt = 0.01
-    observables = (Observable('voltage', _get_piezo_voltage),)
+    observables = (ObservableSpec('voltage', _get_piezo_voltage),)
 
     def __init__(
         self,
@@ -185,7 +185,7 @@ class VibrationEnergyHarvesterSystem(BaseSystem):
         self.d = d
         self.C = C
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         values = {'y1': 0.0, 'y2': 0.0, 'm1': self.m1, 'm2': self.m2, 'n': self.n, 'd': self.d, 'C': self.C}

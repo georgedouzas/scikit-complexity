@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import numpy as np
 from sage.all__sagemath_symbolics import Expression
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
@@ -254,13 +254,13 @@ class CategorizedPurchasingPowerSystem(BaseSystem):
         return values[index]
 
     @staticmethod
-    def _get_observables(system: System) -> list[Observable]:
+    def _get_observables(system: System) -> list[ObservableSpec]:
         """Return the index and the input of every sector."""
         dynamics = system.interactions[0]
         if not isinstance(dynamics, PurchasingPowerInteraction):
             return []
         return [
-            Observable(
+            ObservableSpec(
                 f'{name}{i + 1}',
                 partial(CategorizedPurchasingPowerSystem._get_sector_value, dynamics=dynamics, method=method, index=i),
                 element='economy',
@@ -292,7 +292,7 @@ class CategorizedPurchasingPowerSystem(BaseSystem):
         self.C = C
         self.D = D
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         dynamics = PurchasingPowerInteraction(

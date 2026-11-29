@@ -7,20 +7,20 @@ places the members of a group. The specs here name observables, tensors, and the
 
 from ._entry_spec import EntrySpec
 from ._matrix_group_spec import MatrixGroupSpec
-from ._observable_spec import Observable
+from ._observable_spec import ObservableSpec
 from ._power_series_spec import PowerSeriesSpec
 from ._role_spec import RoleSpec
 from ._subshift_spec import SubshiftSpec
-from ._tags import Tags
+from ._tags import TagsSpec
 from ._tensor_spec import TensorSpec
 
 __all__: list[str] = [
     'EntrySpec',
     'MatrixGroupSpec',
-    'Observable',
+    'ObservableSpec',
     'PowerSeriesSpec',
     'RoleSpec',
     'SubshiftSpec',
-    'Tags',
+    'TagsSpec',
     'TensorSpec',
 ]

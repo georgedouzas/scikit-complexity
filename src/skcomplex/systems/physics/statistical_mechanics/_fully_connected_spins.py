@@ -16,7 +16,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, exp, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import JumpLaw
@@ -126,9 +126,9 @@ class GlauberFlipInteraction(Interaction):
         self.laws_ = [JumpLaw(where(spin > 0, rate, 0), {spin: -2}), JumpLaw(where(spin < 0, rate, 0), {spin: 2})]
 
 
-def _get_magnetization() -> Observable:
+def _get_magnetization() -> ObservableSpec:
     """Return the observable of the mean spin of the group `spins`."""
-    return Observable('magnetization', group='spins', variable='spin')
+    return ObservableSpec('magnetization', group='spins', variable='spin')
 
 
 class CurieWeissSystem(BaseSystem):
@@ -210,7 +210,7 @@ class CurieWeissSystem(BaseSystem):
         self.initial = initial
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the spins and their Glauber flips.
 
         Args:
@@ -296,7 +296,7 @@ class SherringtonKirkpatrickSystem(BaseSystem):
         self.h = h
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the spins and their Glauber flips on quenched Gaussian couplings.
 
         Args:

@@ -178,7 +178,7 @@ and its [API entry][skcomplex.core.components.elements.Element].
 
 ## Quantity
 
-A `Quantity` says what a value holds, such as money, water, or energy. It is written in `Annotated` beside the
+A `QuantitySpec` says what a value holds, such as money, water, or energy. It is written in `Annotated` beside the
 allowed values of the value. The total of a quantity changes only through flows in and out of the system, so the
 conservation monitor checks the total at every frame, and a plain rate law that changes the value is rejected. A flow
 is a labelled `RateLaw` whose target maps each value to the sign of its change, and a flow out of the system names
@@ -190,7 +190,7 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components.elements import Element, Quantity
+from skcomplex.core.components.elements import Element, QuantitySpec
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.engine.runtime import ConservationObserver
@@ -199,7 +199,7 @@ from skcomplex.core.types import Role
 
 
 class Tank(Element):
-    def __init__(self, label, level: Annotated[float, RealSet.closed_open(0, oo), Quantity('water')] = 10.0):
+    def __init__(self, label, level: Annotated[float, RealSet.closed_open(0, oo), QuantitySpec('water')] = 10.0):
         super().__init__(label)
         self.level = level
 
@@ -229,8 +229,8 @@ See its [API entry][skcomplex.core.components.elements.Quantity].
 
 ## Period
 
-A `Period` says that a value wraps around, such as an angle or a phase. It is written in `Annotated`, as
-`theta: Annotated[float, Period(2 * pi)]`, and the value is brought back within one period around zero after every
+A `PeriodSpec` says that a value wraps around, such as an angle or a phase. It is written in `Annotated`, as
+`theta: Annotated[float, PeriodSpec(2 * pi)]`, and the value is brought back within one period around zero after every
 step. The analyses read a periodic value as a phase, or as a heading when its element moves in a space, so no further
 setting is needed. Here a clock turns at one radian per unit of time, and its hand stays on the circle.
 
@@ -238,7 +238,7 @@ setting is needed. Here a clock turns at one radian per unit of time, and its ha
 import math
 from typing import Annotated
 
-from skcomplex.core.components.elements import Element, Period
+from skcomplex.core.components.elements import Element, PeriodSpec
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.systems import System
@@ -246,7 +246,7 @@ from skcomplex.core.types import Role
 
 
 class Clock(Element):
-    def __init__(self, label, theta: Annotated[float, Period(2 * math.pi)] = 0.0, omega: float = 1.0):
+    def __init__(self, label, theta: Annotated[float, PeriodSpec(2 * math.pi)] = 0.0, omega: float = 1.0):
         super().__init__(label)
         self.theta = theta
         self.omega = omega
@@ -276,15 +276,15 @@ clocks = System(elements=[Clock('clock')], interactions=[Turn('turn')]).prepare(
 alignment(clocks.simulate(until=5.0, dt=1.0), kind='mean-phase').phase.round(3).tolist()
 ```
 
-The mean phase follows the hand around the circle. A period must be a positive number, so `Period(0)` is rejected
+The mean phase follows the hand around the circle. A period must be a positive number, so `PeriodSpec(0)` is rejected
 when the system is prepared.
 
 See its [API entry][skcomplex.core.components.elements.Period].
 
 ## Member
 
-A `Member` says that a value names a member of another group, such as the firm a worker works for or the bank of a
-customer. It is written in `Annotated`, as `employer: Annotated[int, Member('firms')] = -1`. The value is the index of
+A `MemberSpec` says that a value names a member of another group, such as the firm a worker works for or the bank of a
+customer. It is written in `Annotated`, as `employer: Annotated[int, MemberSpec('firms')] = -1`. The value is the index of
 the member in its group when the system starts, and -1 names none. During the run the value holds the id of that
 member, and a rule reads the member with `agent.get_referenced('employer')`. When a member of the group is removed,
 every value that names it becomes -1. Here four workers name their firms, and the first firm closes in the first step.
@@ -292,7 +292,7 @@ every value that names it becomes -1. Here four workers name their firms, and th
 ```python
 from typing import Annotated
 
-from skcomplex.core.components.elements import Element, Member
+from skcomplex.core.components.elements import Element, MemberSpec
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.systems import System
@@ -300,7 +300,7 @@ from skcomplex.core.types import Role
 
 
 class Worker(Element):
-    def __init__(self, label, employer: Annotated[object, Member('firms')] = -1, size=None):
+    def __init__(self, label, employer: Annotated[object, MemberSpec('firms')] = -1, size=None):
         super().__init__(label, size=size)
         self.employer = employer
 
@@ -333,8 +333,8 @@ See its [API entry][skcomplex.core.components.elements.Member].
 
 ## Tensor
 
-A `Tensor` says that a value holds the entries of a square matrix of one symmetry, such as the order tensor of a liquid
-crystal. It is written in `Annotated`, as `Q: Annotated[object, Tensor('traceless')] = 0.0`. The value holds only the
+A `SymmetrySpec` says that a value holds the entries of a square matrix of one symmetry, such as the order tensor of a liquid
+crystal. It is written in `Annotated`, as `Q: Annotated[object, SymmetrySpec('traceless')] = 0.0`. The value holds only the
 independent entries, `Q_xx` and `Q_xy` for a traceless matrix in two dimensions, and the matrix has one row per
 dimension of the space of the element. Laws read the value as a Sage matrix. Here the order of every site of a small
 lattice relaxes until `tr(Q^2)` is one half.
@@ -344,7 +344,7 @@ from typing import Annotated
 
 import numpy as np
 
-from skcomplex.core.components.elements import Element, Tensor
+from skcomplex.core.components.elements import Element, SymmetrySpec
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.spaces import LatticeSpace
@@ -353,7 +353,7 @@ from skcomplex.core.types import Role
 
 
 class Crystal(Element):
-    def __init__(self, label, Q: Annotated[object, Tensor('traceless')] = 0.0, space=None):
+    def __init__(self, label, Q: Annotated[object, SymmetrySpec('traceless')] = 0.0, space=None):
         super().__init__(label, space=space)
         self.Q = Q
 

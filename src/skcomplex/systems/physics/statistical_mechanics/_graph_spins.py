@@ -10,7 +10,7 @@ import networkx as nx
 import numpy as np
 
 from ....core import systems
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.spaces import AdjacencyNeighborhood, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MetropolisSolver
@@ -94,7 +94,7 @@ class GraphIsingSystem(systems.BaseSystem):
         self.sampler = sampler
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the Ising spins on the nodes of a graph, all up or random at the start.
 
         Args:

@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from ...base import BaseConfig
-from ...components import Tags
+from ...components import TagsSpec
 from ...errors import ValidationError
 from ...types import Array, Indices, VectorFunction
 from ..enums import ReadKind
@@ -161,7 +161,7 @@ class BaseBackend(BaseConfig[None, LoweredKernelsSpec]):
         raise NotImplementedError
 
     @classmethod
-    def get_supported_tags(cls) -> Tags:
+    def get_supported_tags(cls) -> TagsSpec:
         """Return the capability tags the backend supports.
 
         They come from the classes of time, space, and laws it supports.

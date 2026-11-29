@@ -10,7 +10,7 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -573,7 +573,7 @@ class TCRGeneTherapySystem(BaseSystem):
         self.a = a
         self.g2 = g2
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the predator-prey system of a gene therapy.
 
         The therapy lets the T cells recognise the tumour.
@@ -721,7 +721,7 @@ class SirnaTGFBetaSystem(BaseSystem):
         self.u = u
         self.du = du
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the Kirschner-Panetta system with TGF-beta.
 
         Args:
@@ -902,7 +902,7 @@ class OncolyticVirusSystem(BaseSystem):
         self.r = r
         self.d = d
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of uninfected and infected tumour cells.
 
         The cells share a carrying capacity.
@@ -1016,7 +1016,7 @@ class OncolyticVirusDendriticSystem(BaseSystem):
         self.m = m
         self.a5 = a5
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a tumour treated with an oncolytic adenovirus.
 
         Args:

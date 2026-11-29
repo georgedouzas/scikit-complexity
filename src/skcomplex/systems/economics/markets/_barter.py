@@ -14,7 +14,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver
@@ -181,8 +181,8 @@ class BarterSystem(BaseSystem):
     references = ('Hamill and Gilbert 2016 ch. 5', 'Radford 1945')
     until = 20
     observables = (
-        Observable('utility', _get_utility, group='barterers', kind='mean'),
-        *(Observable(good, group='barterers', variable=good, kind='sum') for good in GOODS),
+        ObservableSpec('utility', _get_utility, group='barterers', kind='mean'),
+        *(ObservableSpec(good, group='barterers', variable=good, kind='sum') for good in GOODS),
     )
 
     def __init__(
@@ -206,7 +206,7 @@ class BarterSystem(BaseSystem):
         self.quantity = quantity
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         if self.n_barterers < EDGEWORTH_BARTERERS:

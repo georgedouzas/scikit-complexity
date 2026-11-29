@@ -71,5 +71,5 @@ class _TopologyRequest:
     mark: str | None = None
 
     def _is_edge_change(self) -> bool:
-        """Return whether the request changes the edges of a node, such as a rewiring, rather than its nodes."""
+        """Return whether the request changes edges, such as a rewiring, rather than nodes."""
         return self.kind in EDGE_KINDS

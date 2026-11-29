@@ -60,7 +60,7 @@ you need in the list below, then follow the link to its subsection.
   [General realizations](../core_components/general.md).
 - Write laws with Hill functions, delays, pulses, or group reductions: `skcomplex.core.components.laws.utils`, in
   [Law utilities](#law-utilities).
-- Evolve a tensor value of a field: `Tensor` in `Annotated`, in [Tensor fields](#tensor-fields).
+- Evolve a tensor value of a field: `SymmetrySpec` in `Annotated`, in [Tensor fields](#tensor-fields).
 - Do something no general class covers: the bindings of `Interaction`, in
   [When no general class fits](#when-no-general-class-fits).
 
@@ -280,17 +280,17 @@ round(float(pendulum.simulate(until=3.2, dt=0.01).get_values('bob.q')[-1]), 2)
 
 The angle is -0.1 at the time 3.2, as with the rate law written by hand.
 
-`invariants` decides whether expressions given as `Observable`s are conserved by the equations of any system.
+`invariants` decides whether expressions given as `ObservableSpec`s are conserved by the equations of any system.
 
 ```python continuation
 from skcomplex.core.analysis import invariants
-from skcomplex.core.components import Observable
+from skcomplex.core.components import ObservableSpec
 
-momentum = Observable('angular_momentum', lambda s: s.planet.x * s.planet.py - s.planet.y * s.planet.px)
+momentum = ObservableSpec('angular_momentum', lambda s: s.planet.x * s.planet.py - s.planet.y * s.planet.px)
 invariants(system, expressions=[momentum]).conserved
 ```
 
-The angular momentum is conserved. `express` writes an `Observable`, or the path of a state such as `'planet.x'`, in the
+The angular momentum is conserved. `express` writes an `ObservableSpec`, or the path of a state such as `'planet.x'`, in the
 symbols of the states of a system, as the symbolic analyses read it.
 
 ```python continuation
@@ -1011,7 +1011,7 @@ from typing import Annotated
 
 import numpy as np
 
-from skcomplex.core.components.elements import Element, Tensor
+from skcomplex.core.components.elements import Element, SymmetrySpec
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import (
@@ -1026,7 +1026,7 @@ from skcomplex.core.systems import System
 
 
 class Film(Element):
-    def __init__(self, label, *, Q: Annotated[object, Tensor('traceless')] = 0.0, space=None):
+    def __init__(self, label, *, Q: Annotated[object, SymmetrySpec('traceless')] = 0.0, space=None):
         super().__init__(label, space=space)
         self.Q = Q
 
@@ -1051,7 +1051,7 @@ bool(np.max(np.abs(trajectory.get_values('film.Q')[-1])) < np.max(np.abs(start))
 
 The largest component at the time 0.2 is smaller than at the start, so the block returns `True`.
 
-`Tensor(symmetry)` in `Annotated` says that a value holds a rank-2 tensor of a field on a lattice of 2 or 3
+`SymmetrySpec(symmetry)` in `Annotated` says that a value holds a rank-2 tensor of a field on a lattice of 2 or 3
 dimensions. The symmetry is `'full'`, `'symmetric'`, `'antisymmetric'`, or `'traceless'`, which means symmetric and
 traceless.
 

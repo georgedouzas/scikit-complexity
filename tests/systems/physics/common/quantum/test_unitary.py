@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from skcomplex.core.components import Observable
+from skcomplex.core.components import ObservableSpec
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws.utils import local_operator
 from skcomplex.core.components.spaces import LatticeSpace
@@ -106,7 +106,7 @@ def qubit_z(s):
     return local_operator(s.q.psi, 'z')
 
 
-Z = [Observable('z', qubit_z)]
+Z = [ObservableSpec('z', qubit_z)]
 
 
 def total_z(s):
@@ -114,7 +114,7 @@ def total_z(s):
     return sum(local_operator(member.psi, 'z') for member in s.chain)
 
 
-MAGNETIZATION = [Observable('magnetization', total_z)]
+MAGNETIZATION = [ObservableSpec('magnetization', total_z)]
 
 
 def _chain(n_sites, **values):

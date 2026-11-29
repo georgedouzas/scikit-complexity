@@ -16,7 +16,7 @@ import scipy.sparse as sp
 from sage.all__sagemath_symbolics import CC, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import RateLaw
@@ -412,7 +412,7 @@ class SchrodingerSystem(BaseSystem):
         self.formulation = formulation
         self.gamma = gamma
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a Gaussian wave packet that follows the Schrödinger equation.
 
         Args:

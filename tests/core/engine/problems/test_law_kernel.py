@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import SR
 
-from skcomplex.core.components import Observable
+from skcomplex.core.components import ObservableSpec
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import CallSpec, JumpLaw, RateLaw, UpdateLaw
@@ -259,7 +259,7 @@ def _system_output(t, values):
 
 def test_observable_function_records_its_value_at_every_frame():
     """Test that an observable given as a function gives the expression that it computes at every frame."""
-    observables = [Observable('learned', function=_system_output)]
+    observables = [ObservableSpec('learned', function=_system_output)]
     for backend in (NumpyBackend(), NumbaBackend()):
         system = _system('a', _symbolic, backend=backend).prepare()
         trajectory = system.simulate(until=1.0, dt=0.1, observables=observables)

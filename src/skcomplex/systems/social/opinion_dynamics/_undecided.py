@@ -16,8 +16,8 @@ from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Quantity
+from ....core.components import ObservableSpec
+from ....core.components.elements import Element, QuantitySpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw, UpdateLaw
 from ....core.components.spaces import NetworkSpace
@@ -116,9 +116,9 @@ class UndecidedFlowsElement(Element):
         self,
         label: str,
         *,
-        against: Annotated[object, RealSet.closed_open(0, oo), Quantity('agents')] = 0.0,
-        undecided: Annotated[object, RealSet.closed_open(0, oo), Quantity('agents')] = 100.0,
-        support: Annotated[object, RealSet.closed_open(0, oo), Quantity('agents')] = 0.0,
+        against: Annotated[object, RealSet.closed_open(0, oo), QuantitySpec('agents')] = 0.0,
+        undecided: Annotated[object, RealSet.closed_open(0, oo), QuantitySpec('agents')] = 100.0,
+        support: Annotated[object, RealSet.closed_open(0, oo), QuantitySpec('agents')] = 0.0,
         omega: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         gamma: Annotated[object, RealSet.closed_open(0, oo)] = 0.05,
         eta: Annotated[object, RealSet.closed_open(0, oo)] = 0.02,
@@ -223,7 +223,7 @@ class ThreeStateOpinionSystem(BaseSystem):
             if voter.alive and isinstance(voter, UndecidedView):
                 voter.opinion = ThreeStateOpinionSystem._redraw(voter, system)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)
@@ -296,7 +296,7 @@ class UndecidedFlowsSystem(BaseSystem):
     references = ('Jensen 2023',)
     until = 20.0
     dt = 0.1
-    observables = (Observable('critical_size', _get_critical_size, element='population'),)
+    observables = (ObservableSpec('critical_size', _get_critical_size, element='population'),)
 
     def __init__(
         self,
@@ -364,7 +364,7 @@ class UndecidedFlowsSystem(BaseSystem):
             ),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         population = UndecidedFlowsElement(

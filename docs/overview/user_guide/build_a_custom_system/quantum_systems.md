@@ -96,7 +96,7 @@ quantum package hand every frame to QuTiP.
 - `LindbladSolver`, the default, solves the master equation.
 - `JumpTrajectoriesSolver` draws quantum jumps from the random stream of the run.
 
-An `Observable` whose expression is an operator records its expectation. One over a group gives one value per
+An `ObservableSpec` whose expression is an operator records its expectation. One over a group gives one value per
 member when its `reduce` keeps the values, as `sz` of the chain does. Every quantum run also records its `energy`, and
 its `purity` when it is open. Groups on a lattice stream the space-time image of their local expectations to Rerun.
 

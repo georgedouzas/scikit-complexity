@@ -15,7 +15,7 @@ from typing import Annotated, cast
 import numpy as np
 import numpy.typing as npt
 
-from ....core.components import MatrixGroupSpec, Observable
+from ....core.components import MatrixGroupSpec, ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace, CellComplexSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
@@ -463,17 +463,17 @@ class LatticeYangMillsSystem(BaseSystem):
         self.random_state = random_state
 
     @staticmethod
-    def _get_yang_mills_observables(space: CellComplexSpace, group: MatrixGroupSpec) -> list[Observable]:
+    def _get_yang_mills_observables(space: CellComplexSpace, group: MatrixGroupSpec) -> list[ObservableSpec]:
         """Return the mean plaquette and the Polyakov loop of the links."""
         return [
-            Observable(
+            ObservableSpec(
                 'mean_plaquette',
                 function=partial(LatticeYangMillsSystem._get_mean_plaquette, space, group),
             ),
-            Observable('polyakov_loop', function=partial(LatticeYangMillsSystem._get_polyakov_loop, space, group)),
+            ObservableSpec('polyakov_loop', function=partial(LatticeYangMillsSystem._get_polyakov_loop, space, group)),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to SU(2) or SU(3) matrices on the links of a periodic lattice, sampled by the Wilson action.
 
         Args:

@@ -16,7 +16,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, ConstraintLaw
@@ -405,7 +405,7 @@ class OligopolyEquilibriaSystem(BaseSystem):
     topics = ('oligopoly', 'equilibrium', 'static', 'game theory')
     references = ('Forrest 2018', 'Brown 1951')
 
-    def _get_price_observables(self) -> list[Observable]:
+    def _get_price_observables(self) -> list[ObservableSpec]:
         """Return the lowest and the highest expected profit over the prices.
 
         Under learning, it returns the prices charged.
@@ -413,12 +413,12 @@ class OligopolyEquilibriaSystem(BaseSystem):
         if self.dynamics == 'static':
             profit = PricePointElement.get_profit
             return [
-                Observable('lowest_profit', profit, group='prices', kind='min'),
-                Observable('highest_profit', profit, group='prices', kind='max'),
+                ObservableSpec('lowest_profit', profit, group='prices', kind='min'),
+                ObservableSpec('highest_profit', profit, group='prices', kind='max'),
             ]
         return [
-            Observable('lower_price', group='firms', variable='price', kind='min'),
-            Observable('higher_price', group='firms', variable='price', kind='max'),
+            ObservableSpec('lower_price', group='firms', variable='price', kind='min'),
+            ObservableSpec('higher_price', group='firms', variable='price', kind='max'),
         ]
 
     def __init__(
@@ -487,7 +487,7 @@ class OligopolyEquilibriaSystem(BaseSystem):
             solver=MesaSolver(phases={'choose': {}, 'learn': {}}),
         )
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the components built from the model parameters, with the observables of its dynamics."""
         super()._prepare(context)
         if self.dynamics not in DYNAMICS or (self.dynamics == 'fictitious-play' and self.n_firms != DUOPOLY):

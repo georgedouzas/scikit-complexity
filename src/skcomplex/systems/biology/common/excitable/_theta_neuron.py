@@ -12,7 +12,7 @@ from typing import Annotated
 
 from sage.all__sagemath_symbolics import cos
 
-from .....core.components.elements import Element, Period
+from .....core.components.elements import Element, PeriodSpec
 from .....core.components.interactions import Interaction
 from .....core.components.laws import RateLaw
 from .....core.components.spaces import BaseSpace
@@ -48,7 +48,7 @@ class ThetaNeuronElement(Element):
         self,
         label: str,
         *,
-        theta: Annotated[float | Array, Period(2 * math.pi)] = 0.0,
+        theta: Annotated[float | Array, PeriodSpec(2 * math.pi)] = 0.0,
         eta: float | Array = 1.0,
         size: int | None = None,
         space: BaseSpace | None = None,

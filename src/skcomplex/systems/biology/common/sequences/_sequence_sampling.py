@@ -15,7 +15,7 @@ import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import RR, SR, ConditionSet, Expression
 
-from .....core.components import Tags
+from .....core.components import TagsSpec
 from .....core.components.interactions import Interaction
 from .....core.components.laws import BaseLaw, UpdateLaw
 from .....core.enums import MoveKind
@@ -135,7 +135,7 @@ class SequenceSamplingInteraction(Interaction):
         self.width = width
         self.cooling = cooling
 
-    def _get_tags(self) -> Tags:
+    def _get_tags(self) -> TagsSpec:
         """Return the tags of the update of the rows, which draws."""
         return self._get_variant_tags((UpdateLaw,), stochastic=True)
 

@@ -15,7 +15,7 @@ import qutip
 from sage.all__sagemath_symbolics import CC, Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import BaseLaw
 from ....core.components.laws.utils import local_operator
@@ -353,8 +353,8 @@ class QuantumHeisenbergSystem(BaseSystem):
     until = 8.0
     dt = 0.05
     observables = (
-        Observable('sz', local_magnetization, group='chain', kind=_get_sites),
-        Observable('magnetization', total_magnetization),
+        ObservableSpec('sz', local_magnetization, group='chain', kind=_get_sites),
+        ObservableSpec('magnetization', total_magnetization),
     )
 
     def __init__(
@@ -389,7 +389,7 @@ class QuantumHeisenbergSystem(BaseSystem):
             return ['down' if site == n_sites // 2 else 'up' for site in range(n_sites)]
         return ['up' if site < n_sites // 2 else 'down' for site in range(n_sites)]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the chain of spins with the exchange, the field, and the dephasing.
 
         Args:

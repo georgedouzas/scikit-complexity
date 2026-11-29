@@ -17,8 +17,8 @@ from sage.all__sagemath_symbolics import Expression, cos, oo
 from sage.sets.real_set import RealSet
 
 from ....core import systems
-from ....core.components import Observable
-from ....core.components.elements import Element, Period
+from ....core.components import ObservableSpec
+from ....core.components.elements import Element, PeriodSpec
 from ....core.components.laws.utils import neighbors, where
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
@@ -104,7 +104,7 @@ class XYSpinElement(Element):
         self,
         label: str,
         *,
-        theta: Annotated[object, Period(2 * math.pi)] = 0.0,
+        theta: Annotated[object, PeriodSpec(2 * math.pi)] = 0.0,
         J: float = 1.0,
         temperature: Annotated[float, RealSet.open(0, oo)] = 0.5,
         space: BaseSpace | None = None,
@@ -277,7 +277,7 @@ class IsingSystem(systems.BaseSystem):
         self.sampler = sampler
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the Ising spins of a torus, all up or random at the start.
 
         Args:
@@ -294,7 +294,7 @@ class IsingSystem(systems.BaseSystem):
         space = LatticeSpace(shape)
         if not context:
             self.observables_ = (
-                Observable('energy', function=partial(IsingSystem._get_energy, IsingSystem._get_pairs(space))),
+                ObservableSpec('energy', function=partial(IsingSystem._get_energy, IsingSystem._get_pairs(space))),
             )
         group = IsingSpinElement(
             'spins',
@@ -389,7 +389,7 @@ class PottsSystem(systems.BaseSystem):
         first, second = pairs[:, 0], pairs[:, 1]
         return float(-(couplings[first] * (colors[first] == colors[second])).sum())
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the q-state Potts system on a torus, which orders below the temperature `1 / ln(1 + sqrt q)`.
 
         Args:
@@ -402,7 +402,7 @@ class PottsSystem(systems.BaseSystem):
         space = LatticeSpace(shape)
         if not context:
             self.observables_ = (
-                Observable('energy', function=partial(PottsSystem._get_energy, IsingSystem._get_pairs(space))),
+                ObservableSpec('energy', function=partial(PottsSystem._get_energy, IsingSystem._get_pairs(space))),
             )
         group = PottsSpinElement(
             'spins',
@@ -495,7 +495,7 @@ class XYSystem(systems.BaseSystem):
         first, second = pairs[:, 0], pairs[:, 1]
         return float(-(couplings[first] * np.cos(angles[first] - angles[second])).sum())
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the planar spins of a torus at random angles.
 
         Args:
@@ -508,7 +508,7 @@ class XYSystem(systems.BaseSystem):
         space = LatticeSpace(shape)
         if not context:
             self.observables_ = (
-                Observable('energy', function=partial(XYSystem._get_energy, IsingSystem._get_pairs(space))),
+                ObservableSpec('energy', function=partial(XYSystem._get_energy, IsingSystem._get_pairs(space))),
             )
         group = XYSpinElement(
             'spins',

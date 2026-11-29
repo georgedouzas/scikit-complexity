@@ -14,7 +14,7 @@ from sage.modules.free_module_element import FreeModuleElement
 
 from .....core.analysis import InvariantsResult, express, invariants
 from .....core.analysis.types import DataSource
-from .....core.components import Observable
+from .....core.components import ObservableSpec
 from .....core.components.interactions import BaseInteraction
 from .....core.errors import AnalysisError
 from .....core.systems import System
@@ -44,12 +44,12 @@ class NoetherResult:
     charge: Expression
 
 
-def poisson_brackets(source: DataSource, expressions: Sequence[Observable]) -> dict[tuple[str, str], Expression]:
+def poisson_brackets(source: DataSource, expressions: Sequence[ObservableSpec]) -> dict[tuple[str, str], Expression]:
     """Return the Poisson bracket of every pair of expressions of a mechanical system.
 
     The bracket is `{f, g} = sum df/dq dg/dp - df/dp dg/dq`, summed over the canonical pairs of the system's
-    `HamiltonianInteraction`s. The expressions are `Observable`s whose expression is a function of the namespace of the
-    system, where `s.<element>.<state>` is the symbol of a state.
+    `HamiltonianInteraction`s. The expressions are `ObservableSpec`s whose expression is a function of the namespace of
+    the system, where `s.<element>.<state>` is the symbol of a state.
 
     Args:
         source:
@@ -67,7 +67,7 @@ def poisson_brackets(source: DataSource, expressions: Sequence[Observable]) -> d
             The system has no Hamiltonian interaction, or an expression is not one of the system.
 
     Examples:
-        >>> from skcomplex.core.components import Observable
+        >>> from skcomplex.core.components import ObservableSpec
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.common.mechanics import HamiltonianInteraction, poisson_brackets
@@ -76,7 +76,8 @@ def poisson_brackets(source: DataSource, expressions: Sequence[Observable]) -> d
         ...     elements=[Element('mass', values={'q': 1.0, 'p': 0.0})],
         ...     interactions=[HamiltonianInteraction('spring', target='mass', hamiltonian=energy)],
         ... )
-        >>> expressions = [Observable('position', lambda s: s.mass.q), Observable('momentum', lambda s: s.mass.p)]
+        >>> position = ObservableSpec('position', lambda s: s.mass.q)
+        >>> expressions = [position, ObservableSpec('momentum', lambda s: s.mass.p)]
         >>> poisson_brackets(system, expressions)
         {('position', 'momentum'): 1}
     """

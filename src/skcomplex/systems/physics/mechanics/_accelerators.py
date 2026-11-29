@@ -13,7 +13,7 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import cos, exp, oo, pi, sin
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw, UpdateLaw
@@ -220,7 +220,7 @@ class BeamBeamMapSystem(BaseSystem):
         self.nu = nu
         self.c = c
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a particle that meets the opposite beam once every turn.
 
         Args:
@@ -322,7 +322,7 @@ class FrictionOscillatorSystem(BaseSystem):
         self.g = g
         self.v_stick = v_stick
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a mass on a spring that sticks and slips under friction.
 
         Args:

@@ -15,8 +15,8 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Period
+from ....core.components import ObservableSpec
+from ....core.components.elements import Element, PeriodSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.spaces import BaseSpace, ContinuousSpace
@@ -74,7 +74,7 @@ class LightEmittingRobotElement(Element):
         self,
         label: str,
         *,
-        phi: Annotated[object, Period(2 * math.pi)] = 0.0,
+        phi: Annotated[object, PeriodSpec(2 * math.pi)] = 0.0,
         light: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         speed: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         values: Mapping[str, object] | None = None,
@@ -313,7 +313,7 @@ class LightEmittingRobotsSystem(BaseSystem):
         self.step = step
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

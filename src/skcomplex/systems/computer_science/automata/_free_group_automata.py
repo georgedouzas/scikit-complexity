@@ -14,7 +14,7 @@ import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import ZZ
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -221,8 +221,8 @@ class MullerAutomatonSystem(BaseSystem):
     until = 10
     dt = 1
     observables = (
-        Observable('first_mean', group='cells', variable='first'),
-        Observable('second_mean', group='cells', variable='second'),
+        ObservableSpec('first_mean', group='cells', variable='first'),
+        ObservableSpec('second_mean', group='cells', variable='second'),
     )
 
     def __init__(
@@ -252,7 +252,7 @@ class MullerAutomatonSystem(BaseSystem):
             return np.asarray(self.initial, dtype=float).reshape(size, 2)
         return np.random.default_rng(self.random_state).integers(0, self.modulus, (size, 2)).astype(float)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of pairs on a ball of the free group of rank 2 and Muller's rule."""
         super()._prepare(context)
         space = CayleySpace(free_group(2), ball=self.radius)
@@ -312,8 +312,8 @@ class SurjectiveLinearAutomatonSystem(BaseSystem):
     until = 10
     dt = 1
     observables = (
-        Observable('first_mean', group='cells', variable='first'),
-        Observable('second_mean', group='cells', variable='second'),
+        ObservableSpec('first_mean', group='cells', variable='first'),
+        ObservableSpec('second_mean', group='cells', variable='second'),
     )
 
     def __init__(
@@ -343,7 +343,7 @@ class SurjectiveLinearAutomatonSystem(BaseSystem):
             return np.asarray(self.initial, dtype=float).reshape(size, 2)
         return np.random.default_rng(self.random_state).integers(0, self.modulus, (size, 2)).astype(float)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of pairs on a ball of the free group of rank 2 and the linear rule."""
         super()._prepare(context)
         space = CayleySpace(free_group(2), ball=self.radius)
@@ -396,7 +396,7 @@ class LifeInATreeSystem(BaseSystem):
     references = ('Ceccherini-Silberstein and Coornaert 2023',)
     until = 20
     dt = 1
-    observables = (Observable('density', group='cells', variable='alive'),)
+    observables = (ObservableSpec('density', group='cells', variable='alive'),)
 
     def __init__(
         self,
@@ -415,7 +415,7 @@ class LifeInATreeSystem(BaseSystem):
         self.initial = initial
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the cells on a ball of the free group of rank 4 and the rules of life."""
         super()._prepare(context)
         space = CayleySpace(free_group(TREE_RANK), ball=self.radius)

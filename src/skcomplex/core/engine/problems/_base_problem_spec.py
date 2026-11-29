@@ -12,7 +12,7 @@ from sage.all__sagemath_symbolics import Expression
 from sage.modules.free_module_element import FreeModuleElement
 
 from ...base import BaseSpec
-from ...components import Observable
+from ...components import ObservableSpec
 from ...components.elements import Element
 from ...components.interactions import BaseInteraction
 from ...components.laws import BaseLaw
@@ -192,7 +192,7 @@ class BaseProblemSpec(BaseSpec):
     renewals: tuple[RenewalKernel, ...] = field(default=(), repr=False)
     transfer_network: TransferNetworkSpec | None = field(default=None, repr=False)
     topology: TopologyKernel | None = field(default=None, repr=False)
-    observables: tuple[tuple[str, Observable], ...] = field(default=(), repr=False)
+    observables: tuple[tuple[str, ObservableSpec], ...] = field(default=(), repr=False)
 
     @property
     def partition_problems(self) -> tuple[BaseProblemSpec, ...]:

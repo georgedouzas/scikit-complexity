@@ -15,7 +15,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import JumpLaw, RateLaw
@@ -245,7 +245,7 @@ class WattsMayConcurrencySystem(BaseSystem):
         self.T = T
         self.nu = nu
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the SEIR epidemic of Watts and May.
 
         Args:
@@ -357,7 +357,7 @@ class PairFormationSISSystem(BaseSystem):
         self.infected = infected
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the SIS epidemic on partnerships that are replaced at once.
 
         Args:

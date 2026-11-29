@@ -12,7 +12,7 @@ from typing import Annotated
 
 from sage.all__sagemath_symbolics import NN
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, JumpLaw
@@ -161,7 +161,7 @@ class BirthDeathQueueSystem(BaseSystem):
         self.service_rate = service_rate
         self.n = n
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the queues and their service."""
         super()._prepare(context)
         service = ServiceInteraction(

@@ -13,7 +13,7 @@ import scipy.sparse
 import scipy.special
 from sage.all__sagemath_symbolics import SR, atan2, cos, exp, pi, sin, sqrt, tanh, var, vector
 
-from skcomplex.core.components.elements import Element, Period
+from skcomplex.core.components.elements import Element, PeriodSpec
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import ConstraintLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import (
@@ -480,7 +480,7 @@ class MoverElement(Element):
         label: str,
         *,
         x: object = 0.0,
-        theta: Annotated[object, Period(2 * pi)] = 0.0,
+        theta: Annotated[object, PeriodSpec(2 * pi)] = 0.0,
         v0: object = 0.03,
         eta: object = 0.1,
         size: int | None = None,

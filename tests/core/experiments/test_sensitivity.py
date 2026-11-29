@@ -5,7 +5,7 @@ import math
 import pytest
 from sage.all__sagemath_symbolics import sin
 
-from skcomplex.core.components import Observable
+from skcomplex.core.components import ObservableSpec
 from skcomplex.core.components.elements import Element
 from skcomplex.core.errors import AnalysisError
 from skcomplex.core.experiments import sensitivity
@@ -24,7 +24,7 @@ def test_sobol_indices_of_ishigami():
     """Test that Sobol first-order indices of the Ishigami function match the known values within 0.05."""
     system = System(elements=[Element('p', values={'x1': 0.0, 'x2': 0.0, 'x3': 0.0})])
     bounds = {f'p.x{index}': (-math.pi, math.pi) for index in (1, 2, 3)}
-    observables = [Observable('y', _ishigami)]
+    observables = [ObservableSpec('y', _ishigami)]
     analysis = sensitivity(system, bounds, output='y', n=2048, until=0, observables=observables, random_state=0)
     expected = {'p.x1': 0.3139, 'p.x2': 0.4424, 'p.x3': 0.0}
     for name, value in expected.items():

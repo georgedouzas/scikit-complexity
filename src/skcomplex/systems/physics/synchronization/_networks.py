@@ -16,7 +16,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo, sin
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw, UpdateLaw
@@ -295,7 +295,7 @@ class KuramotoOnNetworksSystem(BaseSystem):
         self.sigma = sigma
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of Kuramoto oscillators coupled along the edges of a network.
 
         Args:
@@ -382,7 +382,7 @@ class CoupledMapLatticesOnNetworksSystem(BaseSystem):
     references = ('Arenas et al. 2008', 'Kaneko 1989')
     until = 100.0
     dt = 1.0
-    observables = (Observable('spread', group='maps', variable='x', kind='var'),)
+    observables = (ObservableSpec('spread', group='maps', variable='x', kind='var'),)
 
     def __init__(
         self,
@@ -407,7 +407,7 @@ class CoupledMapLatticesOnNetworksSystem(BaseSystem):
         self.epsilon = epsilon
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of chaotic logistic maps on the nodes of a network.
 
         Args:

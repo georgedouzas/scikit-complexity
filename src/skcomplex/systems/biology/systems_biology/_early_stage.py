@@ -13,7 +13,7 @@ import numpy as np
 from scipy.optimize import minimize_scalar
 
 from ....core.base import BaseConfig
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
@@ -365,7 +365,7 @@ class EarlyStageFoldingIntermediateSystem(BaseSystem):
         """Return the sum of the local energies of the cells of the residues of a chain."""
         return float(energies[amino.astype(int), row.astype(int)].sum())
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the residues of a protein sampling the cells of an ellipse path by heat bath.
 
         Args:

@@ -212,7 +212,7 @@ series of concentrations that fall to 0.8 of their value each hour.
 ```python
 import numpy as np
 
-from skcomplex.core.components import Observable
+from skcomplex.core.components import ObservableSpec
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction, TrainingInteraction
 from skcomplex.core.components.laws import UpdateLaw
@@ -230,7 +230,7 @@ def model(label, a):
     return System(label, elements=[unit], interactions=[keep])
 
 
-squared_error = Observable('error', lambda s: (s.unit.x - s.unit.observed) ** 2)
+squared_error = ObservableSpec('error', lambda s: (s.unit.x - s.unit.observed) ** 2)
 series = 0.8 ** np.arange(1, 11)
 fit = TrainingInteraction(
     'fit',

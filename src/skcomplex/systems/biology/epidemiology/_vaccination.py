@@ -11,7 +11,7 @@ from types import SimpleNamespace
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import ObjectiveLaw
 from ....core.engine.backends import BaseBackend
@@ -89,8 +89,8 @@ class SIRVaccinationSystem(DynamicalSystem):
     until = 30.0
     dt = 0.2
     observables = (
-        Observable('vaccinated', _get_vaccinated),
-        Observable('cost', _get_cost),
+        ObservableSpec('vaccinated', _get_vaccinated),
+        ObservableSpec('cost', _get_cost),
     )
 
     def __init__(

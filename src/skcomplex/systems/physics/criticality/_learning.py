@@ -16,7 +16,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import exp, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
@@ -193,7 +193,7 @@ class SKGameSystem(BaseSystem):
         self.temperature = temperature
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the agents and their learning, and the observable of the mean reward per agent.
 
         The reward reads the couplings, so the observable is built with them unless observables are given.
@@ -218,4 +218,4 @@ class SKGameSystem(BaseSystem):
         self.system_ = System(self.label, elements=[agents], interactions=[learning])
         if not self.observables_:
             reward = partial(SKGameSystem._get_reward, couplings=couplings)
-            self.observables_ = (Observable('reward', group='agents', variable='sigma', kind=reward),)
+            self.observables_ = (ObservableSpec('reward', group='agents', variable='sigma', kind=reward),)

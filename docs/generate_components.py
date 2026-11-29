@@ -15,7 +15,7 @@ from gallery_tools import library_systems
 
 from skcomplex.core import analysis, experiments, systems
 from skcomplex.core.analysis import AnalysisTags
-from skcomplex.core.components import RoleSpec, Tags, elements, interactions, laws, spaces
+from skcomplex.core.components import RoleSpec, TagsSpec, elements, interactions, laws, spaces
 from skcomplex.core.components.base import BaseComponent
 from skcomplex.core.components.elements import BaseElement
 from skcomplex.core.components.interactions import BaseInteraction
@@ -197,20 +197,20 @@ def _fact_sheet(
     """
     if family in {'elements', 'interactions'}:
         laws = BaseComponent._get_law_tags(item._get_declared_laws()).laws
-        tags = Tags(laws=laws)
+        tags = TagsSpec(laws=laws)
         values = _value_names(item)
         facts = [
             f'- Values: {", ".join(f"`{name}`" for name in values) or "given as data or by a subclass"}',
             f'- Law kinds: {_values(laws, empty="none of its own")}',
         ]
     elif issubclass(item, BaseLaw):
-        tags = BaseComponent._get_law_tags([item]) if item.get_requirements() is not None else Tags()
+        tags = BaseComponent._get_law_tags([item]) if item.get_requirements() is not None else TagsSpec()
         facts = [f'- Law kind: {_values(tags.laws, empty="from a subclass")}', f'- Randomness: `{tags.randomness}`']
     elif issubclass(item, BaseSpace):
-        tags = Tags(space=frozenset(item.space_tags[:1]))
+        tags = TagsSpec(space=frozenset(item.space_tags[:1]))
         facts = [f'- Space tags: {_values(item.space_tags, empty="from a subclass")}']
     else:
-        tags = Tags()
+        tags = TagsSpec()
         facts = []
     runners = [runner for runner in _public_classes(solvers, BaseSolver) if _declares_support(runner)]
     accepted = [runner for runner in runners if not runner.get_supported_tags().get_missing(tags)]
@@ -224,7 +224,9 @@ def _fact_sheet(
             f'- Backends: {_values([runner.__name__ for runner in compiled], [runner.__name__ for runner in engines])}',
         ]
     sections = _sections(item)
-    users = [f'[{name}](../systems/{system.get_field()}/{name}.md)' for name, system, classes in catalog if item in classes]
+    users = [
+        f'[{name}](../systems/{system.get_field()}/{name}.md)' for name, system, classes in catalog if item in classes
+    ]
     realizations = sorted(
         {
             kind.__name__

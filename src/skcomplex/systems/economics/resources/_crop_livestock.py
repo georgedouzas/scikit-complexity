@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 from sage.all__sagemath_symbolics import Expression, floor
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.laws.utils import where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -121,7 +121,7 @@ class CropLivestockHouseholdSystem(DynamicalSystem):
     until = 12
     observables = tuple(
         [
-            Observable(name, function, element='household')
+            ObservableSpec(name, function, element='household')
             for name, function in (
                 ('crop_production', _get_crop_production),
                 ('income_from_crop', _get_income_from_crop),

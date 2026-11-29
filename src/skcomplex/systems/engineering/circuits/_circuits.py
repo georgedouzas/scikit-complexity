@@ -10,7 +10,7 @@ from typing import Annotated, ClassVar
 from sage.all__sagemath_symbolics import Expression, cos, oo, pi, sin
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, ConstraintLaw, RateLaw
@@ -421,7 +421,7 @@ class RlcCircuitSystem(BaseSystem):
         self.V = V
         self.omega = omega
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the loop and its voltage law."""
         super()._prepare(context)
         values = {'q': self.q, "q'": self.current, 'L': self.L, 'R': self.R, 'C': self.C}
@@ -510,7 +510,7 @@ class ChuaSystem(BaseSystem):
         self.alpha = alpha
         self.beta = beta
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         if self.nonlinearity not in CHUA_NONLINEARITIES:
@@ -617,7 +617,7 @@ class MixedModeChuaSystem(BaseSystem):
         self.beta = beta
         self.c = c
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         circuit = ChuaCircuitElement('circuit', x=self.x, y=self.y, z=self.z)
@@ -912,7 +912,7 @@ class ImpulsiveCircuitsSystem(BaseSystem):
         self.A = A
         self.T = T
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the circuit, the impulses, and the voltage law of the free circuit."""
         super()._prepare(context)
         values = {'x': self.x, "x'": self.current, 'L': self.L, 'R': self.R, 'C': self.C}

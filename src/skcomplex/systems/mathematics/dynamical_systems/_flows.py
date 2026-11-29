@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 from sage.all__sagemath_symbolics import abs_symbolic, sin
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
@@ -342,7 +342,7 @@ class LorenzSystem(BaseSystem):
         self.rho = rho
         self.beta = beta
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         lorenz = LorenzElement('lorenz', x=self.x, y=self.y, z=self.z, sigma=self.sigma, rho=self.rho, beta=self.beta)
@@ -416,7 +416,7 @@ class RosslerSystem(BaseSystem):
         self.b = b
         self.c = c
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the flow and its laws."""
         super()._prepare(context)
         self.system_ = System(
@@ -520,7 +520,7 @@ class SprottJerkSystem(BaseSystem):
         self.acceleration = acceleration
         self.A = A
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the jerk equation."""
         super()._prepare(context)
         self.system_ = System(
@@ -634,7 +634,7 @@ class FiniteTimeBlowUpSystem(BaseSystem):
         self.a = a
         self.p = p
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the flow and its laws."""
         super()._prepare(context)
         self.system_ = System(
@@ -788,7 +788,7 @@ class HyperchaoticRosslerSystem(BaseSystem):
         self.c = c
         self.d = d
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the flow and its laws."""
         super()._prepare(context)
         self.system_ = System(
@@ -862,7 +862,7 @@ class NoseHooverSystem(BaseSystem):
         self.y = y
         self.z = z
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the oscillator and its laws."""
         super()._prepare(context)
         self.system_ = System(
@@ -929,7 +929,7 @@ class SprottMixedFlowSystem(BaseSystem):
         self.y = y
         self.z = z
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the flow and its laws."""
         super()._prepare(context)
         self.system_ = System(
@@ -1025,7 +1025,7 @@ class LangfordSystem(BaseSystem):
         self.e = e
         self.f = f
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the flow and its laws."""
         super()._prepare(context)
         self.system_ = System(
@@ -1154,7 +1154,7 @@ class ThomasSystem(BaseSystem):
         self.z = z
         self.a = a
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the flow and its laws."""
         super()._prepare(context)
         self.system_ = System(
@@ -1267,7 +1267,7 @@ class IkedaSystem(BaseSystem):
         self.a = a
         self.tau = tau
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the delayed feedback."""
         super()._prepare(context)
         self.system_ = System(

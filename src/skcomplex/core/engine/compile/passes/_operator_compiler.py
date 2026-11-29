@@ -17,7 +17,7 @@ from sage.all__sagemath_symbolics import CC, SR, Expression
 from sage.modules.free_module import FreeModule_generic
 from sklearn.base import clone
 
-from ....components import EntrySpec, Observable
+from ....components import EntrySpec, ObservableSpec
 from ....components.elements import BaseElement, Element
 from ....components.elements._element import RESERVED
 from ....components.interactions import BaseInteraction
@@ -92,7 +92,7 @@ class OperatorCompiler(BaseCompiler):
         self,
         backend: BaseBackend | None = None,
         solver: object = None,
-        observables: Sequence[Observable] = (),
+        observables: Sequence[ObservableSpec] = (),
         max_dimension: int = DEFAULT_MAX_DIMENSION,
     ) -> None:
         super().__init__(backend, solver, observables)

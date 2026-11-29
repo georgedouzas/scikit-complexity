@@ -15,7 +15,7 @@ from sage.all__sagemath_symbolics import SR, Expression, tanh
 from sage.modules.free_module_element import FreeModuleElement
 from scipy.stats import irwinhall
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import coordinate, divergence, integral_transform, integration_variable
@@ -406,7 +406,7 @@ class NonlinearPairwiseGroupConflictSystem(BaseSystem):
         own_share, other_share = (own - lowest) ** (1 / exponent), (other - lowest) ** (1 / exponent)
         return own_share / (own_share + other_share)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         NonlinearPairwiseGroupConflictSystem._check_victory(self.victory, PAIRWISE_VICTORIES)
@@ -557,7 +557,7 @@ class TwoLevelReplicatorSystem(BaseSystem):
             values.max() - values.min(),
         )
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         NonlinearPairwiseGroupConflictSystem._check_victory(self.victory, ADDITIVE_VICTORIES)
@@ -734,7 +734,7 @@ class TrimorphicMultilevelSelectionSystem(BaseSystem):
         exploited = cost + fixed - punishment + punishment * x + (punishment + interaction) * y
         return [0, x * ((1 - x) * punished - y * exploited), y * ((1 - y) * exploited - x * punished)]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         NonlinearPairwiseGroupConflictSystem._check_victory(self.victory, TRIMORPHIC_VICTORIES)

@@ -9,7 +9,7 @@ from typing import Annotated
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace
 from ....core.engine.backends import BaseBackend
@@ -121,7 +121,7 @@ class NeutralMacroecologySystem(BaseSystem):
         self.d0 = d0
         self.d1 = d1
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of many species under neutral birth.
 
         Args:

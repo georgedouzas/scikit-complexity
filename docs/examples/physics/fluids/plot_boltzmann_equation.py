@@ -17,7 +17,7 @@ vanishes, and returns as a sound wave.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from skcomplex.core.components import Observable
+from skcomplex.core.components import ObservableSpec
 from skcomplex.core.engine.solvers import RK4Solver, SemiLagrangianSolver, StrangSplittingSolver
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.physics.fluids import BoltzmannEquationSystem
@@ -38,7 +38,7 @@ def solver_of(step):
     return StrangSplittingSolver(SemiLagrangianSolver(0.1), RK4Solver(step), 0.1)
 
 
-observables = [Observable('density_wave', function=density_wave)]
+observables = [ObservableSpec('density_wave', function=density_wave)]
 system = BoltzmannEquationSystem(positions=POSITIONS, velocities=VELOCITIES, knudsen=0.02)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', primary='observables', interval=1)
 trajectory = (

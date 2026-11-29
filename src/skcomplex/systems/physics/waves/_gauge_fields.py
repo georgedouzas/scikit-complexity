@@ -17,8 +17,8 @@ import numpy.typing as npt
 import scipy.sparse
 import scipy.sparse.linalg
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Period
+from ....core.components import ObservableSpec
+from ....core.components.elements import Element, PeriodSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import codifferential, exterior_derivative
@@ -69,7 +69,7 @@ class GaugeLinkElement(Element):
         self,
         label: str,
         *,
-        theta: Annotated[object, Period(2 * math.pi)] = 0.0,
+        theta: Annotated[object, PeriodSpec(2 * math.pi)] = 0.0,
         space: BaseSpace | None = None,
         on: str | None = None,
     ) -> None:
@@ -374,30 +374,30 @@ class LatticeGaugeFieldsSystem(BaseSystem):
             )
         return System(self.label, elements=[links], interactions=[sampling], solver=solver)
 
-    def _get_gauge_observables(self, space: CellComplexSpace) -> list[Observable]:
+    def _get_gauge_observables(self, space: CellComplexSpace) -> list[ObservableSpec]:
         """Return the observables of the dynamics.
 
         They are the mean plaquette of a sampled system, or the Gauss residual and the field energy of a Maxwell one.
         """
         if self.dynamics != 'hamiltonian':
             return [
-                Observable(
+                ObservableSpec(
                     'mean_plaquette',
                     function=partial(LatticeGaugeFieldsSystem._get_mean_plaquette, space.incidences_[1]),
                 ),
             ]
         return [
-            Observable(
+            ObservableSpec(
                 'gauss_residual',
                 function=partial(LatticeGaugeFieldsSystem._get_gauss_residual, space.incidences_[0]),
             ),
-            Observable(
+            ObservableSpec(
                 'field_energy',
                 function=partial(LatticeGaugeFieldsSystem._get_field_energy, space.incidences_[1]),
             ),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the link variables on the cell complex of a periodic lattice, sampled or evolved in real time.
 
         Args:
@@ -427,7 +427,7 @@ class LatticeGaugeFieldsSystem(BaseSystem):
         dt: float | None = None,
         initial_state: Mapping[str, object] | None = None,
         random_state: int | np.random.Generator | None = None,
-        observables: Sequence[Observable] = (),
+        observables: Sequence[ObservableSpec] = (),
         observers: Sequence[BaseObserver] = (),
         invariants: Mapping[str, float] | None = None,
         schedule: Mapping[str, Callable[[float], float | npt.ArrayLike]] | None = None,

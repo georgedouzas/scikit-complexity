@@ -15,7 +15,7 @@ import numpy.typing as npt
 from sklearn.base import clone
 
 from .. import systems
-from ..components import Tags
+from ..components import TagsSpec
 from ..components.spaces import ContinuousSpace, LatticeSpace, NetworkSpace
 from ..engine.compile._pass_compiler import PassCompiler
 from ..engine.problems import BaseProblemSpec, CompiledElementSpec, NetworkSnapshotResult
@@ -209,7 +209,7 @@ def _get_analysis_tags(analysis: Callable[..., object], kind: str | None = None)
     return tags
 
 
-def _get_source_tags(source: object) -> Tags | None:
+def _get_source_tags(source: object) -> TagsSpec | None:
     """Return the tags of a system, or of the system behind a trajectory or a problem.
 
     The result is `None` for other sources.

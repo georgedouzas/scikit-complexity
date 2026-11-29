@@ -8,7 +8,7 @@ COBRApy and StrainDesign run their analyses.
 
 from collections.abc import Sequence
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -63,7 +63,7 @@ class MetabolicPerturbationsSystem(BaseSystem):
         super().__init__(label, solver=solver, backend=backend)
         self.genes = genes
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the E. coli core system with some genes knocked out.
 
         Args:

@@ -16,7 +16,7 @@ from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
 from ....core import systems
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.laws.utils import neighbors
 from ....core.components.spaces import BaseSpace, LatticeNeighborhood, LatticeSpace
@@ -254,7 +254,7 @@ class EdwardsAndersonSystem(systems.BaseSystem):
     references = ('Edwards and Anderson 1975', 'Bertin 2021', 'Binder and Young 1986')
     until = 500
     dt = 5
-    observables = (Observable('magnetization', group='spins', variable='spin'),)
+    observables = (ObservableSpec('magnetization', group='spins', variable='spin'),)
 
     @staticmethod
     def _get_square(size: int | Sequence[int]) -> tuple[int, int]:
@@ -301,7 +301,7 @@ class EdwardsAndersonSystem(systems.BaseSystem):
         self.disorder = disorder
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the Edwards-Anderson spin glass on a periodic square lattice, with quenched random bonds.
 
         Args:
@@ -390,8 +390,8 @@ class MattisSpinGlassSystem(systems.BaseSystem):
     until = 300
     dt = 2
     observables = (
-        Observable('magnetization', group='spins', variable='spin'),
-        Observable('overlap', _get_overlap, group='spins'),
+        ObservableSpec('magnetization', group='spins', variable='spin'),
+        ObservableSpec('overlap', _get_overlap, group='spins'),
     )
 
     def __init__(
@@ -413,7 +413,7 @@ class MattisSpinGlassSystem(systems.BaseSystem):
         self.h = h
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the Mattis spin glass, whose bonds follow a quenched pattern.
 
         Args:

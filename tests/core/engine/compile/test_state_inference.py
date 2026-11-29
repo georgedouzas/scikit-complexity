@@ -17,8 +17,8 @@ from shapely import box
 
 from skcomplex.core.analysis import alignment, displacement
 from skcomplex.core.base import BaseSpec
-from skcomplex.core.components import Observable
-from skcomplex.core.components.elements import Element, Member, Period, Quantity
+from skcomplex.core.components import ObservableSpec
+from skcomplex.core.components.elements import Element, MemberSpec, PeriodSpec, QuantitySpec
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import (
     BaseLaw,
@@ -1059,7 +1059,7 @@ class Reserve(Element):
     def __init__(
         self,
         label: str,
-        stock: Annotated[float, RealSet.closed_open(0, oo), Quantity('energy')] = 10.0,
+        stock: Annotated[float, RealSet.closed_open(0, oo), QuantitySpec('energy')] = 10.0,
     ) -> None:
         super().__init__(label)
         self.stock = stock
@@ -1098,7 +1098,13 @@ def test_get_declared_reads_the_quantity_of_a_value():
 class Worker(Element):
     """Workers, each with the index of its employer among the firms, or -1 for none."""
 
-    def __init__(self, label: str, *, employer: Annotated[int, Member('firms')] = -1, size: int | None = None) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        employer: Annotated[int, MemberSpec('firms')] = -1,
+        size: int | None = None,
+    ) -> None:
         super().__init__(label, size=size)
         self.employer = employer
 
@@ -1122,7 +1128,7 @@ class Closing(Interaction):
 
 
 def test_get_declared_reads_a_member_of_another_group_and_clears_it_when_removed():
-    """Test that a value annotated with `Member` names a firm by its id, and becomes -1 when the firm closes."""
+    """Test that a value annotated with `MemberSpec` names a firm by its id, and becomes -1 when the firm closes."""
     workers = Worker('workers', employer=np.array([0, 1, -1, 0]), size=4)
     firms = Element('firms', values={'wage': [1.0, 2.0]}, size=2)
     system = System(elements=[firms, workers], interactions=[Closing('closing')]).prepare()
@@ -1266,7 +1272,7 @@ class Rotor(Element):
     def __init__(
         self,
         label: str,
-        theta: Annotated[object, Period(2 * np.pi)] = 0.0,
+        theta: Annotated[object, PeriodSpec(2 * np.pi)] = 0.0,
         *,
         size: int | None = None,
         space: BaseSpace | None = None,
@@ -1463,7 +1469,7 @@ def test_law_reading_an_observable_changes_a_plain_value():
         elements=[Element('peak', values={'high': 0.0})],
         interactions=[Interaction('keep', roles={'target': 'peak', 'source': 'counter/level'}, laws=keep)],
         systems=[counter],
-    ).prepare([Observable('counter/level', tally_count)])
+    ).prepare([ObservableSpec('counter/level', tally_count)])
     assert 'peak.high' in system.states_
     trajectory = system.simulate(until=4)
     assert trajectory.get_values('peak.high').tolist() == [0.0, 0.0, 3.0, 3.0, 3.0]

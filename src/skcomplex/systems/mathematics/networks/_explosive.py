@@ -14,7 +14,7 @@ import networkx as nx
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
@@ -101,7 +101,7 @@ class ExplosivePercolationSystem(BaseSystem):
     topics = ('network', 'percolation', 'explosive percolation', 'Achlioptas process', 'giant component')
     references = ("Achlioptas, D'Souza, and Spencer 2009", 'Artime et al. 2025')
     until = 1000
-    observables = (Observable('largest', group='nodes', variable='cluster_size', kind='max'),)
+    observables = (ObservableSpec('largest', group='nodes', variable='cluster_size', kind='max'),)
 
     def __init__(
         self,
@@ -124,7 +124,7 @@ class ExplosivePercolationSystem(BaseSystem):
         """
         return node.cluster_size * node.source.cluster_size
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to explosive percolation, whose product rule delays and sharpens the giant component."""
         super()._prepare(context)
         space = NetworkSpace(nx.empty_graph(self.n_nodes))

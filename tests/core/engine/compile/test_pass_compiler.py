@@ -14,8 +14,8 @@ from sage.all__sagemath_symbolics import RR, SR, Expression, cos, identity_matri
 from sage.modules.free_module_element import FreeModuleElement
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components import Observable
-from skcomplex.core.components.elements import Element, Tensor
+from skcomplex.core.components import ObservableSpec
+from skcomplex.core.components.elements import Element, SymmetrySpec
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import (
     BaseLaw,
@@ -426,7 +426,7 @@ def test_general_compiler_names_the_compiler_of_a_operator_system():
 
 def test_compiler_reports_an_observable_of_a_missing_system():
     """Test that an observable labelled with a nested system that does not exist is an issue of the report."""
-    observable = Observable('village/size', lambda s: s.rabbits.x)
+    observable = ObservableSpec('village/size', lambda s: s.rabbits.x)
     report = PassCompiler(observables=[observable]).prepare(_growth()).report_
     assert [issue.code for issue in report.errors] == ['observable-path']
 
@@ -460,7 +460,7 @@ def test_census_of_plain_elements_holds_an_observable_a_role_binds():
         interactions=[Interaction('growth', roles={'target': 'herd'}, laws=lambda s: [RateLaw(s.target.x, 0.0)])],
     )
     ledger = System('ledger', elements=[Element('tally', values={'k': 0.0})])
-    largest = Observable('herds/largest', group='herd', kind=np.max, variable='x')
+    largest = ObservableSpec('herds/largest', group='herd', kind=np.max, variable='x')
     system = System(systems=[ledger, herds], interactions=[copy]).prepare([largest])
     assert system.simulate(until=1, dt=1).get_values('ledger/tally.k')[-1] == pytest.approx(3.0)
 
@@ -581,7 +581,7 @@ class _TensorElement(Element):
     def __init__(
         self,
         label: str,
-        Q: Annotated[object, Tensor('traceless')] = 0.0,
+        Q: Annotated[object, SymmetrySpec('traceless')] = 0.0,
         *,
         space: BaseSpace | None = None,
     ) -> None:
@@ -1768,7 +1768,7 @@ def test_validate_accepts_correlated_noise_with_automatic_solver():
 
 def test_observable_among_the_laws_is_rejected():
     """Test that an observable among the laws is an error that names the component and the laws it takes."""
-    mixed = _rule('mixed', 'tank', lambda s: [RateLaw(s.target.a, -s.target.a), Observable('level', s.target.a)])
+    mixed = _rule('mixed', 'tank', lambda s: [RateLaw(s.target.a, -s.target.a), ObservableSpec('level', s.target.a)])
     system = System(elements=[Element('tank', values={'a': 1.0})], interactions=[mixed])
     (issue,) = PassCompiler().prepare(system).report_.errors
     assert issue.path == 'mixed'

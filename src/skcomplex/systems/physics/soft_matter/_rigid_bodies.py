@@ -18,8 +18,8 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, cos, oo, sin, sqrt, vector
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Period
+from ....core.components import ObservableSpec
+from ....core.components.elements import Element, PeriodSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, NoiseLaw, RateLaw, UpdateLaw
 from ....core.components.spaces import ContinuousSpace
@@ -218,8 +218,8 @@ class DimerElement(Element):
         *,
         c: object = (0.0, 0.0),
         phi: object = 0.0,
-        theta1: Annotated[object, Period(2 * math.pi)] = 0.0,
-        theta2: Annotated[object, Period(2 * math.pi)] = 0.0,
+        theta1: Annotated[object, PeriodSpec(2 * math.pi)] = 0.0,
+        theta2: Annotated[object, PeriodSpec(2 * math.pi)] = 0.0,
         size: int | None = None,
     ) -> None:
         super().__init__(label, size=size)
@@ -391,7 +391,7 @@ class AnisotropicBrownianParticlesSystem(BaseSystem):
         self.D_c = D_c
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of overdamped axisymmetric Brownian particles in three dimensions.
 
         Args:
@@ -509,7 +509,7 @@ class RigidDimersSystem(BaseSystem):
         self.D_r = D_r
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of pairs of Brownian or active spheres joined by rigid rods.
 
         Args:

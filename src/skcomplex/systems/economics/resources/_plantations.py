@@ -13,8 +13,8 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Quantity
+from ....core.components import ObservableSpec
+from ....core.components.elements import Element, QuantitySpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
 from ....core.components.laws.utils import clip, series
@@ -119,9 +119,9 @@ class PlantationElement(Element):
         self,
         label: str,
         *,
-        forest: Annotated[object, RealSet.closed_open(0, oo), Quantity('land')] = 490.0,
-        area: Annotated[object, RealSet.closed_open(0, oo), Quantity('land')] = 10.0,
-        abandoned: Annotated[object, RealSet.closed_open(0, oo), Quantity('land')] = 0.0,
+        forest: Annotated[object, RealSet.closed_open(0, oo), QuantitySpec('land')] = 490.0,
+        area: Annotated[object, RealSet.closed_open(0, oo), QuantitySpec('land')] = 10.0,
+        abandoned: Annotated[object, RealSet.closed_open(0, oo), QuantitySpec('land')] = 0.0,
         shade_removal: Annotated[object, RealSet.closed_open(0, oo)] = 5.0,
         insects: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         yield_normal: Annotated[object, RealSet.closed_open(0, oo)] = 5.0,
@@ -230,9 +230,9 @@ class CocoaSystem(BaseSystem):
     until = 50.0
     dt = 0.25
     observables = (
-        Observable('cocoa_yield', _get_cocoa_yield, element='cocoa'),
-        Observable('profit_per_area', _get_profit_per_area, element='cocoa'),
-        Observable('profitability', _get_profitability, element='cocoa'),
+        ObservableSpec('cocoa_yield', _get_cocoa_yield, element='cocoa'),
+        ObservableSpec('profit_per_area', _get_profit_per_area, element='cocoa'),
+        ObservableSpec('profitability', _get_profitability, element='cocoa'),
     )
 
     @staticmethod
@@ -314,7 +314,7 @@ class CocoaSystem(BaseSystem):
             RateLaw({land.abandoned: -1}, conversion * land.abandoned / land.conversion_time, label='conversion'),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         plantation = PlantationElement(

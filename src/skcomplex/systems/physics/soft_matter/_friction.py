@@ -14,7 +14,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import NoiseLaw, RateLaw
@@ -252,7 +252,7 @@ class ShakenSpringBlockSystem(BaseSystem):
         self.relax_time = relax_time
         self.v_stick = v_stick
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a chain of blocks joined by springs on a frictional substrate.
 
         Args:

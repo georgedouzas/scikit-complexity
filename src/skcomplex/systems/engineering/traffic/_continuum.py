@@ -14,7 +14,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import Expression, erf, exp, oo, pi, sqrt, tanh
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -260,7 +260,7 @@ class LighthillWhithamRichardsSystem(BaseSystem):
         road = s.target
         return road.vmax * road.rho * (1 - road.rho / road.rho_max)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         density = np.where(np.arange(self.n) < self.n // 2, self.upstream, self.downstream).astype(float)
@@ -371,7 +371,7 @@ class PayneSystem(BaseSystem):
         road = s.target
         return road.q**2 / road.rho + road.vmax * road.rho / (2 * road.tau * road.rho_max)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         density = self.density
@@ -507,7 +507,7 @@ class KernerKonhauserSystem(BaseSystem):
         """Return the equilibrium speed of the Kerner-Konhäuser system."""
         return V0 * (1 / (1 + np.exp((rho / rho_max - 0.25) / 0.06)) - KERNER_KONHAUSER_OFFSET)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         density = self.density
@@ -708,7 +708,7 @@ class GktTrafficSystem(BaseSystem):
         squared = prefactors[1] / prefactors[0] * ((1 / rho - 1 / road.rho_max) / road.T) ** 2
         return np.asarray(squared / (2 * road.V0) * (np.sqrt(1 + 4 * road.V0**2 / squared) - 1))
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         centers = (np.arange(self.n) + 0.5) * self.length / self.n

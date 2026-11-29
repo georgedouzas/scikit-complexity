@@ -13,7 +13,7 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
@@ -217,9 +217,9 @@ class ExchangeRatesSystem(BaseSystem):
     until = 2
     dt = 1
     observables = (
-        Observable('balance', _balance),
-        Observable('real_rate', _get_real_rate),
-        Observable('output', _get_output),
+        ObservableSpec('balance', _balance),
+        ObservableSpec('real_rate', _get_real_rate),
+        ObservableSpec('output', _get_output),
     )
 
     @staticmethod
@@ -321,7 +321,7 @@ class ExchangeRatesSystem(BaseSystem):
             ),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         rate = self.imports * self.world_price / (self.exports * self.home_price)

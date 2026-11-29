@@ -16,8 +16,8 @@ from sage.all__sagemath_symbolics import Expression, cos, oo, sign, sin
 from sage.sets.real_set import RealSet
 
 from ....core import systems
-from ....core.components import Observable
-from ....core.components.elements import Element, Period
+from ....core.components import ObservableSpec
+from ....core.components.elements import Element, PeriodSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import EventLaw, RateLaw
 from ....core.engine.backends import BaseBackend
@@ -74,7 +74,7 @@ class BallisticPendulumElement(Element):
         label: str,
         *,
         x: float = -1.0,
-        theta: Annotated[float, Period(2 * math.pi)] = 0.0,
+        theta: Annotated[float, PeriodSpec(2 * math.pi)] = 0.0,
         m: Annotated[float, RealSet.open(0, oo)] = 0.01,
         M: Annotated[float, RealSet.open(0, oo)] = 1.0,
         l: Annotated[float, RealSet.open(0, oo)] = 1.0,
@@ -138,7 +138,7 @@ class CartPendulumElement(Element):
         label: str,
         *,
         y: float = 0.0,
-        theta: Annotated[float, Period(2 * math.pi)] = 0.5,
+        theta: Annotated[float, PeriodSpec(2 * math.pi)] = 0.5,
         m1: Annotated[float, RealSet.open(0, oo)] = 1.0,
         m2: Annotated[float, RealSet.open(0, oo)] = 1.0,
         l: Annotated[float, RealSet.open(0, oo)] = 1.0,
@@ -286,8 +286,8 @@ class DoublePendulumElement(Element):
         self,
         label: str,
         *,
-        theta1: Annotated[float, Period(2 * math.pi)] = math.pi / 2,
-        theta2: Annotated[float, Period(2 * math.pi)] = math.pi / 2,
+        theta1: Annotated[float, PeriodSpec(2 * math.pi)] = math.pi / 2,
+        theta2: Annotated[float, PeriodSpec(2 * math.pi)] = math.pi / 2,
         m1: Annotated[float, RealSet.open(0, oo)] = 1.0,
         m2: Annotated[float, RealSet.open(0, oo)] = 1.0,
         l1: Annotated[float, RealSet.open(0, oo)] = 1.0,
@@ -336,7 +336,7 @@ class ParametricPendulumElement(Element):
         self,
         label: str,
         *,
-        theta: Annotated[float, Period(2 * math.pi)] = 0.1,
+        theta: Annotated[float, PeriodSpec(2 * math.pi)] = 0.1,
         g: Annotated[float, RealSet.open(0, oo)] = 9.81,
         l: Annotated[float, RealSet.open(0, oo)] = 1.0,
         values: Mapping[str, object] | None = None,
@@ -940,7 +940,7 @@ class DoublePendulumSystem(systems.BaseSystem):
         self.l2 = l2
         self.g = g
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a pendulum hanging from the bob of another.
 
         Args:
@@ -1044,7 +1044,7 @@ class CoupledPendulumsSystem(systems.BaseSystem):
         self.l2 = l2
         self.g = g
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of two pendulums whose bobs are joined by a spring.
 
         Args:
@@ -1141,7 +1141,7 @@ class CartPendulumSystem(systems.BaseSystem):
         self.g = g
         self.F = F
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a pendulum hanging from a cart that slides along a horizontal track.
 
         Args:
@@ -1237,7 +1237,7 @@ class ParametricPendulumSystem(systems.BaseSystem):
         self.c = c
         self.direction = direction
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a pendulum whose suspension point oscillates.
 
         Args:
@@ -1330,7 +1330,7 @@ class MagneticPendulumSystem(systems.BaseSystem):
         self.gamma = gamma
         self.d = d
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a magnetic bob on a string swinging above magnets on a circle.
 
         Args:
@@ -1523,7 +1523,7 @@ class BallisticPendulumSystem(systems.BaseSystem):
         self.l = l
         self.g = g
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a bullet that sticks in the block of a pendulum at rest.
 
         Args:
@@ -1644,7 +1644,7 @@ class HuygensClocksSystem(systems.BaseSystem):
         self.lam = lam
         self.theta_c = theta_c
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of pendulum clocks on supports joined by springs.
 
         Args:

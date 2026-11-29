@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.core.components import Observable
+from skcomplex.core.components import ObservableSpec
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
@@ -92,7 +92,7 @@ def _fertility(s):
 
 def test_series_of_a_state_interpolates_and_stays_flat():
     """Test that the fertility, observed as an expression of the element, interpolates the table and holds its ends."""
-    fertility = Observable('fertility', _fertility, element='f')
+    fertility = ObservableSpec('fertility', _fertility, element='f')
     system = _rate_system('f', 'food', lambda s: 1.0, food=-1.0).prepare([fertility])
     trajectory = system.simulate(until=4, dt=0.5, observables=[fertility])
     food = trajectory.get_values('f.food')

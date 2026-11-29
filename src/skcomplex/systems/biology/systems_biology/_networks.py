@@ -12,7 +12,7 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import SR, Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import BaseLaw, RateLaw
@@ -564,7 +564,7 @@ class PhosphorylationOscillatorSystem(BaseSystem):
         self.kd3 = kd3
         self.K = K
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of three proteins.
 
         Args:
@@ -735,7 +735,7 @@ class BiochemicalSystemsTheorySystem(BaseSystem):
         self.gamma = gamma
         self.orders = orders
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a biochemical system of power-law rates.
 
         Args:
@@ -850,7 +850,7 @@ class GoodwinOscillatorSystem(BaseSystem):
         self.n = n
         self.k = k
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the Goodwin oscillator.
 
         Args:
@@ -941,7 +941,7 @@ class GlycolysisOscillationsSystem(BaseSystem):
         self.flow = flow
         self.V4 = V4
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the glycolysis of a yeast extract in a flow reactor.
 
         Args:

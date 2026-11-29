@@ -16,7 +16,7 @@ import xgi
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw, UpdateLaw
@@ -255,7 +255,7 @@ class HypergraphRandomWalkSystem(BaseSystem):
         self.source = source
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the size-biased random walk `p_j' = sum_i p_i T_ij - p_j` from one node."""
         super()._prepare(context)
         hypergraph = self.hypergraph
@@ -332,7 +332,7 @@ class GrowingSimplicialComplexSystem(BaseSystem):
             ),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to a simplicial complex that grows by gluing one triangle per step along an edge."""
         super()._prepare(context)
         space = NetworkSpace(nx.complete_graph(3), hyperedges=[[0, 1, 2]])

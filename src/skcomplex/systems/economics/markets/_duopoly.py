@@ -13,7 +13,7 @@ from typing import Annotated, Protocol, cast
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -198,8 +198,8 @@ class CournotDuopolySystem(BaseSystem):
     references = ('Hamill and Gilbert 2016', 'Cournot 1838')
     until = 30
     observables = (
-        Observable('total', group='firms', kind='sum', variable='output'),
-        Observable('price', _get_price),
+        ObservableSpec('total', group='firms', kind='sum', variable='output'),
+        ObservableSpec('price', _get_price),
     )
 
     def __init__(
@@ -221,7 +221,7 @@ class CournotDuopolySystem(BaseSystem):
         self.b = b
         self.error = error
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         firms = DuopolistElement('firms', output=list(self.outputs), cost=list(self.costs), size=N_FIRMS)

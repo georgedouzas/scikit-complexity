@@ -14,7 +14,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import NN
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace
 from ....core.engine.backends import BaseBackend
@@ -155,7 +155,7 @@ class NeutralBiodiversitySystem(BaseSystem):
     topics = ('neutral theory', 'biodiversity', 'speciation', 'agents', 'species abundance')
     references = ('Bertin 2021', 'Hubbell 2001', 'Vallade and Houchmandzadeh 2003')
     until = 500
-    observables = (Observable('richness', group='community', variable='species', kind=_get_richness),)
+    observables = (ObservableSpec('richness', group='community', variable='species', kind=_get_richness),)
 
     def __init__(
         self,
@@ -174,7 +174,7 @@ class NeutralBiodiversitySystem(BaseSystem):
         self.species = species
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a neutral community of constant size.
 
         Args:

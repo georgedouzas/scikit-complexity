@@ -137,7 +137,7 @@ An [observable](glossary.md#observable) is a value computed from the states at e
 `V = b H - d ln H + a L - r ln L` constant along every orbit, so it serves as a check of the numerical integration.
 
 ```python continuation
-from skcomplex.core.components import Observable
+from skcomplex.core.components import ObservableSpec
 
 
 def get_constant(t, values):
@@ -145,12 +145,12 @@ def get_constant(t, values):
     return 0.024 * prey - 0.80 * np.log(prey) + 0.028 * predators - 0.55 * np.log(predators)
 
 
-constant = Observable('constant', function=get_constant)
+constant = ObservableSpec('constant', function=get_constant)
 observed = system.prepare().simulate(until=20, dt=1.0, observables=[constant], invariants={'constant': 1e-3})
 observed.get_values('constant').round(4)[[0, -1]].tolist()
 ```
 
-The [Observable][skcomplex.core.components.Observable] reads the dotted names of the states and returns a number,
+The [ObservableSpec][skcomplex.core.components.Observable] reads the dotted names of the states and returns a number,
 which the trajectory records under its label. The constant is -2.6514 at the start and at the end, and the run raises
 no error, because it stays within the tolerance of 0.001 that `invariants` gives it. The section on solvers below shows
 a run that leaves it.

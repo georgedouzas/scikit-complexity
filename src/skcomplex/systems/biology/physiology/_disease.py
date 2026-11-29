@@ -16,8 +16,8 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo, sin
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Period
+from ....core.components import ObservableSpec
+from ....core.components.elements import Element, PeriodSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.spaces import BaseSpace, NetworkSpace
@@ -53,7 +53,7 @@ class CellOscillatorElement(Element):
         self,
         label: str,
         *,
-        phi: Annotated[float | Array, Period(2 * math.pi)] = 0.0,
+        phi: Annotated[float | Array, PeriodSpec(2 * math.pi)] = 0.0,
         omega: float | Array = 0.0,
         space: BaseSpace | None = None,
     ) -> None:
@@ -381,7 +381,7 @@ class TwoLayerSepsisSystem(BaseSystem):
         self.connectivity = connectivity
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the two-layer model of tumour disease and sepsis.
 
         Args:

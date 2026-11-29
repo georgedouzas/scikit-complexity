@@ -16,8 +16,8 @@ from sage.all__sagemath_symbolics import Expression, I, arcsin, cos, exp, oo, si
 from sage.modules.free_module_element import FreeModuleElement
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Period
+from ....core.components import ObservableSpec
+from ....core.components.elements import Element, PeriodSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import NoiseLaw, RateLaw
 from ....core.components.laws.utils import clip, neighbors, where
@@ -62,7 +62,7 @@ class MotileCellElement(Element):
         label: str,
         *,
         x: object = (0.0, 0.0),
-        theta: Annotated[object, Period(2 * math.pi)] = 0.0,
+        theta: Annotated[object, PeriodSpec(2 * math.pi)] = 0.0,
         size: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
@@ -255,8 +255,8 @@ class SzaboCellsSystem(BaseSystem):
     until = 60.0
     dt = 0.5
     observables = (
-        Observable('mean_heading', _get_heading, group='cells'),
-        Observable('polarization', _get_polarization),
+        ObservableSpec('mean_heading', _get_heading, group='cells'),
+        ObservableSpec('polarization', _get_polarization),
     )
 
     def __init__(
@@ -290,7 +290,7 @@ class SzaboCellsSystem(BaseSystem):
         self.F_adh = F_adh
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the cells of Szabó et al. (2006) in a periodic box.
 
         Args:

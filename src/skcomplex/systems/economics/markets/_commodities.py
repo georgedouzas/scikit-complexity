@@ -13,8 +13,8 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Quantity
+from ....core.components import ObservableSpec
+from ....core.components.elements import Element, QuantitySpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
 from ....core.components.laws.utils import distributed_delay, series, step
@@ -86,8 +86,8 @@ class CommodityMarketElement(Element):
         self,
         label: str,
         *,
-        inventory: Annotated[float, RealSet.closed_open(0, oo), Quantity('commodity')] = 25.0,
-        capacity: Annotated[float, RealSet.closed_open(0, oo), Quantity('capacity')] = 100.0,
+        inventory: Annotated[float, RealSet.closed_open(0, oo), QuantitySpec('commodity')] = 25.0,
+        capacity: Annotated[float, RealSet.closed_open(0, oo), QuantitySpec('capacity')] = 100.0,
         demand: Annotated[float, RealSet.open(0, oo)] = 100.0,
         demand_step: float = 10.0,
         step_time: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
@@ -213,10 +213,10 @@ class CommodityCycleSystem(BaseSystem):
     until = 60.0
     dt = 0.25
     observables = (
-        Observable('coverage', _get_coverage, element='market'),
-        Observable('price', _get_price, element='market'),
-        Observable('expected_price', _get_expected_price, element='market'),
-        Observable('capacity_orders', _get_capacity_orders, element='market'),
+        ObservableSpec('coverage', _get_coverage, element='market'),
+        ObservableSpec('price', _get_price, element='market'),
+        ObservableSpec('expected_price', _get_expected_price, element='market'),
+        ObservableSpec('capacity_orders', _get_capacity_orders, element='market'),
     )
 
     @staticmethod
@@ -299,7 +299,7 @@ class CommodityCycleSystem(BaseSystem):
             RateLaw({capacity: -1}, capacity / s.target.lifetime, label='retirements'),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         market = CommodityMarketElement(

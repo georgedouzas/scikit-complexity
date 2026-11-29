@@ -13,7 +13,7 @@ from typing import Annotated, Protocol
 import numpy as np
 from sage.all__sagemath_symbolics import NN, ZZ, sqrt
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
@@ -614,7 +614,7 @@ class RandomWalkSystem(BaseSystem):
         self.absorbing = absorbing
         self.floor = floor
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the walkers on a line and their steps in the chosen time."""
         super()._prepare(context)
         walkers = RandomWalkerElement(
@@ -713,7 +713,7 @@ class WeakeningOrnsteinUhlenbeckSystem(BaseSystem):
         self.ell = ell
         self.D = D
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the particles on a line and the force that holds them."""
         super()._prepare(context)
         particles = WeakeningParticleElement('particles', size=self.n_particles, space=ContinuousSpace(n_dim=1))
@@ -773,7 +773,7 @@ class AgeingRandomWalkSystem(BaseSystem):
         self.p = p
         self.nu = nu
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the walkers and the rule of their steps."""
         super()._prepare(context)
         step = AgeingStepInteraction('step', target='walkers', p=self.p, nu=self.nu)
@@ -836,7 +836,7 @@ class PersistentRandomWalkSystem(BaseSystem):
         self.persistence = persistence
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the walkers on a line and their persistent steps."""
         super()._prepare(context)
         directions = np.random.default_rng(self.random_state).choice([-1.0, 1.0], size=self.n_walkers)
@@ -900,7 +900,7 @@ class RandomWalkWithMemorySystem(BaseSystem):
         self.alpha = alpha
         self.sigma = sigma
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the walkers on a line and their steps."""
         super()._prepare(context)
         walkers = MemoryWalkerElement('walkers', size=self.n_walkers, space=ContinuousSpace(n_dim=1))

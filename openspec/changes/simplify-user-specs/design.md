@@ -458,6 +458,16 @@ Documented but ignored, for the user to decide:
   for `EventLaw`, which was tagged `'update'`. The private Monte Carlo sweep keeps the engine tag `'sampling'`,
   because solvers that run updates cannot run it, so folding it into `'update'` would let the automatic choice of a
   solver pick a map solver for a spin system.
+- **Spec names (N2).** The specs that users write keep a class and take the suffix: `Observable` became
+  `ObservableSpec`, `Tags` became `TagsSpec`, and the markers of `Annotated`, `Period`, `Quantity` and `Member`,
+  became `PeriodSpec`, `QuantitySpec` and `MemberSpec`. `Tensor` became `SymmetrySpec`, named by the symmetry it
+  holds, since `TensorSpec` already names the record of the free entries of a matrix. None was removed, since each
+  holds several settings that no string option or record tuple replaces. The guide keeps the plain words in its
+  headings and glossary, where they name the concepts.
+- **Field of a system (N2).** The class attribute `field` is gone from every system. `BaseSystem.get_field()`, a
+  class method, derives the field path from the package of the module, such as `'biology/ecology'`, and the empty
+  string for a system defined elsewhere. The catalog finds a system class by its class variable `topics` and reads
+  its field from the path of its module, so it still imports nothing to list.
 - **Exports (N2).** `EDGE_KINDS` left the exports of the laws, and the topology kernel asks the private request record
   through `_TopologyRequest._is_edge_change`. `PowerSeriesAutomatonSystem(field=...)` became `ring=`, which no
   longer shadows the catalog attribute `field`.

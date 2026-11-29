@@ -14,7 +14,7 @@ from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
 from ....core.analysis import distribution
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
@@ -223,8 +223,8 @@ class SugarscapeSystem(BaseSystem):
     references = ('Argun et al. 2021 sec. 16.2', 'Downey 2018 ch. 9')
     until = 100
     observables = (
-        Observable('population', group='foragers', variable='sugar', kind='count'),
-        Observable('gini', group='foragers', variable='sugar', kind=_get_gini),
+        ObservableSpec('population', group='foragers', variable='sugar', kind='count'),
+        ObservableSpec('gini', group='foragers', variable='sugar', kind=_get_gini),
     )
 
     @staticmethod
@@ -354,7 +354,7 @@ class SugarscapeSystem(BaseSystem):
             ),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

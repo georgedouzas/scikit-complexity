@@ -8,8 +8,8 @@ import numpy as np
 import pytest
 from sklearn.base import clone
 
-from skcomplex.core.components import Observable
-from skcomplex.core.components.elements import Element, Quantity
+from skcomplex.core.components import ObservableSpec
+from skcomplex.core.components.elements import Element, QuantitySpec
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, NetworkSpace, PhaseSpace
@@ -151,7 +151,7 @@ def test_expression_of_states_is_an_observable_of_the_laws():
         str(PassCompiler().prepare(system).run().problem_.equations['firm.debt'])
         == '-debt_firm*r_firm*(debt_firm/equity_firm - 1)'
     )
-    leverage = Observable('leverage', _firm_leverage)
+    leverage = ObservableSpec('leverage', _firm_leverage)
     trajectory = system.prepare().simulate(until=2, dt=0.5, observables=[leverage])
     debt, equity = trajectory.get_values('firm.debt'), trajectory.get_values('firm.equity')
     np.testing.assert_allclose(trajectory.get_values('leverage'), debt / equity)
@@ -295,7 +295,7 @@ def test_plain_element_has_the_domains_of_all_its_values_before_prepare():
 class HeatedElement(Element):
     """Plain element with an annotated temperature and a plain mass."""
 
-    def __init__(self, label: str, *, T: Annotated[float, Quantity('energy')] = 1.0, m: float = 2.0) -> None:
+    def __init__(self, label: str, *, T: Annotated[float, QuantitySpec('energy')] = 1.0, m: float = 2.0) -> None:
         super().__init__(label)
         self.T = T
         self.m = m
@@ -303,7 +303,7 @@ class HeatedElement(Element):
 
 def test_element_gives_the_hints_of_its_value_arguments():
     """Test that the hints of an element are the annotations of its value arguments, in their order."""
-    assert HeatedElement('body')._get_hints() == {'T': Annotated[float, Quantity('energy')], 'm': float}
+    assert HeatedElement('body')._get_hints() == {'T': Annotated[float, QuantitySpec('energy')], 'm': float}
     assert Element('ball', values={'x': 1.0})._get_hints() == {}
 
 

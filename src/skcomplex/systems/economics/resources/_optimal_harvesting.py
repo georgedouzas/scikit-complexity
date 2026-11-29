@@ -11,7 +11,7 @@ from types import SimpleNamespace
 from sage.all__sagemath_symbolics import Expression, exp, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import ObjectiveLaw
 from ....core.engine.backends import BaseBackend
@@ -79,7 +79,7 @@ class OptimalHarvestingSystem(DynamicalSystem):
     references = ('Clark 1990',)
     until = 20.0
     dt = 0.2
-    observables = (Observable('catch', _catch),)
+    observables = (ObservableSpec('catch', _catch),)
 
     def __init__(
         self,

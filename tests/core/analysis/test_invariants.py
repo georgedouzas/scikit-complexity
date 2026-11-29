@@ -4,7 +4,7 @@ import pytest
 from sage.all__sagemath_symbolics import SR, sqrt
 
 from skcomplex.core.analysis import invariants
-from skcomplex.core.components import Observable
+from skcomplex.core.components import ObservableSpec
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
@@ -45,10 +45,10 @@ def _lagrangian_three_body() -> System:
     return System(elements=[body], interactions=[motion])
 
 
-def _kepler_expressions() -> list[Observable]:
+def _kepler_expressions() -> list[ObservableSpec]:
     """Return the energy, the angular momentum, and the first momentum of the Kepler problem."""
     return [
-        Observable(
+        ObservableSpec(
             'energy',
             lambda s: (s.planet.px**2 + s.planet.py**2) / 2
             - s.planet.G
@@ -57,8 +57,8 @@ def _kepler_expressions() -> list[Observable]:
                 s.planet.x**2 + s.planet.y**2,
             ),
         ),
-        Observable('angular_momentum', lambda s: s.planet.x * s.planet.py - s.planet.y * s.planet.px),
-        Observable('px', lambda s: s.planet.px),
+        ObservableSpec('angular_momentum', lambda s: s.planet.x * s.planet.py - s.planet.y * s.planet.px),
+        ObservableSpec('px', lambda s: s.planet.px),
     ]
 
 
@@ -76,7 +76,7 @@ def test_run_reports_the_energy_and_angular_momentum_of_kepler_conserved():
 
 def test_run_reports_the_jacobi_integral_of_a_lagrangian_system_conserved():
     """Test that the Jacobi integral of the Euler-Lagrange restricted three-body problem has a zero Lie derivative."""
-    expressions = [Observable('jacobi', _jacobi), Observable('x', lambda s: s.body.x)]
+    expressions = [ObservableSpec('jacobi', _jacobi), ObservableSpec('x', lambda s: s.body.x)]
     analysis = invariants(_lagrangian_three_body(), expressions=expressions, random_state=0)
     assert analysis.conserved == {'jacobi': True, 'x': False}
 
@@ -97,8 +97,8 @@ def test_run_reports_the_energy_of_a_one_off_spring_conserved_and_its_position_m
     spring = Interaction('spring', roles={'target': 'mass'}, laws=_swing)
     system = System(elements=[Element('mass', values={'q': 1.0, 'p': 0.0})], interactions=[spring])
     expressions = [
-        Observable('energy', lambda s: s.mass.q**2 + s.mass.p**2),
-        Observable('position', lambda s: s.mass.q),
+        ObservableSpec('energy', lambda s: s.mass.q**2 + s.mass.p**2),
+        ObservableSpec('position', lambda s: s.mass.q),
     ]
     result = invariants(system, expressions=expressions)
     assert result.conserved == {'energy': True, 'position': False}

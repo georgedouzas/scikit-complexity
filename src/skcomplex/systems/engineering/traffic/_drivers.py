@@ -14,7 +14,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -470,7 +470,7 @@ class CharbonneauTrafficSystem(BaseSystem):
         self.speed_limit = speed_limit
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)
@@ -551,7 +551,7 @@ class RingRoadDriversSystem(BaseSystem):
         self.eps = eps
         self.speed_limit = speed_limit
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         positions = np.linspace(0.0, self.length, self.n_cars, endpoint=False)

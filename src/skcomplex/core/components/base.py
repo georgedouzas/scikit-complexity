@@ -24,7 +24,7 @@ from ._declared_variable import _DeclaredVariable
 from ._parameter import _Parameter
 from ._role_spec import RoleSpec, _Spec
 from ._state import _State
-from ._tags import STOCHASTIC_LAWS, Tags
+from ._tags import STOCHASTIC_LAWS, TagsSpec
 from ._tensor_spec import TENSOR_DIMENSIONS
 
 MATRIX_AXES = 2
@@ -214,7 +214,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         return None
 
     @staticmethod
-    def _get_law_tags(classes: Sequence[type] | None) -> Tags:
+    def _get_law_tags(classes: Sequence[type] | None) -> TagsSpec:
         """Return the tags of laws of some classes.
 
         The tags are their kinds, the times they all run in, and their randomness. The laws are stochastic when one of
@@ -229,7 +229,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
                 The kinds and the randomness of the laws, `None` for unknown classes, and the times they share.
         """
         if classes is None:
-            return Tags(laws=None, randomness=None)
+            return TagsSpec(laws=None, randomness=None)
         laws = frozenset(getattr(law, 'law_tag', '') for law in classes) - {''}
         times = [
             frozenset(getattr(time, 'time_tag', '') for time in law.get_requirements().time) - {''}
@@ -240,7 +240,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         common = functools.reduce(frozenset.intersection, known) if known else frozenset()
         drawn = laws & STOCHASTIC_LAWS or any(getattr(law, 'draws', False) for law in classes)
         randomness = 'stochastic' if drawn else 'deterministic'
-        return Tags(time=common, laws=laws, randomness=randomness)
+        return TagsSpec(time=common, laws=laws, randomness=randomness)
 
     @staticmethod
     def _is_equal(old: object, new: object) -> bool:
@@ -280,9 +280,9 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
                 equal = False
         return equal
 
-    def _get_tags(self) -> Tags:
+    def _get_tags(self) -> TagsSpec:
         """Return the tags the declarations of the component show, none by default."""
-        return Tags(laws=None, randomness=None)
+        return TagsSpec(laws=None, randomness=None)
 
     def _get_draws(self) -> bool:
         """Return whether the component draws random numbers its law kinds do not show.
@@ -291,7 +291,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         """
         return self.draws
 
-    def get_tags(self) -> Tags:
+    def get_tags(self) -> TagsSpec:
         """Return the capability tags of the component.
 
         They come from its declarations and its arguments alone.

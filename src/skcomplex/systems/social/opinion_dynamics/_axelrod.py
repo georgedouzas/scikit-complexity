@@ -13,7 +13,7 @@ from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 from scipy import ndimage
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.components.types import AgentViewProtocol
@@ -217,7 +217,7 @@ def _count_cultures(cultures: AnyArray) -> int:
     return len(np.unique(cultures))
 
 
-def culture_observables(width: int, height: int) -> list[Observable]:
+def culture_observables(width: int, height: int) -> list[ObservableSpec]:
     """Return the share of the largest cultural region and the number of cultures.
 
     They are read from a full grid of villages.
@@ -241,8 +241,8 @@ def culture_observables(width: int, height: int) -> list[Observable]:
     locations = [(x, y) for x in range(width) for y in range(height)]
     region = partial(largest_region, locations, width=width, height=height)
     return [
-        Observable('largest_region', group='villages', variable='culture', kind=region),
-        Observable('cultures', group='villages', variable='culture', kind=_count_cultures),
+        ObservableSpec('largest_region', group='villages', variable='culture', kind=region),
+        ObservableSpec('cultures', group='villages', variable='culture', kind=_count_cultures),
     ]
 
 
@@ -308,7 +308,7 @@ class AxelrodSystem(BaseSystem):
         self.traits = traits
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

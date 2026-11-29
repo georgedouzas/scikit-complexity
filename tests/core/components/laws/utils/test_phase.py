@@ -12,7 +12,7 @@ import pytest
 from sage.all__sagemath_symbolics import oo, var
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components import Observable
+from skcomplex.core.components import ObservableSpec
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
@@ -91,7 +91,7 @@ def test_coordinate_lowering_gives_maxwellian_start_unit_density() -> None:
     v = space.coordinates_['v']
     start = np.tile(np.exp(-(v**2) / 2) / np.sqrt(2 * np.pi), (4, 1))
     field = AmountElement('gas', x=start, space=space)
-    observables = [Observable('rho', density, group='gas')]
+    observables = [ObservableSpec('rho', density, group='gas')]
     trajectory = System(elements=[field]).prepare().simulate(until=0.1, dt=0.1, observables=observables)
     values = np.asarray(trajectory.get_values('rho'))
     assert np.abs(values - 1.0).max() < 1e-6
@@ -165,9 +165,9 @@ def test_moments_of_a_shifted_maxwellian_return_density_mean_and_temperature() -
     start = 2.0 * np.exp(-((v - 0.5) ** 2) / 3.0) / np.sqrt(3.0 * np.pi)
     field = AmountElement('gas', x=np.tile(start, (size, 1)), space=space)
     observables = [
-        Observable('rho', density, group='gas'),
-        Observable('mean', mean_at, group='gas'),
-        Observable('temperature', temperature_at, group='gas'),
+        ObservableSpec('rho', density, group='gas'),
+        ObservableSpec('mean', mean_at, group='gas'),
+        ObservableSpec('temperature', temperature_at, group='gas'),
     ]
     trajectory = System(elements=[field]).prepare().simulate(until=0.1, dt=0.1, observables=observables)
     assert np.abs(np.asarray(trajectory.get_values('rho'))[-1] - 2.0).max() < 1e-8
@@ -289,7 +289,7 @@ def test_landau_damping_decays_at_the_linear_rate() -> None:
     start = np.outer(1.0 + 0.01 * np.cos(0.5 * x), np.exp(-(v**2) / 2) / np.sqrt(2 * np.pi))
     field = AmountElement('gas', x=start, space=space)
     drift = Interaction('vlasov', roles={'target': 'gas'}, laws=_vlasov)
-    observables = [Observable('energy', electric_energy, group='gas')]
+    observables = [ObservableSpec('energy', electric_energy, group='gas')]
     system = System(elements=[field], interactions=[drift], solver=RK4Solver(dt=0.05))
     trajectory = system.prepare().simulate(until=30.0, dt=0.1, observables=observables)
     energy = np.asarray(trajectory.get_values('energy'), dtype=float)

@@ -15,7 +15,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import NoiseLaw, RateLaw
@@ -479,7 +479,7 @@ class SuteraFraedrichTippingSystem(BaseSystem):
         root = C1 * mu * b2 + math.sqrt((C1 * mu * b2) ** 2 - 4 * C1 * mu * a2)
         return math.sqrt(root / 2)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the planet at its warm equilibrium and its energy balance.
 
         Args:
@@ -593,7 +593,7 @@ class RampedStochasticFoldSystem(BaseSystem):
         self.phi0 = phi0
         self.phi1 = phi1
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a stochastic fold ramped through the tipping point of its lower branch.
 
         Args:
@@ -709,7 +709,7 @@ class LeadingFollowingCascadeSystem(BaseSystem):
         self.mu = mu
         self.omega = omega
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the ramped leader and its forced follower.
 
         Args:

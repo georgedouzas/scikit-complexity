@@ -15,7 +15,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -214,7 +214,7 @@ class PhoneAdoptionSystem(BaseSystem):
     topics = ('diffusion', 'adoption', 'network effect', 'agents')
     references = ('Hamill and Gilbert 2016',)
     until = 50
-    observables = (Observable('share', group='households', variable='phone'),)
+    observables = (ObservableSpec('share', group='households', variable='phone'),)
 
     def __init__(
         self,
@@ -266,7 +266,7 @@ class PhoneAdoptionSystem(BaseSystem):
             queue.extend(((column + dx) % width) * height + (row + dy) % height for dx, dy in MOORE)
         return owners
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the households on a torus and their adoption."""
         super()._prepare(context)
         width, height = (int(side) for side in self.shape)

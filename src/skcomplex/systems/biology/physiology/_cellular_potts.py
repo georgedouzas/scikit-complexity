@@ -22,7 +22,7 @@ from sage.all__sagemath_symbolics import NN, RR, SR, ConditionSet, Expression, o
 from sage.sets.real_set import RealSet
 from scipy.spatial import Voronoi
 
-from ....core.components import Observable, Tags
+from ....core.components import ObservableSpec, TagsSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -281,7 +281,7 @@ class RegionSamplingInteraction(Interaction):
         self.neighborhood = neighborhood
         self.cooling = cooling
 
-    def _get_tags(self) -> Tags:
+    def _get_tags(self) -> TagsSpec:
         """Return the tags of the update of the labels, which draws."""
         return self._get_variant_tags((UpdateLaw,), stochastic=True)
 
@@ -745,7 +745,7 @@ class CellularPottsSystem(BaseSystem):
         return float(np.abs(areas - target_area).mean() / target_area)
 
     @staticmethod
-    def _get_cellular_potts_observables(system: System) -> list[Observable]:
+    def _get_cellular_potts_observables(system: System) -> list[ObservableSpec]:
         """Return the share of homotypic contacts and the deviation of the areas.
 
         The deviation is that of the areas from their target.
@@ -758,7 +758,7 @@ class CellularPottsSystem(BaseSystem):
             sizes = np.asarray([volume for _, volume in space.graph.nodes(data='volume', default=1.0)], dtype=float)
         kinds = np.asarray(adhesion.kinds, dtype=np.intp)
         return [
-            Observable(
+            ObservableSpec(
                 'homotypic_contacts',
                 function=partial(
                     CellularPottsSystem._get_homotypic_contacts,
@@ -766,7 +766,7 @@ class CellularPottsSystem(BaseSystem):
                     kinds,
                 ),
             ),
-            Observable(
+            ObservableSpec(
                 'area_deviation',
                 function=partial(CellularPottsSystem._get_area_deviation, sizes, float(adhesion.target_area)),
             ),
@@ -832,7 +832,7 @@ class CellularPottsSystem(BaseSystem):
             data['weight'] = data.pop('length') / mean
         return graph
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the cellular Potts model of a confluent tissue.
 
         Args:

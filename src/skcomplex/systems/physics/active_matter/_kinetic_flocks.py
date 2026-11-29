@@ -14,7 +14,7 @@ import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, cos, sin
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.laws.utils import coordinate
 from ....core.components.spaces import LatticeSpace, PhaseSpace
 from ....core.engine.backends import BaseBackend
@@ -262,7 +262,7 @@ class BertinDrozGregoireSystem(BaseSystem):
         self.noise = noise
         self.perturbation = perturbation
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a homogeneous flock with a small polar perturbation.
 
         Args:

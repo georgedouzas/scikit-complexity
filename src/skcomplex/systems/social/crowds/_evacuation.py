@@ -17,7 +17,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.laws.utils import moment
 from ....core.components.spaces import LatticeSpace
 from ....core.engine.backends import BaseBackend
@@ -409,7 +409,7 @@ def mean_speed(s: SimpleNamespace, rooms: int, speeds: int) -> Expression:
     return moment(s.x, 1, np.tile(walking_speeds(speeds), rooms + 1), normalized=True)
 
 
-def evacuation_observables(rooms: int, speeds: int) -> list[Observable]:
+def evacuation_observables(rooms: int, speeds: int) -> list[ObservableSpec]:
     """Return the evacuated fraction and the mean walking speed of a crowd `crowd`.
 
     Args:
@@ -429,8 +429,8 @@ def evacuation_observables(rooms: int, speeds: int) -> list[Observable]:
         ['evacuated', 'mean_speed']
     """
     return [
-        Observable('evacuated', partial(evacuated_fraction, rooms=rooms, speeds=speeds), group='crowd'),
-        Observable('mean_speed', partial(mean_speed, rooms=rooms, speeds=speeds), group='crowd'),
+        ObservableSpec('evacuated', partial(evacuated_fraction, rooms=rooms, speeds=speeds), group='crowd'),
+        ObservableSpec('mean_speed', partial(mean_speed, rooms=rooms, speeds=speeds), group='crowd'),
     ]
 
 
@@ -520,7 +520,7 @@ class EvacuationSystem(BaseSystem):
         self.crowding = crowding
         self.recovery = recovery
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         rooms = building_of(self.branching, self.depth).number_of_nodes()

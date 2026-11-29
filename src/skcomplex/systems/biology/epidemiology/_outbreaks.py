@@ -14,7 +14,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -160,8 +160,8 @@ class HeterogeneousMeanFieldSIRSystem(BaseSystem):
     until = 100.0
     dt = 0.5
     observables = (
-        Observable('infected', _get_infected_share, group='network', kind='sum'),
-        Observable('recovered', _get_recovered_share, group='network', kind='sum'),
+        ObservableSpec('infected', _get_infected_share, group='network', kind='sum'),
+        ObservableSpec('recovered', _get_recovered_share, group='network', kind='sum'),
     )
 
     def __init__(
@@ -219,7 +219,7 @@ class HeterogeneousMeanFieldSIRSystem(BaseSystem):
         mean: Expression = reduction(weight * term(pair), over=s.target.other) / reduction(weight, over=s.target.other)
         return mean
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the SIR epidemic on an uncorrelated power-law network.
 
         Args:

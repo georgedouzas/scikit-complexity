@@ -15,7 +15,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression, vector
 from sage.modules.free_module_element import FreeModuleElement
 
-from ....core.components import Observable, Tags
+from ....core.components import ObservableSpec, TagsSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, NoiseLaw, RateLaw
 from ....core.components.laws.utils import coordinate, gradient, inverse_helmholtz, maximum_entropy, moment
@@ -98,7 +98,7 @@ class RelaxationTimeInteraction(Interaction):
 
     law_classes = (RateLaw, NoiseLaw)
 
-    def _get_tags(self) -> Tags:
+    def _get_tags(self) -> TagsSpec:
         """Return the tags of the rate law, with a noise law for a noise."""
         return self._get_variant_tags((RateLaw, NoiseLaw) if self.noise is not None else (RateLaw,))
 
@@ -302,7 +302,7 @@ class BoltzmannEquationSystem(BaseSystem):
         self.knudsen = knudsen
         self.half_width = half_width
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a density wave of Maxwell molecules over one position and two velocity axes.
 
         Args:
@@ -401,7 +401,7 @@ class EnskogSystem(BaseSystem):
         self.diameter = diameter
         self.half_width = half_width
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a density wave of dense disks over one position and two velocity axes.
 
         Args:
@@ -518,7 +518,7 @@ class BGKEquationSystem(BaseSystem):
         """Return the drift of free streaming over one position and one velocity axis."""
         return [coordinate('v'), 0]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the Sod shock tube over one position and one velocity axis.
 
         Args:
@@ -626,7 +626,7 @@ class VlasovEquationSystem(BaseSystem):
         density = moment(s.target.x, 0, axes=('v',))
         return [coordinate('v'), -gradient(inverse_helmholtz(1 - density), 1)[0]]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of electrons over a neutralizing background from the set-up.
 
         Args:

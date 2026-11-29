@@ -6,7 +6,7 @@
 
 from collections.abc import Sequence
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, CoSimulationSolver, RK4Solver
 from ....core.errors import ValidationError
@@ -105,7 +105,7 @@ class DynamicFBASystem(BaseSystem):
         self.km = km
         self.interval = interval
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a batch culture of the E. coli core system.
 
         Args:

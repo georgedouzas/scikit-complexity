@@ -2,7 +2,7 @@
 
 from collections.abc import Callable, Mapping, Sequence
 
-from skcomplex.core.components import Observable
+from skcomplex.core.components import ObservableSpec
 from skcomplex.core.engine.runtime import Trajectory
 from skcomplex.core.engine.solvers import BaseSolver
 from skcomplex.core.systems import BaseSystem
@@ -15,7 +15,7 @@ def _simulate(
     *,
     until: float | None,
     dt: float | None = None,
-    observables: Sequence[Observable] = (),
+    observables: Sequence[ObservableSpec] = (),
     schedule: Mapping[str, Callable[[float], float]] | None = None,
     invariants: Mapping[str, float] | None = None,
     random_state: int | None = None,
@@ -37,7 +37,7 @@ def _run(
     system: BaseSystem,
     until: float,
     dt: float | None = None,
-    observables: Sequence[Observable] = (),
+    observables: Sequence[ObservableSpec] = (),
 ) -> Trajectory:
     """Return the trajectory of a system run with a fixed random state, with its tuned settings for the others."""
     return _simulate(system, until=until, dt=dt, observables=observables, random_state=0)
@@ -51,7 +51,7 @@ def _agents(trajectory: Trajectory, group: str, frame: int) -> Mapping[str, AnyA
 def _run_observed(
     system: BaseSystem,
     until: float,
-    observables: Sequence[Observable] = (),
+    observables: Sequence[ObservableSpec] = (),
     invariants: Mapping[str, float] | None = None,
 ) -> Trajectory:
     """Return the trajectory of a system run with a fixed random state."""

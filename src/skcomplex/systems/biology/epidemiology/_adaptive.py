@@ -15,7 +15,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, JumpLaw, UpdateLaw
@@ -333,7 +333,7 @@ class AdaptiveSISSystem(BaseSystem):
         """Return an Erdős-Rényi network of `n` nodes with mean degree `k`."""
         return NetworkSpace(nx.gnp_random_graph(n, k / (n - 1), seed=seed))
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the SIS epidemic on a network.
 
         Args:
@@ -457,7 +457,7 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
         moves = draw('transition_recovery', 'uniform') < s.target.mu
         return [UpdateLaw(i, where(i == 1, where(moves, 0, 1), i), source=1)]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of SIS spreading on an activity-driven temporal network.
 
         Args:
@@ -562,7 +562,7 @@ class ContactNetworkEpidemicSystem(BaseSystem):
         self.infected = infected
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the epidemic on the network.
 
         Args:

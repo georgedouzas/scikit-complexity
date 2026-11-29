@@ -14,7 +14,7 @@ from sage.all__sagemath_symbolics import exp, oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -329,7 +329,7 @@ class DifferentiableCovidAbmSystem(BaseSystem):
     topics = ('agents', 'covid-19', 'differentiable', 'calibration', 'households')
     references = ('Quera-Bofarull et al. 2023', 'Aylett-Bullock et al. 2021', 'Chopra et al. 2023')
     until = 30
-    observables = (Observable('daily_infections', group='people', variable='new', kind='sum'),)
+    observables = (ObservableSpec('daily_infections', group='people', variable='new', kind='sum'),)
 
     def __init__(
         self,
@@ -371,7 +371,7 @@ class DifferentiableCovidAbmSystem(BaseSystem):
         sizes = same.sum(axis=1, keepdims=True)
         return scipy.sparse.csr_array(np.where(same, 1.0 / np.maximum(sizes, 1), 0.0))
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the agents of the synthetic population with their places and the case counts.
 
         Args:

@@ -46,8 +46,8 @@ flowchart TD
 A value says what it may be through `Annotated`, only where it matters. An amount that cannot be negative, such as a
 count or a sum of money, takes its allowed values, `Annotated[float, RealSet.closed_open(0, oo)]`, a category takes its
 names, `Annotated[str, {'S', 'I', 'R'}]`, and an angle wraps around with
-[`Period`](elements.md#period)`(2 * pi)`. [`Quantity`](elements.md#quantity) names what a value measures, such as an
-energy, [`Member`](elements.md#member) points at a member of another element, and [`Tensor`](elements.md#tensor) gives
+[`PeriodSpec`](elements.md#period)`(2 * pi)`. [`QuantitySpec`](elements.md#quantity) names what a value measures, such as an
+energy, [`MemberSpec`](elements.md#member) points at a member of another element, and [`SymmetrySpec`](elements.md#tensor) gives
 the symmetry of a matrix.
 
 ## Where do the members sit?

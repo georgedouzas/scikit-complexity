@@ -10,7 +10,7 @@ from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 
 from ...base import BaseSpec
-from ...components import Tags
+from ...components import TagsSpec
 from ...components.laws import BaseLaw
 from ...enums import NoiseKind, OrderKind
 
@@ -117,7 +117,7 @@ class SupportSpec(BaseSpec):
             stack += klass.__subclasses__()
         return frozenset(found - {''})
 
-    def get_tags(self) -> Tags:
+    def get_tags(self) -> TagsSpec:
         """Return the capability tags supported.
 
         They are those of the supported classes of time, space, and laws. A supported class supports its subclasses, so
@@ -128,7 +128,7 @@ class SupportSpec(BaseSpec):
             tags:
                 The supported times, spaces, and law kinds.
         """
-        return Tags(
+        return TagsSpec(
             time=self._get_class_tags(self.time, 'time_tag'),
             space=self._get_class_tags(self.space, 'space_tags'),
             laws=self._get_class_tags(self.laws, 'law_tag'),

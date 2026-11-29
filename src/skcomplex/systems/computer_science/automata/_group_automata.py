@@ -13,7 +13,7 @@ from typing import Annotated
 import numpy as np
 from sage.all__sagemath_symbolics import ZZ
 
-from ....core.components import Observable, SubshiftSpec
+from ....core.components import ObservableSpec, SubshiftSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -334,7 +334,7 @@ class FreeGroupAutomatonSystem(BaseSystem):
     references = ('Ceccherini-Silberstein and Coornaert 2023',)
     until = 20
     dt = 1
-    observables = (Observable('density', group='cells', variable='alive'),)
+    observables = (ObservableSpec('density', group='cells', variable='alive'),)
 
     def __init__(
         self,
@@ -358,7 +358,7 @@ class FreeGroupAutomatonSystem(BaseSystem):
         size = space.prepare().size_
         return np.asarray(np.random.default_rng(self.random_state).random(size) < self.density, dtype=float)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of random cells on a ball of the group and their majority rule."""
         super()._prepare(context)
         space = CayleySpace(free_group(self.rank), ball=self.radius)
@@ -406,7 +406,7 @@ class LamplighterAutomatonSystem(BaseSystem):
     references = ('Ceccherini-Silberstein and Coornaert 2023', 'Grigorchuk and Zuk 2001')
     until = 20
     dt = 1
-    observables = (Observable('density', group='cells', variable='alive'),)
+    observables = (ObservableSpec('density', group='cells', variable='alive'),)
 
     def __init__(
         self,
@@ -423,7 +423,7 @@ class LamplighterAutomatonSystem(BaseSystem):
         self.density = density
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of random cells on a ball of the lamplighter group and their parity rule."""
         super()._prepare(context)
         space = CayleySpace(lamplighter(), ball=self.radius)
@@ -473,7 +473,7 @@ class HeisenbergAutomatonSystem(BaseSystem):
     references = ('Ceccherini-Silberstein and Coornaert 2023',)
     until = 20
     dt = 1
-    observables = (Observable('density', group='cells', variable='alive'),)
+    observables = (ObservableSpec('density', group='cells', variable='alive'),)
 
     def __init__(
         self,
@@ -495,7 +495,7 @@ class HeisenbergAutomatonSystem(BaseSystem):
         size = space.prepare().size_
         return np.asarray(np.random.default_rng(self.random_state).random(size) < self.density, dtype=float)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of random cells on a ball of the group and their majority rule."""
         super()._prepare(context)
         space = CayleySpace(heisenberg(), ball=self.radius)
@@ -549,7 +549,7 @@ class BaumslagSolitarAutomatonSystem(BaseSystem):
     references = ('Ceccherini-Silberstein and Coornaert 2023', 'Baumslag and Solitar 1962')
     until = 20
     dt = 1
-    observables = (Observable('density', group='cells', variable='alive'),)
+    observables = (ObservableSpec('density', group='cells', variable='alive'),)
 
     def __init__(
         self,
@@ -575,7 +575,7 @@ class BaumslagSolitarAutomatonSystem(BaseSystem):
         size = space.prepare().size_
         return np.asarray(np.random.default_rng(self.random_state).random(size) < self.density, dtype=float)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of random cells on a ball of the group and their majority rule."""
         super()._prepare(context)
         space = CayleySpace(baumslag_solitar(self.m, self.n), ball=self.radius)
@@ -623,7 +623,7 @@ class LinearRingAutomatonSystem(BaseSystem):
     references = ('Ceccherini-Silberstein and Coornaert 2023',)
     until = 40
     dt = 1
-    observables = (Observable('mean', group='cells', variable='value'),)
+    observables = (ObservableSpec('mean', group='cells', variable='value'),)
 
     def __init__(
         self,
@@ -638,7 +638,7 @@ class LinearRingAutomatonSystem(BaseSystem):
         self.size = size
         self.modulus = modulus
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a ring with a single 1 in the middle and the Laplacian."""
         super()._prepare(context)
         values = np.zeros(self.size)
@@ -683,7 +683,7 @@ class SubshiftsSystem(BaseSystem):
     references = ('Ceccherini-Silberstein and Coornaert 2023', 'Lind and Marcus 1995')
     until = 50
     dt = 1
-    observables = (Observable('density', group='cells', variable='alive'),)
+    observables = (ObservableSpec('density', group='cells', variable='alive'),)
 
     def __init__(
         self,
@@ -696,7 +696,7 @@ class SubshiftsSystem(BaseSystem):
         super().__init__(label, solver=solver, backend=backend)
         self.size = size
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of an empty ring of the golden mean shift and its random flips."""
         super()._prepare(context)
         self.system_ = System(
@@ -742,7 +742,7 @@ class GrigorchukAutomatonSystem(BaseSystem):
     references = ('Ceccherini-Silberstein and Coornaert 2023', 'Grigorchuk 1984')
     until = 20
     dt = 1
-    observables = (Observable('density', group='cells', variable='alive'),)
+    observables = (ObservableSpec('density', group='cells', variable='alive'),)
 
     def __init__(
         self,
@@ -764,7 +764,7 @@ class GrigorchukAutomatonSystem(BaseSystem):
         size = space.prepare().size_
         return np.asarray(np.random.default_rng(self.random_state).random(size) < self.density, dtype=float)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of random cells on a ball of the group and their majority rule."""
         super()._prepare(context)
         space = CayleySpace(grigorchuk_group(), ball=self.radius)

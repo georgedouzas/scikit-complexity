@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import numpy as np
 from sage.all__sagemath_symbolics import Expression
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
@@ -183,7 +183,7 @@ class FixedEnergySandpileSystem(BaseSystem):
     references = ('Dickman, Vespignani, and Zapperi 1998', 'Vespignani et al. 2000', 'Gros 2015')
     until = 500
     dt = 1
-    observables = (Observable('activity', _get_active, group='pile'),)
+    observables = (ObservableSpec('activity', _get_active, group='pile'),)
 
     def __init__(
         self,
@@ -200,7 +200,7 @@ class FixedEnergySandpileSystem(BaseSystem):
         self.density = density
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the pile, built from its model parameters.
 
         Args:
@@ -288,7 +288,7 @@ class ZhangSandpileSystem(BaseSystem):
         following[tuple(rng.integers(size) for size in energies.shape)] += rng.uniform(0.0, packet)
         return following
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the Zhang sandpile, a continuous sandpile whose unstable sites give away all their energy.
 
         Args:
@@ -439,7 +439,7 @@ class SelfOrganizedBranchingSystem(BaseSystem):
         self.p = p
         self.generations = generations
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the tree of the self-organized branching process.
 
         Args:

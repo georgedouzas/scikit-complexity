@@ -16,7 +16,7 @@ import scipy.sparse
 from sage.all__sagemath_symbolics import ZZ, Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.laws.utils import reduction
 from ....core.engine.backends import BaseBackend
@@ -123,7 +123,7 @@ class DilutedHopfieldSystem(BaseSystem):
     references = ('Derrida, Gardner, and Zippelius 1987', 'Bertin 2021')
     until = 20
     dt = 1
-    observables = (Observable('overlap', _get_overlap, group='neurons'),)
+    observables = (ObservableSpec('overlap', _get_overlap, group='neurons'),)
 
     def __init__(
         self,
@@ -167,7 +167,7 @@ class DilutedHopfieldSystem(BaseSystem):
         """
         return s.target.beta * option * reduction(s.target.spin, weights=couplings)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

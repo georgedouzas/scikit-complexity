@@ -10,8 +10,8 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Quantity
+from ....core.components import ObservableSpec
+from ....core.components.elements import Element, QuantitySpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw, UpdateLaw
 from ....core.engine.backends import BaseBackend
@@ -57,7 +57,7 @@ class FirmsElement(Element):
         self,
         label: str,
         *,
-        deposits: Annotated[object, RealSet.closed_open(0, oo), Quantity('money')] = 20.0,
+        deposits: Annotated[object, RealSet.closed_open(0, oo), QuantitySpec('money')] = 20.0,
         loans: Annotated[object, RealSet.closed_open(0, oo)] = 50.0,
         sales: Annotated[object, RealSet.closed_open(0, oo)] = 40.0,
         wage_share: Annotated[float, RealSet.closed_open(0, oo)] = 0.7,
@@ -101,7 +101,7 @@ class HouseholdsElement(Element):
         self,
         label: str,
         *,
-        deposits: Annotated[object, RealSet.closed_open(0, oo), Quantity('money')] = 60.0,
+        deposits: Annotated[object, RealSet.closed_open(0, oo), QuantitySpec('money')] = 60.0,
         alpha_income: Annotated[float, RealSet.closed_open(0, oo)] = 0.6,
         alpha_wealth: Annotated[float, RealSet.closed_open(0, oo)] = 0.4,
     ) -> None:
@@ -142,7 +142,7 @@ class MonetaryBankElement(Element):
         self,
         label: str,
         *,
-        deposits: Annotated[object, RealSet.closed_open(0, oo), Quantity('money')] = 10.0,
+        deposits: Annotated[object, RealSet.closed_open(0, oo), QuantitySpec('money')] = 10.0,
         interest: Annotated[float, RealSet.closed_open(0, oo)] = 0.03,
         payout: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         credit: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
@@ -359,7 +359,7 @@ class StockFlowConsistentEconomySystem(BaseSystem):
         """Return the sales of the firms of a period, the consumption of the households."""
         return [UpdateLaw(s.target.sales, CircuitInteraction._get_consumption(s.households, s.target))]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         self.system_ = System(

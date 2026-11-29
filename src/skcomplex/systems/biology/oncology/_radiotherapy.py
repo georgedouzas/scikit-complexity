@@ -11,7 +11,7 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import SR, Expression, exp, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, EventLaw, RateLaw
@@ -406,7 +406,7 @@ class RadiotherapyCompetitionSystem(BaseSystem):
         self.period = period
         self.width = width
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of normal and tumour cells in Lotka-Volterra competition.
 
         Args:
@@ -585,7 +585,7 @@ class LQRadiosensitizerSystem(BaseSystem):
         self.start = start
         self.fractions = fractions
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a xenograft tumour irradiated in fractions.
 
         The linear-quadratic system scores the fractions.

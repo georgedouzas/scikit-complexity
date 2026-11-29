@@ -14,7 +14,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
@@ -190,7 +190,7 @@ class ArbitrageTradersSystem(BaseSystem):
         self.E = E
         self.A_t = A_t
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a Gaussian density of the good on a periodic line and its transport."""
         super()._prepare(context)
         spacing = self.length / self.n_sites

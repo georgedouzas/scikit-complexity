@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import numpy as np
 from sage.all__sagemath_symbolics import exp
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, ConstraintLaw
@@ -170,7 +170,7 @@ class MandelbrotLeastEffortSystem(BaseSystem):
         super().__init__(label, solver=solver, backend=backend)
         self.n_words = n_words
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         costs = np.log(np.arange(1, self.n_words + 1) + 1.0)

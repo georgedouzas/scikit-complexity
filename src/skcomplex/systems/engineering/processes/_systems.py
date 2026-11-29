@@ -14,8 +14,8 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import Expression, oo, sin
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Quantity
+from ....core.components import ObservableSpec
+from ....core.components.elements import Element, QuantitySpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
 from ....core.components.laws.utils import clip, distributed_delay, minimum, series, step
@@ -43,8 +43,8 @@ class ReliefPipelineElement(Element):
         self,
         label: str,
         *,
-        in_transit: Annotated[object, RealSet.closed_open(0, oo), Quantity('food')] = 0.0,
-        warehouse: Annotated[object, RealSet.closed_open(0, oo), Quantity('food')] = 0.0,
+        in_transit: Annotated[object, RealSet.closed_open(0, oo), QuantitySpec('food')] = 0.0,
+        warehouse: Annotated[object, RealSet.closed_open(0, oo), QuantitySpec('food')] = 0.0,
         affected: Annotated[object, RealSet.closed_open(0, oo)] = 100000.0,
         ration: Annotated[object, RealSet.closed_open(0, oo)] = 0.0005,
         onset: Annotated[object, RealSet.closed_open(0, oo)] = 10.0,
@@ -153,10 +153,10 @@ class RiceMillElement(Element):
         self,
         label: str,
         *,
-        paddy: Annotated[object, RealSet.closed_open(0, oo), Quantity('grain')] = 2000.0,
-        rice: Annotated[object, RealSet.closed_open(0, oo), Quantity('grain')] = 1300.0,
-        husk: Annotated[object, RealSet.closed_open(0, oo), Quantity('grain')] = 400.0,
-        bran: Annotated[object, RealSet.closed_open(0, oo), Quantity('grain')] = 160.0,
+        paddy: Annotated[object, RealSet.closed_open(0, oo), QuantitySpec('grain')] = 2000.0,
+        rice: Annotated[object, RealSet.closed_open(0, oo), QuantitySpec('grain')] = 1300.0,
+        husk: Annotated[object, RealSet.closed_open(0, oo), QuantitySpec('grain')] = 400.0,
+        bran: Annotated[object, RealSet.closed_open(0, oo), QuantitySpec('grain')] = 160.0,
         capacity: Annotated[object, RealSet.closed_open(0, oo)] = 2000.0,
         harvest: Annotated[object, RealSet.closed_open(0, oo)] = 2000.0,
         seasonality: Annotated[object, RealSet.closed_open(0, oo)] = 0.8,
@@ -286,9 +286,9 @@ class IrrigationSchemeElement(Element):
         self,
         label: str,
         *,
-        reservoir: Annotated[object, RealSet.closed_open(0, oo), Quantity('water')] = 50.0,
-        soil: Annotated[object, RealSet.closed_open(0, oo), Quantity('water')] = 12.0,
-        groundwater: Annotated[object, RealSet.closed_open(0, oo), Quantity('water')] = 100.0,
+        reservoir: Annotated[object, RealSet.closed_open(0, oo), QuantitySpec('water')] = 50.0,
+        soil: Annotated[object, RealSet.closed_open(0, oo), QuantitySpec('water')] = 12.0,
+        groundwater: Annotated[object, RealSet.closed_open(0, oo), QuantitySpec('water')] = 100.0,
         river_inflow: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
         seasonality: Annotated[object, RealSet.closed_open(0, oo)] = 0.9,
         reservoir_capacity: Annotated[object, RealSet.open(0, oo)] = 80.0,
@@ -428,12 +428,12 @@ class WasteSystemElement(Element):
         self,
         label: str,
         *,
-        population: Annotated[object, RealSet.closed_open(0, oo), Quantity('people')] = 1000000.0,
-        uncollected: Annotated[object, RealSet.closed_open(0, oo), Quantity('waste')] = 0.0,
-        recycled: Annotated[object, RealSet.closed_open(0, oo), Quantity('waste')] = 0.0,
-        composted: Annotated[object, RealSet.closed_open(0, oo), Quantity('waste')] = 0.0,
-        landfill: Annotated[object, RealSet.closed_open(0, oo), Quantity('waste')] = 0.0,
-        dumped: Annotated[object, RealSet.closed_open(0, oo), Quantity('waste')] = 0.0,
+        population: Annotated[object, RealSet.closed_open(0, oo), QuantitySpec('people')] = 1000000.0,
+        uncollected: Annotated[object, RealSet.closed_open(0, oo), QuantitySpec('waste')] = 0.0,
+        recycled: Annotated[object, RealSet.closed_open(0, oo), QuantitySpec('waste')] = 0.0,
+        composted: Annotated[object, RealSet.closed_open(0, oo), QuantitySpec('waste')] = 0.0,
+        landfill: Annotated[object, RealSet.closed_open(0, oo), QuantitySpec('waste')] = 0.0,
+        dumped: Annotated[object, RealSet.closed_open(0, oo), QuantitySpec('waste')] = 0.0,
         collection_capacity: Annotated[object, RealSet.closed_open(0, oo)] = 150000.0,
         growth_rate: object = 0.02,
         per_capita: Annotated[object, RealSet.closed_open(0, oo)] = 0.2,
@@ -597,9 +597,9 @@ class RiceMillingSystem(BaseSystem):
     until = 120.0
     dt = 0.25
     observables = (
-        Observable('procurement', RiceMillInteraction._get_procurement, element='mill'),
-        Observable('indicated_milling', RiceMillInteraction._get_indicated_milling, element='mill'),
-        Observable('milling', RiceMillInteraction._get_milling, element='mill'),
+        ObservableSpec('procurement', RiceMillInteraction._get_procurement, element='mill'),
+        ObservableSpec('indicated_milling', RiceMillInteraction._get_indicated_milling, element='mill'),
+        ObservableSpec('milling', RiceMillInteraction._get_milling, element='mill'),
     )
 
     def __init__(
@@ -623,7 +623,7 @@ class RiceMillingSystem(BaseSystem):
         self.capacity = capacity
         self.expansion_time = expansion_time
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         mill = RiceMillElement(
@@ -699,9 +699,9 @@ class SolidWasteSystem(BaseSystem):
     until = 40.0
     dt = 0.1
     observables = (
-        Observable('generation', WasteSystemInteraction._get_generation, element='city'),
-        Observable('collection', WasteSystemInteraction._get_collection, element='city'),
-        Observable('acceptance', WasteSystemInteraction._get_acceptance, element='city'),
+        ObservableSpec('generation', WasteSystemInteraction._get_generation, element='city'),
+        ObservableSpec('collection', WasteSystemInteraction._get_collection, element='city'),
+        ObservableSpec('acceptance', WasteSystemInteraction._get_acceptance, element='city'),
     )
 
     def __init__(
@@ -725,7 +725,7 @@ class SolidWasteSystem(BaseSystem):
         self.composting_share = composting_share
         self.landfill_capacity = landfill_capacity
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         city = WasteSystemElement(
@@ -799,8 +799,8 @@ class FoodReliefSystem(BaseSystem):
     until = 120.0
     dt = 0.5
     observables = (
-        Observable('need', ReliefPipelineInteraction._need, element='relief'),
-        Observable('shipments', ReliefPipelineInteraction._get_shipments, element='relief'),
+        ObservableSpec('need', ReliefPipelineInteraction._need, element='relief'),
+        ObservableSpec('shipments', ReliefPipelineInteraction._get_shipments, element='relief'),
     )
 
     def __init__(
@@ -824,7 +824,7 @@ class FoodReliefSystem(BaseSystem):
         self.cover = cover
         self.stock_time = stock_time
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         relief = ReliefPipelineElement(
@@ -900,9 +900,9 @@ class IrrigationSystem(BaseSystem):
     until = 730.0
     dt = 1.0
     observables = (
-        Observable('demand', IrrigationSchemeInteraction._get_demand, element='scheme'),
-        Observable('release', IrrigationSchemeInteraction._get_reservoir_release, element='scheme'),
-        Observable('pumping', IrrigationSchemeInteraction._get_pumping, element='scheme'),
+        ObservableSpec('demand', IrrigationSchemeInteraction._get_demand, element='scheme'),
+        ObservableSpec('release', IrrigationSchemeInteraction._get_reservoir_release, element='scheme'),
+        ObservableSpec('pumping', IrrigationSchemeInteraction._get_pumping, element='scheme'),
     )
 
     def __init__(
@@ -926,7 +926,7 @@ class IrrigationSystem(BaseSystem):
         self.canal_loss = canal_loss
         self.pump_capacity = pump_capacity
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         scheme = IrrigationSchemeElement(

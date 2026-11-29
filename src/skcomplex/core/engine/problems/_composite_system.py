@@ -14,7 +14,7 @@ from typing import ClassVar, TypedDict
 import numpy.typing as npt
 
 from ...base import BaseConfig
-from ...components import Observable, Tags
+from ...components import ObservableSpec, TagsSpec
 from ...components._parameter import _Parameter
 from ...components._state import _State
 from ...components.base import BaseComponent
@@ -31,7 +31,7 @@ class _RunSettings(TypedDict):
     until: float | None
     dt: float | None
     solver: BaseConfig | None
-    observables: Sequence[Observable]
+    observables: Sequence[ObservableSpec]
     initial_state: Mapping[str, object] | None
     invariants: Mapping[str, float] | None
     schedule: Mapping[str, Callable[[float], float | npt.ArrayLike]] | None
@@ -57,7 +57,7 @@ class _CompositeSystem(BaseComponent[BaseSpace]):
 
     until: ClassVar[float | None] = None
     dt: ClassVar[float | None] = None
-    observables: Sequence[Observable] = ()
+    observables: Sequence[ObservableSpec] = ()
     initial_state: ClassVar[Mapping[str, object] | None] = None
     invariants: ClassVar[Mapping[str, float] | None] = None
     schedule: ClassVar[Mapping[str, Callable[[float], float | npt.ArrayLike]] | None] = None
@@ -266,7 +266,7 @@ class _CompositeSystem(BaseComponent[BaseSpace]):
         }
 
     @staticmethod
-    def _join_tag(name: str, tags: Mapping[str, Tags], joining: frozenset[str]) -> frozenset[str]:
+    def _join_tag(name: str, tags: Mapping[str, TagsSpec], joining: frozenset[str]) -> frozenset[str]:
         """Return the values of the time or the space that components agree on.
 
         An error is raised when they disagree. Components that disagree are joined by the nested systems when each of
@@ -313,7 +313,7 @@ class _CompositeSystem(BaseComponent[BaseSpace]):
         )
         raise TagError(error_msg)
 
-    def _get_tags(self) -> Tags:
+    def _get_tags(self) -> TagsSpec:
         """Return the tags derived from the components.
 
         The space is `'none'` for a system without any space.
@@ -329,7 +329,7 @@ class _CompositeSystem(BaseComponent[BaseSpace]):
         tags = self._get_joined_tags()
         return tags if tags.space else replace(tags, space=frozenset({'none'}))
 
-    def _get_joined_tags(self) -> Tags:
+    def _get_joined_tags(self) -> TagsSpec:
         """Return the tags of the components, without a space for a spaceless system.
 
         Returns:
@@ -357,7 +357,7 @@ class _CompositeSystem(BaseComponent[BaseSpace]):
         laws = [item.laws for item in every]
         randomness = {item.randomness for item in every}
         stochastic = [item for item in every if item.randomness == 'stochastic']
-        return Tags(
+        return TagsSpec(
             time=time | nested_time,
             domains=frozenset().union(*(item.domains for item in every)),
             space=space.union(nested_space, *(item.space for item in components.values())),

@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from scipy.integrate import solve_ivp
 
-from skcomplex.core.components import Observable
+from skcomplex.core.components import ObservableSpec
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction, TrainingInteraction
 from skcomplex.core.components.laws import BaseLaw, RateLaw
@@ -109,7 +109,7 @@ def _fitting(learning_rate=0.05, optimizer='adam'):
         'fit',
         system='lv',
         trained=[f'pair.{name}' for name in RATES],
-        loss=Observable('error', _squared_error),
+        loss=ObservableSpec('error', _squared_error),
         data=data,
         optimizer=optimizer,
         optimizer_params={'learning_rate': learning_rate},
@@ -173,7 +173,7 @@ def test_loss_at_the_start():
     data, net = system.interactions[0].data['values'], system.systems[0]
     sequences, steps = system.interactions[0]._get_shape()
     trajectory = _trajectory(system, 1)
-    error = Observable('error', group='outputs', kind='sum', expression=_output_error)
+    error = ObservableSpec('error', group='outputs', kind='sum', expression=_output_error)
     losses = []
     for row in range(sequences):
         inputs, targets = data['inputs.x'][row], data['outputs.target'][row]
@@ -316,7 +316,7 @@ def test_tensor_trains():
         interactions=[CubicInteraction('cubic', target='species', T=tensor)],
     )
     data = {'values': {'species.target': rng.uniform(0.4, 0.8, (1, 5, 4))}, 'times': np.linspace(0.2, 1.0, 5)}
-    loss = Observable('error', group='species', kind='sum', expression=_node_error)
+    loss = ObservableSpec('error', group='species', kind='sum', expression=_node_error)
     training = TrainingInteraction('training', system='community', trained=['cubic.T'], loss=loss, data=data)
     system = System('fitting', systems=[inner], interactions=[training])
     gradient = _gradient(system, rate=1e-6)['community/cubic.T']
@@ -349,6 +349,6 @@ def test_trained_system_agrees_with_training():
         'inputs.x': lambda t: inputs[min(round(t), len(inputs) - 1)],
         'outputs.target': lambda t: targets[max(round(t) - 1, 0)],
     }
-    error = Observable('error', group='outputs', kind='sum', expression=_output_error)
+    error = ObservableSpec('error', group='outputs', kind='sum', expression=_output_error)
     run = net.set_params(backend=NumpyBackend()).prepare().simulate(until=steps, schedule=schedule, observables=[error])
     assert run.get_values('error')[1:].mean() == pytest.approx(expected, abs=1e-10)

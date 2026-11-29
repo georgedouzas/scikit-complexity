@@ -238,7 +238,7 @@ class TieKind(StrEnum):
 
 
 class ScheduleKind(StrEnum):
-    """A kind of schedule by which the members of a group update in a step, such as all at once.
+    """A kind of schedule by which the members of a group update, such as all at once.
 
     It is the one vocabulary of every owner that orders updates, each taking the schedules that apply to it.
     `'synchronous'` updates every member from the values at the start of the step, `'sequential'` one member after the
@@ -250,6 +250,9 @@ class ScheduleKind(StrEnum):
     their own clocks.
 
     Read more in the user guide, under Interactions.
+
+    See Also:
+        TieKind: Names how equal values are ranked.
 
     Examples:
         >>> from skcomplex.core.enums import ScheduleKind

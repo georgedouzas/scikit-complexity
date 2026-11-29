@@ -13,7 +13,7 @@ from typing import Annotated, ClassVar
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
@@ -535,7 +535,7 @@ class WheelRailContactSystem(BaseSystem):
         self.Mr = Mr
         self.Ms = Ms
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the rail and its sleeper, the wheels, the pad, and the ballast."""
         super()._prepare(context)
         rail = Element('rail', values={'z': 0.0, 'zs': 0.0, 'Mr': self.Mr, 'Ms': self.Ms})

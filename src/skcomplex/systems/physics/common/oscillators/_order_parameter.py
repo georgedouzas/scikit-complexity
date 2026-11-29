@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 from sage.all__sagemath_symbolics import Expression, I, exp
 
-from .....core.components import Observable
+from .....core.components import ObservableSpec
 
 
 def _phase_vector(member: SimpleNamespace) -> Expression:
@@ -24,7 +24,7 @@ def _modulus(name: str, s: SimpleNamespace) -> Expression:
     return abs(getattr(s, name))
 
 
-def order_parameter(label: str, group: str) -> list[Observable]:
+def order_parameter(label: str, group: str) -> list[ObservableSpec]:
     """Return the complex mean field of a group's phases and its modulus.
 
     The modulus is the order parameter.
@@ -49,6 +49,6 @@ def order_parameter(label: str, group: str) -> list[Observable]:
         ['order_field', 'order']
     """
     return [
-        Observable(f'{label}_field', _phase_vector, group=group),
-        Observable(label, partial(_modulus, f'{label}_field')),
+        ObservableSpec(f'{label}_field', _phase_vector, group=group),
+        ObservableSpec(label, partial(_modulus, f'{label}_field')),
     ]

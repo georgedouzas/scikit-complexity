@@ -15,7 +15,7 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.components.types import AgentViewProtocol
@@ -178,7 +178,7 @@ class FairFoodSystem(BaseSystem):
     topics = ('consumer choice', 'social influence', 'agents', 'grid')
     references = ('Brock and Durlauf 2001',)
     until = 50
-    observables = (Observable('fair_share', group='consumers', variable='fair'),)
+    observables = (ObservableSpec('fair_share', group='consumers', variable='fair'),)
 
     def __init__(
         self,
@@ -227,7 +227,7 @@ class FairFoodSystem(BaseSystem):
             + agent.social_weight * share,
         )
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

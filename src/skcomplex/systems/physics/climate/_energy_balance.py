@@ -13,7 +13,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo, tanh
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -329,7 +329,7 @@ class EnergyBalanceSystem(BaseSystem):
         self.T_ice = T_ice
         self.width = width
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the global temperature and its energy balance.
 
         Args:
@@ -428,7 +428,7 @@ class BudykoSellersSystem(BaseSystem):
         self.D = D
         self.C = C
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the latitude bands of one hemisphere and their energy balance.
 
         Args:
@@ -506,7 +506,7 @@ class DaisyworldSystem(DynamicalSystem):
     references = ('Watson and Lovelock 1983', 'Jensen 2023')
     until = 100.0
     dt = 0.5
-    observables = (Observable('temperature', _get_daisyworld_temperature),)
+    observables = (ObservableSpec('temperature', _get_daisyworld_temperature),)
 
     def __init__(
         self,

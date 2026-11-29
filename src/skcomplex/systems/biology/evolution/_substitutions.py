@@ -16,7 +16,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import ZZ, Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable, Tags
+from ....core.components import ObservableSpec, TagsSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, JumpLaw
@@ -108,7 +108,7 @@ class SubstitutionInteraction(Interaction):
 
     law_classes = (JumpLaw,)
 
-    def _get_tags(self) -> Tags:
+    def _get_tags(self) -> TagsSpec:
         """Return the tags of the jumps at a rate, the only laws of the interaction."""
         return self._get_variant_tags(self.law_classes)
 
@@ -249,21 +249,21 @@ class OriginFixationWalkSystem(BaseSystem):
         return s.substitution.F0 + s.field_share + s.coupling_share
 
     @staticmethod
-    def _walk_observables(loci: int, couplings: Array | None) -> list[Observable]:
+    def _walk_observables(loci: int, couplings: Array | None) -> list[ObservableSpec]:
         """Return the shares of the fields and the couplings, and the genome fitness.
 
         The shares are those in the fitness of the genome.
         """
         matrix = np.zeros((loci, loci)) if couplings is None else np.asarray(couplings)
         return [
-            Observable('field_share', OriginFixationWalkSystem._get_field_share, group='genome', kind='sum'),
-            Observable(
+            ObservableSpec('field_share', OriginFixationWalkSystem._get_field_share, group='genome', kind='sum'),
+            ObservableSpec(
                 'coupling_share',
                 group='genome',
                 variable='s',
                 kind=partial(OriginFixationWalkSystem._get_coupling_share, couplings=matrix),
             ),
-            Observable('fitness', OriginFixationWalkSystem._get_genome_fitness),
+            ObservableSpec('fitness', OriginFixationWalkSystem._get_genome_fitness),
         ]
 
     def __init__(
@@ -289,7 +289,7 @@ class OriginFixationWalkSystem(BaseSystem):
         self.F0 = F0
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a monomorphic population.
 
         Args:

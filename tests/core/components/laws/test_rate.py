@@ -9,7 +9,7 @@ import pytest
 from sage.all__sagemath_symbolics import oo, sin, var
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components.elements import Element, Period, Quantity
+from skcomplex.core.components.elements import Element, PeriodSpec, QuantitySpec
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.engine.solvers import VelocityVerletSolver
@@ -27,7 +27,7 @@ class PendulumElement(Element):
         self,
         label: str,
         *,
-        theta: Annotated[float, Period(2 * math.pi)] = 0.1,
+        theta: Annotated[float, PeriodSpec(2 * math.pi)] = 0.1,
         values: dict[str, object] | None = None,
     ) -> None:
         super().__init__(label, values=values)
@@ -104,7 +104,7 @@ class MismatchedInteraction(Interaction):
 class LeakyElement(Element):
     """Money that a rate law changes outside any flow."""
 
-    def __init__(self, label: str, *, money: Annotated[float, Quantity('money')] = 1.0) -> None:
+    def __init__(self, label: str, *, money: Annotated[float, QuantitySpec('money')] = 1.0) -> None:
         super().__init__(label)
         self.money = money
 

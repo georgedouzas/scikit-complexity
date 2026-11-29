@@ -4,7 +4,7 @@ import pytest
 from sage.all__sagemath_symbolics import sqrt
 
 from skcomplex.core.analysis import invariants
-from skcomplex.core.components import Observable
+from skcomplex.core.components import ObservableSpec
 from skcomplex.core.components.elements import Element
 from skcomplex.core.errors import AnalysisError
 from skcomplex.core.systems import System
@@ -37,10 +37,10 @@ def _lagrangian_three_body() -> System:
     return System(elements=[body], interactions=[motion])
 
 
-def _kepler_expressions() -> list[Observable]:
+def _kepler_expressions() -> list[ObservableSpec]:
     """Return the energy, the angular momentum, and the first momentum of the Kepler problem."""
     return [
-        Observable(
+        ObservableSpec(
             'energy',
             lambda s: (s.planet.px**2 + s.planet.py**2) / 2
             - s.planet.G
@@ -49,8 +49,8 @@ def _kepler_expressions() -> list[Observable]:
                 s.planet.x**2 + s.planet.y**2,
             ),
         ),
-        Observable('angular_momentum', lambda s: s.planet.x * s.planet.py - s.planet.y * s.planet.px),
-        Observable('px', lambda s: s.planet.px),
+        ObservableSpec('angular_momentum', lambda s: s.planet.x * s.planet.py - s.planet.y * s.planet.px),
+        ObservableSpec('px', lambda s: s.planet.px),
     ]
 
 
@@ -58,9 +58,9 @@ def test_poisson_brackets_bracket_the_components_of_the_angular_momentum():
     """Test that the bracket of a coordinate with its momentum is one and with the angular momentum is `-y`."""
     system = TwoBodyOrbitSystem().prepare().system_
     expressions = [
-        Observable('x', lambda s: s.planet.x),
-        Observable('px', lambda s: s.planet.px),
-        Observable('angular_momentum', lambda s: s.planet.x * s.planet.py - s.planet.y * s.planet.px),
+        ObservableSpec('x', lambda s: s.planet.x),
+        ObservableSpec('px', lambda s: s.planet.px),
+        ObservableSpec('angular_momentum', lambda s: s.planet.x * s.planet.py - s.planet.y * s.planet.px),
     ]
     brackets = poisson_brackets(system, expressions)
     namespace = invariants(system).namespace.planet
@@ -71,7 +71,7 @@ def test_poisson_brackets_bracket_the_components_of_the_angular_momentum():
 def test_poisson_brackets_reject_a_system_without_canonical_pairs():
     """Test that brackets of a system without a Hamiltonian interaction raise an error naming it."""
     with pytest.raises(AnalysisError, match='HamiltonianInteraction'):
-        poisson_brackets(SitnikovSystem().prepare().system_, [Observable('z', lambda s: s.body.z)])
+        poisson_brackets(SitnikovSystem().prepare().system_, [ObservableSpec('z', lambda s: s.body.z)])
 
 
 def test_noether_confirms_the_rotation_invariance_of_kepler_with_its_charge():

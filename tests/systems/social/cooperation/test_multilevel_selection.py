@@ -8,7 +8,7 @@ import pytest
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components import Observable
+from skcomplex.core.components import ObservableSpec
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
@@ -102,7 +102,7 @@ def test_moment_over_a_simplex_weights_every_cell_by_its_volume() -> None:
     space = _simplex()
     start = 2.0 * (space.volumes_ > 0)
     groups = AmountElement('groups', x=start, space=space)
-    observables = [Observable('total', total, group='groups')]
+    observables = [ObservableSpec('total', total, group='groups')]
     trajectory = System(elements=[groups]).prepare().simulate(until=0.1, dt=0.1, observables=observables)
     values = np.asarray(trajectory.get_values('total'), dtype=float)
     assert np.abs(values - 1.0).max() < 1e-12

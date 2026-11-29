@@ -10,7 +10,7 @@ from typing import ClassVar
 import numpy as np
 
 from ...base import BaseConfig
-from ...components import Tags
+from ...components import TagsSpec
 from ...enums import FormKind
 from ...errors import ContextError, SolverError, ValidationError
 from ...types import Array
@@ -139,7 +139,7 @@ class BaseSolver[P: BaseProblemSpec](BaseConfig[P, StepSpec]):
         raise NotImplementedError
 
     @classmethod
-    def get_supported_tags(cls) -> Tags:
+    def get_supported_tags(cls) -> TagsSpec:
         """Return the capability tags the solver supports.
 
         They come from the classes of time, space, and laws it supports.

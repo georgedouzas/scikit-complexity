@@ -6,7 +6,7 @@
 import re
 from collections.abc import Mapping, Sequence
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import BaseElement
 from ....core.components.interactions import BaseInteraction
 from ....core.engine.backends import BaseBackend
@@ -299,7 +299,7 @@ class DynamicalSystem(BaseSystem):
         """
         return list(self._get_equation_interactions())
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Check the equations and set `system_` to the element and its equations.
 
         Args:

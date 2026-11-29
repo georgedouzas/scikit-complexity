@@ -14,7 +14,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, identity_matrix, matrix, oo, sqrt, vector
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import NoiseLaw, RateLaw
@@ -233,7 +233,7 @@ class DeformableActiveParticlesSystem(BaseSystem):
         self.noise = noise
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of deformable self-propelled particles of Ohta and Ohkuma.
 
         Args:

@@ -14,8 +14,8 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Member
+from ....core.components import ObservableSpec
+from ....core.components.elements import Element, MemberSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import transfer
@@ -154,7 +154,7 @@ class CowElement(Element):
         self,
         label: str,
         *,
-        owner: Annotated[object, Member('herders')] = -1.0,
+        owner: Annotated[object, MemberSpec('herders')] = -1.0,
         energy: object = 4.0,
         values: Mapping[str, object] | None = None,
         size: int | None = None,
@@ -555,9 +555,9 @@ class TragedyOfTheCommonsSystem(BaseSystem):
     references = ('Hamill and Gilbert 2016 sec. 10.2', 'Hardin 1968')
     until = 100
     observables = (
-        Observable('grass', group='meadow', variable='grass', kind='sum'),
-        Observable('herd', group='cows', variable='energy', kind='count'),
-        Observable('quota', group='herders', variable='quota', kind='mean'),
+        ObservableSpec('grass', group='meadow', variable='grass', kind='sum'),
+        ObservableSpec('herd', group='cows', variable='energy', kind='count'),
+        ObservableSpec('quota', group='herders', variable='quota', kind='mean'),
     )
 
     @staticmethod
@@ -663,7 +663,7 @@ class TragedyOfTheCommonsSystem(BaseSystem):
             ),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

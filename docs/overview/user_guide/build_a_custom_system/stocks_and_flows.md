@@ -3,7 +3,7 @@
 This page builds stocks that change only through flows, as in system dynamics, checks that what flows is conserved, and
 finds the feedback loops that drive them. A stock is an amount that accumulates, such as the people of a town or the
 water in a bath, and a flow is a rate at which an amount enters or leaves a stock. In the library a stock is a value
-tagged with a quantity, such as `Annotated[float, Quantity('people')]`, and a flow is one rate law whose target maps
+tagged with a quantity, such as `Annotated[float, QuantitySpec('people')]`, and a flow is one rate law whose target maps
 each stock to the sign of its change, such as `RateLaw({s.alive: -1, s.dead: +1}, f, label='deaths')`.
 
 ## Stocks and their flows
@@ -17,7 +17,7 @@ through `series(x, points, values)`, a table function that is piecewise linear b
 them.
 
 ```python
-from skcomplex.core.components import Observable
+from skcomplex.core.components import ObservableSpec
 from skcomplex.core.components.laws.utils import series
 from skcomplex.core.systems import System
 from skcomplex.systems.general.dynamics import AnnotatedElement, FlowInteraction
@@ -31,7 +31,7 @@ people = AnnotatedElement('crowd', values={'n': 10.0, 'b': 0.03, 'd': 0.01}, qua
 births = FlowInteraction('births', target='crowd', enters='n', amount=lambda s: birth_rate(s.target))
 deaths = FlowInteraction('deaths', target='crowd', leaves='n', amount=lambda s: s.target.d * s.target.n)
 crowd = System(elements=[people], interactions=[births, deaths]).prepare()
-observed = [Observable('birth_rate', birth_rate, element='crowd')]
+observed = [ObservableSpec('birth_rate', birth_rate, element='crowd')]
 trajectory = crowd.simulate(until=10, dt=1.0, observables=observed)
 round(float(trajectory.get_values('crowd.births')[-1]), 3), round(float(trajectory.get_values('crowd.deaths')[-1]), 3)
 ```
@@ -42,7 +42,7 @@ and an interaction of your own may set it directly. The trajectory records every
 `crowd.births`, or after the interaction when its stocks belong to several elements.
 
 An intermediate expression, such as the birth rate, is a function of the namespace that the laws call.
-`Observable(label, function, element=element)` records the same function as the observable `<element>.<label>`,
+`ObservableSpec(label, function, element=element)` records the same function as the observable `<element>.<label>`,
 which Rerun logs under the element.
 
 ```python continuation
@@ -141,8 +141,8 @@ total net worth.
 ```python
 from typing import Annotated
 
-from skcomplex.core.components import Observable
-from skcomplex.core.components.elements import Element, Quantity
+from skcomplex.core.components import ObservableSpec
+from skcomplex.core.components.elements import Element, QuantitySpec
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.laws.utils import transfer
@@ -164,8 +164,8 @@ class Trader(Element):
     def __init__(
         self,
         label,
-        cash: Annotated[float, Quantity('money')] = 10.0,
-        claims: Annotated[float, Quantity('claims')] = 0.0,
+        cash: Annotated[float, QuantitySpec('money')] = 10.0,
+        claims: Annotated[float, QuantitySpec('claims')] = 0.0,
         equity=10.0,
         size=None,
     ):
@@ -176,7 +176,7 @@ class Trader(Element):
 
 
 lending = Interaction('lending', roles={'target': 'traders'}, laws=lambda s: [UpdateLaw(s.target, lend)])
-balance = Observable('net_worth', net_worth, group='traders', kind='sum')
+balance = ObservableSpec('net_worth', net_worth, group='traders', kind='sum')
 market = System(elements=[Trader('traders', size=3)], interactions=[lending]).prepare()
 traders = market.simulate(until=3, observables=[balance], invariants={'net_worth': 1e-9})
 float(traders.get_agents('traders', 3).values['cash'].sum())
@@ -275,7 +275,7 @@ Time in the module runs from zero, and `Time` in the file becomes `t + START`. T
 - The rest of the net rate of a stock is a [`RateLaw`](../core_components/laws.md#ratelaw) of an interaction.
   When it has the form `(goal - stock) / time` or `(goal - stock) * rate`, its rate is `(goal - stock) / time` of a
   goal function and a time function.
-- An auxiliary is a private function `_name(s, t)` of the module that the laws call, and an `Observable` under its
+- An auxiliary is a private function `_name(s, t)` of the module that the laws call, and an `ObservableSpec` under its
   snake-case name.
 - A lookup is a `series` of its input through its points. The built-in functions are `where`, `step`, `ramp`, `pulse`,
   `pulse_train`, `distributed_delay` for the delays and smoothings, `delayed`, `minimum`, `maximum`, `clip`, and the

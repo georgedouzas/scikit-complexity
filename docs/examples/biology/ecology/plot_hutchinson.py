@@ -22,7 +22,7 @@ observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default',
 trajectory = HutchinsonSystem(n=50.0, r=1.0, K=100.0, tau=2.0).prepare().simulate(observers=[observer])
 
 # %%
-# Period of the oscillation
+# PeriodSpec of the oscillation
 # -------------------------
 # Near the threshold the period of the oscillation is `4 tau`, and it lengthens as `r tau` grows. The time between
 # successive peaks of the settled oscillation should be somewhat above `4 tau = 8`, and the same at every peak.

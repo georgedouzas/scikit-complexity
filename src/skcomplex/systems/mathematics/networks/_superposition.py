@@ -14,7 +14,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
@@ -160,7 +160,7 @@ class NetworkSuperpositionSystem(BaseSystem):
         power = 1 - exponent
         return (low**power + uniform * (high**power - low**power)) ** (1 / power)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the nodes of the union of the subgraphs.
 
         Args:

@@ -14,7 +14,7 @@ import xgi
 
 from ...errors import SpaceError, ValidationError
 from ...types import Indices
-from .._tags import Tags
+from .._tags import TagsSpec
 from ._adjacency import AdjacencyNeighborhood
 from ._base import BaseNeighborhood, BaseSpace
 
@@ -95,10 +95,10 @@ class NetworkSpace(BaseSpace):
 
     space_tags: ClassVar[tuple[str, ...]] = ('network', 'hypergraph')
 
-    def _get_tags(self) -> Tags:
+    def _get_tags(self) -> TagsSpec:
         """Return the tags of the network: a hypergraph with hyperedges, and no laws."""
         hypergraph = isinstance(self.hyperedges, xgi.Hypergraph) or len(self.hyperedges) > 0
-        return Tags(space=frozenset({'hypergraph' if hypergraph else 'network'}))
+        return TagsSpec(space=frozenset({'hypergraph' if hypergraph else 'network'}))
 
     def __init__(
         self,

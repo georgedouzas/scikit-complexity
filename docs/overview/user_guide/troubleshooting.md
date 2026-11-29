@@ -141,7 +141,7 @@ Euler drifts off it.
 ```python
 import numpy as np
 
-from skcomplex.core.components import Observable
+from skcomplex.core.components import ObservableSpec
 from skcomplex.core.engine.solvers import EulerSolver
 from skcomplex.core.errors import ConservationError
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
@@ -154,7 +154,7 @@ def get_constant(t, values):
     return 0.024 * prey - 0.80 * np.log(prey) + 0.028 * predators - 0.55 * np.log(predators)
 
 
-constant = Observable('constant', function=get_constant)
+constant = ObservableSpec('constant', function=get_constant)
 try:
     system.set_params(solver=EulerSolver(dt=0.1)).prepare().simulate(
         until=20, dt=1.0, observables=[constant], invariants={'constant': 1e-3}
@@ -190,7 +190,7 @@ pressure as the isotropic tensor `p I`, whose divergence is `(partial(p, 0), par
 
 ## TensorSymmetryError
 
-A value that holds a symmetric tensor, `Annotated[object, Tensor('symmetric')]`, stores only its independent entries,
+A value that holds a symmetric tensor, `Annotated[object, SymmetrySpec('symmetric')]`, stores only its independent entries,
 so its rate must have the same symmetry. Here a field of strain on a lattice takes an antisymmetric rate.
 
 ```python
@@ -198,7 +198,7 @@ from typing import Annotated
 
 from sage.all__sagemath_symbolics import SR, matrix
 
-from skcomplex.core.components.elements import Element, Tensor
+from skcomplex.core.components.elements import Element, SymmetrySpec
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.spaces import LatticeSpace
@@ -207,7 +207,7 @@ from skcomplex.core.systems import System
 
 
 class Strain(Element):
-    def __init__(self, label, *, S: Annotated[object, Tensor('symmetric')] = 0.0, space=None):
+    def __init__(self, label, *, S: Annotated[object, SymmetrySpec('symmetric')] = 0.0, space=None):
         super().__init__(label, space=space)
         self.S = S
 

@@ -5,7 +5,7 @@ from typing import Annotated
 
 import pytest
 
-from skcomplex.core.components.elements import Element, Quantity
+from skcomplex.core.components.elements import Element, QuantitySpec
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import step, where
@@ -18,7 +18,7 @@ from skcomplex.systems.biology.common.populations import PopulationElement
 class TubElement(Element):
     """Tub of water, a quantity that flows in and out."""
 
-    def __init__(self, label: str, water: Annotated[float, Quantity('water')] = 50.0) -> None:
+    def __init__(self, label: str, water: Annotated[float, QuantitySpec('water')] = 50.0) -> None:
         super().__init__(label)
         self.water = water
 

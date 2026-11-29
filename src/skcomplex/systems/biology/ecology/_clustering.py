@@ -12,7 +12,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import JumpLaw
@@ -162,8 +162,8 @@ class NeutralClusteringSystem(BaseSystem):
     until = 50.0
     dt = 0.5
     observables = (
-        Observable('mean', group='patches', variable='x', kind='mean'),
-        Observable('variance', group='patches', variable='x', kind='var'),
+        ObservableSpec('mean', group='patches', variable='x', kind='mean'),
+        ObservableSpec('variance', group='patches', variable='x', kind='var'),
     )
 
     def __init__(
@@ -197,7 +197,7 @@ class NeutralClusteringSystem(BaseSystem):
                 pairs.extend(zip(indices.ravel().tolist(), neighbours.ravel().tolist(), strict=True))
         return pairs
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of organisms that divide.
 
         Args:

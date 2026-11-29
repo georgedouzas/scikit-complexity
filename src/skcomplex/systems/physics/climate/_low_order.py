@@ -10,7 +10,7 @@ import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, vector
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -257,7 +257,7 @@ class Lorenz84System(BaseSystem):
         self.F = F
         self.G = G
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the jet and the eddies of the atmosphere.
 
         Args:
@@ -327,7 +327,7 @@ class Lorenz96System(BaseSystem):
         self.F = F
         self.perturbation = perturbation
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a ring of sites, at the steady state but for the first one.
 
         Args:
@@ -473,7 +473,7 @@ class GeodynamoSystem(BaseSystem):
         self.nu = nu
         self.Gamma = Gamma
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the fields and the flow of the dynamo.
 
         Args:

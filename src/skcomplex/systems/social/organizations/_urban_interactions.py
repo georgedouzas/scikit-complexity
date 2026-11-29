@@ -15,7 +15,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import exp, ln, oo, pi, sin
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
@@ -147,7 +147,7 @@ class UrbanScalingInteractionsSystem(BaseSystem):
         'Papadopoulos et al. 2015',
     )
     until = 297
-    observables = (Observable('total_meetings', group='residents', variable='meetings', kind='sum'),)
+    observables = (ObservableSpec('total_meetings', group='residents', variable='meetings', kind='sum'),)
 
     def __init__(
         self,
@@ -189,7 +189,7 @@ class UrbanScalingInteractionsSystem(BaseSystem):
         )
         return 1 - logistic(distance, radius - 2 * ln(spread), 2 * temperature)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         if self.exponent <= MIN_EXPONENT:

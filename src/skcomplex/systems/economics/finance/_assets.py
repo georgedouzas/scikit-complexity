@@ -5,7 +5,7 @@
 
 from collections.abc import Sequence
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -62,7 +62,7 @@ class GeometricBrownianMotionSystem(BaseSystem):
         self.mu = mu
         self.sigma = sigma
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         self.system_ = System(

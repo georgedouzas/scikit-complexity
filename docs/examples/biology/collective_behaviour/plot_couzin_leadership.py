@@ -18,7 +18,7 @@ import numpy as np
 import rerun as rr
 import rerun.blueprint as rrb
 
-from skcomplex.core.components import Observable
+from skcomplex.core.components import ObservableSpec
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.collective_behaviour import CouzinLeadershipSystem
 
@@ -49,7 +49,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-heading_x = Observable('heading_x', group='shoal', variable='vx')
+heading_x = ObservableSpec('heading_x', group='shoal', variable='vx')
 trajectory = (
     CouzinLeadershipSystem(n_fish=50, informed=0.1, side=SIDE, random_state=0)
     .prepare()

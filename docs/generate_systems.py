@@ -17,7 +17,7 @@ from gallery_tools import Example, build_from_environment, library_systems
 from inventory_checks import InventoryError, inventory_problems
 
 from skcomplex.core.analysis import symbolic
-from skcomplex.core.components import Tags
+from skcomplex.core.components import TagsSpec
 from skcomplex.core.components.elements import BaseElement
 from skcomplex.core.components.interactions import BaseInteraction
 from skcomplex.core.errors import AnalysisError
@@ -56,7 +56,7 @@ def _built(system: type[BaseSystem]) -> BaseSystem:
     return BUILT[key]
 
 
-def _tags(system: type[BaseSystem]) -> Tags:
+def _tags(system: type[BaseSystem]) -> TagsSpec:
     """Return the capability tags of a system class.
 
     They are those of the system it builds with its default parameters.
@@ -105,7 +105,7 @@ def _tag_values(values: Iterable[str] | str | None, empty: str = 'any') -> str:
     return ', '.join(f'`{value}`' for value in found) or empty
 
 
-def _tag_cell(tags: Tags, name: str) -> str:
+def _tag_cell(tags: TagsSpec, name: str) -> str:
     """Return the values of one capability tag, an empty structure read as fixed."""
     return _tag_values(getattr(tags, name), empty='fixed' if name == 'structure' else 'any')
 
@@ -435,7 +435,10 @@ def catalog_page(inventory: dict[str, Any], titles: dict[str, str]) -> str:
     ]
     header = ['System', 'Class', 'Parameters', 'Time', 'Space', 'Laws', 'Randomness']
     for field in sorted({system.get_field() for _, system in entries}):
-        listed = sorted((entry for entry in entries if entry[1].get_field() == field), key=lambda entry: titles[entry[0]])
+        listed = sorted(
+            (entry for entry in entries if entry[1].get_field() == field),
+            key=lambda entry: titles[entry[0]],
+        )
         statement = f'from skcomplex.systems.{field.replace("/", ".")} import <Class>'
         rows = (_catalog_row(name, system, titles) for name, system in listed)
         lines += ['', f'### {field}', '', f'`{statement}`', '', *_table(header, rows)]

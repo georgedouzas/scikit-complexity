@@ -14,7 +14,7 @@ import networkx as nx
 import numpy as np
 from sage.all__sagemath_symbolics import sin
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -217,7 +217,7 @@ class AdaptiveKuramotoSystem(BaseSystem):
         self.omega = omega
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of globally coupled phase oscillators whose weights adapt to the phase differences.
 
         Args:

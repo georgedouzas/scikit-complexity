@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 import rerun as rr
 
-from skcomplex.core.components.elements import Element, Tensor
+from skcomplex.core.components.elements import Element, SymmetrySpec
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.spaces import BaseSpace, LatticeSpace
@@ -21,7 +21,7 @@ class _NematicElement(Element):
     def __init__(
         self,
         label,
-        Q: Annotated[object, Tensor('traceless')] = 0.0,
+        Q: Annotated[object, SymmetrySpec('traceless')] = 0.0,
         rho: float = 1.0,
         p: object = 0.0,
         *,

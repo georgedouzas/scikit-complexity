@@ -15,7 +15,7 @@ from sage.all__sagemath_symbolics import SR, oo
 from sage.sets.real_set import RealSet
 
 from ....core import systems
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import EventLaw, RateLaw
@@ -444,7 +444,7 @@ class ProjectileSystem(systems.BaseSystem):
         self.mass = mass
         self.drag = drag
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a particle launched under uniform gravity, optionally slowed by linear drag.
 
         The drag acts even when its coefficient is zero, so that the horizontal position moves as a state.
@@ -527,7 +527,7 @@ class HarmonicOscillatorSystem(systems.BaseSystem):
         self.mass = mass
         self.damping = damping
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a particle on a spring, optionally damped.
 
         Args:
@@ -603,7 +603,7 @@ class PendulumSystem(systems.BaseSystem):
         self.g = g
         self.l = l
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a pendulum, whose angle follows Newton's second law `m l θ'' = -m g sin θ`.
 
         Args:
@@ -691,7 +691,7 @@ class DrivenDampedOscillatorSystem(systems.BaseSystem):
         self.F = F
         self.omega = omega
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a mass on a spring with damping and a periodic force.
 
         Args:
@@ -770,7 +770,7 @@ class BouncingBallSystem(systems.BaseSystem):
         self.g = g
         self.e = e
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a ball that falls under gravity and bounces off the floor.
 
         Args:
@@ -857,7 +857,7 @@ class NewtonsCradleSystem(systems.BaseSystem):
         self.length = length
         self.g = g
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of pendulum balls in a row that pass momentum along by elastic collisions.
 
         Args:
@@ -953,7 +953,7 @@ class CircularBilliardSystem(systems.BaseSystem):
         self.vy = vy
         self.radius = radius
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a particle moving freely inside a circle and reflecting off its wall.
 
         Args:

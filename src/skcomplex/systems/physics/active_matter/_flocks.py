@@ -18,8 +18,8 @@ import numpy as np
 from sage.all__sagemath_symbolics import Expression, I, atan2, cos, exp, oo, sin, sqrt
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Period
+from ....core.components import ObservableSpec
+from ....core.components.elements import Element, PeriodSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
 from ....core.components.laws.utils import draw, neighbors, where
@@ -79,7 +79,7 @@ class CohesiveParticleElement(Element):
         label: str,
         *,
         x: object = (0.0, 0.0),
-        theta: Annotated[object, Period(2 * math.pi)] = 0.0,
+        theta: Annotated[object, PeriodSpec(2 * math.pi)] = 0.0,
         size: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
@@ -219,7 +219,7 @@ class NematicParticleElement(Element):
         label: str,
         *,
         x: object = (0.0, 0.0),
-        theta: Annotated[object, Period(2 * math.pi)] = 0.0,
+        theta: Annotated[object, PeriodSpec(2 * math.pi)] = 0.0,
         eta: object = 0.1,
         size: int | None = None,
         space: BaseSpace | None = None,
@@ -270,7 +270,7 @@ class VicsekParticleElement(Element):
         label: str,
         *,
         x: object = (0.0, 0.0),
-        theta: Annotated[object, Period(2 * math.pi)] = 0.0,
+        theta: Annotated[object, PeriodSpec(2 * math.pi)] = 0.0,
         eta: Annotated[object, RealSet.closed_open(0, oo)] = 0.1,
         size: int | None = None,
         space: BaseSpace | None = None,
@@ -380,16 +380,16 @@ class HeadingAlignmentInteraction(Interaction):
         self.laws_ = [UpdateLaw(member.theta, mean + noise)]
 
 
-def _get_orders(group: str) -> list[Observable]:
+def _get_orders(group: str) -> list[ObservableSpec]:
     """Return the mean heading and axis of a group of flockers and their moduli.
 
     The moduli are the polar and nematic orders.
     """
     return [
-        Observable('mean_heading', _get_member_heading, group=group),
-        Observable('polarization', _get_polarization),
-        Observable('mean_axis', _get_axis, group=group),
-        Observable('nematic_order', _get_nematic_order),
+        ObservableSpec('mean_heading', _get_member_heading, group=group),
+        ObservableSpec('polarization', _get_polarization),
+        ObservableSpec('mean_axis', _get_axis, group=group),
+        ObservableSpec('nematic_order', _get_nematic_order),
     ]
 
 
@@ -530,7 +530,7 @@ class VicsekSystem(BaseSystem):
         self.delay = delay
         self.memory = memory
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of Vicsek particles in a periodic box.
 
         Args:
@@ -658,7 +658,7 @@ class GregoireChateSystem(BaseSystem):
         self.beta = beta
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the Grégoire-Chaté system of aligning particles that also attract and repel.
 
         Args:
@@ -762,7 +762,7 @@ class GinelliNematicsSystem(BaseSystem):
         self.eta = eta
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of polar particles with nematic alignment.
 
         Args:

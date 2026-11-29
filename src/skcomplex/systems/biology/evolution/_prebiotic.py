@@ -16,7 +16,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -281,7 +281,7 @@ class EigenQuasispeciesSystem(BaseSystem):
         gained = u * source_fitness * source.x + kept * (1 - sigma) * s.target.x
         return [UpdateLaw(s.target.x, gained / self._get_mean_fitness(master))]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of shares of a population around a master sequence.
 
         Args:
@@ -376,7 +376,7 @@ class HypercyclesSystem(BaseSystem):
         self.omega = omega
         self.topology = topology
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a hypercycle of self-replicating molecules.
 
         Args:

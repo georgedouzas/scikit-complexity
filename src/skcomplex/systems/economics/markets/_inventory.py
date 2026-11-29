@@ -13,8 +13,8 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Quantity
+from ....core.components import ObservableSpec
+from ....core.components.elements import Element, QuantitySpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
 from ....core.components.laws.utils import distributed_delay, maximum, minimum, step
@@ -70,7 +70,7 @@ class CarDealershipElement(Element):
         self,
         label: str,
         *,
-        inventory: Annotated[float, RealSet.closed_open(0, oo), Quantity('cars')] = 200.0,
+        inventory: Annotated[float, RealSet.closed_open(0, oo), QuantitySpec('cars')] = 200.0,
         demand: Annotated[float, RealSet.closed_open(0, oo)] = 20.0,
         demand_step: float = 2.0,
         step_time: Annotated[float, RealSet.closed_open(0, oo)] = 25.0,
@@ -181,9 +181,9 @@ class CarDealerSystem(BaseSystem):
     until = 100.0
     dt = 1.0
     observables = (
-        Observable('perceived', _get_perceived, element='dealer'),
-        Observable('desired_inventory', _get_desired_inventory, element='dealer'),
-        Observable('orders', _get_orders, element='dealer'),
+        ObservableSpec('perceived', _get_perceived, element='dealer'),
+        ObservableSpec('desired_inventory', _get_desired_inventory, element='dealer'),
+        ObservableSpec('orders', _get_orders, element='dealer'),
     )
 
     @staticmethod
@@ -226,7 +226,7 @@ class CarDealerSystem(BaseSystem):
             RateLaw({s.target.inventory: -1}, _get_sales(dealer), label='sales'),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         dealer = CarDealershipElement(

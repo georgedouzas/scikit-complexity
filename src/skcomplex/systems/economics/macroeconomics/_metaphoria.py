@@ -16,8 +16,8 @@ from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
 from ....core.analysis import distribution
-from ....core.components import Observable
-from ....core.components.elements import Element, Member, Quantity
+from ....core.components import ObservableSpec
+from ....core.components.elements import Element, MemberSpec, QuantitySpec
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import pairs, transfer
@@ -105,8 +105,8 @@ class CentralBankElement(Element):
         self,
         label: str,
         *,
-        money: Annotated[object, Quantity('money')] = 0.0,
-        loans: Annotated[object, Quantity('credit')] = 0.0,
+        money: Annotated[object, QuantitySpec('money')] = 0.0,
+        loans: Annotated[object, QuantitySpec('credit')] = 0.0,
         values: Mapping[str, object] | None = None,
         size: int | None = None,
         space: BaseSpace | None = None,
@@ -321,11 +321,11 @@ class SettlerElement(Element):
         label: str,
         *,
         food: object = 10.0,
-        money: Annotated[object, Quantity('money')] = 0.0,
-        loans: Annotated[object, Quantity('credit')] = 0.0,
+        money: Annotated[object, QuantitySpec('money')] = 0.0,
+        loans: Annotated[object, QuantitySpec('credit')] = 0.0,
         age: Annotated[object, NN] = 20.0,
-        parent: Annotated[object, Member('people')] = -1.0,
-        employer: Annotated[object, Member('businesses')] = -1.0,
+        parent: Annotated[object, MemberSpec('people')] = -1.0,
+        employer: Annotated[object, MemberSpec('businesses')] = -1.0,
         harvested: object = 0.0,
         born: object = -100.0,
         fate: object = ALIVE,
@@ -586,12 +586,12 @@ class BusinessElement(Element):
         self,
         label: str,
         *,
-        money: Annotated[object, Quantity('money')] = 0.0,
-        loans: Annotated[object, Quantity('credit')] = 0.0,
+        money: Annotated[object, QuantitySpec('money')] = 0.0,
+        loans: Annotated[object, QuantitySpec('credit')] = 0.0,
         stock: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         wage: Annotated[object, RealSet.closed_open(0, oo)] = 4.0,
         price: Annotated[object, RealSet.open(0, oo)] = 1.0,
-        owner: Annotated[object, Member('people')] = -1.0,
+        owner: Annotated[object, MemberSpec('people')] = -1.0,
         workers: Annotated[object, NN] = 1.0,
         vacancies: Annotated[object, NN] = 1.0,
         revenue: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
@@ -1151,18 +1151,18 @@ class MetaphoriaSystem(BaseSystem):
         return 0.0 if gini is None else gini
 
     @staticmethod
-    def _get_metaphoria_observables(system: System) -> list[Observable]:
+    def _get_metaphoria_observables(system: System) -> list[ObservableSpec]:
         """Return the population, the Gini coefficient of money, and the bank balance.
 
         The population is the living one, of a monetary economy.
         """
         observables = [
-            Observable('population', group='people', variable='fate', kind=MetaphoriaSystem._get_living),
-            Observable('money_gini', group='people', variable='money', kind=MetaphoriaSystem._get_money_gini),
+            ObservableSpec('population', group='people', variable='fate', kind=MetaphoriaSystem._get_living),
+            ObservableSpec('money_gini', group='people', variable='money', kind=MetaphoriaSystem._get_money_gini),
         ]
         if any(element.label == 'bank' for element in system.elements):
             observables.append(
-                Observable('bank_balance', MetaphoriaSystem._get_bank_balance, group='bank', kind='sum'),
+                ObservableSpec('bank_balance', MetaphoriaSystem._get_bank_balance, group='bank', kind='sum'),
             )
         return observables
 
@@ -1214,7 +1214,7 @@ class MetaphoriaSystem(BaseSystem):
                 bank.money -= income
                 holder.money += income
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         shape = self.shape

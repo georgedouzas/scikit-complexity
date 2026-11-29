@@ -15,8 +15,8 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Member
+from ....core.components import ObservableSpec
+from ....core.components.elements import Element, MemberSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.types import AgentViewProtocol
@@ -119,7 +119,7 @@ class FirmElement(Element):
         bid: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         loan: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         rate: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        partner: Annotated[object, Member('banks')] = -1,
+        partner: Annotated[object, MemberSpec('banks')] = -1,
         gross_return: object = 0.0,
         injected: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         defaulted: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0,
@@ -483,14 +483,14 @@ class CreditNetworksSystem(BaseSystem):
     references = ('Caiani et al. 2016 ch. 2', 'Delli Gatti et al. 2010')
     until = 100
     observables = (
-        Observable('herfindahl', group='banks', variable='lent', kind=_get_herfindahl),
-        Observable('largest_share', group='banks', variable='lent', kind=_get_largest_share),
-        Observable('bank_equity', group='banks', variable='equity', kind='sum'),
-        Observable('firm_worth', group='firms', variable='net_worth', kind='sum'),
-        Observable('returns', group='firms', variable='gross_return', kind='sum'),
-        Observable('injected', group='firms', variable='injected', kind='sum'),
-        Observable('defaults', group='firms', variable='defaulted', kind='sum'),
-        Observable('bad_debt', group='banks', variable='losses', kind='sum'),
+        ObservableSpec('herfindahl', group='banks', variable='lent', kind=_get_herfindahl),
+        ObservableSpec('largest_share', group='banks', variable='lent', kind=_get_largest_share),
+        ObservableSpec('bank_equity', group='banks', variable='equity', kind='sum'),
+        ObservableSpec('firm_worth', group='firms', variable='net_worth', kind='sum'),
+        ObservableSpec('returns', group='firms', variable='gross_return', kind='sum'),
+        ObservableSpec('injected', group='firms', variable='injected', kind='sum'),
+        ObservableSpec('defaults', group='firms', variable='defaulted', kind='sum'),
+        ObservableSpec('bad_debt', group='banks', variable='losses', kind='sum'),
     )
 
     def __init__(
@@ -538,7 +538,7 @@ class CreditNetworksSystem(BaseSystem):
         firm.rate = value
         bank.lent += quantity
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

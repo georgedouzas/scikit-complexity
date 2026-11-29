@@ -14,8 +14,8 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Quantity
+from ....core.components import ObservableSpec
+from ....core.components.elements import Element, QuantitySpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
 from ....core.components.laws.utils import distributed_delay, maximum, minimum, step
@@ -86,8 +86,8 @@ class EchelonElement(Element):
         self,
         label: str,
         *,
-        inventory: Annotated[float, RealSet.closed_open(0, oo), Quantity('beer')] = 12.0,
-        in_transit: Annotated[float, RealSet.closed_open(0, oo), Quantity('beer')] = 8.0,
+        inventory: Annotated[float, RealSet.closed_open(0, oo), QuantitySpec('beer')] = 12.0,
+        in_transit: Annotated[float, RealSet.closed_open(0, oo), QuantitySpec('beer')] = 8.0,
         backlog: Annotated[float, RealSet.closed_open(0, oo)] = 4.0,
         expected: Annotated[float, RealSet.closed_open(0, oo)] = 4.0,
         supply_line: Annotated[float, RealSet.closed_open(0, oo)] = 16.0,
@@ -180,8 +180,8 @@ class FactoryElement(EchelonElement):
         self,
         label: str,
         *,
-        inventory: Annotated[float, RealSet.closed_open(0, oo), Quantity('beer')] = 12.0,
-        in_transit: Annotated[float, RealSet.closed_open(0, oo), Quantity('beer')] = 8.0,
+        inventory: Annotated[float, RealSet.closed_open(0, oo), QuantitySpec('beer')] = 12.0,
+        in_transit: Annotated[float, RealSet.closed_open(0, oo), QuantitySpec('beer')] = 8.0,
         backlog: Annotated[float, RealSet.closed_open(0, oo)] = 4.0,
         expected: Annotated[float, RealSet.closed_open(0, oo)] = 4.0,
         supply_line: Annotated[float, RealSet.closed_open(0, oo)] = 16.0,
@@ -276,8 +276,8 @@ class RetailerElement(EchelonElement):
         self,
         label: str,
         *,
-        inventory: Annotated[float, RealSet.closed_open(0, oo), Quantity('beer')] = 12.0,
-        in_transit: Annotated[float, RealSet.closed_open(0, oo), Quantity('beer')] = 8.0,
+        inventory: Annotated[float, RealSet.closed_open(0, oo), QuantitySpec('beer')] = 12.0,
+        in_transit: Annotated[float, RealSet.closed_open(0, oo), QuantitySpec('beer')] = 8.0,
         backlog: Annotated[float, RealSet.closed_open(0, oo)] = 4.0,
         expected: Annotated[float, RealSet.closed_open(0, oo)] = 4.0,
         supply_line: Annotated[float, RealSet.closed_open(0, oo)] = 16.0,
@@ -614,9 +614,9 @@ class BeerGameSystem(BaseSystem):
     until = 36.0
     dt = 0.5
     observables = (
-        *(Observable('orders', BreweryInteraction._get_orders, element=label) for label in ECHELONS),
-        *(Observable('shipments', EchelonElement._get_shipments, element=label) for label in ECHELONS),
-        Observable('customers.orders', _get_customer_orders),
+        *(ObservableSpec('orders', BreweryInteraction._get_orders, element=label) for label in ECHELONS),
+        *(ObservableSpec('shipments', EchelonElement._get_shipments, element=label) for label in ECHELONS),
+        ObservableSpec('customers.orders', _get_customer_orders),
     )
 
     @staticmethod
@@ -724,7 +724,7 @@ class BeerGameSystem(BaseSystem):
             ],
         )
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         throughput = self.demand * self.dispatch_time

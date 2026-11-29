@@ -18,7 +18,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import EventLaw
@@ -476,7 +476,7 @@ class BilliardsSystem(BaseSystem):
         self.height = height
         self.spacing = spacing
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a particle moving freely on a billiard table.
 
         Args:

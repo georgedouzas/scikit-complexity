@@ -16,7 +16,7 @@ from sage.all__sagemath_symbolics import Expression, oo, sqrt
 from sage.sets.real_set import RealSet
 from scipy import stats
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -149,10 +149,10 @@ class OscillatorDeathSystem(BaseSystem):
     until = 20.0
     dt = 0.2
     observables = (
-        Observable('amplitude', _get_amplitude, group='oscillators'),
-        Observable('X', group='oscillators', variable='x'),
-        Observable('Y', group='oscillators', variable='y'),
-        Observable('order', _get_order),
+        ObservableSpec('amplitude', _get_amplitude, group='oscillators'),
+        ObservableSpec('X', group='oscillators', variable='x'),
+        ObservableSpec('Y', group='oscillators', variable='y'),
+        ObservableSpec('order', _get_order),
     )
 
     @staticmethod
@@ -207,7 +207,7 @@ class OscillatorDeathSystem(BaseSystem):
         message = f'The distribution must be one of {DISTRIBUTIONS}, got {distribution!r}.'
         raise ValidationError(message)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of globally coupled Stuart-Landau oscillators.
 
         Args:
@@ -298,11 +298,11 @@ class HeterogeneousGlobalCouplingSystem(BaseSystem):
     until = 40.0
     dt = 0.2
     observables = (
-        Observable('amplitude', _get_amplitude, group='systems'),
-        Observable('X', group='systems', variable='x'),
-        Observable('Y', group='systems', variable='y'),
-        Observable('V', _get_time_scale_deviation_x, group='systems'),
-        Observable('W', _get_time_scale_deviation_y, group='systems'),
+        ObservableSpec('amplitude', _get_amplitude, group='systems'),
+        ObservableSpec('X', group='systems', variable='x'),
+        ObservableSpec('Y', group='systems', variable='y'),
+        ObservableSpec('V', _get_time_scale_deviation_x, group='systems'),
+        ObservableSpec('W', _get_time_scale_deviation_y, group='systems'),
     )
 
     def __init__(
@@ -326,7 +326,7 @@ class HeterogeneousGlobalCouplingSystem(BaseSystem):
         self.heterogeneity = heterogeneity
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of globally coupled oscillators with heterogeneous time scales.
 
         Args:

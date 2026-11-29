@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from skcomplex.core.analysis import loops
-from skcomplex.core.components.elements import Element, Quantity
+from skcomplex.core.components.elements import Element, QuantitySpec
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.errors import ConservationError, LabelError, ValidationError
@@ -23,8 +23,8 @@ class PeopleElement(Element):
         self,
         label: str,
         *,
-        n: Annotated[float, Quantity('people')] = 10.0,
-        m: Annotated[float, Quantity('people')] = 0.0,
+        n: Annotated[float, QuantitySpec('people')] = 10.0,
+        m: Annotated[float, QuantitySpec('people')] = 0.0,
     ) -> None:
         super().__init__(label)
         self.n = n
@@ -38,9 +38,9 @@ class LedgerElement(Element):
         self,
         label: str,
         *,
-        n: Annotated[float, Quantity('people')] = 1.0,
-        m: Annotated[float, Quantity('people')] = 0.0,
-        k: Annotated[float, Quantity('money')] = 0.0,
+        n: Annotated[float, QuantitySpec('people')] = 1.0,
+        m: Annotated[float, QuantitySpec('people')] = 0.0,
+        k: Annotated[float, QuantitySpec('money')] = 0.0,
     ) -> None:
         super().__init__(label)
         self.n = n

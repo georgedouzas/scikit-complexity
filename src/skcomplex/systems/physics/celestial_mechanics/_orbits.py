@@ -18,7 +18,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, cos, oo, sqrt
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -357,7 +357,7 @@ class TwoBodyOrbitSystem(BaseSystem):
     until = 6.0
     dt = 0.01
     invariants: ClassVar[Mapping[str, float]] = {'planet.energy': 1e-6}
-    observables = (Observable('energy', _get_kepler_energy, element='planet'),)
+    observables = (ObservableSpec('energy', _get_kepler_energy, element='planet'),)
 
     def __init__(
         self,
@@ -381,7 +381,7 @@ class TwoBodyOrbitSystem(BaseSystem):
         """Return the Hamiltonian of the Kepler problem of the target."""
         return _get_kepler_energy(s.target)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a light planet orbiting a heavy star, integrated by the symplectic Yoshida method.
 
         Args:
@@ -484,7 +484,7 @@ class NBodySystem(BaseSystem):
             raise ValidationError(error_msg)
         return PRESETS[name]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of bodies in the plane that attract pairwise by Newtonian gravity.
 
         Args:
@@ -623,7 +623,7 @@ class RestrictedThreeBodySystem(BaseSystem):
     until = 20.0
     dt = 0.02
     invariants: ClassVar[Mapping[str, float]] = {'body.energy': 1e-6}
-    observables = (Observable('energy', _get_rotating_frame_energy, element='body'),)
+    observables = (ObservableSpec('energy', _get_rotating_frame_energy, element='body'),)
 
     def __init__(
         self,
@@ -644,7 +644,7 @@ class RestrictedThreeBodySystem(BaseSystem):
         self.vy = vy
         self.mu = mu
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a light body in the frame that rotates with two primaries.
 
         Args:
@@ -720,7 +720,7 @@ class SitnikovSystem(BaseSystem):
         self.vz = vz
         self.e = e
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a light body on the axis of two equal primaries.
 
         Args:

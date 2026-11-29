@@ -14,7 +14,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, exp
 from sage.modules.free_module_element import FreeModuleElement
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import (
@@ -238,7 +238,7 @@ class ForestSizeStructureSystem(BaseSystem):
         self.fecundity = fecundity
         self.resources = resources
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the McKendrick-von Foerster density of trees.
 
         Args:

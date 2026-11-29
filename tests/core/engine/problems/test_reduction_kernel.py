@@ -10,8 +10,8 @@ import pytest
 import scipy.sparse
 from sage.all__sagemath_symbolics import cos, heaviside, sin, tanh
 
-from skcomplex.core.components import Observable
-from skcomplex.core.components.elements import Element, Period
+from skcomplex.core.components import ObservableSpec
+from skcomplex.core.components.elements import Element, PeriodSpec
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import reduction
@@ -55,7 +55,7 @@ class PhaseElement(Element):
         self,
         label: str,
         *,
-        theta: Annotated[object, Period(2 * math.pi)] = 0.0,
+        theta: Annotated[object, PeriodSpec(2 * math.pi)] = 0.0,
         omega: object = 1.0,
         size: int | None = None,
     ) -> None:
@@ -255,7 +255,7 @@ def test_instantaneous_mean_in_interaction():
     class NeuronElement(Element):
         """Neuron element."""
 
-        def __init__(self, label: str, *, theta: Annotated[object, Period(2 * math.pi)] = 0.0, size=None) -> None:
+        def __init__(self, label: str, *, theta: Annotated[object, PeriodSpec(2 * math.pi)] = 0.0, size=None) -> None:
             super().__init__(label, size=size)
             self.theta = theta
 
@@ -439,8 +439,8 @@ def test_kuramoto_through_observables(backend):
     """Test that laws reading observables of their own partition compile to one ODE at the current state."""
     system, theta, omega = _kuramoto(40, observables=True)
     observables = [
-        Observable('X', _cosine, group='oscillators'),
-        Observable('Y', _sine, group='oscillators'),
+        ObservableSpec('X', _cosine, group='oscillators'),
+        ObservableSpec('Y', _sine, group='oscillators'),
     ]
     problem = system.set_params(backend=backend()).prepare(observables)._problem
     assert problem.form.name == 'ODE'
@@ -455,7 +455,7 @@ def test_callable_observable_in_same_partition():
         interactions=[ReaderInteraction('reader', target='soil', source='spread')],
     )
     with pytest.raises(ValidationError, match=r'spread.*symbolically.*another'):
-        system.prepare([Observable('spread', group='herd', variable='x', kind=np.ptp)])
+        system.prepare([ObservableSpec('spread', group='herd', variable='x', kind=np.ptp)])
 
 
 def test_observable_read_in_its_own_partition():
@@ -471,7 +471,7 @@ def test_observable_read_in_its_own_partition():
         elements=[savers, UnitElement('account')],
         interactions=[saving, ReaderInteraction('reader', target='account', source='mean_wealth')],
     )
-    observables = [Observable('mean_wealth', group='savers', variable='W')]
+    observables = [ObservableSpec('mean_wealth', group='savers', variable='W')]
     simulation = system.prepare(observables).simulate(until=5, dt=0.5, observables=observables)
     problem, trajectory = simulation.problem, simulation
     assert not problem.partitions

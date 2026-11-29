@@ -10,7 +10,7 @@ from typing import Annotated, ClassVar
 from sage.all__sagemath_symbolics import Expression, cos, oo, pi, sin
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, ConstraintLaw, EventLaw
@@ -707,7 +707,7 @@ class SatelliteTransferSystem(DynamicalSystem):
     references = ('Dilão et al. 2022', 'Dilão 2023')
     until = 20.0
     dt = 0.05
-    observables = (Observable('energy', _get_energy_of_satellite),)
+    observables = (ObservableSpec('energy', _get_energy_of_satellite),)
 
     def __init__(
         self,
@@ -858,7 +858,7 @@ class HeatedRoomSystem(BaseSystem):
     references = ('Fritzson 2015',)
     until = 14400.0
     dt = 10.0
-    observables = (Observable('power', _get_heating_power),)
+    observables = (ObservableSpec('power', _get_heating_power),)
 
     def __init__(
         self,
@@ -889,7 +889,7 @@ class HeatedRoomSystem(BaseSystem):
         self.wall_conductance = wall_conductance
         self.surface_conductance = surface_conductance
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         upper, lower = self.setting + self.band / 2, self.setting - self.band / 2

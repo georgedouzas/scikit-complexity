@@ -13,7 +13,7 @@ from typing import Annotated
 
 from sage.all__sagemath_symbolics import NN, SR, Expression
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import JumpLaw
@@ -218,7 +218,7 @@ class GeneralizedLogicalNetworkSystem(BaseSystem):
         self.regulations = regulations
         self.levels = levels
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a generalised logical network of Thomas.
 
         Args:
@@ -301,7 +301,7 @@ class PetriNetSystem(BaseSystem):
         self.transitions = transitions
         self.stochastic = stochastic
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a Petri net.
 
         Args:

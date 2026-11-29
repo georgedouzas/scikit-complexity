@@ -6,7 +6,7 @@ import networkx as nx
 import numpy as np
 import pytest
 
-from skcomplex.core.components.elements import Element, Period
+from skcomplex.core.components.elements import Element, PeriodSpec
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.spaces import BaseSpace, CellComplexSpace, LatticeSpace, NetworkSpace
@@ -27,7 +27,7 @@ class AngleElement(Element):
         self,
         label,
         *,
-        theta: Annotated[float, Period(2 * np.pi)] = 0.0,
+        theta: Annotated[float, PeriodSpec(2 * np.pi)] = 0.0,
         space: BaseSpace | None = None,
         on: str | None = None,
     ):

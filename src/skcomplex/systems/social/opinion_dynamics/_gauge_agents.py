@@ -16,8 +16,8 @@ import numpy as np
 import scipy.sparse
 from sage.all__sagemath_symbolics import sin
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Period
+from ....core.components import ObservableSpec
+from ....core.components.elements import Element, PeriodSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
 from ....core.components.spaces import BaseSpace, CellComplexSpace, NetworkSpace
@@ -110,7 +110,7 @@ class PhaseAgentElement(Element):
         self,
         label: str,
         *,
-        theta: Annotated[object, Period(2 * np.pi)] = 0.0,
+        theta: Annotated[object, PeriodSpec(2 * np.pi)] = 0.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
@@ -244,15 +244,15 @@ class GaugeNetworkAgentsSystem(BaseSystem):
         return float(np.abs(faces @ GaugeNetworkAgentsSystem._get_differences(edges, values)).max(initial=0.0))
 
     @staticmethod
-    def _get_agent_observables(system: System) -> list[Observable]:
+    def _get_agent_observables(system: System) -> list[ObservableSpec]:
         """Return the energy of the transported differences and their twist.
 
         The twist is around the faces.
         """
         space = system.elements[0].space.prepare()
         return [
-            Observable('energy', function=partial(GaugeNetworkAgentsSystem._get_energy, space.incidences_[0])),
-            Observable('twist', function=partial(GaugeNetworkAgentsSystem._get_twist, *space.incidences_[:2])),
+            ObservableSpec('energy', function=partial(GaugeNetworkAgentsSystem._get_energy, space.incidences_[0])),
+            ObservableSpec('twist', function=partial(GaugeNetworkAgentsSystem._get_twist, *space.incidences_[:2])),
         ]
 
     def __init__(
@@ -278,7 +278,7 @@ class GaugeNetworkAgentsSystem(BaseSystem):
         self.graph = graph
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         network = nx.cycle_graph(self.n_agents) if self.graph is None else self.graph

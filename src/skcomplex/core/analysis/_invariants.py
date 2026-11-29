@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression
 
-from ..components import Observable
+from ..components import ObservableSpec
 from ..engine.compile._observables import ObservableEvaluator
 from ..engine.problems import ProblemSpec
 from ..engine.problems._composite_system import _CompositeSystem
@@ -65,9 +65,9 @@ class InvariantsResult:
 
     Examples:
         >>> from skcomplex.core.analysis import invariants
-        >>> from skcomplex.core.components import Observable
+        >>> from skcomplex.core.components import ObservableSpec
         >>> from skcomplex.systems.physics.mechanics import HarmonicOscillatorSystem
-        >>> position = Observable('position', lambda s: s.mass.x)
+        >>> position = ObservableSpec('position', lambda s: s.mass.x)
         >>> invariants(HarmonicOscillatorSystem(), expressions=[position]).rates['position']
         x_d1_mass
     """
@@ -84,17 +84,17 @@ class InvariantsResult:
 def invariants(
     source: DataSource,
     *,
-    expressions: Sequence[Observable] = (),
+    expressions: Sequence[ObservableSpec] = (),
     samples: int = 16,
     random_state: int | np.random.Generator | None = None,
 ) -> InvariantsResult:
     """Return the rates of expressions of a system and whether they are conserved.
 
-    The rate `df/dt` of an expression `f` is its derivative along the equations of the system, `diff(f, t) + sum
-    df/dx x'`. An expression is conserved when its rate simplifies to zero, or, when simplification does not decide,
-    when the rate is zero within a tolerance at random states with the parameters at their values, such as the energy
-    `x² + x'²` of a unit spring. The expressions are `Observable`s whose expression is a function of the namespace of
-    the system, where `s.<element>.<state>` is the symbol of a state. It finds the conserved energy of a pendulum, the
+    The rate `df/dt` of an expression `f` is its derivative along the equations of the system, `diff(f, t) + sum df/dx
+    x'`. An expression is conserved when its rate simplifies to zero, or, when simplification does not decide, when the
+    rate is zero within a tolerance at random states with the parameters at their values, such as the energy `x² + x'²`
+    of a unit spring. The expressions are `ObservableSpec`s whose expression is a function of the namespace of the
+    system, where `s.<element>.<state>` is the symbol of a state. It finds the conserved energy of a pendulum, the
     conserved total of an epidemic, and the conserved money of an exchange economy.
 
     Read more in the user guide, under Analyse.
@@ -128,9 +128,9 @@ def invariants(
 
     Examples:
         >>> from skcomplex.core.analysis import invariants
-        >>> from skcomplex.core.components import Observable
+        >>> from skcomplex.core.components import ObservableSpec
         >>> from skcomplex.systems.physics.mechanics import HarmonicOscillatorSystem
-        >>> energy = Observable('energy', lambda s: s.mass.x**2 + s.mass.x_d1**2)
+        >>> energy = ObservableSpec('energy', lambda s: s.mass.x**2 + s.mass.x_d1**2)
         >>> invariants(HarmonicOscillatorSystem(), expressions=[energy]).conserved
         {'energy': True}
     """
@@ -157,11 +157,11 @@ def invariants(
     return InvariantsResult(dynamics.problem, system, dynamics, namespace, rates, conserved, methods)
 
 
-def _check_inputs(expressions: Sequence[Observable], samples: int) -> None:
+def _check_inputs(expressions: Sequence[ObservableSpec], samples: int) -> None:
     """Raise an error for a foreign expression or a number of samples below one."""
     for expression in expressions:
-        if not isinstance(expression, Observable) or expression.group is not None:
-            error_msg = f'{expression!r} is not an expression of the system. Give an Observable without group.'
+        if not isinstance(expression, ObservableSpec) or expression.group is not None:
+            error_msg = f'{expression!r} is not an expression of the system. Give an ObservableSpec without group.'
             raise AnalysisError(error_msg)
     if not isinstance(samples, int) or samples < 1:
         error_msg = f'samples = {samples!r} must be a positive integer.'

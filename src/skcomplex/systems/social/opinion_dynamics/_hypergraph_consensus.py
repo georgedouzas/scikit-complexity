@@ -17,7 +17,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import exp, oo, pi, sin
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
@@ -220,8 +220,8 @@ class HypergraphConsensusSystem(BaseSystem):
     until = 10.0
     dt = 0.1
     observables = (
-        Observable('mean_opinion', group='nodes', variable='x'),
-        Observable('spread', _spread, group='nodes'),
+        ObservableSpec('mean_opinion', group='nodes', variable='x'),
+        ObservableSpec('spread', _spread, group='nodes'),
     )
 
     def __init__(
@@ -243,7 +243,7 @@ class HypergraphConsensusSystem(BaseSystem):
         self.period = period
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

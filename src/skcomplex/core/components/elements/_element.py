@@ -21,7 +21,7 @@ from .._parameter import _Parameter
 from .._power_series_spec import PowerSeriesSpec
 from .._state import _State
 from .._subshift_spec import SubshiftSpec
-from .._tags import Tags
+from .._tags import TagsSpec
 from ..spaces import BaseSpace, NetworkSpace
 from ._base import BaseElement
 
@@ -195,7 +195,7 @@ class Element(BaseElement):
                 raise ValidationError(error_msg)
         self._check_on(self.space if self.space is not None else context)
 
-    def _get_tags(self) -> Tags:
+    def _get_tags(self) -> TagsSpec:
         """Return the tags of the element, with the tags of its space when it has one.
 
         A field on a phase space thus asks for a solver that supports phase spaces, as a group on it does.
@@ -276,7 +276,7 @@ class Element(BaseElement):
     def _get_hints(self) -> dict[str, object]:
         """Return the type hint of every value argument by name, in their order.
 
-        The hints are the annotations of the arguments of the class, such as `Annotated[float, Quantity('energy')]`,
+        The hints are the annotations of the arguments of the class, such as `Annotated[float, QuantitySpec('energy')]`,
         from which the kind, the allowed values, the quantity, and the period of each value are read. A generic
         subclass that takes its values through `values` gives their hints here instead, and the arguments it leaves
         out, such as the allowed values themselves, are no values.

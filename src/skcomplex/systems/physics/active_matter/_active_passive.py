@@ -18,7 +18,7 @@ from sage.all__sagemath_symbolics import SR, Expression, oo, sqrt
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, NoiseLaw, RateLaw
 from ....core.components.laws.utils import neighbors
@@ -388,7 +388,7 @@ class ActivePassiveFlockingSystem(BaseSystem):
         return [RateLaw(x.diff(s.t, 2), push)]
 
     @staticmethod
-    def _get_observables(system: System) -> list[Observable]:
+    def _get_observables(system: System) -> list[ObservableSpec]:
         """Return the observables of the agents.
 
         They are the velocity of the active agents, their polarization, and the mean distance within each kind.
@@ -400,11 +400,11 @@ class ActivePassiveFlockingSystem(BaseSystem):
             raise ValidationError(error_msg)
         size = float(system.space.extent[0])
         return [
-            Observable('velocity_x', ActivePassiveFlockingSystem._get_velocity_x, group='agents'),
-            Observable('velocity_y', ActivePassiveFlockingSystem._get_velocity_y, group='agents'),
-            Observable('mean_speed', ActivePassiveFlockingSystem._get_speed, group='agents'),
-            Observable('polarization', ActivePassiveFlockingSystem._get_polarization),
-            Observable(
+            ObservableSpec('velocity_x', ActivePassiveFlockingSystem._get_velocity_x, group='agents'),
+            ObservableSpec('velocity_y', ActivePassiveFlockingSystem._get_velocity_y, group='agents'),
+            ObservableSpec('mean_speed', ActivePassiveFlockingSystem._get_speed, group='agents'),
+            ObservableSpec('polarization', ActivePassiveFlockingSystem._get_polarization),
+            ObservableSpec(
                 'active_distance',
                 function=functools.partial(
                     ActivePassiveFlockingSystem._get_mean_distance,
@@ -412,7 +412,7 @@ class ActivePassiveFlockingSystem(BaseSystem):
                     size=size,
                 ),
             ),
-            Observable(
+            ObservableSpec(
                 'passive_distance',
                 function=functools.partial(
                     ActivePassiveFlockingSystem._get_mean_distance,
@@ -422,7 +422,7 @@ class ActivePassiveFlockingSystem(BaseSystem):
             ),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the active and passive agents at random places and velocities in a periodic box.
 
         Args:

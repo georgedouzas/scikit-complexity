@@ -10,7 +10,7 @@ import pytest
 import qutip
 from sage.all__sagemath_symbolics import CC
 
-from skcomplex.core.components import Observable
+from skcomplex.core.components import ObservableSpec
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
@@ -215,8 +215,8 @@ def test_observable_evaluator_reads_local_magnetization():
     """Test that a group observable gives one expectation of the local z per site, and their sum."""
     system = _chain(8, ['up', 'down'] * 4)
     observables = [
-        Observable('sz', local_z, group='chain', kind=np.asarray),
-        Observable('total', local_z, group='chain', kind='sum'),
+        ObservableSpec('sz', local_z, group='chain', kind=np.asarray),
+        ObservableSpec('total', local_z, group='chain', kind='sum'),
     ]
     problem = QuantumCompiler(observables=observables).prepare(system).run().problem_
     values = ObservableEvaluator(problem).prepare().evaluate(0.0, problem.initial_state, problem.initial_parameters)
@@ -229,7 +229,7 @@ def test_observable_evaluator_rejects_non_operators():
     system = System(elements=[QubitElement('q')])
     with pytest.raises(ValidationError, match='must give an operator'):
         ObservableEvaluator(
-            QuantumCompiler(observables=[Observable('label', attrgetter('t'))]).prepare(system).run().problem_,
+            QuantumCompiler(observables=[ObservableSpec('label', attrgetter('t'))]).prepare(system).run().problem_,
         ).prepare()
 
 
@@ -328,7 +328,7 @@ def test_system_runs_a_one_off_interaction_of_a_qubit():
         laws=lambda s: [GeneratorLaw(2 * local_operator(s.target.psi, 'x'))],
     )
     system = System(elements=[QubitElement('q')], interactions=[flip]).prepare()
-    observable = Observable('sz', local_z, group='q', kind='sum')
+    observable = ObservableSpec('sz', local_z, group='q', kind='sum')
     trajectory = system.simulate(until=math.pi / 4, dt=math.pi / 4, observables=[observable])
     assert trajectory.get_values('sz')[-1] == pytest.approx(-1.0, abs=1e-6)
 

@@ -19,7 +19,7 @@ from pymoo.core.termination import NoTermination
 from sage.all__sagemath_symbolics import SR, Expression, cos, oo, pi
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, ObjectiveLaw, UpdateLaw
@@ -620,7 +620,7 @@ class EvolutionaryOptimisersSystem(BaseSystem):
             interactions=[RunningBestInteraction('update', target='tracker/record', source='search/lowest')],
         )
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         if (self.algorithm not in ALGORITHMS and self.algorithm != ANNEALING) or self.landscape not in LANDSCAPES:
@@ -640,7 +640,7 @@ class EvolutionaryOptimisersSystem(BaseSystem):
         start = np.random.default_rng(self.random_state).uniform(-bound, bound, (self.n_candidates, N_DIM))
         if self.algorithm == ANNEALING:
             member = MEMBER_ENERGIES[self.landscape]
-            self.observables_ = (Observable('search/lowest', member, group='candidates', kind='min'),)
+            self.observables_ = (ObservableSpec('search/lowest', member, group='candidates', kind='min'),)
             self.system_ = self._get_annealing(start, energy)
             return
         candidates = SearchCandidateElement('candidates', x=start, size=self.n_candidates)

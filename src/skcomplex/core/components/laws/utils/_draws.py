@@ -44,12 +44,11 @@ def draw(
     every member of a group draws its own. Every backend draws `'uniform'` and `'norm'` with `loc` and `scale`, which
     default to 0 and 1, and `'bernoulli'` with `p` itself, besides `'categorical'` with `weights`, the index of a
     category drawn with a probability proportional to its weight. Any other distribution is sampled by its `rvs`
-    method with the random numbers of the run.
-
-    With a temperature `T`, the JAX backend gives a smooth value close to a Bernoulli or categorical draw, such as
-    `sigmoid((logit p - logit u) / T)` for the uniform value `u` of the step (Maddison et al. 2017), which tends to the
-    exact draw as `T` tends to 0, so runs have gradients in its arguments. Every other backend draws exactly. Draws
-    give the shocks to a price, the infection of a contact, the action of an agent, and the sizes of firms.
+    method with the random numbers of the run. With a temperature `T`, the JAX backend gives a smooth value close to a
+    Bernoulli or categorical draw, such as `sigmoid((logit p - logit u) / T)` for the uniform value `u` of the step
+    (Maddison et al. 2017), which tends to the exact draw as `T` tends to 0, so runs have gradients in its arguments,
+    and every other backend draws exactly. Draws give the shocks to a price, the infection of a contact, the action of
+    an agent, and the sizes of firms.
 
     Read more in the user guide, under Laws.
 
@@ -82,6 +81,9 @@ def draw(
             a categorical draw has no weights, the temperature is not positive or is given to another draw, or `hard`
             is given without a temperature.
 
+    See Also:
+        DrawKind: Names the distributions every backend draws itself.
+
     Examples:
         >>> from sage.all__sagemath_symbolics import var
         >>> from skcomplex.core.components.laws.utils import draw
@@ -113,7 +115,8 @@ def draw(
         if isinstance(weights, str) or not isinstance(weights, Sequence) or not len(weights):
             error_msg = f'The categorical draw {name!r} needs a list of at least one weight, but got {weights!r}.'
             raise ValidationError(error_msg)
-        keywords, values = (), tuple(weights)
+        keywords: tuple[str, ...] = ()
+        values = tuple(weights)
     else:
         keywords, values = tuple(arguments), tuple(arguments.values())
     spec = _Draw(str(distribution), name, keywords, temperature=temperature, hard=hard)

@@ -17,8 +17,8 @@ import numpy as np
 from sage.all__sagemath_symbolics import cos, oo, sin, tanh
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Period
+from ....core.components import ObservableSpec
+from ....core.components.elements import Element, PeriodSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
 from ....core.components.laws.utils import clip, where
@@ -84,7 +84,7 @@ class PhaseUnitElement(Element):
         self,
         label: str,
         *,
-        theta: Annotated[float, Period(2 * math.pi)] = 0.0,
+        theta: Annotated[float, PeriodSpec(2 * math.pi)] = 0.0,
         omega: float = 1.0,
     ) -> None:
         super().__init__(label)
@@ -199,7 +199,7 @@ class TracedThetaNeuronElement(ThetaNeuronElement):
         self,
         label: str,
         *,
-        theta: Annotated[float | Array, Period(2 * math.pi)] = 0.0,
+        theta: Annotated[float | Array, PeriodSpec(2 * math.pi)] = 0.0,
         a: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.0,
         b: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.0,
         eta: float | Array = 1.0,
@@ -527,7 +527,7 @@ class STDPNetworkSystem(BaseSystem):
         self.kappa = kappa
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of theta neurons on a random directed network.
 
         Args:
@@ -645,7 +645,7 @@ class AdaptiveDelayNetworkSystem(BaseSystem):
         self.tau0 = tau0
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of phase units coupled all to all through adaptive delays.
 
         Args:

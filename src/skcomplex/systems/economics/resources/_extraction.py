@@ -13,8 +13,8 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Quantity
+from ....core.components import ObservableSpec
+from ....core.components.elements import Element, QuantitySpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import clip, series
@@ -78,8 +78,8 @@ class FisheryElement(Element):
         self,
         label: str,
         *,
-        resource: Annotated[float, RealSet.closed_open(0, oo), Quantity('fish')] = 1000.0,
-        capital: Annotated[float, RealSet.closed_open(0, oo), Quantity('capital')] = 5.0,
+        resource: Annotated[float, RealSet.closed_open(0, oo), QuantitySpec('fish')] = 1000.0,
+        capital: Annotated[float, RealSet.closed_open(0, oo), QuantitySpec('capital')] = 5.0,
         cost: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         growth_goal: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         lifetime: Annotated[float, RealSet.open(0, oo)] = 20.0,
@@ -332,7 +332,7 @@ class FisheryCapitalSystem(BaseSystem):
             prices,
         ) * OilEconomySystem._harvest(holder, yields)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         fishery = FisheryElement(

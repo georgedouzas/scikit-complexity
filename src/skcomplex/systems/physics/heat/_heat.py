@@ -14,7 +14,7 @@ import skfem
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace, CellComplexSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
@@ -116,7 +116,7 @@ class HeatDiffusionSystem(BaseSystem):
         self.spacing = spacing
         self.boundary = boundary
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of heat diffusing on a plate from a hot square in its middle.
 
         Args:
@@ -213,7 +213,7 @@ class HeatLShapeSystem(BaseSystem):
         self.D = D
         self.temperature = temperature
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of heat on the L-shaped mesh with fixed boundary temperatures.
 
         Args:

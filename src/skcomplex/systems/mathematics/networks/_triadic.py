@@ -15,7 +15,7 @@ import numpy as np
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -240,7 +240,7 @@ class TriadicPercolationSystem(BaseSystem):
     references = ('Sun et al. 2023', 'Millán, Sun, Torres, and Bianconi 2023')
     until = 30
     dt = 1
-    observables = (Observable('giant', group='nodes', variable='active'),)
+    observables = (ObservableSpec('giant', group='nodes', variable='active'),)
 
     def __init__(
         self,
@@ -281,7 +281,7 @@ class TriadicPercolationSystem(BaseSystem):
         signs = np.where(rng.uniform(size=len(hyperedges)) < negative, -1, 1)
         return hyperedges, signs
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to triadic percolation, whose regulating nodes switch links from the giant component."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

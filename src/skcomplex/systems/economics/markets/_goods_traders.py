@@ -13,7 +13,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
@@ -163,8 +163,8 @@ class GoodsTradersSystem(BaseSystem):
     until = 50
     invariants: ClassVar[Mapping[str, float]] = dict.fromkeys(GOODS, 1e-6)
     observables = (
-        Observable('utility', _get_utility, group='traders', kind='mean'),
-        *(Observable(good, group='traders', variable=good, kind='sum') for good in GOODS),
+        ObservableSpec('utility', _get_utility, group='traders', kind='mean'),
+        *(ObservableSpec(good, group='traders', variable=good, kind='sum') for good in GOODS),
     )
 
     def __init__(
@@ -194,7 +194,7 @@ class GoodsTradersSystem(BaseSystem):
         self.high = high
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         if self.goods not in (2, 3):

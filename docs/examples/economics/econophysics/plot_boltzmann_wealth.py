@@ -16,7 +16,7 @@ import numpy as np
 import rerun.blueprint as rrb
 
 from skcomplex.core.analysis import distribution
-from skcomplex.core.components import Observable
+from skcomplex.core.components import ObservableSpec
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.economics.econophysics import BoltzmannWealthSystem
 
@@ -30,7 +30,7 @@ def gini(wealth: np.ndarray) -> float:
 
 
 system = BoltzmannWealthSystem(n_agents=300)
-observables = [Observable('gini', group='traders', variable='wealth', kind=gini)]
+observables = [ObservableSpec('gini', group='traders', variable='wealth', kind=gini)]
 whole_run = rrb.TimeRange(start=rrb.TimeRangeBoundary.infinite(), end=rrb.TimeRangeBoundary.infinite())
 blueprint = rrb.Blueprint(
     rrb.TimeSeriesView(origin='/gini', name='Gini coefficient', axis_x=rrb.TimeAxis(view_range=whole_run)),

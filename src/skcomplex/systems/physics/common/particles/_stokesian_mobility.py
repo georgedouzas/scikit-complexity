@@ -17,7 +17,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, fast_callable, oo
 from sage.sets.real_set import RealSet
 
-from .....core.components import Tags
+from .....core.components import TagsSpec
 from .....core.components.interactions import Interaction
 from .....core.components.laws import BaseLaw, CallSpec, RateLaw, UpdateLaw
 from .....core.components.types import NamespaceFunction, PairPotential, Target
@@ -306,7 +306,7 @@ class StokesianMobilityInteraction(Interaction):
 
     law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw, UpdateLaw)
 
-    def _get_tags(self) -> Tags:
+    def _get_tags(self) -> TagsSpec:
         """Return the tags of the rate-form rates or of the random updates of the map form."""
         if self._get_argument('form') == 'map':
             return self._get_variant_tags((UpdateLaw,), stochastic=True)

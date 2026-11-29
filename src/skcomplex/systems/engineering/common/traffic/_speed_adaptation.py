@@ -9,7 +9,7 @@ A speed adaptation brings a speed or a flow towards a desired one over an adapta
 from collections.abc import Callable
 from types import SimpleNamespace
 
-from .....core.components import Tags
+from .....core.components import TagsSpec
 from .....core.components.interactions import Interaction
 from .....core.components.laws import BaseLaw, NoiseLaw, RateLaw
 from .....core.errors import ValidationError
@@ -80,7 +80,7 @@ class SpeedAdaptationInteraction(Interaction):
         self.time = time
         self.noise = noise
 
-    def _get_tags(self) -> Tags:
+    def _get_tags(self) -> TagsSpec:
         """Return the tags of the rate, with a noise when the interaction has one.
 
         It has one when the noise is given or a subclass writes `_get_noise`.

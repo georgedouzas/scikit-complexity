@@ -13,7 +13,7 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import oo, sqrt
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import NoiseLaw, RateLaw, UpdateLaw
@@ -172,7 +172,7 @@ class StochasticResonanceSystem(BaseSystem):
         self.frequency = frequency
         self.D = D
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a particle in a double well.
 
         Args:
@@ -255,7 +255,7 @@ class BrownianNearWallSystem(BaseSystem):
         self.drift = drift
         self.convention = convention
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a Brownian particle that settles on a wall.
 
         Args:

@@ -9,7 +9,7 @@ The particle has a position `x` and an orientation `theta`.
 import math
 from typing import Annotated
 
-from .....core.components.elements import Element, Period
+from .....core.components.elements import Element, PeriodSpec
 from .....core.components.spaces import BaseSpace
 
 POINTS = ('points', {'position': 'x', 'radius': 0.2})
@@ -50,7 +50,7 @@ class ActiveParticleElement(Element):
         label: str,
         *,
         x: object = (0.0, 0.0),
-        theta: Annotated[object, Period(2 * math.pi)] = 0.0,
+        theta: Annotated[object, PeriodSpec(2 * math.pi)] = 0.0,
         size: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:

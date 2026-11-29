@@ -10,7 +10,7 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import exp, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import ConstraintLaw
@@ -207,7 +207,7 @@ class LQCellSurvivalSystem(BaseSystem):
         self.repair_rate = repair_rate
         self.delivery_time = delivery_time
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the linear-quadratic survival of cells after a total dose.
 
         Args:

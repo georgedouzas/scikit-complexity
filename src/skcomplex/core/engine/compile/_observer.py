@@ -10,7 +10,7 @@ from sage.all__sagemath_symbolics import Expression
 from sage.modules.free_module_element import FreeModuleElement
 
 from ...base import BaseConfig
-from ...components import Observable
+from ...components import ObservableSpec
 from ...components.interactions import BaseInteraction
 from ...components.laws.utils import reduction
 from ...errors import ValidationError
@@ -104,7 +104,7 @@ class Observer(BaseConfig[None, tuple[_Node, object]]):
         self,
         path: str,
         scope: str,
-        observable: Observable,
+        observable: ObservableSpec,
     ) -> tuple[object, dict[Expression, ReferenceSpec]]:
         """Return an expression of the symbols of a system's elements.
 
@@ -137,7 +137,7 @@ class Observer(BaseConfig[None, tuple[_Node, object]]):
         self,
         path: str,
         scope: str,
-        observable: Observable,
+        observable: ObservableSpec,
     ) -> tuple[object, dict[Expression, ReferenceSpec]]:
         """Return the value of an observable with the references of the symbols it reads."""
         if path in self.values_:
@@ -187,7 +187,7 @@ class Observer(BaseConfig[None, tuple[_Node, object]]):
         return SimpleNamespace(**symbols)
 
     @staticmethod
-    def _get_reduced_value(path: str, observable: Observable, block: _Block, time: Expression) -> object:
+    def _get_reduced_value(path: str, observable: ObservableSpec, block: _Block, time: Expression) -> object:
         """Return an observable that reduces a group over its member symbols.
 
         The expression of one member reads its states as functions of the time `time`, so it may read their

@@ -9,7 +9,7 @@ import pysd
 import pytest
 
 from skcomplex.core.analysis import loops
-from skcomplex.core.components import Observable
+from skcomplex.core.components import ObservableSpec
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.engine.solvers import EulerSolver
 from skcomplex.core.engine.translators import SystemDynamicsTranslator
@@ -171,7 +171,7 @@ def test_run_module_has_one_shape(translate):
     assert system.prepare().system_.elements[0].get_params()['values']['contact_rate'] == 2.0
     assert system.get_params()['contact_rate'] == 2.0
     assert module.SirSystem().get_params()['contact_rate'] != 2.0
-    assert all(isinstance(spec, Observable) for spec in system.observables)
+    assert all(isinstance(spec, ObservableSpec) for spec in system.observables)
     assert (system.until, system.dt) == (module.UNTIL, module.SAVE_EVERY)
     assert (module.START, module.UNTIL, module.DT, module.SAVE_EVERY) == (0.0, 40.0, 0.125, 0.125)
 
@@ -197,7 +197,7 @@ def test_run_sir_flows_are_named_flows(translate):
     infection = next(item for item in system.prepare().system_.interactions if item.label == 'infection')
     assert isinstance(infection, FlowInteraction)
     assert (infection.leaves, infection.enters) == ('susceptible', 'infected')
-    total = Observable('people', _total, element='sir')
+    total = ObservableSpec('people', _total, element='sir')
     trajectory = _run(
         system,
         solver=EulerSolver(dt=module.DT),
@@ -216,7 +216,7 @@ def test_run_invariant_catches_a_total_that_changes(translate):
             _create(module),
             solver=EulerSolver(dt=module.DT),
             dt=module.DT,
-            observables=[Observable('people', _growing_total, element='population')],
+            observables=[ObservableSpec('people', _growing_total, element='population')],
             invariants={'population.people': 1e-6},
         )
 

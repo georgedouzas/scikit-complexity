@@ -14,8 +14,8 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Member
+from ....core.components import ObservableSpec
+from ....core.components.elements import Element, MemberSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import pairs
@@ -86,7 +86,7 @@ class DepositorElement(Element):
         self,
         label: str,
         *,
-        bank: Annotated[object, Member('banks')] = -1,
+        bank: Annotated[object, MemberSpec('banks')] = -1,
         deposit: Annotated[object, RealSet.closed_open(0, oo)] = 10.0,
         loan: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         spending: Annotated[object, RealSet.closed_open(0, oo)] = 0.1,
@@ -459,10 +459,10 @@ class FractionalReserveBankingSystem(BaseSystem):
     references = ('Hamill and Gilbert 2016 ch. 9',)
     until = 300
     observables = (
-        Observable('broad_money', group='banks', variable='deposits', kind='sum'),
-        Observable('reserves', group='banks', variable='reserves', kind='sum'),
-        Observable('loans', group='banks', variable='loans', kind='sum'),
-        Observable('reserve_ratio', group='banks', variable='reserve_ratio', kind='mean'),
+        ObservableSpec('broad_money', group='banks', variable='deposits', kind='sum'),
+        ObservableSpec('reserves', group='banks', variable='reserves', kind='sum'),
+        ObservableSpec('loans', group='banks', variable='loans', kind='sum'),
+        ObservableSpec('reserve_ratio', group='banks', variable='reserve_ratio', kind='mean'),
     )
 
     def __init__(
@@ -492,7 +492,7 @@ class FractionalReserveBankingSystem(BaseSystem):
         self.repayment = repayment
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

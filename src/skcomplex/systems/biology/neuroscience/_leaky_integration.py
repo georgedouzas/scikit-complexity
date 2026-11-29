@@ -12,7 +12,7 @@ from types import SimpleNamespace
 from sage.all__sagemath_symbolics import SR, vector
 from sage.modules.free_module_element import FreeModuleElement
 
-from ....core.components import Tags
+from ....core.components import TagsSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, NoiseLaw, RateLaw
 from ....core.errors import ValidationError
@@ -81,7 +81,7 @@ class LeakyIntegrationInteraction(Interaction):
         self.time = time
         self.noise = noise
 
-    def _get_tags(self) -> Tags:
+    def _get_tags(self) -> TagsSpec:
         """Return the tags of the rate, and of the noise when there is one."""
         return self._get_variant_tags((RateLaw,) if self.noise is None else (RateLaw, NoiseLaw))
 

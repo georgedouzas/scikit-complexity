@@ -12,7 +12,7 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.laws.utils import pulse
 from ....core.engine.backends import BaseBackend
@@ -169,7 +169,7 @@ class HormoneCascadeAmplifierSystem(BaseSystem):
         self.start = start
         self.width = width
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the adenylate cyclase cascade.
 
         Args:

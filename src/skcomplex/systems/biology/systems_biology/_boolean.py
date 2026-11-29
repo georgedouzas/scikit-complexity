@@ -12,7 +12,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, ZZ
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, CallSpec, UpdateLaw
@@ -357,7 +357,7 @@ class RandomBooleanNetworkSystem(BaseSystem):
         self.annealed = annealed
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a Kauffman random Boolean network.
 
         Args:
@@ -439,7 +439,7 @@ class YeastCellCycleSystem(BaseSystem):
         super().__init__(label, solver=solver, backend=backend)
         self.active = active
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the Boolean network of the yeast cell cycle of Li et al.
 
         Args:

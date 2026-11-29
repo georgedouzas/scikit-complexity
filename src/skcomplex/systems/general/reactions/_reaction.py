@@ -11,7 +11,7 @@ from typing import Annotated, ClassVar, SupportsFloat
 from sage.all__sagemath_symbolics import SR, Expression, oo, sqrt
 from sage.sets.real_set import RealSet
 
-from ....core.components import Tags
+from ....core.components import TagsSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ....core.components.laws.utils import where
@@ -25,10 +25,10 @@ MODES = ('rate', 'jump', 'langevin')
 AGENT_MODES = ('rate', 'jump')
 ENTRY_SIZE = 2
 SCHEDULES = (
-    ScheduleKind.SYNCHRONOUS,
-    ScheduleKind.SEQUENTIAL,
-    ScheduleKind.RANDOM_SEQUENTIAL,
-    ScheduleKind.MEMBER,
+    ScheduleKind.SYNCHRONOUS.value,
+    ScheduleKind.SEQUENTIAL.value,
+    ScheduleKind.RANDOM_SEQUENTIAL.value,
+    ScheduleKind.MEMBER.value,
 )
 
 
@@ -156,7 +156,7 @@ class ReactionInteraction(Interaction):
 
     law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw, NoiseLaw, JumpLaw, UpdateLaw)
 
-    def _get_tags(self) -> Tags:
+    def _get_tags(self) -> TagsSpec:
         """Return the tags of the rule of a schedule, or of the laws without one.
 
         The laws without a schedule are rate, jump, or Langevin laws.

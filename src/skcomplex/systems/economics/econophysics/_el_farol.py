@@ -13,7 +13,7 @@ from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -389,7 +389,7 @@ class ElFarolSystem(BaseSystem):
     topics = ('el farol', 'agents', 'inductive reasoning', 'bounded rationality')
     references = ('Arthur 1994', 'Yakovenko and Rosser 2009', 'Carmichael and Hadzikadic 2019 ch. 9')
     until = 200
-    observables = (Observable('attendance', group='patrons', variable='attends', kind='sum'),)
+    observables = (ObservableSpec('attendance', group='patrons', variable='attends', kind='sum'),)
 
     def __init__(
         self,
@@ -410,7 +410,7 @@ class ElFarolSystem(BaseSystem):
         self.discount = discount
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

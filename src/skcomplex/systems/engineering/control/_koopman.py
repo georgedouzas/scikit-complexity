@@ -21,7 +21,7 @@ from sklearn.base import TransformerMixin
 from sklearn.preprocessing import PolynomialFeatures
 
 from ....core.analysis import ModeDecompositionResult, mode_decomposition
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, CallSpec, RateLaw, UpdateLaw
@@ -508,7 +508,7 @@ class KoopmanModelPredictiveControlSystem(BaseSystem):
             reference=case.reference,
         ).prepare()
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the controller and the plant built from the model parameters.
 
         Args:
@@ -526,7 +526,7 @@ class KoopmanModelPredictiveControlSystem(BaseSystem):
         case = PLANTS[self.plant]
         policy = self._fit_problem(case).get_control if self.controlled else None
         reference = functools.partial(self._get_reference, step=case.step, symbolic=case.symbolic_reference)
-        self.observables_ = (*self.observables_, Observable('reference', reference))
+        self.observables_ = (*self.observables_, ObservableSpec('reference', reference))
         self.system_ = System(
             self.label,
             systems=[

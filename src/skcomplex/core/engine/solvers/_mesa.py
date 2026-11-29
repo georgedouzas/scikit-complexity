@@ -1063,8 +1063,8 @@ class AgentView:
     def get_referenced(self, state: str) -> 'AgentView | None':
         """Return the member of another group that a reference state of the agent names.
 
-        The state names it by its id. A value annotated as `Annotated[int, Member('firms')]` holds the id of a member
-        of the group, or -1 for none, such as the bank of a customer or the employer of a worker.
+        The state names it by its id. A value annotated as `Annotated[int, MemberSpec('firms')]` holds the id of a
+        member of the group, or -1 for none, such as the bank of a customer or the employer of a worker.
 
         Args:
             state:
@@ -1645,7 +1645,7 @@ class MesaSolver(ExternalSolver):
         if declaration is None or declaration.reference is None:
             error_msg = (
                 f'The state {state!r} of {spec.path} names no member of a group. Annotate it with the group, such as '
-                "`employer: Annotated[int, Member('firms')] = -1`, to read the member it names."
+                "`employer: Annotated[int, MemberSpec('firms')] = -1`, to read the member it names."
             )
             raise KeyError(error_msg)
         try:
@@ -2361,7 +2361,7 @@ class MesaSolver(ExternalSolver):
         """Return what declares the states of a compiled agent element or group.
 
         It is the element class, or for an element declared from a plain element, a member with its declarations, such
-        as the quantity `money` of `Annotated[float, Quantity('money')]`.
+        as the quantity `money` of `Annotated[float, QuantitySpec('money')]`.
         """
         return spec.element.get_declaring_element() if isinstance(spec.element, _GroupElement) else spec.element
 

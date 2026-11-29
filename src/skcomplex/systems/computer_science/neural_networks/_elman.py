@@ -12,7 +12,7 @@ from types import SimpleNamespace
 import numpy as np
 from sage.all__sagemath_symbolics import exp
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction, TrainingInteraction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -379,7 +379,7 @@ class ElmanNetworkSystem(BaseSystem):
             'weights': {'xor_error': xor, 'random_error': 1.0 - xor},
         }
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the network and the training that teaches it the temporal XOR stream."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)
@@ -415,14 +415,14 @@ class ElmanNetworkSystem(BaseSystem):
             'training',
             system='net',
             trained=TRAINED,
-            loss=Observable('error', group='outputs', kind='sum', expression=self._get_squared_error),
+            loss=ObservableSpec('error', group='outputs', kind='sum', expression=self._get_squared_error),
             data=data,
             optimizer_params={'learning_rate': self.learning_rate},
             batch_size=self.batch_size,
             truncation=self.truncation,
             metrics=(
-                Observable('xor_error', group='outputs', kind='sum', expression=self._get_squared_error),
-                Observable('random_error', group='outputs', kind='sum', expression=self._get_squared_error),
+                ObservableSpec('xor_error', group='outputs', kind='sum', expression=self._get_squared_error),
+                ObservableSpec('random_error', group='outputs', kind='sum', expression=self._get_squared_error),
             ),
         )
         self.system_ = System(self.label, systems=[net], interactions=[training])

@@ -14,7 +14,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw
 from ....core.engine.backends import BaseBackend
@@ -190,7 +190,7 @@ class KochCurveSystem(BaseSystem):
         super().__init__(label, solver=solver, backend=backend)
         self.angle = angle
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         bend = RewritingInteraction('bend', target='koch', laws=[ProductionLaw('F', 'F+F--F+F')])
@@ -253,7 +253,7 @@ class CantorSetSystem(BaseSystem):
         super().__init__(label, solver=solver, backend=backend)
         self.ratio = ratio
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters.
 
         Args:
@@ -329,7 +329,7 @@ class SierpinskiSubstitutionSystem(BaseSystem):
         self.shape = shape
         self.filled = filled
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         prototile, vertices, _ = SierpinskiInteraction._get_sierpinski_tiles(self.shape)

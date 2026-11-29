@@ -13,7 +13,7 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, ConstraintLaw, RateLaw
@@ -255,8 +255,8 @@ class DcMotorSystem(BaseSystem):
     until = 10.0
     dt = 0.01
     observables = (
-        Observable('speed', _get_speed_of_rotor),
-        Observable('current', _get_current_of_winding),
+        ObservableSpec('speed', _get_speed_of_rotor),
+        ObservableSpec('current', _get_current_of_winding),
     )
 
     def __init__(
@@ -292,7 +292,7 @@ class DcMotorSystem(BaseSystem):
         dissipation: Expression = s.target.b * s.target.phi.diff(s.t) ** 2 / 2
         return dissipation
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         self.system_ = System(
@@ -381,7 +381,7 @@ class QuarterCarSystem(BaseSystem):
     references = ('Fritzson 2015',)
     until = 10.0
     dt = 0.005
-    observables = (Observable('energy', _get_spring_energy),)
+    observables = (ObservableSpec('energy', _get_spring_energy),)
 
     def __init__(
         self,
@@ -406,7 +406,7 @@ class QuarterCarSystem(BaseSystem):
         self.b = b
         self.kt = kt
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         car = Element('car', values={'y1': 0.0, 'y2': 0.0, 'm1': self.m1, 'm2': self.m2})

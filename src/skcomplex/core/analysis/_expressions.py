@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 from sage.all__sagemath_symbolics import SR, Expression
 
-from ..components import Observable
+from ..components import ObservableSpec
 from ..enums import DataKind
 from ..errors import AnalysisError
 from ._analysis_tags import AnalysisTags
@@ -15,7 +15,7 @@ from ._analysis_tags import AnalysisTags
 TAGS = AnalysisTags(DataKind.SYSTEM)
 
 
-def express(namespace: SimpleNamespace, expression: Observable | str) -> Expression | SimpleNamespace:
+def express(namespace: SimpleNamespace, expression: ObservableSpec | str) -> Expression | SimpleNamespace:
     """Return an observable or a dotted path of a system in the symbols of its states.
 
     An observable gives its formula, such as `x_S + x_I + x_R` for the total population of an epidemic, and a path
@@ -32,7 +32,7 @@ def express(namespace: SimpleNamespace, expression: Observable | str) -> Express
             the symbol of a state.
 
         expression:
-            An `Observable` without group, or the path of a state or an element, such as `'prey.x'`.
+            An `ObservableSpec` without group, or the path of a state or an element, such as `'prey.x'`.
 
     Returns:
         formula:
@@ -47,13 +47,13 @@ def express(namespace: SimpleNamespace, expression: Observable | str) -> Express
 
     Examples:
         >>> from skcomplex.core.analysis import express, invariants
-        >>> from skcomplex.core.components import Observable
+        >>> from skcomplex.core.components import ObservableSpec
         >>> from skcomplex.systems.biology.epidemiology import SIRSystem
         >>> namespace = invariants(SIRSystem()).namespace
-        >>> express(namespace, Observable('total', lambda s: s.S.x + s.I.x + s.R.x)), express(namespace, 'I.x')
+        >>> express(namespace, ObservableSpec('total', lambda s: s.S.x + s.I.x + s.R.x)), express(namespace, 'I.x')
         (x_I + x_R + x_S, x_I)
     """
-    if isinstance(expression, Observable):
+    if isinstance(expression, ObservableSpec):
         formula = expression.expression
         scope = namespace if expression.element is None else express(namespace, expression.element)
         return SR(formula(scope) if callable(formula) else formula)

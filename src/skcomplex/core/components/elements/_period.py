@@ -11,13 +11,13 @@ from ...errors import ValidationError
 
 
 @dataclass(frozen=True)
-class Period(BaseSpec):
+class PeriodSpec(BaseSpec):
     """A spec of a value that wraps around a period, such as `2 * pi` for an angle.
 
-    It is written in `Annotated` beside the allowed values, such as `theta: Annotated[float, Period(2 * pi)] = 0.0`. The
-    value is brought back within one period after every step, so `0` and `2 * pi` are the same angle. The analyses read
-    a periodic value as a phase, or as a heading when its element moves in a space. It holds the angle of a pendulum,
-    the phase of a firefly, and the heading of a bird.
+    It is written in `Annotated` beside the allowed values, such as `theta: Annotated[float, PeriodSpec(2 * pi)] = 0.0`.
+    The value is brought back within one period after every step, so `0` and `2 * pi` are the same angle. The analyses
+    read a periodic value as a phase, or as a heading when its element moves in a space. It holds the angle of a
+    pendulum, the phase of a firefly, and the heading of a bird.
 
     Read more in the user guide, under Elements.
 
@@ -26,13 +26,13 @@ class Period(BaseSpec):
             The length of the period, a positive number.
 
     See Also:
-        Quantity: Marks a value whose total only flows change.
-        Tensor: Marks a value that holds a square matrix.
+        QuantitySpec: Marks a value whose total only flows change.
+        SymmetrySpec: Marks a value that holds a square matrix.
 
     Examples:
         >>> import math
-        >>> from skcomplex.core.components.elements import Period
-        >>> round(Period(2 * math.pi).length, 4)
+        >>> from skcomplex.core.components.elements import PeriodSpec
+        >>> round(PeriodSpec(2 * math.pi).length, 4)
         6.2832
     """
 
@@ -53,5 +53,5 @@ class Period(BaseSpec):
             length = math.nan
         positive = math.isfinite(length) and length > 0
         if not positive or isinstance(self.length, bool | str):
-            error_msg = f'A period has a positive length, such as Period(2 * pi), but it is {self.length!r}.'
+            error_msg = f'A period has a positive length, such as PeriodSpec(2 * pi), but it is {self.length!r}.'
             raise ValidationError(error_msg)

@@ -11,7 +11,7 @@ from types import SimpleNamespace
 from sage.all__sagemath_symbolics import Expression, exp, log, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import ObjectiveLaw
 from ....core.engine.backends import BaseBackend
@@ -77,7 +77,7 @@ class OptimalConsumptionSystem(DynamicalSystem):
     references = ('Dilão 2023',)
     until = 40.0
     dt = 0.5
-    observables = (Observable('saving_rate', _get_saving_rate),)
+    observables = (ObservableSpec('saving_rate', _get_saving_rate),)
 
     def __init__(
         self,

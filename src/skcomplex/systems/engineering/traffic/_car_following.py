@@ -11,7 +11,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import cos, oo, sqrt
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
 from ....core.components.laws.utils import shift_member
@@ -317,7 +317,7 @@ class OptimalVelocitySystem(BaseSystem):
         self.hc = hc
         self.perturbation = perturbation
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         headway = self.length / self.n_cars
@@ -428,7 +428,7 @@ class IntelligentDriverSystem(BaseSystem):
         self.car_length = car_length
         self.perturbation = perturbation
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         cars = CarElement(
@@ -531,7 +531,7 @@ class DelayedCarFollowingSystem(BaseSystem):
         self.T = T
         self.power = power
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         cars = [

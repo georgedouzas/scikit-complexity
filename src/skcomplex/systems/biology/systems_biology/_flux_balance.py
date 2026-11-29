@@ -8,7 +8,7 @@ The Escherichia coli core system needs the extra.
 
 from collections.abc import Sequence
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
@@ -81,7 +81,7 @@ class FluxBalanceSystem(BaseSystem):
         self.oxygen = oxygen
         self.parsimonious = parsimonious
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of flux balance analysis of a metabolic network.
 
         Args:

@@ -267,10 +267,10 @@ above.
 
 This section records the mean and the variance of the distribution as it changes. The function
 `moment(expression, order, coordinates)` sums `c_j^r f_j` over the members of an element, with the coordinate `c_j` of
-every member, here its wealth class. Each moment enters an `Observable`, which records it at every output time.
+every member, here its wealth class. Each moment enters an `ObservableSpec`, which records it at every output time.
 
 ```python continuation
-from skcomplex.core.components import Observable
+from skcomplex.core.components import ObservableSpec
 from skcomplex.core.components.laws.utils import moment
 
 
@@ -283,8 +283,8 @@ def wealth_variance(s):
 
 
 observables = [
-    Observable('mean_wealth', mean_wealth, group='wealth'),
-    Observable('wealth_variance', wealth_variance, group='wealth'),
+    ObservableSpec('mean_wealth', mean_wealth, group='wealth'),
+    ObservableSpec('wealth_variance', wealth_variance, group='wealth'),
 ]
 trajectory = economy.simulate(until=100, dt=10.0, observables=observables)
 variance = trajectory.get_values('wealth_variance')

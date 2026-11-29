@@ -14,7 +14,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression, I, function
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components import EntrySpec, Observable
+from ...components import EntrySpec, ObservableSpec
 from ...components._state import _State
 from ...components.elements import Element
 from ...components.interactions import BaseInteraction
@@ -100,7 +100,7 @@ class ObservableEvaluator:
             The compiled problem.
 
     See Also:
-        Observable: Names a quantity a run records.
+        ObservableSpec: Names a quantity a run records.
         Observer: Gives the values of observables that laws read.
 
     Examples:
@@ -499,7 +499,7 @@ class ObservableEvaluator:
             expression = SR(expression).subs({call: item})
         return expression, members
 
-    def _get_expression_getter(self, scope: str, path: str, observable: Observable) -> ObservableFunction:
+    def _get_expression_getter(self, scope: str, path: str, observable: ObservableSpec) -> ObservableFunction:
         """Return the getter of an expression of the system's symbols."""
         prefix = f'{scope}/' if scope else ''
         earlier = {
@@ -697,7 +697,7 @@ class ObservableEvaluator:
                 return active
         return np.ones(size, dtype=bool)
 
-    def _get_reduction_getter(self, scope: str, path: str, observable: Observable) -> ObservableFunction:
+    def _get_reduction_getter(self, scope: str, path: str, observable: ObservableSpec) -> ObservableFunction:
         """Return the getter of a reduction over a group of elements or agents.
 
         A group that grows reduces only the rows that hold a member, so a count over it counts its members.
@@ -762,7 +762,7 @@ class ObservableEvaluator:
         return read_expression
 
     @staticmethod
-    def _get_observed_getter(kernel: LawKernel, observable: Observable) -> ObservableFunction:
+    def _get_observed_getter(kernel: LawKernel, observable: ObservableSpec) -> ObservableFunction:
         """Return the getter of a reduction of a field expression with field operators.
 
         The getter reads from its kernel.
@@ -775,7 +775,7 @@ class ObservableEvaluator:
 
         return read_field
 
-    def _get_agent_getter(self, group: str, path: str, observable: Observable) -> ObservableFunction:
+    def _get_agent_getter(self, group: str, path: str, observable: ObservableSpec) -> ObservableFunction:
         """Return the getter of a reduction over an agent group.
 
         The agents of the evaluation give the values.
@@ -816,7 +816,7 @@ class ObservableEvaluator:
         The energy is included, and the purity when the problem is open. An observable gives an operator, a Sage
         expression of local operators, as a function of the namespace of its system, of its element, or of every member
         of its group, or names a local operator of its element or of every member of its group with `variable`, such as
-        `Observable('z', element='q', variable='z')`. Its value is the expectation of the operator, reduced over the
+        `ObservableSpec('z', element='q', variable='z')`. Its value is the expectation of the operator, reduced over the
         members of a group.
 
         Args:
@@ -919,7 +919,7 @@ class ObservableEvaluator:
     def _get_operator_member_getter(
         problem: OperatorProblemSpec,
         path: str,
-        observable: Observable,
+        observable: ObservableSpec,
         group: str,
     ) -> ObservableFunction:
         """Return the getter of an operator observable evaluated member by member.
@@ -1157,7 +1157,7 @@ class ObservableEvaluator:
         return f'{scope}/{path}' if scope else path
 
     @staticmethod
-    def _is_lowerable(scope: str, observable: Observable, nodes: dict[str, _Node]) -> bool:
+    def _is_lowerable(scope: str, observable: ObservableSpec, nodes: dict[str, _Node]) -> bool:
         """Check whether laws can read an observable at the current state.
 
         They read it as an expression or a symbolic reduction.

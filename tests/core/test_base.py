@@ -10,7 +10,7 @@ from sklearn.base import clone
 
 from skcomplex.core import errors
 from skcomplex.core.base import BaseConfig, BaseSpec
-from skcomplex.core.components import Observable, RoleSpec
+from skcomplex.core.components import ObservableSpec, RoleSpec
 from skcomplex.core.components.base import BaseComponent
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
@@ -189,7 +189,7 @@ def test_specs_are_frozen_records():
     assert not issubclass(BaseSpec, BaseConfig)
     assert not hasattr(BaseSpec, 'prepare')
     assert not hasattr(BaseSpec, 'run')
-    for spec in (RoleSpec, Observable):
+    for spec in (RoleSpec, ObservableSpec):
         assert spec.__bases__ == (BaseSpec,)
         assert spec.__dataclass_params__.frozen
     with pytest.raises(dataclasses.FrozenInstanceError):

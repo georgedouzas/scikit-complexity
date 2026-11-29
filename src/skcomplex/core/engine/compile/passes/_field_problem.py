@@ -7,7 +7,7 @@ from dataclasses import replace
 
 from sage.all__sagemath_symbolics import SR, Expression
 
-from ....components import Observable
+from ....components import ObservableSpec
 from ....errors import PipelineError
 from ...problems import LayoutSpec
 from ...problems._field_element import _FieldElement
@@ -95,7 +95,7 @@ class FieldProblemPass(BasePass):
         compilation: Compilation,
         spec: KernelSpec,
         path: str,
-        observable: Observable,
+        observable: ObservableSpec,
     ) -> LawKernel | None:
         """Return the kernel of an observable of a field.
 

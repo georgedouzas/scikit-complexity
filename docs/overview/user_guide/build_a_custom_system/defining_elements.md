@@ -224,7 +224,7 @@ crosses 2.0 upward. One tank sits at the top of the system and one inside a nest
 ```python
 import numpy as np
 
-from skcomplex.core.components import Observable
+from skcomplex.core.components import ObservableSpec
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import CallSpec, EventLaw, JumpLaw, RateLaw, UpdateLaw
@@ -266,7 +266,7 @@ takes.
 | `EventLaw` | `guard`, and each value of `reset` | `f(t, values)` or `CallSpec(f, relative=True)` |
 | `LatticeSpace` | `scheme_params['speed']` | `f(t, values)`, which gives the wave speed of the Rusanov flux |
 | `reduction(expression, kind=function)` | `function` | `f(array)` of the values of the members |
-| `Observable` | `function` | `f(t, values)` |
+| `ObservableSpec` | `function` | `f(t, values)` |
 
 `CallSpec(f, (s.x, s.k))` calls `f(t, x, k)` once per member of a group. Three options change that.
 
@@ -361,7 +361,7 @@ def total_level(t, values):
     return values['a.level'] + values['fill.rate']
 
 
-observables = [Observable('sum', function=total_level)]
+observables = [ObservableSpec('sum', function=total_level)]
 tank = System(elements=[Element('a', values={'level': 1.0})], interactions=[Fill('fill', target='a')])
 observed = tank.prepare().simulate(until=1, dt=0.5, observables=observables)
 observed.get_values('sum').shape
@@ -437,14 +437,14 @@ Systems written with SymPy move to Sage as the table below shows. A SymPy expres
 
 This section gives a value labels or angles instead of plain numbers. Besides real, nonnegative, and integer values, a
 value takes the labels of a finite set, written as its allowed values in `Annotated`, or angles, written with
-[`Period`](../core_components/elements.md#period).
+[`PeriodSpec`](../core_components/elements.md#period).
 
 ```python
 from typing import Annotated
 
 from sage.all__sagemath_symbolics import pi
 
-from skcomplex.core.components.elements import Element, Period
+from skcomplex.core.components.elements import Element, PeriodSpec
 
 HEALTH = {'susceptible', 'infected', 'recovered'}
 
@@ -456,7 +456,7 @@ class Person(Element):
 
 
 class Rotor(Element):
-    def __init__(self, label, *, theta: Annotated[float, Period(2 * pi)] = 0.0):
+    def __init__(self, label, *, theta: Annotated[float, PeriodSpec(2 * pi)] = 0.0):
         super().__init__(label)
         self.theta = theta
 

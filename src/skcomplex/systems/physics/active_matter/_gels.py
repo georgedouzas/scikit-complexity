@@ -14,7 +14,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo, sqrt
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -182,7 +182,7 @@ class ActiveViscoelasticGelSystem(BaseSystem):
     until = 30.0
     dt = 0.1
     observables = (
-        Observable(
+        ObservableSpec(
             'v',
             _get_gel_velocity,
             group='gel',
@@ -232,7 +232,7 @@ class ActiveViscoelasticGelSystem(BaseSystem):
         diffusion: Expression = s.target.D
         return diffusion
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of contractile cells that concentrate by dragging the gel.
 
         Args:

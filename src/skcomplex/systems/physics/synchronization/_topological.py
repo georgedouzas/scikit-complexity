@@ -15,7 +15,7 @@ import numpy as np
 import scipy.sparse
 from sage.all__sagemath_symbolics import Expression, cos, sin, sqrt
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -288,17 +288,17 @@ class TopologicalKuramotoSystem(BaseSystem):
         self.model = model
 
     @staticmethod
-    def _get_topological_observables(space: CellComplexSpace) -> list[Observable]:
+    def _get_topological_observables(space: CellComplexSpace) -> list[ObservableSpec]:
         """Return the order parameters of the node phases and the link phase projections."""
         return [
-            Observable('node_order', function=TopologicalKuramotoSystem._get_node_order),
-            Observable(
+            ObservableSpec('node_order', function=TopologicalKuramotoSystem._get_node_order),
+            ObservableSpec(
                 'link_order',
                 function=partial(TopologicalKuramotoSystem._link_order, *space.incidences_[:2]),
             ),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the phases on the nodes and links of a clique complex of a random graph.
 
         Args:

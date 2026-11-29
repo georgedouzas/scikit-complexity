@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping, Sequence
 
-from ..components import EntrySpec, Observable
+from ..components import EntrySpec, ObservableSpec
 from ..components.base import BaseComponent
 from ..components.elements import BaseElement
 from ..components.interactions import BaseInteraction
@@ -300,7 +300,7 @@ class System(BaseSystem):
             form = 'differential-algebraic equations'
         self.form_ = f'{form} with events' if getattr(problem, 'events', ()) else form
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Check the components, compile the problem, and choose the solver and backend.
 
         Args:

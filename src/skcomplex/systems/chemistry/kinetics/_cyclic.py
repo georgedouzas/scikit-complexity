@@ -11,7 +11,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -183,7 +183,7 @@ class CyclicCellularAutomatonSystem(BaseSystem):
         self.threshold = threshold
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the lattice of cells with random levels and the rule that advances them."""
         super()._prepare(context)
         shape = tuple(self.shape)

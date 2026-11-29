@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 from sklearn.base import clone
 
-from skcomplex.core.components import Observable
+from skcomplex.core.components import ObservableSpec
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import BaseLaw, ObjectiveLaw, UpdateLaw
@@ -35,7 +35,7 @@ class MeadowSystem(BaseSystem):
         super().__init__(label, solver=solver, backend=backend)
         self.r = r
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the meadow."""
         super()._prepare(context)
         self.system_ = System(self.label, systems=[LotkaVolterraSystem(label='meadow', r=self.r)])
@@ -110,7 +110,7 @@ def test_prepare_passes_the_solver_and_the_backend_to_the_built_system() -> None
 class TunedMeadowSystem(MeadowSystem):
     """System of one meadow whose built system chooses its own solver."""
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the meadow with the RK4 solver."""
         super()._prepare(context)
         self.system_ = System(

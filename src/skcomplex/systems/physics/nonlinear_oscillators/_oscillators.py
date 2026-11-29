@@ -13,7 +13,7 @@ from typing import Annotated, ClassVar
 from sage.all__sagemath_symbolics import SR, Expression, cos, exp, oo, sin, sqrt, tan
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import EventLaw, RateLaw
@@ -424,7 +424,7 @@ class VanDerPolSystem(BaseSystem):
         self.v = v
         self.mu = mu
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the Van der Pol oscillator, a forced one without a force.
 
         Args:
@@ -487,7 +487,7 @@ class HenonHeilesSystem(BaseSystem):
     until = 200.0
     dt = 0.05
     invariants: ClassVar[Mapping[str, float]] = {'star.energy': 1e-6}
-    observables = (Observable('energy', _get_henon_heiles_energy, element='star'),)
+    observables = (ObservableSpec('energy', _get_henon_heiles_energy, element='star'),)
 
     def __init__(
         self,
@@ -511,7 +511,7 @@ class HenonHeilesSystem(BaseSystem):
         """Return the Hénon-Heiles Hamiltonian of the target."""
         return _get_henon_heiles_energy(s.target)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a star in a galactic potential, integrated by the symplectic Yoshida method.
 
         Args:
@@ -660,7 +660,7 @@ class StuartLandauSystem(BaseSystem):
         self.omega = omega
         self.beta = beta
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the normal form of a Hopf bifurcation.
 
         Args:
@@ -792,7 +792,7 @@ class ForcedVanDerPolSystem(BaseSystem):
         self.A = A
         self.omega = omega
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the Van der Pol oscillator driven by a periodic force.
 
         Args:
@@ -900,7 +900,7 @@ class AdlerEquationSystem(BaseSystem):
         self.detuning = detuning
         self.epsilon = epsilon
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the phase difference of an oscillator and its drive.
 
         Args:
@@ -1017,7 +1017,7 @@ class NuclearQuadrupoleSystem(BaseSystem):
     until = 200.0
     dt = 0.05
     invariants: ClassVar[Mapping[str, float]] = {'nucleus.energy': 1e-6}
-    observables = (Observable('energy', _get_quadrupole_energy, element='nucleus'),)
+    observables = (ObservableSpec('energy', _get_quadrupole_energy, element='nucleus'),)
 
     def __init__(
         self,
@@ -1038,7 +1038,7 @@ class NuclearQuadrupoleSystem(BaseSystem):
         self.p2 = p2
         self.B = B
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the quadrupole vibrations of a nuclear surface.
 
         Args:
@@ -1172,7 +1172,7 @@ class ForcedTodaSystem(BaseSystem):
         self.a = a
         self.omega = omega
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the forced Toda oscillator.
 
         Args:
@@ -1339,7 +1339,7 @@ class ImpulsiveOscillatorSystem(BaseSystem):
         self.spring = spring
         self.omega0 = omega0
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of an oscillator kicked by a periodic train of impulses of alternating sign.
 
         Args:

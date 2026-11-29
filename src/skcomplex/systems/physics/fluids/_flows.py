@@ -15,7 +15,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -280,7 +280,7 @@ class KuramotoSivashinskySystem(BaseSystem):
         self.modes = modes
         self.length = length
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the Kuramoto-Sivashinsky equation from the start of Kassam and Trefethen.
 
         Args:
@@ -516,7 +516,7 @@ class DecayingTurbulenceSystem(BaseSystem):
         values = np.fft.irfftn(spectrum, s=shape, axes=range(len(shape)))
         return values / np.abs(values).max()
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a random vorticity field that decays.
 
         Args:
@@ -596,7 +596,7 @@ class RayleighBenardSystem(BaseSystem):
         self.shape = shape
         self.amplitude = amplitude
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of convection between free-slip walls from a small perturbation of the critical mode.
 
         Args:
@@ -673,7 +673,7 @@ class BurgersSystem(BaseSystem):
         self.mean = mean
         self.amplitude = amplitude
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a sine that steepens into a shock.
 
         Args:
@@ -761,7 +761,7 @@ class ShallowWaterSystem(BaseSystem):
         self.downstream = downstream
         self.g = g
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of still water at two depths released at the middle.
 
         Args:

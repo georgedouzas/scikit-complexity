@@ -14,7 +14,7 @@ import networkx as nx
 import numpy as np
 from sage.all__sagemath_symbolics import NN
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -259,7 +259,7 @@ class EpisimsCitySystem(BaseSystem):
         self.closed = closed
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a synthetic city in the spirit of EpiSims.
 
         Args:

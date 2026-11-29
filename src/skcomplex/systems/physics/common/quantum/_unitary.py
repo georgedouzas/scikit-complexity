@@ -32,7 +32,7 @@ class UnitarySolver(OperatorSolver):
     Examples:
         >>> import numpy as np
         >>> from sage.all__sagemath_symbolics import SR
-        >>> from skcomplex.core.components import Observable
+        >>> from skcomplex.core.components import ObservableSpec
         >>> from skcomplex.core.components.interactions import Interaction
         >>> from skcomplex.core.components.laws.utils import local_operator
         >>> from skcomplex.core.types import Role
@@ -46,7 +46,7 @@ class UnitarySolver(OperatorSolver):
         ...     def _prepare(self, s):
         ...         super()._prepare(s)
         ...         self.laws_ = [GeneratorLaw(local_operator(s.target.psi, SR.symbol('x')) / 2)]
-        >>> z = [Observable('z', element='q', variable='z')]
+        >>> z = [ObservableSpec('z', element='q', variable='z')]
         >>> system = System(elements=[QubitElement('q')], interactions=[Flip('flip')], solver=UnitarySolver())
         >>> trajectory = system.prepare(z).simulate(until=np.pi, dt=np.pi, observables=z)
         >>> float(round(trajectory.get_values('q.z')[-1], 6))

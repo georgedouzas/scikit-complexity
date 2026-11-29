@@ -14,7 +14,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import cos, oo, sin
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import EventLaw, RateLaw
@@ -260,7 +260,7 @@ class WinfreeSystem(BaseSystem):
         self.spread = spread
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of Winfree oscillators.
 
         Args:
@@ -345,7 +345,7 @@ class MirolloStrogatzSystem(BaseSystem):
         self.epsilon = epsilon
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of integrate-and-fire oscillators coupled by pulses.
 
         Args:

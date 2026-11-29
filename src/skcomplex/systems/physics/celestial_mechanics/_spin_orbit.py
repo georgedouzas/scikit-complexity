@@ -14,7 +14,7 @@ from typing import Annotated, ClassVar
 from sage.all__sagemath_symbolics import Expression, cos, oo, sin, sqrt
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -282,8 +282,8 @@ class KeplerianDumbbellSystem(BaseSystem):
     dt = 0.05
     invariants: ClassVar[Mapping[str, float]] = {'dumbbell.energy': 1e-6, 'dumbbell.angular_momentum': 1e-6}
     observables = (
-        Observable('energy', _get_dumbbell_energy, element='dumbbell'),
-        Observable('angular_momentum', _get_dumbbell_momentum, element='dumbbell'),
+        ObservableSpec('energy', _get_dumbbell_energy, element='dumbbell'),
+        ObservableSpec('angular_momentum', _get_dumbbell_momentum, element='dumbbell'),
     )
 
     def __init__(
@@ -321,7 +321,7 @@ class KeplerianDumbbellSystem(BaseSystem):
         self.epsilon = epsilon
         self.mu = mu
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of two masses on a rigid arm that orbit a primary.
 
         Args:
@@ -460,7 +460,7 @@ class RelativisticOrbitSystem(BaseSystem):
         self.alpha = alpha
         self.epsilon = epsilon
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the inverse radius of a planet along its polar angle.
 
         Args:

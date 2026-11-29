@@ -11,7 +11,7 @@ from types import SimpleNamespace
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.laws.utils import series
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -113,8 +113,8 @@ class PopulationPollutionSystem(DynamicalSystem):
     until = 50.0
     dt = 0.25
     observables = (
-        Observable('food_per_capita', _get_food_per_capita, element='region'),
-        Observable('quality_of_life', _get_quality_of_life, element='region'),
+        ObservableSpec('food_per_capita', _get_food_per_capita, element='region'),
+        ObservableSpec('quality_of_life', _get_quality_of_life, element='region'),
     )
 
     def __init__(

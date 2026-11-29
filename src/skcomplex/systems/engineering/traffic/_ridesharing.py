@@ -14,7 +14,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -475,9 +475,9 @@ class RidesharingSystem(BaseSystem):
     references = ('Carmichael and Hadzikadic 2019 ch. 7',)
     until = 200
     observables = (
-        Observable('queue', group='riders', variable='waited', kind='count'),
-        Observable('mean_wait', group='riders', variable='waited', kind='mean'),
-        Observable('utilisation', _get_busy, group='cabs', kind='mean'),
+        ObservableSpec('queue', group='riders', variable='waited', kind='count'),
+        ObservableSpec('mean_wait', group='riders', variable='waited', kind='mean'),
+        ObservableSpec('utilisation', _get_busy, group='cabs', kind='mean'),
     )
 
     def __init__(
@@ -545,7 +545,7 @@ class RidesharingSystem(BaseSystem):
         cab.rider = float(rider.id)
         cab.task = PICKING_UP
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

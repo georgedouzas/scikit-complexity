@@ -22,7 +22,7 @@ from ...components._declared_variable import _DeclaredVariable
 from ...components._parameter import _Parameter
 from ...components._state import _State
 from ...components.base import BaseComponent
-from ...components.elements import BaseElement, Element, Member, Period, Quantity, Tensor
+from ...components.elements import BaseElement, Element, MemberSpec, PeriodSpec, QuantitySpec, SymmetrySpec
 from ...components.laws import (
     BaseLaw,
     ConstraintLaw,
@@ -377,10 +377,11 @@ class _StateInference:
     def _get_quantity(annotation: object) -> str | None:
         """Return the name of the quantity in the `Annotated` of a value, or `None`.
 
-        A value annotated as `Annotated[float, Quantity('energy')]` holds energy, which the conservation monitor reads.
+        A value annotated as `Annotated[float, QuantitySpec('energy')]` holds energy, which the conservation monitor
+        reads.
         """
         for item in get_args(annotation)[1:] if get_origin(annotation) is Annotated else ():
-            if isinstance(item, Quantity):
+            if isinstance(item, QuantitySpec):
                 item._check()
                 return item.name
         return None
@@ -401,10 +402,10 @@ class _StateInference:
     def _get_period(annotation: object) -> float | None:
         """Return the period in the `Annotated` of a value, or `None`.
 
-        A value annotated as `Annotated[float, Period(2 * pi)]` wraps around after every step.
+        A value annotated as `Annotated[float, PeriodSpec(2 * pi)]` wraps around after every step.
         """
         for item in get_args(annotation)[1:] if get_origin(annotation) is Annotated else ():
-            if isinstance(item, Period):
+            if isinstance(item, PeriodSpec):
                 item._check()
                 return float(item.length)
         return None
@@ -413,11 +414,11 @@ class _StateInference:
     def _get_symmetry(annotation: object) -> str | None:
         """Return the symmetry of the tensor in the `Annotated` of a value, or `None`.
 
-        A value annotated as `Annotated[object, Tensor('traceless')]` holds the independent components of a symmetric
-        traceless matrix, which laws read as a Sage matrix.
+        A value annotated as `Annotated[object, SymmetrySpec('traceless')]` holds the independent components of a
+        symmetric traceless matrix, which laws read as a Sage matrix.
         """
         for item in get_args(annotation)[1:] if get_origin(annotation) is Annotated else ():
-            if isinstance(item, Tensor):
+            if isinstance(item, SymmetrySpec):
                 item._check()
                 return item.symmetry
         return None
@@ -426,10 +427,10 @@ class _StateInference:
     def _get_member(annotation: object) -> str | None:
         """Return the label of the group in the `Annotated` of a value, or `None`.
 
-        A value annotated as `Annotated[int, Member('firms')]` names a member of the group `firms`, or none with -1.
+        A value annotated as `Annotated[int, MemberSpec('firms')]` names a member of the group `firms`, or none with -1.
         """
         for item in get_args(annotation)[1:] if get_origin(annotation) is Annotated else ():
-            if isinstance(item, Member):
+            if isinstance(item, MemberSpec):
                 item._check()
                 return item.group
         return None

@@ -13,7 +13,7 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import Expression, log, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -1203,7 +1203,7 @@ class KirschnerPanettaSystem(BaseSystem):
         self.u1 = u1
         self.u2 = u2
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the Kirschner-Panetta system of effector cells.
 
         Args:
@@ -1363,7 +1363,7 @@ class DendriticCellVaccineSystem(BaseSystem):
         self.start = start
         self.doses = doses
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of helper and cytotoxic T cells.
 
         Args:
@@ -1557,7 +1557,7 @@ class AntiPD1CheckpointSystem(BaseSystem):
         self.b = b
         self.c_l = c_l
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of activated T cells.
 
         Args:
@@ -1730,7 +1730,7 @@ class DelayedDCVaccineSystem(BaseSystem):
         self.tau2 = tau2
         self.tau3 = tau3
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a tumour and eight innate and adaptive immune populations.
 
         Args:
@@ -2082,7 +2082,7 @@ class TumourImmuneSuppressionSystem(BaseSystem):
         self.EMH = EMH
         self.EMR = EMR
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a tumour against dendritic.
 
         Args:

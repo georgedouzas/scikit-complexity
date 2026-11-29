@@ -11,7 +11,7 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -336,7 +336,7 @@ class BinaryAntDecisionSystem(BaseSystem):
         self.evaporation = evaporation
         self.stochastic = stochastic
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of ants that choose between two equal branches to food.
 
         The branches lead to a food source.
@@ -440,7 +440,7 @@ class RatsSystem(BaseSystem):
         self.calming = calming
         self.stochastic = stochastic
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a colony of calm and nervous rats.
 
         Args:

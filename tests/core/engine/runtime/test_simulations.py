@@ -13,7 +13,7 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
 from skcomplex.core.analysis import loops
-from skcomplex.core.components import Observable
+from skcomplex.core.components import ObservableSpec
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw, UpdateLaw
@@ -636,7 +636,7 @@ def test_run_grows_a_network_and_keeps_recording_its_observables():
     """Test that a network that grows past the rows of its groups keeps every observable of the run once."""
     nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.empty_graph(1)))
     system = System(elements=[nodes], interactions=[AttachmentInteraction('attach')]).prepare()
-    largest = Observable('largest', group='nodes', variable='k', kind='max')
+    largest = ObservableSpec('largest', group='nodes', variable='k', kind='max')
     trajectory = system.simulate(until=20, random_state=0, observables=[largest])
     assert trajectory.get_values('largest').tolist() == [0.0] * 21
 

@@ -13,7 +13,7 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import RateLaw
@@ -627,7 +627,7 @@ class DePillisRadunskayaSystem(BaseSystem):
         self.r1 = r1
         self.a2 = a2
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the de Pillis-Radunskaya system of immune.
 
         Args:
@@ -722,7 +722,7 @@ class MultidrugResistanceSystem(BaseSystem):
         self.u2 = u2
         self.u3 = u3
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a tumour of eight populations resistant to three drugs.
 
         The populations are resistant to subsets of the drugs.
@@ -1055,7 +1055,7 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
         self.tau = tau
         self.a = a
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the tumour-immune system of resting and hunting cells.
 
         The conversion of the cells is delayed.
@@ -1227,7 +1227,7 @@ class DelayedMetastasisSystem(BaseSystem):
         self.us = us
         self.tau = tau
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of normal and tumour cells at a primary and a secondary site.
 
         Args:

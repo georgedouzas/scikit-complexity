@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import cos, var, vector
 
-from skcomplex.core.components.elements import Element, Period
+from skcomplex.core.components.elements import Element, PeriodSpec
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.engine.solvers import ScipyODESolver
@@ -33,7 +33,7 @@ class RotorElement(Element):
         self,
         label: str,
         *,
-        q: Annotated[object, Period(2 * np.pi)] = 0.0,
+        q: Annotated[object, PeriodSpec(2 * np.pi)] = 0.0,
         p: object = 2.0,
     ) -> None:
         super().__init__(label)

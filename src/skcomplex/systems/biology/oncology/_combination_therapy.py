@@ -13,7 +13,7 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import Expression, exp, log, oo, sin
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -979,7 +979,7 @@ class ChemoimmunotherapySystem(BaseSystem):
         kill: Expression = target.a1 * ratio / (target.g1 * abs(target.A) ** target.l + ratio)
         return kill
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a tumour with NK cells.
 
         Args:
@@ -1261,7 +1261,7 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
         self.u_chemo2 = u_chemo2
         self.u_vaccine = u_vaccine
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of two competing tumour clones.
 
         Args:
@@ -1440,7 +1440,7 @@ class ChemovirotherapySystem(BaseSystem):
         shape: Expression = shapes[infusion]
         return shape
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of tumour cells, an oncolytic virus, and a drug.
 
         The tumour cells are uninfected and infected, and the drug is chemotherapeutic.
@@ -1580,7 +1580,7 @@ class GliomaChemovirotherapySystem(BaseSystem):
         )
         return rate
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set glia, neurons, and a glioma under temozolomide and an oncolytic virus.
 
         Args:
@@ -1903,7 +1903,7 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
     references = (BOOK, 'Teles and Lemos 2019', 'Hahnfeldt et al. 1999')
     until = 150.0
     dt = 0.25
-    observables = (Observable('toxicity', _get_total_toxicity),)
+    observables = (ObservableSpec('toxicity', _get_total_toxicity),)
 
     def __init__(
         self,
@@ -1952,7 +1952,7 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
         effect: Expression = c**target.g / (((1 + target.delta_r * R) * u50) ** target.g + c**target.g)
         return effect
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the Hahnfeldt tumour.
 
         Args:

@@ -14,7 +14,7 @@ import numpy as np
 import numpy.typing as npt
 from sklearn.base import clone
 
-from ..components import Observable, Tags
+from ..components import ObservableSpec, TagsSpec
 from ..components.base import BaseComponent
 from ..engine.backends import BaseBackend
 from ..engine.compile import OperatorCompiler
@@ -33,7 +33,7 @@ SYSTEMS_PACKAGE = ('skcomplex', 'systems')
 LEARNED = ('states_', 'parameters_', 'equations_', 'form_', 'solver_', 'backend_')
 
 
-class BaseSystem(BaseComponent[Sequence[Observable]]):
+class BaseSystem(BaseComponent[Sequence[ObservableSpec]]):
     """An abstract system, which is prepared once and simulated many times.
 
     `prepare` checks the components of the system and turns them into a problem once, as `fit` does for a scikit-learn
@@ -71,13 +71,13 @@ class BaseSystem(BaseComponent[Sequence[Observable]]):
 
     until: ClassVar[float | None] = None
     dt: ClassVar[float | None] = None
-    observables: ClassVar[Sequence[Observable]] = ()
+    observables: ClassVar[Sequence[ObservableSpec]] = ()
     initial_state: ClassVar[Mapping[str, object] | None] = None
     invariants: ClassVar[Mapping[str, float] | None] = None
     schedule: ClassVar[Mapping[str, Callable[[float], float | npt.ArrayLike]] | None] = None
 
     system_: BaseSystem
-    observables_: tuple[Observable, ...]
+    observables_: tuple[ObservableSpec, ...]
     initial_state_: Mapping[str, object] | None
     states_: tuple[str, ...]
     parameters_: tuple[str, ...]
@@ -121,7 +121,7 @@ class BaseSystem(BaseComponent[Sequence[Observable]]):
         built._prepare(None)
         return built.system_._get_composite()
 
-    def _get_tags(self) -> Tags:
+    def _get_tags(self) -> TagsSpec:
         """Return the tags derived from the components of the system.
 
         The domains of an element given only by its values, such as `Element('ball', values={'x': 10.0})`, follow from
@@ -171,7 +171,7 @@ class BaseSystem(BaseComponent[Sequence[Observable]]):
             raise NotPreparedError(error_msg)
 
     @abstractmethod
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Check the model parameters and set `system_`, the `System` of the components.
 
         A subclass starts with `super()._prepare(context)`, which checks the label and sets `observables_` to the
@@ -188,7 +188,7 @@ class BaseSystem(BaseComponent[Sequence[Observable]]):
 
     @classmethod
     def get_field(cls) -> str:
-        """Return the field path of a ready-made system, derived from the package of its module.
+        """Return the field path of a system, derived from the package of its module.
 
         It is the path of the subfield below `skcomplex.systems`, such as `'biology/ecology'` for
         `LotkaVolterraSystem`, which the catalog of `all_systems` reads, or the empty string for a system defined
@@ -208,7 +208,7 @@ class BaseSystem(BaseComponent[Sequence[Observable]]):
             return ''
         return '/'.join(parts[len(SYSTEMS_PACKAGE) : -1])
 
-    def prepare(self, context: Sequence[Observable] | None = None) -> Self:
+    def prepare(self, context: Sequence[ObservableSpec] | None = None) -> Self:
         """Check the system, build its components, and compile them into a problem.
 
         Args:
@@ -239,7 +239,7 @@ class BaseSystem(BaseComponent[Sequence[Observable]]):
         dt: float | None = None,
         initial_state: Mapping[str, object] | None = None,
         random_state: int | np.random.Generator | None = None,
-        observables: Sequence[Observable] = (),
+        observables: Sequence[ObservableSpec] = (),
         observers: Sequence[BaseObserver] = (),
         invariants: Mapping[str, float] | None = None,
         schedule: Mapping[str, Callable[[float], float | npt.ArrayLike]] | None = None,

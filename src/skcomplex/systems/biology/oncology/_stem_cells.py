@@ -14,7 +14,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, exp, log, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -689,7 +689,7 @@ class StemCellDifferentiationSystem(BaseSystem):
             )
         return target.d2, SR(1)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the eight-compartment system of stem-cell lineages.
 
         The lineages are normal and malignant.
@@ -935,7 +935,7 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
         self.tau1 = tau1
         self.tau2 = tau2
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the bone marrow and blood system of leukaemia.
 
         Args:
@@ -1153,7 +1153,7 @@ class LeukaemiaStemCellsSystem(BaseSystem):
         self.m3 = m3
         self.d4 = d4
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of normal and leukaemic stem cells.
 
         Args:

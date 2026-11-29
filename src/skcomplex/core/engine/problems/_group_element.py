@@ -9,7 +9,7 @@ from dataclasses import replace
 import numpy as np
 from sage.all__sagemath_symbolics import ZZ
 
-from ...components import RoleSpec, Tags
+from ...components import RoleSpec, TagsSpec
 from ...components._role_spec import _Spec
 from ...components._state import _State
 from ...components.elements import BaseElement
@@ -186,7 +186,7 @@ class _GroupElement(BaseElement):
         """
         return {name: spec for name, spec in self._get_member_specs().items() if isinstance(spec, _State)}
 
-    def _get_tags(self) -> Tags:
+    def _get_tags(self) -> TagsSpec:
         """Return the tags of the group.
 
         They are those of its members, on its own space, with a variable membership or not.

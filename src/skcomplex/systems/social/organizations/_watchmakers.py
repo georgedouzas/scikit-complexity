@@ -13,7 +13,7 @@ from typing import Annotated, Protocol, cast
 from sage.all__sagemath_symbolics import NN
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -216,7 +216,7 @@ class WatchmakersSystem(BaseSystem):
         self.subassembly = subassembly
         self.interruption = interruption
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the elements and interactions of the system."""
         super()._prepare(context)
         hora_tasks = (self.parts - 1) // (self.subassembly - 1)

@@ -15,7 +15,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -542,9 +542,9 @@ class ShopsSystem(BaseSystem):
     references = ('Hamill and Gilbert 2016 sec. 6.3-6.4',)
     until = 100
     observables = (
-        Observable('open_shops', group='shops', variable='price', kind='count'),
-        Observable('mean_price', group='shops', variable='price', kind='mean'),
-        Observable('concentration', group='shops', variable='sales', kind=_get_largest_share),
+        ObservableSpec('open_shops', group='shops', variable='price', kind='count'),
+        ObservableSpec('mean_price', group='shops', variable='price', kind='mean'),
+        ObservableSpec('concentration', group='shops', variable='sales', kind=_get_largest_share),
     )
 
     def __init__(
@@ -608,7 +608,7 @@ class ShopsSystem(BaseSystem):
         for shop in shops:
             shop.money = float(shop.money - shop.sales * shop.unit_cost - shop.fixed_cost)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

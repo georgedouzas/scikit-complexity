@@ -11,7 +11,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -204,7 +204,7 @@ class DebtrankSystem(BaseSystem):
     topics = ('systemic risk', 'network', 'contagion', 'agents')
     references = ('Thurner et al. 2018', 'Battiston et al. 2012')
     until = 10
-    observables = (Observable('value_at_risk', _get_value_at_risk, group='banks', kind='sum'),)
+    observables = (ObservableSpec('value_at_risk', _get_value_at_risk, group='banks', kind='sum'),)
 
     def __init__(
         self,
@@ -249,7 +249,7 @@ class DebtrankSystem(BaseSystem):
         lent = np.asarray(liabilities, dtype=float).sum(axis=0)
         return lent / lent.sum()
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         if self.liabilities is None or self.capital is None:

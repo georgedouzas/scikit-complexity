@@ -5,7 +5,7 @@ from collections.abc import Callable, Mapping, Sequence
 import numpy as np
 import numpy.typing as npt
 
-from skcomplex.core.components import Observable
+from skcomplex.core.components import ObservableSpec
 from skcomplex.core.engine.runtime import Trajectory
 from skcomplex.core.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.core.systems import BaseSystem
@@ -18,7 +18,7 @@ def _run_default(
     until: float,
     dt: float,
     solver: BaseSolver | None = None,
-    observables: Sequence[Observable] = (),
+    observables: Sequence[ObservableSpec] = (),
 ) -> Trajectory:
     """Return the trajectory of the components of a system under the default solver of their laws, or a given one."""
     components = system.prepare().system_.set_params(solver=solver or 'auto').prepare()
@@ -31,7 +31,7 @@ def _run(
     dt: float,
     solver: BaseSolver = ACCURATE,
     *,
-    observables: Sequence[Observable] = (),
+    observables: Sequence[ObservableSpec] = (),
     schedule: Mapping[str, Callable[[float], float]] | None = None,
 ) -> Trajectory:
     """Return the trajectory of a system run to a time, or of its components under a schedule of their parameters."""

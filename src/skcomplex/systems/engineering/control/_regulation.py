@@ -15,7 +15,7 @@ from sage.all__sagemath_symbolics import Expression, cos, oo, sin
 from sage.sets.real_set import RealSet
 
 from ....core.analysis import linearization
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, ConstraintLaw, RateLaw, UpdateLaw
@@ -355,7 +355,7 @@ class PidInvertedPendulumSystem(BaseSystem):
     references = ('Åström and Murray 2008',)
     until = 5.0
     dt = 0.05
-    observables = (Observable('tilt', _get_tilt),)
+    observables = (ObservableSpec('tilt', _get_tilt),)
 
     def __init__(
         self,
@@ -380,7 +380,7 @@ class PidInvertedPendulumSystem(BaseSystem):
         self.m = m
         self.l = l
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         values = {'x': 0.0, 'theta': self.theta, 'force': 0.0, 'M': self.M, 'm': self.m, 'l': self.l}
@@ -453,7 +453,7 @@ class LqrOscillatorSystem(BaseSystem):
     references = ('Åström and Murray 2008',)
     until = 10.0
     dt = 0.05
-    observables = (Observable('energy', _get_oscillator_energy),)
+    observables = (ObservableSpec('energy', _get_oscillator_energy),)
 
     def __init__(
         self,
@@ -474,7 +474,7 @@ class LqrOscillatorSystem(BaseSystem):
         self.q = q
         self.r = r
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         values = {'x': self.x, 'force': 0.0, 'omega': self.omega, 'zeta': self.zeta}

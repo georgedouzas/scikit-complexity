@@ -17,7 +17,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import QQ, SR, Expression, cos, matrix, sin
 from sage.structure.element import Matrix
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, ScipyODESolver
@@ -290,7 +290,7 @@ class SchwarzschildPrecessionSystem(BaseSystem):
         self.eccentricity = eccentricity
         self.mass = mass
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a massive particle on a bound orbit around a static mass.
 
         Args:
@@ -392,7 +392,7 @@ class LightBendingSystem(BaseSystem):
         self.distance = distance
         self.mass = mass
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a light ray that passes a static mass and is deflected towards it.
 
         Args:
@@ -489,7 +489,7 @@ class KerrFrameDraggingSystem(BaseSystem):
         self.mass = mass
         self.spin = spin
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a particle without angular momentum that falls into a spinning mass.
 
         Args:

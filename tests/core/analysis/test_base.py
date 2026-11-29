@@ -31,7 +31,7 @@ from skcomplex.core.analysis._base import (
     _read_snapshots,
 )
 from skcomplex.core.analysis._discovery import ANALYSES
-from skcomplex.core.components.elements import Element, Period
+from skcomplex.core.components.elements import Element, PeriodSpec
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw, UpdateLaw
 from skcomplex.core.components.spaces import BaseSpace, ContinuousSpace
@@ -108,7 +108,7 @@ class PhasedElement(Element):
         x: float = 0.0,
         y: float = 0.0,
         phase: float = 3.0,
-        bearing: Annotated[float, Period(2 * pi)] = 0.5,
+        bearing: Annotated[float, PeriodSpec(2 * pi)] = 0.5,
         size: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:

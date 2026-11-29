@@ -22,7 +22,7 @@ from sklearn.base import clone
 
 from ....core.analysis import bind_analysis
 from ....core.analysis.types import DataSource
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.engine.backends import BaseBackend
 from ....core.engine.problems import ProblemSpec, RunStateSpec
@@ -1094,7 +1094,7 @@ class Carbon13MFASystem(BaseSystem):
         super().__init__(label, solver=solver, backend=backend)
         self.network = network
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a metabolic network that `labelling` fits to labelling data.
 
         Args:

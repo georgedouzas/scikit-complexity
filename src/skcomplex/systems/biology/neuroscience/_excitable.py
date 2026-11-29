@@ -16,7 +16,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import NN, SR, exp, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -136,7 +136,7 @@ class KinouchiCopelliSystem(BaseSystem):
     references = ('Kinouchi and Copelli 2006', 'Larremore et al. 2011')
     until = 1000
     dt = 1
-    observables = (Observable('activity', group='neurons', variable='phase', kind=_get_excited_fraction),)
+    observables = (ObservableSpec('activity', group='neurons', variable='phase', kind=_get_excited_fraction),)
 
     def __init__(
         self,
@@ -192,7 +192,7 @@ class KinouchiCopelliSystem(BaseSystem):
         phase = s.target.phase
         return [UpdateLaw(phase, where(phase == source, where(SR(1), destination, source), phase), source=source)]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the Kinouchi-Copelli network of excitable elements.
 
         Args:

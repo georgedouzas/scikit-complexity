@@ -14,7 +14,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo, sqrt
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -219,9 +219,9 @@ class FisheryMeasurementErrorsSystem(BaseSystem):
     references = ('Argun et al. 2021', 'Argun et al. 2016')
     until = 5000
     observables = (
-        Observable('extinct', group='fisheries', variable='x', kind=_get_extinct_share),
-        Observable('mean_stock', group='fisheries', variable='x', kind='mean'),
-        Observable('mean_catch', group='fisheries', variable='catch', kind='mean'),
+        ObservableSpec('extinct', group='fisheries', variable='x', kind=_get_extinct_share),
+        ObservableSpec('mean_stock', group='fisheries', variable='x', kind='mean'),
+        ObservableSpec('mean_catch', group='fisheries', variable='catch', kind='mean'),
     )
 
     def __init__(
@@ -249,7 +249,7 @@ class FisheryMeasurementErrorsSystem(BaseSystem):
         self.step = step
         self.restocking = restocking
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         fisheries = MeasuredFisheryElement(

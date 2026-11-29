@@ -15,7 +15,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, oo, tanh
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
@@ -227,9 +227,9 @@ class EvolutionarySKGameSystem(BaseSystem):
     until = 3000
     dt = 1
     observables = (
-        Observable('mean_reward', group='agents', variable='reward'),
-        Observable('mean_temperature', group='agents', variable='temperature'),
-        Observable('least_fitness', group='agents', variable='fitness', kind='min'),
+        ObservableSpec('mean_reward', group='agents', variable='reward'),
+        ObservableSpec('mean_temperature', group='agents', variable='temperature'),
+        ObservableSpec('least_fitness', group='agents', variable='fitness', kind='min'),
     )
 
     def __init__(
@@ -257,7 +257,7 @@ class EvolutionarySKGameSystem(BaseSystem):
         upper = np.triu(rng.normal(0.0, 1.0 / np.sqrt(n_agents), (n_agents, n_agents)), 1)
         return upper + upper.T
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the agents and their learning, built from the model parameters.
 
         Args:

@@ -12,7 +12,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo, pi
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import ConstraintLaw
@@ -190,8 +190,8 @@ class WestBrownEnquistSystem(BaseSystem):
     topics = ('allometry', 'kleiber law', 'fractal network', 'static', 'metabolic scaling')
     references = ('West, Brown, and Enquist 1997', 'Ribeiro and Netto 2024')
     observables = (
-        Observable('blood_volume', group='vessels', variable='volume', kind='sum'),
-        Observable('capillaries', group='vessels', variable='terminal', kind='sum'),
+        ObservableSpec('blood_volume', group='vessels', variable='volume', kind='sum'),
+        ObservableSpec('capillaries', group='vessels', variable='terminal', kind='sum'),
     )
 
     def __init__(
@@ -211,7 +211,7 @@ class WestBrownEnquistSystem(BaseSystem):
         self.r_c = r_c
         self.l_c = l_c
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the distribution network of West.
 
         Args:

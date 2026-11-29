@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -217,7 +217,7 @@ class BurridgeKnopoffSystem(BaseSystem):
         self.v_c = v_c
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a chain of blocks pulled by a moving plate.
 
         Args:

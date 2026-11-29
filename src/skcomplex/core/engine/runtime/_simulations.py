@@ -16,7 +16,7 @@ from sage.sets.real_set import RealSet
 from sklearn.base import clone
 
 from ...base import BaseConfig
-from ...components import EntrySpec, Observable
+from ...components import EntrySpec, ObservableSpec
 from ...components.laws import JumpLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
 from ...enums import FormKind
 from ...errors import CapacityError, ParameterError, SimulationError, SolverError, ValidationError
@@ -201,7 +201,7 @@ class Simulation(BaseConfig[None, float]):
         random_state: int | np.random.Generator | None = None,
         checked: bool = False,
         schedule: Mapping[str, Callable[[float], float | npt.ArrayLike]] | None = None,
-        observables: Sequence[Observable] = (),
+        observables: Sequence[ObservableSpec] = (),
         invariants: Mapping[str, float] | None = None,
         initial_state: Mapping[str, object] | None = None,
         until: float | None = None,

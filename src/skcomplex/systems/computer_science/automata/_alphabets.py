@@ -16,7 +16,7 @@ from sage.all__sagemath_gap import SymmetricGroup
 from sage.all__sagemath_symbolics import RR, ZZ
 from sage.groups.perm_gps.permgroup import PermutationGroup_generic
 
-from ....core.components import Observable, PowerSeriesSpec
+from ....core.components import ObservableSpec, PowerSeriesSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -428,7 +428,7 @@ class SelfIndexedShiftSystem(BaseSystem):
         self.initial = initial
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the cells on a ball of the group and the self-indexed shift."""
         super()._prepare(context)
         space = CayleySpace(free_group(2) if self.group is None else self.group, ball=self.radius, fill=NO_ELEMENT)
@@ -504,7 +504,7 @@ class PowerSeriesAutomatonSystem(BaseSystem):
         self.ring = ring
         self.initial = initial
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the cells of truncated series and their difference."""
         super()._prepare(context)
         ring = PowerSeriesSpec(self.order, self.ring)
@@ -579,7 +579,7 @@ class SubtractionAutomatonSystem(BaseSystem):
         self.height = height
         self.initial = initial
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the staircase on a segment and the truncated difference."""
         super()._prepare(context)
         if self.height < 0:
@@ -656,7 +656,7 @@ class RealQuadraticAutomatonSystem(BaseSystem):
         self.initial = initial
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a ring of real cells and the quadratic rule."""
         super()._prepare(context)
         if self.initial is None:
@@ -729,7 +729,7 @@ class GroupDifferenceAutomatonSystem(BaseSystem):
         self.initial = initial
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a ring of group elements and their difference."""
         super()._prepare(context)
         order = int((SymmetricGroup(3) if self.group is None else self.group).order())

@@ -10,7 +10,7 @@ import numpy.typing as npt
 from sklearn.base import clone
 
 from ...base import BaseConfig
-from ...components import Observable, Tags
+from ...components import ObservableSpec, TagsSpec
 from ...errors import TagError, ValidationError
 from ..backends import BaseBackend, NumpyBackend
 from ..compile import BaseCompiler
@@ -24,7 +24,7 @@ from ._simulations import Simulation
 from ._trajectories import Trajectory
 
 
-def _check_support(runner: BaseConfig, kind: str, tags: Tags) -> None:
+def _check_support(runner: BaseConfig, kind: str, tags: TagsSpec) -> None:
     """Raise an error for a solver or a backend that does not support a system's tags.
 
     Args:
@@ -45,7 +45,7 @@ def _check_support(runner: BaseConfig, kind: str, tags: Tags) -> None:
     if not callable(get_supported):
         error_msg = f'The {kind} {runner!r} is not a {kind} of the engine.'
         raise ValidationError(error_msg)
-    supported: Tags = get_supported()
+    supported: TagsSpec = get_supported()
     missing = supported.get_missing(tags)
     if missing:
         name, values = next(iter(missing.items()))
@@ -72,7 +72,7 @@ def _clone_setting[ConfigT: BaseConfig](setting: ConfigT | None) -> ConfigT | No
     return None if setting is None else clone(setting)
 
 
-def _choose_solver(tags: Tags) -> BaseSolver | None:
+def _choose_solver(tags: TagsSpec) -> BaseSolver | None:
     """Return the default solver the tags choose.
 
     It returns `None` for the compiled form of the system to choose it. The tags choose the default solver when it is
@@ -99,8 +99,8 @@ def _prepare_runners(
     system: _CompositeSystem,
     solver: BaseSolver | None,
     backend: BaseBackend | None,
-    observables: Sequence[Observable],
-) -> tuple[_CompositeSystem, BaseSolver | None, BaseBackend | None, BaseCompiler | None, Sequence[Observable]]:
+    observables: Sequence[ObservableSpec],
+) -> tuple[_CompositeSystem, BaseSolver | None, BaseBackend | None, BaseCompiler | None, Sequence[ObservableSpec]]:
     """Return the composite of a system with copies of its runners, and observables.
 
     The runners are the solver, the backend, and the compiler the system needs. A setting left out comes from the tuned
@@ -162,7 +162,7 @@ def compile_problem(
     *,
     solver: BaseSolver | None = None,
     backend: BaseBackend | None = None,
-    observables: Sequence[Observable] = (),
+    observables: Sequence[ObservableSpec] = (),
 ) -> tuple[BaseProblemSpec, BaseSolver]:
     """Return the problem compiled from a system, and the solver of its runs.
 
@@ -219,7 +219,7 @@ def run_problem(
     initial_state: Mapping[str, object] | None = None,
     solver: BaseSolver | None = None,
     backend: BaseBackend | None = None,
-    observables: Sequence[Observable] = (),
+    observables: Sequence[ObservableSpec] = (),
     observers: Sequence[BaseObserver] = (),
     invariants: Mapping[str, float] | None = None,
     schedule: Mapping[str, Callable[[float], float | npt.ArrayLike]] | None = None,

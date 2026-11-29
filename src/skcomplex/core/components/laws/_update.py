@@ -242,7 +242,7 @@ class UpdateLaw(BaseLaw):
     request_params: Mapping[str, object] | None = None
 
     def _get_targets(self) -> tuple[object, ...]:
-        """Return the state the update sets, the states a local rule sets together, or the kind of a request."""
+        """Return the states the update sets, or the kind of its request."""
         if self.request is not None:
             return (self.request,)
         if self.neighborhood is not None and isinstance(self.target, tuple):
@@ -250,7 +250,7 @@ class UpdateLaw(BaseLaw):
         return (self.target,)
 
     def _get_sequence(self) -> object:
-        """Return the expression that orders the members of a sequential schedule, or `None` for all at once."""
+        """Return the expression that orders the members one after the other, or `None`."""
         if self.schedule != ScheduleKind.SEQUENTIAL:
             return None
         return (self.schedule_params or {}).get('order')
@@ -342,7 +342,7 @@ class UpdateLaw(BaseLaw):
             raise ValidationError(error_msg)
 
     def _check_target(self) -> None:
-        """Raise an error for a bad request, a request with a target, or `request_params` without a request."""
+        """Raise an error for a bad request, or a target that does not fit the request."""
         owner = f'The update law {self.label!r}'
         if isinstance(self.target, str):
             error_msg = (
@@ -396,8 +396,8 @@ class UpdateLaw(BaseLaw):
                 f'{", ".join(SCHEDULES)}.'
             )
             raise ValidationError(error_msg)
-        settings = {'increment': self.increment, 'source': self.source, 'schedule_params': self.schedule_params}
-        settings['phase'] = self.phase
+        settings: dict[str, object] = {'increment': self.increment, 'source': self.source}
+        settings.update(schedule_params=self.schedule_params, phase=self.phase)
         given = [name for name, item in settings.items() if item is not None and item is not False]
         if given:
             error_msg = (
@@ -407,7 +407,7 @@ class UpdateLaw(BaseLaw):
             raise ValidationError(error_msg)
 
     def _check_schedule(self) -> None:
-        """Raise an error for a bad schedule of a law of one member, or `schedule_params` it does not take."""
+        """Raise an error for a bad schedule of a law of one member or its settings."""
         owner = f'The update law {self.label!r}'
         if self.schedule not in MEMBER_SCHEDULES:
             accepted = ', '.join(str(item) for item in MEMBER_SCHEDULES if item is not None)

@@ -14,7 +14,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import JumpLaw, RateLaw, UpdateLaw
@@ -356,7 +356,7 @@ class DiscreteMasterEquationSystem(BaseSystem):
         self.depth = depth
         self.w = w
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the ring of states with all the probability on the state of highest potential.
 
         Args:
@@ -430,7 +430,7 @@ class TwoPhaseZoneExchangeSystem(BaseSystem):
         self.p = p
         self.k = k
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the zones and their exchange of particles.
 
         Args:
@@ -518,7 +518,7 @@ class LandauRelaxationSystem(BaseSystem):
         self.h = h
         self.Gamma = Gamma
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the magnet and the relaxation of its order parameter.
 
         Args:

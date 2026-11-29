@@ -12,7 +12,7 @@ from types import SimpleNamespace
 import numpy as np
 import numpy.typing as npt
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.spaces import LatticeNeighborhood, LatticeSpace
@@ -182,7 +182,7 @@ class NilpotentAutomatonSystem(BaseSystem):
     references = ('Ceccherini-Silberstein and Coornaert 2023',)
     until = 6
     dt = 1
-    observables = (Observable('density', group='cells', variable='alive'),)
+    observables = (ObservableSpec('density', group='cells', variable='alive'),)
 
     def __init__(
         self,
@@ -209,7 +209,7 @@ class NilpotentAutomatonSystem(BaseSystem):
             return np.asarray(self.initial, dtype=float)
         return (np.random.default_rng(self.random_state).random(self.size) < self.density).astype(float)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a ring of cells and their nilpotent rule."""
         super()._prepare(context)
         if self.n < MIN_NILPOTENT_CLASS:
@@ -272,7 +272,7 @@ class InvolutiveAutomatonSystem(BaseSystem):
     references = ('Ceccherini-Silberstein and Coornaert 2023',)
     until = 10
     dt = 1
-    observables = (Observable('density', group='cells', variable='alive'),)
+    observables = (ObservableSpec('density', group='cells', variable='alive'),)
 
     def __init__(
         self,
@@ -299,7 +299,7 @@ class InvolutiveAutomatonSystem(BaseSystem):
             return np.asarray(self.initial, dtype=float)
         return (np.random.default_rng(self.random_state).random(self.size) < self.density).astype(float)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a ring of cells and their involutive rule."""
         super()._prepare(context)
         if self.n < MIN_INVOLUTION_RUN:

@@ -13,7 +13,7 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import ObjectiveLaw, RateLaw
@@ -343,7 +343,7 @@ class OptimalChemotherapySystem(BaseSystem):
     references = (BOOK, 'de Pillis and Radunskaya 2001')
     until = 30.0
     dt = 0.25
-    observables = (Observable('tumour_share', _get_tumour_share),)
+    observables = (ObservableSpec('tumour_share', _get_tumour_share),)
 
     def __init__(
         self,
@@ -378,7 +378,7 @@ class OptimalChemotherapySystem(BaseSystem):
         tumour: Expression = s.patient.A
         return tumour
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a patient under the chemotherapy.
 
         Args:
@@ -452,7 +452,7 @@ class OptimalImmunotherapySystem(BaseSystem):
     references = (BOOK, 'Kirschner and Panetta 1998')
     until = 50.0
     dt = 0.5
-    observables = (Observable('immune_ratio', _get_immune_ratio),)
+    observables = (ObservableSpec('immune_ratio', _get_immune_ratio),)
 
     def __init__(
         self,
@@ -489,7 +489,7 @@ class OptimalImmunotherapySystem(BaseSystem):
         tumour: Expression = s.site.y
         return tumour
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a tumour under the adoptive therapy and IL-2 injection.
 
         Args:

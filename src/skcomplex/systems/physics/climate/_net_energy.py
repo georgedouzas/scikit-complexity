@@ -13,8 +13,8 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Quantity
+from ....core.components import ObservableSpec
+from ....core.components.elements import Element, QuantitySpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
 from ....core.engine.backends import BaseBackend
@@ -95,9 +95,9 @@ class EnergySectorElement(Element):
         self,
         label: str,
         *,
-        reserve: Annotated[float, RealSet.closed_open(0, oo), Quantity('energy')] = 1000.0,
+        reserve: Annotated[float, RealSet.closed_open(0, oo), QuantitySpec('energy')] = 1000.0,
         capacity: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-        population: Annotated[float, RealSet.closed_open(0, oo), Quantity('people')] = 1.0,
+        population: Annotated[float, RealSet.closed_open(0, oo), QuantitySpec('people')] = 1.0,
         reserve_size: Annotated[float, RealSet.open(0, oo)] = 1000.0,
         initial_eroi: Annotated[float, RealSet.open(0, oo)] = 20.0,
         decline: Annotated[float, RealSet.open(0, oo)] = 3.0,
@@ -178,10 +178,10 @@ class EnergyReturnSystem(BaseSystem):
     until = 250.0
     dt = 1.0
     observables = (
-        Observable('eroi', _get_eroi, element='energy'),
-        Observable('gross_energy', _get_gross_energy, element='energy'),
-        Observable('extraction_cost', _get_extraction_cost, element='energy'),
-        Observable('net_per_capita', _get_net_per_capita, element='energy'),
+        ObservableSpec('eroi', _get_eroi, element='energy'),
+        ObservableSpec('gross_energy', _get_gross_energy, element='energy'),
+        ObservableSpec('extraction_cost', _get_extraction_cost, element='energy'),
+        ObservableSpec('net_per_capita', _get_net_per_capita, element='energy'),
     )
 
     def __init__(
@@ -227,7 +227,7 @@ class EnergyReturnSystem(BaseSystem):
             RateLaw({s.population: -1}, s.death_rate * s.population, label='deaths'),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the energy sector and its finite reserve.
 
         Args:

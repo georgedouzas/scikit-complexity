@@ -18,7 +18,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, exp, sqrt
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -283,7 +283,7 @@ class LeniaSystem(BaseSystem):
     until = 200
     dt = 1
     observables = tuple(
-        Observable(f'mass_{channel}', group='world', variable=channel, kind=_get_mass) for channel in CHANNELS
+        ObservableSpec(f'mass_{channel}', group='world', variable=channel, kind=_get_mass) for channel in CHANNELS
     )
 
     def __init__(
@@ -332,7 +332,7 @@ class LeniaSystem(BaseSystem):
             raise ParameterError(error_msg)
         return values
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the world and the updates of its channels."""
         super()._prepare(context)
         shape = tuple(self.shape)

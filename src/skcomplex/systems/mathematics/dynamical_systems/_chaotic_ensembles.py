@@ -12,7 +12,7 @@ from types import SimpleNamespace
 import numpy as np
 from sage.all__sagemath_symbolics import Expression, floor
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -228,8 +228,8 @@ class CubicChaoticMapSystem(BaseSystem):
     until = 200
     dt = 1
     observables = (
-        Observable('displacement', group='walkers', variable='x'),
-        Observable('square_displacement', _get_square_displacement, group='walkers'),
+        ObservableSpec('displacement', group='walkers', variable='x'),
+        ObservableSpec('square_displacement', _get_square_displacement, group='walkers'),
     )
 
     def __init__(
@@ -245,7 +245,7 @@ class CubicChaoticMapSystem(BaseSystem):
         self.n_walkers = n_walkers
         self.lam = lam
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the walkers on a line and the map that drives them."""
         super()._prepare(context)
         start = (np.arange(self.n_walkers) + 1 / 4) / self.n_walkers
@@ -333,7 +333,7 @@ class SkewTentMapSystem(BaseSystem):
         self.spread = spread
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the points and their map."""
         super()._prepare(context)
         start = SkewTentMapSystem._draw_cloud(self.n_points, self.x, self.spread, self.random_state)
@@ -411,7 +411,7 @@ class DoublingMapSystem(BaseSystem):
         self.q = q
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the points and their map."""
         super()._prepare(context)
         start = (

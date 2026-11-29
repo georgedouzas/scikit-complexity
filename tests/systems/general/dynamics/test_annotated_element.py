@@ -7,7 +7,7 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 from sklearn.base import clone
 
-from skcomplex.core.components.elements import Quantity
+from skcomplex.core.components.elements import QuantitySpec
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.systems.general.dynamics import AnnotatedElement
@@ -24,7 +24,7 @@ def test_annotated_element_gives_the_hints_annotated_would_write():
     )
     hints = element._get_hints()
     assert hints == {
-        'n': Annotated[object, nonnegative, Quantity('animals')],
+        'n': Annotated[object, nonnegative, QuantitySpec('animals')],
         'status': Annotated[object, {'S', 'I'}],
     }
 

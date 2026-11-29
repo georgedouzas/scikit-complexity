@@ -6,7 +6,7 @@ from typing import Annotated
 import numpy as np
 import pytest
 
-from skcomplex.core.components.elements import Element, Tensor
+from skcomplex.core.components.elements import Element, SymmetrySpec
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import laplacian
@@ -24,7 +24,7 @@ class OrderElement(Element):
         self,
         label: str,
         *,
-        Q: Annotated[object, Tensor('traceless')] = 0.0,
+        Q: Annotated[object, SymmetrySpec('traceless')] = 0.0,
         space: LatticeSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
@@ -49,13 +49,13 @@ class RelaxationInteraction(Interaction):
 
 def test_tensor_holds_its_symmetry():
     """Test that a tensor holds the symmetry of its matrix."""
-    assert Tensor('traceless').symmetry == 'traceless'
+    assert SymmetrySpec('traceless').symmetry == 'traceless'
 
 
 def test_tensor_rejects_an_unknown_symmetry():
     """Test that the check names the expected form of a tensor."""
     with pytest.raises(ValidationError, match=r"Tensor\('traceless'\)"):
-        Tensor('diagonal')._check()
+        SymmetrySpec('diagonal')._check()
 
 
 def test_tensor_state_holds_the_independent_components_and_stays_traceless():

@@ -7,16 +7,16 @@ An element holds the values of one thing or of a group of members, such as the h
 
 from ._base import BaseElement
 from ._element import Element
-from ._member import Member
-from ._period import Period
-from ._quantity import Quantity
-from ._tensor import Tensor
+from ._member import MemberSpec
+from ._period import PeriodSpec
+from ._quantity import QuantitySpec
+from ._tensor import SymmetrySpec
 
 __all__: list[str] = [
     'BaseElement',
     'Element',
-    'Member',
-    'Period',
-    'Quantity',
-    'Tensor',
+    'MemberSpec',
+    'PeriodSpec',
+    'QuantitySpec',
+    'SymmetrySpec',
 ]

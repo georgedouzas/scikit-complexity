@@ -16,8 +16,8 @@ from sage.all__sagemath_symbolics import NN, Expression, cos, exp, oo, sin, sqrt
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Period
+from ....core.components import ObservableSpec
+from ....core.components.elements import Element, PeriodSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, NoiseLaw, RateLaw, UpdateLaw
 from ....core.components.laws.utils import where
@@ -68,7 +68,7 @@ class LightSensitiveRobotElement(Element):
         *,
         x: object = 0.0,
         y: object = 0.0,
-        phi: Annotated[object, Period(2 * math.pi)] = 0.0,
+        phi: Annotated[object, PeriodSpec(2 * math.pi)] = 0.0,
         size: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
@@ -262,7 +262,7 @@ class SwarmRobotElement(Element):
         self,
         label: str,
         *,
-        heading: Annotated[object, Period(2 * math.pi)] = 0.0,
+        heading: Annotated[object, PeriodSpec(2 * math.pi)] = 0.0,
         connections: Annotated[float, NN] = 0.0,
         illuminated: Annotated[float, FiniteEnumeratedSet([0, 1])] = 1.0,
         speed: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
@@ -505,7 +505,7 @@ class LightSeekingRobotsSystem(BaseSystem):
         self.tau = tau
         self.R = R
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         headings = np.linspace(0.0, 2 * np.pi, self.n_robots, endpoint=False)
@@ -609,7 +609,7 @@ class SwarmtaxisSystem(BaseSystem):
         self.avoid_shadowed = avoid_shadowed
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

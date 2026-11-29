@@ -7,7 +7,7 @@ from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import Executor
 from typing import Any
 
-from ..components import Observable
+from ..components import ObservableSpec
 from ..engine.runtime import Trajectory
 from ..engine.solvers import BaseSolver
 from ..errors import ValidationError
@@ -27,7 +27,7 @@ def compare_scenarios(
     solver: BaseSolver | None = None,
     outputs: Sequence[Output] | None = None,
     warmup: float = 0.0,
-    observables: Sequence[Observable] = (),
+    observables: Sequence[ObservableSpec] = (),
     random_state: int | None = None,
     executor: str | Executor = 'serial',
 ) -> ExperimentResult:

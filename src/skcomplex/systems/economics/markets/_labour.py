@@ -14,8 +14,8 @@ import numpy as np
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Member
+from ....core.components import ObservableSpec
+from ....core.components.elements import Element, MemberSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.types import AgentViewProtocol
@@ -176,7 +176,7 @@ class JobseekerElement(Element):
         *,
         ask: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         supply: Annotated[object, NN] = 1.0,
-        employer: Annotated[object, Member('firms')] = -1,
+        employer: Annotated[object, MemberSpec('firms')] = -1,
         wage: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         duration: Annotated[object, NN] = 0.0,
         hired: object = -1.0,
@@ -377,8 +377,8 @@ class LabourMarketSystem(BaseSystem):
     references = ('Hamill and Gilbert 2016 ch. 7',)
     until = 200
     observables = (
-        Observable('unemployment', group='workers', variable='employer', kind=_get_unemployment),
-        Observable('searching', group='workers', variable='supply', kind='sum'),
+        ObservableSpec('unemployment', group='workers', variable='employer', kind=_get_unemployment),
+        ObservableSpec('searching', group='workers', variable='supply', kind='sum'),
     )
 
     def __init__(
@@ -410,7 +410,7 @@ class LabourMarketSystem(BaseSystem):
         self.unemployment = unemployment
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

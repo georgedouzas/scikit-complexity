@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from sklearn.base import clone
 
-from skcomplex.core.components import Tags
+from skcomplex.core.components import TagsSpec
 from skcomplex.core.engine.problems import ProblemSpec
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.core.errors import RegistryError, ValidationError
@@ -150,7 +150,9 @@ def test_all_systems_filters_by_field():
     ecology = all_systems(field='biology/ecology')
     names = [name for name, _ in ecology]
     assert {'ExponentialGrowthSystem', 'LogisticGrowthSystem', 'LotkaVolterraSystem', 'WolfSheepSystem'} <= set(names)
-    assert all(system.get_field() == 'biology/ecology' and system.references and system.__doc__ for _, system in ecology)
+    assert all(
+        system.get_field() == 'biology/ecology' and system.references and system.__doc__ for _, system in ecology
+    )
     biology = all_systems(field='biology')
     assert set(names) < {name for name, _ in biology}
     assert {system.get_field().partition('/')[0] for _, system in biology} == {'biology'}
@@ -220,7 +222,7 @@ def test_system_conforms(system: type[BaseSystem], tmp_path: Path):
 @pytest.mark.parametrize('system', [system for _, system in all_systems()], ids=lambda system: system.__name__)
 def test_system_gives_its_tags_before_prepare(system: type[BaseSystem]):
     """Test that every ready-made system gives its tags without being prepared."""
-    assert isinstance(system().get_tags(), Tags)
+    assert isinstance(system().get_tags(), TagsSpec)
 
 
 @pytest.mark.parametrize('system', [system for _, system in all_systems()], ids=lambda system: system.__name__)

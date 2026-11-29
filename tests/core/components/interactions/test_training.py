@@ -5,13 +5,13 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from skcomplex.core.components import Observable
+from skcomplex.core.components import ObservableSpec
 from skcomplex.core.components.interactions import TrainingInteraction
 from skcomplex.core.enums import OptimizerKind
 from skcomplex.core.errors import ValidationError
 
 DATA = {'values': {'inputs.x': np.zeros((4, 3, 1))}}
-LOSS = Observable('error', 0.0)
+LOSS = ObservableSpec('error', 0.0)
 
 
 def _training(**arguments):
@@ -44,7 +44,7 @@ def test_check_counts_that_are_not_positive_integers(name, value):
         ({'data': {'values': {}}}, "values in the data of 'training'"),
         ({'data': {'values': {'inputs.x': np.zeros(5)}}}, "inputs.x in the data of 'training' have the shape"),
         ({'data': {'values': {1: np.zeros((5, 12))}}}, 'not 1'),
-        ({'metrics': [Observable('loss', 0.0)]}, 'distinct labels'),
+        ({'metrics': [ObservableSpec('loss', 0.0)]}, 'distinct labels'),
     ],
 )
 def test_check_trained_data_and_metrics(arguments, match):

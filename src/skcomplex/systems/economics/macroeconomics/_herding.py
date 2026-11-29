@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -173,7 +173,7 @@ class NetworkHerdingSystem(BaseSystem):
     topics = ('herding', 'network', 'aggregation', 'agents', 'linear map')
     references = ('Caiani et al. 2016 §1.1.6',)
     until = 50
-    observables = (Observable('mean_choice', group='agents', variable='c', kind='mean'),)
+    observables = (ObservableSpec('mean_choice', group='agents', variable='c', kind='mean'),)
 
     def __init__(
         self,
@@ -211,7 +211,7 @@ class NetworkHerdingSystem(BaseSystem):
         rows = links.sum(axis=1, keepdims=True)
         return np.divide(herding * links, rows, out=np.zeros_like(links), where=rows > 0)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

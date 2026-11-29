@@ -7,7 +7,7 @@ from collections.abc import Callable
 from types import SimpleNamespace
 from typing import ClassVar
 
-from ....core.components import Tags
+from ....core.components import TagsSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, NoiseLaw, RateLaw, UpdateLaw
 from ....core.types import Role
@@ -81,7 +81,7 @@ class EquationInteraction(Interaction):
         self.convention = convention
         self.time = time
 
-    def _get_tags(self) -> Tags:
+    def _get_tags(self) -> TagsSpec:
         """Return the tags of the update, or of the rate and the noise the equation has."""
         if self.time == 'discrete':
             return self._get_variant_tags((UpdateLaw,))

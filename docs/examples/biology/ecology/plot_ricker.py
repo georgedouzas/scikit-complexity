@@ -21,7 +21,7 @@ observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default',
 trajectory = RickerSystem(r=14.0).prepare().simulate(observers=[observer])
 
 # %%
-# Period doubling
+# PeriodSpec doubling
 # ---------------
 # The fixed point `n = ln r` is stable up to `r = e^2`, about 7.39, where it gives way to a two-cycle. The late
 # generations of runs over a range of `r` should trace the period-doubling cascade, and the run above should lie in

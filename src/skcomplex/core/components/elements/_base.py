@@ -9,7 +9,7 @@ from typing import ClassVar, Self
 from ...errors import ValidationError
 from ...types import Visual
 from .._state import _State
-from .._tags import Tags
+from .._tags import TagsSpec
 from ..base import BaseComponent
 from ..spaces import BaseSpace
 
@@ -110,7 +110,7 @@ class BaseElement(BaseComponent[BaseSpace]):
         domains = {spec._get_domain_tag() for spec in self.get_states().values()}
         return frozenset(domain for domain in domains if domain is not None)
 
-    def _get_tags(self) -> Tags:
+    def _get_tags(self) -> TagsSpec:
         """Return the tags of the element.
 
         The tags are the domains of its states and the laws its class lists.

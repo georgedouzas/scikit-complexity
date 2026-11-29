@@ -7,7 +7,7 @@ import math
 from collections.abc import Mapping
 from typing import Annotated
 
-from .....core.components.elements import Period
+from .....core.components.elements import PeriodSpec
 from .....core.components.spaces import BaseSpace
 from ._phase_oscillator import PhaseOscillatorElement
 
@@ -50,7 +50,7 @@ class SitedOscillatorElement(PhaseOscillatorElement):
         self,
         label: str,
         *,
-        theta: Annotated[object, Period(2 * math.pi)] = 0.0,
+        theta: Annotated[object, PeriodSpec(2 * math.pi)] = 0.0,
         omega: object = 1.0,
         x: object = 0.0,
         size: int | None = None,

@@ -19,7 +19,7 @@ from shapely import Polygon
 from sklearn.base import clone
 
 from ...base import BaseConfig
-from ...components import EntrySpec, Observable, RoleSpec
+from ...components import EntrySpec, ObservableSpec, RoleSpec
 from ...components.elements import BaseElement
 from ...components.interactions import BaseInteraction
 from ...components.interactions._wiener_process import _WienerProcess
@@ -218,7 +218,7 @@ class PassCompiler(BaseCompiler):
         passes: Sequence[BasePass] | None = None,
         backend: BaseBackend | None = None,
         solver: object = None,
-        observables: Sequence[Observable] = (),
+        observables: Sequence[ObservableSpec] = (),
         partition: str = 'plan',
         *,
         trained: Sequence[str] = (),

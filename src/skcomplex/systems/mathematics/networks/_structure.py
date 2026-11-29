@@ -13,7 +13,7 @@ import networkx as nx
 import numpy as np
 
 from ....core.analysis import motifs, network_measures
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.spaces import NetworkSpace
 from ....core.engine.backends import BaseBackend
@@ -147,12 +147,12 @@ class NetworkStructureAnalysisSystem(BaseSystem):
     until = 1
     dt = 1
     observables = (
-        Observable('clustering', group='nodes', variable='clustering', kind='mean'),
-        Observable('path_length', _get_path_length),
-        Observable('assortativity', _get_assortativity),
-        Observable('modularity', _get_modularity),
-        Observable('agreement', _get_agreement),
-        Observable('triangle_zscore', _get_triangle_zscore),
+        ObservableSpec('clustering', group='nodes', variable='clustering', kind='mean'),
+        ObservableSpec('path_length', _get_path_length),
+        ObservableSpec('assortativity', _get_assortativity),
+        ObservableSpec('modularity', _get_modularity),
+        ObservableSpec('agreement', _get_agreement),
+        ObservableSpec('triangle_zscore', _get_triangle_zscore),
     )
 
     def __init__(
@@ -194,7 +194,7 @@ class NetworkStructureAnalysisSystem(BaseSystem):
         values = nx.get_node_attributes(graph, attribute)
         return [values[node] for node in graph.nodes()] if len(values) == graph.number_of_nodes() else None
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Return a recorded network with centralities, mixing, communities, and motifs.
 
         The mixing is degree mixing, and the motifs are measured by the triangle z-score.

@@ -10,7 +10,7 @@ from collections.abc import Sequence
 
 import numpy as np
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.interactions import BaseInteraction
 from ....core.components.spaces import ContinuousSpace
 from ....core.engine.backends import BaseBackend
@@ -99,7 +99,7 @@ class IdealGasSystem(BaseSystem):
         self.mass = mass
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the molecules at uniform positions with thermal velocities.
 
         Args:
@@ -185,7 +185,7 @@ class LennardJonesFluidSystem(BaseSystem):
         self.cutoff = cutoff
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the particles on a jittered grid, with an optional thermostat.
 
         Args:

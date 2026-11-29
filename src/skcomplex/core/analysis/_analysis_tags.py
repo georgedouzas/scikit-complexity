@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..base import BaseSpec
-from ..components import Tags
+from ..components import TagsSpec
 from ..enums import DataKind, RandomnessTag, SpaceTag, TimeTag
 from ..errors import ValidationError
 
@@ -42,9 +42,9 @@ class AnalysisTags(BaseSpec):
 
     Examples:
         >>> from skcomplex.core.analysis import AnalysisTags
-        >>> from skcomplex.core.components import Tags
+        >>> from skcomplex.core.components import TagsSpec
         >>> needed = AnalysisTags('system', randomness='deterministic')
-        >>> needed.get_missing(Tags(time=frozenset({'continuous'}), randomness='stochastic'))
+        >>> needed.get_missing(TagsSpec(time=frozenset({'continuous'}), randomness='stochastic'))
         {'randomness': ['stochastic']}
     """
 
@@ -73,7 +73,7 @@ class AnalysisTags(BaseSpec):
                 error_msg = f'The {name} tag {unknown[0]!r} is unknown. Use one of {accepted}.'
                 raise ValidationError(error_msg)
 
-    def get_missing(self, tags: Tags) -> dict[str, list[str]]:
+    def get_missing(self, tags: TagsSpec) -> dict[str, list[str]]:
         """Return the tags of a system that do not give what the analysis needs, by field.
 
         The system needs one of the needed times and one of the needed spaces, and the needed randomness. A field of

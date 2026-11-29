@@ -13,7 +13,7 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import NN, Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -160,7 +160,7 @@ class DelayedSIRSSystem(BaseSystem):
         infected = home.a * (home.x + away.e * away.x) * (1 - self._get_infected_or_immune(home, s.t))
         return [UpdateLaw(home.x, infected)]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of two cities.
 
         Args:

@@ -15,7 +15,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression
 from sklearn.base import clone
 
-from ...components import EntrySpec, Observable
+from ...components import EntrySpec, ObservableSpec
 from ...components.interactions import TrainingInteraction
 from ...components.laws import ConstraintLaw, RateLaw, UpdateLaw
 from ...components.spaces._discrete_time import _DiscreteTime
@@ -91,7 +91,7 @@ class _LearningCompiler(BaseCompiler):
         inner: BaseCompiler,
         backend: BaseBackend | None = None,
         solver: object = None,
-        observables: Sequence[Observable] = (),
+        observables: Sequence[ObservableSpec] = (),
     ) -> None:
         super().__init__(backend, solver, observables)
         self.inner = inner
@@ -327,7 +327,7 @@ class _LearningCompiler(BaseCompiler):
         return value
 
     @staticmethod
-    def _get_evaluated(observable: Observable, namespace: SimpleNamespace) -> object:
+    def _get_evaluated(observable: ObservableSpec, namespace: SimpleNamespace) -> object:
         """Return the expression of an observable in a namespace.
 
         It raises an error that names the variable it misses.
@@ -340,7 +340,7 @@ class _LearningCompiler(BaseCompiler):
             error_msg = f'The observable {observable.label} reads {error.name}, which the nested system does not have.'
             raise ValidationError(error_msg) from error
 
-    def _measure_of(self, problem: ProblemSpec, observable: Observable) -> TracedFunction:
+    def _measure_of(self, problem: ProblemSpec, observable: ObservableSpec) -> TracedFunction:
         """Return the pure JAX function of an observable of the nested system.
 
         The function is a value of its states and parameters.

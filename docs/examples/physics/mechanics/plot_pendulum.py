@@ -22,7 +22,7 @@ observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default',
 trajectory = system.prepare().simulate(until=5, observers=[observer])
 
 # %%
-# Period against amplitude
+# PeriodSpec against amplitude
 # ------------------------
 # The exact period of a pendulum released from rest at `θ0` is `T = 4 K(sin^2(θ0 / 2)) sqrt(l / g)`, with `K` the
 # complete elliptic integral of the first kind. The periods measured from the upward zero crossings of the angular

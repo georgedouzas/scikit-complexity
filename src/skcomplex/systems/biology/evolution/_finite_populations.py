@@ -18,7 +18,7 @@ from sage.all__sagemath_symbolics import NN, ZZ, oo
 from sage.sets.real_set import RealSet
 from scipy.special import expit
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -633,7 +633,7 @@ class MoranProcessSystem(BaseSystem):
         self.selection = selection
         self.mutation = mutation
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the Moran process.
 
         Args:
@@ -733,7 +733,7 @@ class TangledNatureSystem(BaseSystem):
         self.landscape_seed = landscape_seed
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the Tangled Nature system.
 
         Args:
@@ -818,7 +818,7 @@ class AdaptiveClimbingSystem(BaseSystem):
         self.length = length
         self.landscape_seed = landscape_seed
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of a finite population.
 
         Args:
@@ -904,7 +904,7 @@ class NKLandscapeSystem(BaseSystem):
         self.landscape_seed = landscape_seed
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of agents on an NK landscape.
 
         Args:

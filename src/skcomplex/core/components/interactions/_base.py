@@ -27,7 +27,7 @@ from .._declared_variable import _DeclaredVariable
 from .._parameter import _Parameter
 from .._role_spec import RoleSpec
 from .._state import _State
-from .._tags import Tags
+from .._tags import TagsSpec
 from ..base import BaseComponent
 from ..laws import BaseLaw, NoiseLaw, ObjectiveLaw, RateLaw, RequirementsResult, UpdateLaw
 from ..laws._flow_term import FlowTermLaw
@@ -112,7 +112,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         *,
         stochastic: bool = False,
         structure: frozenset[str] = frozenset(),
-    ) -> Tags:
+    ) -> TagsSpec:
         """Return the tags of the laws an interaction returns for its arguments.
 
         The tags are unknown when the class lists no law classes.
@@ -136,7 +136,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         tags = self._get_law_tags(classes)
         return replace(tags, randomness='stochastic' if stochastic else tags.randomness, structure=structure)
 
-    def _get_tags(self) -> Tags:
+    def _get_tags(self) -> TagsSpec:
         """Return the tags of the laws the class lists.
 
         The tags are unknown law kinds when the class writes laws it does not list.

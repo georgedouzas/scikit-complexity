@@ -13,8 +13,8 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Quantity
+from ....core.components import ObservableSpec
+from ....core.components.elements import Element, QuantitySpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import distributed_delay, series, where
@@ -33,8 +33,8 @@ class ArmsRaceElement(Element):
         self,
         label: str,
         *,
-        a: Annotated[object, RealSet.closed_open(0, oo), Quantity('arms')] = 10.0,
-        b: Annotated[object, RealSet.closed_open(0, oo), Quantity('arms')] = 10.5,
+        a: Annotated[object, RealSet.closed_open(0, oo), QuantitySpec('arms')] = 10.0,
+        b: Annotated[object, RealSet.closed_open(0, oo), QuantitySpec('arms')] = 10.5,
         margin: Annotated[object, RealSet.closed_open(0, oo)] = 0.1,
         adjustment_time: Annotated[object, RealSet.open(0, oo)] = 2.0,
         perception_delay: Annotated[object, RealSet.open(0, oo)] = 1.0,
@@ -54,8 +54,8 @@ class BurdenElement(Element):
         self,
         label: str,
         *,
-        capability: Annotated[object, RealSet.closed_open(0, oo), Quantity('capability')] = 0.5,
-        intervention: Annotated[object, RealSet.closed_open(0, oo), Quantity('intervention')] = 0.0,
+        capability: Annotated[object, RealSet.closed_open(0, oo), QuantitySpec('capability')] = 0.5,
+        intervention: Annotated[object, RealSet.closed_open(0, oo), QuantitySpec('intervention')] = 0.0,
         desired: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         fix_rate: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         build_time: Annotated[object, RealSet.open(0, oo)] = 5.0,
@@ -79,8 +79,8 @@ class ContestElement(Element):
         self,
         label: str,
         *,
-        a: Annotated[object, RealSet.closed_open(0, oo), Quantity('resources')] = 55.0,
-        b: Annotated[object, RealSet.closed_open(0, oo), Quantity('resources')] = 45.0,
+        a: Annotated[object, RealSet.closed_open(0, oo), QuantitySpec('resources')] = 55.0,
+        b: Annotated[object, RealSet.closed_open(0, oo), QuantitySpec('resources')] = 45.0,
         budget: Annotated[object, RealSet.closed_open(0, oo)] = 10.0,
         lifetime: Annotated[object, RealSet.open(0, oo)] = 10.0,
     ) -> None:
@@ -98,9 +98,9 @@ class PerformanceElement(Element):
         self,
         label: str,
         *,
-        performance: Annotated[object, Quantity('performance')] = 1.0,
-        perceived: Annotated[object, Quantity('performance')] = 1.0,
-        desired: Annotated[object, Quantity('performance')] = 1.0,
+        performance: Annotated[object, QuantitySpec('performance')] = 1.0,
+        perceived: Annotated[object, QuantitySpec('performance')] = 1.0,
+        desired: Annotated[object, QuantitySpec('performance')] = 1.0,
         bias: Annotated[object, RealSet.open(-oo, 1)] = 0.1,
         perception_time: Annotated[object, RealSet.open(0, oo)] = 2.0,
         correction_time: Annotated[object, RealSet.open(0, oo)] = 2.0,
@@ -125,10 +125,10 @@ class StandoffElement(Element):
         self,
         label: str,
         *,
-        stock: Annotated[object, Quantity('stock')] = 50.0,
-        effort_a: Annotated[object, Quantity('effort')] = 0.0,
-        effort_b: Annotated[object, Quantity('effort')] = 0.0,
-        effort_c: Annotated[object, Quantity('effort')] = 0.0,
+        stock: Annotated[object, QuantitySpec('stock')] = 50.0,
+        effort_a: Annotated[object, QuantitySpec('effort')] = 0.0,
+        effort_b: Annotated[object, QuantitySpec('effort')] = 0.0,
+        effort_c: Annotated[object, QuantitySpec('effort')] = 0.0,
         goal_a: object = 80.0,
         goal_b: object = 20.0,
         goal_c: object = 50.0,
@@ -208,8 +208,8 @@ class SuccessToTheSuccessfulSystem(BaseSystem):
     until = 100.0
     dt = 0.5
     observables = (
-        Observable('success', _get_success, element='contest'),
-        Observable('allocation', _get_allocation, element='contest'),
+        ObservableSpec('success', _get_success, element='contest'),
+        ObservableSpec('allocation', _get_allocation, element='contest'),
     )
 
     def __init__(
@@ -255,7 +255,7 @@ class SuccessToTheSuccessfulSystem(BaseSystem):
         """
         return s.target.b / s.target.lifetime
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         allocation = Interaction(
@@ -337,7 +337,7 @@ class ShiftingTheBurdenSystem(BaseSystem):
     references = ('Meadows 2008',)
     until = 60.0
     dt = 0.5
-    observables = (Observable('symptom', _get_symptom, element='burden'),)
+    observables = (ObservableSpec('symptom', _get_symptom, element='burden'),)
 
     def __init__(
         self,
@@ -378,7 +378,7 @@ class ShiftingTheBurdenSystem(BaseSystem):
         """Return the erosion of capability by the intervention."""
         return s.target.erosion * s.target.intervention * s.target.capability
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         burden = BurdenElement(
@@ -467,8 +467,8 @@ class EscalationSystem(BaseSystem):
     until = 100.0
     dt = 0.5
     observables = (
-        Observable('desired_a', _get_desired_a, element='race'),
-        Observable('desired_b', _get_desired_b, element='race'),
+        ObservableSpec('desired_a', _get_desired_a, element='race'),
+        ObservableSpec('desired_b', _get_desired_b, element='race'),
     )
 
     def __init__(
@@ -504,7 +504,7 @@ class EscalationSystem(BaseSystem):
         desired = _get_desired_b(race)
         return where(desired > race.b, desired - race.b, 0) / race.adjustment_time
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         race = ArmsRaceElement(
@@ -584,7 +584,7 @@ class PolicyResistanceSystem(BaseSystem):
     references = ('Meadows 2008',)
     until = 100.0
     dt = 0.5
-    observables = (Observable('compromise', _get_compromise, element='standoff'),)
+    observables = (ObservableSpec('compromise', _get_compromise, element='standoff'),)
 
     @staticmethod
     def _pull(s: SimpleNamespace, actor: str) -> Expression:
@@ -646,7 +646,7 @@ class PolicyResistanceSystem(BaseSystem):
         """
         return PolicyResistanceSystem._pull(s.target, 'c') / s.target.intensification_time
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         standoff = StandoffElement(
@@ -732,7 +732,7 @@ class DriftToLowPerformanceSystem(BaseSystem):
     references = ('Meadows 2008',)
     until = 100.0
     dt = 0.5
-    observables = (Observable('discrepancy', _get_discrepancy, element='performance'),)
+    observables = (ObservableSpec('discrepancy', _get_discrepancy, element='performance'),)
 
     def __init__(
         self,
@@ -781,7 +781,7 @@ class DriftToLowPerformanceSystem(BaseSystem):
         performance = s.target
         return performance.erosion * (performance.perceived - performance.desired) / performance.goal_time
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         element = PerformanceElement(

@@ -8,7 +8,7 @@ from typing import Annotated, Protocol, cast
 
 from sage.all__sagemath_symbolics import NN
 
-from ....core.components import Observable
+from ....core.components import ObservableSpec
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
@@ -98,7 +98,7 @@ class BoltzmannWealthSystem(BaseSystem):
         super().__init__(label, solver=solver, backend=backend)
         self.n_agents = n_agents
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: Sequence[ObservableSpec] | None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         gifts = Interaction('gifts', roles={'target': 'traders'}, laws=lambda s: [UpdateLaw(s, self._give)])
