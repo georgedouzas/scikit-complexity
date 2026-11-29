@@ -20,10 +20,10 @@ attribute SHALL end in `_` and be set only by `prepare` or `run`, and the checks
 - **THEN** `size_` is 20, `n_dim_` is 2, and `positions_` has 20 rows
 
 ### Requirement: Values carry fields and validate when prepared
-Every dataclass of the library outside the systems SHALL be a frozen spec that derives from `BaseSpec`, which is not a
-`BaseConfig`, SHALL be named with the suffix `Spec`, and SHALL live in the package the base-interfaces rules give it. A
-spec SHALL hold only its fields, the hook `_check`, and readers of its own fields. Its owner SHALL call `_check` when it
-reads the spec, and preparing a system SHALL check every law and spec it holds.
+Every public value of the library outside the systems SHALL be a frozen spec that derives from `BaseSpec`, SHALL be
+named with the suffix `Spec`, and SHALL live in the package the base-interfaces rules give it. A spec SHALL hold only
+its fields, the hook `_check`, and readers of its own fields. Its owner SHALL call `_check` when it reads the spec, and
+preparing a system SHALL check every law and spec it holds.
 
 #### Scenario: Invalid law
 - **WHEN** a component returns a `RateLaw` whose value is a NumPy array, and the system is prepared
@@ -267,3 +267,29 @@ Engine classes SHALL keep the results of `run` in the attributes their family do
 #### Scenario: A simulation returns its trajectory
 - **WHEN** a user calls `system.simulate(until=20)` twice with different initial states
 - **THEN** each call returns its own trajectory, and the system stores neither
+
+### Requirement: Internal records are private and few
+Every record that only the library builds and reads SHALL be a private frozen dataclass with no base and no `_check`,
+defined in the module that builds or reads it. A record with three fields or fewer, no methods and one reader SHALL
+be plain arguments or a tuple instead.
+
+#### Scenario: No trivial records
+- **WHEN** a test lists the private dataclasses of `skcomplex.core`
+- **THEN** none has three fields or fewer, no methods and a single reader
+
+#### Scenario: No checks on records
+- **WHEN** a test lists the private dataclasses of `skcomplex.core`
+- **THEN** none derives from `BaseSpec` or defines `_check`
+
+### Requirement: Engine records are private except the solver contract
+The public names of `skcomplex.core.engine` SHALL include no record except `BaseProblemSpec`, the problem forms that
+solvers receive and the records those forms expose as fields. The `problems` package SHALL hold one module per
+problem kind.
+
+#### Scenario: Public names of the engine
+- **WHEN** a test lists the public names of every package of `skcomplex.core.engine` that end with `Spec`
+- **THEN** each is `BaseProblemSpec`, a problem form a solver receives, or a record such a form holds as a field
+
+#### Scenario: A solver written outside the library
+- **WHEN** a solver written against `BaseSolver` and the public problem forms alone is prepared and run
+- **THEN** it reads every field it needs without importing a private name
