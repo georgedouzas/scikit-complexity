@@ -9,7 +9,7 @@ The example is the one of Antoniewicz et al. (2007).
 # License: MIT
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass
 from functools import partial
 
 import numpy as np
@@ -22,7 +22,6 @@ from sklearn.base import clone
 
 from ....core.analysis import bind_analysis
 from ....core.analysis.types import DataSource
-from ....core.base import BaseSpec
 from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.engine.backends import BaseBackend
@@ -31,7 +30,8 @@ from ....core.engine.solvers import BaseSolver
 from ....core.errors import AnalysisError, ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Role
-from ..common.metabolism import FluxBalanceInteraction, MetabolicCellElement, ReactionSpec
+from ..common.metabolism import FluxBalanceInteraction, MetabolicCellElement
+from ..common.metabolism.types import Reaction
 
 SUM_TOLERANCE = 1e-9
 KINDS = ('simulation', 'estimation')
@@ -51,14 +51,14 @@ VERTEX_DRAWS = 3
 BOUND = 300.0
 DEVIATION = 0.002
 TCA_REACTIONS = {
-    'v1': ReactionSpec({'OAC': -1.0, 'Cit': 1.0}, upper=BOUND),
-    'v2': ReactionSpec({'Cit': -1.0, 'AKG': 1.0}, upper=BOUND),
-    'v3': ReactionSpec({'AKG': -1.0, 'Glu': 1.0}, upper=BOUND),
-    'v4': ReactionSpec({'AKG': -1.0, 'Suc': 1.0}, upper=BOUND),
-    'v5': ReactionSpec({'Suc': -1.0, 'Fum': 1.0}, upper=BOUND),
-    'v6': ReactionSpec({'Fum': -1.0, 'OAC': 1.0}, lower=-BOUND, upper=BOUND),
-    'v8': ReactionSpec({'OAC': 1.0}, upper=BOUND),
-    'v9': ReactionSpec({'Glu': -1.0}, upper=BOUND),
+    'v1': ({'OAC': -1.0, 'Cit': 1.0}, 0.0, BOUND, ''),
+    'v2': ({'Cit': -1.0, 'AKG': 1.0}, 0.0, BOUND, ''),
+    'v3': ({'AKG': -1.0, 'Glu': 1.0}, 0.0, BOUND, ''),
+    'v4': ({'AKG': -1.0, 'Suc': 1.0}, 0.0, BOUND, ''),
+    'v5': ({'Suc': -1.0, 'Fum': 1.0}, 0.0, BOUND, ''),
+    'v6': ({'Fum': -1.0, 'OAC': 1.0}, -BOUND, BOUND, ''),
+    'v8': ({'OAC': 1.0}, 0.0, BOUND, ''),
+    'v9': ({'Glu': -1.0}, 0.0, BOUND, ''),
 }
 TCA_TRUE_FLUXES: dict[str, float | tuple[float, float]] = {
     'v1': 100.0,
@@ -75,6 +75,10 @@ TCA_OBJECTIVE: Mapping[str, float] = {}
 
 
 type _Unit = tuple[str, tuple[int, ...]]
+type _AtomMap = tuple[str, Sequence[tuple[str, str]], Sequence[tuple[str, str]]]
+type _Fragment = tuple[str, Sequence[int], str]
+type _Measurement = tuple[str, str, npt.ArrayLike, float]
+type _Tracers = Mapping[str, Mapping[str, float]]
 
 
 class TcaFluxBalanceInteraction(FluxBalanceInteraction):
@@ -113,7 +117,7 @@ class TcaFluxBalanceInteraction(FluxBalanceInteraction):
         label: str = 'fba',
         *,
         cell: Role = 'tca',
-        reactions: Mapping[str, ReactionSpec] = TCA_REACTIONS,
+        reactions: Mapping[str, Reaction] = TCA_REACTIONS,
         objective: Mapping[str, float] = TCA_OBJECTIVE,
         parsimonious: bool = False,
         infeasible: str = 'raise',
@@ -130,230 +134,25 @@ class TcaFluxBalanceInteraction(FluxBalanceInteraction):
         )
 
 
-@dataclass(frozen=True)
-class AtomMapSpec(BaseSpec):
-    """Atom transitions of a reaction.
-
-    They are a string of atom letters for every occurrence of a metabolite.
-
-    Args:
-        reaction:
-            The name of the reaction.
-
-        reactants:
-            Every occurrence of a reactant with its letters, as pairs of a metabolite and a string.
-
-        products:
-            Every occurrence of a product with its letters, as pairs of a metabolite and a string.
-
-    Raises:
-        ValidationError:
-            A product names a letter that no reactant carries, or a reactant repeats a letter, raised by `prepare`.
-
-    Examples:
-        >>> from skcomplex.systems.biology.systems_biology import AtomMapSpec
-        >>> atoms = AtomMapSpec('v1', [('AcCoA', 'ab'), ('OAC', 'cdef')], [('Cit', 'fedbac')])
-        >>> atoms.origins[('Cit', 1)], atoms.origins[('Cit', 5)]
-        (('OAC', 4), ('AcCoA', 1))
-    """
-
-    reaction: str
-    reactants: Sequence[tuple[str, str]]
-    products: Sequence[tuple[str, str]]
-
-    def _check(self) -> None:
-        """Raise an error for an inconsistent atom map.
-
-        It is inconsistent when a product letter has no reactant carrying it, or two reactant atoms share a letter.
-
-        Raises:
-            ValidationError:
-                A letter is missing or repeated.
-        """
-        letters = [letter for _, atoms in self.reactants for letter in atoms]
-        for letter in letters:
-            if letters.count(letter) > 1:
-                error_msg = f'The reactants of the reaction {self.reaction} repeat the atom letter {letter!r}.'
-                raise ValidationError(error_msg)
-        for metabolite, atoms in self.products:
-            for letter in atoms:
-                if letter not in letters:
-                    error_msg = (
-                        f'The product {metabolite} of the reaction {self.reaction} names the atom letter {letter!r}, '
-                        'which no reactant carries.'
-                    )
-                    raise ValidationError(error_msg)
-
-    @property
-    def origins(self) -> dict[tuple[str, int], tuple[str, int]]:
-        """Reactant atom of every product atom.
-
-        The atoms are pairs of a metabolite and an atom counted from 1.
-        """
-        places = {
-            letter: (metabolite, position + 1)
-            for metabolite, atoms in self.reactants
-            for position, letter in enumerate(atoms)
-        }
-        return {
-            (metabolite, position + 1): places[letter]
-            for metabolite, atoms in self.products
-            for position, letter in enumerate(atoms)
-        }
-
-
 TCA_ATOMS = (
-    AtomMapSpec('v1', [('AcCoA', 'ab'), ('OAC', 'cdef')], [('Cit', 'fedbac')]),
-    AtomMapSpec('v2', [('Cit', 'abcdef')], [('AKG', 'abcde')]),
-    AtomMapSpec('v3', [('AKG', 'abcde')], [('Glu', 'abcde')]),
-    AtomMapSpec('v4', [('AKG', 'abcde')], [('Suc', 'bcde')]),
-    AtomMapSpec('v5', [('Suc', 'abcd')], [('Fum', 'abcd')]),
-    AtomMapSpec('v6', [('Fum', 'abcd')], [('OAC', 'abcd')]),
-    AtomMapSpec('v8', [('Asp', 'abcd')], [('OAC', 'abcd')]),
+    ('v1', [('AcCoA', 'ab'), ('OAC', 'cdef')], [('Cit', 'fedbac')]),
+    ('v2', [('Cit', 'abcdef')], [('AKG', 'abcde')]),
+    ('v3', [('AKG', 'abcde')], [('Glu', 'abcde')]),
+    ('v4', [('AKG', 'abcde')], [('Suc', 'bcde')]),
+    ('v5', [('Suc', 'abcd')], [('Fum', 'abcd')]),
+    ('v6', [('Fum', 'abcd')], [('OAC', 'abcd')]),
+    ('v8', [('Asp', 'abcd')], [('OAC', 'abcd')]),
 )
-
-
-@dataclass(frozen=True)
-class TracerSpec(BaseSpec):
-    """Labelling of a substrate.
-
-    It is the fraction of every isotopomer as a bit string with atom 1 first.
-
-    Args:
-        metabolite:
-            The metabolite.
-
-        fractions:
-            The fraction of every isotopomer, such as `{'00': 0.5, '01': 0.25, '11': 0.25}`, where `1` is a labelled
-            atom. The fractions sum to 1.
-
-    Raises:
-        ValidationError:
-            The fractions do not sum to 1, or their bit strings differ in length, raised by `prepare`.
-
-    Examples:
-        >>> from skcomplex.systems.biology.systems_biology import TracerSpec
-        >>> TracerSpec('AcCoA', {'00': 0.5, '11': 0.5}).size
-        2
-    """
-
-    metabolite: str
-    fractions: Mapping[str, float]
-
-    def _check(self) -> None:
-        """Raise an error for an inconsistent labelling.
-
-        It is inconsistent when the fractions do not sum to 1, or the isotopomers have different lengths.
-
-        Raises:
-            ValidationError:
-                The fractions are not a distribution over isotopomers of one length.
-        """
-        if abs(sum(self.fractions.values()) - 1.0) > SUM_TOLERANCE:
-            error_msg = f'The isotopomer fractions of {self.metabolite} sum to {sum(self.fractions.values())}, not 1.'
-            raise ValidationError(error_msg)
-        if len({len(item) for item in self.fractions}) != 1:
-            error_msg = f'The isotopomers of {self.metabolite} differ in length: {", ".join(self.fractions)}.'
-            raise ValidationError(error_msg)
-
-    @property
-    def size(self) -> int:
-        """Number of atoms of the metabolite."""
-        return len(next(iter(self.fractions)))
-
-
-ASPARTATE = TracerSpec('Asp', {'0000': 1.0})
-PUBLISHED_TRACERS = (TracerSpec('AcCoA', {'00': 0.5, '01': 0.25, '11': 0.25}), ASPARTATE)
+ASPARTATE = {'0000': 1.0}
+PUBLISHED_TRACERS = {'AcCoA': {'00': 0.5, '01': 0.25, '11': 0.25}, 'Asp': ASPARTATE}
 PARALLEL_TRACERS = {
-    'one': (TracerSpec('AcCoA', {'00': 0.5, '10': 0.5}), ASPARTATE),
-    'two': (TracerSpec('AcCoA', {'00': 0.5, '11': 0.5}), ASPARTATE),
+    'one': {'AcCoA': {'00': 0.5, '10': 0.5}, 'Asp': ASPARTATE},
+    'two': {'AcCoA': {'00': 0.5, '11': 0.5}, 'Asp': ASPARTATE},
 }
-
-
-@dataclass(frozen=True)
-class FragmentSpec(BaseSpec):
-    """Fragment of a metabolite with a mass isotopomer distribution.
-
-    A simulation gives the distribution or an experiment measures it.
-
-    Args:
-        metabolite:
-            The metabolite.
-
-        atoms:
-            The atoms of the fragment, counted from 1.
-
-        name:
-            The name of the fragment, or the empty string for the name of the metabolite.
-
-    Examples:
-        >>> from skcomplex.systems.biology.systems_biology import FragmentSpec
-        >>> FragmentSpec('Glu', (1, 2, 3, 4, 5)).label
-        'Glu'
-    """
-
-    metabolite: str
-    atoms: Sequence[int]
-    name: str = ''
-
-    def _check(self) -> None:
-        """Accept the spec.
-
-        The spec has nothing to check.
-        """
-
-    @property
-    def label(self) -> str:
-        """Name of the fragment, the name of its metabolite without one of its own."""
-        return self.name or self.metabolite
-
-
-GLUTAMATE = FragmentSpec('Glu', (1, 2, 3, 4, 5))
-
-
-@dataclass(frozen=True)
-class LabelMeasurementSpec(BaseSpec):
-    """Measured mass isotopomer distribution of a fragment in one tracer experiment.
-
-    Args:
-        experiment:
-            The name of the tracer experiment.
-
-        fragment:
-            The name of the fragment.
-
-        values:
-            The measured distribution.
-
-        deviation:
-            The standard deviation of every value.
-
-    Examples:
-        >>> from skcomplex.systems.biology.systems_biology import LabelMeasurementSpec
-        >>> LabelMeasurementSpec('a', 'Glu', (0.5, 0.5), 0.002).deviation
-        0.002
-    """
-
-    experiment: str
-    fragment: str
-    values: npt.ArrayLike = field(repr=False)
-    deviation: float = 0.002
-
-    def _check(self) -> None:
-        """Raise an error for a deviation that is not positive.
-
-        Raises:
-            ValidationError:
-                The deviation is not positive.
-        """
-        if not self.deviation > 0:
-            error_msg = f'The deviation of a measurement of {self.fragment} must be positive, not {self.deviation}.'
-            raise ValidationError(error_msg)
-
-    @property
-    def distribution(self) -> npt.NDArray[np.float64]:
-        """Measured distribution as an array."""
-        return np.asarray(self.values, dtype=float)
+GLUTAMATE = ('Glu', (1, 2, 3, 4, 5), '')
+ATOM_MAP_SIZE = 3
+FRAGMENT_SIZE = 3
+MEASUREMENT_SIZE = 4
 
 
 @dataclass(frozen=True)
@@ -377,8 +176,8 @@ class _Labelling:
 
     network: FluxBalanceInteraction
     reactions: list[str]
-    tracers: Mapping[str, Sequence[TracerSpec]]
-    fragments: Sequence[FragmentSpec]
+    tracers: Mapping[str, _Tracers]
+    fragments: Sequence[_Fragment]
     terms: dict[_Unit, list[_Term]]
     leaves: set[_Unit]
     sizes: list[int]
@@ -394,7 +193,7 @@ class _Fit:
     """
 
     units: _Labelling
-    measurements: Sequence[LabelMeasurementSpec]
+    measurements: Sequence[_Measurement]
     measured_fluxes: Mapping[str, tuple[float, float]]
     particular: Array
     basis: Array
@@ -452,10 +251,10 @@ def labelling(
     source: DataSource,
     *,
     kind: str = 'simulation',
-    atoms: Sequence[AtomMapSpec] = (),
-    tracers: Mapping[str, Sequence[TracerSpec]] | None = None,
-    fragments: Sequence[FragmentSpec] = (),
-    measurements: Sequence[LabelMeasurementSpec] = (),
+    atoms: Sequence[_AtomMap] = (),
+    tracers: Mapping[str, _Tracers] | None = None,
+    fragments: Sequence[_Fragment] = (),
+    measurements: Sequence[_Measurement] = (),
     fluxes: Mapping[str, float | tuple[float, float]] | None = None,
     measured_fluxes: Mapping[str, tuple[float, float]] | None = None,
     symmetric: Sequence[str] = (),
@@ -485,16 +284,24 @@ def labelling(
             `'simulation'` or `'estimation'`.
 
         atoms:
-            The atom map of every reaction that moves traced atoms.
+            The atom map of every reaction that moves traced atoms, tuples `(reaction, reactants, products)` of the
+            name of the reaction and every occurrence of a reactant and of a product with its atom letters, as pairs of
+            a metabolite and a string, such as `('v1', [('AcCoA', 'ab'), ('OAC', 'cdef')], [('Cit', 'fedbac')])`.
 
         tracers:
-            The labelled substrates of every parallel experiment, by the name of the experiment.
+            The labelled substrates of every parallel experiment, by the name of the experiment, each a dict of the
+            fractions of every isotopomer of a metabolite by the metabolite, such as `{'AcCoA': {'00': 0.5, '11':
+            0.5}}`. An isotopomer is a bit string with atom 1 first and `1` for a labelled atom, and the fractions of
+            a metabolite sum to 1.
 
         fragments:
-            The fragments to simulate or that measurements name.
+            The fragments to simulate or that measurements name, tuples `(metabolite, atoms, name)` of the metabolite,
+            its atoms counted from 1, and the name of the fragment, or the empty string for the name of the metabolite.
 
         measurements:
-            The measured distributions, for `'estimation'`.
+            The measured distributions, for `'estimation'`, tuples `(experiment, fragment, values, deviation)` of the
+            name of the tracer experiment, the name of the fragment, the measured distribution, and the positive
+            standard deviation of every value.
 
         fluxes:
             The flux of every reaction for `'simulation'`, a number, or a pair of a forward and a backward flux for a
@@ -526,26 +333,22 @@ def labelling(
             labels.
 
         ValidationError:
-            An atom map is not valid, or two maps give one metabolite different numbers of atoms.
+            An atom map, a tracer, a fragment, or a measurement is not valid, or two maps give one metabolite different
+            numbers of atoms.
 
     Examples:
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.systems import System
-        >>> from skcomplex.systems.biology.common.metabolism import FluxBalanceInteraction, ReactionSpec
-        >>> from skcomplex.systems.biology.systems_biology import (
-        ...     AtomMapSpec,
-        ...     FragmentSpec,
-        ...     TracerSpec,
-        ...     labelling,
-        ... )
-        >>> reactions = {'in': ReactionSpec({'B': 1.0}), 'out': ReactionSpec({'B': -1.0})}
+        >>> from skcomplex.systems.biology.common.metabolism import FluxBalanceInteraction
+        >>> from skcomplex.systems.biology.systems_biology import labelling
+        >>> reactions = {'in': ({'B': 1.0}, 0.0, 1000.0, ''), 'out': ({'B': -1.0}, 0.0, 1000.0, '')}
         >>> network = FluxBalanceInteraction('fba', cell='net', reactions=reactions)
         >>> system = System(elements=[Element('net', values=network.get_values())], interactions=[network])
         >>> result = labelling(
         ...     system,
-        ...     atoms=[AtomMapSpec('in', [('A', 'ab')], [('B', 'ba')])],
-        ...     tracers={'first': [TracerSpec('A', {'00': 0.5, '01': 0.5})]},
-        ...     fragments=[FragmentSpec('B', (1, 2))],
+        ...     atoms=[('in', [('A', 'ab')], [('B', 'ba')])],
+        ...     tracers={'first': {'A': {'00': 0.5, '01': 0.5}}},
+        ...     fragments=[('B', (1, 2), '')],
         ...     fluxes={'in': 1.0, 'out': 1.0},
         ... )
         >>> result.distributions['first']['B'].tolist()
@@ -553,6 +356,7 @@ def labelling(
     """
     _check_choice('kind', kind, KINDS)
     _check_choice('intervals', intervals, INTERVALS)
+    _check_records(tracers or {}, fragments, measurements)
     atom_counts = _atom_counts(atoms)
     if isinstance(source, BaseSystem) and not isinstance(source, System):
         source = source.prepare().system_
@@ -585,7 +389,97 @@ def _check_choice(name: str, value: object, choices: tuple[object, ...]) -> None
         raise AnalysisError(error_msg)
 
 
-def _atom_counts(atoms: Sequence[AtomMapSpec]) -> dict[str, int]:
+def _check_records(
+    tracers: Mapping[str, _Tracers],
+    fragments: Sequence[_Fragment],
+    measurements: Sequence[_Measurement],
+) -> None:
+    """Raise an error for a tracer, a fragment, or a measurement that the labelling cannot read.
+
+    Args:
+        tracers:
+            The tracers by experiment.
+
+        fragments:
+            The fragments.
+
+        measurements:
+            The measurements.
+
+    Raises:
+        ValidationError:
+            The fractions of a tracer do not sum to 1 or differ in length, a fragment or a measurement is no tuple of
+            its size, or a deviation is not positive.
+    """
+    for experiment, found in tracers.items():
+        for metabolite, fractions in found.items():
+            where = f'The tracer {metabolite!r} of the experiment {experiment!r} in the tracers of labelling'
+            if abs(sum(fractions.values()) - 1.0) > SUM_TOLERANCE:
+                error_msg = f'{where} has fractions that sum to {sum(fractions.values())}, not 1.'
+                raise ValidationError(error_msg)
+            if len({len(item) for item in fractions}) != 1:
+                error_msg = f'{where} has isotopomers that differ in length: {", ".join(fractions)}.'
+                raise ValidationError(error_msg)
+    for fragment in fragments:
+        if not isinstance(fragment, tuple) or len(fragment) != FRAGMENT_SIZE:
+            error_msg = (
+                f'The fragment {fragment!r} in the fragments of labelling is no tuple (metabolite, atoms, name).'
+            )
+            raise ValidationError(error_msg)
+    for measurement in measurements:
+        if not isinstance(measurement, tuple) or len(measurement) != MEASUREMENT_SIZE:
+            error_msg = (
+                f'The measurement {measurement!r} in the measurements of labelling is no tuple (experiment, fragment, '
+                'values, deviation).'
+            )
+            raise ValidationError(error_msg)
+        experiment, fragment_name, _, deviation = measurement
+        if not deviation > 0:
+            error_msg = (
+                f'The measurement of {fragment_name!r} in the experiment {experiment!r} in the measurements of '
+                f'labelling has the deviation {deviation}. Give a positive deviation.'
+            )
+            raise ValidationError(error_msg)
+
+
+def _check_atom_map(item: _AtomMap) -> None:
+    """Raise an error for an atom map of a bad shape, a repeated reactant letter, or an unknown product letter.
+
+    Args:
+        item:
+            The atom map.
+
+    Raises:
+        ValidationError:
+            The atom map is no tuple of three items, a reactant letter is repeated, or a product names a letter that no
+            reactant carries.
+    """
+    if not isinstance(item, tuple) or len(item) != ATOM_MAP_SIZE:
+        error_msg = f'The atom map {item!r} in the atoms of labelling is no tuple (reaction, reactants, products).'
+        raise ValidationError(error_msg)
+    reaction, reactants, products = item
+    where = f'The atom map of the reaction {reaction!r} in the atoms of labelling'
+    letters = [letter for _, atoms in reactants for letter in atoms]
+    for letter in letters:
+        if letters.count(letter) > 1:
+            error_msg = f'{where} repeats the reactant atom letter {letter!r}.'
+            raise ValidationError(error_msg)
+    for metabolite, atoms in products:
+        for letter in atoms:
+            if letter not in letters:
+                error_msg = (
+                    f'{where} gives the product {metabolite} the atom letter {letter!r}, which no reactant carries.'
+                )
+                raise ValidationError(error_msg)
+
+
+def _fragment_label(fragment: _Fragment) -> str:
+    """Return the name of a fragment, the name of its metabolite without one of its own."""
+    metabolite, _, name = fragment
+    return name or metabolite
+
+
+def _atom_counts(atoms: Sequence[_AtomMap]) -> dict[str, int]:
     """Return the number of atoms of every metabolite.
 
     It first checks that every atom map agrees on it.
@@ -604,13 +498,14 @@ def _atom_counts(atoms: Sequence[AtomMapSpec]) -> dict[str, int]:
     """
     counts: dict[str, tuple[int, str]] = {}
     for item in atoms:
-        item._check()
-        for metabolite, letters in (*item.reactants, *item.products):
-            known = counts.setdefault(metabolite, (len(letters), item.reaction))
+        _check_atom_map(item)
+        reaction, reactants, products = item
+        for metabolite, letters in (*reactants, *products):
+            known = counts.setdefault(metabolite, (len(letters), reaction))
             if known[0] != len(letters):
                 error_msg = (
                     f'The reaction {known[1]} gives {metabolite} {known[0]} atoms, but the reaction '
-                    f'{item.reaction} gives it {len(letters)}.'
+                    f'{reaction} gives it {len(letters)}.'
                 )
                 raise ValidationError(error_msg)
     return {metabolite: count for metabolite, (count, _) in counts.items()}
@@ -624,12 +519,13 @@ def _network_of(system: System) -> FluxBalanceInteraction:
             given = dict(cells[interaction.cell].get_params()['values'] or {})
             values = interaction.get_values() | {name: float(np.asarray(value)) for name, value in given.items()}
             reactions = {
-                name: replace(
-                    spec,
-                    lower=values[f'lower_{interaction._get_identifier(name)}'],
-                    upper=values[f'upper_{interaction._get_identifier(name)}'],
+                name: (
+                    coefficients,
+                    values[f'lower_{interaction._get_identifier(name)}'],
+                    values[f'upper_{interaction._get_identifier(name)}'],
+                    rule,
                 )
-                for name, spec in interaction.reactions.items()
+                for name, (coefficients, _, _, rule) in interaction.reactions.items()
             }
             return clone(interaction).set_params(reactions=reactions)
     error_msg = 'labelling reads a system that holds the flux balance of a metabolic network and its cell.'
@@ -638,8 +534,8 @@ def _network_of(system: System) -> FluxBalanceInteraction:
 
 def _bounds_of(network: FluxBalanceInteraction, reaction: str) -> tuple[float, float]:
     """Return the bounds of a reaction of the network."""
-    spec = network.reactions[reaction]
-    return float(spec.lower), float(spec.upper)
+    _, lower, upper, _ = network.reactions[reaction]
+    return float(lower), float(upper)
 
 
 def _reversible(network: FluxBalanceInteraction, reaction: str) -> bool:
@@ -647,26 +543,26 @@ def _reversible(network: FluxBalanceInteraction, reaction: str) -> bool:
     return _bounds_of(network, reaction)[0] < 0
 
 
-def _directed_maps(network: FluxBalanceInteraction, atoms: Sequence[AtomMapSpec]) -> list[tuple[int, AtomMapSpec]]:
+def _directed_maps(network: FluxBalanceInteraction, atoms: Sequence[_AtomMap]) -> list[tuple[int, _AtomMap]]:
     """Return the maps in both directions, each with the position of its directed flux."""
     reactions = list(network.reactions)
     count = len(reactions)
     directed = []
     for item in atoms:
-        if item.reaction not in reactions:
-            error_msg = f'An atom map names the reaction {item.reaction}, which the network does not hold.'
+        reaction, reactants, products = item
+        if reaction not in reactions:
+            error_msg = f'An atom map names the reaction {reaction}, which the network does not hold.'
             raise AnalysisError(error_msg)
-        position = reactions.index(item.reaction)
+        position = reactions.index(reaction)
         directed.append((position, item))
-        if _reversible(network, item.reaction):
-            reverse = AtomMapSpec(item.reaction, item.products, item.reactants)
-            directed.append((position + count, reverse))
+        if _reversible(network, reaction):
+            directed.append((position + count, (reaction, products, reactants)))
     return directed
 
 
 def _terms_of(
     unit: _Unit,
-    maps: Sequence[tuple[int, AtomMapSpec]],
+    maps: Sequence[tuple[int, _AtomMap]],
     symmetric: Sequence[str],
     atom_counts: Mapping[str, int],
 ) -> list[_Term]:
@@ -676,11 +572,11 @@ def _terms_of(
     scrambled = tuple(sorted(size + 1 - atom for atom in atoms))
     choices = [(atoms, 0.5), (scrambled, 0.5)] if metabolite in symmetric else [(atoms, 1.0)]
     terms = []
-    for flux, item in maps:
+    for flux, (_, reactants, products) in maps:
         places = {
-            letter: (name, position + 1) for name, letters in item.reactants for position, letter in enumerate(letters)
+            letter: (name, position + 1) for name, letters in reactants for position, letter in enumerate(letters)
         }
-        for name, letters in item.products:
+        for name, letters in products:
             if name != metabolite:
                 continue
             for chosen, weight in choices:
@@ -695,10 +591,10 @@ def _terms_of(
 
 def _collect_units(
     network: FluxBalanceInteraction,
-    atoms: Sequence[AtomMapSpec],
+    atoms: Sequence[_AtomMap],
     *,
-    tracers: Mapping[str, Sequence[TracerSpec]],
-    fragments: Sequence[FragmentSpec],
+    tracers: Mapping[str, _Tracers],
+    fragments: Sequence[_Fragment],
     symmetric: Sequence[str],
     atom_counts: Mapping[str, int],
 ) -> _Labelling:
@@ -707,10 +603,10 @@ def _collect_units(
     It returns the terms and the sizes of the units.
     """
     maps = _directed_maps(network, atoms)
-    sources = {item.metabolite for found in tracers.values() for item in found}
+    sources = {metabolite for found in tracers.values() for metabolite in found}
     terms: dict[_Unit, list[_Term]] = {}
     leaves: set[_Unit] = set()
-    stack: list[_Unit] = [(item.metabolite, tuple(sorted(item.atoms))) for item in fragments]
+    stack: list[_Unit] = [(metabolite, tuple(sorted(atoms))) for metabolite, atoms, _ in fragments]
     while stack:
         unit = stack.pop()
         if unit in terms or unit in leaves:
@@ -730,20 +626,19 @@ def _collect_units(
     return _Labelling(network, list(network.reactions), tracers, fragments, terms, leaves, sizes)
 
 
-def _source_distribution(tracer: TracerSpec, atoms: Sequence[int]) -> Array:
+def _source_distribution(fractions: Mapping[str, float], atoms: Sequence[int]) -> Array:
     """Return the distribution of the labelled atoms of a tracer among some atoms."""
     distribution = np.zeros(len(atoms) + 1)
-    for isotopomer, fraction in tracer.fractions.items():
+    for isotopomer, fraction in fractions.items():
         distribution[sum(isotopomer[atom - 1] == '1' for atom in atoms)] += fraction
     return distribution
 
 
-def _source_units(units: _Labelling, tracers: Sequence[TracerSpec]) -> dict[_Unit, Array]:
+def _source_units(units: _Labelling, tracers: _Tracers) -> dict[_Unit, Array]:
     """Return the distribution of every leaf unit in one experiment."""
-    found = {item.metabolite: item for item in tracers}
     known = {}
     for unit in units.leaves:
-        tracer = found.get(unit[0])
+        tracer = tracers.get(unit[0])
         unlabelled = np.zeros(len(unit[1]) + 1)
         unlabelled[0] = 1.0
         known[unit] = unlabelled if tracer is None else _source_distribution(tracer, unit[1])
@@ -782,12 +677,12 @@ def _solve_size(units: _Labelling, size: int, flows: Array, known: dict[_Unit, A
     known.update({unit: solution[position] for unit, position in positions.items()})
 
 
-def _simulated(units: _Labelling, flows: Array, tracers: Sequence[TracerSpec]) -> dict[str, Array]:
+def _simulated(units: _Labelling, flows: Array, tracers: _Tracers) -> dict[str, Array]:
     """Return the distribution of every fragment at directed fluxes in one experiment."""
     known = _source_units(units, tracers)
     for size in units.sizes:
         _solve_size(units, size, flows, known)
-    return {item.label: known[(item.metabolite, tuple(sorted(item.atoms)))] for item in units.fragments}
+    return {_fragment_label(item): known[(item[0], tuple(sorted(item[1])))] for item in units.fragments}
 
 
 def _directed_given(units: _Labelling, fluxes: Mapping[str, float | tuple[float, float]] | None) -> Array:
@@ -804,17 +699,17 @@ def _directed_given(units: _Labelling, fluxes: Mapping[str, float | tuple[float,
 def _balances(units: _Labelling) -> Array:
     """Return the matrix of the balances of the network over its net fluxes."""
     network = units.network
-    metabolites = list(dict.fromkeys(name for spec in network.reactions.values() for name in spec.coefficients))
+    metabolites = list(dict.fromkeys(name for coefficients, *_ in network.reactions.values() for name in coefficients))
     matrix = np.zeros((len(metabolites), len(units.reactions)))
-    for column, spec in enumerate(network.reactions.values()):
-        for name, value in spec.coefficients.items():
+    for column, (coefficients, *_) in enumerate(network.reactions.values()):
+        for name, value in coefficients.items():
             matrix[metabolites.index(name), column] = value
     return matrix
 
 
 def _parametrization(
     units: _Labelling,
-    measurements: Sequence[LabelMeasurementSpec],
+    measurements: Sequence[_Measurement],
     measured_fluxes: Mapping[str, tuple[float, float]],
 ) -> _Fit:
     """Return the parametrization of the net fluxes.
@@ -875,7 +770,8 @@ def _residuals(fit: _Fit, parameters: Array) -> Array:
     units = fit.units
     simulated = {experiment: _simulated(units, flows, tracers) for experiment, tracers in units.tracers.items()}
     terms = [
-        (simulated[item.experiment][item.fragment] - item.distribution) / item.deviation for item in fit.measurements
+        (simulated[experiment][fragment] - np.asarray(values, dtype=float)) / deviation
+        for experiment, fragment, values, deviation in fit.measurements
     ]
     net = _net_of(fit, parameters)
     measured = [
@@ -1058,7 +954,7 @@ def _estimates(fit: _Fit, parameters: Array, best: float, intervals: str) -> Lab
         name: bool(a > bottom + BOUND_TOLERANCE and b < top - BOUND_TOLERANCE) or bottom == top
         for name, a, b, bottom, top in zip(names, low, high, lower, upper, strict=True)
     }
-    size = sum(item.distribution.size for item in fit.measurements)
+    size = sum(np.asarray(values, dtype=float).size for _, _, values, _ in fit.measurements)
     size += sum(1 for _, deviation in fit.measured_fluxes.values() if deviation > 0)
     freedom = max(size - parameters.size, 1)
     accepted_range = (float(chi2.ppf(0.025, freedom)), float(chi2.ppf(0.975, freedom)))
@@ -1139,9 +1035,9 @@ def tca_labelling_analysis(
     rng = np.random.default_rng(random_state)
     measurements = []
     for experiment, values in simulated.items():
-        clean = values[GLUTAMATE.label]
+        clean = values[_fragment_label(GLUTAMATE)]
         noisy = clean + rng.normal(0.0, noise, clean.size) if noise else clean
-        measurements.append(LabelMeasurementSpec(experiment, GLUTAMATE.label, noisy, DEVIATION))
+        measurements.append((experiment, _fragment_label(GLUTAMATE), noisy, DEVIATION))
     return bind_analysis(
         labelling,
         kind='estimation',

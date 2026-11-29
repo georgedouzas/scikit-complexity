@@ -107,12 +107,11 @@ def community_growth(
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.biology.common.metabolism import (
         ...     FluxBalanceInteraction,
-        ...     ReactionSpec,
         ...     community_growth,
         ... )
         >>> reactions = {
-        ...     'EX_a': ReactionSpec({'a': 1.0}, upper=2.0),
-        ...     'grow': ReactionSpec({'a': -1.0}),
+        ...     'EX_a': ({'a': 1.0}, 0.0, 2.0, ''),
+        ...     'grow': ({'a': -1.0}, 0.0, 1000.0, ''),
         ... }
         >>> networks = [
         ...     FluxBalanceInteraction(f'fba_{name}', cell=name, reactions=reactions, objective={'grow': 1.0})
@@ -179,12 +178,12 @@ def _member_laws(s: SimpleNamespace, position: int, member: Member) -> list[Cons
     terms: dict[str, list[Expression]] = {}
     relations = []
     abundance = getattr(s, f'x_{position}')
-    for column, (name, spec) in enumerate(network.reactions.items()):
+    for column, (name, (coefficients, *_)) in enumerate(network.reactions.items()):
         identifier = network._get_identifier(name)
         flux = getattr(s, f'v_{position}_{column}')
         relations.append(flux >= _get_value(member, f'lower_{identifier}') * abundance)
         relations.append(flux <= _get_value(member, f'upper_{identifier}') * abundance)
-        for metabolite, coefficient in spec.coefficients.items():
+        for metabolite, coefficient in coefficients.items():
             terms.setdefault(metabolite, []).append(float(coefficient) * flux)
     relations += [sum(items[1:], items[0]) == 0 for items in terms.values()]
     growth = [

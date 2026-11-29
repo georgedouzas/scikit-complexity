@@ -12,19 +12,19 @@ from collections.abc import Mapping
 
 from .....core.types import Role
 from ._flux_balance import FluxBalanceInteraction
-from ._reaction_spec import ReactionSpec
+from .types import Reaction
 
 TOY_REACTIONS = {
-    'v1': ReactionSpec({'A': -1.0, 'ATP': 1.0, 'B': 1.0}),
-    'v2': ReactionSpec({'A': -1.0, 'C': 1.0}),
-    'v3': ReactionSpec({'C': -1.0, 'ATP': 1.0, 'B': 1.0}),
-    'v4': ReactionSpec({'B': -1.0, 'D': 2.0}, lower=-1000.0),
-    'v5': ReactionSpec({'B': -1.0, 'F': 1.0}),
-    'v6': ReactionSpec({'D': -1.0, 'E': 1.0}, lower=-1000.0),
-    'v7': ReactionSpec({'D': -1.0, 'ATP': -1.0, 'G': 1.0}),
-    'b1': ReactionSpec({'A': 1.0}),
-    'b2': ReactionSpec({'E': -1.0}, lower=-1000.0),
-    'vbio': ReactionSpec({'F': -1.0, 'G': -2.0, 'ATP': -10.0}),
+    'v1': ({'A': -1.0, 'ATP': 1.0, 'B': 1.0}, 0.0, 1000.0, ''),
+    'v2': ({'A': -1.0, 'C': 1.0}, 0.0, 1000.0, ''),
+    'v3': ({'C': -1.0, 'ATP': 1.0, 'B': 1.0}, 0.0, 1000.0, ''),
+    'v4': ({'B': -1.0, 'D': 2.0}, -1000.0, 1000.0, ''),
+    'v5': ({'B': -1.0, 'F': 1.0}, 0.0, 1000.0, ''),
+    'v6': ({'D': -1.0, 'E': 1.0}, -1000.0, 1000.0, ''),
+    'v7': ({'D': -1.0, 'ATP': -1.0, 'G': 1.0}, 0.0, 1000.0, ''),
+    'b1': ({'A': 1.0}, 0.0, 1000.0, ''),
+    'b2': ({'E': -1.0}, -1000.0, 1000.0, ''),
+    'vbio': ({'F': -1.0, 'G': -2.0, 'ATP': -10.0}, 0.0, 1000.0, ''),
 }
 TOY_OBJECTIVE = {'vbio': 1.0}
 
@@ -65,7 +65,7 @@ class ToyFluxBalanceInteraction(FluxBalanceInteraction):
         label: str = 'fba',
         *,
         cell: Role = 'cell',
-        reactions: Mapping[str, ReactionSpec] = TOY_REACTIONS,
+        reactions: Mapping[str, Reaction] = TOY_REACTIONS,
         objective: Mapping[str, float] = TOY_OBJECTIVE,
         parsimonious: bool = False,
         infeasible: str = 'raise',

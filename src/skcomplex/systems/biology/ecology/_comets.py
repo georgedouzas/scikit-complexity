@@ -7,7 +7,6 @@ The linear program runs at every site of the lattice.
 # License: MIT
 
 from collections.abc import Sequence
-from dataclasses import replace
 
 import numpy as np
 
@@ -173,7 +172,9 @@ class CometsSystem(BaseSystem):
         """
         super()._prepare(context)
         source = load_network('textbook', 'cells', needed_by='comets')
-        plain = {name: replace(spec, rule='') for name, spec in source.reactions.items()}
+        plain = {
+            name: (coefficients, lower, upper, '') for name, (coefficients, lower, upper, _) in source.reactions.items()
+        }
         network = source.set_params(
             reactions=plain,
             name='ColonyCell',

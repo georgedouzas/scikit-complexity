@@ -30,13 +30,9 @@ from ._boolean_systems import (
     ThreeGeneBooleanNetworkSystem,
 )
 from ._carbon_13_mfa import (
-    AtomMapSpec,
     Carbon13MFASystem,
-    FragmentSpec,
     LabellingResult,
-    LabelMeasurementSpec,
     TcaFluxBalanceInteraction,
-    TracerSpec,
     labelling,
     tca_labelling_analysis,
 )
@@ -101,7 +97,6 @@ from ._structures import read_biopython_structure, read_structure, read_trajecto
 
 __all__: list[str] = [
     'AMINO_ACIDS',
-    'AtomMapSpec',
     'BackboneGeometry',
     'BackboneVisual',
     'BiochemicalSystemsTheorySystem',
@@ -125,7 +120,6 @@ __all__: list[str] = [
     'EnzymeStimulusInteraction',
     'FateLandscapeElement',
     'FluxBalanceSystem',
-    'FragmentSpec',
     'FuzzyOilDropMeasuresResult',
     'FuzzyOilDropSystem',
     'GProteinElement',
@@ -137,7 +131,6 @@ __all__: list[str] = [
     'GlycolysisOscillationsSystem',
     'GoodwinOscillatorSystem',
     'HormoneCascadeAmplifierSystem',
-    'LabelMeasurementSpec',
     'LabellingResult',
     'LateralInhibitionInteraction',
     'LogicalRegulationInteraction',
@@ -172,7 +165,6 @@ __all__: list[str] = [
     'ThresholdFunctionInteraction',
     'ToggleSwitchSystem',
     'ToyFluxBalanceInteraction',
-    'TracerSpec',
     'TruthTablesInteraction',
     'YeastCellCycleSystem',
     'fuzzy_oil_drop_measures',

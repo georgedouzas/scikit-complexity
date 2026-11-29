@@ -86,13 +86,12 @@ def flux_variability(source: DataSource, *, fraction: float = 1.0, network: str 
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.biology.common.metabolism import (
         ...     FluxBalanceInteraction,
-        ...     ReactionSpec,
         ...     flux_variability,
         ... )
         >>> reactions = {
-        ...     'in': ReactionSpec({'A': 1.0}, upper=4.0),
-        ...     'one': ReactionSpec({'A': -1.0}),
-        ...     'two': ReactionSpec({'A': -1.0}),
+        ...     'in': ({'A': 1.0}, 0.0, 4.0, ''),
+        ...     'one': ({'A': -1.0}, 0.0, 1000.0, ''),
+        ...     'two': ({'A': -1.0}, 0.0, 1000.0, ''),
         ... }
         >>> network = FluxBalanceInteraction('fba', cell='net', reactions=reactions, objective={'in': 1.0})
         >>> system = System(elements=[Element('net', values=network.get_values())], interactions=[network])
@@ -185,14 +184,13 @@ def production_scan(
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.biology.common.metabolism import (
         ...     FluxBalanceInteraction,
-        ...     ReactionSpec,
         ...     production_scan,
         ... )
         >>> reactions = {
-        ...     'in': ReactionSpec({'A': 1.0}, upper=4.0),
-        ...     'grow': ReactionSpec({'A': -1.0}),
-        ...     'make': ReactionSpec({'A': -1.0, 'P': 1.0}),
-        ...     'out': ReactionSpec({'P': -1.0}),
+        ...     'in': ({'A': 1.0}, 0.0, 4.0, ''),
+        ...     'grow': ({'A': -1.0}, 0.0, 1000.0, ''),
+        ...     'make': ({'A': -1.0, 'P': 1.0}, 0.0, 1000.0, ''),
+        ...     'out': ({'P': -1.0}, 0.0, 1000.0, ''),
         ... }
         >>> network = FluxBalanceInteraction('fba', cell='net', reactions=reactions, objective={'grow': 1.0})
         >>> system = System(elements=[Element('net', values=network.get_values())], interactions=[network])

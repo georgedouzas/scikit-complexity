@@ -11,7 +11,6 @@ from skcomplex.core.errors import MissingExtraError
 from skcomplex.core.systems import System
 from skcomplex.systems.biology.common.metabolism import (
     FluxBalanceInteraction,
-    ReactionSpec,
     cobra_measures,
     flux_variability,
     load_network,
@@ -130,9 +129,9 @@ def test_production_scan_reports_rising_fluxes_and_falling_growth():
 def test_flux_variability_reports_ranges_without_the_extra():
     """Test the ranges of a small network with two parallel routes."""
     reactions = {
-        'in': ReactionSpec({'A': 1.0}, upper=4.0),
-        'one': ReactionSpec({'A': -1.0}),
-        'two': ReactionSpec({'A': -1.0}),
+        'in': ({'A': 1.0}, 0.0, 4.0, ''),
+        'one': ({'A': -1.0}, 0.0, 1000.0, ''),
+        'two': ({'A': -1.0}, 0.0, 1000.0, ''),
     }
     system = _get_system(FluxBalanceInteraction('fba', cell='net', reactions=reactions, objective={'in': 1.0}))
     ranges = flux_variability(system).ranges
@@ -169,9 +168,9 @@ def test_strain_design_computes_every_kind(kind, settings):
 def test_flux_variability_keeps_an_objective_of_several_reactions():
     """Test that an objective of two reactions is kept as a whole, as Raman Eq. 8.11d gives."""
     reactions = {
-        'in': ReactionSpec({'A': 1.0}, upper=4.0),
-        'one': ReactionSpec({'A': -1.0}),
-        'two': ReactionSpec({'A': -1.0}),
+        'in': ({'A': 1.0}, 0.0, 4.0, ''),
+        'one': ({'A': -1.0}, 0.0, 1000.0, ''),
+        'two': ({'A': -1.0}, 0.0, 1000.0, ''),
     }
     network = FluxBalanceInteraction('fba', cell='net', reactions=reactions, objective={'one': 1.0, 'two': 1.0})
     analysis = flux_variability(_get_system(network))
