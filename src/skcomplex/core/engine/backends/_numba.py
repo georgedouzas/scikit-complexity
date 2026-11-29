@@ -146,7 +146,7 @@ class NumbaBackend(BaseBackend):
         self.parallel = parallel
 
     def _check(self) -> None:
-        """Raise an error for a cache directory that is no path or a parallel flag that is no boolean.
+        """Raise an error for a cache directory or a parallel flag of the wrong type.
 
         Raises:
             ValidationError:

@@ -117,7 +117,7 @@ class StrangSplittingSolver(Solver):
         return rates
 
     def _check(self) -> None:
-        """Raise an error for an inner solver that does not advance rate laws or has an invalid option.
+        """Raise an error for an inner solver that cannot advance rate laws or is invalid.
 
         Raises:
             ValidationError:

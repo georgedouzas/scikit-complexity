@@ -74,7 +74,10 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         self.label = label
 
     def _get_owner(self) -> str:
-        """Return the class and the label of the component, which its errors name, such as `LatticeSpace 'space'`."""
+        """Return the class and the label of the component, which its errors name.
+
+        An example is `LatticeSpace 'space'`.
+        """
         return f'{type(self).__name__} {self.label!r}'
 
     def _check_label(self) -> None:

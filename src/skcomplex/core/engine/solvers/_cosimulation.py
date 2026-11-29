@@ -137,7 +137,7 @@ class CoSimulationSolver(Solver):
         self.until = until
 
     def _check(self) -> None:
-        """Raise an error for an unknown coupling scheme or a solver of a partition that is invalid.
+        """Raise an error for an unknown coupling scheme or an invalid partition solver.
 
         Raises:
             ValidationError:

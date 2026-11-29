@@ -193,10 +193,11 @@ Analyses read what a value means from where it lives and how it is typed, not fr
 ### Checking arguments
 
 This section checks the arguments of a new component. The constructor only stores its arguments, so a component with a
-bad argument is built without error. Preparing it, alone or within its system, raises the error. The check goes at the
-start of the hook `_prepare`, which begins with `super()._prepare(context)`. The base of the components checks the label
-and the allowed values first, and then the component checks its own arguments before it sets any attribute that ends
-in `_`.
+bad argument is built without error. Preparing it, alone or within its system, raises the error. The check goes in the
+private hook `_check`, which begins with `super()._check()` and which `prepare` calls before `_prepare`. The base of the
+components checks the label and the allowed values first, and then the component checks its own arguments, naming
+itself and the parameter, before `_prepare` sets any attribute that ends in `_`. Solvers, backends, and observers
+check their options in the same hook.
 
 ```python
 from skcomplex.core.components.elements import Element
@@ -209,11 +210,14 @@ class TankElement(Element):
         self.level = level
         self.capacity = capacity
 
+    def _check(self):
+        super()._check()
+        if self.capacity <= 0:
+            error_msg = f'The capacity of TankElement {self.label!r} is {self.capacity}. Give a positive capacity.'
+            raise ValidationError(error_msg)
+
     def _prepare(self, context=None):
         super()._prepare(context)
-        if self.capacity <= 0:
-            error_msg = f'The capacity of {self.label!r} is {self.capacity}. Give a positive capacity.'
-            raise ValidationError(error_msg)
         self.free_ = self.capacity - self.level
 
 
@@ -225,7 +229,7 @@ except ValidationError as error:
 message, hasattr(tank, 'free_'), TankElement('tank').prepare().free_
 ```
 
-The message reads "The capacity of 'tank' is -1.0. Give a positive capacity." The failed tank sets no `free_`, and a
+The message reads "The capacity of TankElement 'tank' is -1.0. Give a positive capacity." The failed tank sets no `free_`, and a
 tank with the default capacity of 10 and level of 1 has 9.0 free. The fix is a positive capacity.
 
 A spec, such as `RoleSpec`, is a frozen value, not an estimator, so it has neither `prepare` nor `run`. The component

@@ -696,6 +696,28 @@ The message says that the program of `grid` has no solution at time 0, names the
 meet, or one of those policies on the `ObjectiveLaw`. A demand of 120 is met by 100 units of coal, the cheaper fuel,
 and 20 of gas.
 
+## HorizonError
+
+A solver that draws its noise for the whole run in advance cannot advance beyond the horizon it drew it to. Walkers
+with fractional noise drawn up to a horizon of 1 cannot run until 2.
+
+```python
+from skcomplex.core.engine.solvers import FractionalEulerMaruyamaSolver
+from skcomplex.core.errors import HorizonError
+from skcomplex.systems.physics.soft_matter import FractionalBrownianMotionSystem
+
+walkers = FractionalBrownianMotionSystem(n_walkers=10, solver=FractionalEulerMaruyamaSolver(dt=0.01, horizon=1.0))
+try:
+    walkers.prepare().simulate(until=2.0)
+except HorizonError as error:
+    message = str(error)
+message
+```
+
+The message reads "The fractional noise was drawn up to the horizon 1.0, but the run asked for t = 1.05. Give
+FractionalEulerMaruyamaSolver a larger horizon." The fix leaves `horizon` out, so the run passes its end time as the
+horizon, or gives a horizon of at least the end time.
+
 ## SimulationError
 
 A simulation used in a state that does not allow an operation raises this error. A recorder holds no trajectory before

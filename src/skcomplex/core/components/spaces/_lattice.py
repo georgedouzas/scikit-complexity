@@ -173,7 +173,7 @@ class LatticeSpace(BaseSpace):
         self.capacity = capacity
 
     def _check(self) -> None:
-        """Raise an error when the shape, the geometry, the boundary, the field, or the metric is not valid.
+        """Raise an error for an invalid shape, geometry, boundary, field, or metric.
 
         Raises:
             ValidationError:
