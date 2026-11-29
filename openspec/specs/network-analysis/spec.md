@@ -293,3 +293,11 @@ significant at `level` for at least one of their ends. A setting that the backbo
 #### Scenario: Ignored setting
 - **WHEN** a user builds the spanning tree with `level=0.01`
 - **THEN** an `AnalysisError` says that the spanning tree does not read the level
+
+### Requirement: Summary components are arrays
+`network_measures(kind='summary')` SHALL return its `components` as one integer array per frame, the sizes of the
+connected components in decreasing order, like the `degrees` of the kind `'degrees'`.
+
+#### Scenario: Two components
+- **WHEN** the summary of the disjoint union of a cycle of 5 nodes and a path of 3 nodes is measured
+- **THEN** `components` holds one integer NumPy array equal to `[5, 3]`
