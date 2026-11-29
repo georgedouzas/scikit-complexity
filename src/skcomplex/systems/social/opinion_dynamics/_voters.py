@@ -279,6 +279,7 @@ class VoterImitationInteraction(Interaction):
             ValidationError:
                 The update is neither `'random-sequential'` nor `'single'`.
         """
+        super()._check()
         if self.update not in UPDATES:
             error_msg = f'Unknown update {self.update!r} of {self.label}. Use one of {", ".join(UPDATES)}.'
             raise ValidationError(error_msg)
@@ -289,13 +290,8 @@ class VoterImitationInteraction(Interaction):
         Args:
             context:
                 The namespace of the elements a binding of the roles names.
-
-        Raises:
-            ValidationError:
-                The update is unknown.
         """
         super()._prepare(context)
-        self._check()
         self.laws_: list[BaseLaw] = [UpdateLaw(context, self._update)]
 
     def _update(self, system: SystemView) -> None:
@@ -518,6 +514,7 @@ class VoterSystem(BaseSystem):
             ValidationError:
                 The update is neither `'random-sequential'` nor `'single'`.
         """
+        super()._check()
         if self.update not in UPDATES:
             error_msg = f'Unknown update {self.update!r} of {type(self).__name__}. Use one of {", ".join(UPDATES)}.'
             raise ValidationError(error_msg)
@@ -525,7 +522,6 @@ class VoterSystem(BaseSystem):
     def _prepare(self, context: Sequence[Observable] | None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        self._check()
         graph = self.graph
         rng = np.random.default_rng(self.random_state)
         graph = nx.watts_strogatz_graph(50, 4, 0.0) if graph is None else graph

@@ -11,7 +11,7 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
 from ...enums import ElementKind, OptimizerKind
-from ...errors import ValidationError
+from ...errors import NotPreparedError, ValidationError
 from .._observable_spec import Observable
 from .._parameter import _Parameter
 from .._role_spec import RoleSpec
@@ -214,7 +214,7 @@ class TrainingInteraction(Interaction):
                 )
                 raise ValidationError(error_msg)
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an optimizer, counts, parameters, observables, or data.
 
         Raises:
@@ -222,7 +222,7 @@ class TrainingInteraction(Interaction):
                 The optimizer is unknown, the batch size or the truncation is not a positive integer, no parameter is
                 trained, the data is invalid, or the loss or a metric has the wrong type or label.
         """
-        super()._check_arguments()
+        super()._check()
         self._check_counts()
         self._check_observables()
         self._check_data()
@@ -234,7 +234,10 @@ class TrainingInteraction(Interaction):
         """
         values = self.data['values']
         if not isinstance(values, Mapping):
-            error_msg = f'The values in the data of {self.label!r} are no dict. Prepare the interaction first.'
-            raise ValidationError(error_msg)
+            error_msg = (
+                f'TrainingInteraction {self.label!r} reads the values of its data before it is prepared. Call '
+                '`prepare()` first.'
+            )
+            raise NotPreparedError(error_msg)
         shape = np.shape(next(iter(values.values())))
         return int(shape[0]), int(shape[1])

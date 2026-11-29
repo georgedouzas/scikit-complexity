@@ -273,14 +273,14 @@ class PartialAdjustmentInteraction(Interaction):
         self.time = time
         self.noise = noise
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The state is not a name, or a function is neither callable nor a number.
         """
-        super()._check_arguments()
+        super()._check()
         self._check_functions()
 
     def _prepare(self, context: SimpleNamespace) -> None:

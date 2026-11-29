@@ -172,32 +172,41 @@ class LatticeSpace(BaseSpace):
         self.metric = metric
         self.capacity = capacity
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the shape, the size, the spacings, and the position of every site.
+    def _check(self) -> None:
+        """Raise an error when the shape, the geometry, the boundary, the field, or the metric is not valid.
 
-        It first raises an error when the shape, the geometry, or the boundary is not valid.
+        Raises:
+            ValidationError:
+                The shape has a size that is no positive whole number, the boundary, the geometry, the
+                discretization, the scheme, or the metric is unknown, a triangular lattice has no two dimensions, or
+                the settings of the scheme are invalid.
         """
-        super()._prepare(context)
+        super()._check()
         shape = tuple(np.ravel(self.shape).tolist())
         if not shape or any(int(size) != size or size < 1 for size in shape):
             error_msg = (
-                f'A lattice has a positive number of sites along every dimension, but its shape is {self.shape}.'
+                f'The shape of {self._get_owner()} is {self.shape}. Give a positive number of sites along every '
+                'dimension.'
             )
             raise ValidationError(error_msg)
         if not isinstance(self.boundary, Mapping) and self.boundary not in BOUNDARIES:
             error_msg = (
-                f'Unknown lattice boundary {self.boundary!r}. Use one of {", ".join(BOUNDARIES)}, or the edge of each '
-                "state, such as {'T': ('fixed', 0.0)}."
+                f'The boundary of {self._get_owner()} is {self.boundary!r}. Use one of {", ".join(BOUNDARIES)}, or the '
+                "edge of each state, such as {'T': ('fixed', 0.0)}."
             )
             raise ValidationError(error_msg)
         self._check_field()
         if self.geometry not in GEOMETRIES:
-            error_msg = f'Unknown lattice geometry {self.geometry!r}. Use one of {", ".join(GEOMETRIES)}.'
+            error_msg = f'The geometry of {self._get_owner()} is {self.geometry!r}. Use one of {", ".join(GEOMETRIES)}.'
             raise ValidationError(error_msg)
         if self.geometry == 'triangular' and len(shape) != TRIANGULAR_DIMENSIONS:
-            error_msg = f'A triangular lattice has two dimensions, but its shape is {self.shape}.'
+            error_msg = f'The shape of the triangular {self._get_owner()} is {self.shape}. Give two dimensions.'
             raise ValidationError(error_msg)
         self._check_metric()
+
+    def _prepare(self, context: None = None) -> None:
+        """Set the shape, the size, the spacings, and the position of every site."""
+        super()._prepare(context)
         self.shape_ = tuple(int(size) for size in np.ravel(self.shape).tolist())
         self.n_dim_ = len(self.shape_)
         many = self.n_dim_ > len(AXES)
@@ -227,7 +236,8 @@ class LatticeSpace(BaseSpace):
         metrics = SQUARE_METRICS if self.geometry == 'square' else ('hexagonal',)
         if self.metric is not None and self.metric not in metrics:
             error_msg = (
-                f'A {self.geometry} lattice has the metric {self.metric!r}. Use one of {", ".join(metrics)}, or None.'
+                f'The metric of the {self.geometry} {self._get_owner()} is {self.metric!r}. Use one of '
+                f'{", ".join(metrics)}, or None.'
             )
             raise ValidationError(error_msg)
 
@@ -239,13 +249,14 @@ class LatticeSpace(BaseSpace):
         """
         if self.discretization not in DISCRETIZATIONS:
             error_msg = (
-                f'Unknown discretization {self.discretization!r} of a lattice. Use one of {", ".join(DISCRETIZATIONS)}.'
+                f'The discretization of {self._get_owner()} is {self.discretization!r}. Use one of '
+                f'{", ".join(DISCRETIZATIONS)}.'
             )
             raise ValidationError(error_msg)
         if self.scheme is None:
             if self.scheme_params is not None:
                 error_msg = (
-                    'The lattice has `scheme_params` but no scheme. Give the scheme, such as '
+                    f'{self._get_owner()} has `scheme_params` but no scheme. Give the scheme, such as '
                     "LatticeSpace(100, discretization='finite-volume', scheme='rusanov', "
                     "scheme_params={'limiter': None})."
                 )
@@ -253,26 +264,30 @@ class LatticeSpace(BaseSpace):
             return
         if self.discretization != 'finite-volume':
             error_msg = (
-                f"The lattice has the scheme {self.scheme!r}, which goes only with discretization='finite-volume'."
+                f'The scheme of {self._get_owner()} is {self.scheme!r}, which goes only with '
+                "discretization='finite-volume'."
             )
             raise ValidationError(error_msg)
         if self.scheme not in SCHEMES:
-            error_msg = f'The lattice has the unknown scheme {self.scheme!r}. Use one of {", ".join(SCHEMES)}.'
+            error_msg = f'The scheme of {self._get_owner()} is {self.scheme!r}. Use one of {", ".join(SCHEMES)}.'
             raise ValidationError(error_msg)
         if self.scheme_params is not None and not isinstance(self.scheme_params, Mapping):
-            error_msg = f'The lattice has `scheme_params` {self.scheme_params!r}. Give a dict of the settings.'
+            error_msg = (
+                f'The scheme_params of {self._get_owner()} are {self.scheme_params!r}. Give a dict of the settings.'
+            )
             raise ValidationError(error_msg)
         params = self.scheme_params or {}
         unknown = [key for key in params if key not in SCHEMES[self.scheme]]
         if unknown:
             error_msg = (
-                f'The lattice has the unknown key {unknown[0]!r} in `scheme_params`. The scheme {self.scheme!r} takes '
+                f'{self._get_owner()} has the unknown key {unknown[0]!r} in `scheme_params`. The scheme '
+                f'{self.scheme!r} takes '
                 f'{", ".join(SCHEMES[self.scheme])}.'
             )
             raise ValidationError(error_msg)
         if params.get('limiter', 'minmod') not in LIMITERS:
             error_msg = (
-                f"The lattice has the unknown limiter {params['limiter']!r} in `scheme_params`. Use 'minmod', "
+                f"{self._get_owner()} has the unknown limiter {params['limiter']!r} in `scheme_params`. Use 'minmod', "
                 "'van-leer', or None."
             )
             raise ValidationError(error_msg)

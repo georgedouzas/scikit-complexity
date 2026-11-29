@@ -17,6 +17,7 @@ import xgi
 from ...errors import SpaceError, ValidationError
 from ...types import Array, Indices
 from .._tags import Tags
+from ._base import BaseSpace
 from ._lattice import LatticeSpace
 from ._network import NetworkSpace
 
@@ -576,6 +577,28 @@ class CellComplexSpace(NetworkSpace):
         """
         return self.points is not None
 
+    def _check(self) -> None:
+        """Raise an error for a source, a dimension, or a boundary the complex cannot take.
+
+        It checks its label through the base of the spaces, not the graph of the network, which it derives.
+
+        Raises:
+            ValidationError:
+                Neither or both of a space and a mesh are given, the dimension is below 2, or the boundary is not a
+                mapping.
+        """
+        BaseSpace._check(self)
+        self._check_source()
+        if self.dimension < LOWEST_DIMENSION:
+            error_msg = f'The dimension of {self._get_owner()} is {self.dimension!r}. Give 2 or more.'
+            raise ValidationError(error_msg)
+        if self.boundary is not None and not isinstance(self.boundary, Mapping):
+            error_msg = (
+                f'The boundary of {self._get_owner()} is {self.boundary!r}. Give the edge of each state, such as '
+                "{'u': ('fixed', 0.0)}."
+            )
+            raise ValidationError(error_msg)
+
     def _check_source(self) -> None:
         """Raise an error unless exactly one of a space and a mesh is given.
 
@@ -698,9 +721,8 @@ class CellComplexSpace(NetworkSpace):
     def _prepare(self, context: None = None) -> None:
         """Set the graph, the hyperedges, and the incidence of the cells, then the network.
 
-        It first raises an error for a source, faces, or a dimension the complex cannot take, and preparing the space
-        checks the space. It then sets the attributes of the network, whose base checks the label and the graph it
-        derived. A mesh has as many dimensions as its points have coordinates.
+        It raises an error for faces the complex cannot take, and preparing the space checks the space. It then sets
+        the attributes of the network. A mesh has as many dimensions as its points have coordinates.
 
         Args:
             context:
@@ -712,19 +734,8 @@ class CellComplexSpace(NetworkSpace):
                 pair of nodes that the graph does not join, or the network has a loop.
 
             ValidationError:
-                Neither or both of a space and a mesh are given, the points or cells of a mesh do not fit, the
-                dimension is below 2, the faces are not known, or the boundary is not a mapping.
+                The points or cells of a mesh do not fit, or the faces are not known.
         """
-        self._check_source()
-        if self.dimension < LOWEST_DIMENSION:
-            error_msg = f'The dimension of a cell complex is {self.dimension!r}. Give 2 or more.'
-            raise ValidationError(error_msg)
-        if self.boundary is not None and not isinstance(self.boundary, Mapping):
-            error_msg = (
-                f'The boundary of a cell complex is {self.boundary!r}. Give the edge of each state, such as '
-                "{'u': ('fixed', 0.0)}."
-            )
-            raise ValidationError(error_msg)
         if self._is_mesh():
             self._prepare_mesh()
         else:

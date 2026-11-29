@@ -155,14 +155,14 @@ class SatisfiabilityInteraction(Interaction):
             )
             raise ValidationError(error_msg)
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for a bad clause, a bad cardinality constraint, or a bad number revealed per step.
 
         Raises:
             ValidationError:
                 A clause or a cardinality constraint is invalid, or the number revealed per step is not positive.
         """
-        super()._check_arguments()
+        super()._check()
         if self.reveal < 1:
             error_msg = f'The satisfiability {self.label!r} has reveal={self.reveal!r}. Reveal at least 1 per step.'
             raise ValidationError(error_msg)

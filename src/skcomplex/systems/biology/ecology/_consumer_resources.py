@@ -188,14 +188,14 @@ class ConsumptionInteraction(Interaction):
         self.kind = kind
         self.n = n
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The kind is unknown, or the exponent of essential resources is not below -1.
         """
-        super()._check_arguments()
+        super()._check()
         if self.kind not in KINDS:
             error_msg = f'The kind must be one of {", ".join(KINDS)}, not {self.kind!r}.'
             raise ValidationError(error_msg)
@@ -325,14 +325,14 @@ class ResourceTurnoverInteraction(ConsumptionInteraction):
         self.supply = supply
         self.v = v
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The supply or the kind is unknown, or the exponent of essential resources is not below -1.
         """
-        super()._check_arguments()
+        super()._check()
         if self.supply not in SUPPLIES:
             error_msg = f'The supply must be one of {", ".join(SUPPLIES)}, not {self.supply!r}.'
             raise ValidationError(error_msg)

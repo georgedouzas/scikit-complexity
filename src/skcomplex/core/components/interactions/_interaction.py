@@ -137,7 +137,7 @@ class Interaction(BaseInteraction):
             return self.among
         return super()._get_binding(role)
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for roles, laws, or groups the interaction cannot take.
 
         Raises:
@@ -167,7 +167,7 @@ class Interaction(BaseInteraction):
         if grouped and self.among is None:
             error_msg = f'{self.label!r} runs along groups of members. Name their group with `among`.'
             raise ValidationError(error_msg)
-        super()._check_arguments()
+        super()._check()
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the laws of `laws` for a binding.

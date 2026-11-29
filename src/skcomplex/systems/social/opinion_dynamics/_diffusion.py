@@ -207,14 +207,14 @@ class AdoptionInteraction(Interaction):
         self.target = target
         self.mode = mode
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The mode is unknown.
         """
-        super()._check_arguments()
+        super()._check()
         if self.mode not in MODES:
             error_msg = f'Unknown adoption mode {self.mode!r}. Use one of {", ".join(MODES)}.'
             raise ValidationError(error_msg)

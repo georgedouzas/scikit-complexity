@@ -79,14 +79,14 @@ def test_check_rejects_position_or_axes_it_cannot_take() -> None:
     [
         (('v', 4, 0.0, 2.0), 'is no tuple'),
         (['v', 4, 0.0, 2.0, False], 'is no tuple'),
-        (('2v', 4, 0.0, 2.0, False), 'is an identifier'),
+        (('2v', 4, 0.0, 2.0, False), 'must be an identifier'),
         (('v', 0, 0.0, 2.0, False), 'positive number of cells'),
         (('v', 4, 2.0, 2.0, False), 'low below the high'),
     ],
 )
 def test_check_rejects_an_axis_it_cannot_cut(axis, match) -> None:
     """Reject an axis of four items or no tuple, a name that is no identifier, no cells, or an empty range."""
-    with pytest.raises(ValidationError, match=rf'`axes` of the phase space.*{match}'):
+    with pytest.raises(ValidationError, match=rf"`axes` of PhaseSpace 'space'.*{match}"):
         PhaseSpace(LatticeSpace(2), [axis]).prepare()
 
 

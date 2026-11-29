@@ -15,11 +15,10 @@ from ...components.laws._boundary import _BoundaryLaw
 from ...components.spaces import BaseSpace
 from ...components.spaces._continuous_time import _ContinuousTime
 from ...enums import FormKind, NoiseKind, OrderKind
-from ...errors import SolverError, ValidationError
+from ...errors import HorizonError, SolverError, ValidationError
 from ...types import Array
 from ..backends import SupportSpec
 from ..problems import ProblemSpec
-from ._horizon_error import HorizonError
 from ._solver import Solver
 
 EIGENVALUE_TOLERANCE = 1e-10

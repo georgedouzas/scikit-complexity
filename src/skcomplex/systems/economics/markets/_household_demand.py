@@ -155,14 +155,14 @@ class HouseholdDemandInteraction(Interaction):
             return s.alpha * s.budget / price
         return s.alpha * s.budget / s.initial_price * (price / s.initial_price) ** s.elasticity
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The demand is unknown.
         """
-        super()._check_arguments()
+        super()._check()
         if self.kind not in DEMANDS:
             error_msg = f'The demand of {self.label!r} is {self.kind!r}. Use one of {DEMANDS}.'
             raise ValidationError(error_msg)

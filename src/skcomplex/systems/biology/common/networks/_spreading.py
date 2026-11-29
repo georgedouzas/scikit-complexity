@@ -109,14 +109,14 @@ class SpreadingInteraction(Interaction):
         self.form = form
         self.layer = layer
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The form is unknown, or the values of the state are not distinct.
         """
-        super()._check_arguments()
+        super()._check()
         if self.form not in FORMS:
             error_msg = f'The form of spreading is {self.form!r}. Use one of {", ".join(FORMS)}.'
             raise ValidationError(error_msg)

@@ -74,14 +74,14 @@ class FlowInteraction(Interaction):
         self.enters = enters
         self.amount = amount
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The flow neither leaves nor enters a stock.
         """
-        super()._check_arguments()
+        super()._check()
         if self.leaves is None and self.enters is None:
             error_msg = f'The flow {self.label!r} neither leaves nor enters a stock. Give `leaves`, `enters`, or both.'
             raise ValidationError(error_msg)

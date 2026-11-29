@@ -13,5 +13,5 @@ def test_lattice_neighbourhood_keeps_the_order_of_its_offsets():
 
 def test_lattice_neighbourhood_rejects_offsets_of_different_dimensions():
     """Test that offsets of different numbers of dimensions are rejected by the check."""
-    with pytest.raises(ValidationError, match='same number of dimensions'):
+    with pytest.raises(ValidationError, match='different numbers of dimensions'):
         LatticeNeighborhood([(1, 0), (1,)]).prepare()

@@ -233,7 +233,7 @@ class BirthDeathInteraction(Interaction):
         if self.placement == 'neighbor':
             self._check_grid('placement', self.placement, space, "placement='here', or a placement function")
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an unknown placement, a doubled birth, or a bad function.
 
         Raises:
@@ -241,7 +241,7 @@ class BirthDeathInteraction(Interaction):
                 The placement, the schedule, or the pick is unknown, both a birth probability and a rate are given,
                 a value is neither a number nor a function, or the schedule `'member'` has arrivals.
         """
-        super()._check_arguments()
+        super()._check()
         self._check_variants()
         if self.birth is not None and self.rate is not None:
             error_msg = f'{self.label!r} gives births by a probability and by a rate. Give one of them.'

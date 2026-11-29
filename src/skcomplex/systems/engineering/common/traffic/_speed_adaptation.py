@@ -88,14 +88,14 @@ class SpeedAdaptationInteraction(Interaction):
         noisy = self.noise is not None or type(self)._get_noise is not SpeedAdaptationInteraction._get_noise
         return self._get_variant_tags((RateLaw, NoiseLaw) if noisy else (RateLaw,))
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for a goal, a time, or a noise that is no function or number.
 
         Raises:
             ValidationError:
                 A goal, a time, or a noise is neither callable nor a number.
         """
-        super()._check_arguments()
+        super()._check()
         for name in ('goal', 'time', 'noise'):
             value = getattr(self, name)
             if not (callable(value) or isinstance(value, int | float) or (name == 'noise' and value is None)):

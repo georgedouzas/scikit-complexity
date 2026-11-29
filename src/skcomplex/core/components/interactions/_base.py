@@ -742,15 +742,12 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         """
         if isinstance(context, SimpleNamespace):
             return super().prepare(context)
-        self._check_arguments()
         self._prepare_on(context)
         return self
 
     def _prepare_on(self, space: BaseSpace | SimpleNamespace | None) -> None:
         """Check the interaction on the space of its system, learning no laws."""
-        self._check_specs()
-        self._check_states()
-        self._check_processes()
+        self._check()
         self._check_space(space if isinstance(space, BaseSpace) else None)
         self._prepared = True
 
@@ -1231,31 +1228,31 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 The space of the system, or `None`.
         """
 
-    def _check_arguments(self) -> None:
-        """Raise an error for an argument the interaction cannot take.
+    def _check(self) -> None:
+        """Raise an error for a declaration or an argument the interaction cannot take.
 
-        There is none by default. A subclass checks its own arguments here, which `prepare` calls on every context
-        before a namespace reaches `_prepare`.
+        It checks the label, the declared specs, the states and the roles of Wiener processes. A subclass checks its
+        own arguments after `super()._check()`, which `prepare` calls on every context before a namespace reaches
+        `_prepare`.
+
+        Raises:
+            ValidationError:
+                The type declares states, or an argument is invalid, named in the message.
         """
+        super()._check()
+        self._check_states()
+        self._check_processes()
 
     def _prepare(self, context: SimpleNamespace) -> None:
-        """Check the interaction and start the laws of a binding.
+        """Start the laws of a binding.
 
-        It first raises an error for declarations and arguments the interaction cannot take. A subclass then sets its
-        laws in `laws_`, reading the roles, the time `t`, and the parameters from the namespace.
+        A subclass sets its laws in `laws_`, reading the roles, the time `t`, and the parameters from the namespace.
 
         Args:
             context:
                 The namespace of the elements a binding of the roles names.
-
-        Raises:
-            ValidationError:
-                The type declares states, or an argument is invalid.
         """
         super()._prepare(context)
-        self._check_states()
-        self._check_processes()
-        self._check_arguments()
         self.laws_: Sequence[BaseLaw] = []
 
     def get_requirements(self) -> RequirementsResult:

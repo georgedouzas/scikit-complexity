@@ -262,14 +262,14 @@ class Mark0EconomyInteraction(PolicyRuleInteraction[SystemView]):
         self.offset = offset
         self.credit = credit
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an unknown credit policy.
 
         Raises:
             ValidationError:
                 The credit policy is unknown.
         """
-        super()._check_arguments()
+        super()._check()
         if self.credit not in CREDIT_POLICIES:
             error_msg = f'The credit policy of {self.label!r} is {self.credit!r}. Use one of {CREDIT_POLICIES}.'
             raise ValidationError(error_msg)

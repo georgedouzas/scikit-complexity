@@ -34,7 +34,7 @@ def test_adjacency_neighbourhood_of_a_missing_layer_lists_the_layers():
             ),
         ],
     )
-    with pytest.raises(SpaceError, match=r"The network has no layer 'work'\. Its layers are None\."):
+    with pytest.raises(SpaceError, match=r"NetworkSpace 'space' has no layer 'work'\. Its layers are None\."):
         System(elements=[people], interactions=[spread]).prepare().simulate(until=2)
     with pytest.raises(SpaceError, match=r"no layer 'work'"):
         NetworkSpace(nx.path_graph(5)).prepare()._get_neighbor_pairs('work')

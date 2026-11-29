@@ -101,14 +101,14 @@ class EulerLagrangeInteraction(Interaction):
         """Return the names of the states that are coordinates."""
         return (self.states,) if isinstance(self.states, str) else tuple(self.states)
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for a state that is not a name, or an uncallable function.
 
         Raises:
             ValidationError:
                 The type declares states, a state is not a name, or a function is not callable.
         """
-        super()._check_arguments()
+        super()._check()
         names = self._get_names()
         if not names or not all(isinstance(name, str) and name.isidentifier() for name in names):
             error_msg = f'{type(self).__name__} {self.label!r} reads the states {self.states!r}. Give names of states.'

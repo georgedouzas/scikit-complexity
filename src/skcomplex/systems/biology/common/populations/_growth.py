@@ -175,7 +175,7 @@ class GrowthInteraction(Interaction):
             )
             raise ValidationError(error_msg)
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for a form, a delay, or an exponent it cannot take.
 
         Raises:
@@ -183,7 +183,7 @@ class GrowthInteraction(Interaction):
                 The state is not a name, the form is unknown, a delay is given to a form without a limiting factor, or
                 the von Bertalanffy exponent is 1.
         """
-        super()._check_arguments()
+        super()._check()
         self._check_state()
         self._check_form()
         self._check_settings()

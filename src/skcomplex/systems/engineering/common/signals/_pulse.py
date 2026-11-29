@@ -115,7 +115,7 @@ class PulseInteraction(Interaction):
         order = len(name) - len(base)
         return state.diff(context.t, order) if order else state
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
@@ -123,7 +123,7 @@ class PulseInteraction(Interaction):
                 The pulses set no state, a new value is not a function, the pulses have no time, the period is not
                 positive, or the count is not a positive integer.
         """
-        super()._check_arguments()
+        super()._check()
         self._check_pulses()
 
     def _prepare(self, context: SimpleNamespace) -> None:

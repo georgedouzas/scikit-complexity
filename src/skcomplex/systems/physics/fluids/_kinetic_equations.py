@@ -136,14 +136,14 @@ class RelaxationTimeInteraction(Interaction):
         """Return the amplitude of the noise, or `None` for none."""
         return None if self.noise is None else self._evaluate('noise', context)
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 A goal, a time, or a noise is neither callable nor a number.
         """
-        super()._check_arguments()
+        super()._check()
         for name in ('goal', 'time', 'noise'):
             value = getattr(self, name)
             if not (callable(value) or isinstance(value, int | float) or (name == 'noise' and value is None)):

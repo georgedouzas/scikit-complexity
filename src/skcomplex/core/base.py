@@ -23,17 +23,26 @@ class _BaseEstimator[ContextT](BaseEstimator, ABC):
 
     The constructor stores every setting unchanged under its own name, as a scikit-learn estimator does, so
     `get_params`, `set_params`, and `clone` work on every class, and a clone shares the symbolic values of Sage. The
-    main public method `prepare(context)` calls the abstract hook `_prepare(context)`, which first checks the settings
-    and then sets the attributes that end in `_`.
+    main public method `prepare(context)` first calls the hook `_check()`, which checks the settings alone, and then the
+    abstract hook `_prepare(context)`, which sets the attributes that end in `_`.
     """
+
+    def _check(self) -> None:
+        """Raise an error for a setting the object cannot take.
+
+        It reads the settings alone, never what the object serves, so `prepare` calls it before anything else and a
+        bad setting fails at once. The error names the class and the parameter. A child chains with `super()._check()`
+        and then checks its own settings. By default, it checks nothing.
+        """
 
     @abstractmethod
     def _prepare(self, context: ContextT) -> None:
-        """Check the settings of the object and prepare it against what it serves.
+        """Prepare the object against what it serves.
 
-        It checks every setting before it sets its attributes that end in `_`, raising a named error for one the
-        object cannot take. A child chains with `super()._prepare(context)` when its base prepares something. A child
-        that `prepare` calls without a context declares `None` among the types of `context`.
+        `_check` has already checked the settings, so it raises an error only for a setting that does not fit the
+        context, such as a solver given a problem of a form it does not solve. A child chains with
+        `super()._prepare(context)` when its base prepares something. A child that `prepare` calls without a context
+        declares `None` among the types of `context`.
 
         Args:
             context:
@@ -91,6 +100,7 @@ class _BaseEstimator[ContextT](BaseEstimator, ABC):
             ValidationError:
                 A setting is invalid, named in the message.
         """
+        self._check()
         self._prepare(cast('ContextT', context))
         self._prepared = True
         return self
@@ -104,7 +114,7 @@ class BaseConfig[ContextT, InputT](_BaseEstimator[ContextT]):
     checks the arguments, raising a named error for one it cannot take, and sets the attributes that end in `_`. Its
     method `run(inputs, final=False)` does the one job of the prepared object, such as a step of a solver, and keeps
     what it produces in attributes that end in `_`. A last call with `final=True` also frees what `prepare` took, such
-    as an open file. A subclass writes the private methods `_prepare` and `_run`. It is the base of the solvers that
+    as an open file. A subclass writes the private methods `_check`, `_prepare`, and `_run`. It is the base of the solvers that
     step a chemical reactor, the backends that run a forest fire, and the observers that record an epidemic.
 
     Read more in the user guide, under Extend the library.

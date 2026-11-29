@@ -171,6 +171,7 @@ class EinsteinFieldEquationsInteraction(Interaction):
                 A state is not a name, the components do not give one index pair per state, or the source is not
                 callable.
         """
+        super()._check()
         names = self._get_names()
         if not names or not all(isinstance(name, str) and name.isidentifier() for name in names):
             error_msg = f'{type(self).__name__} {self.label!r} solves for the states {self.states!r}. Give names.'
@@ -191,19 +192,6 @@ class EinsteinFieldEquationsInteraction(Interaction):
                 '`SpacetimeSpace` with `curvature=True`.'
             )
             raise SpaceError(error_msg)
-
-    def _check_arguments(self) -> None:
-        """Raise an error for states not names, mismatched components, a source, or a space.
-
-        Raises:
-            SpaceError:
-                The space is not a pseudo-Riemannian space with curvature.
-            ValidationError:
-                A state is not a name, the components do not give one index pair per state, or the source is not
-                callable.
-        """
-        super()._check_arguments()
-        self._check()
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the prepared space, the mixed Einstein tensor of its metric, and the laws of a binding.

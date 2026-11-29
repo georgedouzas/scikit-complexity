@@ -43,12 +43,16 @@ class NearestNeighborhood(BaseNeighborhood):
         self.k = k
         self.center = center
 
-    def _prepare(self, context: None = None) -> None:
+    def _check(self) -> None:
         """Raise an error for a number of neighbours that is not a whole number above 0.
 
         The number must be at least 1.
+
+        Raises:
+            ValidationError:
+                `k` is no whole number of at least 1.
         """
-        super()._prepare(context)
+        super()._check()
         if int(self.k) != self.k or int(self.k) < 1:
             error_msg = f'A nearest neighbourhood needs a whole number of neighbours of at least 1, but got {self.k!r}.'
             raise ValidationError(error_msg)

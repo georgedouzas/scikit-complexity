@@ -1048,14 +1048,14 @@ class TherapySwitchInteraction(Interaction):
         self.state = state
         self.direction = direction
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The direction is not -1, 0, or 1, or the signal is not a function.
         """
-        super()._check_arguments()
+        super()._check()
         if self.direction not in (-1, 0, 1):
             error_msg = f'The direction of crossing {self.label!r} is {self.direction!r}. Use -1, 0, or 1.'
             raise ValidationError(error_msg)

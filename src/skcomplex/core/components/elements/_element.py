@@ -165,20 +165,15 @@ class Element(BaseElement):
         values = self.values if isinstance(self.values, Mapping) else {}
         return {name: value for name, value in values.items() if name.isidentifier()}
 
-    def _prepare(self, context: BaseSpace | None = None) -> None:
-        """Set `default_visual_`, checking the reserved names.
-
-        Args:
-            context:
-                The space the element inherits from its system, which an element with `on` and no space of its own
-                sits on.
+    def _check(self) -> None:
+        """Raise an error for a reserved name that holds a value of another kind.
 
         Raises:
             ValidationError:
                 `size` is not a number of members, `space` is not a space, or `values` is not a mapping, as when a
                 subclass stores a quantity of its own under a reserved name.
         """
-        super()._prepare(context)
+        super()._check()
         size = self.size
         checks = {
             'size': size is None or (isinstance(size, numbers.Integral) and not isinstance(size, bool) and size >= 1),
@@ -193,6 +188,20 @@ class Element(BaseElement):
                     f'such as half_side for the half side of a table.'
                 )
                 raise ValidationError(error_msg)
+
+    def _prepare(self, context: BaseSpace | None = None) -> None:
+        """Set `default_visual_`, checking that `on` names a part of the space.
+
+        Args:
+            context:
+                The space the element inherits from its system, which an element with `on` and no space of its own
+                sits on.
+
+        Raises:
+            ValidationError:
+                `on` names no part of a network space.
+        """
+        super()._prepare(context)
         self._check_on(self.space if self.space is not None else context)
 
     def _get_tags(self) -> Tags:

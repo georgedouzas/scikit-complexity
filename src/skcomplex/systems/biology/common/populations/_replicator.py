@@ -83,14 +83,14 @@ class ReplicatorInteraction(Interaction):
             error_msg = f'The fitness of {self.label!r} is {self.fitness!r}. Give a function of the namespace.'
             raise ValidationError(error_msg)
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for a state, functions, or a fitness the interaction cannot take.
 
         Raises:
             ValidationError:
                 The state is not a name, or the fitness is not callable.
         """
-        super()._check_arguments()
+        super()._check()
         self._check_fitness()
 
     def _prepare(self, context: SimpleNamespace) -> None:

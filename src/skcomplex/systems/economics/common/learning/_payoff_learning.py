@@ -126,16 +126,6 @@ class PayoffLearningInteraction(Interaction):
         self.phase = phase
         self.schedule = schedule
 
-    def _check_arguments(self) -> None:
-        """Raise an error for an argument the interaction cannot take.
-
-        Raises:
-            ValidationError:
-                The rule or the schedule is unknown, there are no scores, or the payoff is not callable.
-        """
-        super()._check_arguments()
-        self._check()
-
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the update of the scores, or the rule of the agents, as the laws.
 
@@ -147,7 +137,13 @@ class PayoffLearningInteraction(Interaction):
         self.laws_: list[BaseLaw] = self._get_learning_laws(context)
 
     def _check(self) -> None:
-        """Raise an error for an unknown variant, no scores, or an uncallable payoff."""
+        """Raise an error for an unknown variant, no scores, or an uncallable payoff.
+
+        Raises:
+            ValidationError:
+                The rule or the schedule is unknown, there are no scores, or the payoff is not callable.
+        """
+        super()._check()
         if self.schedule not in SCHEDULES:
             error_msg = f'Unknown schedule {self.schedule!r} of {self.label!r}. Use one of {SCHEDULES}.'
             raise ValidationError(error_msg)

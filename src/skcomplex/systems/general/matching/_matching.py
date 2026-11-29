@@ -838,7 +838,7 @@ class MatchingInteraction[SystemT: SystemViewProtocol](Interaction):
                 error_msg = f'The rule_params of {self.label!r} hold invalid partner settings. {error}'
                 raise ValidationError(error_msg) from error
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for a bad declaration, an unsigned transfer, or a bad rule.
 
         Raises:
@@ -846,7 +846,7 @@ class MatchingInteraction[SystemT: SystemViewProtocol](Interaction):
                 A transfer has a sign other than `-1` or `1`, the rule is neither a named rule nor a function, or
                 its settings are invalid.
         """
-        super()._check_arguments()
+        super()._check()
         for state, sign in self.transfers:
             if sign not in SIGNS:
                 error_msg = f'The transfer of {state!r} has the sign {sign!r}. Use one of {SIGNS}.'

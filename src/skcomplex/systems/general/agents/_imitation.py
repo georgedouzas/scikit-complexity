@@ -177,7 +177,7 @@ class ImitationInteraction(Interaction):
             )
             raise ValidationError(error_msg)
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for unknown rule, schedule, or ties, or repeated options.
 
         Raises:
@@ -185,7 +185,7 @@ class ImitationInteraction(Interaction):
                 The rule, the schedule, or the ties are unknown, the rule `'better'` or ties other than `'first'` are
                 given without a schedule, or the options are not distinct.
         """
-        super()._check_arguments()
+        super()._check()
         self._check_variant('rule', self.rule, RULES, (BaseSpec,))
         if self.rule == 'better' and self.schedule is None:
             error_msg = f'The rule of imitation {self.rule!r} runs with a schedule only, such as `"synchronous"`.'

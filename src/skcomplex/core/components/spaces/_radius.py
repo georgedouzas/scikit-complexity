@@ -141,21 +141,26 @@ class RadiusNeighborhood(BaseNeighborhood):
         others = tuple(offset for offset in offsets if offset != site)
         return (site, *others) if self.center else others
 
-    def _prepare(self, context: None = None) -> None:
+    def _check(self) -> None:
         """Raise an error for an unknown metric or centre, or a bad radius or half-angle.
 
         The radius must be positive, and the half-angle in `(0, pi]`.
+
+        Raises:
+            ValidationError:
+                The metric is unknown, the centre is no boolean, the radius is not positive, or the half-angle lies
+                outside `(0, pi]`.
         """
-        super()._prepare(context)
+        super()._check()
         if self.metric not in METRICS:
-            error_msg = f'A radius neighbourhood has the metric {self.metric!r}. Use one of {", ".join(METRICS)}.'
+            error_msg = f'The metric of {self._get_owner()} is {self.metric!r}. Use one of {", ".join(METRICS)}.'
             raise ValidationError(error_msg)
         if not isinstance(self.center, bool):
-            error_msg = f'A radius neighbourhood has the centre {self.center!r}. Use True or False.'
+            error_msg = f'The center of {self._get_owner()} is {self.center!r}. Use True or False.'
             raise ValidationError(error_msg)
         if not float(self.radius) > 0:
-            error_msg = f'A radius neighbourhood needs a positive radius, but got {self.radius!r}.'
+            error_msg = f'The radius of {self._get_owner()} is {self.radius!r}. Give a positive radius.'
             raise ValidationError(error_msg)
         if not 0 < float(self.angle) <= math.pi:
-            error_msg = f'A radius neighbourhood needs a half-angle in (0, pi], but got {self.angle!r}.'
+            error_msg = f'The angle of {self._get_owner()} is {self.angle!r}. Give a half-angle in (0, pi].'
             raise ValidationError(error_msg)

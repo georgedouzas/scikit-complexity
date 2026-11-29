@@ -106,7 +106,7 @@ def test_hexagonal_neighbourhood_puts_opposite_directions_three_apart():
     ('neighborhood', 'match'),
     [
         (RadiusNeighborhood(1, metric='taxicab'), 'metric'),
-        (RadiusNeighborhood(1, center='first'), 'centre'),
+        (RadiusNeighborhood(1, center='first'), 'center of RadiusNeighborhood'),
     ],
 )
 def test_radius_neighbourhood_rejects_invalid_settings(neighborhood, match):

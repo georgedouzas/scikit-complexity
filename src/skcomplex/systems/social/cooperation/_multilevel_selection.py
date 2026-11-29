@@ -214,14 +214,14 @@ class SelectionDriftInteraction(Interaction):
         self.drift = drift
         self.source = source
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The state is not a name, or the drift or the source is not callable.
         """
-        super()._check_arguments()
+        super()._check()
         if not isinstance(self.state, str):
             error_msg = f'The state of {self.label!r} is {self.state!r}. Give the name of a state of the field.'
             raise ValidationError(error_msg)

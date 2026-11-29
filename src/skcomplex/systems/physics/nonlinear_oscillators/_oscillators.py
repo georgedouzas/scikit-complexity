@@ -1236,14 +1236,14 @@ class ImpulsiveSpringInteraction(Interaction):
         self.spring = spring
         self.omega0 = omega0
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ParameterError:
                 The spring is unknown.
         """
-        super()._check_arguments()
+        super()._check()
         if self.spring not in SPRINGS:
             error_msg = f'Unknown spring {self.spring!r}. Use one of {", ".join(SPRINGS)}.'
             raise ParameterError(error_msg)

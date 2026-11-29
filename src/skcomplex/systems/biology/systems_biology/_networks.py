@@ -365,14 +365,14 @@ class GeneralizedMassActionInteraction(Interaction):
         """
         return self.stoichiometry
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The matrices do not have one row per flux or species and one entry per species or flux.
         """
-        super()._check_arguments()
+        super()._check()
         self._check_matrices()
 
     def _prepare(self, context: SimpleNamespace) -> None:

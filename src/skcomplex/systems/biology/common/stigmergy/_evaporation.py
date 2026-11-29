@@ -67,14 +67,14 @@ class EvaporationInteraction(Interaction):
         self.state = state
         self.evaporation = evaporation
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for a name of the rate of evaporation that is no parameter.
 
         Raises:
             ValidationError:
                 The state or the name of the rate of evaporation is not a name.
         """
-        super()._check_arguments()
+        super()._check()
         if not isinstance(self.evaporation, str) or not self.evaporation.isidentifier():
             error_msg = f'The evaporation of {self.label!r} is {self.evaporation!r}. Name a parameter of the target.'
             raise ValidationError(error_msg)

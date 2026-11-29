@@ -137,7 +137,7 @@ class EncounterInteraction(Interaction):
             error_msg = f'The cross-section of {self.label!r} sets the rate. Give no rate, kernel, field, or outcome.'
             raise ValidationError(error_msg)
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
@@ -146,7 +146,7 @@ class EncounterInteraction(Interaction):
                 no kernel, an encounter without a field is not conservative, an encounter has neither a rate nor a
                 cross-section, or a cross-section comes with a rate, a kernel, a field, or an outcome.
         """
-        super()._check_arguments()
+        super()._check()
         self._check_encounter()
 
     def _prepare(self, context: SimpleNamespace) -> None:

@@ -16,5 +16,5 @@ def test_discrete_time_checks_its_schedule():
     """Test that an unknown schedule is stored as given and rejected by the check."""
     time = _DiscreteTime(schedule='parallel')
     assert time.schedule == 'parallel'
-    with pytest.raises(ValidationError, match='Unknown schedule'):
+    with pytest.raises(ValidationError, match="schedule of _DiscreteTime 'time'"):
         time.prepare()

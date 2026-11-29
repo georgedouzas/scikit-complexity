@@ -136,14 +136,14 @@ class ProbabilisticFunctionInteraction(Interaction):
         """Return the value of one truth table of the inputs."""
         return sum((self._get_pattern(inputs, index) for index, entry in enumerate(table) if entry), start=SR(0))
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The tables and the probabilities differ in number, or a table does not have one entry per pattern.
         """
-        super()._check_arguments()
+        super()._check()
         if len(self.tables) != len(self.probabilities):
             error_msg = (
                 f'ProbabilisticFunction {self.label} has {len(self.tables)} tables and {len(self.probabilities)} '

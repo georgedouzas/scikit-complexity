@@ -3,6 +3,8 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from sklearn.exceptions import NotFittedError
+
 
 class SkcomplexError(Exception):
     """An error at the root of every error that the library raises.
@@ -23,12 +25,13 @@ class SkcomplexError(Exception):
     """
 
 
-class NotPreparedError(SkcomplexError):
+class NotPreparedError(SkcomplexError, NotFittedError):
     """An error for an object that runs before it is prepared.
 
     A system simulates and an engine object runs only after `prepare`, which checks it and compiles its laws, so
     `system.simulate(until=1.0)` before `system.prepare()` raises it. Call `prepare` first. It stops a predator and prey
-    model, a lattice of spins, or a market from running unchecked.
+    model, a lattice of spins, or a market from running unchecked. It derives from scikit-learn's `NotFittedError`, so
+    code that catches an estimator used before `fit` catches it too.
 
     Read more in the user guide, under Troubleshooting.
 
@@ -44,12 +47,13 @@ class NotPreparedError(SkcomplexError):
     """
 
 
-class ValidationError(SkcomplexError):
+class ValidationError(SkcomplexError, ValueError):
     """An error for a system, a value, or a choice of solver that is not valid.
 
     `prepare` and the compiler raise it when an argument breaks a rule of its class, or when a system does not fit its
     solver and backend, such as a lattice of an unknown shape. The message names the component and the fix. It catches
-    a negative rate of growth, an unknown boundary of a grid, and a solver that cannot run a market.
+    a negative rate of growth, an unknown boundary of a grid, and a solver that cannot run a market. It derives from
+    `ValueError`, as the errors scikit-learn raises for an invalid parameter do.
 
     Read more in the user guide, under Troubleshooting.
 
@@ -62,7 +66,7 @@ class ValidationError(SkcomplexError):
         >>> LatticeSpace((3,), geometry='hexagon').prepare()
         Traceback (most recent call last):
             ...
-        skcomplex.core.errors.ValidationError: Unknown lattice geometry 'hexagon'...
+        skcomplex.core.errors.ValidationError: The geometry of LatticeSpace 'space' is 'hexagon'...
     """
 
 
@@ -478,6 +482,25 @@ class InfeasibleError(SolverError):
     Examples:
         >>> from skcomplex.core.errors import InfeasibleError, SolverError
         >>> issubclass(InfeasibleError, SolverError)
+        True
+    """
+
+
+class HorizonError(SolverError):
+    """An error for a solver with a fixed horizon that is asked to go beyond it.
+
+    A solver that draws its noise for the whole run in advance, such as fractional noise up to a horizon of 1, cannot
+    move past that horizon, and raises it with the times. It guards the runs of rough prices, river flows, and network
+    traffic.
+
+    Read more in the user guide, under Troubleshooting.
+
+    See Also:
+        SolverError: Raised for a solver that does not fit a problem or fails to advance it.
+
+    Examples:
+        >>> from skcomplex.core.errors import HorizonError, SolverError
+        >>> issubclass(HorizonError, SolverError)
         True
     """
 

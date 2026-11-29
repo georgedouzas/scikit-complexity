@@ -671,14 +671,14 @@ class ParametricPendulumInteraction(LagrangianInteraction):
         self.c = c
         self.direction = direction
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an unknown direction of the suspension point.
 
         Raises:
             ValidationError:
                 The direction is unknown.
         """
-        super()._check_arguments()
+        super()._check()
         if self.direction not in DIRECTIONS:
             error_msg = f'Unknown direction {self.direction!r}. Use one of {", ".join(DIRECTIONS)}.'
             raise ValidationError(error_msg)

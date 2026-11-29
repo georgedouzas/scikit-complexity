@@ -77,14 +77,23 @@ class LatticeNeighborhood(BaseNeighborhood):
         """Return the lattice neighbourhood of other offsets."""
         return LatticeNeighborhood(tuple(tuple(int(step) for step in np.array(slot, ndmin=1)) for slot in slots))
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `offsets_`, the offsets as tuples of integers.
+    def _check(self) -> None:
+        """Raise an error for offsets of different numbers of dimensions.
 
-        It first raises an error for offsets of different numbers of dimensions.
+        Raises:
+            ValidationError:
+                Two offsets have different numbers of dimensions.
         """
-        super()._prepare(context)
-        offsets = tuple(tuple(int(step) for step in np.atleast_1d(offset)) for offset in self.offsets)
+        super()._check()
+        offsets = [np.atleast_1d(offset) for offset in self.offsets]
         if len({len(offset) for offset in offsets}) > 1:
-            error_msg = 'Every offset of a neighbourhood has the same number of dimensions.'
+            error_msg = (
+                f'The offsets of {self._get_owner()} have different numbers of dimensions. Give every offset the same '
+                'number.'
+            )
             raise ValidationError(error_msg)
-        self.offsets_ = offsets
+
+    def _prepare(self, context: None = None) -> None:
+        """Set `offsets_`, the offsets as tuples of integers."""
+        super()._prepare(context)
+        self.offsets_ = tuple(tuple(int(step) for step in np.atleast_1d(offset)) for offset in self.offsets)

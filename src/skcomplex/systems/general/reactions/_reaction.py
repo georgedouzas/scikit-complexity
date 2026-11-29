@@ -468,7 +468,7 @@ class ReactionInteraction(Interaction):
         """
         self._update_agents(system, self.schedule or 'synchronous', self._get_agent_step, self._apply_agent_step)
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
@@ -476,7 +476,7 @@ class ReactionInteraction(Interaction):
                 The mode or the schedule is unknown, the reaction has neither reactants nor products, or an entry or a
                 coefficient is not valid.
         """
-        super()._check_arguments()
+        super()._check()
         self._check_jump()
 
     def _prepare(self, context: SimpleNamespace) -> None:

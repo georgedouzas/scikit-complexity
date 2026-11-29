@@ -202,7 +202,7 @@ class NetworkSpace(BaseSpace):
         """
         if layer not in self.edges_:
             known = ', '.join(repr(label) for label in self.edges_)
-            error_msg = f'The network has no layer {layer!r}. Its layers are {known}.'
+            error_msg = f'{self._get_owner()} has no layer {layer!r}. Its layers are {known}.'
             raise SpaceError(error_msg)
 
     def _check_layers(self, nodes: set[object]) -> None:
@@ -220,34 +220,47 @@ class NetworkSpace(BaseSpace):
         if self.layers is None:
             return
         if not isinstance(self.layers, Mapping):
-            error_msg = f'The `layers` of the network are a dict of graphs by label, but they are {self.layers!r}.'
+            error_msg = f'The layers of {self._get_owner()} are a dict of graphs by label, not {self.layers!r}.'
             raise ValidationError(error_msg)
         for label, graph in self.layers.items():
             if not isinstance(label, str):
-                error_msg = f'A label in `layers` of the network must be a string, but it is {label!r}.'
+                error_msg = f'A label in `layers` of {self._get_owner()} must be a string, but it is {label!r}.'
                 raise ValidationError(error_msg)
             if not isinstance(graph, nx.Graph):
-                error_msg = f'The layer {label!r} in `layers` of the network is a NetworkX graph, but it is {graph!r}.'
+                error_msg = (
+                    f'The layer {label!r} in `layers` of {self._get_owner()} must be a NetworkX graph, but it is '
+                    f'{graph!r}.'
+                )
                 raise ValidationError(error_msg)
             if set(graph.nodes) != nodes:
                 error_msg = (
-                    f'The layer {label!r} in `layers` of the network has other nodes than the graph. Give it the nodes '
+                    f'The layer {label!r} in `layers` of {self._get_owner()} has other nodes than the graph. Give it '
+                    'the nodes '
                     'of the graph.'
                 )
                 raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the graph, the edges, the adjacency of every layer, and the node positions.
+    def _check(self) -> None:
+        """Raise an error for a hyperedge or a layer that does not fit the graph nodes.
 
-        It first raises an error for a hyperedge or a layer that does not fit the graph nodes.
+        Raises:
+            ValidationError:
+                A hyperedge has fewer than two nodes of the graph, or a layer is invalid.
         """
-        super()._prepare(context)
+        super()._check()
         nodes = set(self.graph.nodes)
         for hyperedge in self._get_hyperedges():
             if len(hyperedge) < MIN_HYPEREDGE_NODES or not set(hyperedge) <= nodes:
-                error_msg = f'The hyperedge {tuple(hyperedge)} needs at least two nodes of the graph.'
+                error_msg = (
+                    f'The hyperedge {tuple(hyperedge)} in `hyperedges` of {self._get_owner()} needs at least two nodes '
+                    'of the graph.'
+                )
                 raise ValidationError(error_msg)
         self._check_layers(nodes)
+
+    def _prepare(self, context: None = None) -> None:
+        """Set the graph, the edges, the adjacency of every layer, and the node positions."""
+        super()._prepare(context)
         self.size_ = int(self.graph.number_of_nodes())
         self.axes_ = ('node',)
         self.n_dim_ = 1

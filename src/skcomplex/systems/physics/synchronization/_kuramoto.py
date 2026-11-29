@@ -124,14 +124,14 @@ class KuramotoCouplingInteraction(Interaction):
             return summed - sin(context.alpha), terms + 1
         return summed, terms
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The reduction is neither `'sum'` nor `'mean'`.
         """
-        super()._check_arguments()
+        super()._check()
         if self.reduce not in REDUCTIONS:
             error_msg = f'Unknown reduction {self.reduce!r}. Use one of {", ".join(REDUCTIONS)}.'
             raise ValidationError(error_msg)

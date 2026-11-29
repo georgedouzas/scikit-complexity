@@ -139,7 +139,7 @@ class SequenceSamplingInteraction(Interaction):
         """Return the tags of the update of the rows, which draws."""
         return self._get_variant_tags((UpdateLaw,), stochastic=True)
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for a sampling it cannot run.
 
         Raises:
@@ -147,7 +147,7 @@ class SequenceSamplingInteraction(Interaction):
                 The move or the rule is unknown, the objective is not callable, the number of proposals is not
                 positive, the cooling is not callable, or the heat-bath rule has no values.
         """
-        super()._check_arguments()
+        super()._check()
         if self.cooling is not None and not callable(self.cooling):
             error_msg = f'The cooling of sampling {self.label!r} must be a function of the time.'
             raise ValidationError(error_msg)

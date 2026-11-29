@@ -337,14 +337,14 @@ class PrisonersDilemmaInteraction(Interaction):
         self.target = target
         self.imitation = imitation
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an unknown imitation.
 
         Raises:
             ValidationError:
                 The imitation is unknown.
         """
-        super()._check_arguments()
+        super()._check()
         if self.imitation not in IMITATIONS:
             error_msg = f'Unknown imitation {self.imitation!r}. Use one of {", ".join(IMITATIONS)}.'
             raise ValidationError(error_msg)

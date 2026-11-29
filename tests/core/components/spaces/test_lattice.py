@@ -21,7 +21,7 @@ from skcomplex.core.systems import System
 @pytest.mark.parametrize(
     ('settings', 'message'),
     [
-        ({'scheme': 'roe'}, "unknown scheme 'roe'"),
+        ({'scheme': 'roe'}, "scheme of LatticeSpace 'space' is 'roe'"),
         ({'scheme': 'rusanov', 'scheme_params': {'limiter': 'superbee'}}, "unknown limiter 'superbee'"),
         ({'scheme': 'godunov', 'scheme_params': {'speed': len}}, "unknown key 'speed' in `scheme_params`"),
         ({'scheme': 'rusanov', 'scheme_params': [('limiter', None)]}, 'Give a dict of the settings'),
@@ -73,11 +73,11 @@ def test_lattice_space_names_the_coordinates_of_its_cells(shape, axes):
     ('space', 'message'),
     [
         (LatticeSpace((-1, 4)), 'positive number of sites'),
-        (LatticeSpace(4, boundary='open'), 'Unknown lattice boundary'),
-        (LatticeSpace(4, geometry='hexagonal'), 'Unknown lattice geometry'),
+        (LatticeSpace(4, boundary='open'), "boundary of LatticeSpace 'space'"),
+        (LatticeSpace(4, geometry='hexagonal'), "geometry of LatticeSpace 'space'"),
         (LatticeSpace((2, 2, 2), geometry='triangular'), 'two dimensions'),
-        (LatticeSpace(4, metric='hexagonal'), 'square lattice has the metric'),
-        (LatticeSpace((3, 3), geometry='triangular', metric='manhattan'), 'triangular lattice has the metric'),
+        (LatticeSpace(4, metric='hexagonal'), "metric of the square LatticeSpace 'space'"),
+        (LatticeSpace((3, 3), geometry='triangular', metric='manhattan'), "metric of the triangular LatticeSpace 'space'"),
         (LatticeSpace(4, metric='euclidean'), 'Use one of chebyshev, manhattan'),
     ],
 )
@@ -151,8 +151,8 @@ def test_neighbor_pairs_list_lattice_and_network_bonds():
 @pytest.mark.parametrize(
     ('space', 'message'),
     [
-        (LatticeSpace(4, discretization='finite-element'), 'Unknown discretization'),
-        (LatticeSpace(4, boundary=['u']), 'Unknown lattice boundary'),
+        (LatticeSpace(4, discretization='finite-element'), "discretization of LatticeSpace 'space'"),
+        (LatticeSpace(4, boundary=['u']), "boundary of LatticeSpace 'space'"),
     ],
 )
 def test_lattice_space_checks_how_a_field_on_it_becomes_numbers(space, message):

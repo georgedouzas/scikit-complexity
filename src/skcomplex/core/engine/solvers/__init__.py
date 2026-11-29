@@ -21,7 +21,6 @@ from ._gradient_descent import GradientDescentSolver
 from ._gradient_flow import GradientFlowSolver
 from ._grunwald_letnikov import GrunwaldLetnikovSolver
 from ._heun import HeunSolver
-from ._horizon_error import HorizonError
 from ._imex2 import IMEX2Solver
 from ._imex_euler import IMEXEulerSolver
 from ._kinetics import KineticSolver
@@ -69,7 +68,6 @@ __all__: list[str] = [
     'GradientFlowSolver',
     'GrunwaldLetnikovSolver',
     'HeunSolver',
-    'HorizonError',
     'IMEX2Solver',
     'IMEXEulerSolver',
     'IterationSolver',

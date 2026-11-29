@@ -125,14 +125,14 @@ class PriceAdjustmentInteraction(Interaction):
         self.phase = phase
         self.schedule = schedule
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The stepping or the schedule is unknown, or the signal is not callable.
         """
-        super()._check_arguments()
+        super()._check()
         if self.schedule not in SCHEDULES:
             error_msg = f'The schedule of {self.label!r} is {self.schedule!r}. Use one of {SCHEDULES}.'
             raise ValidationError(error_msg)

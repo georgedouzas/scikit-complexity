@@ -90,14 +90,14 @@ class SpringDamperInteraction(Interaction):
                 error_msg = f'{self.label!r} has the {name} {value!r}. Give two names, such as ("y1", "y2").'
                 raise ValidationError(error_msg)
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The states or the masses are not two names.
         """
-        super()._check_arguments()
+        super()._check()
         self._check_names()
 
     def _prepare(self, context: SimpleNamespace) -> None:

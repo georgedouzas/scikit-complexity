@@ -38,17 +38,24 @@ class _DiscreteTime(_BaseTime):
         super().__init__(label)
         self.schedule = schedule
 
+    def _check(self) -> None:
+        """Raise an error for an unknown schedule.
+
+        Raises:
+            ValidationError:
+                The schedule is unknown.
+        """
+        super()._check()
+        if self.schedule not in SCHEDULES:
+            error_msg = f'The schedule of {self._get_owner()} is {self.schedule!r}. Use one of {", ".join(SCHEDULES)}.'
+            raise ValidationError(error_msg)
+
     def _prepare(self, context: None = None) -> None:
         """Set the schedule.
-
-        It first raises an error for an unknown schedule.
 
         Args:
             context:
                 Nothing, since a time is prepared alone.
         """
         super()._prepare(context)
-        if self.schedule not in SCHEDULES:
-            error_msg = f'Unknown schedule {self.schedule!r}. Use one of {", ".join(SCHEDULES)}.'
-            raise ValidationError(error_msg)
         self.schedule_ = self.schedule

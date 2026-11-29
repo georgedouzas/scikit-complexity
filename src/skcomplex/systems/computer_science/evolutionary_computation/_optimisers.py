@@ -146,14 +146,14 @@ class OptimizationInteraction(Interaction):
         settings = ALGORITHMS[self.algorithm]
         self._check_option_params('algorithm_params', self.algorithm_params, 'algorithm', self.algorithm, settings)
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an unknown algorithm, bad settings, or an uncallable objective.
 
         Raises:
             ValidationError:
                 The algorithm is unknown, its settings are invalid, or the objective is not callable.
         """
-        super()._check_arguments()
+        super()._check()
         self._check_variant('algorithm', self.algorithm, ALGORITHMS)
         self._check_algorithm_params()
         if not callable(self.objective):

@@ -220,14 +220,14 @@ class PlantInteraction(Interaction):
         self.control = control
         self.kind = kind
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The kind of plant is unknown.
         """
-        super()._check_arguments()
+        super()._check()
         if self.kind not in PLANTS:
             error_msg = f'The plant {self.kind!r} is unknown. Use one of {", ".join(PLANTS)}.'
             raise ValidationError(error_msg)

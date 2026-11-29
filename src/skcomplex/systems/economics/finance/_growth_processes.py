@@ -197,13 +197,14 @@ class GibratGrowthInteraction(Interaction):
         self.factors = factors
         self.weights = weights
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for weights that are no discrete law of the factors.
 
         Raises:
             ValidationError:
                 The weights come without factors, differ in number from them, are negative, or do not sum to 1.
         """
+        super()._check()
         if self.weights is None:
             return
         if self.factors is None or len(self.weights) != len(self.factors):

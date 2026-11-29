@@ -3,6 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+import pickle
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from multiprocessing.reduction import ForkingPickler
@@ -80,7 +81,7 @@ class Observable(BaseSpec):
         for name, value in (('expression', self.expression), ('reduction', self.reduce), ('function', self.function)):
             try:
                 ForkingPickler.dumps(value)
-            except Exception as error:
+            except (pickle.PicklingError, AttributeError, TypeError) as error:
                 error_msg = (
                     f'The {name} of the observable {self.label!r} cannot be pickled: {error}. Use a module-level '
                     'function or a symbolic expression instead of a lambda or a local function.'

@@ -162,14 +162,14 @@ class BranchingInteraction(Interaction):
         probabilities = np.asarray(offspring, dtype=float)
         return int(rng.multinomial(count, probabilities / probabilities.sum()) @ np.arange(len(probabilities)))
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an offspring law the interaction cannot take.
 
         Raises:
             ValidationError:
                 The offspring law is unknown, or its probabilities are negative or do not sum to 1.
         """
-        super()._check_arguments()
+        super()._check()
         self._check_offspring(self.offspring)
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -234,14 +234,14 @@ class GenerationInteraction(Interaction):
         self.m = m
         self.offspring = offspring
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an offspring law the interaction cannot take.
 
         Raises:
             ValidationError:
                 The offspring law is unknown, or its probabilities are negative or do not sum to 1.
         """
-        super()._check_arguments()
+        super()._check()
         BranchingInteraction._check_offspring(self.offspring)
 
     def _prepare(self, context: SimpleNamespace) -> None:

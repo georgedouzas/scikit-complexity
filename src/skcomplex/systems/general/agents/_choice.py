@@ -169,7 +169,7 @@ class ChoiceInteraction(Interaction):
                 error_msg = f'Unknown {name} {value!r} of {self.label!r}. Use one of {variants}.'
                 raise ValidationError(error_msg)
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an unknown variant, fewer than two options, or a bad utility.
 
         Raises:
@@ -177,7 +177,7 @@ class ChoiceInteraction(Interaction):
                 The type declares states, the rule, the schedule, the proposal, or the ties are unknown, there are fewer
                 than two options, or the utility is not callable.
         """
-        super()._check_arguments()
+        super()._check()
         self._check_variants()
         if len(self.options) < MIN_OPTIONS:
             error_msg = f'{self.label!r} chooses among {list(self.options)}. Give at least {MIN_OPTIONS} options.'

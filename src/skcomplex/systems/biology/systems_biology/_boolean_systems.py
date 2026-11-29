@@ -123,14 +123,14 @@ class BooleanFunctionInteraction(Interaction):
         bits = [(index >> (len(inputs) - 1 - position)) & 1 for position in range(len(inputs))]
         return prod((value if bit else 1 - value for value, bit in zip(inputs, bits, strict=True)), start=SR(1))
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The table does not have one entry per pattern of the inputs.
         """
-        super()._check_arguments()
+        super()._check()
         if len(self.table) != 2 ** len(self.inputs):
             error_msg = (
                 f'BooleanFunction {self.label} reads {len(self.inputs)} inputs, which take {2 ** len(self.inputs)} '

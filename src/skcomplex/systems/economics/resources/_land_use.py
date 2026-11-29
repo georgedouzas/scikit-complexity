@@ -120,14 +120,14 @@ class BidRentInteraction(Interaction):
         self.costs = costs
         self.rates = rates
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for sequences without one value per crop.
 
         Raises:
             ValidationError:
                 The sequences have different lengths.
         """
-        super()._check_arguments()
+        super()._check()
         lengths = {len(self.yields), len(self.prices), len(self.costs), len(self.rates)}
         if len(lengths) != 1:
             error_msg = (

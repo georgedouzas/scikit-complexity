@@ -263,7 +263,7 @@ class FluxBalanceInteraction(Interaction):
                 values.append(sum(absolutes[1:], absolutes[0]))
         return ObjectiveLaw(values, fluxes, active=active, infeasible=self.infeasible)
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for a reaction the network cannot read.
 
         Raises:
@@ -271,7 +271,7 @@ class FluxBalanceInteraction(Interaction):
                 A reaction is no tuple of four items, its coefficients are no mapping, its rule is no string, or its
                 lower bound is above its upper bound.
         """
-        super()._check_arguments()
+        super()._check()
         for name, reaction in self.reactions.items():
             where = f'The reaction {name!r} of the reactions of {self.label!r}'
             if not isinstance(reaction, tuple) or len(reaction) != REACTION_SIZE:

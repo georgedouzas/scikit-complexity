@@ -297,7 +297,7 @@ class RegionSamplingInteraction(Interaction):
             return {}
         return {name: value for name, value in parameters.items() if name in names}
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for a sampling it cannot run.
 
         Raises:
@@ -305,7 +305,7 @@ class RegionSamplingInteraction(Interaction):
                 The move is not a copy, the rule is unknown, the contact, a given constraint, or the cooling is not
                 callable, or the number of hits is not positive.
         """
-        super()._check_arguments()
+        super()._check()
         if self.move != 'copy':
             error_msg = f"The region sampling {self.label!r} moves labels by the move 'copy', not {self.move!r}."
             raise ValidationError(error_msg)
@@ -597,14 +597,14 @@ class CellAdhesionInteraction(RegionSamplingInteraction):
         del labels
         return perimeter_strength, target_perimeter
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an invalid adhesion or kind.
 
         Raises:
             ValidationError:
                 The adhesion is not a symmetric square matrix, or a kind is not one of its rows.
         """
-        super()._check_arguments()
+        super()._check()
         adhesion = np.asarray(self.adhesion, dtype=float)
         if (
             adhesion.ndim != MATRIX_AXES

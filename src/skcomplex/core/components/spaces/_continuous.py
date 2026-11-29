@@ -123,29 +123,42 @@ class ContinuousSpace(BaseSpace):
                 self._check_region(layer, index, region)
         return {layer: STRtree(regions) for layer, regions in polygons.items()}
 
+    def _check(self) -> None:
+        """Raise an error for an unknown boundary, no dimension, a bad side, or bad walls.
+
+        The side must be positive, and there are no walls in `R^d`.
+
+        Raises:
+            ValidationError:
+                The boundary is unknown, the space has no dimension, a side is not positive, or an unbounded space has
+                walls.
+        """
+        super()._check()
+        extent = tuple(self.extent)
+        n_dim = self.n_dim if self.n_dim is not None else len(extent)
+        owner = self._get_owner()
+        if self.boundary not in BOUNDARIES:
+            error_msg = f'The boundary of {owner} is {self.boundary!r}. Use one of {", ".join(BOUNDARIES)}.'
+            raise ValidationError(error_msg)
+        if not n_dim:
+            error_msg = f'{owner} needs the sides of its box in `extent` or a number of dimensions in `n_dim`.'
+            raise ValidationError(error_msg)
+        if extent and (len(extent) != n_dim or min(extent) <= 0):
+            error_msg = f'The extent {extent} of {owner} needs one positive side for each of its {n_dim} dimensions.'
+            raise ValidationError(error_msg)
+        if not extent and self.boundary != 'open':
+            error_msg = (
+                f'{owner} is unbounded, so it has no walls for its boundary {self.boundary!r}. Give the sides of a box '
+                'in `extent`.'
+            )
+            raise ValidationError(error_msg)
+
     def _prepare(self, context: None = None) -> None:
         """Set the extent, the dimension, the boundary, and the region index of the box.
-
-        It first raises an error for an unknown boundary, no dimension, a bad side, or bad walls. The side must be
-        positive, and there are no walls in `R^d`.
 
         The box has no sites.
         """
         super()._prepare(context)
-        extent = tuple(self.extent)
-        n_dim = self.n_dim if self.n_dim is not None else len(extent)
-        if self.boundary not in BOUNDARIES:
-            error_msg = f'Unknown boundary {self.boundary!r}. Use one of {", ".join(BOUNDARIES)}.'
-            raise ValidationError(error_msg)
-        if not n_dim:
-            error_msg = 'A continuous space needs the sides of its box or a number of dimensions.'
-            raise ValidationError(error_msg)
-        if extent and (len(extent) != n_dim or min(extent) <= 0):
-            error_msg = f'The box {extent} needs one positive side for each of its {n_dim} dimensions.'
-            raise ValidationError(error_msg)
-        if not extent and self.boundary != 'open':
-            error_msg = f'An unbounded space has no walls for its boundary {self.boundary!r}. Give the sides of a box.'
-            raise ValidationError(error_msg)
         self.extent_ = tuple(float(side) for side in self.extent)
         self.n_dim_ = int(self.n_dim) if self.n_dim is not None else len(self.extent_)
         many = self.n_dim_ > len(AXES)

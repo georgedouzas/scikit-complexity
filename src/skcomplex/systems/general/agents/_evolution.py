@@ -218,7 +218,7 @@ class EvolutionInteraction(Interaction):
                 error_msg = f'The {name} probability of {self.label!r} is {value!r}. Give a value in [0, 1].'
                 raise ValidationError(error_msg)
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an unknown variant, a bad probability, or an invalid count.
 
         Raises:
@@ -226,7 +226,7 @@ class EvolutionInteraction(Interaction):
                 The type declares states, a variant is unknown, a probability is outside `[0, 1]`, the mutation is
                 neither a probability nor a function, a count is invalid, or the evaluation is not callable.
         """
-        super()._check_arguments()
+        super()._check()
         self._check_variant('selection', self.selection, SELECTIONS, (BaseSpec,))
         self._check_variant('replacement', self.replacement, REPLACEMENTS, (BaseSpec,))
         for name, value, variants in (

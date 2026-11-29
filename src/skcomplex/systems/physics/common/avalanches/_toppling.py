@@ -166,7 +166,7 @@ class TopplingInteraction(Interaction):
             raise ValidationError(error_msg)
         self._check_parcels()
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for a mode, drive, neighbourhood, or parcels it cannot take.
 
         Raises:
@@ -175,7 +175,7 @@ class TopplingInteraction(Interaction):
                 member itself, the mode `'random'` has no lattice neighbourhood, the parcels are broken, or random
                 neighbours have the mode `'reset'` or a conservation outside the unit interval.
         """
-        super()._check_arguments()
+        super()._check()
         self._check_variant('mode', self.mode, MODES, (BaseSpec,))
         if self.drive is not None and not callable(self.drive):
             error_msg = f'The drive of the cascade must be callable, but it is {self.drive!r}.'

@@ -242,14 +242,14 @@ class LatticeGasCollisionInteraction(Interaction):
         following = COLLISIONS[codes, (random < TURN_PROBABILITY).astype(np.intp)]
         return tuple(((following >> direction) & 1).astype(float) for direction in range(DIRECTIONS))
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The geometry is not `'square'` or `'triangular'`.
         """
-        super()._check_arguments()
+        super()._check()
         if self.geometry not in GEOMETRIES:
             error_msg = f'Unknown lattice gas geometry {self.geometry!r}. Use one of {", ".join(GEOMETRIES)}.'
             raise ValidationError(error_msg)
@@ -314,14 +314,14 @@ class LatticeGasPropagationInteraction(Interaction):
         """Return the channels after every particle moves one site along its direction."""
         return tuple(columns[DIRECTIONS * direction + (direction + 3) % DIRECTIONS] for direction in range(DIRECTIONS))
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The geometry is not `'square'` or `'triangular'`.
         """
-        super()._check_arguments()
+        super()._check()
         if self.geometry not in GEOMETRIES:
             error_msg = f'Unknown lattice gas geometry {self.geometry!r}. Use one of {", ".join(GEOMETRIES)}.'
             raise ValidationError(error_msg)

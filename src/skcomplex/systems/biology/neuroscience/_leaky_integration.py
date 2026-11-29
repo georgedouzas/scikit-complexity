@@ -85,14 +85,14 @@ class LeakyIntegrationInteraction(Interaction):
         """Return the tags of the rate, and of the noise when there is one."""
         return self._get_variant_tags((RateLaw,) if self.noise is None else (RateLaw, NoiseLaw))
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The state is not a name, or a function is neither callable nor a number.
         """
-        super()._check_arguments()
+        super()._check()
         if not isinstance(self.state, str) or not self.state.isidentifier():
             error_msg = f'The state of {self.label!r} is {self.state!r}. Give the name of a state.'
             raise ValidationError(error_msg)

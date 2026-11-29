@@ -38,9 +38,10 @@ class BaseSystem(BaseComponent[Sequence[Observable]]):
     `prepare` checks the components of the system and turns them into a problem once, as `fit` does for a scikit-learn
     estimator. `simulate` then solves that problem from a starting point and returns its trajectory, as `predict` does,
     so one prepared system runs many times, such as `LotkaVolterraSystem().prepare().simulate(until=5.0)`. A ready-made
-    system takes the parameters of its model as arguments of `__init__`, with `solver` and `backend`, and its `_prepare`
-    builds `system_`, the `System` of its components. Class attributes may set the end time, the time between frames,
-    the observables, and the starting values that `simulate` uses when a call leaves them out. It is the base of the
+    system takes the parameters of its model as arguments of `__init__`, with `solver` and `backend`. Its `_check`
+    checks them first, with an error that names the system and the parameter, and then its `_prepare` builds
+    `system_`, the `System` of its components. Class attributes may set the end time, the time between frames, the
+    observables, and the starting values that `simulate` uses when a call leaves them out. It is the base of the
     ready-made systems of predators and prey, of reactions in a cell, and of prices in a market.
 
     Read more in the user guide, under Systems.
@@ -171,17 +172,17 @@ class BaseSystem(BaseComponent[Sequence[Observable]]):
 
     @abstractmethod
     def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Check the model parameters and set `system_`, the `System` of the components.
+        """Set `system_`, the `System` of the components.
 
-        A subclass starts with `super()._prepare(context)`, which checks the label and sets `observables_` to the
-        observables of the context and `initial_state_` to the tuned starting values. A subclass whose observables or
-        starting values depend on its model parameters sets them after it.
+        `_check` has checked the label and the model parameters before. A subclass starts with
+        `super()._prepare(context)`, which sets `observables_` to the observables of the context and `initial_state_` to
+        the tuned starting values. A subclass whose observables or starting values depend on its model parameters sets
+        them after it.
 
         Args:
             context:
                 The observables to compile with the problem, or `None` for none.
         """
-        self._check_specs()
         self.observables_ = tuple(context or ())
         self.initial_state_ = self.initial_state
 

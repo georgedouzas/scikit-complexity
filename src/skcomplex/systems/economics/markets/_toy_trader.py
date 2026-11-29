@@ -217,14 +217,14 @@ class ToyMarketInteraction(PolicyRuleInteraction[SystemView]):
         self.n_goods = n_goods
         self.fitness = fitness
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an unknown fitness test or number of goods.
 
         Raises:
             ValidationError:
                 The fitness test or the number of goods is unknown.
         """
-        super()._check_arguments()
+        super()._check()
         if self.fitness not in FITNESS_TESTS:
             error_msg = f'The fitness test of {self.label!r} is {self.fitness!r}. Use one of {FITNESS_TESTS}.'
             raise ValidationError(error_msg)

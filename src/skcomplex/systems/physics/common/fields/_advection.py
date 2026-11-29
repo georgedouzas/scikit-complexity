@@ -81,14 +81,14 @@ class AdvectionInteraction(Interaction):
         self.drift = drift
         self.source = source
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The state is not a name, the drift is not callable, or the source is neither callable nor `None`.
         """
-        super()._check_arguments()
+        super()._check()
         if not isinstance(self.state, str) or not self.state.isidentifier():
             error_msg = f'{type(self).__name__} {self.label!r} carries the state {self.state!r}, which is no name.'
             raise ValidationError(error_msg)

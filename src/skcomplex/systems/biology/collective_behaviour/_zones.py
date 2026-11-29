@@ -116,14 +116,14 @@ class ZoneCouplingInteraction(Interaction):
         self.max_norm = max_norm
         self.phase = phase
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The target is not one group, there is no radius, a radius is invalid, or a bound is negative.
         """
-        super()._check_arguments()
+        super()._check()
         if not self.radii or not isinstance(self.target, str):
             error_msg = f'The zone coupling {self.label!r} needs one group of agents and at least one radius.'
             raise ValidationError(error_msg)

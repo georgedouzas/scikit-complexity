@@ -137,13 +137,18 @@ class System(BaseSystem):
             solver=self.solver if isinstance(self.solver, BaseSolver) else None,
         )
 
-    def _check_runners(self) -> None:
-        """Raise an error for a solver or a backend of the wrong kind.
+    def _check(self) -> None:
+        """Raise an error for a label, a solver, or a backend the system cannot take.
+
+        A solver or a backend given as an object checks its own options too, so a bad option fails when the system is
+        prepared, not when it simulates.
 
         Raises:
             ValidationError:
-                The solver is not `'auto'` or a solver, or the backend is not `'auto'` or a backend.
+                The solver is not `'auto'` or a solver, the backend is not `'auto'` or a backend, or an option of
+                either is invalid, named in the message.
         """
+        super()._check()
         for name, kind in (('solver', BaseSolver), ('backend', BaseBackend)):
             value = getattr(self, name)
             if value != AUTO and not isinstance(value, kind):
@@ -151,6 +156,8 @@ class System(BaseSystem):
                     f'The {name} of the system {self.label!r} must be {AUTO!r} or a {kind.__name__}, not {value!r}.'
                 )
                 raise ValidationError(error_msg)
+            if isinstance(value, kind):
+                value._check()
 
     def _get_target(self, name: str) -> BaseComponent:
         """Return the setting or the component that a nested name starts with.
@@ -308,7 +315,6 @@ class System(BaseSystem):
                 The observables to compile with the problem, or `None` for none.
         """
         super()._prepare(context)
-        self._check_runners()
         self._composite = self._get_composite()
         solver = self.solver if isinstance(self.solver, BaseSolver) else None
         if isinstance(solver, MetropolisSolver) and solver.moves:

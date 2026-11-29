@@ -200,9 +200,9 @@ class CheckedDecayInteraction(Interaction):
         self.target = target
         self.k = k
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for a negative rate."""
-        super()._check_arguments()
+        super()._check()
         if self.k < 0:
             error_msg = f'The rate of {self.label!r} is negative.'
             raise ValidationError(error_msg)

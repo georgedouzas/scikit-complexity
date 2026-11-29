@@ -200,14 +200,14 @@ class PolymerJoiningInteraction(Interaction):
         self.polymers = polymers
         self.mode = mode
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The mode is unknown.
         """
-        super()._check_arguments()
+        super()._check()
         if self.mode not in MODES:
             error_msg = f'The mode must be one of {", ".join(MODES)}, not {self.mode!r}.'
             raise ValidationError(error_msg)

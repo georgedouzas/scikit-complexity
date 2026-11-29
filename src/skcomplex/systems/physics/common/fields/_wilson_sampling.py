@@ -148,7 +148,7 @@ class WilsonSamplingInteraction(Interaction):
             return {}
         return {name: value for name, value in parameters.items() if name in names}
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for options matrix links do not take.
 
         Raises:
@@ -156,7 +156,7 @@ class WilsonSamplingInteraction(Interaction):
                 The group of matrix links is invalid, the number of hits is not positive, or the holonomy score of
                 matrix links has a move, a rule, or a schedule they do not take.
         """
-        super()._check_arguments()
+        super()._check()
         score = self._get_score()
         if score is not None:
             self._check_holonomy_score(score)

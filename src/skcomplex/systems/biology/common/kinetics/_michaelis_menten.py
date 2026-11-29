@@ -92,7 +92,7 @@ class MichaelisMentenInteraction(ReactionInteraction):
         self.vmax = vmax
         self.km = km
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for a substrate or rates the reaction cannot take.
 
         Raises:
@@ -100,7 +100,7 @@ class MichaelisMentenInteraction(ReactionInteraction):
                 The substrate is neither a name nor a function, a rate is neither a function nor a number, or the
                 reaction cannot take its species or mode.
         """
-        super()._check_arguments()
+        super()._check()
         if not (callable(self.substrate) or (isinstance(self.substrate, str) and self.substrate.isidentifier())):
             error_msg = (
                 f'The substrate of {self.label!r} is {self.substrate!r}. Give the name of a state of the target or a '

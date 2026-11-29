@@ -184,14 +184,14 @@ class SynapticDriveInteraction(Interaction):
         self.J = J
         self.field = field
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The field is unknown.
         """
-        super()._check_arguments()
+        super()._check()
         if self.field not in FIELDS:
             error_msg = f'The field must be one of {", ".join(FIELDS)}, not {self.field!r}.'
             raise ValidationError(error_msg)

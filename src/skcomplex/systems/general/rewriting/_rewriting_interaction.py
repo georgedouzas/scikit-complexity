@@ -62,14 +62,14 @@ class RewritingInteraction(Interaction):
         self.target = target
         self.laws = laws
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for a law that rewrites nothing.
 
         Raises:
             RewritingError:
                 A law is neither a production nor a substitution.
         """
-        super()._check_arguments()
+        super()._check()
         laws = self.laws if isinstance(self.laws, list | tuple) else []
         wrong = [law for law in laws if not isinstance(law, ProductionLaw | SubstitutionLaw)]
         if wrong:

@@ -90,14 +90,14 @@ class FitzHughNagumoInteraction(Interaction):
         self.epsilon = epsilon
         self.I = I
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 A state name is not a name, or the fast and the slow state are the same.
         """
-        super()._check_arguments()
+        super()._check()
         names = (self.fast, self.slow)
         if not all(isinstance(name, str) and name.isidentifier() for name in names) or self.fast == self.slow:
             error_msg = f'{self.label!r} reads the states {names!r}. Give two different names of states.'

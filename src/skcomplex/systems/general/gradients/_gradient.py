@@ -108,14 +108,14 @@ class GradientInteraction(Interaction):
         """Return the names of the states the interaction moves."""
         return (self.states,) if isinstance(self.states, str) else tuple(self.states)
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for a state that is not a name, or a bad potential.
 
         Raises:
             ValidationError:
                 A state is not a name, or the potential is not callable.
         """
-        super()._check_arguments()
+        super()._check()
         names = self._get_names()
         if not names or not all(isinstance(name, str) and name.isidentifier() for name in names):
             error_msg = f'{type(self).__name__} {self.label!r} moves the states {self.states!r}. Give names of states.'

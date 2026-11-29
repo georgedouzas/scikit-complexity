@@ -25,7 +25,7 @@ def _ball(x: float, velocity: float, boundary: str, solver: object = 'auto') -> 
         (ContinuousSpace(extent=(1.0, -1.0)), 'positive side'),
         (ContinuousSpace(extent=(1.0, 1.0), n_dim=3), 'positive side'),
         (ContinuousSpace(), 'number of dimensions'),
-        (ContinuousSpace(extent=(1.0,), boundary='sticky'), 'Unknown boundary'),
+        (ContinuousSpace(extent=(1.0,), boundary='sticky'), 'boundary of ContinuousSpace'),
         (ContinuousSpace(n_dim=2, boundary='periodic'), 'no walls'),
     ],
 )

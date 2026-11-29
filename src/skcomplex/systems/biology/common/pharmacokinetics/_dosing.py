@@ -90,14 +90,14 @@ class DosingInteraction(Interaction):
         self.start = start
         self.count = count
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for a state, a dose, or a schedule the input cannot take.
 
         Raises:
             ValidationError:
                 The state is not a name, the dose is neither a function nor a number, or the schedule is not positive.
         """
-        super()._check_arguments()
+        super()._check()
         if not (callable(self.dose) or isinstance(self.dose, int | float)):
             error_msg = f'The dose of {self.label!r} is {self.dose!r}. Give a function of the namespace or a number.'
             raise ValidationError(error_msg)

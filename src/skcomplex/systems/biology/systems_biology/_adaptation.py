@@ -114,14 +114,14 @@ class EnzymeRegulationInteraction(Interaction):
         self.k = k
         self.K = K
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The sign is neither 1 nor -1.
         """
-        super()._check_arguments()
+        super()._check()
         if self.sign not in {1, -1}:
             error_msg = f'The sign of a regulation must be 1 or -1, not {self.sign}.'
             raise ValidationError(error_msg)

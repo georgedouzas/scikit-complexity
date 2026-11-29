@@ -209,14 +209,14 @@ class TruthTablesInteraction(Interaction):
         self.annealed = annealed
         self.bias = bias
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an update the interaction cannot take.
 
         Raises:
             ValidationError:
                 The update is neither synchronous nor asynchronous.
         """
-        super()._check_arguments()
+        super()._check()
         if self.update not in UPDATES:
             error_msg = f'Unknown update {self.update!r} of {self.label!r}. Use one of {", ".join(UPDATES)}.'
             raise ValidationError(error_msg)

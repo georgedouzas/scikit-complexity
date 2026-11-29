@@ -90,7 +90,7 @@ class HamiltonianInteraction(Interaction):
         """Return the names of the states of one side of the canonical pairs."""
         return (names,) if isinstance(names, str) else tuple(names)
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
@@ -98,7 +98,7 @@ class HamiltonianInteraction(Interaction):
                 The type declares states, a state is not a name, the coordinates and the momenta differ in count, or
                 the Hamiltonian is not callable.
         """
-        super()._check_arguments()
+        super()._check()
         for side in ('coordinates', 'momenta'):
             names = self._get_names(getattr(self, side))
             if not names or not all(isinstance(name, str) and name.isidentifier() for name in names):

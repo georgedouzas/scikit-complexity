@@ -281,14 +281,14 @@ class AggregateAveragingInteraction(Interaction):
         self.kind = kind
         self.delay = delay
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The map is unknown, or the delay is not a nonnegative integer.
         """
-        super()._check_arguments()
+        super()._check()
         if self.kind not in MAPS:
             error_msg = f'Unknown map {self.kind!r}. Use one of {", ".join(MAPS)}.'
             raise ValidationError(error_msg)

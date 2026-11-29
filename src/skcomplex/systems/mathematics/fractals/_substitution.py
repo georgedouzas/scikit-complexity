@@ -108,14 +108,14 @@ class SierpinskiInteraction(Interaction):
         self.target = target
         self.shape = shape
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an unknown shape.
 
         Raises:
             ValidationError:
                 The shape is unknown.
         """
-        super()._check_arguments()
+        super()._check()
         self._get_sierpinski_tiles(self.shape)
 
     def _prepare(self, context: SimpleNamespace) -> None:

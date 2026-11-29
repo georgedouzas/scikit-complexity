@@ -113,10 +113,10 @@ def test_layers_hold_relations_over_the_same_nodes():
 @pytest.mark.parametrize(
     ('layers', 'message'),
     [
-        ({'work': nx.path_graph(5)}, "layer 'work' in `layers` of the network has other nodes"),
-        ([nx.path_graph(4)], '`layers` of the network are a dict'),
-        ({1: nx.path_graph(4)}, 'label in `layers` of the network must be a string'),
-        ({'work': [(0, 1)]}, "layer 'work' in `layers` of the network is a NetworkX graph"),
+        ({'work': nx.path_graph(5)}, "layer 'work' in `layers` of NetworkSpace 'space' has other nodes"),
+        ([nx.path_graph(4)], "layers of NetworkSpace 'space' are a dict"),
+        ({1: nx.path_graph(4)}, "label in `layers` of NetworkSpace 'space' must be a string"),
+        ({'work': [(0, 1)]}, "layer 'work' in `layers` of NetworkSpace 'space' must be a NetworkX graph"),
     ],
 )
 def test_network_space_rejects_inconsistent_layers(layers, message):

@@ -18,7 +18,7 @@ from sklearn.base import BaseEstimator
 
 from ..base import _BaseEstimator
 from ..enums import SymmetryKind
-from ..errors import ValidationError
+from ..errors import LabelError, ValidationError
 from ..types import Role, WienerProcess
 from ._declared_variable import _DeclaredVariable
 from ._parameter import _Parameter
@@ -73,16 +73,20 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
     def __init__(self, label: str) -> None:
         self.label = label
 
+    def _get_owner(self) -> str:
+        """Return the class and the label of the component, which its errors name, such as `LatticeSpace 'space'`."""
+        return f'{type(self).__name__} {self.label!r}'
+
     def _check_label(self) -> None:
         """Raise an error for a label that is not a string.
 
         Raises:
-            ValidationError:
+            LabelError:
                 The label is not a string.
         """
         if not isinstance(self.label, str):
             error_msg = f'The label of {type(self).__name__} must be a string, but it is {self.label!r}.'
-            raise ValidationError(error_msg)
+            raise LabelError(error_msg)
 
     @staticmethod
     def _get_shape_of(value: object) -> tuple[bool, int | None, str | None]:
@@ -324,21 +328,27 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         """
         return {**self._get_specs(), **{name: item.spec for name, item in self._get_declared().items()}}
 
-    def _prepare(self, context: ContextT) -> None:
-        """Check the label and the declared specs of the component.
+    def _check(self) -> None:
+        """Raise an error for a label or a declared spec that is invalid.
 
-        A child starts its own `_prepare` with `super()._prepare(context)`, so these checks come first, and then
-        checks its own arguments before it sets any attribute that ends in `_`.
-
-        Args:
-            context:
-                The context of the component, which this base does not read.
+        A child starts its own `_check` with `super()._check()`, so these checks come first, and then checks its own
+        arguments, naming itself and the parameter.
 
         Raises:
             ValidationError:
                 The label or a declared spec is invalid, named in the message.
         """
         self._check_specs()
+
+    def _prepare(self, context: ContextT) -> None:
+        """Prepare nothing, since `_check` has checked the arguments.
+
+        A child starts its own `_prepare` with `super()._prepare(context)` and sets its attributes that end in `_`.
+
+        Args:
+            context:
+                The context of the component, which this base does not read.
+        """
 
     def _check_specs(self) -> None:
         """Raise an error for a label or a declared spec that is invalid.

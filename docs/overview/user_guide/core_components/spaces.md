@@ -93,8 +93,8 @@ except ValidationError as error:
 message
 ```
 
-The message reads "Unknown lattice boundary 'open'. Use one of periodic, fixed, reflecting, or the edge of each
-state, such as {'T': ('fixed', 0.0)}." The fix is `boundary='fixed'` for edges that read the value `fill`.
+The message reads "The boundary of LatticeSpace 'space' is 'open'. Use one of periodic, fixed, reflecting, or the
+edge of each state, such as {'T': ('fixed', 0.0)}." The fix is `boundary='fixed'` for edges that read the value `fill`.
 
 **A field realization.** A field fixes the shape and the boundary of its lattice, such as the grid of a forest fire
 whose edges do not burn.
@@ -306,7 +306,8 @@ except ValidationError as error:
 message
 ```
 
-The message reads "A continuous space needs the sides of its box or a number of dimensions." The fix is
+The message reads "ContinuousSpace 'space' needs the sides of its box in `extent` or a number of dimensions in
+`n_dim`." The fix is
 `ContinuousSpace(extent=(10.0, 10.0))` for a box, or `ContinuousSpace(n_dim=2)` for the whole plane.
 
 **A field realization.** A field fixes the box, such as the periodic box of a molecular simulation.

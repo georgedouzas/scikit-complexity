@@ -191,26 +191,18 @@ class SpacetimeSpace(ContinuousSpace):
         pairs = [*zip(previous[1], source[1], strict=True), *zip(previous[0].list(), source[0].list(), strict=True)]
         return all(SR(old).is_trivially_equal(SR(new)) for old, new in pairs)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the coordinates, the metric, its inverse, and the tensors.
+    def _check(self) -> None:
+        """Raise an error for an invalid metric or coordinates that clash.
 
-        The tensors are derived again only when their source changed. A space is prepared again whenever a component
-        that reads it is prepared, so the derivation, the slow step, runs only for a metric, coordinates, or a curvature
-        flag that differ by value from those of the last derivation.
-
-        It first raises an error for an invalid metric or coordinates that clash. It checks its label through the base
-        of the components, not the box of a continuous space, which it does not have.
-
-        Args:
-            context:
-                Nothing, since a space is prepared alone.
+        It checks its label through the base of the components, not the box of a continuous space, which it does not
+        have.
 
         Raises:
             ValidationError:
                 The metric is not a symmetric square matrix of one row per coordinate, a coordinate is not a variable,
                 two coordinates coincide, or the metric is degenerate.
         """
-        BaseComponent._prepare(self, context)
+        BaseComponent._check(self)
         coordinates = self._get_coordinates()
         if not coordinates or not all(item.is_symbol() for item in coordinates):
             error_msg = f'The coordinates {self.coordinates!r} are not variables. Give Sage variables or their names.'
@@ -231,6 +223,19 @@ class SpacetimeSpace(ContinuousSpace):
         if SR(metric.det()).expand().is_trivial_zero():
             error_msg = 'The metric is degenerate, its determinant is identically zero. Give a nondegenerate metric.'
             raise ValidationError(error_msg)
+
+    def _prepare(self, context: None = None) -> None:
+        """Set the coordinates, the metric, its inverse, and the tensors.
+
+        The tensors are derived again only when their source changed. A space is prepared again whenever a component
+        that reads it is prepared, so the derivation, the slow step, runs only for a metric, coordinates, or a curvature
+        flag that differ by value from those of the last derivation. It sets no box, since it has none.
+
+        Args:
+            context:
+                Nothing, since a space is prepared alone.
+        """
+        BaseComponent._prepare(self, context)
         self.coordinates_ = self._get_coordinates()
         self.metric_ = self._get_metric()
         self.inverse_metric_ = self.metric_.inverse()
@@ -361,7 +366,7 @@ class GeodesicInteraction(Interaction):
         self.state = state
         self.space = space
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
@@ -371,7 +376,7 @@ class GeodesicInteraction(Interaction):
                 The type declares states, the state is not a name, or the position has not one component per
                 coordinate of the space.
         """
-        super()._check_arguments()
+        super()._check()
         if not isinstance(self.state, str) or not self.state.isidentifier():
             error_msg = (
                 f'{type(self).__name__} {self.label!r} moves the state {self.state!r}. Give the name of a state.'

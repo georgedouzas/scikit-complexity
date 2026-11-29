@@ -336,14 +336,14 @@ class BilliardWallInteraction(Interaction):
         }
         return regions[self.wall]() if self.wall in regions else None
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The wall is unknown.
         """
-        super()._check_arguments()
+        super()._check()
         known = [name for walls in WALLS.values() for name, _ in walls]
         if self.wall not in known:
             error_msg = f'Unknown billiard wall {self.wall!r}. Use one of {", ".join(known)}.'

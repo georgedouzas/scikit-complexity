@@ -26,10 +26,12 @@ class ScalingConfig(BaseConfig):
     def __init__(self, factor=2):
         self.factor = factor
 
-    def _prepare(self, context):
+    def _check(self):
         if self.factor == 0:
-            msg = 'factor'
-            raise ValueError(msg)
+            msg = 'The factor of ScalingConfig is 0.'
+            raise ValidationError(msg)
+
+    def _prepare(self, context):
         self.offset_ = 0 if context is None else context
 
     def _run(self, inputs):
@@ -48,9 +50,9 @@ def test_verbs_prepare_and_run():
 
 
 def test_prepare_checks_before_it_derives():
-    """Test that preparing checks the settings at the start of `_prepare`, before it derives anything."""
+    """Test that preparing checks the settings in `_check`, before `_prepare` derives anything."""
     config = ScalingConfig(0)
-    with pytest.raises(ValueError, match='factor'):
+    with pytest.raises(ValidationError, match='factor of ScalingConfig'):
         config.prepare()
     assert not hasattr(config, 'offset_')
 
@@ -58,7 +60,7 @@ def test_prepare_checks_before_it_derives():
 def test_prepare_validates_a_setting_changed_after_preparing():
     """Test that preparing again validates a parameter changed with `set_params`."""
     config = ScalingConfig(3).prepare()
-    with pytest.raises(ValueError, match='factor'):
+    with pytest.raises(ValidationError, match='factor'):
         config.set_params(factor=0).prepare()
 
 
@@ -66,8 +68,6 @@ def test_no_public_check_remains():
     """Test that the bases have no public `check`, no `_validated`, and the error for an unchecked object is gone."""
     assert not any(hasattr(base, 'check') for base in (BaseConfig, BaseSpec, BaseComponent))
     assert not any(hasattr(base, '_validated') for base in (BaseConfig, BaseSpec, BaseComponent))
-    assert not hasattr(BaseConfig, '_check')
-    assert not hasattr(BaseComponent, '_check')
     assert not hasattr(BaseSpec, 'prepare')
     assert not hasattr(BaseSpec, 'run')
     assert not hasattr(errors, 'NotCheckedError')

@@ -109,19 +109,14 @@ class PhaseSpace(LatticeSpace):
     def _prepare(self, context: None = None) -> None:
         """Set the shape, the size, the spacings, the coordinates, and the site positions.
 
-        It first raises an error for a bad position, no class axes, a bad axis, or axes sharing a name. The position
-        must be a square lattice, which preparing it checks. The lattice base checks the shape, the geometry, and the
-        boundary the space takes from its position, and its facts are replaced by those of the phase space.
+        The facts of the lattice base, which the space takes from its position, are replaced by those of the phase
+        space.
 
         Args:
             context:
                 Nothing, since a space is prepared alone.
         """
         super()._prepare(context)
-        if type(self.position) is not LatticeSpace or self.position.geometry != 'square':
-            error_msg = f'The position of a phase space is a square lattice, but it is {self.position!r}.'
-            raise ValidationError(error_msg)
-        self._check_axes()
         position = self.position.prepare()
         self.position_size_ = position.size_
         self.position_axes_ = tuple(range(position.n_dim_))
@@ -153,6 +148,19 @@ class PhaseSpace(LatticeSpace):
         _, _, _, _, periodic = self.axes[axis - self.position.n_dim_]
         return 'periodic' if periodic else 'reflecting'
 
+    def _check(self) -> None:
+        """Raise an error for a position that is no square lattice, or bad class axes.
+
+        Raises:
+            ValidationError:
+                The position is no square lattice, or an axis is invalid, named in the message.
+        """
+        if type(self.position) is not LatticeSpace or self.position.geometry != 'square':
+            error_msg = f'The position of {self._get_owner()} must be a square lattice, but it is {self.position!r}.'
+            raise ValidationError(error_msg)
+        super()._check()
+        self._check_axes()
+
     def _check_axes(self) -> None:
         """Raise an error for no class axes or for an axis it cannot cut into cells.
 
@@ -160,35 +168,38 @@ class PhaseSpace(LatticeSpace):
         """
         if not self.axes:
             error_msg = (
-                'A phase space has one or more class axes, each a tuple (name, size, low, high, periodic), but `axes` '
-                'is empty.'
+                f'{self._get_owner()} has one or more class axes, each a tuple (name, size, low, high, periodic), '
+                'but `axes` is empty.'
             )
             raise ValidationError(error_msg)
         for axis in self.axes:
             if not isinstance(axis, tuple) or len(axis) != AXIS_SIZE:
                 error_msg = (
-                    f'The axis {axis!r} in `axes` of the phase space is no tuple (name, size, low, high, periodic).'
+                    f'The axis {axis!r} in `axes` of {self._get_owner()} is no tuple (name, size, low, high, '
+                    'periodic).'
                 )
                 raise ValidationError(error_msg)
             name, size, low, high, _ = axis
             if not isinstance(name, str) or not name.isidentifier():
-                error_msg = f'The name of an axis in `axes` of the phase space is an identifier, but it is {name!r}.'
+                error_msg = (
+                    f'The name of an axis in `axes` of {self._get_owner()} must be an identifier, but it is {name!r}.'
+                )
                 raise ValidationError(error_msg)
             if isinstance(size, bool) or int(size) != size or size < 1:
                 error_msg = (
-                    f'The axis {name!r} in `axes` of the phase space has a positive number of cells, but its size is '
-                    f'{size!r}.'
+                    f'The axis {name!r} in `axes` of {self._get_owner()} has a positive number of cells, but its size '
+                    f'is {size!r}.'
                 )
                 raise ValidationError(error_msg)
             if not low < high:
                 error_msg = (
-                    f'The axis {name!r} in `axes` of the phase space runs from {low} to {high}. Give a low below the '
-                    'high.'
+                    f'The axis {name!r} in `axes` of {self._get_owner()} runs from {low} to {high}. Give a low below '
+                    'the high.'
                 )
                 raise ValidationError(error_msg)
         names = [name for name, *_ in self.axes]
         if len(set(names)) != len(names):
-            error_msg = f'The class axes of a phase space have distinct names, but they are {names}.'
+            error_msg = f'The class axes in `axes` of {self._get_owner()} must have distinct names, not {names}.'
             raise ValidationError(error_msg)
 
     def _copy_with_edges(self, boundary: str, fill: float) -> PhaseSpace:

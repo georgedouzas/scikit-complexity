@@ -125,14 +125,14 @@ class RandomAffineMapInteraction(Interaction):
         self.maps = maps
         self.weights = weights
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
                 The number of weights differs from the number of maps, or a map does not have six coefficients.
         """
-        super()._check_arguments()
+        super()._check()
         if len(self.maps) != len(self.weights) or any(len(item) != AFFINE_COEFFICIENTS for item in self.maps):
             error_msg = (
                 f'The random affine map {self.label!r} takes one weight per map and six coefficients per map, but got '

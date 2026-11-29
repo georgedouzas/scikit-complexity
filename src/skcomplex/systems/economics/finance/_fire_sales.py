@@ -148,14 +148,14 @@ class FireSaleInteraction(PolicyRuleInteraction[SystemView]):
         self.leverage = leverage
         self.selling = selling
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an unknown rule.
 
         Raises:
             ValidationError:
                 The rule is unknown.
         """
-        super()._check_arguments()
+        super()._check()
         if self.selling not in SELLING_RULES:
             error_msg = f'The rule of {self.label!r} is {self.selling!r}. Use one of {SELLING_RULES}.'
             raise ValidationError(error_msg)

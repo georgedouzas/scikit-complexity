@@ -355,14 +355,14 @@ class StokesianMobilityInteraction(Interaction):
         self.temperature = temperature
         self.dt = dt
 
-    def _check_arguments(self) -> None:
+    def _check(self) -> None:
         """Raise an error for an unknown variant, a bad function, or continuous noise.
 
         Raises:
             ValidationError:
                 A variant is unknown, a function is not callable, or the rate form has a positive temperature.
         """
-        super()._check_arguments()
+        super()._check()
         self._check_variant('tensor', self.tensor, TENSORS)
         self._check_variant('form', self.form, FORMS)
         self._check_variant('root', self.root, ROOTS)
