@@ -14,7 +14,6 @@ from ._cellular_potts import (
     CellAdhesionInteraction,
     CellularPottsSystem,
     RegionSamplingInteraction,
-    RegionScoreSpec,
     TissueSiteElement,
 )
 from ._chemotaxis import (
@@ -95,7 +94,6 @@ __all__: list[str] = [
     'MetabolismInteraction',
     'NanotubeGapJunctionExchangeSystem',
     'RegionSamplingInteraction',
-    'RegionScoreSpec',
     'ResistiveFlowInteraction',
     'SteerableFeedbackLoopSystem',
     'TissueSiteElement',
