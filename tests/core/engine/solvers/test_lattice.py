@@ -99,7 +99,7 @@ def test_neighborhoods_are_ordered():
     assert len(RadiusNeighborhood(2, metric='chebyshev')._get_offsets(2)) == 24
     assert len(RadiusNeighborhood(2, metric='manhattan')._get_offsets(2)) == 12
     assert len(RadiusNeighborhood(1, metric='chebyshev')._get_offsets(3)) == 26
-    with pytest.raises(ValidationError, match='same number of dimensions'):
+    with pytest.raises(ValidationError, match='different numbers of dimensions'):
         LatticeNeighborhood(((0, 1), (1,))).prepare()
 
 
