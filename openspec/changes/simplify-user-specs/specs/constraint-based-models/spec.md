@@ -1,8 +1,8 @@
 ## MODIFIED Requirements
 
 ### Requirement: Linear program laws set algebraic states
-`LinearProgramLaw` SHALL set its variables, algebraic states, to an optimal solution of the linear program whose
-constraints are its Sage relations and whose objectives are the costs of an `ObjectiveLaw` linear in the variables, solved in order with each optimum kept
+An `ObjectiveLaw` linear in its variables SHALL set them, algebraic states, to an optimal solution of the linear program whose
+constraints are the relations of the `ConstraintLaw`s that read them and whose objectives are its costs, solved in order with each optimum kept
 within a relative 1e-9. Relations SHALL be linear in the variables with constant coefficients, and their other terms MAY
 read states, parameters, and the time.
 
@@ -21,5 +21,5 @@ read states, parameters, and the time.
   single-objective solution
 
 #### Scenario: Variable that is not algebraic
-- **WHEN** a linear program law names a state that is not declared algebraic as a variable
-- **THEN** a named error names the state and says to declare it with `StateSpec(algebraic=True)`
+- **WHEN** a linear program names as a variable a state that a rate or an update law sets
+- **THEN** a named error names the state and says to set it by the linear program, not by a rate or an update

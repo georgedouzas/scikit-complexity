@@ -16,3 +16,12 @@ parameter SHALL override the step or the angle. A word without an `angle` SHALL 
 #### Scenario: Branches return
 - **WHEN** the word `F[+F]F` is interpreted with a 90° angle and a unit step
 - **THEN** the geometry has 3 segments, and the third starts where the second segment's branch began
+
+### Requirement: Rewriting components live in the core
+`WordElement` and `PatchElement` SHALL live in `skcomplex.core.components.elements`, and `ProductionLaw` and `SubstitutionLaw` in
+`skcomplex.core.components.laws`. Their specs SHALL live in `skcomplex.core.specs`, and `RewritingError` in `skcomplex.core.errors`.
+Field-specific components, such as `CantorInteraction`, and their system classes, such as `KochCurveSystem`, SHALL stay in `skcomplex.systems.mathematics.fractals`.
+
+#### Scenario: A rewriting system from the core alone
+- **WHEN** a user writes an L-system from a `WordElement` and a `ProductionLaw`, and runs it with `simulate` and no compiler
+- **THEN** it runs without importing a field module of `skcomplex.systems`

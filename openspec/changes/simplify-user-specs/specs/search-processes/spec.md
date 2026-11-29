@@ -15,3 +15,13 @@ SHALL be identical.
 #### Scenario: Algorithm that is not a spec
 - **WHEN** an `OptimizationInteraction` takes the string `'ga'` as its algorithm
 - **THEN** checking it raises a `ValidationError` that lists the algorithm names
+
+### Requirement: Annealing follows a cooling temperature
+An `ObjectiveLaw` SHALL divide its energy by a temperature that is a function of time, as `AnnealingInteraction` of
+`skcomplex.systems.computer_science.evolutionary_computation` does, so a Metropolis
+acceptance of `MetropolisSolver` with the `'gaussian'` move anneals a group of candidates whose energy reads no neighbours.
+
+#### Scenario: Cooling
+- **WHEN** simulated annealing runs with a temperature falling geometrically to 1e-3 of the initial temperature
+- **THEN** the share of proposals accepted falls with the temperature, from above 0.8 at the start to below 0.2 in the
+  last tenth of the run, and the energy of a quadratic objective ends within 0.01 of its minimum

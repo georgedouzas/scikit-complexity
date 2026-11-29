@@ -29,7 +29,7 @@ and the core SHALL import nothing from `skcomplex.systems`.
 #### Scenario: Recipes outside the core
 - **WHEN** a user builds a `ChoiceInteraction` with the `'fermi'` rule and a `MatchingInteraction` with
   `rule='stable'`
-- **THEN** both come from `skcomplex.systems.general`, built on the core `RuleLaw`, `UpdateLaw`, and `MatchLaw`, and no
+- **THEN** both come from `skcomplex.systems.general`, built on the core `UpdateLaw` and `pairs`, and no
   field defines either again
 
 ### Requirement: Elements are drawn as their class and values say
@@ -48,3 +48,78 @@ cannot show that drawing. A visualisation observer SHALL draw chosen elements ot
 #### Scenario: A drawing chosen at the run
 - **WHEN** a user simulates with `RerunObserver(visuals={'oscillators': ('sites', {'states': ['theta']})})`
 - **THEN** the oscillators are drawn as sites, whatever their class says
+
+### Requirement: Core packages mirror the system definition
+The modelling packages of `skcomplex.core.components` SHALL be `elements`, `interactions`, `spaces`, and `laws`, beside
+`skcomplex.core.systems`, each exporting the general components of one kind of building block of a system. A
+recipe that serves some fields only SHALL live under `skcomplex.systems`, never in a modelling package.
+
+#### Scenario: Components by kind
+- **WHEN** a user imports `System`, `Element`, `Interaction`, `LatticeSpace`, and `UpdateLaw`
+- **THEN** they come from `core.systems`, `core.components.elements`, `core.components.interactions`,
+  `core.components.spaces`, and `core.components.laws`
+
+### Requirement: Every element derives from one base
+Elements and groups SHALL derive from `BaseElement`, which holds a label, declares states, parameters, and roles, and
+returns laws. A modeller SHALL define a type of element by subclassing `Element`.
+
+#### Scenario: Hierarchy
+- **WHEN** a user checks `Element`, a group `Element(..., size=N)`, and a field `Element(..., space=...)` against
+  `BaseElement`
+- **THEN** each is a `BaseElement`, and `System` and `BaseInteraction` are not
+
+### Requirement: Hamiltonian interactions generate rate laws
+`HamiltonianInteraction` SHALL derive Hamilton's equations symbolically from a function of canonical coordinates and
+momenta, states of order 1 that are real or angles, as one `RateLaw` per coordinate and per momentum. The Hamiltonians
+of separate interactions on one state SHALL sum. A misuse SHALL raise `ValidationError` naming the state.
+
+#### Scenario: Oscillator from a Hamiltonian
+- **WHEN** an element with states `q` and `p` takes `HamiltonianInteraction` with `H = p^2 / (2 m) + k q^2 / 2`
+- **THEN** its laws are `RateLaw(q, p / m)` and `RateLaw(p, -k q)`
+
+#### Scenario: Coupling Hamiltonians sum
+- **WHEN** two oscillators each take their own `HamiltonianInteraction`, and a third interaction binds both with the
+  Hamiltonian `c (q1 - q2)^2 / 2`
+- **THEN** the rate of `p1` is `-k q1 - c (q1 - q2)`, the sum of the terms of the two interactions
+
+#### Scenario: Coordinate without a momentum
+- **WHEN** a `HamiltonianInteraction` lists two coordinates and one momentum
+- **THEN** `prepare` raises `ValidationError` whose message names the unpaired coordinate
+
+#### Scenario: Coordinate of order 2
+- **WHEN** a `HamiltonianInteraction` names a coordinate whose second derivative another law gives a rate
+- **THEN** the compiler's report holds one error at the path of the interaction that names the state and gives the fix
+  of a coordinate of order 1 or `EulerLagrangeInteraction`
+
+### Requirement: Core interactions are distinct operations
+The interactions of the core SHALL be `BaseInteraction` and `Interaction` alone. Interactions that generate laws from
+one function, such as gradient flows and Hamiltonian or Lagrangian mechanics, SHALL live in the systems packages that
+use them, since a law written in Sage gives them in one line. No core interaction SHALL only wrap one law or fix one
+binding.
+
+#### Scenario: No parametrised copy
+- **WHEN** the classes of `skcomplex.core.components.interactions` are listed
+- **THEN** none is a subclass that only fixes the rate, the flux, the guard, or the map function of another core class,
+  and a rate, a jump, a map, a pair, or a neighbour coupling is an `Interaction` with that law or binding
+
+#### Scenario: Specific form without a realization
+- **WHEN** a mathematics system needs an Ornstein-Uhlenbeck control or a graph diffusion
+- **THEN** it writes an `Interaction` whose law is `RateLaw` with `(goal - x) / time` or `D laplacian(u)`, with no class
+  of its own
+
+### Requirement: Systems nest as components
+A system SHALL hold nested systems among its components, and a nested system SHALL itself be a component, so systems
+nest to any depth. An interaction SHALL refer to a component of a nested system by a slash path relative to the system
+that holds the interaction. Two direct children of a system with the same label SHALL be reported by validation.
+
+#### Scenario: Interaction across nested systems
+- **WHEN** a parent system holds a predation interaction between `forest/foxes` and `meadow/rabbits`
+- **THEN** the compiled system couples the fox count of the forest system to the rabbit count of the meadow system
+
+#### Scenario: Duplicate labels
+- **WHEN** two direct children of a system share a label
+- **THEN** validation reports one issue whose path is the system and whose message names the duplicated label
+
+#### Scenario: A system is a component
+- **WHEN** a user checks whether a `System` instance is an instance of `BaseComponent`
+- **THEN** the check is true, the instance is an instance of `BaseSystem`, and it is not an instance of `BaseElement`

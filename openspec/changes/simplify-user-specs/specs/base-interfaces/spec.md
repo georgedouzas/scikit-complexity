@@ -18,6 +18,54 @@ when it is prepared. A remaining value SHALL be a frozen `BaseSpec` named with t
 - **WHEN** an owner that took a variant spec is given an unknown string for that option and is prepared
 - **THEN** a `ValidationError` names the owner, the option and its allowed values
 
+### Requirement: Systems form a class hierarchy
+`BaseSystem` SHALL be the base of every system: it SHALL hold `prepare`, `run`, `get_tags()` derived from the
+components, nesting, and the passing of model parameters down to the components. `System(BaseSystem)` SHALL
+be the generic composite of elements, interactions, and nested systems. A class SHALL NOT be chosen by mathematical
+form, which the tags give.
+
+#### Scenario: Generic composite
+- **WHEN** a user builds `System(elements=[...], interactions=[...])`
+- **THEN** it is a `BaseSystem`, and its tags come from its components
+
+### Requirement: General systems enter the core only when fields share them
+The core SHALL hold only the systems that are building blocks: `BaseSystem`, the base of every system, and
+`System`, the composite of elements, interactions, and nested systems that the engine flattens. A general
+system that builds a `System` from core components, such as `ReactionNetworkSystem`, is a recipe. It SHALL be
+named after its mathematics, never after a field quantity, and SHALL live in a subpackage of
+`skcomplex.systems.general` when systems of two fields share its structure, or in the `common` package of one field
+otherwise. A ready-made system SHALL subclass only `BaseSystem`, general systems of `skcomplex.systems.general`, or
+systems of its own field.
+
+#### Scenario: Shared structure
+- **WHEN** an epidemic model and a chemical kinetics model both build species and reactions with product propensities
+- **THEN** both subclass `ReactionNetworkSystem` of `skcomplex.systems.general.reactions`, and neither imports the
+  other's field
+
+#### Scenario: Import a general system
+- **WHEN** a user imports `ReactionNetworkSystem` from `skcomplex.systems.general.reactions`
+- **THEN** the import succeeds, and the class is a subclass of `BaseSystem` from `skcomplex.core.components.systems`
+
+#### Scenario: The core holds no general system
+- **WHEN** a user lists `skcomplex.core.components.systems`
+- **THEN** it exports `BaseSystem` and `System`, and importing `ReactionNetworkSystem` from it
+  fails with `ImportError`
+
+### Requirement: Values live beside the classes that use them
+No specs package SHALL exist. A value that users build or read SHALL live in the package of the class that uses it, the
+only declaration SHALL be `RoleSpec` with the alias `Role`, in the interactions package, and no class SHALL declare
+the states or parameters of an element, which its laws decide. Engine records SHALL be private dataclasses beside the
+code that uses them.
+
+#### Scenario: The declarations
+- **WHEN** a user imports `RoleSpec` and `Role` from `skcomplex.core.components.interactions`
+- **THEN** both imports succeed, and importing `skcomplex.core.specs` fails
+
+#### Scenario: No engine record in the public API
+- **WHEN** a test lists the public classes of `skcomplex.core`
+- **THEN** no engine record, such as the lowered functions, the draw log, or the event records of a run, is among
+  them, and every public class that ends with `Spec` is a value that a system, a test, or a document builds or reads
+
 ## ADDED Requirements
 
 ### Requirement: Public specs have behaviour

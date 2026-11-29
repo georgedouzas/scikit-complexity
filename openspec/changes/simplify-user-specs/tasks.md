@@ -66,5 +66,5 @@
       after the sync no main spec names one, as `isotope-labelling`, `learning-dynamics`, `symbolic-analysis`,
       `constraint-satisfaction`, `rewriting-systems`, `molecular-structures` and `search-processes` do now
 
-- [ ] 6.5 Rewrite the main spec requirements that still name removed or renamed classes, such as `MatchLaw`,
+- [x] 6.5 Rewrite the main spec requirements that still name removed or renamed classes, such as `MatchLaw`,
       `LocalRuleLaw`, `LinearProgramLaw` and `GreedyMatchingSpec`, with the names the code has now
