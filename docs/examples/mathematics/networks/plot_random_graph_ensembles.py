@@ -1,5 +1,5 @@
 """
-# Erdős-Rényi and Watts-Strogatz graphs
+# Erdős-Rényi, Watts-Strogatz, and Newman-Watts graphs
 
 An Erdős-Rényi graph is built one step of random edges at a time on 200 nodes. Isolated nodes and small trees merge
 into one giant component, colored by degree, once the mean degree passes 1.
@@ -76,6 +76,39 @@ small.semilogx(shares, clustering, 's-', label='C(p) / C(0)')
 small.set_xlabel('rewired share p')
 small.set_title('Watts-Strogatz small world')
 small.legend()
+fig.tight_layout()
+plt.show()
+
+# %%
+# Newman-Watts shortcuts
+# ----------------------
+# The Newman-Watts graph keeps the ring and lets every ring edge add at most one shortcut from its lattice end, with
+# probability `rewiring` after `steps` steps. No edge is removed, so the graph stays connected, and the number of
+# shortcuts should match `nx.newman_watts_strogatz_graph`, about `rewiring` times the number of ring edges.
+
+probabilities = np.logspace(-2, 0, 6)
+shortcuts, references = [], []
+for probability in probabilities:
+    system = RandomGraphEnsemblesSystem(
+        n_nodes=300,
+        ensemble='newman_watts',
+        mean_degree=6,
+        rewiring=probability,
+        steps=20,
+    )
+    graph = system.prepare().simulate(until=20, random_state=0).get_network(-1).get_graph()
+    shortcuts.append(graph.number_of_edges() - ring.number_of_edges())
+    references.append(
+        nx.newman_watts_strogatz_graph(300, 6, probability, seed=0).number_of_edges() - ring.number_of_edges(),
+    )
+fig, ax = plt.subplots(figsize=(6, 4))
+ax.loglog(probabilities, shortcuts, 'o', label='construction')
+ax.loglog(probabilities, references, 's', label='NetworkX')
+ax.loglog(probabilities, probabilities * ring.number_of_edges(), 'k--', label='p times ring edges')
+ax.set_xlabel('shortcut probability p')
+ax.set_ylabel('shortcuts')
+ax.set_title('Newman-Watts shortcuts')
+ax.legend()
 fig.tight_layout()
 plt.show()
 

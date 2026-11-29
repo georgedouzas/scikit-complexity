@@ -33,7 +33,7 @@ from ..common.networks import NetworkNodeElement
 from ..common.networks._regulated_node import ACTIVITY_VISUAL
 from ..common.networks._vertex import DEGREE_VISUAL
 
-ENSEMBLES = ('erdos_renyi', 'watts_strogatz')
+ENSEMBLES = ('erdos_renyi', 'watts_strogatz', 'newman_watts')
 STRATEGIES = ('random', 'targeted')
 
 
@@ -133,7 +133,7 @@ class EnsembleNodeElement(Element):
             The probability that the node adds an edge to a random node in a step.
 
         position:
-            The place of the node on the ring of a Watts-Strogatz graph.
+            The place of the node on the ring of a Watts-Strogatz or a Newman-Watts graph.
 
         space:
             The network whose nodes hold one member each, or `None` for one node.
@@ -162,9 +162,10 @@ class EnsembleNodeElement(Element):
 
 
 class LatticeLinkElement(Element):
-    """Link of a Watts-Strogatz graph, with the places of the two nodes it joined on the ring.
+    """Link of a Watts-Strogatz or a Newman-Watts graph, with the places of the two nodes it joined on the ring.
 
-    A link whose ends still sit at these places has not been rewired.
+    A link whose ends still sit at these places has not been rewired, and a link of a Newman-Watts graph marks whether
+    it has added its shortcut.
 
     Args:
         label:
@@ -175,6 +176,9 @@ class LatticeLinkElement(Element):
 
         second:
             The place on the ring of the other end of the link.
+
+        added:
+            Whether the link has added its shortcut, 1 or 0.
 
         space:
             The network whose links hold one member each, or `None` for one link.
@@ -191,11 +195,13 @@ class LatticeLinkElement(Element):
         *,
         first: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         second: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
+        added: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space, on='edges' if space is not None else None)
         self.first = first
         self.second = second
+        self.added = added
 
 
 class FailingElement(Element):
@@ -372,7 +378,7 @@ class NetworkAttackSystem(BaseSystem):
 
 
 class RandomGraphEnsemblesSystem(BaseSystem):
-    """The construction of an Erdős-Rényi or a Watts-Strogatz random graph.
+    """The construction of an Erdős-Rényi, a Watts-Strogatz, or a Newman-Watts random graph.
 
     The graph is built one step of new edges at a time.
 
@@ -384,21 +390,28 @@ class RandomGraphEnsemblesSystem(BaseSystem):
     graph starts as a ring where every node `i` joins its `mean_degree` nearest nodes, and every edge from `i` to
     `i + j` not yet rewired keeps `i` and moves its other end to a random node at a rate that rewires a fraction
     `rewiring` of the edges after `steps` steps, as `nx.watts_strogatz_graph` does. Every edge is rewired at most once,
-    so every node keeps at least `mean_degree / 2` edges, and paths shorten while the clustering stays high. The system
-    has the groups `nodes` and `links`, the map `degree`, and the interaction `linking` or `rewiring`.
+    so every node keeps at least `mean_degree / 2` edges, and paths shorten while the clustering stays high. The
+    Newman-Watts graph starts from the same ring and keeps it. Every edge of the ring adds at most one shortcut from its
+    lattice end `i` to a random node not yet joined to `i`, with a chance per step that adds a shortcut for a fraction
+    `rewiring` of the ring edges after `steps` steps, as `nx.newman_watts_strogatz_graph` does, so the graph stays
+    connected. The system has the groups `nodes` and `links`, the map `degree`, and the interaction `linking`,
+    `rewiring`, or `shortcuts`.
 
     Args:
         n_nodes:
             The number of nodes.
 
         ensemble:
-            `'erdos_renyi'` or `'watts_strogatz'`.
+            `'erdos_renyi'`, `'watts_strogatz'`, or `'newman_watts'`.
 
         mean_degree:
-            The mean degree of the final graph, an even number for the Watts-Strogatz ring.
+            The mean degree of the Erdős-Rényi graph, or the even number of nearest neighbours every node joins on the
+            ring of the Watts-Strogatz and Newman-Watts graphs.
 
         rewiring:
-            The fraction of the edges of the Watts-Strogatz ring rewired after `steps` steps.
+            The fraction of the edges of the ring rewired after `steps` steps for Watts-Strogatz, or the probability
+            that an edge of the ring has added its shortcut after `steps` steps for Newman-Watts. The Erdős-Rényi
+            ensemble does not read it.
 
         steps:
             The number of steps of the construction.
@@ -426,11 +439,14 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         >>> trajectory = system.simulate(until=5, random_state=0)
         >>> int(trajectory.get_network(-1).sources.size)
         80
+        >>> system = RandomGraphEnsemblesSystem(40, ensemble='newman_watts', rewiring=1.0, steps=1).prepare()
+        >>> int(system.simulate(until=1, random_state=0).get_network(-1).sources.size)
+        160
     """
 
     field = 'mathematics/networks'
     topics = ('network', 'random graph', 'small world', 'giant component')
-    references = ('Erdős and Rényi 1959', 'Watts and Strogatz 1998', 'Barabási 2016')
+    references = ('Erdős and Rényi 1959', 'Watts and Strogatz 1998', 'Newman and Watts 1999', 'Barabási 2016')
     until = 100
 
     def __init__(
@@ -527,16 +543,14 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         links = LatticeLinkElement('links', first=ends[:, 0], second=ends[:, 1], space=space)
         rate = 1 - (1 - self.rewiring) ** (1 / self.steps)
         reach = int(self.mean_degree) // 2
-        rewiring = Interaction(
-            'rewiring',
-            among='nodes',
-            along=True,
-            laws=lambda s: self._get_rewiring(s, rate, reach),
-        )
+        name, get_laws = ('rewiring', self._get_rewiring)
+        if self.ensemble == 'newman_watts':
+            name, get_laws = ('shortcuts', self._get_shortcuts)
+        change = Interaction(name, among='nodes', along=True, laws=lambda s: get_laws(s, rate, reach))
         self.system_ = System(
             self.label,
             elements=[nodes, links],
-            interactions=[RandomGraphEnsemblesSystem._get_degree(), rewiring],
+            interactions=[RandomGraphEnsemblesSystem._get_degree(), change],
             space=space,
         )
 
@@ -554,6 +568,23 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         return [
             UpdateLaw(TopologyRequestSpec('rewire'), chance * (1 - wraps)),
             UpdateLaw(TopologyRequestSpec('rewire', keep='target'), chance * wraps),
+        ]
+
+    @staticmethod
+    def _get_shortcuts(edge: SimpleNamespace, rate: float, reach: int) -> list[BaseLaw]:
+        """Return the shortcut of a link of the ring that has not added one yet.
+
+        The shortcut leaves the lattice end of the link for a random node, as `nx.newman_watts_strogatz_graph` does, and
+        the request marks the link `added` when it fires. The lattice end of the link from the place `i` to the place
+        `i + j` is `i`, which comes last in node order when the link wraps around the ring. A shortcut starts marked,
+        so it adds no shortcut of its own.
+        """
+        chance = rate * (1 - edge.edge.added)
+        wraps = where(edge.edge.second - edge.edge.first > reach, 1, 0)
+        marked = (('added', 1.0),)
+        return [
+            UpdateLaw(TopologyRequestSpec('add-edge', values=marked, mark='added'), chance * (1 - wraps)),
+            UpdateLaw(TopologyRequestSpec('add-edge', keep='target', values=marked, mark='added'), chance * wraps),
         ]
 
 

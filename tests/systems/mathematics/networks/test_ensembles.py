@@ -86,6 +86,28 @@ def test_watts_strogatz_construction_rewires_the_requested_share_of_edges():
     assert 1 - kept / graph.number_of_edges() == pytest.approx(0.3, abs=0.03)
 
 
+def test_newman_watts_construction_keeps_the_ring_and_adds_the_requested_shortcuts():
+    """Test that Newman-Watts keeps every ring edge and adds about `rewiring` shortcuts per ring edge, as NetworkX."""
+    system = RandomGraphEnsemblesSystem(1000, ensemble='newman_watts', mean_degree=4, rewiring=0.2, steps=10)
+    graph, _ = _final_graph(system, 10, seed=0)
+    ring = nx.watts_strogatz_graph(1000, 4, 0.0)
+    references = [nx.newman_watts_strogatz_graph(1000, 4, 0.2, seed=seed) for seed in range(5)]
+    reference = np.mean([reference.number_of_edges() - 2000 for reference in references])
+    assert all(graph.has_edge(*edge) for edge in ring.edges)
+    assert graph.number_of_edges() - 2000 == pytest.approx(0.2 * 2000, rel=0.1)
+    assert graph.number_of_edges() - 2000 == pytest.approx(reference, rel=0.1)
+
+
+def test_newman_watts_construction_adds_at_most_one_shortcut_per_ring_edge():
+    """Test that a ring edge sure to fire at every step adds one shortcut only, since it is marked once it fired."""
+    system = RandomGraphEnsemblesSystem(200, ensemble='newman_watts', mean_degree=4, rewiring=1.0, steps=1)
+    trajectory = system.prepare().simulate(until=5, random_state=3)
+    graph = trajectory.get_network(-1).get_graph()
+    added = np.asarray(trajectory.get_values('links.added')[-1])
+    assert 390 <= graph.number_of_edges() - 400 <= 400
+    assert np.all(added[~np.isnan(added)] == 1)
+
+
 def test_erdos_renyi_construction_reaches_its_mean_degree_or_refuses():
     """Test that the Erdős-Rényi construction reaches its mean degree, and refuses steps too few to reach it."""
     graph, _ = _final_graph(RandomGraphEnsemblesSystem(1000, mean_degree=10.0, steps=100), 100, seed=1)
