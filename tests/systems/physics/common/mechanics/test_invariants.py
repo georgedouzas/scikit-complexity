@@ -10,7 +10,7 @@ from skcomplex.core.errors import AnalysisError
 from skcomplex.core.systems import System
 from skcomplex.systems.general.mechanics import EulerLagrangeInteraction
 from skcomplex.systems.physics.celestial_mechanics import SitnikovSystem, TwoBodyOrbitSystem
-from skcomplex.systems.physics.common.mechanics import SymmetrySpec, noether, poisson_brackets
+from skcomplex.systems.physics.common.mechanics import noether, poisson_brackets
 from skcomplex.systems.physics.nonlinear_oscillators import HenonHeilesSystem
 
 MU = 0.01215
@@ -77,8 +77,7 @@ def test_poisson_brackets_reject_a_system_without_canonical_pairs():
 def test_noether_confirms_the_rotation_invariance_of_kepler_with_its_charge():
     """Test that the rotation of the plane keeps the Kepler Hamiltonian, with the angular momentum as charge."""
     system = TwoBodyOrbitSystem().prepare().system_
-    rotation = SymmetrySpec('rotation', lambda s: {'planet.x': -s.planet.y, 'planet.y': s.planet.x})
-    result = noether(system, rotation)
+    result = noether(system, lambda s: {'planet.x': -s.planet.y, 'planet.y': s.planet.x}, label='rotation')
     namespace = invariants(system).namespace.planet
     assert result.invariant
     assert result.remainder == 0
@@ -88,8 +87,7 @@ def test_noether_confirms_the_rotation_invariance_of_kepler_with_its_charge():
 def test_noether_reports_the_rotation_charge_of_a_lagrangian():
     """Test that the rotating-frame Lagrangian is not invariant under rotation, since the primaries break it."""
     system = _lagrangian_three_body()
-    rotation = SymmetrySpec('rotation', lambda s: {'body.x': -s.body.y, 'body.y': s.body.x})
-    result = noether(system, rotation)
+    result = noether(system, lambda s: {'body.x': -s.body.y, 'body.y': s.body.x}, label='rotation')
     namespace = invariants(system).namespace.body
     assert not result.invariant
     expected = namespace.x * namespace.y_d1 - namespace.y * namespace.x_d1 + namespace.x**2 + namespace.y**2
@@ -99,14 +97,26 @@ def test_noether_reports_the_rotation_charge_of_a_lagrangian():
 def test_noether_reports_a_broken_translation_of_henon_heiles():
     """Test that a translation of the first coordinate changes the Hénon-Heiles Hamiltonian by `x + 2 x y`."""
     system = HenonHeilesSystem().prepare().system_
-    result = noether(system, SymmetrySpec('translation', lambda s: {'star.x': 1}))
+    result = noether(system, lambda s: {'star.x': 1}, label='translation')
     namespace = invariants(system).namespace.star
     assert not result.invariant
     assert bool((result.remainder - (namespace.x + 2 * namespace.x * namespace.y)).simplify_full() == 0)
     assert bool(result.charge == namespace.px)
 
 
-def test_noether_rejects_a_symmetry_that_is_not_a_spec():
-    """Test that a symmetry given as something else than a `SymmetrySpec` raises an error naming it."""
-    with pytest.raises(AnalysisError, match='SymmetrySpec'):
+def test_noether_rejects_a_generator_that_is_not_callable():
+    """Test that a generator that is not a function raises an error naming the symmetry and noether."""
+    with pytest.raises(AnalysisError, match="generator of the symmetry 'symmetry' of noether"):
         noether(HenonHeilesSystem().prepare().system_, None)
+
+
+def test_noether_rejects_an_empty_label():
+    """Test that an empty label of the symmetry raises an error naming noether."""
+    with pytest.raises(AnalysisError, match='label of the symmetry of noether'):
+        noether(HenonHeilesSystem().prepare().system_, lambda s: {'star.x': 1}, label='')
+
+
+def test_noether_names_the_symmetry_whose_variation_has_too_many_components():
+    """Test that a variation of a scalar state by two components raises an error naming the symmetry by its label."""
+    with pytest.raises(AnalysisError, match="symmetry 'shift' varies star.x by 2"):
+        noether(HenonHeilesSystem().prepare().system_, lambda s: {'star.x': (1, 1)}, label='shift')

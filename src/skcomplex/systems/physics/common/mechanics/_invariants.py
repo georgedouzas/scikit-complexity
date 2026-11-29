@@ -4,7 +4,7 @@
 # License: MIT
 
 import itertools
-from collections.abc import Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from types import SimpleNamespace
 
@@ -20,7 +20,6 @@ from .....core.errors import AnalysisError
 from .....core.systems import System
 from ....general.mechanics import EulerLagrangeInteraction
 from ._hamiltonian import HamiltonianInteraction
-from ._symmetry_spec import SymmetrySpec
 
 TOLERANCE = 1e-9
 
@@ -92,8 +91,9 @@ def poisson_brackets(source: DataSource, expressions: Sequence[Observable]) -> d
 
 def noether(
     source: DataSource,
-    symmetry: SymmetrySpec,
+    generator: Callable[[SimpleNamespace], Mapping[str, object]],
     *,
+    label: str = 'symmetry',
     samples: int = 16,
     random_state: int | np.random.Generator | None = None,
 ) -> NoetherResult:
@@ -105,12 +105,21 @@ def noether(
     random states when simplification does not decide. The charge is `sum p dq` for a Hamiltonian and
     `sum dL/dq' dq` for a Lagrangian, with the variation of the velocities `dq' = sum_j d(dq)/dq_j q_j'`.
 
+    The symmetry is given by its generator, the infinitesimal variation of the coordinates it moves: a function of the
+    namespace of the system, where `s.<element>.<state>` is the symbol of a state, that maps the path of every
+    coordinate it moves, such as `'body.q'`, to its variation `dq`, an expression for a scalar state or a vector for a
+    vector state.
+
     Args:
         source:
             The system, or a trajectory of it.
 
-        symmetry:
-            The symmetry to check.
+        generator:
+            The function of the namespace of the system that returns the variation of every coordinate the symmetry
+            moves.
+
+        label:
+            The name of the symmetry in the errors, such as `'rotation'`.
 
         samples:
             The number of random states of the numeric check.
@@ -124,28 +133,33 @@ def noether(
 
     Raises:
         AnalysisError:
-            The symmetry is not a `SymmetrySpec`, or the system has neither a Hamiltonian nor an Euler-Lagrange
-            interaction.
+            The generator is not callable, the label is empty, a variation has another number of components than
+            its state, or the system has neither a Hamiltonian nor an Euler-Lagrange interaction.
 
     Examples:
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.systems import System
-        >>> from skcomplex.systems.physics.common.mechanics import HamiltonianInteraction, SymmetrySpec, noether
+        >>> from skcomplex.systems.physics.common.mechanics import HamiltonianInteraction, noether
         >>> free = lambda s: s.target.p**2 / 2
         >>> system = System(
         ...     elements=[Element('ball', values={'q': 0.0, 'p': 1.0})],
         ...     interactions=[HamiltonianInteraction('motion', target='ball', hamiltonian=free)],
         ... )
-        >>> result = noether(system, SymmetrySpec('translation', lambda s: {'ball.q': 1}))
+        >>> result = noether(system, lambda s: {'ball.q': 1}, label='translation')
         >>> result.invariant, result.charge
         (True, p_ball)
     """
-    if not isinstance(symmetry, SymmetrySpec):
-        error_msg = f'The symmetry is {symmetry!r}. Give a SymmetrySpec to check.'
+    if not label:
+        error_msg = 'The label of the symmetry of noether is empty. Give it a name, such as `rotation`.'
         raise AnalysisError(error_msg)
-    symmetry._check()
+    if not callable(generator):
+        error_msg = (
+            f'The generator of the symmetry {label!r} of noether is {generator!r}. Give a function of the namespace '
+            'that maps the path of every coordinate it moves to its variation.'
+        )
+        raise AnalysisError(error_msg)
     base = invariants(source)
-    variations = _get_variations(base.namespace, symmetry)
+    variations = _get_variations(base.namespace, generator, label)
     if _get_hamiltonians(base.system):
         hamiltonian = _get_hamiltonian(base)
         terms = [hamiltonian.diff(item) * dq for item, dq in variations.items()]
@@ -237,14 +251,18 @@ def _get_bracket_terms(
     return [term for q, p in pairs for term in (first.diff(q) * second.diff(p), -first.diff(p) * second.diff(q))]
 
 
-def _get_variations(namespace: SimpleNamespace, symmetry: SymmetrySpec) -> dict[Expression, Expression]:
-    """Return the variation of every component the symmetry moves."""
+def _get_variations(
+    namespace: SimpleNamespace,
+    generator: Callable[[SimpleNamespace], Mapping[str, object]],
+    label: str,
+) -> dict[Expression, Expression]:
+    """Return the variation of every component the generator of a symmetry moves."""
     variations: dict[Expression, Expression] = {}
-    for path, variation in symmetry.generator(namespace).items():
+    for path, variation in generator(namespace).items():
         states, changes = _components(_resolve(namespace, path)), _components(variation)
         if len(states) != len(changes):
             error_msg = (
-                f'The symmetry {symmetry.label!r} varies {path} by {len(changes)} components for {len(states)}. Give '
+                f'The symmetry {label!r} varies {path} by {len(changes)} components for {len(states)}. Give '
                 'one variation per component.'
             )
             raise AnalysisError(error_msg)
