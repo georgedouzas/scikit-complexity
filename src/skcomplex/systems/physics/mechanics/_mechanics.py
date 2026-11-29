@@ -23,7 +23,12 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.types import Role
 from ..common.mechanics import PendulumSwingInteraction
-from ..common.particles import LinearDragInteraction, PeriodicForceInteraction, RestoringForceInteraction
+from ..common.particles import (
+    FreeFlightInteraction,
+    LinearDragInteraction,
+    PeriodicForceInteraction,
+    RestoringForceInteraction,
+)
 
 WALL_POINTS = 200
 GRAVITY = 9.81
@@ -337,42 +342,6 @@ class FloorImpactInteraction(Interaction):
         velocity = height.diff(context.t)
         reset = {velocity: velocity - (1 + context.e) * velocity}
         self.laws_ = [EventLaw(height, reset, direction=-1, label=self.label)]
-
-
-class FreeFlightInteraction(Interaction):
-    """Free flight of a particle in the plane, `x' = vx` and `y' = vy`.
-
-    The velocity `(vx, vy)` changes only at the walls, so the particle moves along straight lines between them.
-
-    Args:
-        label:
-            The label of the interaction.
-
-        target:
-            The path of the particle.
-
-    Examples:
-        >>> from skcomplex.systems.physics.mechanics import FreeFlightInteraction
-        >>> FreeFlightInteraction('flight', target='particle').target
-        'particle'
-    """
-
-    law_classes = (RateLaw,)
-
-    def __init__(self, label: str, *, target: Role) -> None:
-        super().__init__(label)
-        self.target = target
-
-    def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the rates of the position of the particle.
-
-        Args:
-            context:
-                The namespace of the particle and the time `t`.
-        """
-        super()._prepare(context)
-        p, t = context.target, context.t
-        self.laws_ = [RateLaw(p.x.diff(t), p.vx), RateLaw(p.y.diff(t), p.vy)]
 
 
 class DiscWallInteraction(Interaction):

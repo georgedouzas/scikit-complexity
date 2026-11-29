@@ -368,3 +368,7 @@ future cases.
   four indicators that `rolling` did not compute. Reddening is an early-warning indicator of critical transitions
   in climate, ecology, finance and medicine (Dakos et al. 2012), so `rolling` gains the kind `'reddening'`, and
   `early_warning` reads all four trends from `rolling`.
+- **Free flight.** `FreeFlightInteraction` lives in `systems/physics/common/particles/_free_flight.py` and keeps the
+  docstring of the mechanics copy, which says why the particle moves along straight lines. `BilliardsSystem` and
+  `CircularBilliardSystem` import it from `skcomplex.systems.physics.common.particles`, and neither
+  `nonlinear_oscillators` nor `mechanics` exports it any more.

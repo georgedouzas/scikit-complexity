@@ -58,7 +58,7 @@
       what would move where, without changing code, for the user to decide
 - [ ] 5.6 Check every constructor parameter stored as an attribute for a reader, and remove the dead ones with their
       tests and docs
-- [ ] 5.7 Merge the two `FreeFlightInteraction` classes into one in `systems/physics/common/particles`, used by both
+- [x] 5.7 Merge the two `FreeFlightInteraction` classes into one in `systems/physics/common/particles`, used by both
       billiard systems, and drop their old exports
 - [ ] 5.8 Replace the mechanics copy of the core helpers `_resolve` and `_evaluate` with one public core function in
       the scikit-learn way, named by its operation, which `invariants` and `poisson_brackets` both call
