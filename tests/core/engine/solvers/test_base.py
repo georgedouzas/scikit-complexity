@@ -92,8 +92,9 @@ def _discrete_problem():
 def test_solver_fit_sets_the_fitted_attributes():
     """Test that preparing a solver stores the problem, the generator, and the initial state, with nothing run yet."""
     problem, rng = _discrete_problem(), np.random.default_rng(0)
-    solver = _DoublingSolver().prepare(dataclasses.replace(problem, random_state=rng, until=3.0))
-    assert solver.problem_ is problem
+    seeded = dataclasses.replace(problem, random_state=rng, until=3.0)
+    solver = _DoublingSolver().prepare(seeded)
+    assert solver.problem_ is seeded
     assert solver.rng_ is rng
     assert solver.initial_state_.tolist() == [1.0]
     assert solver.initial_state_ is not problem.initial_state
@@ -168,7 +169,7 @@ def test_public_records_are_the_solver_contract():
 
 
 def test_concrete_solvers_answer_their_hooks():
-    """Every concrete solver names its form and what it supports, and takes a random state and an end time."""
+    """Every concrete solver names its form and what it supports, and takes no random state and no end time."""
     for name in solvers.__all__:
         item = getattr(solvers, name)
         if not inspect.isclass(item) or not issubclass(item, BaseSolver) or inspect.isabstract(item):
@@ -178,4 +179,4 @@ def test_concrete_solvers_answer_their_hooks():
             item._get_support()
         except NotImplementedError:
             continue
-        assert {'random_state', 'until'} <= set(item().get_params()), name
+        assert not {'random_state', 'until'} & set(item().get_params()), name

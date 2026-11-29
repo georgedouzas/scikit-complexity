@@ -248,8 +248,8 @@ def test_stratonovich_geometric_brownian_motion(stepper):
     system = _geometric_system('stratonovich').prepare()._problem
     values = np.asarray(
         [
-            stepper(dt=0.01, random_state=seed)
-            .prepare(system)
+            stepper(dt=0.01)
+            .prepare(dataclasses.replace(system, random_state=seed))
             .run(StepSpec(0.0, system.initial_state, system.initial_parameters, 1.0))
             .state_[0]
             for seed in range(1000)

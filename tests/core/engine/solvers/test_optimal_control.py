@@ -39,7 +39,7 @@ def test_optimal_control_stops_at_the_horizon(linear_quadratic):
 
 def test_optimal_control_needs_a_finite_horizon(linear_quadratic):
     """Test that a run without an end is rejected."""
-    problem = linear_quadratic().simulate(until=0).problem
+    problem = dataclasses.replace(linear_quadratic().simulate(until=0).problem, until=np.inf)
     with pytest.raises(SolverError, match='finite horizon'):
         PontryaginSolver().prepare(problem)
 

@@ -461,7 +461,7 @@ def test_census_of_plain_elements_holds_an_observable_a_role_binds():
     )
     ledger = System('ledger', elements=[Element('tally', values={'k': 0.0})])
     largest = Observable('herds/largest', group='herd', reduce=np.max, variable='x')
-    system = System(systems=[ledger, herds], interactions=[copy]).prepare([largest])
+    system = System(systems=[ledger, herds], interactions=[copy], observables=[largest]).prepare()
     assert system.simulate(until=1, dt=1).get_values('ledger/tally.k')[-1] == pytest.approx(3.0)
 
 

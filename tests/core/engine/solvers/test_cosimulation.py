@@ -255,7 +255,7 @@ def test_held_observable_reduces_element_group():
         laws=lambda s: [UpdateLaw(s.target.k, s.source.value)],
     )
     largest = Observable('herds/largest', group='herd', reduce=np.max, variable='x')
-    trajectory = _ledger(copy).prepare([largest]).simulate(until=1, dt=1)
+    trajectory = _ledger(copy).set_params(observables=[largest]).prepare().simulate(until=1, dt=1)
     assert trajectory.get_values('herds/largest.value')[0] == 3.0
     assert trajectory.get_values('ledger/tally.k')[-1] == pytest.approx(3.0)
 
