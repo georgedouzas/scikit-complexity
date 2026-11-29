@@ -14,11 +14,11 @@ from sage.all__sagemath_symbolics import Expression
 from ....core.engine.problems import BaseKernel, BaseProblemSpec, RunStateSpec
 from ....core.errors import RewritingError
 from . import _patch
-from ._affine_spec import AffineSpec
 from ._base_structure_spec import BaseStructureSpec
 from ._patch_structure_spec import PatchStructureSpec
 from ._substitution import SubstitutionLaw
 from ._word_kernel import IDENTIFIER, _Parameters
+from .types import Placement
 
 
 class PatchKernel(BaseKernel):
@@ -75,25 +75,23 @@ class PatchKernel(BaseKernel):
         """
         path, patch, substitutions = self.path, self.patch, self.substitutions
         self.max_size = int(patch.max_size)
-        self.prototiles = tuple(patch.prototiles)
+        self.prototiles = tuple((patch.prototiles or {}).items())
         if not self.prototiles:
             error_msg = f'Patch {path!r} has no prototiles. Give at least one.'
             raise RewritingError(error_msg)
-        for prototile in self.prototiles:
-            prototile._check()
-        self.names = tuple(prototile.name for prototile in self.prototiles)
+        self.names = tuple(name for name, _ in self.prototiles)
         self.counted = tuple(name for name in dict.fromkeys(self.names) if IDENTIFIER.match(name))
         tiles = patch.tiles if patch.tiles is not None else [(self.names[0], None)]
         self.codes = np.array([self._get_code(name, 'the tiles') for name, _ in tiles], dtype=np.int64)
         self.placements = [placement for _, placement in tiles]
-        self.pieces: dict[int, list[tuple[int, AffineSpec]]] = {}
+        self.pieces: dict[int, list[tuple[int, Placement]]] = {}
         for substitution in substitutions:
             where = f'The substitution of {substitution.prototile!r}'
             code = self._get_code(substitution.prototile, where)
             if code in self.pieces:
                 error_msg = f'Patch {path!r} has two substitutions of {substitution.prototile!r}. Keep one.'
                 raise RewritingError(error_msg)
-            self.pieces[code] = [(self._get_code(name, where), affine) for name, affine in substitution.pieces]
+            self.pieces[code] = [(self._get_code(name, where), placement) for name, placement in substitution.pieces]
 
     def _get_code(self, name: str, where: str) -> int:
         """Return the code of a prototile by name."""
@@ -146,7 +144,10 @@ class PatchKernel(BaseKernel):
                 The initial tiles.
         """
         by_symbol = self._get_values(values)
-        matrices = [np.eye(3) if item is None else item.get_matrix_at(by_symbol) for item in self.placements]
+        matrices = [
+            np.eye(3) if item is None else PatchStructureSpec._get_matrix_at(item, by_symbol)
+            for item in self.placements
+        ]
         return PatchStructureSpec(
             self.prototiles,
             BaseStructureSpec._get_frozen(self.codes, np.int64),
@@ -214,7 +215,7 @@ class PatchKernel(BaseKernel):
             rows = np.flatnonzero(codes == code)
             if not len(rows):
                 continue
-            maps = np.stack([affine.get_matrix_at(by_symbol) for _, affine in pieces])
+            maps = np.stack([PatchStructureSpec._get_matrix_at(placement, by_symbol) for _, placement in pieces])
             places = offsets[rows][:, None] + np.arange(len(pieces))
             new_matrices[places] = np.einsum('tij,pjk->tpik', matrices[rows], maps)
             new_codes[places] = [piece for piece, _ in pieces]

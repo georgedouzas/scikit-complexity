@@ -126,9 +126,9 @@ class GeometryVisual(BaseVisual):
         Examples:
             >>> from skcomplex.core.systems import System
             >>> from skcomplex.systems.general.rewriting import (
-            ...     GeometrySpec, GeometryVisual, ProductionLaw, RewritingInteraction, WordElement
+            ...     GeometryVisual, ProductionLaw, RewritingInteraction, WordElement
             ... )
-            >>> koch = WordElement('koch', axiom='F', geometry=GeometrySpec(angle=60.0, contraction=1 / 3))
+            >>> koch = WordElement('koch', axiom='F', angle=60.0, contraction=1 / 3)
             >>> bend = RewritingInteraction('bend', target='koch', laws=[ProductionLaw('F', 'F+F--F+F')])
             >>> problem = System(elements=[koch], interactions=[bend]).prepare().simulate(until=0).problem
             >>> views = GeometryVisual(path=problem.elements[0].path).prepare(problem).views_
@@ -140,8 +140,8 @@ class GeometryVisual(BaseVisual):
             return []
         path = element.path
         series = rrb.TimeSeriesView(origin=f'{path}/counts', name=f'{path} counts')
-        geometry = getattr(element.element, 'geometry', None)
-        if geometry is not None and geometry.dimension == SPACE_DIMENSION:
+        component = element.element
+        if getattr(component, 'angle', None) is not None and getattr(component, 'dimension', None) == SPACE_DIMENSION:
             return [rrb.Spatial3DView(origin=path, name=path), series]
         bounds = self._get_bounds_of(element)
         if bounds is None or self._is_filled(element):
@@ -163,15 +163,18 @@ class GeometryVisual(BaseVisual):
             return (xmin, ymin, xmax, ymax)
         if not getattr(component, 'prototiles', None):
             return None
-        tiles = component.tiles if component.tiles is not None else [(component.prototiles[0].name, None)]
-        names = [prototile.name for prototile in component.prototiles]
+        names = list(component.prototiles)
+        tiles = component.tiles if component.tiles is not None else [(names[0], None)]
         try:
-            matrices = [np.eye(3) if placement is None else placement.get_matrix_at({}) for _, placement in tiles]
+            matrices = [
+                np.eye(3) if placement is None else PatchStructureSpec._get_matrix_at(placement, {})
+                for _, placement in tiles
+            ]
             codes = [names.index(name) for name, _ in tiles]
         except (TypeError, ValueError):
             return None
         xmin, ymin, xmax, ymax = PatchStructureSpec(
-            tuple(component.prototiles),
+            tuple(component.prototiles.items()),
             BaseStructureSpec._get_frozen(codes, np.int64),
             BaseStructureSpec._get_frozen(np.reshape(matrices, (-1, 3, 3)), np.float64),
             0,
@@ -189,7 +192,7 @@ class GeometryVisual(BaseVisual):
         if isinstance(structure, WordStructureSpec):
             values = np.zeros(len(segments)) if structure.depths is None else structure.depths.astype(float)
         elif isinstance(structure, PatchStructureSpec):
-            codes = [code for code, prototile in enumerate(structure.prototiles) if prototile.is_segment]
+            codes = structure._get_segment_codes()
             values = np.concatenate(
                 [np.zeros(0), *(np.full(np.count_nonzero(structure.codes == code), float(code)) for code in codes)],
             )

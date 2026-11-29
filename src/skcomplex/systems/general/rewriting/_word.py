@@ -10,13 +10,28 @@ from ....core.components.spaces import BaseSpace
 from ....core.engine.compile import BaseCompiler
 from ....core.errors import RewritingError
 from . import _rewriting_compiler
-from ._geometry_spec import GeometrySpec
 from ._geometry_visual import GeometryVisual
-from ._module_spec import Letters
+from .types import Letters
+
+TURTLE_SYMBOLS = {
+    'F': 'draw',
+    'f': 'move',
+    '+': 'left',
+    '-': 'right',
+    '|': 'reverse',
+    '[': 'push',
+    ']': 'pop',
+    '&': 'pitch_down',
+    '^': 'pitch_up',
+    '\\': 'roll_left',
+    '/': 'roll_right',
+}
+DIMENSIONS = (2, 3)
+GEOMETRY_DEFAULTS = {'step': 1.0, 'contraction': 1.0, 'symbols': None, 'dimension': 2, 'heading': 0.0}
 
 
 class WordElement(Element):
-    """An element that holds a word of symbols that productions rewrite in parallel.
+    r"""An element that holds a word of symbols that productions rewrite in parallel.
 
     A word is a string of modules, symbols that may carry parameters. At each step every symbol is replaced at once by
     the word its `ProductionLaw` gives, as in an L-system, the grammar that Lindenmayer introduced to describe the
@@ -24,8 +39,15 @@ class WordElement(Element):
     of the word are the count of each symbol whose name is made of letters, digits, and underscores, and the length
     `size` of the word.
 
-    Unlike `PatchElement`, which rewrites shapes, it rewrites a string, which `geometry` can draw as line segments.
-    Choose it when a model grows by rewriting symbols, such as a branching plant or a fractal curve.
+    A word with an `angle` is drawn as line segments, as a turtle walks it. Symbols mean `draw` (forward with a
+    segment), `move` (forward without one), `left` and `right` (turn by the angle), `reverse` (turn by 180 degrees),
+    `push` and `pop` (save and restore the position and heading), and in three dimensions `pitch_down`, `pitch_up`,
+    `roll_left`, and `roll_right`. This is the turtle interpretation of Prusinkiewicz and Lindenmayer (1990), whose
+    symbols are the default meanings of `TURTLE_SYMBOLS`: `F`, `f`, `+`, `-`, `|`, `[`, `]`, `&`, `^`, `\`, and `/`. A
+    module's first parameter overrides the step of a move or the angle of a turn.
+
+    Unlike `PatchElement`, which rewrites shapes, it rewrites a string, which it can draw as line segments. Choose it
+    when a model grows by rewriting symbols, such as a branching plant or a fractal curve.
 
     It appears in many fields. Lindenmayer modelled the growth of algae with it in biology, the Thue-Morse sequence of
     symbolic dynamics in computer science is a word, and the Koch curve of mathematics is a word drawn as line segments.
@@ -35,7 +57,8 @@ class WordElement(Element):
             The name of the word, such as `'algae'`.
 
         axiom:
-            The word at the start, such as `'A'`.
+            The word at the start, such as `'A'`, a string of one-character symbols, a module `(name, parameters)`
+            such as `('A', (1.0,))`, or a list of both.
 
         alphabet:
             The symbols, as a string of one-character symbols or a mapping from each name to its number of parameters,
@@ -44,8 +67,23 @@ class WordElement(Element):
         ignore:
             The symbols that a production skips when it reads the neighbours of a symbol, such as `'+-'` for turns.
 
-        geometry:
-            How the word is drawn as line segments, a `GeometrySpec`, or `None` for no drawing.
+        angle:
+            The turning angle of the drawing in degrees, or `None` for no drawing.
+
+        step:
+            The step of the drawing at generation 0.
+
+        contraction:
+            The factor the step is multiplied by at every generation.
+
+        symbols:
+            Meanings of symbols that replace or extend the default ones of `TURTLE_SYMBOLS`.
+
+        dimension:
+            The dimension of the drawing, 2 or 3.
+
+        heading:
+            The initial heading of a drawing in two dimensions, in degrees from the x axis.
 
         max_size:
             The largest word one step may produce, which guards memory.
@@ -75,7 +113,12 @@ class WordElement(Element):
         *,
         alphabet: str | Mapping[str, int] | None = None,
         ignore: str | Sequence[str] = '',
-        geometry: GeometrySpec | None = None,
+        angle: float | None = None,
+        step: float = 1.0,
+        contraction: float = 1.0,
+        symbols: Mapping[str, str] | None = None,
+        dimension: int = 2,
+        heading: float = 0.0,
         max_size: int = 10_000_000,
         bounds: Sequence[float] | None = None,
     ) -> None:
@@ -83,25 +126,57 @@ class WordElement(Element):
         self.axiom = axiom
         self.alphabet = alphabet
         self.ignore = ignore
-        self.geometry = geometry
+        self.angle = angle
+        self.step = step
+        self.contraction = contraction
+        self.symbols = symbols
+        self.dimension = dimension
+        self.heading = heading
         self.max_size = max_size
         self.bounds = bounds
 
     def _prepare(self, context: BaseSpace | None = None) -> None:
-        """Check the geometry and the maximum size of the word.
-
-        It first raises an error for an invalid geometry or a maximum size that is not positive. The maximum size must
-        be a positive integer.
+        """Check the drawing and the maximum size of the word.
 
         Args:
             context:
                 The space the element inherits from its system, which the element does not read.
         """
         super()._prepare(context)
-        if self.geometry is not None:
-            self.geometry._check()
+        self._check_drawing()
         if isinstance(self.max_size, bool) or not isinstance(self.max_size, int) or self.max_size < 1:
             error_msg = f'The maximum size of {self.label} must be a positive integer, but it is {self.max_size!r}.'
+            raise RewritingError(error_msg)
+
+    def _check_drawing(self) -> None:
+        """Raise an error for bad drawing settings.
+
+        They are a setting given without an angle, a meaning that is no action, or a dimension not 2 or 3.
+
+        Raises:
+            RewritingError:
+                A drawing setting is given without an angle, a meaning of `symbols` is not an action, or the dimension
+                is neither 2 nor 3.
+        """
+        if self.angle is None:
+            given = [name for name, default in GEOMETRY_DEFAULTS.items() if getattr(self, name) != default]
+            if given:
+                error_msg = (
+                    f'The word {self.label!r} sets {given[0]!r} but no angle, so it is not drawn. Give an angle to '
+                    'draw it.'
+                )
+                raise RewritingError(error_msg)
+            return
+        actions = set(TURTLE_SYMBOLS.values())
+        for key, meaning in (self.symbols or {}).items():
+            if meaning not in actions:
+                error_msg = (
+                    f'Unknown action {meaning!r} of the key {key!r} in the symbols of the word {self.label!r}. Use one '
+                    f'of {", ".join(sorted(actions))}.'
+                )
+                raise RewritingError(error_msg)
+        if self.dimension not in DIMENSIONS:
+            error_msg = f'The word {self.label!r} has the dimension {self.dimension!r}. Use one of {DIMENSIONS}.'
             raise RewritingError(error_msg)
 
     def _get_compiler(self) -> BaseCompiler:

@@ -1841,8 +1841,12 @@ morse.simulate(until=3).get_values('morse.size').tolist()
 rewriting solver advances one generation per unit of time and records the size of the word as the state `size`.
 
 **How it combines.** The interactions that bind it set its productions, and a system of words holds only words,
-patches, and these interactions. A `geometry` draws the word as line segments, as a turtle does, for plants and fractal
-curves.
+patches, and these interactions. An `angle` draws the word as line segments, as a turtle walks it, for plants and
+fractal curves: `F` draws a step, `+` and `-` turn by the angle, and `[` and `]` save and restore the position for
+branches. The keywords `step`, `contraction`, `symbols`, `dimension`, and `heading` set the rest of the drawing, and
+the step shrinks by `contraction` at every generation, so the Koch curve keeps its size. A module, the tuple
+`(name, parameters)` such as `('F', (0.5,))`, gives a symbol parameters, and a word mixes plain symbols and modules in
+a list, as the parametric plant of [Rewriting systems](../build_a_custom_system/rewriting_systems.md) does.
 
 **Limits and errors.** The word grows at every generation, so `max_size` bounds it. A symbol outside `alphabet`, or a
 word that would grow past `max_size`, raises a `RewritingError` during the run.
@@ -1952,23 +1956,19 @@ See its [API entry][skcomplex.systems.general.rewriting].
 ## PatchElement
 
 A `PatchElement` holds tiles, placed copies of basic shapes, and the substitutions of an interaction that binds it
-replace them by smaller pieces at every generation. Keeping the outer thirds of every interval builds the Cantor set.
+replace them by smaller pieces at every generation. Its `prototiles` is a dict from the name of every shape, which
+names the count state of its tiles, to its vertices, two for a segment and at least three for a polygon. Keeping the
+outer thirds of every interval builds the Cantor set.
 
 ```python
 from skcomplex.core.systems import System
-from skcomplex.systems.general.rewriting import (
-    AffineSpec,
-    PatchElement,
-    PrototileSpec,
-    RewritingInteraction,
-    SubstitutionLaw,
-)
+from skcomplex.systems.general.rewriting import PatchElement, RewritingInteraction, SubstitutionLaw
 
-thirds = [AffineSpec(scale=1 / 3), AffineSpec(scale=1 / 3, translation=(2 / 3, 0))]
+thirds = [{'scale': 1 / 3}, {'scale': 1 / 3, 'translation': (2 / 3, 0)}]
 removal = RewritingInteraction(
     'removal', target='cantor', laws=[SubstitutionLaw('interval', [('interval', third) for third in thirds])]
 )
-cantor = PatchElement('cantor', prototiles=[PrototileSpec('interval', [(0, 0), (1, 0)])])
+cantor = PatchElement('cantor', prototiles={'interval': [(0, 0), (1, 0)]})
 System(elements=[cantor], interactions=[removal]).prepare().simulate(until=3).get_values('cantor.size').tolist()
 ```
 
@@ -1976,9 +1976,9 @@ Replacing every triangle by its three corner triangles builds the Sierpinski tri
 
 ```python continuation
 corners = [(0, 0), (1 / 2, 0), (1 / 4, 1 / 2)]
-pieces = [('triangle', AffineSpec(scale=1 / 2, translation=corner)) for corner in corners]
+pieces = [('triangle', {'scale': 1 / 2, 'translation': corner}) for corner in corners]
 copies = RewritingInteraction('copies', target='sierpinski', laws=[SubstitutionLaw('triangle', pieces)])
-triangle = PatchElement('sierpinski', prototiles=[PrototileSpec('triangle', [(0, 0), (1, 0), (1 / 2, 1)])])
+triangle = PatchElement('sierpinski', prototiles={'triangle': [(0, 0), (1, 0), (1 / 2, 1)]})
 System(elements=[triangle], interactions=[copies]).prepare().simulate(until=3).get_values('sierpinski.size').tolist()
 ```
 
@@ -1994,8 +1994,8 @@ otherwise.
 from skcomplex.core.errors import RewritingError
 
 try:
-    interval = PrototileSpec('interval', [(0, 0), (1, 0)])
-    PatchElement('patch', tiles=[('square', None)], prototiles=[interval]).prepare()
+    interval = {'interval': [(0, 0), (1, 0)]}
+    PatchElement('patch', tiles=[('square', None)], prototiles=interval).prepare()
 except RewritingError as error:
     message = str(error)
 message
@@ -2012,23 +2012,21 @@ See its [API entry][skcomplex.systems.general.rewriting].
 ## SubstitutionLaw
 
 A `SubstitutionLaw` replaces every tile of a prototile, a shape of tile, by smaller placed pieces at every generation.
-The Sierpinski carpet keeps eight of the nine thirds of every square.
+Each piece pairs a prototile name with an affine map from the frame of the parent tile, a dict of the keywords
+`scale`, `rotation` in degrees, `translation`, and `reflect` across the x axis, or of `matrix`, a homogeneous 3 by 3
+matrix. A missing keyword keeps the identity, and the scale, the rotation, and the translation can be expressions of
+the parameters of the patch, which every generation evaluates. The Sierpinski carpet keeps eight of the nine thirds of
+every square.
 
 ```python
 from skcomplex.core.systems import System
-from skcomplex.systems.general.rewriting import (
-    AffineSpec,
-    PatchElement,
-    PrototileSpec,
-    RewritingInteraction,
-    SubstitutionLaw,
-)
+from skcomplex.systems.general.rewriting import PatchElement, RewritingInteraction, SubstitutionLaw
 
 corners = [(i / 3, j / 3) for i in range(3) for j in range(3) if (i, j) != (1, 1)]
-pieces = [('square', AffineSpec(scale=1 / 3, translation=corner)) for corner in corners]
-square = PrototileSpec('square', [(0, 0), (1, 0), (1, 1), (0, 1)])
+pieces = [('square', {'scale': 1 / 3, 'translation': corner}) for corner in corners]
+square = {'square': [(0, 0), (1, 0), (1, 1), (0, 1)]}
 holes = RewritingInteraction('holes', target='carpet', laws=[SubstitutionLaw('square', pieces)])
-carpet = System(elements=[PatchElement('carpet', prototiles=[square])], interactions=[holes]).prepare()
+carpet = System(elements=[PatchElement('carpet', prototiles=square)], interactions=[holes]).prepare()
 carpet.simulate(until=3).get_values('carpet.size').tolist()
 ```
 
@@ -2039,9 +2037,9 @@ squares of half the size.
 
 ```python continuation
 corners = [(0, 0), (1 / 2, 0), (0, 1 / 2), (1 / 2, 1 / 2)]
-pieces = [('square', AffineSpec(scale=1 / 2, translation=corner)) for corner in corners]
+pieces = [('square', {'scale': 1 / 2, 'translation': corner}) for corner in corners]
 refinement = RewritingInteraction('refinement', target='grid', laws=[SubstitutionLaw('square', pieces)])
-grid = System(elements=[PatchElement('grid', prototiles=[square])], interactions=[refinement]).prepare()
+grid = System(elements=[PatchElement('grid', prototiles=square)], interactions=[refinement]).prepare()
 grid.simulate(until=3).get_values('grid.size').tolist()
 ```
 
@@ -2053,86 +2051,27 @@ one generation per unit of time, and records the number of tiles as the state `s
 **How it combines.** An interaction that binds a `PatchElement` sets its substitutions, and several prototiles with one law each build a
 tiling of several shapes, as the Penrose tiling does.
 
-**Limits and errors.** Each piece pairs a prototile name with an `AffineSpec`, the map from the frame of the parent
-tile, and preparing a system with it raises a `RewritingError` for any other piece.
+**Limits and errors.** Each piece pairs a prototile name with the dict of its map, and preparing a system with it
+raises a `RewritingError` for any other piece or for an unknown key of the dict.
 
 ```python continuation
 from skcomplex.core.errors import RewritingError
 
 thirds = RewritingInteraction('thirds', target='tiles', laws=[SubstitutionLaw('square', [('square', 1 / 3)])])
 try:
-    System(elements=[PatchElement('tiles', prototiles=[square])], interactions=[thirds]).prepare()
+    System(elements=[PatchElement('tiles', prototiles=square)], interactions=[thirds]).prepare()
 except RewritingError as error:
     message = str(error)
 message
 ```
 
-The message says that a piece is a prototile name and an `AffineSpec`, not `('square', 0.3333333333333333)`. The fix
-is `('square', AffineSpec(scale=1 / 3))`.
+The message says that a piece is a prototile name and a dict of its map, not `('square', 0.3333333333333333)`. The
+fix is `('square', {'scale': 1 / 3})`.
 
 **A field realization.** The [PatchElement](#patchelement) section holds the Cantor set and the Sierpinski
 triangle, realizations of mathematics.
 
 See its [API entry][skcomplex.systems.general.rewriting].
-
-## ModuleSpec
-
-A `ModuleSpec` is a symbol of a word with parameters, such as a segment `F(0.5)` of length 0.5 or an apex `A(x)` whose
-parameter a production reads. A word mixes plain symbols and modules, and `parse_word` reads it into modules.
-
-```python
-from skcomplex.systems.general.rewriting import ModuleSpec
-
-[module.name for module in ModuleSpec.parse_word(['F', ModuleSpec('A', (1.0,)), '+-'])]
-```
-
-The word reads as the modules `F`, `A`, `+`, and `-`. The parametric plant of [Rewriting
-systems](../build_a_custom_system/rewriting_systems.md) shrinks its apex with them. See its
-[API entry][skcomplex.systems.general.rewriting].
-
-## AffineSpec
-
-An `AffineSpec` places a piece of a substitution in the frame of its parent tile, by a scale, a rotation, a
-translation, and an optional reflection. The right third of an interval is the interval scaled by a half and shifted
-by one.
-
-```python
-from skcomplex.systems.general.rewriting import AffineSpec
-
-AffineSpec(scale=0.5, translation=(1, 0)).get_matrix_at({}).tolist()
-```
-
-The homogeneous matrix is `[[0.5, 0, 1], [0, 0.5, 0], [0, 0, 1]]`. Its entries can be expressions of the parameters
-of the patch, which every generation evaluates. See its [API entry][skcomplex.systems.general.rewriting].
-
-## PrototileSpec
-
-A `PrototileSpec` is a shape of which the tiles of a patch are placed copies, a segment of two vertices or a polygon
-of at least three. Its name names the count state of its tiles.
-
-```python
-from skcomplex.systems.general.rewriting import PrototileSpec
-
-interval = PrototileSpec('interval', [(0, 0), (1, 0)])
-square = PrototileSpec('square', [(0, 0), (1, 0), (1, 1), (0, 1)])
-interval.is_segment, square.is_segment
-```
-
-The interval is a segment and the square a polygon. See its [API entry][skcomplex.systems.general.rewriting].
-
-## GeometrySpec
-
-A `GeometrySpec` draws a word as line segments, as a turtle walks it: `F` draws a step, `+` and `-` turn by the angle,
-and `[` and `]` save and restore the position for branches. The step shrinks by `contraction` at every generation, so
-the Koch curve keeps its size.
-
-```python
-from skcomplex.systems.general.rewriting import GeometrySpec
-
-GeometrySpec(angle=60.0, contraction=1 / 3).dimension
-```
-
-The drawing is in two dimensions unless `dimension=3`. See its [API entry][skcomplex.systems.general.rewriting].
 
 ## GeometryVisual
 

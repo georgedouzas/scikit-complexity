@@ -22,16 +22,8 @@ from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
-from ...general.rewriting import (
-    AffineSpec,
-    GeometrySpec,
-    PatchElement,
-    ProductionLaw,
-    PrototileSpec,
-    RewritingInteraction,
-    SubstitutionLaw,
-    WordElement,
-)
+from ...general.rewriting import PatchElement, ProductionLaw, RewritingInteraction, SubstitutionLaw, WordElement
+from ...general.rewriting.types import Placement, Vertices
 
 SHAPES = ('triangle', 'carpet')
 LARGEST_RATIO = 0.5
@@ -80,8 +72,8 @@ class CantorInteraction(Interaction):
         """
         super()._prepare(context)
         pieces = [
-            ('interval', AffineSpec(scale=context.ratio)),
-            ('interval', AffineSpec(scale=context.ratio, translation=(1 - context.ratio, 0))),
+            ('interval', {'scale': context.ratio}),
+            ('interval', {'scale': context.ratio, 'translation': (1 - context.ratio, 0)}),
         ]
         self.laws_: list[BaseLaw] = [SubstitutionLaw('interval', pieces)]
 
@@ -134,21 +126,23 @@ class SierpinskiInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        prototile, pieces = self._get_sierpinski_tiles(self.shape)
-        self.laws_: list[BaseLaw] = [SubstitutionLaw(prototile.name, pieces)]
+        prototile, _, pieces = self._get_sierpinski_tiles(self.shape)
+        self.laws_: list[BaseLaw] = [SubstitutionLaw(prototile, pieces)]
 
     @staticmethod
-    def _get_sierpinski_tiles(shape: str) -> tuple[PrototileSpec, list[tuple[str, AffineSpec]]]:
-        """Return the prototile of a Sierpiński shape and its scaled replacing copies."""
+    def _get_sierpinski_tiles(shape: str) -> tuple[str, Vertices, list[tuple[str, Placement]]]:
+        """Return the name and the vertices of the prototile of a Sierpiński shape and its scaled replacing copies."""
         if shape == 'triangle':
             height = np.sqrt(3) / 2
             corners = [(0.0, 0.0), (0.5, 0.0), (0.25, height / 2)]
-            pieces = [('triangle', AffineSpec(scale=0.5, translation=corner)) for corner in corners]
-            return PrototileSpec('triangle', [(0.0, 0.0), (1.0, 0.0), (0.5, height)]), pieces
+            pieces: list[tuple[str, Placement]] = [
+                ('triangle', {'scale': 0.5, 'translation': corner}) for corner in corners
+            ]
+            return 'triangle', [(0.0, 0.0), (1.0, 0.0), (0.5, height)], pieces
         if shape == 'carpet':
             cells = [(column, row) for row in range(3) for column in range(3) if (column, row) != (1, 1)]
-            pieces = [('square', AffineSpec(scale=1 / 3, translation=(column / 3, row / 3))) for column, row in cells]
-            return PrototileSpec('square', [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]), pieces
+            pieces = [('square', {'scale': 1 / 3, 'translation': (column / 3, row / 3)}) for column, row in cells]
+            return 'square', [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)], pieces
         error_msg = f'Unknown shape {shape!r}. Use one of {", ".join(SHAPES)}.'
         raise ValidationError(error_msg)
 
@@ -205,7 +199,9 @@ class KochCurveSystem(BaseSystem):
             'koch',
             axiom='F',
             alphabet='F+-',
-            geometry=GeometrySpec(angle=self.angle, step=1.0, contraction=1 / 3),
+            angle=self.angle,
+            step=1.0,
+            contraction=1 / 3,
             bounds=(-0.03, -0.05, 1.03, 0.35),
         )
         self.system_ = System(self.label, elements=[word], interactions=[bend])
@@ -274,8 +270,8 @@ class CantorSetSystem(BaseSystem):
         if not 0 < self.ratio < LARGEST_RATIO:
             error_msg = f'ratio = {self.ratio!r} must lie between 0 and 1/2.'
             raise ValidationError(error_msg)
-        interval = PrototileSpec('interval', [(0.0, 0.0), (1.0, 0.0)])
-        cantor = PatchElement('cantor', prototiles=[interval], bounds=(-0.03, -0.1, 1.03, 0.1))
+        interval = [(0.0, 0.0), (1.0, 0.0)]
+        cantor = PatchElement('cantor', prototiles={'interval': interval}, bounds=(-0.03, -0.1, 1.03, 0.1))
         removal = CantorInteraction('removal', target='cantor', ratio=self.ratio)
         self.system_ = System(self.label, elements=[cantor], interactions=[removal])
 
@@ -339,7 +335,7 @@ class SierpinskiSubstitutionSystem(BaseSystem):
     def _prepare(self, context: Sequence[Observable] | None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
-        prototile, _ = SierpinskiInteraction._get_sierpinski_tiles(self.shape)
-        sierpinski = PatchElement('sierpinski', prototiles=[prototile], filled=self.filled)
+        prototile, vertices, _ = SierpinskiInteraction._get_sierpinski_tiles(self.shape)
+        sierpinski = PatchElement('sierpinski', prototiles={prototile: vertices}, filled=self.filled)
         copies = SierpinskiInteraction('copies', target='sierpinski', shape=self.shape)
         self.system_ = System(self.label, elements=[sierpinski], interactions=[copies])

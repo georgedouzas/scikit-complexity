@@ -5,7 +5,6 @@ import rerun.blueprint as rrb
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.core.systems import System
 from skcomplex.systems.general.rewriting import (
-    GeometrySpec,
     GeometryVisual,
     ProductionLaw,
     RewritingInteraction,
@@ -24,10 +23,10 @@ def test_views_and_logs_of_word_geometries(tmp_path):
     """Test the views of a 3D word geometry and an unbounded word, and that each is logged."""
     branching = RewritingInteraction('branching', target='tree', laws=[ProductionLaw('F', 'F[&F][/^F]')])
     tree = System(
-        elements=[WordElement('tree', axiom='F', geometry=GeometrySpec(angle=30.0, dimension=3))],
+        elements=[WordElement('tree', axiom='F', angle=30.0, dimension=3)],
         interactions=[branching],
     )
-    plain = System(elements=[WordElement('word', axiom='F', geometry=GeometrySpec())])
+    plain = System(elements=[WordElement('word', axiom='F', angle=90.0)])
     assert _views(tree) == [rrb.Spatial3DView, rrb.TimeSeriesView]
     assert _views(plain) == [rrb.Spatial2DView, rrb.TimeSeriesView]
     for name, system in [('tree', tree), ('plain', plain)]:

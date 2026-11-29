@@ -3,17 +3,20 @@
 import pytest
 
 from skcomplex.core.errors import RewritingError
-from skcomplex.systems.general.rewriting import AffineSpec, GeometryVisual, PatchElement, PrototileSpec
+from skcomplex.systems.general.rewriting import GeometryVisual, PatchElement
 
-INTERVAL = PrototileSpec('interval', [(0, 0), (1, 0)])
+INTERVAL = {'interval': [(0, 0), (1, 0)]}
 
 
 @pytest.mark.parametrize(
     ('patch', 'message'),
     [
-        (PatchElement('cantor'), 'at least one prototile'),
-        (PatchElement('cantor', [('square', AffineSpec())], prototiles=[INTERVAL]), "unknown prototile 'square'"),
-        (PatchElement('cantor', [('interval', AffineSpec(translation=(0,)))], prototiles=[INTERVAL]), 'translation'),
+        (PatchElement('cantor'), 'at least one'),
+        (PatchElement('cantor', prototiles={'point': [(0, 0)]}), "key 'point' in the prototiles of the patch 'cantor'"),
+        (PatchElement('cantor', [('interval', {'shear': 1.0})], prototiles=INTERVAL), "Unknown key 'shear'"),
+        (PatchElement('cantor', [('interval', {'matrix': [[1, 0], [0, 1]]})], prototiles=INTERVAL), "'matrix'"),
+        (PatchElement('cantor', [('square', {})], prototiles=INTERVAL), "unknown prototile 'square'"),
+        (PatchElement('cantor', [('interval', {'translation': (0,)})], prototiles=INTERVAL), 'translation'),
     ],
 )
 def test_patch_checks_its_prototiles_and_tiles(patch, message):
@@ -24,5 +27,5 @@ def test_patch_checks_its_prototiles_and_tiles(patch, message):
 
 def test_patch_is_drawn_as_its_geometry():
     """Test that a prepared patch is drawn as the geometry of its tiles, as outlines by default."""
-    patch = PatchElement('cantor', [('interval', AffineSpec())], prototiles=[INTERVAL]).prepare()
+    patch = PatchElement('cantor', [('interval', {})], prototiles=INTERVAL).prepare()
     assert (patch.default_visual_.kind, patch.filled) == (GeometryVisual, False)

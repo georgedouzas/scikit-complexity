@@ -8,6 +8,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
+from typing import cast
 
 import numpy as np
 import numpy.typing as npt
@@ -18,8 +19,6 @@ from ....core.engine.types import Arrays
 from ....core.errors import RewritingError
 from . import _word
 from ._base_structure_spec import BaseStructureSpec
-from ._geometry_spec import TURTLE_SYMBOLS, GeometrySpec
-from ._module_spec import Letters, ModuleSpec
 from ._production import ProductionLaw
 from ._rewriting_loops import (
     ACTION_CODES,
@@ -38,6 +37,7 @@ from ._rewriting_loops import (
     _walk_word,
 )
 from ._word_structure_spec import WordStructureSpec
+from .types import Letters, Module
 
 IDENTIFIER = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*$')
 PROBABILITY_TOLERANCE = 1e-9
@@ -158,15 +158,14 @@ class WordKernel(BaseKernel):
         self.arities = arities
         self.width = max(arities.values(), default=0)
         self.counted = tuple(name for name in self.names if IDENTIFIER.match(name))
-        self.codes, self.table = self._encode(ModuleSpec.parse_word(word.axiom, self.names), 'the axiom')
-        ignored = ModuleSpec.parse_word(word.ignore, self.names) if word.ignore else []
+        self.codes, self.table = self._encode(self._parse_word(word.axiom, self.names), 'the axiom')
+        ignored = self._parse_word(word.ignore, self.names) if word.ignore else []
         self.ignored = np.zeros(len(self.names) + 1, dtype=np.bool_)
-        self.ignored[[self.names.index(module.name) for module in ignored]] = True
+        self.ignored[[self.names.index(name) for name, _ in ignored]] = True
         self.opening = self.names.index('[') if '[' in self.names else -2
         self.closing = self.names.index(']') if ']' in self.names else -2
-        self.geometry = word.geometry
-        if word.geometry is not None:
-            meanings = {**TURTLE_SYMBOLS, **(word.geometry.symbols or {})}
+        if word.angle is not None:
+            meanings = {**_word.TURTLE_SYMBOLS, **(word.symbols or {})}
             self.actions = np.array(
                 [ACTION_CODES.get(meanings.get(name, ''), 0) for name in self.names],
                 dtype=np.int64,
@@ -177,35 +176,36 @@ class WordKernel(BaseKernel):
 
     def _encode(
         self,
-        modules: Sequence[ModuleSpec],
+        modules: Sequence[Module],
         where: str,
     ) -> tuple[npt.NDArray[np.int64], npt.NDArray[np.float64]]:
         """Return the codes and the parameter table of numeric modules."""
         codes = np.array([self._get_code(module, where) for module in modules], dtype=np.int64)
         table = np.full((len(modules), self.width), np.nan)
-        for row, module in enumerate(modules):
-            table[row, : len(module.parameters)] = [float(item) for item in module.parameters]
+        for row, (_, parameters) in enumerate(modules):
+            table[row, : len(parameters)] = [float(item) for item in parameters]
         return codes, table
 
-    def _get_code(self, module: ModuleSpec, where: str) -> int:
+    def _get_code(self, module: Module, where: str) -> int:
         """Return the code of a module after checking its number of parameters."""
-        arity = self.arities.get(module.name)
-        if arity is None or len(module.parameters) > arity:
+        name, parameters = module
+        arity = self.arities.get(name)
+        if arity is None or len(parameters) > arity:
             error_msg = (
                 f'{self._get_written(module)} in {where} of word {self.path!r} does not fit the alphabet, whose '
                 'symbols '
                 f'and numbers of parameters are {self.arities}.'
             )
             raise RewritingError(error_msg)
-        return self.names.index(module.name)
+        return self.names.index(name)
 
     def _get_successor(self, production: ProductionLaw, variables: list[Expression]) -> int:
         """Compile the successor of a production and return its index."""
-        modules = ModuleSpec.parse_word(production.successor, self.names)
+        modules = self._parse_word(production.successor, self.names)
         text = self._get_production_text(production)
         codes = np.array([self._get_code(module, text) for module in modules], dtype=np.int64)
-        slots = [(row, column) for row, module in enumerate(modules) for column in range(len(module.parameters))]
-        expressions = [modules[row].parameters[column] for row, column in slots]
+        slots = [(row, column) for row, (_, parameters) in enumerate(modules) for column in range(len(parameters))]
+        expressions = [modules[row][1][column] for row, column in slots]
         values = self._get_function(variables, expressions, text) if slots else None
         self.successors.append(_Successor(codes, tuple(slots), values, len(variables)))
         return len(self.successors) - 1
@@ -267,18 +267,18 @@ class WordKernel(BaseKernel):
         for order, production in enumerate(productions):
             text = self._get_production_text(production)
             predecessor = production.predecessor
-            module = predecessor if isinstance(predecessor, ModuleSpec) else ModuleSpec(predecessor)
-            variables = [SR(item) for item in module.parameters]
+            module = self._parse_word(predecessor)[0]
+            variables = [SR(item) for item in module[1]]
             if any(not item.is_symbol() for item in variables) or len(set(variables)) < len(variables):
                 error_msg = f'The predecessor of {text} must have distinct symbols as parameters.'
                 raise RewritingError(error_msg)
             code = self._get_code(module, text)
-            left = ModuleSpec.parse_word(production.left, self.names) if production.left is not None else []
-            right = ModuleSpec.parse_word(production.right, self.names) if production.right is not None else []
+            left = self._parse_word(production.left, self.names) if production.left is not None else []
+            right = self._parse_word(production.right, self.names) if production.right is not None else []
             condition = production.condition
             key: tuple[str, ...] | int = (
                 (
-                    module.name,
+                    module[0],
                     ' '.join(self._get_written(item) for item in left),
                     ' '.join(self._get_written(item) for item in right),
                     str(condition),
@@ -496,9 +496,9 @@ class WordKernel(BaseKernel):
         """Return a word with the segments its geometry draws."""
         frozen_codes = BaseStructureSpec._get_frozen(codes, np.int64)
         frozen_table = BaseStructureSpec._get_frozen(table, np.float64)
-        if self.geometry is None:
+        if self.word.angle is None:
             return WordStructureSpec(self.names, frozen_codes, frozen_table, generation)
-        segments, depths = self._interpret(self.geometry, self.actions[codes], table, generation)
+        segments, depths = self._interpret(self.word, self.actions[codes], table, generation)
         strokes = BaseStructureSpec._get_frozen(segments, np.float64)
         frozen_depths = BaseStructureSpec._get_frozen(depths, np.int64)
         return WordStructureSpec(
@@ -524,8 +524,8 @@ class WordKernel(BaseKernel):
         for production in productions:
             parts += [production.predecessor, production.successor, production.left or '', production.right or '']
         for part in parts:
-            for module in ModuleSpec.parse_word(part, list(declared)):
-                found[module.name] = max(found.get(module.name, 0), len(module.parameters))
+            for name, parameters in WordKernel._parse_word(part, list(declared)):
+                found[name] = max(found.get(name, 0), len(parameters))
         if word.alphabet is None:
             return found
         unknown = sorted(set(found) - set(declared))
@@ -537,29 +537,55 @@ class WordKernel(BaseKernel):
         return {name: found.get(name, 0) for name in declared}
 
     @staticmethod
-    def _get_written(module: ModuleSpec) -> str:
+    def _parse_word(value: Letters, names: Sequence[str] = ()) -> list[Module]:
+        """Return the modules of a word.
+
+        The word is a string of one-character symbols, a module, or a sequence of both. A string item of a sequence is
+        one symbol when it is a declared name or one character long, and a string of one-character symbols otherwise.
+
+        Args:
+            value:
+                The word.
+
+            names:
+                The declared symbol names, which may be longer than one character.
+
+        Returns:
+            modules:
+                The modules of the word, each a pair of its name and its parameters.
+        """
+        if ProductionLaw._is_module(value):
+            return [cast('Module', value)]
+        if isinstance(value, str):
+            return [(value, ())] if value in names else [(item, ()) for item in value]
+        items = cast('Sequence[str | Module]', value)
+        return [module for item in items for module in WordKernel._parse_word(item, names)]
+
+    @staticmethod
+    def _get_written(module: Module) -> str:
         """Return a module as written, such as `A(x, 2)`."""
-        if not module.parameters:
-            return module.name
-        return f'{module.name}({", ".join(str(item) for item in module.parameters)})'
+        name, parameters = module
+        if not parameters:
+            return name
+        return f'{name}({", ".join(str(item) for item in parameters)})'
 
     @staticmethod
     def _get_production_text(production: ProductionLaw) -> str:
         """Return a production as written, such as `B < A → B`, for error messages."""
-        head = WordKernel._get_written(ModuleSpec.parse_word(production.predecessor)[0])
+        head = WordKernel._get_written(WordKernel._parse_word(production.predecessor)[0])
         if production.left is not None:
-            left = ModuleSpec.parse_word(production.left)
+            left = WordKernel._parse_word(production.left)
             head = f'{"".join(WordKernel._get_written(module) for module in left)} < {head}'
         if production.right is not None:
-            right = ModuleSpec.parse_word(production.right)
+            right = WordKernel._parse_word(production.right)
             head = f'{head} > {"".join(WordKernel._get_written(module) for module in right)}'
-        modules = ModuleSpec.parse_word(production.successor)
-        separator = ' ' if any(module.parameters for module in modules) else ''
+        modules = WordKernel._parse_word(production.successor)
+        separator = ' ' if any(parameters for _, parameters in modules) else ''
         return f'{head} → {separator.join(WordKernel._get_written(module) for module in modules)}'
 
     @staticmethod
     def _interpret(
-        geometry: GeometrySpec,
+        word: _word.WordElement,
         actions: npt.NDArray[np.int64],
         table: npt.NDArray[np.float64],
         generation: int,
@@ -569,8 +595,8 @@ class WordKernel(BaseKernel):
         They are drawn for the actions of the modules of the word.
 
         Args:
-            geometry:
-                The word geometry.
+            word:
+                The word element, whose angle, step, contraction, dimension, and heading draw it.
 
             actions:
                 The action code of every module.
@@ -588,14 +614,14 @@ class WordKernel(BaseKernel):
             depths:
                 The branch depth of every segment.
         """
-        step = geometry.step * geometry.contraction**generation
-        angle, heading = np.deg2rad(geometry.angle), np.deg2rad(geometry.heading)
+        step = word.step * word.contraction**generation
+        angle, heading = np.deg2rad(cast('float', word.angle)), np.deg2rad(word.heading)
         values = table[:, 0].copy() if table.shape[1] else np.full(len(actions), np.nan)
         turns = np.isin(actions, TURNS)
         values[turns] = np.deg2rad(values[turns])
-        if geometry.dimension == SPACE_DIMENSION or np.isin(actions, (PUSH, POP)).any():
+        if word.dimension == SPACE_DIMENSION or np.isin(actions, (PUSH, POP)).any():
             segments, depths = _walk_word(actions, values, step, angle, heading)
-            return segments[..., : geometry.dimension], depths
+            return segments[..., : word.dimension], depths
         turn = np.where(np.isnan(values), angle, values)
         turn = np.select([actions == LEFT, actions == RIGHT, actions == REVERSE], [turn, -turn, np.pi], 0.0)
         headings = heading + np.cumsum(turn)

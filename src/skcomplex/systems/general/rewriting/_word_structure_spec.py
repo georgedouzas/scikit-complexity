@@ -10,7 +10,7 @@ import numpy.typing as npt
 
 from ....core.types import AnyArray
 from ._base_structure_spec import BaseStructureSpec
-from ._module_spec import ModuleSpec
+from .types import Module
 
 
 @dataclass(frozen=True)
@@ -63,17 +63,17 @@ class WordStructureSpec(BaseStructureSpec):
         """Whether a word geometry has drawn the word."""
         return self.strokes is not None
 
-    def get_modules(self) -> list[ModuleSpec]:
+    def get_modules(self) -> list[Module]:
         """Return the modules of the word with their parameters.
 
         Returns:
             modules:
-                The modules in order.
+                The modules in order, each a pair of its name and its parameters.
         """
-        modules = []
+        modules: list[Module] = []
         for code, row in zip(self.codes.tolist(), self.parameters, strict=True):
             values = [float(value) for value in row if not np.isnan(value)]
-            modules.append(ModuleSpec(self.alphabet[code], tuple(values)))
+            modules.append((self.alphabet[code], tuple(values)))
         return modules
 
     @property
@@ -84,10 +84,10 @@ class WordStructureSpec(BaseStructureSpec):
         """
         modules = self.get_modules()
         texts = [
-            module.name if not module.parameters else f'{module.name}({", ".join(f"{v:g}" for v in module.parameters)})'
-            for module in modules
+            name if not parameters else f'{name}({", ".join(f"{v:g}" for v in parameters)})'
+            for name, parameters in modules
         ]
-        spaced = any(module.parameters or len(module.name) > 1 for module in modules)
+        spaced = any(parameters or len(name) > 1 for name, parameters in modules)
         return (' ' if spaced else '').join(texts)
 
     def count(self, name: str) -> int:
