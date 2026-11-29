@@ -32,7 +32,6 @@ VEGF = 'tissue/tissue.vegf'
 VESSELS = 'cells/vessels'
 TUMOUR = 'cells/tumour'
 SPROUTS = 'cells/sprouts'
-TISSUE = 'tissue/tissue'
 
 
 class TissueElement(Element):
