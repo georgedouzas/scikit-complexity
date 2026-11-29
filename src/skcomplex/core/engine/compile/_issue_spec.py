@@ -40,9 +40,6 @@ class IssueSpec(BaseSpec):
             The class of the error raised for the problem: `ValidationError` or one of its subclasses for the problems
             validation finds, and the class of the original error for a component that fails to declare.
 
-    See Also:
-        ValidationReportSpec: Holds every issue of a system.
-
     Examples:
         >>> from skcomplex.core.engine.compile import IssueSpec
         >>> issue = IssueSpec('empty', 'system', 'It has no element.', 'Add one.')
