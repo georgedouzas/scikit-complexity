@@ -291,8 +291,8 @@ to fill in as the project takes shape.
   as a matrix group, are values: frozen specs named with the suffix `Spec` and deriving from `BaseSpec`, the only base
   whose hooks have defaults, whose only hook they usually implement is `_check`.
   Any other value a user passes MUST NOT be a class of its own, in the way of scikit-learn. A variant MUST be a string
-  option of its owner, named after what it chooses, such as `rule='stable'`, with the parameters of every variant as
-  plain keywords of the owner. A group of values MUST be plain keywords of its owner, or a list of tuples or a dict
+  option of its owner, named after what it chooses, such as `rule='stable'`, with the settings of the variant in a
+  dict named after the option, such as `rule_params`, as scikit-learn pairs `metric` with `metric_params`. A group of values MUST be plain keywords of its owner, or a list of tuples or a dict
   keyed by name when the owner takes many, as `ColumnTransformer` takes its transformers. The owner MUST check them in
   `_check` when it is prepared, with an error that names the owner and the parameter. A function the user passes MUST
   receive plain arguments, not a record, and a value a public function or method returns to users MUST be a frozen
@@ -410,4 +410,4 @@ to fill in as the project takes shape.
   `BaseObserver`, and `BaseVisual`. Forms, space kinds, and traits are open vocabularies, and the law kinds are the
   seven above.
 
-**Version**: 1.15.0 | **Ratified**: 2023-01-01 | **Last Amended**: 2026-11-28
+**Version**: 1.15.1 | **Ratified**: 2023-01-01 | **Last Amended**: 2026-11-29

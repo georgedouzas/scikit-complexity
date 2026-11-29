@@ -368,3 +368,56 @@ future cases.
   four indicators that `rolling` did not compute. Reddening is an early-warning indicator of critical transitions
   in climate, ecology, finance and medicine (Dakos et al. 2012), so `rolling` gains the kind `'reddening'`, and
   `early_warning` reads all four trends from `rolling`.
+
+## Audit for the scikit-learn way (task 7.1)
+
+Findings, gathered before the proposals of task 7.2. Each names the place, the scikit-learn reason and whether it
+breaks the API. Nothing here is accepted yet.
+
+### Attributes (found while answering the user, 2026-11-29)
+
+- Learned attributes ending in `_` are set outside `_prepare` in 195 places, such as `EllipsePath._run` setting
+  `parameters_`, `angles_` and `cells_`. scikit-learn sets them only in `fit`.
+- `RandomStream.generator_` and `NeighborhoodKernel.paths_` have class-level defaults, so they exist before `prepare`.
+- Public attributes are set outside `__init__` in 27 places. In scikit-learn a public attribute without `_` is only a
+  constructor argument.
+- Systems carry public class attributes of catalog metadata, `field`, `topics`, `references`, `until` and `visual`.
+  scikit-learn keeps such information in tags read through `get_tags`.
+
+### Core components and systems
+
+- **Constructor contract.** `PhaseSpace` copies its arguments into the attributes of its `LatticeSpace` base, and
+  `CellComplexSpace` passes its base a graph the user never gave and overwrites `graph` and `hyperedges` in `prepare`.
+  `BaseSystem.prepare` and `BaseInteraction._prepare_on` set state outside `_prepare`, `Element._check_on` prepares the
+  user's space in place, and a getter of `PassCompiler` sets `nodes_`. `Element.get_params(deep=True)` flattens its
+  values without prefixes, a second way beside `values=`.
+- **Run settings.** `BaseSystem` keeps `until`, `dt`, `observables`, `initial_state`, `invariants` and `schedule` as
+  class attributes beside the `simulate` keywords, and observables arrive three ways. `random_state` seeds the build in
+  the constructor and the dynamics in `simulate`. `System._prepare` sets `system_` to itself, the equation text
+  rendering sits in the estimator, `get_tags` prepares a clone, and `_check_prepared` compares every parameter.
+- **Variants as types.** `Interaction.along` takes six encodings, including `RandomPartition`. The type of the target
+  of `UpdateLaw` picks its mode, and `JumpLaw` encodes requests as `(kind, params)`. `TrainingInteraction` spreads its
+  optimizer settings as keywords, states no laws although training is an experiment in the project's design, and
+  annotates with the private `_Parameter`. Shared noise is stated through `NoiseLaw.process` and through `WienerProcess`
+  roles. `System` takes solvers and backends only as objects or `'auto'`.
+- **Second ways.** A law value is a function or a `CallSpec`. Draws have `normal` beside `draw('norm', ...)` with two
+  vocabularies. Reductions have functions per kind beside `reduction(...)` and `reduce=`, with `over` and `weights`
+  meaning different things. Tensors and state markers are stated in two places, and `EntrySpec` and `TensorSpec` are
+  engine values in components. Requirements state time and space as classes and as tags. Schedules have five
+  vocabularies, and `schedule` names two things. `ties` takes `'first'` or `'order'`. The law class lookup, the domain
+  parsing and the prepared check are each written two or three times.
+- **Names.** `rng` beside `random_state`, `terminal`, `direction` and `activity` with two meanings each, `target` beside
+  `targets`, `default_visual_` as a tuple or a string, `dimension`, `n_dim` and `degree`, `max_iterations` beside
+  scikit-learn's `max_iter`, `count` beside `size`. Law tags do not match the seven law kinds. Spaces, neighbourhoods
+  and times take `label` last and keyword only while other components take it first, and neighbourhoods are components
+  although they are settings. `Tags`, `Observable`, `Period`, `Tensor`, `Member`, `Quantity` and `RandomPartition`
+  derive from `BaseSpec` without the suffix.
+- **Privacy.** 98 files outside components import private component modules, and public names in private modules
+  serve only the engine. `core/systems` imports engine internals and calls 13 private members. `get_states`,
+  `EDGE_KINDS`, `RoleSpec.accepts`, `Tags.get_missing` and the behaviour of some values serve only the engine.
+- **Errors.** About 189 of 281 messages in components and systems name neither the class nor the label. `_check_label`
+  raises `ValidationError` where `LabelError` exists, a training getter raises `ValidationError` where
+  `NotPreparedError` fits, and two checks run while evaluating. `ValidationError` does not derive from `ValueError` and
+  `NotPreparedError` not from scikit-learn's `NotFittedError`. Two errors are never raised, and one check catches bare
+  `Exception`. Validation is hand written where scikit-learn declares `_parameter_constraints`.
+- **Results.** `RequirementsResult` is a declaration, not a result, holds a mutable dict, and lives in `laws`.
