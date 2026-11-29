@@ -50,6 +50,9 @@
       search for each candidate's callers, including private helpers, unused parameters, unused constants and
       branches that no caller reaches, and remove what nothing uses. Known cases: the parameters `triad` and `extra`
       of `TriadVertexElement`, which nothing reads since Holme-Kim growth uses the `further` edges of `'add-node'`
+- [ ] 5.4 Clean up the code the change touched and its base classes: base class methods and hooks that no subclass
+      or caller uses any more, overrides that repeat their base, helpers duplicated across modules by the rewrites,
+      shims and branches kept only for the removed specs, and stale names in docstrings and comments
 - [ ] 5.3 Record in design.md what was removed and anything kept that looks unused, with the reason, such as public
       API or an extension point
 
@@ -62,3 +65,6 @@
 - [x] 6.4 Add delta specs that rewrite every requirement of the main specs that names a removed spec class, so that
       after the sync no main spec names one, as `isotope-labelling`, `learning-dynamics`, `symbolic-analysis`,
       `constraint-satisfaction`, `rewriting-systems`, `molecular-structures` and `search-processes` do now
+
+- [ ] 6.5 Rewrite the main spec requirements that still name removed or renamed classes, such as `MatchLaw`,
+      `LocalRuleLaw`, `LinearProgramLaw` and `GreedyMatchingSpec`, with the names the code has now
