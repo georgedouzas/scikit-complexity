@@ -520,3 +520,45 @@ breaks the API. Nothing here is accepted yet.
   translator's `system_` clash with names used elsewhere. `get_supported_tags` is a public classmethod.
 - **Errors.** About 137 of 309 analysis messages and almost all experiment and solver messages do not name the owner.
   One failure, an invalid option, raises `AnalysisError`, `ValidationError` or `SolverError` by package.
+
+### Systems, docs and README
+
+- **Already the way.** Every system and component constructor only stores its arguments, `_prepare` sets only
+  attributes ending in `_`, all systems end with `label`, `solver` and `backend`, and the seed is always
+  `random_state`.
+- **Constructor contract.** About 53 subclasses of the general systems call the base constructor and inherit its
+  parameters as public attributes that are not theirs, so `SIRSystem(stochastic=True).mode` is `'rate'`. 698 of 741
+  systems take positional parameters, up to five, where scikit-learn makes them keyword only. 98 checks sit inside
+  `_prepare` across 82 systems, only one system has `_check`, and 47 string options are not checked by their system,
+  so they fail later naming an inner component or pass silently.
+- **Variants.** 12 systems take `stochastic` beside the `mode='rate'|'jump'` option of the reactions, and the README
+  shows a third way through `solver=`. `mode` means six unrelated things. Same-model pairs exist, such as `BoidsSystem`
+  and `Boids3dSystem`, `IsingSystem` and `GraphIsingSystem`, `KuramotoSystem` and `KuramotoOnNetworksSystem`, the forced
+  and unforced Van der Pol, the two voter systems, and the two FitzHugh-Nagumo systems in two biology subfields. Only
+  one system uses `*_params`, others spread variant settings as keywords. 131 public methods on 103 interactions serve
+  as extension hooks, and `PolicyRuleInteraction` takes a rule or a subclass override. Some interactions read their
+  model parameters from the element, such as `LorenzElement` holding `sigma`, `rho` and `beta`.
+- **Run settings.** `until` and `dt` are class attributes of most systems and cannot be set with `set_params`,
+  `LatticeGaugeFieldsSystem` overrides `simulate` to change them, and two systems take a step parameter beside `dt`.
+- **Names.** `size`, `n` and `width` each mean several things. The network is `graph`, `network`, `topology` or
+  `ensemble`, the temperature `temperature`, `T` or `kT`. `initial` is a string option in some systems and an array in
+  others. `random_state` defaults to 0 or 1, never `None`, with three annotations, and many stochastic systems have no
+  constructor seed while `simulate` has one. 16 systems build a graph of a hidden size when `graph=None`, two hard code
+  a seed, and 101 hard code a tuned solver in `_prepare` while `get_params` shows `'auto'`.
+  `PowerSeriesAutomatonSystem(field=...)` shadows the catalog attribute `field`.
+- **Duplicates.** Two `StuartLandauInteraction`, two `NodeOscillatorElement`, two `SelfPropulsionInteraction`, and
+  identical element bodies across subfields and fields. 14 subfield packages re-export names of their `common`
+  package. Twelve exported functions return tuples or dicts where a `*Result` fits.
+- **Docs.** The guide shows three shapes of custom system constructors, none the one of the library. 604 of 741
+  docstrings check internals and 103 show `prepare().simulate(...)`. `until` is passed positionally in 52 places. The
+  README compares `solver=` with string solvers that `System` does not accept. One-off interactions appear 139 times in
+  the docs. The docs prepare spaces directly and drive engine kernels.
+- **Minor.** `field` is repeated in 736 classes and equals the package path. 25 elements take extra positional
+  parameters. Roles have defaults in 135 cases and none in 677.
+
+### Bugs found by the audits
+
+- Four tumour elements ignore their dose schedule, `FibonacciRabbitsSystem` and `MultiplierAcceleratorSystem` ignore
+  `previous`, and `StemCellDifferentiationSystem` accepts any `therapy`.
+- `simulate` overwrites the `random_state` and `until` of the user's solver.
+- Wrong inherited attributes on the subclasses of the general systems.
