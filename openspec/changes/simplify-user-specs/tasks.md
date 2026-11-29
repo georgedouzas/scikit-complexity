@@ -84,7 +84,7 @@
 
 ## 7. Audit for the scikit-learn way
 
-- [ ] 7.1 Audit the whole repository, the core, the systems, the docs and the README, for departures from the
+- [x] 7.1 Audit the whole repository, the core, the systems, the docs and the README, for departures from the
       scikit-learn way: class and function shapes, constructor rules, fitted attributes, verbs, options and their
       params, results, validation and error messages, naming, module and package layout, and second ways to do one thing
 - [ ] 7.2 Write the findings in design.md as proposals, each with what it changes, why scikit-learn does it that way,
