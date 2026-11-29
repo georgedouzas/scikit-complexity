@@ -99,7 +99,10 @@ def _fitting(learning_rate=0.05, optimizer='adam'):
         ],
     )
     data = {
-        'values': {'pair.observed_prey': solution.y[0][np.newaxis], 'pair.observed_predator': solution.y[1][np.newaxis]},
+        'values': {
+            'pair.observed_prey': solution.y[0][np.newaxis],
+            'pair.observed_predator': solution.y[1][np.newaxis],
+        },
         'times': TIMES,
     }
     training = TrainingInteraction(
@@ -347,9 +350,5 @@ def test_trained_system_agrees_with_training():
         'outputs.target': lambda t: targets[max(round(t) - 1, 0)],
     }
     error = Observable('error', group='outputs', reduce='sum', expression=_output_error)
-    run = (
-        net.set_params(backend=NumpyBackend())
-        .prepare()
-        .simulate(until=steps, schedule=schedule, observables=[error])
-    )
+    run = net.set_params(backend=NumpyBackend()).prepare().simulate(until=steps, schedule=schedule, observables=[error])
     assert run.get_values('error')[1:].mean() == pytest.approx(expected, abs=1e-10)

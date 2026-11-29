@@ -149,7 +149,7 @@ def test_check_refuses_bad_constraints(constraints: dict[str, object], match: st
 
 
 def test_run_clauses_before_cardinalities() -> None:
-    """Test that the clauses are revealed before the cardinality constraints, which then make the problem unsatisfiable."""
+    """Test that the clauses are revealed before the cardinality constraints, which make the problem unsatisfiable."""
     group = WeightElement('weights', size=3)
     decide = _decide(clauses=[(1,), (2,)], cardinalities=[((1, 2, 3), 1, 'at-most')])
     trajectory = System(elements=[group], interactions=[decide]).prepare().simulate(until=3, random_state=0)

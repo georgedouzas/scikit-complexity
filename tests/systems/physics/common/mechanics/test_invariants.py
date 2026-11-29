@@ -118,5 +118,5 @@ def test_noether_rejects_an_empty_label():
 
 def test_noether_names_the_symmetry_whose_variation_has_too_many_components():
     """Test that a variation of a scalar state by two components raises an error naming the symmetry by its label."""
-    with pytest.raises(AnalysisError, match="symmetry 'shift' varies star.x by 2"):
+    with pytest.raises(AnalysisError, match=r"symmetry 'shift' varies star\.x by 2"):
         noether(HenonHeilesSystem().prepare().system_, lambda s: {'star.x': (1, 1)}, label='shift')

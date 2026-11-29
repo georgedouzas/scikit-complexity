@@ -8,7 +8,6 @@ import numpy.typing as npt
 import pytest
 from sage.all__sagemath_symbolics import CC
 
-from skcomplex.core.components.elements import Element
 from skcomplex.core.errors import AnalysisError, ParameterError, ValidationError
 from skcomplex.core.systems import System
 from skcomplex.systems.biology.common.populations import PopulationElement

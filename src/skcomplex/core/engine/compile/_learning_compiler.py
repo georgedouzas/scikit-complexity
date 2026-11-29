@@ -6,11 +6,12 @@
 import dataclasses
 from collections import defaultdict
 from collections.abc import Callable, Mapping, Sequence
-from typing import cast
 from types import SimpleNamespace
+from typing import cast
 
 import jax.numpy as jnp
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression
 from sklearn.base import clone
 
@@ -241,9 +242,9 @@ class _LearningCompiler(BaseCompiler):
 
         An array does not fit by its path, number of sequences and steps, or trailing shape.
         """
-        data = cast(Mapping[str, object], training.data['values'])
+        data = cast(Mapping[str, npt.ArrayLike], training.data['values'])
         sequences, steps = training._get_shape()
-        times = training.data.get('times')
+        times = cast(npt.ArrayLike | None, training.data.get('times'))
         issues = []
         for path, values in data.items():
             if not problem.parameters.has(path):
@@ -254,7 +255,7 @@ class _LearningCompiler(BaseCompiler):
             expected = (sequences, steps, *problem.parameters.get_entry(path).shape)
             if np.shape(values) != expected:
                 issues.append(self._get_shape_issue(training, path, expected, np.shape(values)))
-        weighted = training.data.get('weights')
+        weighted = cast(npt.ArrayLike | Mapping[str, npt.ArrayLike] | None, training.data.get('weights'))
         weights = weighted if isinstance(weighted, Mapping) else {'loss': weighted}
         labels = {'loss', *(item.label for item in training.metrics)}
         for label, array in weights.items():

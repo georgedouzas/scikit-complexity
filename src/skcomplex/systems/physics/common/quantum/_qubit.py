@@ -9,10 +9,9 @@ The system has the Pauli matrices `x`, `y`, `z` and the ladder operators `plus` 
 from collections.abc import Mapping
 from typing import Annotated, Any
 
+import numpy.typing as npt
 import qutip
 from sage.all__sagemath_symbolics import CC
-
-import numpy.typing as npt
 
 from .....core.components.elements import VisualSpec
 from ._subsystem import SubsystemElement
@@ -49,7 +48,8 @@ class QubitElement(SubsystemElement):
             The dimension of the Hilbert space, 2 by default.
 
         operators:
-            The matrix of every local operator by name and whether it is Hermitian, such as `{'z': (matrix, True)}`, the Pauli and ladder operators by default.
+            The matrix of every local operator by name and whether it is Hermitian, such as `{'z': (matrix, True)}`,
+            the Pauli and ladder operators by default.
 
         basis:
             The index of every basis state by label, such as `{'up': 0, 'down': 1}`, those of a qubit by default.

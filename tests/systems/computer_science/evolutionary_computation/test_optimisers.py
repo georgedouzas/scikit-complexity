@@ -145,7 +145,8 @@ def test_run_algorithm_params_change_the_search() -> None:
     other = _system('particle-swarm', algorithm_params={'inertia': 0.1}).prepare().simulate(until=5, random_state=1)
     assert np.array_equal(default.get_values('search.best')[1:], explicit.get_values('search.best')[1:])
     assert not np.array_equal(
-        default.get_agents('swarm', 5).values['x'].tolist(), other.get_agents('swarm', 5).values['x'].tolist()
+        default.get_agents('swarm', 5).values['x'].tolist(),
+        other.get_agents('swarm', 5).values['x'].tolist(),
     )
 
 

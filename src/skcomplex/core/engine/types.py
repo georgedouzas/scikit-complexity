@@ -91,7 +91,7 @@ class HilbertSpaceProtocol(Protocol):
 
     @property
     def operators(self) -> Mapping[str, tuple[npt.ArrayLike, bool]] | None:
-        """The matrix of every local operator by name and whether it is Hermitian, or `None` for none."""
+        """The matrix and the Hermitian flag of every local operator by name, or `None`."""
 
     @property
     def basis(self) -> Mapping[str, int] | None:

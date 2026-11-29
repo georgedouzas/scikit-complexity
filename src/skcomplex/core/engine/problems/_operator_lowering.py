@@ -350,7 +350,10 @@ class _OperatorView:
 
     @property
     def dimension(self) -> int:
-        """Dimension of the Hilbert space, which the operator compiler checked to be positive."""
+        """Dimension of the Hilbert space.
+
+        The operator compiler checked that it is positive.
+        """
         return int(self.space.dimension or 0)
 
     @property

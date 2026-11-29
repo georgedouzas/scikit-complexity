@@ -36,8 +36,6 @@ SEEDS = 2**31
 ANNEALING = 'annealing'
 COOLED = 1e-3
 N_DIM = 2
-
-
 ALGORITHMS: dict[str, dict[str, object]] = {
     'differential-evolution': {'variant': 'DE/best/1/bin', 'weight': 0.5, 'crossover': 0.2},
     'particle-swarm': {'inertia': 0.9, 'cognitive': 2.0, 'social': 2.0},

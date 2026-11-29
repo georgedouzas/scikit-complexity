@@ -336,7 +336,6 @@ def test_system_runs_a_one_off_interaction_of_a_qubit():
     ],
 )
 def test_compiler_checks_the_space_of_a_subsystem(settings, message):
-    """Test that the space of a subsystem needs a positive dimension, square operators, basis states, and its display."""
+    """Test that a subsystem needs a positive dimension, square operators, basis states, and its display."""
     with pytest.raises(ValidationError, match=message):
         OperatorCompiler._get_view_of(QubitElement('q', **settings))
-

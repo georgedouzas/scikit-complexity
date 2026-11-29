@@ -16,7 +16,7 @@ from sage.all__sagemath_symbolics import CC, Expression, oo
 from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
-from ....core.components.elements import Element, VisualSpec
+from ....core.components.elements import VisualSpec
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import BaseLaw
 from ....core.components.laws.utils import local_operator
@@ -77,8 +77,9 @@ class SpinElement(SubsystemElement):
             The dimension of the Hilbert space, 2 for a spin one half by default.
 
         operators:
-            The matrix of every local operator by name and whether it is Hermitian, such as `{'z': (matrix, True)}`, by default the spin components `x`, `y`, `z` and the
-            ladder operators `plus` and `minus` of a spin one half.
+            The matrix of every local operator by name and whether it is Hermitian, such as `{'z': (matrix, True)}`,
+            by default the spin components `x`, `y`, `z` and the ladder operators `plus` and `minus` of a spin one
+            half.
 
         basis:
             The index of every basis state by label, such as `{'up': 0, 'down': 1}`, `up` and `down` by default.

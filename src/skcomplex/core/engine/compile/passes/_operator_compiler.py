@@ -210,7 +210,14 @@ class OperatorCompiler(BaseCompiler):
 
     @staticmethod
     def _check_space(element: BaseElement, space: HilbertSpaceProtocol) -> None:
-        """Raise an error for a dimension, operator, basis state, or display of a space that misfits.
+        """Raise an error for a dimension, operator, basis state, or display that misfits.
+
+        Args:
+            element:
+                The element that holds the space, which the errors name.
+
+            space:
+                The Hilbert space of the element.
 
         Raises:
             ValidationError:

@@ -7,7 +7,6 @@ from collections.abc import Mapping, Sequence
 from typing import Annotated, ClassVar
 
 import numpy as np
-
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
@@ -33,17 +32,6 @@ class TrainingInteraction(Interaction):
     settings. A recurrent neural network learns to predict a time series, an echo state network fits its readout, and a
     learning agent improves its policy between rounds.
 
-    The data is a dict of the sequences of parameter values that the training steps through. Its key `values` maps the
-    dotted path of a parameter of the nested system, such as `inputs.x`, to its values, an array of shape
-    `(sequences, steps)` followed by the shape of the parameter, such as `(sequences, steps, 1)` for a recurrent
-    network that reads one number per step. At step `k` of sequence `i` every parameter takes its value at `[i, k]`
-    before the laws of the step run, and every sequence starts from the initial values of the system. The key `weights`
-    holds the weights of the steps in the loss and in every metric, an array of shape `(sequences, steps)`, or a
-    mapping from the label of the loss or of a metric to such an array, the others weighting every step equally. The
-    key `times` holds the times of the ends of the inner steps of a system of ordinary differential equations, one per
-    step and increasing from a positive time, since the run starts at time 0. Without them the steps weigh equally and
-    end at the times `1, 2, ...`.
-
     Read more in the user guide, under Interactions.
 
     Args:
@@ -61,7 +49,13 @@ class TrainingInteraction(Interaction):
 
         data:
             The dict of the sequences of the parameters of the nested system that set its inputs and targets at every
-            step, with the keys `values`, `weights`, and `times`.
+            step. Its key `values` maps the dotted path of a parameter, such as `inputs.x`, to an array of shape
+            `(sequences, steps)` followed by the shape of the parameter, and at step `k` of sequence `i` the parameter
+            takes its value at `[i, k]` before the laws of the step run, every sequence starting from the initial
+            values of the system. Its key `weights` holds the weights of the steps in the loss and in every metric, an
+            array of shape `(sequences, steps)` or a mapping from the label of the loss or of a metric to such an
+            array, equal weights by default. Its key `times` holds the increasing positive times of the ends of the
+            inner steps of a system of ordinary differential equations, `1, 2, ...` by default.
 
         optimizer:
             The name of the optimizer, one of `OptimizerKind`. `'sgd'` reads the learning rate, `'momentum'` also
@@ -184,7 +178,7 @@ class TrainingInteraction(Interaction):
             raise ValidationError(error_msg)
 
     def _check_data(self) -> None:
-        """Raise an error for data that is no dict, holds an unknown key, or holds no values or flat arrays.
+        """Raise an error for data that is no dict, has an unknown key, or bad values.
 
         Raises:
             ValidationError:
@@ -199,9 +193,8 @@ class TrainingInteraction(Interaction):
             raise ValidationError(error_msg)
         for key in self.data:
             if key not in DATA_KEYS:
-                error_msg = (
-                    f'Unknown key {key!r} in the data of {self.label!r}. The data takes {", ".join(map(repr, DATA_KEYS))}.'
-                )
+                keys = ', '.join(map(repr, DATA_KEYS))
+                error_msg = f'Unknown key {key!r} in the data of {self.label!r}. The data takes {keys}.'
                 raise ValidationError(error_msg)
         values = self.data.get('values')
         if not isinstance(values, Mapping) or not values:
@@ -222,7 +215,7 @@ class TrainingInteraction(Interaction):
                 raise ValidationError(error_msg)
 
     def _check_arguments(self) -> None:
-        """Raise an error for an optimizer, counts, parameters, observables, or data it rejects.
+        """Raise an error for an optimizer, counts, parameters, observables, or data.
 
         Raises:
             ValidationError:
@@ -235,7 +228,10 @@ class TrainingInteraction(Interaction):
         self._check_data()
 
     def _get_shape(self) -> tuple[int, int]:
-        """Return the number of sequences and of inner steps, the first two axes of the first array of the values."""
+        """Return the number of sequences and of inner steps of the data.
+
+        They are the first two axes of the first array of the values.
+        """
         values = self.data['values']
         if not isinstance(values, Mapping):
             error_msg = f'The values in the data of {self.label!r} are no dict. Prepare the interaction first.'

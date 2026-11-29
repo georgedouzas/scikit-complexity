@@ -13,7 +13,7 @@
       the user answers in 1.3
 - [ ] 2.3 Replace `FiniteVolumeSpec` with keywords of `LatticeSpace`, and `WienerProcessSpec` as the user answers in
       1.3, and remove `ScheduleSpec` and `PhasesScheduleSpec`
-- [ ] 2.4 Replace the optimiser specs of `computer_science/evolutionary_computation` with the option `algorithm` of
+- [x] 2.4 Replace the optimiser specs of `computer_science/evolutionary_computation` with the option `algorithm` of
       `OptimizationInteraction` and `EvolutionaryOptimisersSystem`
 
 ## 3. Records to plain values
@@ -26,9 +26,9 @@
       `MatchingInteraction`, `DatasetSpec` with parameters of `TrainingInteraction`, and `TopologyRequestSpec` as the
       user answers in 1.3
 - [ ] 3.4 Replace `ScenarioSpec` and `PhaseSpec` with dicts of `compare_scenarios` and of the solvers
-- [ ] 3.5 Replace the record specs of rewriting, `AffineSpec`, `GeometrySpec`, `ModuleSpec` and `PrototileSpec`,
+- [x] 3.5 Replace the record specs of rewriting, `AffineSpec`, `GeometrySpec`, `ModuleSpec` and `PrototileSpec`,
       with parameters, tuples or dicts
-- [ ] 3.6 Replace the record specs of the fields, `ClampSpec`, `RadiusSpec`, `RowScoreSpec`, `RegionScoreSpec`,
+- [x] 3.6 Replace the record specs of the fields, `ClampSpec`, `RadiusSpec`, `RowScoreSpec`, `RegionScoreSpec`,
       `AtomMapSpec`, `FragmentSpec`, `LabelMeasurementSpec`, `TracerSpec`, `ReactionSpec`, `ClauseSpec`,
       `CardinalitySpec`, `SymmetrySpec` and `SectorSpec`, and `HilbertSpec` as the user answers in 1.3
 - [ ] 3.7 Replace `LammpsFixSpec` and `MatchSpec` with keyword arguments of the callbacks that receive them

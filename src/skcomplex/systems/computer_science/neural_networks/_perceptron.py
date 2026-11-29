@@ -113,6 +113,10 @@ class SatisfiabilityInteraction(Interaction):
     def _check_clause(self, clause: Sequence[int]) -> None:
         """Raise an error for a clause without literals or with a literal 0.
 
+        Args:
+            clause:
+                The literals of the clause.
+
         Raises:
             ValidationError:
                 The clause holds no literal or a literal 0.
@@ -126,6 +130,10 @@ class SatisfiabilityInteraction(Interaction):
 
     def _check_cardinality(self, cardinality: object) -> None:
         """Raise an error for a cardinality constraint of the wrong form, a literal 0, a bad bound, or sense.
+
+        Args:
+            cardinality:
+                The constraint, a tuple `(literals, bound, sense)`.
 
         Raises:
             ValidationError:

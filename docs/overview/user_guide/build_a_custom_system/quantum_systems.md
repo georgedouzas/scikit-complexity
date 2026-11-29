@@ -40,17 +40,9 @@ to its index, and `display`, the operator whose expectation visuals show. A subs
 A group of subsystems, such as an [`Element`](../core_components/elements.md#element) of spins with one member per
 site of a space, is the tensor product of the spaces of its members, in member order. The initial state of every subsystem is a basis
 label, an index, or a vector. A `SubsystemElement` names the compiler of quantum systems, so `prepare` compiles a
-system of such elements to the operator form by itself. Here a cavity holds a mode truncated at four quanta.
-
-```python
-from skcomplex.systems.physics.common.quantum import ModeElement, mode_space
-
-cavity = ModeElement('cavity', psi=2, **mode_space(4))
-cavity.dimension, sorted(cavity.operators)
-```
-
-The mode has dimension 5 and the operators `annihilate`, `create`, and `number`. Compiling checks that every operator
-is a square matrix of the dimension and that every basis index lies within it, with an error that names the element.
+system of such elements to the operator form by itself. A cavity that holds a mode truncated at four quanta is
+`ModeElement('cavity', psi=2, **mode_space(4))`, of dimension 5. Compiling checks that every operator is a square
+matrix of the dimension and that every basis index lies within it, with an error that names the element.
 
 ## Operators and laws
 

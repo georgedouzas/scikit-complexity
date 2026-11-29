@@ -207,3 +207,48 @@ here.
   `JumpLaw` build from their options, as `privatize-engine-records` did for the engine. Every check of the removed
   specs moved to `_check` of the laws, and the checks of a request, which both laws share, are private methods of
   `BaseLaw`.
+- **Optimiser names.** `OptimizationInteraction(algorithm=...)` and `EvolutionaryOptimisersSystem(algorithm=...)` take
+  `'differential-evolution'`, the default, `'particle-swarm'`, `'evolution-strategy'` and `'covariance-adaptation'`,
+  with the settings of each in `algorithm_params`, whose keys and defaults are the module constant `ALGORITHMS`, as
+  `RULES` holds those of the matching. The system also takes `'annealing'`, which takes no `algorithm_params` and
+  raises when it is given some, since its settings are the keywords `temperature`, `width` and `generations`.
+- **Satisfiability order.** `SatisfiabilityInteraction` reveals its `clauses` first and its `cardinalities` after
+  them, each in the order given, since two keywords hold no common order. Every cardinality constraint is the full
+  tuple `(literals, bound, sense)`.
+- **Symmetries.** `noether(source, generator, *, label='symmetry')` takes the generator as its second argument and
+  the label as a keyword that names the symmetry in its errors. An analysis function has no `_check`, so `noether`
+  checks them itself and raises `AnalysisError`.
+- **Sectors.** `operator_measures(sector=(operator, value))` checks that the sector is a pair of a function and a
+  number and raises `AnalysisError` that names it and the parameter.
+- **Subsystems.** The quantum elements `QubitElement`, `ModeElement`, `SpinElement` and `SiteElement` take
+  `dimension`, `operators`, `basis` and `display` and derive from `SubsystemElement` of the quantum package, which
+  names `QuantumCompiler` and leaves the four keywords out of the values of the element. `QUBIT`, `mode_space()`, the
+  space of a spin and the space of sites are the dicts of these keywords, unpacked into the element, as in
+  `ModeElement('cavity', **mode_space(4))`. `HilbertSpaceProtocol` of the engine stays the contract, and an element
+  that holds the four keywords now satisfies it itself, while a plain `Element` may still hold an object of the
+  protocol in its values. A dimension of `None` takes no space. The checks of the space moved to the operator
+  compiler, which every subsystem passes through, including one written outside the library, and its errors name the
+  element and the keyword.
+- **Training data.** `TrainingInteraction(data=...)` takes a dict with the keys `values`, the mapping of the
+  parameter paths to arrays, `weights` and `times`, as the answer on owners with many settings asks. The settings of
+  the optimizer, `learning_rate`, `momentum`, `beta1` and `beta2`, stay keywords, because they are declared parameters
+  that a schedule of `simulate` changes between epochs, which a dict could not do. The interaction counts the
+  sequences and steps of its data in a private method that the solver and the learning compiler read.
+- **LAMMPS fixes.** The functions of `LammpsSolver(fixes=...)` are typed `FixCommand` in `skcomplex.core.engine.types`,
+  beside `PairArguments`.
+- **Record tuples are complete.** Every record tuple of the field records, the radii of a zone coupling, the
+  reactions of a flux balance, the atom maps, fragments and measurements of labelling, gives all its fields in the
+  order of the old spec with no defaults, so every reader unpacks it the same way. The reaction is typed `Reaction`
+  in `systems/biology/common/metabolism/types.py`, as matching types `Match`.
+- **Labelling helpers.** `AtomMapSpec.origins` is dropped rather than kept as a private helper, since only its own
+  test read it and two products of one metabolite would collide as keys, and the label of a fragment is the private
+  function `_fragment_label`. The checks of `TracerSpec`, `LabelMeasurementSpec` and `ReactionSpec`, which `labelling`
+  and `FluxBalanceInteraction` never called, now run in them, and valid input behaves as before.
+- **Rewriting values.** A module is the tuple `(name, parameters)` of a string and a tuple, typed `Module` in
+  `systems/general/rewriting/types.py` with `Letters`, `Placement` and `Vertices`. A placement is a dict with the keys
+  `scale`, `rotation`, `translation`, `reflect` and `matrix`, whose missing keys take `PLACEMENT_DEFAULTS`, checked by
+  `SubstitutionLaw._check` and reused by `PatchElement` for its tiles. `get_matrix_at` became a private static method
+  of `PatchStructureSpec`, which both its readers already import, since the kernel would close an import cycle
+  through the patch. `WordElement` takes `angle=None` for a word that is not drawn, and another drawing keyword
+  changed from its default without an angle raises. Prototiles are a dict, so their names are unique.
+  `ProductionLaw` checks its words itself rather than parsing them, since the word kernel imports it.
