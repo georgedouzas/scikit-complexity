@@ -16,7 +16,7 @@ The package has one subpackage per concept, and every recipe is imported from it
 | `kinetics` | encounters of distributions | `EncounterInteraction` |
 | `dynamics` | systems given as equations | `EquationInteraction`, `FlowInteraction`, `AnnotatedElement`, `DynamicalSystem`, `NetworkDynamicalSystem`, `ReactionDiffusionSystem`, `StockFlowSystem` |
 | `agents` | agent rules | `MovementInteraction`, `ChoiceInteraction`, `ImitationInteraction`, `EvolutionInteraction`, `BirthDeathInteraction` |
-| `matching` | markets that pair two groups | `MatchingInteraction`, its rule specs, and `MatchSpec` |
+| `matching` | markets that pair two groups | `MatchingInteraction` and its named rules |
 | `rewriting` | words and tilings that grow by rules | `WordElement`, `PatchElement`, `RewritingInteraction`, `ProductionLaw`, `SubstitutionLaw`, their specs, `GeometryVisual`, and `RewritingSolver` |
 
 ## NonnegativeElement
@@ -1525,29 +1525,35 @@ A `MatchingInteraction` pairs requesters with providers by a rule and settles ev
 highest value they accept in their `reserve` state and the quantity they want in `quantity`, and providers the lowest
 value they accept and the quantity they offer. Every match lowers the quantities of both sides and moves the states of
 `transfers`. Here four buyers meet four sellers in a market for one good, and the function `trade` runs one round
-under a given rule.
+under a given rule and its settings.
 
 ```python
 from skcomplex.core.components.elements import Element
 from skcomplex.core.systems import System
-from skcomplex.systems.general.matching import BatchMatchingSpec, MatchingInteraction
+from skcomplex.systems.general.matching import MatchingInteraction
 
 
-def trade(rule, on_match=None):
+def trade(rule, rule_params=None, on_match=None):
     bids = {'reserve': [10.0, 8.0, 6.0, 4.0], 'quantity': 1.0, 'money': 20.0, 'goods': 0.0, 'partner': -1.0}
     asks = {'reserve': [3.0, 5.0, 7.0, 9.0], 'quantity': 1.0, 'money': 0.0, 'goods': 1.0, 'partner': -1.0}
     buyers = Element('buyers', values=bids, size=4)
     sellers = Element('sellers', values=asks, size=4)
     transfers = (('money', -1), ('goods', 1))
     market = MatchingInteraction(
-        'market', requesters='buyers', providers='sellers', rule=rule, transfers=transfers, on_match=on_match
+        'market',
+        requesters='buyers',
+        providers='sellers',
+        rule=rule,
+        rule_params=rule_params,
+        transfers=transfers,
+        on_match=on_match,
     )
     trajectory = System(elements=[buyers, sellers], interactions=[market]).prepare().simulate(until=1, random_state=0)
     value, volume = trajectory.get_values('market.value')[-1], trajectory.get_values('market.volume')[-1]
     return round(float(value), 2), float(volume)
 
 
-trade(BatchMatchingSpec())
+trade('batch')
 ```
 
 A batch auction pairs the buyer at 10 with the seller at 3 and the buyer at 8 with the seller at 5, and both units
@@ -1563,13 +1569,13 @@ pairs the two groups with `pairs`, the primitive of the core that pairs agents, 
 runs once per round of its phase, runs the algorithm of its rule on the offers, and reports `<label>.value`, the
 clearing value weighted by quantity, `<label>.volume`, and `<label>.unmatched`. With `('money', -1)` the value times the
 quantity moves from the requester to the provider, and with `('goods', 1)` the quantity moves back, so the totals stay
-the same. `on_match(match, system)` adds any other effect.
+the same. `on_match` adds any other effect.
 
-**How it combines.** The rule is one of the specs below, or a function `rule(requesters, providers, rng, capacity)`
-that returns pairs, which match at the midpoint of both limits. A name given as a pair, such as
-`reserve=('bid', 'ask')`, names the state of the requesters and of the providers. A labelled
-[`RateLaw`](laws.md#ratelaw) flow map moves amounts between given stocks, while this interaction forms the pairs
-first.
+**How it combines.** The rule is one of the names below, with its settings in the dict `rule_params`, as scikit-learn
+pairs `metric` with `metric_params`. It can also be a function `rule(requesters, providers, rng, capacity)` that
+returns pairs, which match at the midpoint of both limits. A name given as a pair, such as `reserve=('bid', 'ask')`,
+names the state of the requesters and of the providers. A labelled [`RateLaw`](laws.md#ratelaw) flow map moves amounts
+between given stocks, while this interaction forms the pairs first.
 
 **Limits and errors.** A transfer moves value with the sign -1 or quantity with the sign 1, and `prepare` raises a
 `ValidationError` for another sign.
@@ -1588,162 +1594,135 @@ The message reads "The transfer of 'money' has the sign 2. Use one of (-1, 1)."
 
 See its [API entry][skcomplex.systems.general.matching].
 
-## RandomSearchSpec
+### Random search
 
-A `RandomSearchSpec` is the default rule of a matching, the decentralised exchange of Hamill and Gilbert (2016,
-chapter 5). Every requester, in random order, meets up to `tries` providers that still offer something and matches
-when the limits cross, at the midpoint of the two limits or at the limit of one side. Job seekers who meet a few firms
-and buyers in a bazaar search this way. It continues the market of [`MatchingInteraction`](#matchinginteraction).
+The rule `'random-search'` is the default, the decentralised exchange of Hamill and Gilbert (2016, chapter 5). Every
+requester, in random order, meets up to `tries` providers that still offer something and matches when the limits
+cross, at the midpoint of the two limits or at the limit of one side. Job seekers who meet a few firms and buyers in a
+bazaar search this way.
 
 ```python continuation
-from skcomplex.systems.general.matching import RandomSearchSpec
-
-trade(RandomSearchSpec()), trade(RandomSearchSpec(tries=4))
+trade('random-search'), trade('random-search', {'tries': 4})
 ```
 
 With one meeting per buyer two units trade at a mean value of 8.0. With four meetings three units trade at 6.83, since
-more buyers find a seller whose limit they accept. The value rule is `'midpoint'`, `'requester'`, or `'provider'`, and
-the matching raises a `ValidationError` for any other when it checks its rule. See its
-[API entry][skcomplex.systems.general.matching].
+more buyers find a seller whose limit they accept. The setting `value` is `'midpoint'`, `'requester'`, or
+`'provider'`, and the matching raises a `ValidationError` for any other when it checks its rule.
 
-## PartnerMatchingSpec
+### Partners
 
-A `PartnerMatchingSpec` lets requesters pick partners among candidates and then trade at a value. It is a
-`PartnerSpec` of the core with the value of a pair, which only a matching reads. Its settings `candidates`, `choice`,
-`fallback`, `capacity`, and `score` are those of `PartnerSpec`, such as the nearest shops of a buyer or the firms
-within reach of a worker.
+The rule `'partner'` lets requesters pick partners among candidates and then trade at a value. Its settings
+`candidates`, `choice`, `fallback`, `capacity`, and `score` are the keywords of `pairs`, such as the nearest shops of a
+buyer or the firms within reach of a worker, and `value` says the value at which each pair settles.
 
 ```python continuation
-from skcomplex.systems.general.matching import PartnerMatchingSpec
-
-trade(PartnerMatchingSpec())
+trade('partner')
 ```
 
-Each buyer picks a seller whose limit it accepts, and four units trade at a mean value of 6.5. See its
-[API entry][skcomplex.systems.general.matching].
+Each buyer picks a seller whose limit it accepts, and four units trade at a mean value of 6.5.
 
-## PartnerSwitchSpec
+### Partner switch
 
-A `PartnerSwitchSpec` keeps a partner across steps and switches with friction, as in Caiani et al. (2016, chapter 2).
-Every requester samples `sample` providers, and when the lowest limit among them is below that of its partner it
-switches with the probability `1 - exp(intensity (p_new - p_old) / p_new)`. Households that keep their shops and firms
-that keep their banks follow this rule. The state `partner` holds the id of the partner, which is why the traders
-above declare it.
+The rule `'partner-switch'` keeps a partner across steps and switches with friction, as in Caiani et al. (2016,
+chapter 2). Every requester samples `sample` providers, and when the lowest limit among them is below that of its
+partner it switches with the probability `1 - exp(intensity (p_new - p_old) / p_new)`. Households that keep their
+shops and firms that keep their banks follow this rule. The state `partner` holds the id of the partner, which is why
+the traders above declare it.
 
 ```python continuation
-from skcomplex.systems.general.matching import PartnerSwitchSpec
-
-trade(PartnerSwitchSpec())
+trade('partner-switch')
 ```
 
-Three units trade at a mean value of 5.0, the limits of the chosen sellers. See its
-[API entry][skcomplex.systems.general.matching].
+Three units trade at a mean value of 5.0, the limits of the chosen sellers.
 
-## QueueSpec
+### Queue
 
-A `QueueSpec` serves requesters one by one, first come first served. Requesters queue in random order, by decreasing
-reserve, or in order of creation, and each matches at the reserve of the cheapest provider whose reserve it accepts.
-Customers at a shop and households waiting for housing queue this way.
+The rule `'queue'` serves requesters one by one, first come first served. Requesters queue in random order, by
+decreasing reserve, or in order of creation, and each matches at the reserve of the cheapest provider whose reserve it
+accepts. Customers at a shop and households waiting for housing queue this way.
 
 ```python continuation
-from skcomplex.systems.general.matching import QueueSpec
-
-trade(QueueSpec(order='reserve'))
+trade('queue', {'order': 'reserve'})
 ```
 
 The buyers at 10 and 8 buy from the sellers at 3 and 5, so two units trade at a mean value of 4.0, and the buyers at
-6 and 4 get nothing. An unknown order raises a `ValidationError` when the matching checks its rule.
+6 and 4 get nothing. An unknown order, or a key the rule does not take, raises a `ValidationError` when the matching
+checks its rule.
 
 ```python continuation
 from skcomplex.core.errors import ValidationError
 
 try:
-    trade(QueueSpec(order='alphabetical'))
+    trade('queue', {'order': 'alphabetical'})
 except ValidationError as error:
     message = str(error)
 message
 ```
 
-The message reads "Unknown order 'alphabetical'. Use one of ('random', 'reserve', 'sequential')." See its
-[API entry][skcomplex.systems.general.matching].
+The message lists the error of the matching, "Unknown order 'alphabetical' in the rule_params of 'market'. Use one of
+('random', 'reserve', 'sequential')."
 
-## IterativeMatchingSpec
+### Iterative matching
 
-An `IterativeMatchingSpec` moves a value until supply meets demand, the tâtonnement of Walras, as in Hamill and
-Gilbert (2016, chapter 5). From the last clearing value, or the median of the limits, the value moves by
-`p <- p (1 + adjustment (D - S) / (D + S))` until the relative excess of requests falls below `tolerance`. The members
-then match at that value, and the long side is rationed in random order. Prices in general equilibrium and wages in a
-labour market adjust this way.
+The rule `'iterative'` moves a value until supply meets demand, the tâtonnement of Walras, as in Hamill and Gilbert
+(2016, chapter 5). From the last clearing value, or the median of the limits, the value moves by
+`p <- p (1 + adjustment (D - S) / (D + S))` until the relative excess of requests falls below `tolerance`, for at most
+`iterations` steps. The members then match at that value, and the long side is rationed in random order. Prices in
+general equilibrium and wages in a labour market adjust this way.
 
 ```python continuation
-from skcomplex.systems.general.matching import IterativeMatchingSpec
-
-trade(IterativeMatchingSpec())
+trade('iterative')
 ```
 
-The value settles where two units are requested and offered, and both trade at 6.5. See its
-[API entry][skcomplex.systems.general.matching].
+The value settles where two units are requested and offered, and both trade at 6.5.
 
-## ContinuousMatchingSpec
+### Continuous matching
 
-A `ContinuousMatchingSpec` matches offers as they arrive, as a limit order book does, following Caiani et al. (2016,
+The rule `'continuous'` matches offers as they arrive, as a limit order book does, following Caiani et al. (2016,
 chapter 3). An arriving offer matches the best resting offers of the other side at their limits as long as the limits
 cross, and its remainder rests until the end of the matching.
 
 ```python continuation
-from skcomplex.systems.general.matching import ContinuousMatchingSpec
-
-trade(ContinuousMatchingSpec())
+trade('continuous')
 ```
 
-Three units trade at a mean value of 7.0, each at the limit of the offer that was resting. The order of arrival is
-`'random'` or `'sequential'`. See its [API entry][skcomplex.systems.general.matching].
+Three units trade at a mean value of 7.0, each at the limit of the offer that was resting. The setting `arrival` is
+`'random'` or `'sequential'`.
 
-## StableMatchingSpec
+### Stable matching
 
-A `StableMatchingSpec` pairs by mutual preferences, the stable matching of Gale and Shapley that matches medical
-residents with hospitals and students with schools. Requesters rank providers by `requester_preference`, by default
-the lower reserve, and providers rank requesters by `provider_preference`, by default the higher reserve. The solver
-of the `matching` library pairs every requester with at most one provider, so no requester and provider prefer each
-other to their partners.
+The rule `'stable'` pairs by mutual preferences, the stable matching of Gale and Shapley that matches medical residents
+with hospitals and students with schools. Requesters rank providers by `requester_preference`, by default the lower
+reserve, and providers rank requesters by `provider_preference`, by default the higher reserve. Every requester pairs
+with at most one provider, so no requester and provider prefer each other to their partners.
 
 ```python continuation
-from skcomplex.systems.general.matching import StableMatchingSpec
-
-trade(StableMatchingSpec())
+trade('stable')
 ```
 
-Two units trade at a mean value of 4.0, the limits of the providers, since `value='provider'` is the default. See its
-[API entry][skcomplex.systems.general.matching].
+Two units trade at a mean value of 4.0, the limits of the providers, since `value='provider'` is the default.
 
-## MatchSpec
+### Batch matching
 
-A `MatchSpec` records one match that a rule made: the requester, the provider, the quantity, and the value per unit.
-The function `on_match` of a `MatchingInteraction` receives one for every match, such as the loan a borrower takes at a
-rate.
-
-```python continuation
-matches = []
-trade(BatchMatchingSpec(), on_match=lambda match, system: matches.append((match.quantity, match.value)))
-matches
-```
-
-The batch auction makes two matches of one unit, each at 6.5. See its
-[API entry][skcomplex.systems.general.matching].
-
-## BatchMatchingSpec
-
-A `BatchMatchingSpec` collects every offer and clears them at one value, as the call auction that opens a stock
-exchange does. Requesters are sorted by decreasing and providers by increasing limit, and they pair while the limit of
-the requester covers that of the provider. The value is the midpoint of the last paired limits.
+The rule `'batch'` collects every offer and clears them at one value, as the call auction that opens a stock exchange
+does. Requesters are sorted by decreasing and providers by increasing limit, and they pair while the limit of the
+requester covers that of the provider. The value is the midpoint of the last paired limits.
 [`MatchingInteraction`](#matchinginteraction) runs it above, where two units clear at 6.5, and the
 [market in two phases](#a-market-in-two-phases) below runs it over several rounds. It takes no settings.
 
+### Every match
+
+The function `on_match` receives every match as the keyword arguments `requester`, `provider`, `quantity`, `value`,
+and `system`, such as the loan a borrower takes at a rate. A function that reads only some of them takes the others in
+`**kwargs`.
+
 ```python continuation
-BatchMatchingSpec()
+matches = []
+trade('batch', on_match=lambda quantity, value, **kwargs: matches.append((quantity, value)))
+matches
 ```
 
-See its [API entry][skcomplex.systems.general.matching].
+The batch auction makes two matches of one unit, each at 6.5.
 
 ### A market in two phases
 
@@ -1763,7 +1742,7 @@ from skcomplex.core.engine.compile import PhaseSpec
 from skcomplex.core.engine.solvers import MesaSolver
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
-from skcomplex.systems.general.matching import BatchMatchingSpec, MatchingInteraction
+from skcomplex.systems.general.matching import MatchingInteraction
 
 
 class QuoteInteraction(Interaction):
@@ -1811,7 +1790,7 @@ auction = System(
             'auction',
             requesters='buyers',
             providers='sellers',
-            rule=BatchMatchingSpec(),
+            rule='batch',
             reserve=('bid', 'ask'),
             quantity=('demand', 'supply'),
             cap='money',
