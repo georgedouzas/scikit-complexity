@@ -76,7 +76,7 @@ The arguments of `simulate` set how a run starts and evolves. Each one left out 
 the class of the system, its class attributes such as `until` and `dt`.
 
 ```python continuation
-system.until, system.dt, len(system.prepare().simulate().times)
+LotkaVolterraSystem.until, LotkaVolterraSystem.dt, len(system.prepare().simulate().times)
 ```
 
 `LotkaVolterraSystem` tunes `until=50.0` and `dt=0.1`, so a call without them runs fifty years in 501 frames. The
@@ -90,9 +90,12 @@ settings are these.
 - `initial_state` replaces initial values of the [elements](glossary.md#element) for one run, by dotted name.
 - `schedule` sets parameters from functions of time at every frame, such as a slow ramp of a control parameter.
 - `solver` and `backend` choose how the run steps and evaluates its laws, as the section on solvers shows.
-- `random_state` makes a [stochastic](glossary.md#stochastic) run reproducible.
-- `observables` adds quantities computed at every frame, `invariants` names those that must stay constant, and
-  `observers` stream the run to a viewer, as the tutorial [Observe](observe.md) shows.
+- `observers` stream the run to a viewer, as the tutorial [Observe](observe.md) shows.
+
+The seed and what a run records are parameters of the system, set in its constructor or with `set_params`.
+`random_state` makes a [stochastic](glossary.md#stochastic) run reproducible, `observables` adds quantities computed at
+every frame, and `invariants` names those that must stay constant. `until` and `dt` are parameters too, which a call
+of `simulate` overrides for one run.
 
 ### Changing a run
 
@@ -269,8 +272,8 @@ hares, 30, 41, 58, 78, 44, and 9, and the seed 1 gives another path, 30, 49, 64,
 `random_state` draws a fresh path each time.
 
 A ready-made system can draw values of its own when it is prepared, such as the initial headings of a flock or a
-random network. Its parameter `random_state`, as in `VicsekSystem(random_state=4)`, seeds those draws, while the
-`random_state` of `simulate` seeds the run. A run repeats exactly when both are fixed.
+random network. Its parameter `random_state`, as in `VicsekSystem(random_state=4)`, seeds those draws and the run, so
+a run repeats exactly when it is fixed.
 
 A random run answers a question the equations cannot, such as how often the lynx die out within ten years.
 

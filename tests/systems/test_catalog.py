@@ -67,7 +67,7 @@ def test_simulate_reads_the_run_settings_of_an_instance():
     trajectory = system.simulate(until=1)
     assert system.observables_
     assert all(len(trajectory.get_values(spec.label)) == len(trajectory.times) for spec in system.observables_)
-    assert OrderBookSystem().invariants == {'total_money': 1e-6, 'total_shares': 1e-6}
+    assert OrderBookSystem.invariants == {'total_money': 1e-6, 'total_shares': 1e-6}
 
 
 def test_importing_the_systems_imports_no_system_module():
@@ -200,9 +200,11 @@ def test_system_conforms(system: type[BaseSystem], tmp_path: Path):
     """Test that a ready-made system is built, validated, compiled, simulated, logged, and cloned generically."""
     built = system()
     observer = RerunObserver(system.__name__, save_path=tmp_path / 'run.rrd')
-    dt = built.dt or 1.0
-    until = CONFORMANCE_FRAMES * dt if built.until is None else min(built.until, CONFORMANCE_FRAMES * dt)
-    trajectory = built.set_params(random_state=0).prepare().simulate(until, observers=[observer])
+    dt = system.dt or 1.0
+    until = CONFORMANCE_FRAMES * dt if system.until is None else min(system.until, CONFORMANCE_FRAMES * dt)
+    if 'random_state' in built.get_params(deep=False):
+        built.set_params(random_state=0)
+    trajectory = built.prepare().simulate(until, observers=[observer])
     assert _undeclared_laws(built.system_._composite) == []
     problem = trajectory.problem
     assert observer.logged_frames_ == len(trajectory.times)
