@@ -3,6 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -10,6 +11,7 @@ import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN, vector
 
+from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, JumpLaw, UpdateLaw
@@ -170,6 +172,9 @@ class PolyaUrnSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -204,6 +209,7 @@ class PolyaUrnSystem(BaseSystem):
         time: str = 'continuous',
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (),
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -213,6 +219,7 @@ class PolyaUrnSystem(BaseSystem):
         self.added = added
         self.time = time
         self.random_state = random_state
+        self.observables = observables
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the urns and their draws in the chosen time."""

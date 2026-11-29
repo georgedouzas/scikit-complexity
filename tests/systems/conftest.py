@@ -11,12 +11,15 @@ from skcomplex.core.systems import BaseSystem
 
 
 def _configured(system: BaseSystem, **settings: object) -> BaseSystem:
-    """Return a system with the run settings it takes, leaving out those that are `None` or empty."""
+    """Return a system with the run settings it takes, keeping a seed it holds and leaving out empty settings."""
     accepted = system.get_params(deep=False)
     given = {
         name: value
         for name, value in settings.items()
-        if name in accepted and value is not None and not (name == 'observables' and not value)
+        if name in accepted
+        and value is not None
+        and not (name == 'observables' and not value)
+        and not (name == 'random_state' and accepted[name] is not None)
     }
     return system.set_params(**given) if given else system
 

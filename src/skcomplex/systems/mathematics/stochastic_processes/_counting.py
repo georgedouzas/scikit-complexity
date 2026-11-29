@@ -3,6 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol
 
@@ -10,6 +11,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import NN
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 
+from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, JumpLaw, UpdateLaw
@@ -191,6 +193,9 @@ class BernoulliProcessSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -215,6 +220,7 @@ class BernoulliProcessSystem(BaseSystem):
         p: float = 0.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (),
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -222,6 +228,7 @@ class BernoulliProcessSystem(BaseSystem):
         self.n_sequences = n_sequences
         self.p = p
         self.random_state = random_state
+        self.observables = observables
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the sequences and their trials."""

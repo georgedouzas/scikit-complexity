@@ -7,6 +7,7 @@ The module covers sample-space-reducing processes, their cascades, and fragmenta
 # License: MIT
 
 import math
+from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol
 
@@ -14,6 +15,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
+from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -276,6 +278,9 @@ class SampleSpaceReducingSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -301,6 +306,7 @@ class SampleSpaceReducingSystem(BaseSystem):
         lam: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (),
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -309,6 +315,7 @@ class SampleSpaceReducingSystem(BaseSystem):
         self.n_states = n_states
         self.lam = lam
         self.random_state = random_state
+        self.observables = observables
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the balls at the top state and their jumps."""
@@ -342,6 +349,9 @@ class FragmentationSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -366,6 +376,7 @@ class FragmentationSystem(BaseSystem):
         rate: float = 0.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (),
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -373,6 +384,7 @@ class FragmentationSystem(BaseSystem):
         self.size = size
         self.rate = rate
         self.random_state = random_state
+        self.observables = observables
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the initial object and its breaking."""
@@ -413,6 +425,9 @@ class CascadingSampleSpaceReducingSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -438,6 +453,7 @@ class CascadingSampleSpaceReducingSystem(BaseSystem):
         mu: float = 1.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (),
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -446,6 +462,7 @@ class CascadingSampleSpaceReducingSystem(BaseSystem):
         self.n_states = n_states
         self.mu = mu
         self.random_state = random_state
+        self.observables = observables
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of one ball at the top state per cascade and their jumps."""

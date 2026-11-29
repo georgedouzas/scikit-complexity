@@ -6,12 +6,14 @@ The module covers random walks, persistent and autoregressive walks, and diffusi
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol
 
 import numpy as np
 from sage.all__sagemath_symbolics import NN, ZZ, sqrt
 
+from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
@@ -568,6 +570,9 @@ class RandomWalkSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -605,6 +610,7 @@ class RandomWalkSystem(BaseSystem):
         floor: float | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (),
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -617,6 +623,7 @@ class RandomWalkSystem(BaseSystem):
         self.absorbing = absorbing
         self.floor = floor
         self.random_state = random_state
+        self.observables = observables
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the walkers on a line and their steps in the chosen time."""
@@ -686,6 +693,9 @@ class WeakeningOrnsteinUhlenbeckSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -713,6 +723,7 @@ class WeakeningOrnsteinUhlenbeckSystem(BaseSystem):
         D: float = 0.25,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (),
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -722,6 +733,7 @@ class WeakeningOrnsteinUhlenbeckSystem(BaseSystem):
         self.ell = ell
         self.D = D
         self.random_state = random_state
+        self.observables = observables
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the particles on a line and the force that holds them."""
@@ -755,6 +767,9 @@ class AgeingRandomWalkSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -780,6 +795,7 @@ class AgeingRandomWalkSystem(BaseSystem):
         nu: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (),
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -788,6 +804,7 @@ class AgeingRandomWalkSystem(BaseSystem):
         self.p = p
         self.nu = nu
         self.random_state = random_state
+        self.observables = observables
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the walkers and the rule of their steps."""
@@ -820,6 +837,9 @@ class PersistentRandomWalkSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -845,6 +865,7 @@ class PersistentRandomWalkSystem(BaseSystem):
         persistence: float = 0.8,
         random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        observables: Sequence[Observable] = (),
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -852,6 +873,7 @@ class PersistentRandomWalkSystem(BaseSystem):
         self.n_walkers = n_walkers
         self.persistence = persistence
         self.random_state = random_state
+        self.observables = observables
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the walkers on a line and their persistent steps."""
@@ -888,6 +910,9 @@ class RandomWalkWithMemorySystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -914,6 +939,7 @@ class RandomWalkWithMemorySystem(BaseSystem):
         sigma: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (),
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -922,6 +948,7 @@ class RandomWalkWithMemorySystem(BaseSystem):
         self.alpha = alpha
         self.sigma = sigma
         self.random_state = random_state
+        self.observables = observables
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the walkers on a line and their steps."""

@@ -128,7 +128,7 @@ from sklearn.base import clone
 
 from skcomplex.core.engine.viz import RerunObserver
 
-system = HareLynxSystem(random_state=0).prepare()
+system = HareLynxSystem().prepare()
 observer = RerunObserver('hare_lynx', save_path=Path(tempfile.mkdtemp()) / 'run.rrd')
 trajectory = system.simulate(until=10 * HareLynxSystem.dt, observers=[observer])
 copy = clone(system)

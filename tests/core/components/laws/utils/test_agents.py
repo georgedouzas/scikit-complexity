@@ -147,12 +147,12 @@ def test_interaction_invariant_checks_the_total_of_its_agents(creates, violated)
     system = System(
         elements=[LenderElement('holders', money=5.0, size=3)],
         interactions=[PaymentsInteraction('payments', holders='holders', creates=creates)],
-    ).prepare()
+    )
     total = Observable('total_money', group='holders', variable='money', reduce='sum')
-    settings = {'until': 3, 'observables': [total], 'invariants': {'total_money': 1e-9}}
+    system.set_params(observables=[total], invariants={'total_money': 1e-9}).prepare()
     if violated:
         with pytest.raises(ConservationError, match='invariant total_money'):
-            system.simulate(**settings)
+            system.simulate(until=3)
         return
-    trajectory = system.simulate(**settings)
+    trajectory = system.simulate(until=3)
     assert trajectory.get_agents('holders', 3).values['money'].sum() == pytest.approx(15.0)

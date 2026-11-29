@@ -3,12 +3,14 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
 from sage.all__sagemath_symbolics import Expression, exp, oo, pi, sin
 from sage.sets.real_set import RealSet
 
+from ....core.components import Observable
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import UpdateLaw
 from ....core.components.laws.utils import series
@@ -473,6 +475,9 @@ class LotkaVolterraSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -502,6 +507,7 @@ class LotkaVolterraSystem(BaseSystem):
         d: float = 0.4,
         K: float | None = None,
         label: str = 'system',
+        observables: Sequence[Observable] = (),
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -513,6 +519,7 @@ class LotkaVolterraSystem(BaseSystem):
         self.b = b
         self.d = d
         self.K = K
+        self.observables = observables
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of prey and predators whose populations oscillate.
