@@ -352,3 +352,19 @@ No test tested only the removed code.
   interaction and the role.
 - **Schedules.** `ScheduleSpec` and `PhasesScheduleSpec` are removed as the design says. The phases a system declared
   through the schedule of its discrete time are gone with them, since no public owner took them.
+
+### Duplicates across packages (decided by the user, 2026-11-29)
+
+The user's rules: follow the scikit-learn way, and put a part in the core when it is useful for other current or
+future cases.
+
+- `FreeFlightInteraction` had two identical copies, in `nonlinear_oscillators` and `mechanics`. It becomes one class in
+  `systems/physics/common/particles`, the shared package of the field, and the old exports are dropped.
+- The mechanics module copied the private core helpers that find a state by its path and turn an observable into a
+  formula of the states, since a field may not import private core names. Reading an observable as a formula of a
+  system's states serves every field that analyses a symbolic system, so it becomes one public core function in
+  `core/analysis`, named by its operation. Results stay plain data with no helper methods, as in scikit-learn.
+- `early_warning` copied the private core trend of a rolling statistic for its spectral reddening, the only one of its
+  four indicators that `rolling` did not compute. Reddening is an early-warning indicator of critical transitions
+  in climate, ecology, finance and medicine (Dakos et al. 2012), so `rolling` gains the kind `'reddening'`, and
+  `early_warning` reads all four trends from `rolling`.
