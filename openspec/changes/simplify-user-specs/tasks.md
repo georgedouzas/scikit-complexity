@@ -7,7 +7,7 @@
 
 ## 2. Variants to options
 
-- [ ] 2.1 Replace the matching specs with the option `rule` of `MatchingInteraction` in `systems/general/matching`,
+- [x] 2.1 Replace the matching specs with the option `rule` of `MatchingInteraction` in `systems/general/matching`,
       as the user answers in 1.3
 - [ ] 2.2 Replace the rule specs with an option of the local rules of `UpdateLaw`, or keep them as law operands, as
       the user answers in 1.3
