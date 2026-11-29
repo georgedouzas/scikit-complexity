@@ -698,7 +698,6 @@ class FieldFunctionsPass(BasePass):
             limiter=first.limiter,
             riemann=first.riemann,
             critical=critical,
-            expressions=tuple(columns),
             speeds=(
                 FieldFunctionsPass._get_function_speeds(laws, parameters, n_dim, owner)
                 or FieldFunctionsPass._compile_speeds(columns, states, printer, owner)

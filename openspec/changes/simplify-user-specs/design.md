@@ -230,6 +230,48 @@ No test tested only the removed code.
 - The `_get_support` declarations of the NumPy and Numba backends and of some solvers, which each class declares for
   itself.
 
+### Constructor parameters
+
+A scan with `ast` of every `__init__` in `src/skcomplex` found 10249 parameters stored as `self.name = name`. Each
+counts as read when its class, a base, or a subclass reads the attribute, or another module reads `.name` on an object
+that is not `self`, or the code reads it by string. The string reads are `getattr` with a built name, such as
+`getattr(target, f'{name}_{drug}')`, the declared parameters that the engine collects through `_get_specs` and
+`get_params`, the keywords that a rule or a constraint takes by the names of its signature, and the values of agents,
+which every trajectory of an agent based system records. 193 parameters passed none of the readers of their own module
+and were read by hand.
+
+Removed:
+
+- `core/engine/problems/_finite_volume_kernel.py`: `FiniteVolumeKernel(expressions=...)`, the symbolic fluxes, which
+  only `FieldFunctionsPass` passed and nothing read, since the kernel runs the compiled fluxes, Jacobians and speeds.
+
+Kept although they look unused:
+
+- The optimizer settings `learning_rate`, `momentum`, `beta1` and `beta2` of `TrainingInteraction`, which the learning
+  compiler reads as declared parameters through `_get_specs`.
+- Roles that only name the elements an interaction binds, such as `cows`, `banks`, `traders` and `customers`, which the
+  engine reads through their role specs.
+- Values of agents that no rule reads, such as `HouseholdElement.social_class`, and counters that rules write, such as
+  `DinerElement.served`, `TillElement.washes`, `JobseekerElement.hired` and `RestaurantElement.sold`, since the
+  trajectory records every value of every agent.
+- Values read by a built name, such as the drug parameters `alpha_an` and `u50_im` of
+  `AngiogenesisImmunotherapyTumourElement` and the goals and strengths of `StandoffElement`, or by the keywords of a
+  rule, such as `CellAdhesionInteraction.area_strength`, `RoadElement.slowdown`, `PathCellElement.amino` and the payoffs
+  of `IteratedPrisonerElement`.
+- Settings that another module reads with `getattr` and a default, such as `OperatorSolver.max_dimension`,
+  `PatchElement.filled` and the moves, rule, schedule, values and width of `MetropolisSolver`.
+- The states of the shared elements of the fields, such as `x`, `y`, `w` and `theta`, which laws of other modules read.
+
+Documented but ignored, for the user to decide:
+
+- `FibonacciRabbitsSystem(previous=...)`: `_get_states` sets `'pairs[-1]'` to `0.0` in place of `self.previous`.
+- `MultiplierAcceleratorSystem(previous=...)`: `_get_states` sets `'Y[-1]'` to `100.0` in place of `self.previous`.
+- The dose schedule of `VaccinatedTumourElement` and `DelayedVaccinatedTumourElement`, `period`, `width`, `start` and
+  `doses`, of `RadiationCompetitionElement`, `period` and `width`, and of `DrugToxicityElement`, `period`, `width` and
+  `doses`. The systems pass the same values to the dosing interaction or the pulse, which read the copies of the
+  system, so a schedule set on the element, or through `set_params` of its path, changes nothing. The combination
+  therapies read the schedule from their element, such as `count=tumour.doses`, which looks like the intended wiring.
+
 ## Decisions taken while applying
 
 - **Matching rule names.** `MatchingInteraction(rule=...)` takes `'random-search'`, `'partner'`, `'partner-switch'`,
