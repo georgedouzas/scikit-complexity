@@ -421,3 +421,43 @@ breaks the API. Nothing here is accepted yet.
   `NotPreparedError` not from scikit-learn's `NotFittedError`. Two errors are never raised, and one check catches bare
   `Exception`. Validation is hand written where scikit-learn declares `_parameter_constraints`.
 - **Results.** `RequirementsResult` is a declaration, not a result, holds a mutable dict, and lives in `laws`.
+
+### Engine, analysis and experiments
+
+- **Correctness.** `Simulation._start` overwrites the `random_state` and `until` of the user's own solver object
+  without cloning it, so a value the user set on a solver is silently replaced, and there are two ways to seed a run.
+  Solver options are checked only when a run starts, and no solver, backend or observer has a `_check`. An experiment
+  stores every field of every analysis result per run, including the echoed input series and compiled problems.
+- **Results.** `ExperimentResult` has methods (`get_column`, `get_series`, `get_ensemble`, `get_summary`,
+  `convert_to_frame`, the property `rows`) and wraps private run records, where scikit-learn returns a dict of arrays
+  like `cv_results_`. Seven results hold a compiled problem and several hold private records. `StabilityResult` holds
+  the analysis logic as private methods. `values` is the echoed input in about 25 results and the output in others,
+  `samples` has three meanings, and `estimates` is a dict in some results and a DataFrame in others. Union results
+  carry up to 31 optional fields of which a kind fills a few. `NetworkSnapshotResult.get_graph` is a helper method.
+  `Trajectory` is mutable, stores `agents` as `agents_by_frame`, and `get_member` takes a compiled problem.
+- **Experiments.** `analyses=` with `bind_analysis` turns every result field into an output, beside `outputs=` that also
+  takes callables, where scikit-learn takes `scoring={'name': callable}`. Nine experiments take `solver=` and four
+  `observables=`, which the system already holds. `executor` is missing from `calibrate`, two seeding schemes coexist,
+  two experiments set the global NumPy seed and change third party logger levels, and none has `verbose`. Outputs are
+  `output`, `outputs` positional or `outputs` keyword, counts are `n` or `n_samples`, `replicates` means two things,
+  and a scenario `schedule` differs from the `simulate` one. `CalibrationResult` hard codes its metrics and no
+  experiment takes scikit-learn scorers or splitters.
+- **Analysis signatures.** Kind settings are flat keywords, up to 16 per function, against `*_params` in components.
+  Selectors mix `kind` with `measure`, `method`, `law`, `rule` and `redundancy`, and `entropy` has two ways to say
+  Shannon. Options mix hyphens and underscores. Counts are `samples`, `n`, `resamples`, `bootstrap`, `simulations`,
+  `tries`, `sweeps` or `population` beside `n_*`, and significance is `level`, `significance` or `confidence`, with
+  `level` meaning three things. `normalize`, `frames`, `points` and `at` each mean two things. `random_state` defaults
+  to 0 in four functions and `None` elsewhere. `parameters=` overrides system values in two analyses and means control
+  values in two others.
+- **Packages.** Three analyses fit systems and share their fields, which the project's design calls an experiment of
+  identification. There are four ways to compile a system and three to run it, and the public `compile_problem` and
+  `run_problem` serve only the library. 60 private module imports cross packages, the public `AnySystem` names the
+  private `_CompositeSystem`, which still exists beside `System`. `Simulation.extend`, `JaxBackend.advance` and
+  `unroll`, and `AnalysisTags` are public but serve only the library, and `HorizonError` lives outside `core.errors`.
+  Invariants and the clock each have two ways.
+- **Solvers.** Variant subclasses that add no parameter (the SDE, split, convolution and Monte Carlo variants), against
+  the rule that a variant is a string option. About 18 solver constructors take positional arguments where
+  scikit-learn makes them keyword only. `schedule`, `method` beside `scheme`, `precision`, `parallel` and the
+  translator's `system_` clash with names used elsewhere. `get_supported_tags` is a public classmethod.
+- **Errors.** About 137 of 309 analysis messages and almost all experiment and solver messages do not name the owner.
+  One failure, an invalid option, raises `AnalysisError`, `ValidationError` or `SolverError` by package.
