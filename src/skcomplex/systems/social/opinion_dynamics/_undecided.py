@@ -6,7 +6,6 @@ They live on a network and in the mean-field flows between them.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, runtime_checkable
 
@@ -224,7 +223,7 @@ class ThreeStateOpinionSystem(BaseSystem):
             if voter.alive and isinstance(voter, UndecidedView):
                 voter.opinion = ThreeStateOpinionSystem._redraw(voter, system)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)
@@ -366,7 +365,7 @@ class UndecidedFlowsSystem(BaseSystem):
             ),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         population = UndecidedFlowsElement(

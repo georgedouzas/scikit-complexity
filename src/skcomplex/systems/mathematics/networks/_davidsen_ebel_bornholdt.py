@@ -6,7 +6,6 @@ Triadic closure and node turnover at a fixed size give high clustering.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from typing import Annotated
 
 import networkx as nx
@@ -14,7 +13,6 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
@@ -126,7 +124,7 @@ class DavidsenEbelBornholdtSystem(BaseSystem):
         self.links = links
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the Davidsen-Ebel-Bornholdt network, whose closure and turnover give high clustering."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

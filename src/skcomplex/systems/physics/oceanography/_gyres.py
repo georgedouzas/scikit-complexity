@@ -6,7 +6,6 @@ The module holds the circulation of a closed ocean basin under a wind stress on 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -233,12 +232,12 @@ class DoubleGyreSystem(BaseSystem):
         viscosity: Expression = s.target.nu
         return viscosity
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the wind-driven circulation of a closed ocean basin.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         spacing = self.length / self.n_sites

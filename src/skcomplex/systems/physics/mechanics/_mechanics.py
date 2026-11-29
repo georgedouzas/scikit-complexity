@@ -6,7 +6,7 @@ The module covers pendulums, oscillators, projectiles, and collisions.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -15,7 +15,6 @@ from sage.all__sagemath_symbolics import SR, oo
 from sage.sets.real_set import RealSet
 
 from ....core import systems
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import EventLaw, RateLaw
@@ -445,14 +444,14 @@ class ProjectileSystem(systems.BaseSystem):
         self.mass = mass
         self.drag = drag
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a particle launched under uniform gravity, optionally slowed by linear drag.
 
         The drag acts even when its coefficient is zero, so that the horizontal position moves as a state.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         radians = np.radians(self.angle)
@@ -529,12 +528,12 @@ class HarmonicOscillatorSystem(systems.BaseSystem):
         self.mass = mass
         self.damping = damping
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a particle on a spring, optionally damped.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         interactions: list[BaseInteraction] = [RestoringForceInteraction('spring', target='mass', k=self.k)]
@@ -606,12 +605,12 @@ class PendulumSystem(systems.BaseSystem):
         self.g = g
         self.l = l
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a pendulum, whose angle follows Newton's second law `m l θ'' = -m g sin θ`.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         bob = Element('bob', values={'theta': self.theta, "theta'": self.omega, 'm': self.m, 'g': self.g, 'l': self.l})
@@ -695,12 +694,12 @@ class DrivenDampedOscillatorSystem(systems.BaseSystem):
         self.F = F
         self.omega = omega
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a mass on a spring with damping and a periodic force.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         self.system_ = systems.System(
@@ -775,12 +774,12 @@ class BouncingBallSystem(systems.BaseSystem):
         self.g = g
         self.e = e
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a ball that falls under gravity and bounces off the floor.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         self.system_ = systems.System(
@@ -863,12 +862,12 @@ class NewtonsCradleSystem(systems.BaseSystem):
         self.length = length
         self.g = g
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of pendulum balls in a row that pass momentum along by elastic collisions.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         spacing = self.diameter + self.gap
@@ -960,12 +959,12 @@ class CircularBilliardSystem(systems.BaseSystem):
         self.vy = vy
         self.radius = radius
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a particle moving freely inside a circle and reflecting off its wall.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         particle = DiscBilliardElement('particle', x=self.x, y=self.y, vx=self.vx, vy=self.vy, radius=self.radius)

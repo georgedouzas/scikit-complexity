@@ -13,7 +13,6 @@ from sage.all__sagemath_symbolics import SR, Expression, cos, oo, sin
 from sage.sets.real_set import RealSet
 from scipy import stats
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
@@ -512,12 +511,12 @@ class WilsonCowanSystem(BaseSystem):
         )
         return inhibition
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the Wilson-Cowan system of interacting excitatory and inhibitory populations.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         cortex = WilsonCowanElement(
@@ -628,12 +627,12 @@ class ThetaNeuronsSystem(BaseSystem):
         levels = (np.arange(size) + 0.5) / size
         return [float(value) for value in center + width * stats.cauchy.ppf(levels)]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a network of theta neurons.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         phases = np.random.default_rng(self.random_state).uniform(0.0, 2 * math.pi, self.n_neurons)
@@ -716,12 +715,12 @@ class WinnersTakeAllSystem(BaseSystem):
         self.tau = tau
         self.x = x
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a winner-take-all network of units.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         units = [
@@ -818,12 +817,12 @@ class PolyhomeostaticNeuronSystem(BaseSystem):
         gradient: Expression = 1 - (2 + 1 / neuron.mu) * rate + rate**2 / neuron.mu
         return gradient
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a neuron.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         neuron = PolyhomeostaticNeuronElement(

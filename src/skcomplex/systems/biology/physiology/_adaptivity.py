@@ -7,13 +7,11 @@ The responses are stimulus-response, adaptive response, and anticipation.
 # License: MIT
 
 
-from collections.abc import Sequence
 from typing import Annotated
 
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -237,12 +235,12 @@ class AdaptiveResponseCostsSystem(BaseSystem):
         self.width = width
         self.period = period
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system, a system that meets recurring demands by stimulus-response.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         if self.strategy not in STRATEGIES:

@@ -6,7 +6,6 @@ The elements excite their neighbours with a transmission probability.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from functools import partial
 from types import SimpleNamespace
 from typing import Annotated
@@ -193,12 +192,12 @@ class KinouchiCopelliSystem(BaseSystem):
         phase = s.target.phase
         return [UpdateLaw(phase, where(phase == source, where(SR(1), destination, source), phase), source=source)]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the Kinouchi-Copelli network of excitable elements.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         graph = self.graph

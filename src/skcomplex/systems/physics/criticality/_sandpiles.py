@@ -201,12 +201,12 @@ class FixedEnergySandpileSystem(BaseSystem):
         self.density = density
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the pile, built from its model parameters.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         size = int(np.prod(self.shape))
@@ -290,12 +290,12 @@ class ZhangSandpileSystem(BaseSystem):
         following[tuple(rng.integers(size) for size in energies.shape)] += rng.uniform(0.0, packet)
         return following
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the Zhang sandpile, a continuous sandpile whose unstable sites give away all their energy.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         energies = np.random.default_rng(self.random_state).uniform(0.0, self.threshold, size=tuple(self.shape))
@@ -442,12 +442,12 @@ class SelfOrganizedBranchingSystem(BaseSystem):
         self.p = p
         self.generations = generations
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the tree of the self-organized branching process.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         self.system_ = System(

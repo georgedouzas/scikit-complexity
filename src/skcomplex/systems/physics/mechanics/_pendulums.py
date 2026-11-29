@@ -7,7 +7,7 @@ The module covers double, coupled, parametric, magnetic, and ballistic pendulums
 # License: MIT
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -16,7 +16,6 @@ from sage.all__sagemath_symbolics import Expression, cos, oo, sign, sin
 from sage.sets.real_set import RealSet
 
 from ....core import systems
-from ....core.components import Observable
 from ....core.components.elements import Element, Period
 from ....core.components.interactions import Interaction
 from ....core.components.laws import EventLaw, RateLaw
@@ -941,12 +940,12 @@ class DoublePendulumSystem(systems.BaseSystem):
         self.l2 = l2
         self.g = g
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a pendulum hanging from the bob of another.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         pendulum = DoublePendulumElement(
@@ -1046,12 +1045,12 @@ class CoupledPendulumsSystem(systems.BaseSystem):
         self.l2 = l2
         self.g = g
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of two pendulums whose bobs are joined by a spring.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         self.system_ = systems.System(
@@ -1144,12 +1143,12 @@ class CartPendulumSystem(systems.BaseSystem):
         self.g = g
         self.F = F
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a pendulum hanging from a cart that slides along a horizontal track.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         cart = CartPendulumElement('cart', y=self.y, theta=self.theta, m1=self.m1, m2=self.m2, l=self.l, g=self.g)
@@ -1241,12 +1240,12 @@ class ParametricPendulumSystem(systems.BaseSystem):
         self.c = c
         self.direction = direction
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a pendulum whose suspension point oscillates.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         motion = ParametricPendulumInteraction(
@@ -1335,12 +1334,12 @@ class MagneticPendulumSystem(systems.BaseSystem):
         self.gamma = gamma
         self.d = d
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a magnetic bob on a string swinging above magnets on a circle.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         angles = 2 * np.pi * np.arange(self.n_magnets) / self.n_magnets
@@ -1529,12 +1528,12 @@ class BallisticPendulumSystem(systems.BaseSystem):
         self.l = l
         self.g = g
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a bullet that sticks in the block of a pendulum at rest.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         pendulum = BallisticPendulumElement(
@@ -1651,12 +1650,12 @@ class HuygensClocksSystem(systems.BaseSystem):
         self.lam = lam
         self.theta_c = theta_c
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of pendulum clocks on supports joined by springs.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         clocks = [

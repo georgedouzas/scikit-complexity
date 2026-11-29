@@ -6,14 +6,12 @@ The module holds the beam-beam map of colliding beams and a mass that sticks and
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
 from sage.all__sagemath_symbolics import cos, exp, oo, pi, sin
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw, UpdateLaw
@@ -221,12 +219,12 @@ class BeamBeamMapSystem(BaseSystem):
         self.nu = nu
         self.c = c
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a particle that meets the opposite beam once every turn.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         self.system_ = System(
@@ -324,12 +322,12 @@ class FrictionOscillatorSystem(BaseSystem):
         self.g = g
         self.v_stick = v_stick
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a mass on a spring that sticks and slips under friction.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         friction = StickSlipInteraction(

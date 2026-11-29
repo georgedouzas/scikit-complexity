@@ -168,7 +168,7 @@ class BouchaudMezardWealthSystem(BaseSystem):
         flow = BouchaudMezardWealthSystem._get_flow
         return [RateLaw(s.target.W, flow(s.target, s.source)), RateLaw(s.source.W, flow(s.source, s.target))]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         returns = Interaction('returns', roles={'target': 'agents'}, laws=self._get_returns)

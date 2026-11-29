@@ -7,14 +7,13 @@ The scale factor of a homogeneous universe evolves under matter and dark energy.
 # License: MIT
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from types import SimpleNamespace
 from typing import Annotated
 
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -183,12 +182,12 @@ class FriedmannExpansionSystem(BaseSystem):
         self.omega_matter = omega_matter
         self.omega_lambda = omega_lambda
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the scale factor of a homogeneous universe of matter and dark energy.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         square = self.H0**2 * (

@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
@@ -301,7 +301,7 @@ class ProduceMarketSystem(BaseSystem):
         masks = [sum(1 << int(item) for item in rng.choice(n_items, size, replace=False)) for size in sizes]
         return np.array(masks, dtype=float)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

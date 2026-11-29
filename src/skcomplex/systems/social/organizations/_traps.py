@@ -6,7 +6,6 @@ They run from success to the successful to drift to low performance.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -256,7 +255,7 @@ class SuccessToTheSuccessfulSystem(BaseSystem):
         """
         return s.target.b / s.target.lifetime
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         allocation = Interaction(
@@ -380,7 +379,7 @@ class ShiftingTheBurdenSystem(BaseSystem):
         """Return the erosion of capability by the intervention."""
         return s.target.erosion * s.target.intervention * s.target.capability
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         burden = BurdenElement(
@@ -507,7 +506,7 @@ class EscalationSystem(BaseSystem):
         desired = _get_desired_b(race)
         return where(desired > race.b, desired - race.b, 0) / race.adjustment_time
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         race = ArmsRaceElement(
@@ -650,7 +649,7 @@ class PolicyResistanceSystem(BaseSystem):
         """
         return PolicyResistanceSystem._pull(s.target, 'c') / s.target.intensification_time
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         standoff = StandoffElement(
@@ -786,7 +785,7 @@ class DriftToLowPerformanceSystem(BaseSystem):
         performance = s.target
         return performance.erosion * (performance.perceived - performance.desired) / performance.goal_time
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         element = PerformanceElement(

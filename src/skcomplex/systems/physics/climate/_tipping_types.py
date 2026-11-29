@@ -7,7 +7,6 @@ The module covers bifurcation-, noise-, and rate-induced tipping of a stochastic
 # License: MIT
 
 import math
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -15,7 +14,6 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import NoiseLaw, RateLaw
@@ -480,12 +478,12 @@ class SuteraFraedrichTippingSystem(BaseSystem):
         root = C1 * mu * b2 + math.sqrt((C1 * mu * b2) ** 2 - 4 * C1 * mu * a2)
         return math.sqrt(root / 2)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the planet at its warm equilibrium and its energy balance.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
 
         Raises:
             ValidationError:
@@ -595,12 +593,12 @@ class RampedStochasticFoldSystem(BaseSystem):
         self.phi0 = phi0
         self.phi1 = phi1
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a stochastic fold ramped through the tipping point of its lower branch.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         fold = RampedFoldElement('system', x=RampedStochasticFoldSystem._lower_branch(self.a, self.b, self.phi0))
@@ -712,12 +710,12 @@ class LeadingFollowingCascadeSystem(BaseSystem):
         self.mu = mu
         self.omega = omega
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the ramped leader and its forced follower.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
 
         Raises:
             ValidationError:

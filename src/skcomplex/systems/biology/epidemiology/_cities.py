@@ -6,7 +6,6 @@ The epidemics spread on the contacts of people who visit the same locations of a
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
@@ -14,7 +13,6 @@ import networkx as nx
 import numpy as np
 from sage.all__sagemath_symbolics import NN
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -260,12 +258,12 @@ class EpisimsCitySystem(BaseSystem):
         self.closed = closed
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a synthetic city in the spirit of EpiSims.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

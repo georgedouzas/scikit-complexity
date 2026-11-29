@@ -6,7 +6,6 @@ It is the diffusion of good working conditions from buyers to suppliers.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from typing import Annotated, Protocol, runtime_checkable
 
 import networkx as nx
@@ -15,7 +14,6 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
@@ -190,7 +188,7 @@ class SupplyChainDiffusionSystem(BaseSystem):
                 graph.add_edge(factory, client, weight=float(rng.integers(1, 11)))
         return graph
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

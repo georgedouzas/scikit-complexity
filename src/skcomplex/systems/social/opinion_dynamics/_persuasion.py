@@ -6,7 +6,6 @@ The impact is social.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast, runtime_checkable
 
@@ -15,7 +14,6 @@ import numpy as np
 from sage.all__sagemath_symbolics import NN, ZZ, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction, RandomPartition
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -464,7 +462,7 @@ class SznajdSystem(BaseSystem):
         self.share = share
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         graph = self.graph
@@ -547,7 +545,7 @@ class GalamMajoritySystem(BaseSystem):
         self.share = share
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         citizens = CitizenElement(
@@ -641,7 +639,7 @@ class SocialImpactSystem(BaseSystem):
         self.noise = noise
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

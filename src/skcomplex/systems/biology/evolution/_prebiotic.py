@@ -16,7 +16,6 @@ import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -282,12 +281,12 @@ class EigenQuasispeciesSystem(BaseSystem):
         gained = u * source_fitness * source.x + kept * (1 - sigma) * s.target.x
         return [UpdateLaw(s.target.x, gained / self._get_mean_fitness(master))]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of shares of a population around a master sequence.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         labels = ['master', *(f'k{k}' for k in range(1, self.classes + 1))]
@@ -378,12 +377,12 @@ class HypercyclesSystem(BaseSystem):
         self.omega = omega
         self.topology = topology
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a hypercycle of self-replicating molecules.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         if self.topology == 'cycle':

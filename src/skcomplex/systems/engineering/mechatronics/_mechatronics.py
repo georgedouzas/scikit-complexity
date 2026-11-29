@@ -6,7 +6,6 @@ The DC motor is built from components and a Lagrangian.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -293,7 +292,7 @@ class DcMotorSystem(BaseSystem):
         dissipation: Expression = s.target.b * s.target.phi.diff(s.t) ** 2 / 2
         return dissipation
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         self.system_ = System(
@@ -408,7 +407,7 @@ class QuarterCarSystem(BaseSystem):
         self.b = b
         self.kt = kt
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         car = Element('car', values={'y1': 0.0, 'y2': 0.0, 'm1': self.m1, 'm2': self.m2})

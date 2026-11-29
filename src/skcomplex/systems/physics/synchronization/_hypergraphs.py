@@ -16,7 +16,6 @@ import xgi
 from sage.all__sagemath_symbolics import sin
 from scipy import stats
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -142,6 +141,8 @@ class HypergraphKuramotoSystem(BaseSystem):
     dt = 0.1
     observables = tuple(order_parameter('order', 'oscillators'))
 
+    random_state: int
+
     def __init__(
         self,
         n_oscillators: int = 60,
@@ -175,12 +176,12 @@ class HypergraphKuramotoSystem(BaseSystem):
         """
         return xgi.fast_random_hypergraph(n_oscillators, [links, triangles], seed=seed)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of Kuramoto oscillators coupled in pairs and by three-body interactions.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         hypergraph = self._get_simplices(self.n_oscillators, self.links, self.triangles, self.random_state)

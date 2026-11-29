@@ -4,13 +4,10 @@
 # License: MIT
 
 
-from collections.abc import Sequence
-
 import networkx as nx
 import numpy as np
 
 from ....core import systems
-from ....core.components import Observable
 from ....core.components.spaces import AdjacencyNeighborhood, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MetropolisSolver
@@ -95,12 +92,12 @@ class GraphIsingSystem(systems.BaseSystem):
         self.sampler = sampler
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the Ising spins on the nodes of a graph, all up or random at the start.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         graph = self.graph

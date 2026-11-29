@@ -6,14 +6,13 @@ The immunity lasts a fixed period.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from types import SimpleNamespace
 from typing import Annotated
 
 from sage.all__sagemath_symbolics import NN, Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -161,12 +160,12 @@ class DelayedSIRSSystem(BaseSystem):
         infected = home.a * (home.x + away.e * away.x) * (1 - self._get_infected_or_immune(home, s.t))
         return [UpdateLaw(home.x, infected)]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of two cities.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         past = {f'x[-{step}]': 0.0 for step in range(1, MAX_RECOVERY + 1)}

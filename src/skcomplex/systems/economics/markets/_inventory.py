@@ -6,7 +6,6 @@ The delays are of perception, response, and delivery.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -227,7 +226,7 @@ class CarDealerSystem(BaseSystem):
             RateLaw({s.target.inventory: -1}, _get_sales(dealer), label='sales'),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         dealer = CarDealershipElement(

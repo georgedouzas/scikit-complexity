@@ -7,7 +7,6 @@ The synapses adapt to the activity of the neurons they join.
 # License: MIT
 
 import math
-from collections.abc import Sequence
 from itertools import permutations
 from types import SimpleNamespace
 from typing import Annotated
@@ -17,7 +16,6 @@ import numpy as np
 from sage.all__sagemath_symbolics import cos, oo, sin, tanh
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element, Period
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
@@ -524,12 +522,12 @@ class STDPNetworkSystem(BaseSystem):
         self.kappa = kappa
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of theta neurons on a random directed network.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)
@@ -643,12 +641,12 @@ class AdaptiveDelayNetworkSystem(BaseSystem):
         self.tau0 = tau0
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of phase units coupled all to all through adaptive delays.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

@@ -278,12 +278,12 @@ class IsingSystem(systems.BaseSystem):
         self.sampler = sampler
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the Ising spins of a torus, all up or random at the start.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         shape = IsingSystem._get_square(self.size)
@@ -293,7 +293,7 @@ class IsingSystem(systems.BaseSystem):
             else np.random.default_rng(self.random_state).choice([-1.0, 1.0], size=shape)
         )
         space = LatticeSpace(shape)
-        if not context:
+        if not self.observables:
             self.observables_ = (
                 Observable('energy', function=partial(IsingSystem._get_energy, IsingSystem._get_pairs(space))),
             )
@@ -391,18 +391,18 @@ class PottsSystem(systems.BaseSystem):
         first, second = pairs[:, 0], pairs[:, 1]
         return float(-(couplings[first] * (colors[first] == colors[second])).sum())
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the q-state Potts system on a torus, which orders below the temperature `1 / ln(1 + sqrt q)`.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         shape = IsingSystem._get_square(self.size)
         colors = np.random.default_rng(self.random_state).integers(0, self.q, size=shape).astype(float)
         space = LatticeSpace(shape)
-        if not context:
+        if not self.observables:
             self.observables_ = (
                 Observable('energy', function=partial(PottsSystem._get_energy, IsingSystem._get_pairs(space))),
             )
@@ -498,18 +498,18 @@ class XYSystem(systems.BaseSystem):
         first, second = pairs[:, 0], pairs[:, 1]
         return float(-(couplings[first] * np.cos(angles[first] - angles[second])).sum())
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the planar spins of a torus at random angles.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         shape = IsingSystem._get_square(self.size)
         angles = np.random.default_rng(self.random_state).uniform(0, 2 * np.pi, size=shape)
         space = LatticeSpace(shape)
-        if not context:
+        if not self.observables:
             self.observables_ = (
                 Observable('energy', function=partial(XYSystem._get_energy, IsingSystem._get_pairs(space))),
             )

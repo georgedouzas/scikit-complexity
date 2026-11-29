@@ -6,7 +6,7 @@ The outbreaks spread on networks of heterogeneous degree.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -220,12 +220,12 @@ class HeterogeneousMeanFieldSIRSystem(BaseSystem):
         mean: Expression = total(weight * term(pair), over=s.target.other) / total(weight, over=s.target.other)
         return mean
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the SIR epidemic on an uncorrelated power-law network.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         degrees = np.arange(self.k_min, self.k_max + 1, dtype=float)

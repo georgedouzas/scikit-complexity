@@ -3,14 +3,13 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from types import SimpleNamespace
 from typing import Annotated
 
 from sage.all__sagemath_symbolics import SR, Expression, exp, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, EventLaw, RateLaw
@@ -245,12 +244,12 @@ class HodgkinHuxleySystem(BaseSystem):
             gate: float(opening / (opening + closing)) for gate, (opening, closing) in self._get_gate_rates(v).items()
         }
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the Hodgkin-Huxley neuron.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         gates = self._get_resting_gates(self.v)
@@ -381,12 +380,12 @@ class FitzhughNagumoODESystem(BaseSystem):
         self.epsilon = epsilon
         self.I = I
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the FitzHugh-Nagumo neuron.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         kinetics = FitzHughNagumoInteraction(

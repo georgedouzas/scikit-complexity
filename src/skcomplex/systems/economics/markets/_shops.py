@@ -7,7 +7,7 @@ It also holds the digital market that removes distance.
 # License: MIT
 
 import math
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping
 from types import SimpleNamespace
 from typing import Annotated, Protocol, SupportsFloat, cast, runtime_checkable
 
@@ -609,7 +609,7 @@ class ShopsSystem(BaseSystem):
         for shop in shops:
             shop.money = float(shop.money - shop.sales * shop.unit_cost - shop.fixed_cost)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

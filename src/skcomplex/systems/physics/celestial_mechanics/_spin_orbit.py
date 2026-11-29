@@ -7,9 +7,9 @@ The module holds the spin-orbit coupling of a dumbbell and relativistic orbits.
 # License: MIT
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from types import SimpleNamespace
-from typing import Annotated, ClassVar
+from typing import Annotated
 
 from sage.all__sagemath_symbolics import Expression, cos, oo, sin, sqrt
 from sage.sets.real_set import RealSet
@@ -281,7 +281,7 @@ class KeplerianDumbbellSystem(BaseSystem):
     references = ('Dilão and Murteira 2020', 'Dilão 2023')
     until = 60.0
     dt = 0.05
-    invariants: ClassVar[Mapping[str, float]] = {'dumbbell.energy': 1e-6, 'dumbbell.angular_momentum': 1e-6}
+    invariants: Mapping[str, float] | None = {'dumbbell.energy': 1e-6, 'dumbbell.angular_momentum': 1e-6}
     observables = (
         Observable('energy', _get_dumbbell_energy, element='dumbbell'),
         Observable('angular_momentum', _get_dumbbell_momentum, element='dumbbell'),
@@ -322,12 +322,12 @@ class KeplerianDumbbellSystem(BaseSystem):
         self.epsilon = epsilon
         self.mu = mu
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of two masses on a rigid arm that orbit a primary.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         dumbbell = DumbbellElement(
@@ -462,12 +462,12 @@ class RelativisticOrbitSystem(BaseSystem):
         self.alpha = alpha
         self.epsilon = epsilon
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the inverse radius of a planet along its polar angle.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         planet = Element('planet', values={'u': self.u, "u'": self.du})

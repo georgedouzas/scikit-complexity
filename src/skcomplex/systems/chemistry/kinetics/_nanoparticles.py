@@ -9,7 +9,6 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.spaces import BaseSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, ScipyODESolver
@@ -146,7 +145,7 @@ class NanoparticleCoronaSystem(BaseSystem):
         """
         return 4 * (radius + protein_radius) ** 2 / protein_radius**2
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the nanoparticles, the proteins, and the binding and release reactions.
 
         The proteins are free and bound, and every protein binds and is released.

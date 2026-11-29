@@ -16,7 +16,6 @@ from pysat.formula import IDPool
 from pysat.solvers import Solver
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -312,7 +311,7 @@ class PerceptronSatisfiabilitySystem(BaseSystem):
         self.load = load
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         if self.n_weights % 2 == 0:

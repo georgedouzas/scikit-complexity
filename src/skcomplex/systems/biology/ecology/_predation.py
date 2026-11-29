@@ -4,14 +4,12 @@
 # License: MIT
 
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
 from sage.all__sagemath_symbolics import Expression, exp, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, JumpLaw, RateLaw, UpdateLaw
 from ....core.components.laws.utils import clip
@@ -353,14 +351,14 @@ class RosenzweigMacarthurSystem(BaseSystem):
         self.phi_end = phi_end
         self.rate = rate
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of fast prey and slow predators.
 
         Their carrying capacity shrinks at a rate.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         prey = self.prey
@@ -454,12 +452,12 @@ class NicholsonBaileySystem(BaseSystem):
         self.a = a
         self.c = c
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of hosts and parasitoids in discrete generations.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         self.system_ = System(
@@ -559,14 +557,14 @@ class LotkaVolterraWithHarvestingSystem(BaseSystem):
         self.prey_harvest = prey_harvest
         self.predator_harvest = predator_harvest
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of Lotka-Volterra predation with harvesting.
 
         Both species are harvested with a constant effort.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         self.system_ = System(
@@ -667,12 +665,12 @@ class StochasticPredatorPreySystem(BaseSystem):
         self.m = m
         self.stochastic = stochastic
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of prey and predators born and killed one at a time.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         self.system_ = System(

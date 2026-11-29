@@ -8,7 +8,6 @@ The network is Raman's toy network by default.
 
 from collections.abc import Sequence
 
-from ....core.components import Observable
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -59,12 +58,12 @@ class ElementaryFluxModesSystem(BaseSystem):
         super().__init__(label, solver=solver, backend=backend)
         self.knockouts = knockouts
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the toy network of Raman.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         closed = {f'{bound}_{name}': 0.0 for name in self.knockouts for bound in ('lower', 'upper')}

@@ -5,7 +5,6 @@
 
 from collections.abc import Mapping, Sequence
 
-from ....core.components import Observable
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -147,12 +146,12 @@ class ReactionNetworkSystem(BaseSystem):
         """
         return 'auto'
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to an element for every species and the reactions between them.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         self.system_ = System(

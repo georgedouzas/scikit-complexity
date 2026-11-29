@@ -12,7 +12,6 @@ from types import SimpleNamespace
 import numpy as np
 import numpy.typing as npt
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
@@ -454,12 +453,12 @@ class FHPLatticeGasSystem(BaseSystem):
         self.radius = radius
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the gas, built from its model parameters.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         space = LatticeSpace(tuple(self.shape), geometry='triangular').prepare()
@@ -560,12 +559,12 @@ class HPPLatticeGasSystem(BaseSystem):
         self.full = full
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the gas, built from its model parameters.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         space = LatticeSpace(tuple(self.shape), boundary='periodic').prepare()

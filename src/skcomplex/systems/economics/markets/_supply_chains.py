@@ -6,7 +6,6 @@ It is a supply chain of four echelons with delays.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from itertools import pairwise
 from types import SimpleNamespace
 from typing import Annotated
@@ -725,7 +724,7 @@ class BeerGameSystem(BaseSystem):
             ],
         )
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         throughput = self.demand * self.dispatch_time

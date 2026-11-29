@@ -12,7 +12,6 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, ZZ
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, CallSpec, UpdateLaw
@@ -358,12 +357,12 @@ class RandomBooleanNetworkSystem(BaseSystem):
         self.annealed = annealed
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a Kauffman random Boolean network.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
 
         Raises:
             ValidationError:
@@ -441,12 +440,12 @@ class YeastCellCycleSystem(BaseSystem):
         super().__init__(label, solver=solver, backend=backend)
         self.active = active
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the Boolean network of the yeast cell cycle of Li et al.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         nodes = [BooleanNodeElement(name, x=int(name in self.active)) for name in YEAST_NODES]

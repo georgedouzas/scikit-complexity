@@ -198,12 +198,12 @@ class NeutralClusteringSystem(BaseSystem):
                 pairs.extend(zip(indices.ravel().tolist(), neighbours.ravel().tolist(), strict=True))
         return pairs
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of organisms that divide.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         lattice = (self.shape,) if isinstance(self.shape, int) else tuple(self.shape)

@@ -12,7 +12,6 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.laws.utils import pulse
 from ....core.engine.backends import BaseBackend
@@ -170,12 +169,12 @@ class HormoneCascadeAmplifierSystem(BaseSystem):
         self.start = start
         self.width = width
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the adenylate cyclase cascade.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         if len(self.alpha) != len(STAGES) or len(self.beta) != len(STAGES):

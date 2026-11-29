@@ -6,7 +6,6 @@ It is set against the food a growing population needs.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -237,7 +236,7 @@ class RiceFoodBalanceSystem(BaseSystem):
             RateLaw({population: -1}, population / s.target.life_expectancy, label='death_rate'),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         region = RiceBalanceElement(

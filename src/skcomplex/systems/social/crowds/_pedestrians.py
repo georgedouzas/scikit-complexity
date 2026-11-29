@@ -3,7 +3,6 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -12,7 +11,6 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, exp, oo, sqrt
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import ObjectiveLaw, RateLaw
 from ....core.components.spaces import ContinuousSpace, RadiusNeighborhood
@@ -265,7 +263,7 @@ class SocialForceSystem(BaseSystem):
         self.speed = speed
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

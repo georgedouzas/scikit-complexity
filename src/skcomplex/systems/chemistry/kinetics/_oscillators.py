@@ -3,14 +3,12 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, ScipyODESolver
@@ -188,7 +186,7 @@ class BrusselatorODESystem(BaseSystem):
         self.a = a
         self.b = b
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the reactor and the four reactions of the Brusselator."""
         super()._prepare(context)
         self.system_ = System(
@@ -321,7 +319,7 @@ class OregonatorSystem(BaseSystem):
         """Return the propensity `x^2` of the disproportionation of bromous acid."""
         return s.target.x**2
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the reactor and the five reactions of the Oregonator."""
         super()._prepare(context)
         reactor = OregonatorElement(
@@ -440,7 +438,7 @@ class CubicAutocatalysisSystem(BaseSystem):
         """Return the residence time `1 / F` of the continuously fed reactor."""
         return 1 / s.target.F
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the reactor, the autocatalysis, the decay, and the flows.
 
         The flows run through the reactor.

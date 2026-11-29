@@ -11,7 +11,6 @@ from collections.abc import Sequence
 import numpy as np
 import numpy.typing as npt
 
-from ....core.components import Observable
 from ....core.components.spaces import LatticeSpace, RadiusNeighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -80,7 +79,7 @@ class FredkinReplicatorSystem(BaseSystem):
         self.initial = initial
         self.radius = radius
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the cells, a circumference by default, and their parity rule."""
         super()._prepare(context)
         if self.initial is None:

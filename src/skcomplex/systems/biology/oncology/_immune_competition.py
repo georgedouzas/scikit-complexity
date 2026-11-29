@@ -6,7 +6,6 @@ The theory describes the competition between tumour and immune cells.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from functools import partial
 from types import SimpleNamespace
 
@@ -228,12 +227,12 @@ class ImmuneCompetitionSystem(BaseSystem):
         self.kill = kill
         self.inhibition = inhibition
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the competition between tumour cells and immune cells.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         activities = activity_grid(self.classes)

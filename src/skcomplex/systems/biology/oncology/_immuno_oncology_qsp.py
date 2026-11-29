@@ -3,7 +3,6 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 
 from sage.all__sagemath_symbolics import Expression, pi
@@ -199,12 +198,12 @@ class ImmunoOncologyQspSystem(BaseSystem):
         self.k12 = k12
         self.k21 = k21
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of cells and the antibody of the patient, and their reactions.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         elements = [

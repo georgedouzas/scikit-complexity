@@ -404,7 +404,7 @@ class NkTechnologySystem(BaseSystem):
             matrix[others, column] = 1.0
         return matrix
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)
@@ -472,7 +472,7 @@ class ArthurPolakSystem(BaseSystem):
         self.max_components = max_components
         self.max_inputs = max_inputs
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         primitives = (NAND, FALSE, TRUE)

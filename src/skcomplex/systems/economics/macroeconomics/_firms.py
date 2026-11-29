@@ -3,7 +3,6 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol
 
@@ -248,7 +247,7 @@ class ToyFirmInvestmentSystem(BaseSystem):
         self.pbar = pbar
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         profits = self.pbar + 2.0 * np.random.default_rng(self.random_state).random(self.n_firms)

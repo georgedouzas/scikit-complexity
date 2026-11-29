@@ -6,7 +6,6 @@ The agents have many internal configurations.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from typing import Annotated, Protocol
 
 import numpy as np
@@ -264,7 +263,7 @@ class StandardizedAgentsSystem(BaseSystem):
         del system
         agent.spin = float(StandardizationInteraction._get_spins(np.array(agent.configuration)))
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

@@ -6,7 +6,7 @@ The Schrödinger equation runs as two real fields or as a particle on the sites 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from types import SimpleNamespace
 from typing import Annotated, Any
 
@@ -16,7 +16,6 @@ import scipy.sparse as sp
 from sage.all__sagemath_symbolics import CC, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import RateLaw
@@ -413,12 +412,12 @@ class SchrodingerSystem(BaseSystem):
         self.formulation = formulation
         self.gamma = gamma
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a Gaussian wave packet that follows the Schrödinger equation.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
 
         Raises:
             ValidationError:

@@ -6,7 +6,6 @@ The firms switch to cheaper lenders.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated, ClassVar, Protocol, cast, runtime_checkable
 
@@ -539,7 +538,7 @@ class CreditNetworksSystem(BaseSystem):
         firm.rate = value
         bank.lent += quantity
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

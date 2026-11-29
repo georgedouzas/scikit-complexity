@@ -6,14 +6,12 @@ The jumps are jump processes and the Langevin equations are chemical Langevin eq
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver
@@ -286,7 +284,7 @@ class ChemicalLangevinEquationSystem(BaseSystem):
         reactor = s.reactants[0]
         return reactor.c4 * reactor.x
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the reactor and the four channels of Schlögl's reaction.
 
         The channels are chemical Langevin equations.

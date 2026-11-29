@@ -6,7 +6,7 @@ They choose by their past satisfaction.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from typing import Annotated, Protocol, runtime_checkable
 
 import networkx as nx
@@ -324,7 +324,7 @@ class PerishableGoodsDuopolySystem(BaseSystem):
                 product.shelved -= restock
                 customer.freshness += fresh
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

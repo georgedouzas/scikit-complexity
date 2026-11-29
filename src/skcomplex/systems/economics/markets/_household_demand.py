@@ -299,7 +299,7 @@ class HouseholdDemandSystem(BaseSystem):
         quintiles = np.minimum((np.argsort(np.argsort(budgets)) * 5) // len(budgets), 4)
         return np.asarray(means, dtype=float)[quintiles] + deviation * rng.normal(size=len(budgets))
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

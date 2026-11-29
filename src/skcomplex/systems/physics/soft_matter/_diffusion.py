@@ -15,7 +15,6 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, exp, oo, sin, sqrt, vector
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import NoiseLaw, RateLaw, UpdateLaw
@@ -532,12 +531,12 @@ class BrownianMotionSystem(BaseSystem):
         self.n_dim = n_dim
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to free Brownian particles with or without inertia.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         space = ContinuousSpace(n_dim=self.n_dim)
@@ -644,12 +643,12 @@ class OpticalTrapSystem(BaseSystem):
         self.blink_period = blink_period
         self.duty = duty
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of overdamped particles in a harmonic optical trap.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         n_dim = len(self.k)
@@ -731,12 +730,12 @@ class KramersEscapeSystem(BaseSystem):
         self.D = D
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of particles in a double well that start in the left well.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         positions = -1.0 + np.random.default_rng(self.random_state).normal(0.0, 0.1, self.n_particles)
@@ -812,12 +811,12 @@ class MultiplicativeNoiseSystem(BaseSystem):
         self.L = L
         self.convention = convention
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of free particles in a box with position-dependent noise.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         noise = ModulatedNoiseInteraction(
@@ -896,12 +895,12 @@ class ScaledBrownianMotionSystem(BaseSystem):
         self.K = K
         self.t0 = t0
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of walkers whose diffusion coefficient changes in time.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         self.system_ = System(
@@ -991,12 +990,12 @@ class DiffusionInASpeckleFieldSystem(BaseSystem):
         self.D = D
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of Brownian particles in a random speckle field.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

@@ -8,7 +8,7 @@ The agents combine self-propulsion, flocking, noise, and a soft repulsion betwee
 
 import functools
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -423,12 +423,12 @@ class ActivePassiveFlockingSystem(BaseSystem):
             ),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the active and passive agents at random places and velocities in a periodic box.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
 
         Raises:
             ValidationError:

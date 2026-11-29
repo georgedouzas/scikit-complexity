@@ -7,7 +7,6 @@ The polymers are chains of self-propelled beads bonded by springs.
 # License: MIT
 
 import math
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -15,7 +14,6 @@ import numpy as np
 from sage.all__sagemath_symbolics import cos, oo, sin, sqrt
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element, Period
 from ....core.components.interactions import Interaction
 from ....core.components.laws import NoiseLaw, RateLaw
@@ -213,12 +211,12 @@ class ActivePolymerSystem(BaseSystem):
         self.D_r = D_r
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of an active polymer, a Rouse chain of active Brownian beads.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         angles = np.random.default_rng(self.random_state).uniform(0.0, 2 * np.pi, self.n_beads)

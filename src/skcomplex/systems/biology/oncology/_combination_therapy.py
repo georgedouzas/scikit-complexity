@@ -6,7 +6,6 @@ The other therapies are immunotherapy, viruses, antibodies, and antiangiogenic d
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -980,12 +979,12 @@ class ChemoimmunotherapySystem(BaseSystem):
         kill: Expression = target.a1 * ratio / (target.g1 * abs(target.A) ** target.l + ratio)
         return kill
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a tumour with NK cells.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         tumour = ChemoimmunotherapyTumourElement(
@@ -1263,12 +1262,12 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
         self.u_chemo2 = u_chemo2
         self.u_vaccine = u_vaccine
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of two competing tumour clones.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         tumour = ClonalTumourElement(
@@ -1443,14 +1442,14 @@ class ChemovirotherapySystem(BaseSystem):
         shape: Expression = shapes[infusion]
         return shape
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of tumour cells, an oncolytic virus, and a drug.
 
         The tumour cells are uninfected and infected, and the drug is chemotherapeutic.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         if self.infusion not in INFUSIONS:
@@ -1584,12 +1583,12 @@ class GliomaChemovirotherapySystem(BaseSystem):
         )
         return rate
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set glia, neurons, and a glioma under temozolomide and an oncolytic virus.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         brain = GliomaBrainElement('brain', AU=self.AU, V=self.V, u1=self.u1)
@@ -1958,12 +1957,12 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
         effect: Expression = c**target.g / (((1 + target.delta_r * R) * u50) ** target.g + c**target.g)
         return effect
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the Hahnfeldt tumour.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         tumour = AngiogenesisImmunotherapyTumourElement(

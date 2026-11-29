@@ -212,7 +212,7 @@ class NetworkHerdingSystem(BaseSystem):
         rows = links.sum(axis=1, keepdims=True)
         return np.divide(herding * links, rows, out=np.zeros_like(links), where=rows > 0)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

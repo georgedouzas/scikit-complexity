@@ -7,14 +7,13 @@ The module covers a rotating swing, balls on rotating rods, and a gyroscope in a
 # License: MIT
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from types import SimpleNamespace
 from typing import Annotated
 
 from sage.all__sagemath_symbolics import Expression, cos, oo, sin
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element, Period
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -523,12 +522,12 @@ class RotatingSwingSystem(BaseSystem):
         self.torque = torque
         self.friction = friction
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a stand that turns with chairs on chains.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         swing = RotatingSwingElement(
@@ -607,12 +606,12 @@ class RotatingBallsOnRodsSystem(BaseSystem):
         self.beta = beta
         self.m = m
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of two balls on rods that turn about a vertical axis.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         momentum = self.m * self.omega * self.r**2 * math.sin(self.beta) ** 2
@@ -715,12 +714,12 @@ class GimballedGyroscopeSystem(BaseSystem):
         self.A2 = A2
         self.torque = torque
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a gyroscope in a gimbal, its rotor spinning.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         gyroscope = GyroscopeElement(

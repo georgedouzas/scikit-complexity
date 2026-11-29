@@ -6,7 +6,7 @@ They are Muller's automaton, a linear one, and Life in a tree.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -253,7 +253,7 @@ class MullerAutomatonSystem(BaseSystem):
             return np.asarray(self.initial, dtype=float).reshape(size, 2)
         return np.random.default_rng(self.random_state).integers(0, self.modulus, (size, 2)).astype(float)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of pairs on a ball of the free group of rank 2 and Muller's rule."""
         super()._prepare(context)
         space = CayleySpace(free_group(2), ball=self.radius)
@@ -345,7 +345,7 @@ class SurjectiveLinearAutomatonSystem(BaseSystem):
             return np.asarray(self.initial, dtype=float).reshape(size, 2)
         return np.random.default_rng(self.random_state).integers(0, self.modulus, (size, 2)).astype(float)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of pairs on a ball of the free group of rank 2 and the linear rule."""
         super()._prepare(context)
         space = CayleySpace(free_group(2), ball=self.radius)
@@ -418,7 +418,7 @@ class LifeInATreeSystem(BaseSystem):
         self.initial = initial
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the cells on a ball of the free group of rank 4 and the rules of life."""
         super()._prepare(context)
         space = CayleySpace(free_group(TREE_RANK), ball=self.radius)

@@ -10,7 +10,6 @@ fewest past headings a predicted alignment fits a line through.
 # License: MIT
 
 import math
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -499,6 +498,8 @@ class VicsekSystem(BaseSystem):
         """Return the modulus of an observable of a system."""
         return abs(getattr(s, name))
 
+    random_state: int
+
     def __init__(
         self,
         n_particles: int = 400,
@@ -526,12 +527,12 @@ class VicsekSystem(BaseSystem):
         self.delay = delay
         self.memory = memory
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of Vicsek particles in a periodic box.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
 
         Raises:
             ParameterError:
@@ -632,6 +633,8 @@ class GregoireChateSystem(BaseSystem):
     dt = 1.0
     observables = tuple(_get_orders('flock'))
 
+    random_state: int
+
     def __init__(
         self,
         n_particles: int = 200,
@@ -655,12 +658,12 @@ class GregoireChateSystem(BaseSystem):
         self.beta = beta
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the Grégoire-Chaté system of aligning particles that also attract and repel.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         x, theta = GregoireChateSystem._get_flockers(self.n_particles, self.size, self.random_state)
@@ -741,6 +744,8 @@ class GinelliNematicsSystem(BaseSystem):
     dt = 1.0
     observables = tuple(_get_orders('flock'))
 
+    random_state: int
+
     def __init__(
         self,
         n_particles: int = 400,
@@ -760,12 +765,12 @@ class GinelliNematicsSystem(BaseSystem):
         self.eta = eta
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of polar particles with nematic alignment.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         x, theta = GregoireChateSystem._get_flockers(self.n_particles, self.size, self.random_state)

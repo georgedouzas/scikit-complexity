@@ -15,7 +15,6 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, oo, sqrt
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import BaseLaw, NoiseLaw, RateLaw
@@ -460,12 +459,12 @@ class MotilityInducedPhaseSeparationSystem(BaseSystem):
         self.k = k
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of repulsive active Brownian disks of unit diameter.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         size = math.sqrt(self.n_particles * math.pi / 4 / self.packing_fraction)
@@ -565,12 +564,12 @@ class LivingCrystalsSystem(BaseSystem):
         self.k = k
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of active colloids with phoretic attraction.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         swimmers, interactions = MotilityInducedPhaseSeparationSystem._get_active_disks(
@@ -672,12 +671,12 @@ class CuckerSmaleFlockingSystem(BaseSystem):
         self.size = size
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to agents at random places and velocities that align with all others.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)
@@ -795,12 +794,12 @@ class TonerTuSystem(BaseSystem):
         self.spacing = spacing
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the Toner-Tu hydrodynamics of a polar flock on a periodic lattice.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         shape = tuple(self.shape)

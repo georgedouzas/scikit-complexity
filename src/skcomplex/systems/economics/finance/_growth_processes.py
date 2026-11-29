@@ -430,7 +430,7 @@ class GibratProcessSystem(BaseSystem):
         self.factors = factors
         self.weights = weights
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         firms = GibratFirmElement('firms', x=self.x, previous=self.x, mu=self.mu, sigma=self.sigma, size=self.n_firms)
@@ -506,7 +506,7 @@ class MultiplicativeProcessSystem(BaseSystem):
         self.sigma = sigma
         self.c = c
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         firms = GibratFirmElement('firms', x=self.x, previous=self.x, mu=self.mu, sigma=self.sigma, size=self.n_firms)
@@ -588,7 +588,7 @@ class KestenProcessSystem(BaseSystem):
         self.b_low = b_low
         self.b_high = b_high
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         firms = KestenFirmElement(

@@ -3,14 +3,12 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
 from sage.all__sagemath_symbolics import Expression, exp, oo, pi, sin
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import UpdateLaw
 from ....core.components.laws.utils import series
@@ -199,14 +197,14 @@ class ExponentialGrowthSystem(BaseSystem):
         self.n = n
         self.r = r
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a population that grows at a constant per-capita rate.
 
         The population grows or declines.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         self.system_ = System(
@@ -267,14 +265,14 @@ class LogisticGrowthSystem(BaseSystem):
         self.r = r
         self.K = K
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a population that grows logistically.
 
         It grows towards its carrying capacity.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         self.system_ = System(
@@ -348,12 +346,12 @@ class VaryingCapacityLogisticSystem(BaseSystem):
         self.amplitude = amplitude
         self.period = period
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of logistic growth under a seasonal carrying capacity.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         self.system_ = System(
@@ -430,12 +428,12 @@ class HutchinsonSystem(BaseSystem):
         self.K = K
         self.tau = tau
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of Hutchinson's delayed logistic equation.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         self.system_ = System(
@@ -516,14 +514,14 @@ class LotkaVolterraSystem(BaseSystem):
         self.d = d
         self.K = K
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of prey and predators whose populations oscillate.
 
         Their populations oscillate through predation.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         growth: BaseInteraction = (
@@ -667,12 +665,12 @@ class RickerSystem(BaseSystem):
         self.n = n
         self.r = r
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of Ricker's map of a population in discrete generations.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         self.system_ = System(

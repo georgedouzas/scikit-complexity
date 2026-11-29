@@ -12,7 +12,6 @@ from typing import Annotated, ClassVar, cast
 import numpy as np
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
@@ -290,7 +289,7 @@ class DefaultCascadeSystem(BaseSystem):
         capital = np.full(n_banks, 100.0 * capital_ratio)
         return liabilities, external, capital
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         if self.liabilities is None or self.equity is None:
@@ -392,7 +391,7 @@ class EisenbergNoeClearingSystem(BaseSystem):
         self.density = density
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         if self.liabilities is None or self.external is None:

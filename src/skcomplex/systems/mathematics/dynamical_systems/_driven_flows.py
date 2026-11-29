@@ -6,10 +6,8 @@ The control parameter of a Rössler flow follows an Ornstein-Uhlenbeck process.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, NoiseLaw, RateLaw
@@ -156,7 +154,7 @@ class OUDrivenRosslerSystem(BaseSystem):
         self.rho = rho
         self.eta = eta
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the flow and its drive."""
         super()._prepare(context)
         self.system_ = System(

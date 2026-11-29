@@ -9,7 +9,6 @@ from types import SimpleNamespace
 import numpy as np
 from sage.all__sagemath_symbolics import SR
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, ConstraintLaw
@@ -218,7 +217,7 @@ class VonThunenSystem(BaseSystem):
         self.costs = costs
         self.rates = rates
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         centre = (self.size - 1) / 2

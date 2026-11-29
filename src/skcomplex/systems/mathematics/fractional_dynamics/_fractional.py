@@ -6,10 +6,8 @@ The module covers relaxation, oscillators, and chaotic flows with Caputo derivat
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
@@ -124,7 +122,7 @@ class FractionalRelaxationSystem(BaseSystem):
         self.order = order
         self.lam = lam
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the relaxation."""
         super()._prepare(context)
         self.system_ = System(
@@ -265,7 +263,7 @@ class FractionalOscillatorSystem(BaseSystem):
         self.omega = omega
         self.gamma = gamma
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the oscillator."""
         super()._prepare(context)
         self.system_ = System(
@@ -396,7 +394,7 @@ class FractionalVanDerPolSystem(BaseSystem):
         self.order = order
         self.mu = mu
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the oscillator."""
         super()._prepare(context)
         self.system_ = System(
@@ -554,7 +552,7 @@ class FractionalLorenzSystem(BaseSystem):
         self.rho = rho
         self.beta = beta
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the flow."""
         super()._prepare(context)
         self.system_ = System(

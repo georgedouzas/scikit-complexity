@@ -6,7 +6,6 @@ The module covers master equations, particle exchange, and Landau relaxation.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -14,7 +13,6 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import JumpLaw, RateLaw, UpdateLaw
@@ -357,12 +355,12 @@ class DiscreteMasterEquationSystem(BaseSystem):
         self.depth = depth
         self.w = w
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the ring of states with all the probability on the state of highest potential.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         potential = self.depth * np.cos(2 * np.pi * np.arange(self.n_states) / self.n_states)
@@ -432,12 +430,12 @@ class TwoPhaseZoneExchangeSystem(BaseSystem):
         self.p = p
         self.k = k
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the zones and their exchange of particles.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         self.system_ = System(
@@ -521,12 +519,12 @@ class LandauRelaxationSystem(BaseSystem):
         self.h = h
         self.Gamma = Gamma
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the magnet and the relaxation of its order parameter.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         relaxation = LandauRelaxationInteraction(

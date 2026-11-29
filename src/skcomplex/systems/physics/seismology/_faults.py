@@ -13,7 +13,6 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace, LatticeSpace, RadiusNeighborhood
 from ....core.engine.backends import BaseBackend
@@ -124,12 +123,12 @@ class EarthquakesSystem(BaseSystem):
         following[np.unravel_index(np.argmax(force), force.shape)] = THRESHOLD
         return following
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the Olami-Feder-Christensen earthquakes with open edges, from random forces.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         forces = np.random.default_rng(self.random_state).random(tuple(self.shape))

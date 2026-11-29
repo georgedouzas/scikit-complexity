@@ -3,7 +3,6 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -11,7 +10,6 @@ import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN, vector
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, JumpLaw, UpdateLaw
@@ -211,7 +209,7 @@ class PolyaUrnSystem(BaseSystem):
         self.added = added
         self.time = time
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the urns and their draws in the chosen time."""
         super()._prepare(context)
         if self.time not in TIMES:

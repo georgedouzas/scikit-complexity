@@ -13,7 +13,6 @@ from typing import Annotated
 
 from sage.all__sagemath_symbolics import NN, SR, Expression
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import JumpLaw
@@ -219,12 +218,12 @@ class GeneralizedLogicalNetworkSystem(BaseSystem):
         self.regulations = regulations
         self.levels = levels
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a generalised logical network of Thomas.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         network = NEGATIVE_CIRCUIT if self.regulations is None else self.regulations
@@ -303,12 +302,12 @@ class PetriNetSystem(BaseSystem):
         self.transitions = transitions
         self.stochastic = stochastic
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a Petri net.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         marking = GENE_EXPRESSION_PLACES if self.places is None else self.places

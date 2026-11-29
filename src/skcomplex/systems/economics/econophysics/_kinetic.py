@@ -6,7 +6,6 @@ The exchange has a saving propensity or a debt limit.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
@@ -278,7 +277,7 @@ class KineticWealthExchangeSystem(BaseSystem):
         self.wealth = wealth
         self.amount = amount
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         if self.debt is not None and self.saving:

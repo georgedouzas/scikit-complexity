@@ -6,14 +6,12 @@ The therapies are adoptive therapy, vaccines, cytokines, and checkpoints.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
 from sage.all__sagemath_symbolics import Expression, log, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -1204,12 +1202,12 @@ class KirschnerPanettaSystem(BaseSystem):
         self.u1 = u1
         self.u2 = u2
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the Kirschner-Panetta system of effector cells.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         site = KirschnerPanettaTumourElement(
@@ -1365,12 +1363,12 @@ class DendriticCellVaccineSystem(BaseSystem):
         self.start = start
         self.doses = doses
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of helper and cytotoxic T cells.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         site = VaccinatedTumourElement(
@@ -1560,12 +1558,12 @@ class AntiPD1CheckpointSystem(BaseSystem):
         self.b = b
         self.c_l = c_l
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of activated T cells.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         site = CheckpointTumourElement(
@@ -1734,12 +1732,12 @@ class DelayedDCVaccineSystem(BaseSystem):
         self.tau2 = tau2
         self.tau3 = tau3
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a tumour and eight innate and adaptive immune populations.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         site = DelayedVaccinatedTumourElement(
@@ -2087,12 +2085,12 @@ class TumourImmuneSuppressionSystem(BaseSystem):
         self.EMH = EMH
         self.EMR = EMR
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a tumour against dendritic.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         site = SuppressedTumourElement(

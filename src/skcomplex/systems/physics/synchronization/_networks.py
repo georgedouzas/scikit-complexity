@@ -7,7 +7,6 @@ Kuramoto oscillators and coupled logistic maps sit on the edges of a graph.
 # License: MIT
 
 import math
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -269,6 +268,8 @@ class KuramotoOnNetworksSystem(BaseSystem):
         error_msg = f'Unknown network {name!r}. Use one of {", ".join(NETWORKS)}.'
         raise ValueError(error_msg)
 
+    random_state: int
+
     def __init__(
         self,
         n_oscillators: int = 200,
@@ -292,12 +293,12 @@ class KuramotoOnNetworksSystem(BaseSystem):
         self.sigma = sigma
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of Kuramoto oscillators coupled along the edges of a network.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         space = KuramotoOnNetworksSystem._get_network(
@@ -382,6 +383,8 @@ class CoupledMapLatticesOnNetworksSystem(BaseSystem):
     dt = 1.0
     observables = (Observable('spread', group='maps', variable='x', reduce='var'),)
 
+    random_state: int
+
     def __init__(
         self,
         n_nodes: int = 100,
@@ -405,12 +408,12 @@ class CoupledMapLatticesOnNetworksSystem(BaseSystem):
         self.epsilon = epsilon
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of chaotic logistic maps on the nodes of a network.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
 
         Raises:
             ValueError:

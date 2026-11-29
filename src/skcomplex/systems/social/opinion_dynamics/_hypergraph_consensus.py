@@ -8,7 +8,6 @@ Opinions are pulled by triangles that switch on and off in time.
 
 import itertools
 import math
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -240,7 +239,7 @@ class HypergraphConsensusSystem(BaseSystem):
         self.period = period
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

@@ -646,12 +646,12 @@ class FuzzyOilDropSystem(BaseSystem):
         positions = geometry.run(row).read_effective_atoms()
         return FuzzyOilDropSystem._read_value(structure, 'relative-distance', positions) + self._read_clashes(positions)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the fuzzy oil drop of a protein.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         import_extra('Bio.PDB', 'fuzzy_oil_drop', 'structures')

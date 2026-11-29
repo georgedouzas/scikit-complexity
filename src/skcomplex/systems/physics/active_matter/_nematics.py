@@ -667,12 +667,12 @@ class DryActiveNematicsSystem(BaseSystem):
         self.perturbation = perturbation
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the noisy density and tensor with their alignment, energy, and current.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         shape = tuple(self.shape)
@@ -896,12 +896,12 @@ class ActiveGelsSystem(BaseSystem):
             return PolarGelSiteElement('gel', p=start, space=space, **constants)
         return NematicGelSiteElement('gel', Q=start, space=space, **constants)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the gel and the flow of its order.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for the tuned ones.
+                Nothing: a system prepares on its own components.
 
         Raises:
             ValidationError:

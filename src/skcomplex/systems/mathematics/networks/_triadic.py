@@ -6,7 +6,6 @@ Regulating nodes switch the links of a network on and off from the giant compone
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -278,7 +277,7 @@ class TriadicPercolationSystem(BaseSystem):
         signs = np.where(rng.uniform(size=len(hyperedges)) < negative, -1, 1)
         return hyperedges, signs
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to triadic percolation, whose regulating nodes switch links from the giant component."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

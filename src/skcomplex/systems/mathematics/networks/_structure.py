@@ -6,7 +6,6 @@ A recorded network has its centralities, mixing, communities, and motifs.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 
 import networkx as nx
@@ -156,6 +155,8 @@ class NetworkStructureAnalysisSystem(BaseSystem):
         Observable('triangle_zscore', _get_triangle_zscore),
     )
 
+    random_state: int | None
+
     def __init__(
         self,
         graph: nx.Graph | None = None,
@@ -195,7 +196,7 @@ class NetworkStructureAnalysisSystem(BaseSystem):
         values = nx.get_node_attributes(graph, attribute)
         return [values[node] for node in graph.nodes()] if len(values) == graph.number_of_nodes() else None
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Return a recorded network with centralities, mixing, communities, and motifs.
 
         The mixing is degree mixing, and the motifs are measured by the triangle z-score.

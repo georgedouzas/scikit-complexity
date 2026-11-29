@@ -7,7 +7,7 @@ The gurus are on a network that rewires towards wealth.
 # License: MIT
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from typing import Annotated, ClassVar, Protocol, cast
 
 import numpy as np
@@ -409,7 +409,7 @@ class GuruOrderBookSystem(BaseSystem):
     topics = ('stock market', 'agents', 'order book', 'imitation', 'network', 'gurus', 'noise traders')
     references = ('Caiani et al. 2016 §3.2',)
     until = 300
-    invariants: ClassVar[Mapping[str, float]] = {f'total_{name}': 1e-6 for name in HOLDINGS}
+    invariants: Mapping[str, float] | None = {f'total_{name}': 1e-6 for name in HOLDINGS}
     observables = tuple(
         [Observable(f'total_{name}', group='traders', variable=name, reduce='sum') for name in HOLDINGS],
     )
@@ -439,7 +439,7 @@ class GuruOrderBookSystem(BaseSystem):
         self.opening = opening
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

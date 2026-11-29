@@ -7,7 +7,7 @@ They choose under ethics, budget, and peer influence.
 # License: MIT
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from typing import Annotated, Protocol, runtime_checkable
 
 import numpy as np
@@ -228,7 +228,7 @@ class FairFoodSystem(BaseSystem):
             + agent.social_weight * share,
         )
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

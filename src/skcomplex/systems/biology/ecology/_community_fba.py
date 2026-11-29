@@ -8,7 +8,6 @@ The members are joined through a shared medium.
 
 from collections.abc import Mapping, Sequence
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -90,12 +89,12 @@ class CommunityFBASystem(BaseSystem):
         self.exchanges = exchanges
         self.common_rate = common_rate
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of two members of the E. coli core system that share a medium.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         shared = dict(self.exchanges) if self.exchanges is not None else dict.fromkeys(CROSS_FED, 0.0)

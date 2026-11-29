@@ -6,14 +6,12 @@ The systems cover resistance, delays, and metastasis.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import RateLaw
@@ -628,12 +626,12 @@ class DePillisRadunskayaSystem(BaseSystem):
         self.r1 = r1
         self.a2 = a2
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the de Pillis-Radunskaya system of immune.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         self.system_ = System(
@@ -724,14 +722,14 @@ class MultidrugResistanceSystem(BaseSystem):
         self.u2 = u2
         self.u3 = u3
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a tumour of eight populations resistant to three drugs.
 
         The populations are resistant to subsets of the drugs.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         tumour = MultidrugResistanceElement('tumour', S=self.S, r=self.r, u1=self.u1, u2=self.u2, u3=self.u3)
@@ -1059,14 +1057,14 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
         self.tau = tau
         self.a = a
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the tumour-immune system of resting and hunting cells.
 
         The conversion of the cells is delayed.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         patient = RestingHuntingChemotherapyElement(
@@ -1232,12 +1230,12 @@ class DelayedMetastasisSystem(BaseSystem):
         self.us = us
         self.tau = tau
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of normal and tumour cells at a primary and a secondary site.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         patient = MetastasisChemotherapyElement(

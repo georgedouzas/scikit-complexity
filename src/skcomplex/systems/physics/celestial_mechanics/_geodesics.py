@@ -10,14 +10,13 @@ solver that keeps the conserved energy, angular momentum, and norm of a geodesic
 # License: MIT
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 
 import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import QQ, SR, Expression, cos, matrix, sin
 from sage.structure.element import Matrix
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, ScipyODESolver
@@ -291,12 +290,12 @@ class SchwarzschildPrecessionSystem(BaseSystem):
         self.eccentricity = eccentricity
         self.mass = mass
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a massive particle on a bound orbit around a static mass.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         if not 0 <= self.eccentricity < 1:
@@ -394,12 +393,12 @@ class LightBendingSystem(BaseSystem):
         self.distance = distance
         self.mass = mass
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a light ray that passes a static mass and is deflected towards it.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         if self.impact_parameter <= 3 * math.sqrt(3) * self.mass:
@@ -492,12 +491,12 @@ class KerrFrameDraggingSystem(BaseSystem):
         self.mass = mass
         self.spin = spin
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a particle without angular momentum that falls into a spinning mass.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         if self.radius <= 2 * self.mass:

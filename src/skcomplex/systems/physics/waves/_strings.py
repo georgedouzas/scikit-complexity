@@ -7,7 +7,7 @@ The module covers chains of masses on springs, guitar strings, and standing wave
 # License: MIT
 
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -17,7 +17,6 @@ from sage.all__sagemath_symbolics import SR, Expression, oo, sin, sqrt, vector
 from sage.modules.free_module_element import FreeModuleElement
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -411,12 +410,12 @@ class SpringChainSystem(BaseSystem):
         peak = at * length
         return np.where(positions <= peak, height * positions / peak, height * (length - positions) / (length - peak))
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to masses joined in a row by springs of zero rest length between two anchors.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         spacing = self.length / (self.n_masses + 1)
@@ -528,12 +527,12 @@ class StandingWavesSystem(BaseSystem):
         self.mode = mode
         self.amplitude = amplitude
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a string with fixed ends that vibrates as a standing wave.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         spacing = self.length / (self.n_sites + 1)

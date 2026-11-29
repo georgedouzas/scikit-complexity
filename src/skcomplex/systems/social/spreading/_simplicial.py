@@ -7,7 +7,6 @@ The infection goes through the links and the filled triangles.
 # License: MIT
 
 import math
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -229,6 +228,8 @@ class SimplicialContagionSystem(BaseSystem):
     dt = 0.5
     observables = (Observable('prevalence', group='nodes', variable='infected'),)
 
+    random_state: int
+
     def __init__(
         self,
         n_nodes: int = 200,
@@ -272,7 +273,7 @@ class SimplicialContagionSystem(BaseSystem):
         graph.add_edges_from(edge for edge in members if len(edge) == PAIR)
         return graph, [*graph.edges, *(edge for edge in members if len(edge) == TRIANGLE)]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         pairs = math.comb(self.n_nodes - 1, PAIR - 1)

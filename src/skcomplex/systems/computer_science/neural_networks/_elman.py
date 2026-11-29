@@ -6,7 +6,6 @@ It is trained on the temporal XOR stream.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 
 import numpy as np
@@ -380,7 +379,7 @@ class ElmanNetworkSystem(BaseSystem):
             'weights': {'xor_error': xor, 'random_error': 1.0 - xor},
         }
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the network and the training that teaches it the temporal XOR stream."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

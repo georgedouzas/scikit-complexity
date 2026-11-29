@@ -10,7 +10,6 @@ from typing import Annotated, Protocol
 import numpy as np
 from sage.all__sagemath_symbolics import NN
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, CallSpec, UpdateLaw
@@ -331,7 +330,7 @@ class GaltonWatsonSystem(BaseSystem):
         self.offspring = offspring
         self.individuals = individuals
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the first generation and its reproduction, by individual or by count."""
         super()._prepare(context)
         if self.individuals:

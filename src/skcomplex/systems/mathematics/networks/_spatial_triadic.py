@@ -6,7 +6,6 @@ Nearby signed regulators make the giant component of a network on a torus move.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -400,7 +399,7 @@ class SpatialTriadicPercolationSystem(BaseSystem):
         hyperedges = [item + (item[0],) * (width - len(item)) for item in regulators]
         return hyperedges, np.asarray(negatives), np.asarray(positives)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)

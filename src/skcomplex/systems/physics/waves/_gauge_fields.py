@@ -7,13 +7,12 @@ The module covers angle links sampled by the Wilson action, and lattice Maxwell 
 # License: MIT
 
 import math
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from functools import partial
 from types import SimpleNamespace
 from typing import Annotated, cast
 
 import numpy as np
-import numpy.typing as npt
 import scipy.sparse
 import scipy.sparse.linalg
 
@@ -24,7 +23,6 @@ from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import codifferential, exterior_derivative
 from ....core.components.spaces import BaseSpace, CellComplexSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.runtime import BaseClock, BaseObserver, Trajectory
 from ....core.engine.solvers import BaseSolver, MetropolisSolver, VelocityVerletSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
@@ -398,12 +396,12 @@ class LatticeGaugeFieldsSystem(BaseSystem):
             ),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the link variables on the cell complex of a periodic lattice, sampled or evolved in real time.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for those of the dynamics.
+                Nothing: a system prepares on its own components.
 
         Raises:
             ValidationError:
@@ -414,90 +412,21 @@ class LatticeGaugeFieldsSystem(BaseSystem):
             error_msg = f'Unknown dynamics {self.dynamics!r}. Use one of {", ".join(DYNAMICS)}.'
             raise ValidationError(error_msg)
         space = CellComplexSpace(LatticeSpace((self.size,) * self.dimension)).prepare()
-        if not context:
+        if not self.observables:
             self.observables_ = tuple(self._get_gauge_observables(space))
         if self.dynamics == 'hamiltonian':
             self.system_ = self._get_maxwell_system(space)
         else:
             self.system_ = self._get_monte_carlo_system(space)
 
-    def simulate(
-        self,
-        until: float | None = None,
-        *,
-        dt: float | None = None,
-        initial_state: Mapping[str, object] | None = None,
-        random_state: int | np.random.Generator | None = None,
-        observables: Sequence[Observable] = (),
-        observers: Sequence[BaseObserver] = (),
-        invariants: Mapping[str, float] | None = None,
-        schedule: Mapping[str, Callable[[float], float | npt.ArrayLike]] | None = None,
-        clock: BaseClock | None = None,
-        checked: bool = False,
-        record_draws: bool = False,
-        replay: Trajectory | None = None,
-    ) -> Trajectory:
-        """Simulate the prepared system, for 50 units of time every 0.5 with Hamiltonian dynamics by default.
+    def _get_end(self) -> float | None:
+        """Return the end time of a run, 50 with Hamiltonian dynamics and the tuned one otherwise."""
+        if self.until is None and self.dynamics == 'hamiltonian':
+            return MAXWELL_UNTIL
+        return super()._get_end()
 
-        The arguments are those of `BaseSystem.simulate`, whose end time and time between frames default to those of
-        the dynamics.
-
-        Args:
-            until:
-                The end time, or `None` for 50 with Hamiltonian dynamics and the tuned one otherwise.
-
-            dt:
-                The time between frames, or `None` for 0.5 with Hamiltonian dynamics and the tuned one otherwise.
-
-            initial_state:
-                Initial values by dotted state name, such as `{'ball.x': 20.0}`, or `None` for the tuned or the declared
-                ones.
-
-            random_state:
-                The seed or the generator of the random numbers of the run, or `None` for fresh entropy.
-
-            observables:
-                The observables to record, or none for the tuned ones.
-
-            observers:
-                The observers that watch the run, such as a Rerun recording.
-
-            invariants:
-                The tolerance of each observable that must stay constant, or `None` for the tuned ones.
-
-            schedule:
-                The functions of time that drive parameters, by dotted name, or `None` for the tuned ones.
-
-            clock:
-                The clock that paces the run, or `None` to run as fast as possible.
-
-            checked:
-                Whether every frame checks that states stay in their domains.
-
-            record_draws:
-                Whether the run records its random draws.
-
-            replay:
-                A trajectory whose recorded draws the run replays, or `None`.
-
-        Returns:
-            trajectory:
-                The states and observables of the run at every frame.
-        """
-        if self.dynamics == 'hamiltonian':
-            until = MAXWELL_UNTIL if until is None else until
-            dt = MAXWELL_DT if dt is None else dt
-        return super().simulate(
-            until,
-            dt=dt,
-            initial_state=initial_state,
-            random_state=random_state,
-            observables=observables,
-            observers=observers,
-            invariants=invariants,
-            schedule=schedule,
-            clock=clock,
-            checked=checked,
-            record_draws=record_draws,
-            replay=replay,
-        )
+    def _get_dt(self) -> float | None:
+        """Return the time between frames, 0.5 with Hamiltonian dynamics and the tuned one otherwise."""
+        if self.dt is None and self.dynamics == 'hamiltonian':
+            return MAXWELL_DT
+        return super()._get_dt()

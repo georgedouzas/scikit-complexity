@@ -4,14 +4,12 @@
 # License: MIT
 
 import math
-from collections.abc import Sequence
 from types import SimpleNamespace
 
 import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import abs_symbolic, cos, exp, pi, sin
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -114,7 +112,7 @@ class LogisticMapSystem(BaseSystem):
         self.x = x
         self.r = r
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the map and its law."""
         super()._prepare(context)
         size = None if np.ndim(self.x) == 0 else len(np.asarray(self.x))
@@ -236,7 +234,7 @@ class HenonMapSystem(BaseSystem):
         self.a = a
         self.b = b
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the map and its laws."""
         super()._prepare(context)
         self.system_ = System(
@@ -345,7 +343,7 @@ class StandardMapSystem(BaseSystem):
         self.p = p
         self.K = K
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the map and its kick."""
         super()._prepare(context)
         self.system_ = System(
@@ -652,7 +650,7 @@ class BakerMapSystem(BaseSystem):
         self.lambda_a = lambda_a
         self.lambda_b = lambda_b
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the map and its laws."""
         super()._prepare(context)
         self.system_ = System(
@@ -788,7 +786,7 @@ class TowelMapSystem(BaseSystem):
         self.a = a
         self.b = b
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the map and its laws."""
         super()._prepare(context)
         self.system_ = System(
@@ -893,7 +891,7 @@ class IntermittencyMapSystem(BaseSystem):
         self.x = x
         self.z = z
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the map and its laws."""
         super()._prepare(context)
         self.system_ = System(
@@ -994,7 +992,7 @@ class NewtonRaphsonMapSystem(BaseSystem):
         self.x = x
         self.y = y
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the map and its laws."""
         super()._prepare(context)
         self.system_ = System(
@@ -1094,7 +1092,7 @@ class CatMapSystem(BaseSystem):
         self.x = x
         self.y = y
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the map and its laws."""
         super()._prepare(context)
         self.system_ = System(
@@ -1216,7 +1214,7 @@ class LoziMapSystem(BaseSystem):
         self.a = a
         self.b = b
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the map and its laws."""
         super()._prepare(context)
         self.system_ = System(
@@ -1331,7 +1329,7 @@ class ConservativeHenonMapSystem(BaseSystem):
         self.y = y
         self.nu = nu
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the map and its laws."""
         super()._prepare(context)
         self.system_ = System(
@@ -1451,7 +1449,7 @@ class FermiUlamMapSystem(BaseSystem):
         self.theta = theta
         self.epsilon = epsilon
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the map and its laws."""
         super()._prepare(context)
         self.system_ = System(

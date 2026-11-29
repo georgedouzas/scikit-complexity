@@ -7,7 +7,7 @@ The individuals reproduce, mutate, and climb fitness landscapes.
 # License: MIT
 
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from functools import lru_cache
 from types import SimpleNamespace
 from typing import Annotated, Protocol
@@ -18,7 +18,6 @@ from sage.all__sagemath_symbolics import NN, ZZ, oo
 from sage.sets.real_set import RealSet
 from scipy.special import expit
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -634,12 +633,12 @@ class MoranProcessSystem(BaseSystem):
         self.selection = selection
         self.mutation = mutation
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the Moran process.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         traits = np.zeros(self.size)
@@ -735,12 +734,12 @@ class TangledNatureSystem(BaseSystem):
         self.landscape_seed = landscape_seed
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the Tangled Nature system.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         genome = float(np.random.default_rng(self.random_state).integers(2**self.length))
@@ -821,12 +820,12 @@ class AdaptiveClimbingSystem(BaseSystem):
         self.length = length
         self.landscape_seed = landscape_seed
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a finite population.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         fitness = AdaptiveClimbingInteraction._get_random_fitness(0, self.landscape_seed)
@@ -908,12 +907,12 @@ class NKLandscapeSystem(BaseSystem):
         self.landscape_seed = landscape_seed
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of agents on an NK landscape.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         genomes = np.random.default_rng(self.random_state).integers(0, 2**self.n, size=self.climbers)

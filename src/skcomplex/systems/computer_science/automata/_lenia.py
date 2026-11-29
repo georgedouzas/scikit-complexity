@@ -333,7 +333,7 @@ class LeniaSystem(BaseSystem):
             raise ParameterError(error_msg)
         return values
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the world and the updates of its channels."""
         super()._prepare(context)
         shape = tuple(self.shape)

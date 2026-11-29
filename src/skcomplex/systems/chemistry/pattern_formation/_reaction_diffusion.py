@@ -9,7 +9,6 @@ from types import SimpleNamespace
 import numpy as np
 from sage.all__sagemath_symbolics import Expression
 
-from ....core.components import Observable
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import laplacian
@@ -316,7 +315,7 @@ class BrusselatorSystem(BaseSystem):
             ReactionInteraction('decay', target='cells', reactants={'u': 1}),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the field near its steady state, its reactions, and its diffusions."""
         super()._prepare(context)
         shape = tuple(self.shape)

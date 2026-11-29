@@ -3,14 +3,12 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol
 
 from sage.all__sagemath_symbolics import NN
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, JumpLaw, UpdateLaw
@@ -219,7 +217,7 @@ class BernoulliProcessSystem(BaseSystem):
         self.n_sequences = n_sequences
         self.p = p
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the sequences and their trials."""
         super()._prepare(context)
         self.system_ = System(
@@ -277,7 +275,7 @@ class PoissonProcessSystem(BaseSystem):
         self.n_processes = n_processes
         self.rate = rate
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the counters and their events."""
         super()._prepare(context)
         self.system_ = System(

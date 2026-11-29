@@ -6,14 +6,13 @@ The head has an internal state.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping
 from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
 from sage.all__sagemath_symbolics import NN, ZZ
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -221,7 +220,7 @@ class TuringMachineSystem(BaseSystem):
         self.table = table
         self.start = start
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a blank tape with the head on its middle cell and the machine."""
         super()._prepare(context)
         actions = BUSY_BEAVER if self.table is None else self.table

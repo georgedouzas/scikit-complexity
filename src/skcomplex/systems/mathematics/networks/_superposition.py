@@ -6,7 +6,6 @@ A union of Erdős-Rényi subgraphs has drawn linking probabilities.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from typing import Annotated
 
 import networkx as nx
@@ -14,7 +13,6 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
@@ -161,12 +159,12 @@ class NetworkSuperpositionSystem(BaseSystem):
         power = 1 - exponent
         return (low**power + uniform * (high**power - low**power)) ** (1 / power)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the nodes of the union of the subgraphs.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
 
         Raises:
             ValidationError:

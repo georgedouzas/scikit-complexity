@@ -3,14 +3,13 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from types import SimpleNamespace
 from typing import Annotated
 
 from sage.all__sagemath_symbolics import SR, Expression, log, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import BaseLaw, EventLaw, RateLaw
@@ -1184,12 +1183,12 @@ class ContinuousAndrogenSuppressionSystem(BaseSystem):
         self.du = du
         self.a = a
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of prostate cancer under continuous androgen suppression.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         tumour = AndrogenSuppressionElement(
@@ -1388,12 +1387,12 @@ class IdetaIntermittentAndrogenSystem(BaseSystem):
         self.h0 = h0
         self.h1 = h1
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the Ideta system of intermittent androgen suppression.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         tumour = IntermittentSuppressionElement(
@@ -1612,12 +1611,12 @@ class ProstateCellQuotaSystem(BaseSystem):
         uptake: Expression = target.vm * (target.qm - Q) / (target.qm - q) * target.U / (target.U + target.v50)
         return uptake
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the Portz cell-quota system of prostate cancer.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         tumour = CellQuotaProstateElement(
@@ -1871,12 +1870,12 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
         )
         return division
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the Jain system of prostate epithelium and cancer, with PSA.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         prostate = AndrogenReceptorProstateElement(
@@ -2066,12 +2065,12 @@ class PiecewiseLinearIASSystem(BaseSystem):
         self.h0 = h0
         self.h1 = h1
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the Hirata piecewise-linear system of intermittent androgen suppression.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         if self.patient not in PATIENT_FACTORS:
@@ -2190,12 +2189,12 @@ class TamoxifenCellCycleSystem(BaseSystem):
         room: Expression = log(target.Asat / (target.Ag + target.As + target.Am))
         return room
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set a breast tumour in Gompertzian cell-cycle phases under daily tamoxifen.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         tumour = TamoxifenTumourElement('tumour', Ag=self.Ag, As=self.As, Am=self.Am, u=self.u, a1=self.a1, a2=self.a2)

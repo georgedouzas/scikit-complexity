@@ -6,7 +6,6 @@ Edges chosen by the Achlioptas product rule delay and sharpen the giant componen
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -125,7 +124,7 @@ class ExplosivePercolationSystem(BaseSystem):
         """
         return node.cluster_size * node.source.cluster_size
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to explosive percolation, whose product rule delays and sharpens the giant component."""
         super()._prepare(context)
         space = NetworkSpace(nx.empty_graph(self.n_nodes))

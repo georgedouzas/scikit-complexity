@@ -9,7 +9,6 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import BaseInteraction
 from ....core.engine.backends import BaseBackend
@@ -211,12 +210,12 @@ class RepressilatorSystem(BaseSystem):
         self.delta = delta
         self.stochastic = stochastic
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the repressilator of Elowitz and Leibler.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         mode = 'jump' if self.stochastic else 'rate'
@@ -317,12 +316,12 @@ class ToggleSwitchSystem(BaseSystem):
         self.delta = delta
         self.stochastic = stochastic
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the genetic toggle switch of Gardner.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         mode = 'jump' if self.stochastic else 'rate'
@@ -416,14 +415,14 @@ class NegativeAutoregulationSystem(BaseSystem):
         self.delta = delta
         self.stochastic = stochastic
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of a gene that represses its own transcription.
 
         The gene makes its protein in bursts.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         mode = 'jump' if self.stochastic else 'rate'

@@ -6,7 +6,6 @@ The pricing duopoly is discretised.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
@@ -488,7 +487,7 @@ class OligopolyEquilibriaSystem(BaseSystem):
             solver=MesaSolver(phases={'choose': {}, 'learn': {}}),
         )
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters, with the observables of its dynamics."""
         super()._prepare(context)
         if self.dynamics not in DYNAMICS or (self.dynamics == 'fictitious-play' and self.n_firms != DUOPOLY):

@@ -6,7 +6,6 @@ The energy return on investment of a finite fossil reserve falls as it is deplet
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -228,12 +227,12 @@ class EnergyReturnSystem(BaseSystem):
             RateLaw({s.population: -1}, s.death_rate * s.population, label='deaths'),
         ]
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the energy sector and its finite reserve.
 
         Args:
             context:
-                The observables to compile with the problem, or `None` for none.
+                Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
         sector = EnergySectorElement(

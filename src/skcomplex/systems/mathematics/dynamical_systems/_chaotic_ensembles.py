@@ -6,7 +6,6 @@ The module covers ensembles of chaotic maps, their invariant densities, and chao
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 
 import numpy as np
@@ -246,7 +245,7 @@ class CubicChaoticMapSystem(BaseSystem):
         self.n_walkers = n_walkers
         self.lam = lam
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the walkers on a line and the map that drives them."""
         super()._prepare(context)
         start = (np.arange(self.n_walkers) + 1 / 4) / self.n_walkers
@@ -335,7 +334,7 @@ class SkewTentMapSystem(BaseSystem):
         self.spread = spread
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the points and their map."""
         super()._prepare(context)
         start = SkewTentMapSystem._draw_cloud(self.n_points, self.x, self.spread, self.random_state)
@@ -414,7 +413,7 @@ class DoublingMapSystem(BaseSystem):
         self.q = q
         self.random_state = random_state
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set the system of the points and their map."""
         super()._prepare(context)
         start = (

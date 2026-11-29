@@ -3,14 +3,12 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated, ClassVar
 
 from sage.all__sagemath_symbolics import Expression, exp, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
@@ -263,7 +261,7 @@ class CatalystPelletSystem(BaseSystem):
         """
         return 1 / s.target.h
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the pellet, the mass transfer, and the reaction at the surface.
 
         The mass transfer is from the bulk.
@@ -366,7 +364,7 @@ class PulsedElectrochemicalReactorSystem(BaseSystem):
         self.period = period
         self.width = width
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
+    def _prepare(self, context: None = None) -> None:
         """Set `system_` to the electrode and the kinetics that charge the double layer and balance the reactant."""
         super()._prepare(context)
         kinetics = ElectrodeKineticsInteraction(
