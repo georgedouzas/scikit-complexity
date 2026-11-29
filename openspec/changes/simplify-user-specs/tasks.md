@@ -22,7 +22,7 @@
       `over` in the reductions
 - [x] 3.2 Replace `VisualSpec` with a tuple in the class attribute `visual` of every element and in the visuals of
       `RerunObserver`
-- [ ] 3.3 Replace `PartnerSpec` and `PartnerMatchingSpec` with keywords of `pairs`, the `partners` argument and
+- [x] 3.3 Replace `PartnerSpec` and `PartnerMatchingSpec` with keywords of `pairs`, the `partners` argument and
       `MatchingInteraction`, `DatasetSpec` with parameters of `TrainingInteraction`, and `TopologyRequestSpec` as the
       user answers in 1.3
 - [x] 3.4 Replace `ScenarioSpec` and `PhaseSpec` with dicts of `compare_scenarios` and of the solvers
@@ -31,8 +31,8 @@
 - [x] 3.6 Replace the record specs of the fields, `ClampSpec`, `RadiusSpec`, `RowScoreSpec`, `RegionScoreSpec`,
       `AtomMapSpec`, `FragmentSpec`, `LabelMeasurementSpec`, `TracerSpec`, `ReactionSpec`, `ClauseSpec`,
       `CardinalitySpec`, `SymmetrySpec` and `SectorSpec`, and `HilbertSpec` as the user answers in 1.3
-- [ ] 3.7 Replace `LammpsFixSpec` and `MatchSpec` with keyword arguments of the callbacks that receive them
-- [ ] 3.8 Move every check of a removed spec to the `_check` of its owner, with errors that name the owner
+- [x] 3.7 Replace `LammpsFixSpec` and `MatchSpec` with keyword arguments of the callbacks that receive them
+- [x] 3.8 Move every check of a removed spec to the `_check` of its owner, with errors that name the owner
 
 ## 4. Private and results
 
@@ -43,7 +43,7 @@
 
 ## 5. Removal and dead code
 
-- [ ] 5.1 Remove every spec class that the audit table replaces, with its module, its export, its tests and every
+- [x] 5.1 Remove every spec class that the audit table replaces, with its module, its export, its tests and every
       mention in docs and docstrings, and check with a search that none of their names is left in src, tests, docs
       or the README
 - [ ] 5.2 Audit every class, method and function of `src/skcomplex` for dead code, with a dead code finder and a
@@ -55,8 +55,8 @@
 
 ## 6. Docs and close
 
-- [ ] 6.1 Update every example, guide page and README section that builds a removed spec
-- [ ] 6.2 Add the tests of public specs and of trajectory results, in the tests that mirror the packages
+- [x] 6.1 Update every example, guide page and README section that builds a removed spec
+- [x] 6.2 Add the tests of public specs and of trajectory results, in the tests that mirror the packages
 - [ ] 6.3 Run black, ruff, mypy, pydoclint, interrogate, lint-imports and the convention checks, the test groups of
       every touched package, and the full suite at the end
 - [ ] 6.4 Add delta specs that rewrite every requirement of the main specs that names a removed spec class, so that
