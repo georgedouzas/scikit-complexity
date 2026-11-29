@@ -30,7 +30,7 @@ adds what is missing.
   `passage(graph_or_matrix, kind='mean-first-passage-matrix')` returns the mean first-passage time between every pair
   of nodes, and `kind='mean-return-times'` the mean return time of every node, `2 L / k_i` on a connected graph.
   Katz centrality from #72 is not part of this change.
-- **Voters (#73):** `VoterSystem(schedule='single')` updates one voter drawn uniformly per step, beside the default
+- **Voters (#73):** `VoterSystem(update='single')` updates one voter drawn uniformly per step, beside the default
   random sequential sweep, and the opinions are states that `initial_state` sets.
 - **Cascades and outputs (#74):** the docstrings of `NetworkDiffusionSystem`, `WattsCascadesSystem` and
   `MotterLaiOverloadSystem` say what a frame, an update and `nodes.giant` are. `WattsCascadesSystem(update='synchronous')`
