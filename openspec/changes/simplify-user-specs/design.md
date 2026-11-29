@@ -775,6 +775,12 @@ follow from them. The user accepts or rejects each one.
 - The paths that call `_prepare` directly on a built clone, `BaseSystem._get_composite` and the composite of
   `analysis/_base`, go through `_check` first, in wave 2.
 
+- No spec concept at all, decided by the user on 2026-11-29 ("why we need spec at all? does scikit-learn use
+  specs?"): no `BaseSpec` base and no `Spec` suffix anywhere, the engine contract included. Every class that was a
+  spec becomes a plain frozen class named for what it is, such as `Observable`, `Tags`, `MatrixGroup`, `Role` and
+  `Problem`, checked by its owner. The suffix renames of N2 are undone. The constitution rules on values change to
+  match. This runs as its own step right after wave 1 merges, before wave 2.
+
 ### Order of the work (task 7.3)
 
 The proposals are applied in waves so that no two agents edit the same files, and each wave builds on the last.
@@ -782,6 +788,7 @@ The proposals are applied in waves so that no two agents edit the same files, an
 1. Core rules: R1, B4, B2 and E2 in the bases, solvers, backends, observers and errors. W1, the core part of S5 and
    N2 in the components. S3, S4 and W2 in the results, the runtime and the compile path. The core part of R2 and R3
    in `BaseSystem` and `simulate`.
+1b. No spec concept: remove `BaseSpec` and the `Spec` suffix everywhere.
 2. Analysis and experiments: W3, W4, the analysis part of S5 and N1, and the solver variants of S5.
 3. Systems by field, each agent applying every system-level proposal to its fields: R1, R2, R3, S1, S6, S7, B1, B3,
    W5, W6, N1, the `stochastic` fold of S5, and the hidden sizes, seeds and tuned solvers.
