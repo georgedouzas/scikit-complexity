@@ -23,7 +23,7 @@ from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import IntArray
 from ..._extras import import_extra
-from ..common.sequences import RowScoreSpec, SequenceSamplingInteraction
+from ..common.sequences import SequenceSamplingInteraction
 
 SYSTEM = 'rna_neutral_networks'
 EXTRA = 'rna'
@@ -319,7 +319,7 @@ class RNANeutralNetworksSystem(BaseSystem):
                     'walk',
                     target='walkers',
                     state='base',
-                    objective=RowScoreSpec(partial(self._score_row, self.target, self.regime)),
+                    objective=partial(self._score_row, self.target, self.regime),
                     move=mutate_point,
                     intensity=float('inf'),
                 ),

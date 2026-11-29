@@ -31,7 +31,7 @@ from ....core.errors import AnalysisError, ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Role
 from ..._extras import import_extra
-from ..common.sequences import RowScoreSpec, SequenceSamplingInteraction
+from ..common.sequences import SequenceSamplingInteraction
 from ._backbone_geometry import BackboneGeometry
 from ._structure_spec import StructureSpec
 from ._structures import read_structure
@@ -691,7 +691,8 @@ class FuzzyOilDropSystem(BaseSystem):
                     'folding',
                     target='chain',
                     state='angle',
-                    objective=RowScoreSpec(partial(self._score_angles, self.entry), proposals=self.proposals),
+                    objective=partial(self._score_angles, self.entry),
+                    proposals=self.proposals,
                     move=partial(self._rotate_dihedral, self.width),
                     intensity=float('inf') if self.temperature == 0 else 1 / self.temperature,
                 ),

@@ -22,7 +22,7 @@ from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Array
 from ..._extras import import_extra
-from ..common.sequences import RowScoreSpec, SequenceSamplingInteraction
+from ..common.sequences import SequenceSamplingInteraction
 from ._backbone_geometry import BackboneGeometry
 from ._structure_spec import StructureSpec
 from ._structures import BUNDLED, read_structure
@@ -396,7 +396,8 @@ class EarlyStageFoldingIntermediateSystem(BaseSystem):
                     'sampling',
                     target='residues',
                     state='cell',
-                    objective=RowScoreSpec(partial(self._score_cells, energies), proposals=len(names)),
+                    objective=partial(self._score_cells, energies),
+                    proposals=len(names),
                     move='random-value',
                     intensity=1 / self.temperature,
                     rule='heat-bath',

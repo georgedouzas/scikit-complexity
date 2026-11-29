@@ -12,7 +12,7 @@ from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, NetworkSpa
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
-from skcomplex.systems.biology.common.sequences import RowScoreSpec, SequenceSamplingInteraction
+from skcomplex.systems.biology.common.sequences import SequenceSamplingInteraction
 
 INFINITE = float('inf')
 LETTERS = 'ACGU'
@@ -64,7 +64,7 @@ def _mutate(row, random):
 
 def _bits(shape=(1, 20), objective=None, intensity=INFINITE, **settings):
     """Return a binary lattice sampled by the number of its ones."""
-    objective = RowScoreSpec(np.sum) if objective is None else objective
+    objective = np.sum if objective is None else objective
     bits = BitElement('bits', space=LatticeSpace(shape))
     sampling = SequenceSamplingInteraction(
         'walk',
@@ -108,7 +108,7 @@ def test_row_score_keeps_a_neutral_walk_on_its_target():
     def score(row):
         return float(row[:3].sum() != 3)
 
-    trajectory = _bits((4, 10), RowScoreSpec(score)).prepare().simulate(until=200, random_state=0)
+    trajectory = _bits((4, 10), score).prepare().simulate(until=200, random_state=0)
     states = trajectory.get_lattice('bits.s').astype(float)
     assert np.all(states[:, :, :3] == 1)
     assert np.any(states[-1] != 1)
@@ -124,7 +124,7 @@ def test_row_score_gives_every_row_its_own_draws():
 
 def test_row_score_proposes_its_declared_number_of_moves():
     """Test that a row score takes its number of proposals per unit of time."""
-    system = _bits((1, 20), RowScoreSpec(np.sum, proposals=5), intensity=1e-9)
+    system = _bits((1, 20), np.sum, proposals=5, intensity=1e-9)
     trajectory = system.prepare().simulate(until=1, random_state=0)
     changed = np.abs(np.diff(trajectory.get_lattice('bits.s').astype(float), axis=0)).sum()
     assert 1 <= changed <= 5
@@ -144,7 +144,7 @@ def test_row_score_reads_the_parameters_it_names():
         'walk',
         target='bits',
         state='s',
-        objective=RowScoreSpec(score),
+        objective=score,
         move=_flip_site,
     )
     system = System(elements=[bits], interactions=[sampling])
@@ -163,7 +163,7 @@ def test_row_score_takes_named_moves_at_one_site(move, settings):
         'walk',
         target='spins',
         state='s',
-        objective=RowScoreSpec(lambda row: 0.0),
+        objective=lambda row: 0.0,
         move=move,
         **settings,
     )
@@ -199,7 +199,7 @@ def test_row_score_samples_a_categorical_state_with_labels():
         'walk',
         target='letters',
         state='letter',
-        objective=RowScoreSpec(lambda row: 0.0),
+        objective=lambda row: 0.0,
         move=_mutate,
     )
     system = System(elements=[letters], interactions=[sampling])
@@ -210,8 +210,8 @@ def test_row_score_samples_a_categorical_state_with_labels():
 def test_row_score_rejects_a_function_that_is_not_callable():
     """Test that a row score of a value raises an error, which the compiler reports as a value issue."""
     with pytest.raises(ValidationError, match='callable'):
-        _bits(objective=RowScoreSpec(1.0)).interactions[0].prepare()
-    report = PassCompiler().prepare(_bits(objective=RowScoreSpec(1.0))).report_
+        _bits(objective=1.0).interactions[0].prepare()
+    report = PassCompiler().prepare(_bits(objective=1.0)).report_
     assert not report.ok
     assert {('value', 'walk')} <= {(issue.code, issue.path) for issue in report.issues}
     assert any('callable' in issue.message for issue in report.issues)
@@ -219,8 +219,8 @@ def test_row_score_rejects_a_function_that_is_not_callable():
 
 def test_row_score_rejects_too_few_proposals():
     """Test that a row score proposes at least one move."""
-    with pytest.raises(ValidationError, match='at least one'):
-        RowScoreSpec(np.sum, proposals=0)._check()
+    with pytest.raises(ValidationError, match="proposals of sequence sampling 'walk' are 0"):
+        _bits(proposals=0).interactions[0].prepare()
 
 
 @pytest.mark.parametrize(('settings'), [{'rule': 'heat-bath'}, {'move': 'cluster'}])
@@ -254,7 +254,7 @@ def test_row_score_reports_a_target_off_a_lattice():
         'walk',
         target='spins',
         state='s',
-        objective=RowScoreSpec(np.sum),
+        objective=np.sum,
         move=_flip_site,
     )
     system = System(elements=[spins], interactions=[sampling])
