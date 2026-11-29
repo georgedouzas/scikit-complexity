@@ -7,7 +7,6 @@ from collections.abc import Callable, Sequence
 
 import numpy as np
 import scipy.sparse
-from sage.all__sagemath_symbolics import Expression
 
 from ...errors import SolverError, ValidationError
 from ...types import Array
@@ -79,10 +78,6 @@ class FiniteVolumeKernel(BaseKernel):
             For Godunov fluxes, one function per dimension of the parameters that returns the states where the flux has
             a minimum or maximum.
 
-        expressions:
-            The flux of every state, one column per dimension, in the symbols of the conserved states followed by the
-            symbols of the parameters.
-
         speeds:
             One function per dimension of the states and the parameters that returns the closed-form eigenvalues of the
             flux Jacobian, or none when the Jacobian has no closed form.
@@ -128,7 +123,6 @@ class FiniteVolumeKernel(BaseKernel):
         edges: tuple[str | None, ...] = (),
         drifts: tuple[Callable[..., object], ...] = (),
         critical: tuple[Callable[..., object], ...] = (),
-        expressions: tuple[tuple[Expression, ...], ...] = (),
         speeds: tuple[Callable[..., object], ...] = (),
         volumes: Array | None = None,
         apertures: tuple[Array, ...] = (),
@@ -147,7 +141,6 @@ class FiniteVolumeKernel(BaseKernel):
         self.limiter = limiter
         self.riemann = riemann
         self.critical = critical
-        self.expressions = expressions
         self.speeds = speeds
         self.volumes = volumes
         self.apertures = apertures
