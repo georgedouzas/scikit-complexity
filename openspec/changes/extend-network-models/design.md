@@ -178,3 +178,13 @@ Erdős-Rényi step check and the docstrings of run lengths and seeds. This chang
   tolerance of three standard errors.
 - [`fix-network-model-bugs` changes the same modules] → This change is applied after it, and its tasks start by
   checking that the bug fix is merged.
+
+## Decisions of the user while applying (2026-11-29)
+
+- **Newman-Watts.** An `'add-edge'` request fired from an edge row reads its row as a node today, so the shortcut leaves
+  from the wrong node, and no law can tell that the request fired. The engine is fixed: an `'add-edge'` request fired
+  from an edge row starts at that edge's kept end, and the edge is marked when the request fires. Newman-Watts is then
+  built step by step like Watts-Strogatz.
+- **Voter update.** `schedule` clashes with `BaseSystem.schedule`, the tuned parameter schedules that `simulate` reads.
+  The option is `update='single'` on `VoterSystem` and `VoterImitationInteraction`, the name the cascade and Boolean
+  systems use for the update order. The default keeps the random sequential sweeps.

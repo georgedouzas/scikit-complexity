@@ -64,7 +64,7 @@
 
 ## 8. Voters (#73)
 
-- [ ] 8.1 Add `schedule='single'` to `VoterImitationInteraction` and `VoterSystem`, with its check, and document the
+- [ ] 8.1 Add `update='single'` to `VoterImitationInteraction` and `VoterSystem`, with its check, and document the
   initial opinions in the docstring of `VoterSystem`
 - [ ] 8.2 Test the initial opinions and the star martingale in `tests/systems/social/opinion_dynamics/test_voters.py`
 

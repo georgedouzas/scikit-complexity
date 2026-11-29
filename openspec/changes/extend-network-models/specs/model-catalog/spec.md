@@ -98,11 +98,11 @@ the default. A directed graph or one with an isolated node SHALL raise a `Valida
 - **THEN** `nodes.rank` sums to 1 at every frame and ends within `1e-6` of `k_i / 2L`
 
 ### Requirement: Voters start from given opinions and update one at a time
-`VoterSystem` SHALL take its opinions from `initial_state={'voters.opinion': x0}`, and `VoterSystem(schedule='single')`
-SHALL update one voter drawn uniformly per step, while `schedule='random-sequential'` SHALL stay the default.
+`VoterSystem` SHALL take its opinions from `initial_state={'voters.opinion': x0}`, and `VoterSystem(update='single')`
+SHALL update one voter drawn uniformly per step, while `update='random-sequential'` SHALL stay the default.
 
 #### Scenario: Degree-weighted martingale on a star
-- **WHEN** 4000 runs of `VoterSystem(nx.star_graph(10), schedule='single')` start with the hub and five leaves at
+- **WHEN** 4000 runs of `VoterSystem(nx.star_graph(10), update='single')` start with the hub and five leaves at
   opinion 1 and the other leaves at 0, and run to consensus
 - **THEN** the share of runs that end at opinion 1 lies within 0.03 of 0.75, the initial degree-weighted
   magnetisation `(10 + 5) / 20`
