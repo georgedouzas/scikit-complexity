@@ -25,7 +25,7 @@ from ....core.systems import BaseSystem, System
 from ....core.types import Array, Role
 from ...general.agents import MovementInteraction
 from ...general.elements import PointElement
-from ._zones import ClampSpec, RadiusSpec, ZoneCouplingInteraction
+from ._zones import ZoneCouplingInteraction
 
 
 class BoidView(AgentViewProtocol, Protocol):
@@ -320,8 +320,8 @@ class FlockingInteraction(ZoneCouplingInteraction):
 
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import FlockingInteraction
-        >>> [spec.reduce for spec in FlockingInteraction('flocking', target='flock').radii]
-        ['mean', 'sum', 'mean']
+        >>> [radius[0] for radius in FlockingInteraction('flocking', target='flock').radii]
+        ['radius', 'separation_radius', 'radius']
     """
 
     def __init__(self, label: str, *, target: Role, phase: str | None = None) -> None:
@@ -330,11 +330,12 @@ class FlockingInteraction(ZoneCouplingInteraction):
             target=target,
             write=("x'", "y'"),
             radii=(
-                RadiusSpec('radius', self._get_cohesion, reduce='mean'),
-                RadiusSpec('separation_radius', self._get_separation),
-                RadiusSpec('radius', self._get_alignment, reduce='mean'),
+                ('radius', self._get_cohesion, 'mean'),
+                ('separation_radius', self._get_separation),
+                ('radius', self._get_alignment, 'mean'),
             ),
-            clamp=ClampSpec(min_norm='min_speed', max_norm='max_speed'),
+            min_norm='min_speed',
+            max_norm='max_speed',
             phase=phase,
         )
 

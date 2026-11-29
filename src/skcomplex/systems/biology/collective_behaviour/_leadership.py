@@ -26,7 +26,7 @@ from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Role
 from ...general.agents import MovementInteraction
-from ._zones import ClampSpec, RadiusSpec, ZoneCouplingInteraction
+from ._zones import ZoneCouplingInteraction
 
 
 class ShoalMemberView(AgentViewProtocol, Protocol):
@@ -172,8 +172,8 @@ class SchoolingInteraction(ZoneCouplingInteraction):
 
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import SchoolingInteraction
-        >>> [spec.priority for spec in SchoolingInteraction('schooling', target='shoal').radii]
-        [1, 0, 0]
+        >>> [radius[0] for radius in SchoolingInteraction('schooling', target='shoal').radii]
+        ['alpha', 'rho', 'rho']
     """
 
     def __init__(self, label: str, *, target: Role, phase: str | None = None) -> None:
@@ -183,11 +183,11 @@ class SchoolingInteraction(ZoneCouplingInteraction):
             write=('vx', 'vy'),
             combine=self._get_desired,
             radii=(
-                RadiusSpec('alpha', self._get_repulsion, priority=1),
-                RadiusSpec('rho', self._get_attraction),
-                RadiusSpec('rho', self._get_alignment),
+                ('alpha', self._get_repulsion, 'sum', 1),
+                ('rho', self._get_attraction),
+                ('rho', self._get_alignment),
             ),
-            clamp=ClampSpec(max_angle='max_turn'),
+            max_angle='max_turn',
             phase=phase,
         )
 
