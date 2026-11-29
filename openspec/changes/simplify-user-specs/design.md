@@ -562,3 +562,80 @@ breaks the API. Nothing here is accepted yet.
   `previous`, and `StemCellDifferentiationSystem` accepts any `therapy`.
 - `simulate` overwrites the `random_state` and `until` of the user's solver.
 - Wrong inherited attributes on the subclasses of the general systems.
+
+## Proposals for the scikit-learn way (task 7.2)
+
+Each proposal names its scope and whether it breaks the API. The rule proposals R1 to R4 come first, since the others
+follow from them. The user accepts or rejects each one.
+
+### Rules
+
+- **R1. One validation hook.** Every component, system, solver, backend and observer checks its arguments in a private
+  `_check` that `prepare` calls first, with errors that name the owner and the parameter, and no check runs later.
+- **R2. One seed.** A system's `random_state` seeds both what it draws when it is built and its dynamics, with
+  `None` as the default as in scikit-learn. `simulate` and the solvers stop taking one. Breaks the API.
+- **R3. Run settings are parameters.** `until` and `dt` become constructor parameters of systems, read by `simulate`,
+  in place of class attributes, so `set_params` and `clone` see them. Observables, initial states and invariants are
+  given one way each. Breaks the API.
+- **R4. One-off parts.** `Interaction(label, roles=..., laws=...)` and `Element(values=...)` stay beside subclasses,
+  as scikit-learn keeps `FunctionTransformer` beside its transformers.
+
+### Bugs
+
+- **B1.** Wire the dose schedules of the four tumour elements and the `previous` of the two systems that ignore it, and
+  check `therapy`.
+- **B2.** Stop `simulate` from overwriting the user's solver, cloning it before it sets anything.
+- **B3.** Give the subclasses of the general systems only their own public attributes.
+- **B4.** Check solver, backend and observer options at `prepare`.
+
+### Shapes
+
+- **S1.** Keyword only constructors for every system, solver, backend and observer. Breaks the API.
+- **S2.** Learned attributes only in `_prepare`, no class level defaults, public attributes only from the
+  constructor, and no part prepared in place, `PhaseSpace` and `CellComplexSpace` included.
+- **S3.** Results of plain data with no methods: `ExperimentResult` as a dict of arrays like `cv_results_`, no compiled
+  problems or private records in results, `get_graph` and the `StabilityResult` methods as functions, and a frozen
+  `Trajectory`. Breaks the API.
+- **S4.** Results of union kinds split or trimmed so every field a kind returns is filled. Breaks the API.
+- **S5.** Variants as string options with `*_params`: `along`, the requests of `UpdateLaw` and `JumpLaw`, the
+  optimizer of training, `stochastic` folded into the reaction option, the solver variant subclasses as a `method`
+  option, and the analysis kind settings in `kind_params`. Breaks the API.
+- **S6.** Interaction hooks such as `act`, `match`, `react` and `choose` become private, with one way to customise.
+  Breaks the API for subclasses.
+- **S7.** Model parameters on interactions, not elements. Breaks nested parameter names.
+
+### One way
+
+- **W1.** One API for random draws with scipy names, one vocabulary for reductions, one for schedules, one form of a
+  law function, one way to share noise, and one for ties.
+- **W2.** One way to compile and one to run inside the library, with `compile_problem` and `run_problem` private and
+  `_CompositeSystem` folded into `System`.
+- **W3.** Experiments take scoring callables by name like `scoring`, drop `solver=` and `observables=`, share one
+  executor helper and one seeding scheme, set no global state, gain `verbose`, and take scikit-learn scorers and
+  splitters where they fit. Breaks the API.
+- **W4.** Fitting analyses (`sparse_identification`, `mode_decomposition`, `reservoir`) become one identification
+  experiment. Breaks the API.
+- **W5.** Merge the same-model system pairs into one system with an option, and the duplicate components into their
+  `common` packages. Breaks the API.
+- **W6.** Import each class from one path, without re-exports of `common` names.
+
+### Names
+
+- **N1.** One name per concept: `random_state` everywhere, `n_*` for counts, `shape` for lattices, `graph` for
+  networks, `temperature`, `n_dim`, `max_iter` and `tol`, `alpha` for significance and `confidence_level`, one
+  separator in string options, `kind` for what is computed and `method` for the algorithm, `mode` replaced by names
+  that say what they choose. Breaks the API.
+- **N2.** Spec classes without the suffix renamed or removed, law tags matching the seven law kinds, `field` derived
+  from the module, and the clash of `PowerSeriesAutomatonSystem(field=...)` renamed.
+
+### Privacy and errors
+
+- **E1.** No private module imported across packages: re-export what the engine needs or move it. Public names that
+  serve only the library become private.
+- **E2.** Messages name the owner and the parameter. `ValidationError` derives from `ValueError` and `NotPreparedError`
+  from scikit-learn's `NotFittedError`, one error class per failure, and the errors never raised are removed.
+
+### Docs
+
+- **D1.** One shape of a custom system in the guide, docstrings that show `prepare().simulate(...)`, `until` by
+  keyword, no parts prepared directly, no engine kernels driven by hand, and the README solver analogy made true.
