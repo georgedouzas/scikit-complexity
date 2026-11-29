@@ -6,6 +6,7 @@
 import dataclasses
 from collections import defaultdict
 from collections.abc import Callable, Mapping, Sequence
+from typing import cast
 from types import SimpleNamespace
 
 import jax.numpy as jnp
@@ -240,10 +241,11 @@ class _LearningCompiler(BaseCompiler):
 
         An array does not fit by its path, number of sequences and steps, or trailing shape.
         """
-        data = training.data
-        sequences, steps = data.sequences, data.steps
+        data = cast(Mapping[str, object], training.data['values'])
+        sequences, steps = training._get_shape()
+        times = training.data.get('times')
         issues = []
-        for path, values in data.values.items():
+        for path, values in data.items():
             if not problem.parameters.has(path):
                 message = f'The dataset of {training.label} sets {path}, which is no parameter of {training.system}.'
                 fix = f'Set parameters of the nested system, such as {", ".join(problem.parameters.names[:3])}.'
@@ -252,7 +254,8 @@ class _LearningCompiler(BaseCompiler):
             expected = (sequences, steps, *problem.parameters.get_entry(path).shape)
             if np.shape(values) != expected:
                 issues.append(self._get_shape_issue(training, path, expected, np.shape(values)))
-        weights = data.weights if isinstance(data.weights, Mapping) else {'loss': data.weights}
+        weighted = training.data.get('weights')
+        weights = weighted if isinstance(weighted, Mapping) else {'loss': weighted}
         labels = {'loss', *(item.label for item in training.metrics)}
         for label, array in weights.items():
             if label not in labels:
@@ -262,8 +265,8 @@ class _LearningCompiler(BaseCompiler):
                 issues.append(
                     self._get_shape_issue(training, f'the weights of {label}', (sequences, steps), np.shape(array)),
                 )
-        if data.times is not None and (np.shape(data.times) != (steps,) or not np.all(np.diff(data.times) > 0)):
-            issues.append(self._get_shape_issue(training, 'the times', f'({steps},) increasing', np.shape(data.times)))
+        if times is not None and (np.shape(times) != (steps,) or not np.all(np.diff(times) > 0)):
+            issues.append(self._get_shape_issue(training, 'the times', f'({steps},) increasing', np.shape(times)))
         return issues
 
     @staticmethod

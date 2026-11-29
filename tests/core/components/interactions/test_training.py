@@ -7,17 +7,17 @@ import pytest
 
 from skcomplex.core.components import Observable
 from skcomplex.core.components.interactions import TrainingInteraction
-from skcomplex.core.components.laws import DatasetSpec
 from skcomplex.core.enums import OptimizerKind
 from skcomplex.core.errors import ValidationError
 
-DATA = DatasetSpec({'inputs.x': np.zeros((4, 3, 1))})
+DATA = {'values': {'inputs.x': np.zeros((4, 3, 1))}}
 LOSS = Observable('error', 0.0)
 
 
 def _training(**arguments):
     """Return a training interaction of the readout weights of a nested system `net`."""
-    return TrainingInteraction('training', system='net', trained=['readout.W'], loss=LOSS, data=DATA, **arguments)
+    arguments = {'data': DATA, **arguments}
+    return TrainingInteraction('training', system='net', trained=['readout.W'], loss=LOSS, **arguments)
 
 
 def test_check_unknown_optimizer():
@@ -35,18 +35,33 @@ def test_check_counts_that_are_not_positive_integers(name, value):
 
 
 @pytest.mark.parametrize(
-    'arguments',
-    [{'trained': []}, {'data': {'inputs.x': np.zeros((4, 3))}}, {'metrics': [Observable('loss', 0.0)]}],
+    ('arguments', 'match'),
+    [
+        ({'trained': []}, 'trains'),
+        ({'data': [('values', {})]}, "data of 'training' is a list"),
+        ({'data': {'inputs.x': np.zeros((4, 3))}}, "Unknown key 'inputs.x' in the data of 'training'"),
+        ({'data': {}}, "values in the data of 'training'"),
+        ({'data': {'values': {}}}, "values in the data of 'training'"),
+        ({'data': {'values': {'inputs.x': np.zeros(5)}}}, "inputs.x in the data of 'training' have the shape"),
+        ({'data': {'values': {1: np.zeros((5, 12))}}}, 'not 1'),
+        ({'metrics': [Observable('loss', 0.0)]}, 'distinct labels'),
+    ],
 )
-def test_check_trained_data_and_metrics(arguments):
-    """Test that no trained parameter, data that is no dataset, or a metric labelled `loss` raise an error."""
+def test_check_trained_data_and_metrics(arguments, match):
+    """Test that no trained parameter, bad data, or a metric labelled `loss` raise an error naming the training."""
     training = TrainingInteraction(
         'training',
         system='net',
         **{'trained': ['readout.W'], 'loss': LOSS, 'data': DATA, **arguments},
     )
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError, match=match):
         training.prepare()
+
+
+def test_get_shape_counts_sequences_and_steps():
+    """Test that the training counts the sequences and steps of the first array of its values."""
+    data = {'values': {'inputs.x': np.zeros((5, 12, 1)), 'outputs.target': np.zeros((5, 12, 1))}}
+    assert _training(data=data)._get_shape() == (5, 12)
 
 
 def test_training_states_no_laws():

@@ -215,7 +215,7 @@ import numpy as np
 from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction, TrainingInteraction
-from skcomplex.core.components.laws import DatasetSpec, UpdateLaw
+from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.systems import System
 
 
@@ -237,7 +237,7 @@ fit = TrainingInteraction(
     system='blood',
     trained=['unit.a'],
     loss=squared_error,
-    data=DatasetSpec({'unit.observed': series[np.newaxis]}),
+    data={'values': {'unit.observed': series[np.newaxis]}},
     learning_rate=0.05,
     batch_size=1,
 )
@@ -247,7 +247,7 @@ round(float(trajectory.get_values('blood/unit.a')[-1]), 3), bool(trajectory.get_
 ```
 
 After 100 epochs the factor is 0.8 and the loss is below `1e-6`. The training names the parameter `unit.a` it fits in
-`trained`. `DatasetSpec` maps the value `unit.observed` to one sequence of ten values, and the loss is the mean squared
+`trained`. The `values` of its `data` map the value `unit.observed` to one sequence of ten values, and the loss is the mean squared
 error over the steps.
 
 The same class fits the monthly interest factor of a savings account from twelve monthly balances that grow by 1
@@ -260,7 +260,7 @@ fit = TrainingInteraction(
     system='account',
     trained=['unit.a'],
     loss=squared_error,
-    data=DatasetSpec({'unit.observed': balances[np.newaxis]}),
+    data={'values': {'unit.observed': balances[np.newaxis]}},
     learning_rate=0.005,
     batch_size=1,
 )

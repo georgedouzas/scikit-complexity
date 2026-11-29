@@ -15,7 +15,7 @@ from sage.all__sagemath_symbolics import exp
 from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction, TrainingInteraction
-from ....core.components.laws import BaseLaw, DatasetSpec, UpdateLaw
+from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import total
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -365,7 +365,7 @@ class ElmanNetworkSystem(BaseSystem):
         return bits
 
     @staticmethod
-    def _get_dataset(bits: Array, window: int) -> DatasetSpec:
+    def _get_dataset(bits: Array, window: int) -> dict[str, object]:
         """Return the windows of a stream, the next bits as targets, and the metric masks.
 
         The windows start at every third bit. The prediction of a step reads the input of that step, so the target of
@@ -375,10 +375,10 @@ class ElmanNetworkSystem(BaseSystem):
         inputs = np.stack([bits[start : start + window] for start in starts])
         targets = np.stack([bits[start + 1 : start + window + 1] for start in starts])
         xor = np.broadcast_to(np.arange(window) % 3 == 1, inputs.shape).astype(float)
-        return DatasetSpec(
-            {'inputs.x': inputs[..., np.newaxis], 'outputs.target': targets[..., np.newaxis]},
-            weights={'xor_error': xor, 'random_error': 1.0 - xor},
-        )
+        return {
+            'values': {'inputs.x': inputs[..., np.newaxis], 'outputs.target': targets[..., np.newaxis]},
+            'weights': {'xor_error': xor, 'random_error': 1.0 - xor},
+        }
 
     def _prepare(self, context: Sequence[Observable] | None = None) -> None:
         """Set `system_` to the network and the training that teaches it the temporal XOR stream."""

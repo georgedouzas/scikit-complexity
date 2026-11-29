@@ -3,8 +3,10 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Annotated, ClassVar
+
+import numpy as np
 
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
@@ -14,8 +16,11 @@ from ...errors import ValidationError
 from .._observable_spec import Observable
 from .._parameter import _Parameter
 from .._role_spec import RoleSpec
-from ..laws import BaseLaw, DatasetSpec
+from ..laws import BaseLaw
 from ._interaction import Interaction
+
+DATA_KEYS = ('values', 'weights', 'times')
+MIN_DIMENSIONS = 2
 
 
 class TrainingInteraction(Interaction):
@@ -27,6 +32,17 @@ class TrainingInteraction(Interaction):
     `simulate` can change them between epochs. It states no laws of its own, and `GradientDescentSolver` reads its
     settings. A recurrent neural network learns to predict a time series, an echo state network fits its readout, and a
     learning agent improves its policy between rounds.
+
+    The data is a dict of the sequences of parameter values that the training steps through. Its key `values` maps the
+    dotted path of a parameter of the nested system, such as `inputs.x`, to its values, an array of shape
+    `(sequences, steps)` followed by the shape of the parameter, such as `(sequences, steps, 1)` for a recurrent
+    network that reads one number per step. At step `k` of sequence `i` every parameter takes its value at `[i, k]`
+    before the laws of the step run, and every sequence starts from the initial values of the system. The key `weights`
+    holds the weights of the steps in the loss and in every metric, an array of shape `(sequences, steps)`, or a
+    mapping from the label of the loss or of a metric to such an array, the others weighting every step equally. The
+    key `times` holds the times of the ends of the inner steps of a system of ordinary differential equations, one per
+    step and increasing from a positive time, since the run starts at time 0. Without them the steps weigh equally and
+    end at the times `1, 2, ...`.
 
     Read more in the user guide, under Interactions.
 
@@ -44,7 +60,8 @@ class TrainingInteraction(Interaction):
             The observable of the nested system whose weighted mean over the steps of a batch is minimized.
 
         data:
-            The sequences of the parameters of the nested system that set its inputs and targets at every step.
+            The dict of the sequences of the parameters of the nested system that set its inputs and targets at every
+            step, with the keys `values`, `weights`, and `times`.
 
         optimizer:
             The name of the optimizer, one of `OptimizerKind`. `'sgd'` reads the learning rate, `'momentum'` also
@@ -75,7 +92,8 @@ class TrainingInteraction(Interaction):
     Raises:
         ValidationError:
             The optimizer is unknown, the batch size or the truncation is not a positive integer, no parameter is
-            trained, or the loss, the data, or a metric has the wrong type or label.
+            trained, the data is no dict, holds an unknown key or no values, or the loss, the data, or a metric has the
+            wrong type, shape, or label.
 
     See Also:
         Interaction: Runs its laws once for the elements its roles bind.
@@ -84,8 +102,7 @@ class TrainingInteraction(Interaction):
     Examples:
         >>> from skcomplex.core.components import Observable
         >>> from skcomplex.core.components.interactions import TrainingInteraction
-        >>> from skcomplex.core.components.laws import DatasetSpec
-        >>> data = DatasetSpec({'inputs.x': [[[0.0]], [[1.0]]]})
+        >>> data = {'values': {'inputs.x': [[[0.0]], [[1.0]]]}}
         >>> TrainingInteraction('fit', system='net', trained=['W'], loss=Observable('error', 0), data=data).optimizer
         'adam'
     """
@@ -101,7 +118,7 @@ class TrainingInteraction(Interaction):
         system: Annotated[str, RoleSpec(elements=(ElementKind.ANY,))],
         trained: Sequence[str],
         loss: Observable,
-        data: DatasetSpec,
+        data: Mapping[str, object],
         optimizer: str = 'adam',
         learning_rate: Annotated[float, _Parameter(domain=RealSet.closed_open(0, oo))] = 1e-3,
         momentum: Annotated[float, _Parameter(domain=RealSet.closed_open(0, 1))] = 0.9,
@@ -147,16 +164,13 @@ class TrainingInteraction(Interaction):
     def _check_observables(self) -> None:
         """Raise an error for no trained parameter, bad observables, or a repeated label.
 
-        The loss, the data, and the metrics must be of the right type.
+        The loss and the metrics must be of the right type.
         """
         if isinstance(self.trained, str) or not self.trained or not all(isinstance(p, str) for p in self.trained):
             error_msg = (
                 f'{self.label!r} trains {self.trained!r}. Give the dotted paths of the parameters to train, such as '
                 "['readout.W']."
             )
-            raise ValidationError(error_msg)
-        if not isinstance(self.data, DatasetSpec):
-            error_msg = f'The data of {self.label!r} is a {type(self.data).__name__}. Give a `DatasetSpec`.'
             raise ValidationError(error_msg)
         observables = [self.loss, *self.metrics]
         if not all(isinstance(item, Observable) for item in observables):
@@ -169,15 +183,62 @@ class TrainingInteraction(Interaction):
             )
             raise ValidationError(error_msg)
 
+    def _check_data(self) -> None:
+        """Raise an error for data that is no dict, holds an unknown key, or holds no values or flat arrays.
+
+        Raises:
+            ValidationError:
+                The data is no dict, holds a key other than `values`, `weights`, and `times`, its values are empty, a
+                path is not a string, or an array has fewer than two dimensions.
+        """
+        if not isinstance(self.data, Mapping):
+            error_msg = (
+                f'The data of {self.label!r} is a {type(self.data).__name__}. Give a dict with the keys '
+                f'{", ".join(map(repr, DATA_KEYS))}.'
+            )
+            raise ValidationError(error_msg)
+        for key in self.data:
+            if key not in DATA_KEYS:
+                error_msg = (
+                    f'Unknown key {key!r} in the data of {self.label!r}. The data takes {", ".join(map(repr, DATA_KEYS))}.'
+                )
+                raise ValidationError(error_msg)
+        values = self.data.get('values')
+        if not isinstance(values, Mapping) or not values:
+            error_msg = (
+                f'The values in the data of {self.label!r} map the dotted paths of parameters to arrays. Give at least '
+                'one array.'
+            )
+            raise ValidationError(error_msg)
+        for path, array in values.items():
+            if not isinstance(path, str):
+                error_msg = f'The values in the data of {self.label!r} map dotted paths of parameters, not {path!r}.'
+                raise ValidationError(error_msg)
+            if np.ndim(array) < MIN_DIMENSIONS:
+                error_msg = (
+                    f'The values of {path} in the data of {self.label!r} have the shape {np.shape(array)}. Give an '
+                    'array of shape (sequences, steps) followed by the shape of the parameter.'
+                )
+                raise ValidationError(error_msg)
+
     def _check_arguments(self) -> None:
-        """Raise an error for an optimizer, counts, parameters, or observables it rejects.
+        """Raise an error for an optimizer, counts, parameters, observables, or data it rejects.
 
         Raises:
             ValidationError:
                 The optimizer is unknown, the batch size or the truncation is not a positive integer, no parameter is
-                trained, or the loss, the data, or a metric has the wrong type or label.
+                trained, the data is invalid, or the loss or a metric has the wrong type or label.
         """
         super()._check_arguments()
         self._check_counts()
         self._check_observables()
-        self.data._check()
+        self._check_data()
+
+    def _get_shape(self) -> tuple[int, int]:
+        """Return the number of sequences and of inner steps, the first two axes of the first array of the values."""
+        values = self.data['values']
+        if not isinstance(values, Mapping):
+            error_msg = f'The values in the data of {self.label!r} are no dict. Prepare the interaction first.'
+            raise ValidationError(error_msg)
+        shape = np.shape(next(iter(values.values())))
+        return int(shape[0]), int(shape[1])

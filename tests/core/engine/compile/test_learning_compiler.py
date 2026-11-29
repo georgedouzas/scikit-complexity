@@ -5,7 +5,6 @@ import pytest
 
 from skcomplex.core.components import Observable
 from skcomplex.core.components.interactions import TrainingInteraction
-from skcomplex.core.components.laws import DatasetSpec
 from skcomplex.core.engine.backends import JaxBackend
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.problems._learning_problem_spec import LearningProblemSpec
@@ -84,7 +83,7 @@ def test_unknown_loss():
 )
 def test_shape_mismatch(values):
     """Test that a dataset array with other steps or another trailing shape names the path and both shapes."""
-    issues = _issues(_elman(data=DatasetSpec(values)))
+    issues = _issues(_elman(data={'values': values}))
     assert {issue.code for issue in issues} == {'learning-data-shape'}
     assert any('(16, 12, 1)' in issue.message for issue in issues)
 
@@ -96,7 +95,7 @@ def test_not_differentiable():
         elements=[HoldingElement('cells', size=2)],
         interactions=[CallableGrowthInteraction('growth', target='cells')],
     )
-    data = DatasetSpec({'growth.r': np.zeros((2, 3))})
+    data = {'values': {'growth.r': np.zeros((2, 3))}}
     loss = Observable('size', group='cells', reduce='sum', variable='n')
     training = TrainingInteraction('training', system='net', trained=['growth.r'], loss=loss, data=data)
     issues = _issues(System('fit', systems=[net], interactions=[training]))

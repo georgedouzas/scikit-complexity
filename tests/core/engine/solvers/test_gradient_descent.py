@@ -9,7 +9,7 @@ from scipy.integrate import solve_ivp
 from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction, TrainingInteraction
-from skcomplex.core.components.laws import BaseLaw, DatasetSpec, RateLaw
+from skcomplex.core.components.laws import BaseLaw, RateLaw
 from skcomplex.core.components.laws.utils import contraction
 from skcomplex.core.engine.backends import NumpyBackend
 from skcomplex.core.engine.solvers import GradientDescentSolver, StepSpec
@@ -98,10 +98,10 @@ def _fitting(learning_rate=0.05, optimizer='adam'):
             Interaction('predator_rate', roles={'target': 'pair'}, laws=_predator_rate),
         ],
     )
-    data = DatasetSpec(
-        {'pair.observed_prey': solution.y[0][np.newaxis], 'pair.observed_predator': solution.y[1][np.newaxis]},
-        times=TIMES,
-    )
+    data = {
+        'values': {'pair.observed_prey': solution.y[0][np.newaxis], 'pair.observed_predator': solution.y[1][np.newaxis]},
+        'times': TIMES,
+    }
     training = TrainingInteraction(
         'fit',
         system='lv',
@@ -123,7 +123,7 @@ def _trajectory(system, until, **arguments):
 def _gradient(system, rate=1.0):
     """Return the gradient of the loss of the whole dataset, from the change of one full batch step of SGD."""
     training = system.interactions[0]
-    training.set_params(optimizer='sgd', learning_rate=rate, batch_size=training.data.sequences)
+    training.set_params(optimizer='sgd', learning_rate=rate, batch_size=training._get_shape()[0])
     trajectory = _trajectory(system, 1)
     names = trajectory.problem.states.names
     return {name: (trajectory.get_values(name)[0] - trajectory.get_values(name)[1]) / rate for name in names}
@@ -167,12 +167,13 @@ def test_time_between_frames():
 def test_loss_at_the_start():
     """Test that the loss at frame 0 is the mean of the loss over NumPy runs of the inner system on every sequence."""
     system = _elman(n_bits=30)
-    data, net = system.interactions[0].data, system.systems[0]
+    data, net = system.interactions[0].data['values'], system.systems[0]
+    sequences, steps = system.interactions[0]._get_shape()
     trajectory = _trajectory(system, 1)
     error = Observable('error', group='outputs', reduce='sum', expression=_output_error)
     losses = []
-    for row in range(data.sequences):
-        inputs, targets = data.values['inputs.x'][row], data.values['outputs.target'][row]
+    for row in range(sequences):
+        inputs, targets = data['inputs.x'][row], data['outputs.target'][row]
         schedule = {
             'inputs.x': lambda t, values=inputs: values[min(round(t), len(values) - 1)],
             'outputs.target': lambda t, values=targets: values[max(round(t) - 1, 0)],
@@ -180,7 +181,7 @@ def test_loss_at_the_start():
         run = (
             net.set_params(backend=NumpyBackend())
             .prepare()
-            .simulate(until=data.steps, schedule=schedule, observables=[error])
+            .simulate(until=steps, schedule=schedule, observables=[error])
         )
         losses.append(run.get_values('error')[1:].mean())
     assert trajectory.get_values('training/loss')[0] == pytest.approx(np.mean(losses), abs=1e-10)
@@ -189,13 +190,13 @@ def test_loss_at_the_start():
 def test_masked_steps():
     """Test that the loss and its gradient do not depend on the outputs at steps of weight 0."""
     system, other = _elman(n_bits=60), _elman(n_bits=60)
-    data = system.interactions[0].data
-    weights = np.ones((data.sequences, data.steps))
+    data = system.interactions[0].data['values']
+    weights = np.ones(system.interactions[0]._get_shape())
     weights[:, :3] = 0.0
-    targets = data.values['outputs.target'].copy()
+    targets = data['outputs.target'].copy()
     targets[:, :3] = 1.0 - targets[:, :3]
-    system.interactions[0].set_params(data=DatasetSpec(dict(data.values), weights=weights))
-    other.interactions[0].set_params(data=DatasetSpec({**data.values, 'outputs.target': targets}, weights=weights))
+    system.interactions[0].set_params(data={'values': dict(data), 'weights': weights})
+    other.interactions[0].set_params(data={'values': {**data, 'outputs.target': targets}, 'weights': weights})
     gradient, changed = _gradient(system), _gradient(other)
     for name, value in gradient.items():
         np.testing.assert_allclose(changed[name], value, atol=1e-12)
@@ -311,7 +312,7 @@ def test_tensor_trains():
         elements=[Element('species', values={'x': np.full(4, 0.5), 'target': np.zeros(4)}, size=4)],
         interactions=[CubicInteraction('cubic', target='species', T=tensor)],
     )
-    data = DatasetSpec({'species.target': rng.uniform(0.4, 0.8, (1, 5, 4))}, times=np.linspace(0.2, 1.0, 5))
+    data = {'values': {'species.target': rng.uniform(0.4, 0.8, (1, 5, 4))}, 'times': np.linspace(0.2, 1.0, 5)}
     loss = Observable('error', group='species', reduce='sum', expression=_node_error)
     training = TrainingInteraction('training', system='community', trained=['cubic.T'], loss=loss, data=data)
     system = System('fitting', systems=[inner], interactions=[training])
@@ -328,18 +329,19 @@ def test_tensor_trains():
 def test_trained_system_agrees_with_training():
     """Test that the inner system with the trained values of the last frame records the loss the law evaluates."""
     system = _elman(n_bits=30)
-    data, net = system.interactions[0].data, system.systems[0]
+    data, net = system.interactions[0].data['values'], system.systems[0]
+    steps = system.interactions[0]._get_shape()[1]
     trajectory = _trajectory(system, 3)
     trained = {name: trajectory.get_values(name)[-1] for name in trajectory.problem.states.names}
     single = _elman(n_bits=30)
-    first = DatasetSpec({path: values[:1] for path, values in data.values.items()})
+    first = {'values': {path: values[:1] for path, values in data.items()}}
     single.interactions[0].set_params(data=first, metrics=())
     expected = _loss(single, trained)
     for interaction, name in zip(net.interactions, ('D', 'A', 'W'), strict=True):
         interaction.set_params(**{name: trained[f'net/{interaction.label}.{name}']})
     net.elements[1].set_params(b=trained['net/hidden.b'])
     net.elements[2].set_params(c=trained['net/outputs.c'])
-    inputs, targets = data.values['inputs.x'][0], data.values['outputs.target'][0]
+    inputs, targets = data['inputs.x'][0], data['outputs.target'][0]
     schedule = {
         'inputs.x': lambda t: inputs[min(round(t), len(inputs) - 1)],
         'outputs.target': lambda t: targets[max(round(t) - 1, 0)],
@@ -348,6 +350,6 @@ def test_trained_system_agrees_with_training():
     run = (
         net.set_params(backend=NumpyBackend())
         .prepare()
-        .simulate(until=data.steps, schedule=schedule, observables=[error])
+        .simulate(until=steps, schedule=schedule, observables=[error])
     )
     assert run.get_values('error')[1:].mean() == pytest.approx(expected, abs=1e-10)

@@ -21,5 +21,5 @@ def test_elman_network_with_elman_original_rule():
 def test_elman_network_holds_one_window_per_third_bit():
     """Test that the dataset holds the 996 windows of 12 bits that start at every third bit of 3000 bits."""
     data = ElmanNetworkSystem().prepare().system_.interactions[0].data
-    assert data.values['inputs.x'].shape == (996, 12, 1)
-    assert data.values['outputs.target'].shape == (996, 12, 1)
+    assert data['values']['inputs.x'].shape == (996, 12, 1)
+    assert data['values']['outputs.target'].shape == (996, 12, 1)

@@ -5,6 +5,7 @@
 
 import math
 from collections.abc import Callable, Mapping
+from typing import cast
 
 import jax
 import jax.numpy as jnp
@@ -165,14 +166,14 @@ class GradientDescentSolver(BaseSolver[LearningProblemSpec]):
         if inner is None:
             error_msg = 'The learning problem holds no inner problem. Compile a system that trains.'
             raise SolverError(error_msg)
-        data = training.data
-        slices = tuple(inner.parameters.locate(path)[1] for path in data.values)
-        values = tuple(
-            np.asarray(array, dtype=float).reshape(data.sequences, data.steps, -1) for array in data.values.values()
-        )
-        given = data.weights if isinstance(data.weights, Mapping) else {'loss': data.weights}
+        data = cast(Mapping[str, Array], training.data['values'])
+        sequences, steps = training._get_shape()
+        slices = tuple(inner.parameters.locate(path)[1] for path in data)
+        values = tuple(np.asarray(array, dtype=float).reshape(sequences, steps, -1) for array in data.values())
+        weighted = training.data.get('weights')
+        given = weighted if isinstance(weighted, Mapping) else {'loss': weighted}
         labels = ['loss', *(item.label for item in training.metrics)]
-        ones = np.ones((data.sequences, data.steps))
+        ones = np.ones((sequences, steps))
         weights = {
             label: np.asarray(given[label], dtype=float) if given.get(label) is not None else ones for label in labels
         }
@@ -213,10 +214,9 @@ class GradientDescentSolver(BaseSolver[LearningProblemSpec]):
             raise SolverError(error_msg)
         indices, slices = self._get_inner_indices(), self._get_data()[0]
         measures = [problem.measures['loss'], *(problem.measures[item.label] for item in training.metrics)]
-        steps = training.data.steps
-        ends = (
-            np.arange(1.0, steps + 1) if training.data.times is None else np.asarray(training.data.times, dtype=float)
-        )
+        steps = training._get_shape()[1]
+        times = training.data.get('times')
+        ends = np.arange(1.0, steps + 1) if times is None else np.asarray(times, dtype=float)
         starts = np.concatenate([[0.0], ends[:-1]])
         truncation = training.truncation
         x0, p0 = jnp.asarray(inner.initial_state), jnp.asarray(inner.initial_parameters)
@@ -320,7 +320,7 @@ class GradientDescentSolver(BaseSolver[LearningProblemSpec]):
         The mean batch loss is returned.
         """
         training = self._get_training()
-        order = self.rng_.permutation(training.data.sequences)
+        order = self.rng_.permutation(training._get_shape()[0])
         losses = []
         for start in range(0, len(order), training.batch_size):
             rows = order[start : start + training.batch_size]

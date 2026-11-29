@@ -11,7 +11,7 @@ This section fits the decay rate of the map `x -> a x` to the series `0.8^k`, st
 [`Element`](../core_components/elements.md#element) `unit` holds the value `x`, the rate `a`, and the observed value,
 the interaction `decay` sets an [`UpdateLaw`](../core_components/laws.md#updatelaw), and a nested system `decay` holds
 both. A [`TrainingInteraction`](../core_components/interactions.md#traininginteraction) binds the nested system, names
-the trained rate by its path `unit.a`, reads the observed series from a `DatasetSpec`, and minimises the squared error
+the trained rate by its path `unit.a`, reads the observed series from its `data`, and minimises the squared error
 over 300 epochs.
 
 ```python
@@ -20,7 +20,7 @@ import numpy as np
 from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction, TrainingInteraction
-from skcomplex.core.components.laws import DatasetSpec, UpdateLaw
+from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.systems import System
 
 
@@ -37,7 +37,7 @@ training = TrainingInteraction(
     system='decay',
     trained=['unit.a'],
     loss=Observable('error', squared_error),
-    data=DatasetSpec({'unit.observed': series[np.newaxis]}),
+    data={'values': {'unit.observed': series[np.newaxis]}},
     learning_rate=0.05,
     batch_size=1,
 )
@@ -72,13 +72,13 @@ This section describes each component of a training run and the options it takes
   symbolic laws, so it runs, is analysed, and is visualised alone, before or after training. The trained system of a
   frame is the nested system with the recorded values set through `set_params`. A system with noise, jumps, rules, or
   laws given as Python callables reports `learning-not-differentiable`.
-- **The data.** `DatasetSpec(values, weights=None, times=None)`, of `skcomplex.core.components.laws`, maps dotted parameter
+- **The data.** `data` is a dict with the keys `values`, `weights`, and `times`. Its `values` map dotted parameter
   paths of the inner system, its inputs and targets, to arrays of shape `(sequences, steps)` followed by the shape of
   the parameter. At inner step `k`, every parameter takes its value at step `k` before the laws of the step are
   evaluated, as a schedule sets a parameter, and the loss reads the states that the step gives. Every sequence starts
   from the initial states of the system. `weights` masks steps out of the loss. It is one array for every observable,
   or a mapping from the label of the loss or of a metric to its own weights. `times` gives the inner times of an ODE
-  system, `1, 2, ...` by default.
+  system, `1, 2, ...` by default. Another key raises an error that names the training and the key.
 - **The loss and the metrics.** `loss` and `metrics` are `Observable`s over the symbols of the inner system. The
   loss of a batch is the weighted mean of the observable over its sequences and steps. The trajectory records the
   trained parameters under their inner paths, such as `decay/unit.a`, the mean batch loss of every epoch as

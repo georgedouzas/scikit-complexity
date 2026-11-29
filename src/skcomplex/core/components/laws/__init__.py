@@ -11,7 +11,6 @@ turns them into a problem that a solver runs. The specs here hold the settings t
 from ._base import BaseLaw
 from ._call_spec import CallSpec
 from ._constraint import ConstraintLaw
-from ._dataset_spec import DatasetSpec
 from ._draw_spec import DrawSpec
 from ._event import EventLaw
 from ._jump import JumpLaw
@@ -31,7 +30,6 @@ __all__: list[str] = [
     'BaseLaw',
     'CallSpec',
     'ConstraintLaw',
-    'DatasetSpec',
     'DrawSpec',
     'EventLaw',
     'JumpLaw',
