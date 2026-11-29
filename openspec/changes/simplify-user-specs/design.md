@@ -648,3 +648,17 @@ follow from them. The user accepts or rejects each one.
 - R3 accepted: `until` and `dt` are constructor parameters, and observables, initial states and invariants have one
   way each.
 - R4 accepted: one-off `Interaction` and `Element` stay beside subclasses.
+- All other proposals accepted: B1 to B4, S1 to S7, W1 to W6, N1, N2, E1, E2 and D1. For D1 the README analogy is
+  made true by letting `solver` and `backend` take names beside instances, with `solver_params` and `backend_params`.
+
+### Order of the work (task 7.3)
+
+The proposals are applied in waves so that no two agents edit the same files, and each wave builds on the last.
+
+1. Core rules: R1, B4, B2 and E2 in the bases, solvers, backends, observers and errors. W1, the core part of S5 and
+   N2 in the components. S3, S4 and W2 in the results, the runtime and the compile path. The core part of R2 and R3
+   in `BaseSystem` and `simulate`.
+2. Analysis and experiments: W3, W4, the analysis part of S5 and N1, and the solver variants of S5.
+3. Systems by field, each agent applying every system-level proposal to its fields: R1, R2, R3, S1, S6, S7, B1, B3,
+   W5, W6, N1, the `stochastic` fold of S5, and the hidden sizes, seeds and tuned solvers.
+4. Privacy and docs: E1, S2 and D1 across the repository.

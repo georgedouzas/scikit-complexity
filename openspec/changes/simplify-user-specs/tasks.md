@@ -87,6 +87,11 @@
 - [x] 7.1 Audit the whole repository, the core, the systems, the docs and the README, for departures from the
       scikit-learn way: class and function shapes, constructor rules, fitted attributes, verbs, options and their
       params, results, validation and error messages, naming, module and package layout, and second ways to do one thing
-- [ ] 7.2 Write the findings in design.md as proposals, each with what it changes, why scikit-learn does it that way,
+- [x] 7.2 Write the findings in design.md as proposals, each with what it changes, why scikit-learn does it that way,
       the call sites it touches and whether it breaks the API, and ask the user which to accept
-- [ ] 7.3 Apply the accepted proposals, with their tests and docs
+- [ ] 7.3 Apply the accepted proposals, with their tests and docs, in the waves of design.md
+  - [ ] 7.3.1 Wave 1, core rules: validation hook, errors, solver cloning, core vocabularies, results, compile and run,
+        and the core of one seed and run settings
+  - [ ] 7.3.2 Wave 2, analysis and experiments
+  - [ ] 7.3.3 Wave 3, systems by field
+  - [ ] 7.3.4 Wave 4, privacy, attribute rules and docs
