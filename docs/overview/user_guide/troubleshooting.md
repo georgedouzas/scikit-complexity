@@ -734,12 +734,12 @@ import networkx as nx
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import TopologyRequestSpec, UpdateLaw
+from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.spaces import NetworkSpace
 from skcomplex.core.systems import System
 
 nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.complete_graph(3)))
-growth = Interaction('growth', laws=[UpdateLaw(TopologyRequestSpec('add-node'), 1.0)])
+growth = Interaction('growth', laws=[UpdateLaw('add-node', 1.0)])
 network = System(elements=[nodes], interactions=[growth]).prepare()
 network.simulate(until=3, random_state=0).get_network(-1).nodes.size
 ```

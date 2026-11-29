@@ -147,7 +147,7 @@ may start with one node and the trajectory holds one unbroken run. Here a networ
 attachment, each new node linking to a node drawn by its degree plus one.
 
 ```python continuation
-from skcomplex.core.components.laws import TopologyRequestSpec, UpdateLaw
+from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.laws.utils import neighbors
 
 
@@ -161,7 +161,7 @@ class Attach(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [UpdateLaw(TopologyRequestSpec('add-node', edges=1, one=True, toward=degree), 1.0)]
+        self.laws_ = [UpdateLaw('add-node', 1.0, request_params={'edges': 1, 'one': True, 'toward': degree})]
 
 
 nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.empty_graph(1)))

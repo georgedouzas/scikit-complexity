@@ -3,10 +3,10 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import KW_ONLY, dataclass
 from types import SimpleNamespace
-from typing import ClassVar
+from typing import Any, ClassVar
 
 from sage.all__sagemath_symbolics import Expression
 from sage.modules.free_module_element import FreeModuleElement
@@ -17,9 +17,17 @@ from ..spaces._discrete_time import _DiscreteTime
 from ..types import Target
 from ._base import BaseLaw
 from ._call_spec import CallSpec
-from ._local_rule import SCHEDULES, _LocalRuleLaw
+from ._local_rule import SCHEDULES, _LinearRule, _LocalRuleLaw, _OuterTotalisticRule, _TableRule, _TotalisticRule
 from ._requirement_spec import RequirementSpec
-from ._topology_request_spec import TopologyRequestSpec
+from ._topology_request import _TopologyRequest
+
+RULES = ('table', 'totalistic', 'outer-totalistic', 'linear')
+RULE_PARAMS = {
+    'table': ('default', 'states'),
+    'totalistic': ('default', 'states'),
+    'outer-totalistic': ('default', 'states'),
+    'linear': ('field',),
+}
 
 
 @dataclass(frozen=True)
@@ -33,7 +41,8 @@ class UpdateLaw(BaseLaw):
     `increment` or by `source`. With `neighborhood`, the law is a local rule that reads the neighbours of every cell of
     a lattice or node of a network, such as the Game of Life, and with `arrays`, a function of the whole array changes
     every member at once. Its target may also be a group, whose members each run a rule `rule(agent, system)` that may
-    add and remove members, or a `TopologyRequestSpec`, whose value is the chance that the network changes. With
+    add and remove members, or the kind of a change of a network, such as `UpdateLaw('rewire', 0.1)`, whose value is
+    the chance that the network changes. With
     `activity`, a run records every burst of activity connected in space and time as an event under the label of the
     law, such as a fire of a forest or a jam of cars. A population breeds from year to year, a cellular automaton steps
     its cells, an account earns interest every month, and a player revises a strategy every round.
@@ -42,9 +51,23 @@ class UpdateLaw(BaseLaw):
 
     Args:
         target:
-            The symbol of a scalar value, the column of symbols of a vector value, a `TopologyRequestSpec`, whose
-            value is the chance that the request fires, the group of a role, whose members run a rule, or a tuple of
-            values that a local rule sets together.
+            The symbol of a scalar value, the column of symbols of a vector value, the group of a role, whose members
+            run a rule, a tuple of values that a local rule sets together, or the kind of a change of a network that
+            the law requests, whose value is the chance that the request fires at every step for the member or edge
+            the law runs for. The kind is `'add-edge'`, `'remove-edge'`, or `'rewire'` to change the edges of its
+            layer, `'add-node'`, `'remove-node'`, or `'replace-node'` to change the nodes, `'add-hyperedge'` or
+            `'remove-hyperedge'` to change the hyperedges, `'close-triangle'` to join two neighbours of a node,
+            `'contract-edge'` to merge a neighbour into a node, or `'duplicate-node'` to copy a node. `'add-edge'`
+            runs for a node, which joins `edges` new ends, or for an edge, whose kept end joins them.
+            `'replace-node'` removes the node and adds a new node that joins new ends like `'add-node'`.
+            `'add-hyperedge'` runs for a node, which forms a new hyperedge with `hyperedge - 1` other nodes drawn by
+            `toward`, and `'remove-hyperedge'` runs for every hyperedge and removes it. `'close-triangle'` joins two
+            neighbours of the node that are not yet joined, drawn uniformly, or for a node without such a pair joins
+            it to `edges` nodes like `'add-edge'`. `'contract-edge'` draws a neighbour by `toward` and merges it into
+            the node, which keeps the links of both on every layer. `'duplicate-node'` adds a copy of the node with
+            its values, which joins new ends among the nodes joined to neither like a new node. The requests that
+            fire apply after the step, in the order of the members and edges, and new ends are drawn among the nodes
+            present that are not yet joined to the node, with weights `toward`.
 
         value:
             A symbolic expression, a `CallSpec`, or a function `f(t, values)` that gives the next value, the rule
@@ -76,11 +99,28 @@ class UpdateLaw(BaseLaw):
 
         neighborhood:
             The ordered neighbours of every cell that a local rule reads, such as
-            `RadiusNeighborhood(1, metric='chebyshev')`, or `None` for a law of one member. The value is then a
-            `TableSpec`, a `TotalisticSpec`, an `OuterTotalisticSpec`, a `LinearRuleSpec`, an object whose
-            `get_table()` returns a `TableSpec`, or a function `f(*neighbours, **kwargs)`. A function receives one
-            array per neighbour of every value it reads, in the order of the neighbourhood, and returns the next
-            values of the target, or one array per value when the target is a tuple of values.
+            `RadiusNeighborhood(1, metric='chebyshev')`, or `None` for a law of one member. Without `rule`, the value
+            is then a function `f(*neighbours, **kwargs)`, or an object whose `get_table()` returns the mapping of a
+            table, such as a rule code. A function receives one array per neighbour of every value it reads, in the
+            order of the neighbourhood, and returns the next values of the target, or one array per value when the
+            target is a tuple of values.
+
+        rule:
+            The kind of the local rule the value gives, or `None` for a function or a rule code. `'table'` takes a
+            mapping from a pattern, a tuple of values in the order of the neighbourhood, to the next value, such as
+            rule 30, `{(1, 0, 0): 1, (0, 1, 1): 1, (0, 1, 0): 1, (0, 0, 1): 1}`. `'totalistic'` takes a mapping from
+            the sum of the neighbours to the next value, or a function of the array of sums. `'outer-totalistic'`
+            takes a mapping from the pair of the value of a cell and the sum of its neighbours to the next value, or a
+            function of the arrays of values and sums, such as the Game of Life, `{(0, 3): 1, (1, 2): 1, (1, 3): 1}`
+            with `neighborhood=MOORE`. `'linear'` takes the coefficient of every neighbour, in neighbourhood order,
+            and adds the neighbours with them, such as `(1, 1)` with the left and right neighbours for rule 90.
+
+        rule_params:
+            The settings of the rule, or `None` for the defaults. `'table'`, `'totalistic'`, and `'outer-totalistic'`
+            take `default`, the next value of what a mapping leaves out, `0.0` by default, and `states`, the number of
+            values of a cell, `2` by default, or `None` in a table for one more than the largest value in the
+            patterns. `'linear'` takes `field`, `'GF(p)'` for the field of a prime number `p` of elements or `'QQ'`
+            for the rationals, `'GF(2)'` by default.
 
         reads:
             The values whose neighbours a local rule reads, or `None` for its targets.
@@ -116,17 +156,53 @@ class UpdateLaw(BaseLaw):
             size, its duration in steps, its area, the number of distinct members, and its profile, the activity of
             every step. An event still active when the run ends is left out.
 
+        request_params:
+            The settings of a change of a network, or `None` for the defaults. `edges` is the number of edges a new
+            node or a node adding edges joins to other nodes, `1` by default. `toward` is a function of the namespace
+            of a candidate node that returns its weight for a new end, such as `lambda node: neighbors(1)` for the
+            degree of preferential attachment, or `None` for equal weights, and the namespace holds the node the new
+            edge starts from as `node.source`. `keep` is the end of an edge that a rewiring keeps, and that an
+            `'add-edge'` request fired for an edge starts its new edges from, `'source'` by default or `'target'`,
+            where the source of an undirected edge is its first end in node order. `layer` is the layer whose edges
+            the request changes, or `None` for the graph of the network. `values` are the initial values of a new node
+            or edge as pairs of a name and a value, or a function of the random generator that draws the value for
+            every new node or edge, or nothing for the defaults of its element. `hyperedge` is the size of the
+            hyperedge a new node or the node of `'add-hyperedge'` forms with existing nodes, or `None` for no
+            hyperedge. A new node with at least one edge to draw and no `independent` ends joins each member by an
+            edge in place of `edges`, and its first two existing members are the ends of an edge drawn uniformly.
+            Otherwise every other member is drawn by `toward`, and the hyperedge adds no edge. `independent` says
+            whether every candidate node becomes a new end on its own with the probability `toward`, clipped to
+            `[0, 1]`, in place of `edges` ends drawn by weight. `direction` is the direction of the new edges of a
+            node on a directed layer, `'out'` from the node by default, `'in'` into it, or `'both'` for an edge each
+            way, drawn apart with `independent` ends. `candidates` is the number of candidate edges an `'add-edge'`
+            request draws for every edge it adds, keeping the one of the smallest `score`, and a request without a
+            target runs once per step, each of its candidates joining two nodes not yet joined, drawn uniformly.
+            `score` is a function of the namespace of a candidate end that returns the score of its edge, which reads
+            the other end as `node.source`, or `None` for the first candidate, so a negated score adds the largest.
+            `one` says whether the request runs at every step for one member drawn uniformly among the members
+            present, in place of every member. `inherit` is the probability that the copy of `'duplicate-node'`
+            inherits each link of the node, `1.0` by default, and `parent` the probability that it joins the node,
+            `0.0` by default. `further` is the number of further edges a new node of `'add-node'` adds in the same
+            step after its first `edges`, one at a time, `0` by default. Each joins a neighbour of a first contact
+            drawn uniformly with probability `closing`, `1.0` by default, closing a triangle, and otherwise a node
+            drawn by `toward` at the network with the edges added so far. Without a free neighbour of a first contact
+            the end is drawn by `toward`. `mark` is the name of a variable of the member or edge the request fires
+            for, set to 1 when it fires, such as `'added'` for a link that has added its shortcut, or `None` for no
+            mark. A law that reads the mark fires the request only once.
+
     Raises:
         ValidationError:
             The value is a NumPy array, an increment law has a source, a local rule has a neighbourhood that is no
             neighbourhood, an unknown schedule, or a setting of a law of one member, a law has a score but no function
             of the whole array, `arrays` is given with a value that is no function or a target that is no value, or
-            `stochastic` is given with a value that is no function of a local rule or of a whole array.
+            `stochastic` is given with a value that is no function of a local rule or of a whole array. The rule or
+            the kind of a request is unknown, a key of `rule_params` or `request_params` is unknown, they are given
+            without a rule or a request, the field of a linear rule is unknown, or a setting of a request has a bad
+            value.
 
     See Also:
         RateLaw: Adds a rate to a derivative of a value in continuous time.
-        TopologyRequestSpec: A change of a network that an update law may request.
-        TotalisticSpec: A local rule given by the sum of the neighbours.
+        JumpLaw: Fires a change of a network at a rate.
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
@@ -139,7 +215,7 @@ class UpdateLaw(BaseLaw):
 
     law_tag: ClassVar[str] = 'update'
 
-    target: Target | tuple[Target, ...] | TopologyRequestSpec | SimpleNamespace
+    target: Target | tuple[Target, ...] | str | SimpleNamespace
     value: object
     _: KW_ONLY
     label: str = ''
@@ -148,12 +224,15 @@ class UpdateLaw(BaseLaw):
     order: object = None
     phase: str | None = None
     neighborhood: BaseNeighborhood | None = None
+    rule: str | None = None
+    rule_params: Mapping[str, object] | None = None
     reads: Sequence[Target] | None = None
     schedule: str | None = None
     score: Callable[..., object] | None = None
     arrays: bool = False
     stochastic: bool = False
     activity: object = None
+    request_params: Mapping[str, object] | None = None
 
     def _get_targets(self) -> tuple[object, ...]:
         """Return the state the update sets, or the states a local rule sets together."""
@@ -185,13 +264,81 @@ class UpdateLaw(BaseLaw):
         return _LocalRuleLaw(
             self.target,
             self.neighborhood,
-            self.value,
+            self._get_rule(),
             reads=None if self.reads is None else tuple(self.reads),
             schedule=self.schedule or 'synchronous',
             stochastic=self.stochastic,
             label=self.label,
             activity=self.activity,
         )
+
+    def _get_rule(self) -> object:
+        """Return the record of the rule of a local rule, or its value without a rule."""
+        params: dict[str, Any] = dict(self.rule_params or {})
+        value: Any = self.value
+        if self.rule == 'table':
+            return _TableRule(value, **params)
+        if self.rule == 'totalistic':
+            return _TotalisticRule(value, **params)
+        if self.rule == 'outer-totalistic':
+            return _OuterTotalisticRule(value, **params)
+        if self.rule == 'linear':
+            return _LinearRule(value, **params)
+        return self.value
+
+    def _get_request(self) -> _TopologyRequest | None:
+        """Return the record of the network change the law requests, or `None`."""
+        if not isinstance(self.target, str):
+            return None
+        return self._get_request_of(self.target, self.request_params)
+
+    def _check_rule(self) -> None:
+        """Raise an error for a bad rule, a bad setting, or a rule with no neighbourhood."""
+        owner = f'The update law {self.label!r}'
+        if self.rule is None:
+            if self.rule_params is not None:
+                error_msg = (
+                    f'{owner} has `rule_params` but no rule. Give the rule, such as '
+                    "UpdateLaw(s.target.alive, mapping, neighborhood=MOORE, rule='table', rule_params={'default': 0})."
+                )
+                raise ValidationError(error_msg)
+            return
+        if self.rule not in RULES:
+            error_msg = f'{owner} has the unknown rule {self.rule!r}. Use one of {", ".join(RULES)}.'
+            raise ValidationError(error_msg)
+        if self.neighborhood is None:
+            error_msg = f'{owner} has the rule {self.rule!r} but no neighbourhood, which a local rule reads.'
+            raise ValidationError(error_msg)
+        if self.rule_params is not None and not isinstance(self.rule_params, Mapping):
+            error_msg = f'{owner} has rule_params {self.rule_params!r}. Give a dict of the settings of the rule.'
+            raise ValidationError(error_msg)
+        allowed = RULE_PARAMS[self.rule]
+        unknown = [key for key in self.rule_params or {} if key not in allowed]
+        if unknown:
+            error_msg = (
+                f'{owner} has the unknown key {unknown[0]!r} in rule_params. The rule {self.rule!r} takes '
+                f'{", ".join(allowed)}.'
+            )
+            raise ValidationError(error_msg)
+        given = (self.rule_params or {}).get('field', 'GF(2)')
+        field = str(given).replace(' ', '')
+        if field != 'QQ' and not (field.startswith('GF(') and field.endswith(')') and field[3:-1].isdigit()):
+            error_msg = (
+                f"{owner} has the unknown field {given!r} in rule_params. Use 'QQ' or 'GF(p)' for a prime p."
+            )
+            raise ValidationError(error_msg)
+
+    def _check_target(self) -> None:
+        """Raise an error for a bad request, or `request_params` without a request."""
+        owner = f'The update law {self.label!r}'
+        if isinstance(self.target, str):
+            self._check_request(self.target, self.request_params, owner, 'request_params')
+        elif self.request_params is not None:
+            error_msg = (
+                f'{owner} has `request_params` but its target {self.target!r} is no kind of change of a network. Give '
+                "the kind, such as UpdateLaw('rewire', 0.1, request_params={'keep': 'target'})."
+            )
+            raise ValidationError(error_msg)
 
     def _check_local_rule(self) -> None:
         """Raise an error for a bad neighbourhood or schedule of a local rule.
@@ -229,8 +376,9 @@ class UpdateLaw(BaseLaw):
 
         Raises:
             ValidationError:
-                The value is a NumPy array, an increment law has a source, or a local rule has a neighbourhood that
-                is no neighbourhood, an unknown schedule, or a setting of a law of one member.
+                The value is a NumPy array, an increment law has a source, a local rule has a neighbourhood that
+                is no neighbourhood, an unknown schedule, an unknown rule, or a setting of a law of one member, or a
+                request or one of its settings is bad.
         """
         super()._check()
         self._check_array('value')
@@ -240,6 +388,8 @@ class UpdateLaw(BaseLaw):
                 'every value, so give it no source.'
             )
             raise ValidationError(error_msg)
+        self._check_target()
+        self._check_rule()
         self._check_local_rule()
         self._check_arrays()
         self._check_activity()

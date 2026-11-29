@@ -11,7 +11,7 @@ from sage.all__sagemath_symbolics import I
 
 from skcomplex.core.components.elements import Element, VisualSpec
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw, TopologyRequestSpec, UpdateLaw
+from skcomplex.core.components.laws import RateLaw, UpdateLaw
 from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, NetworkSpace
 from skcomplex.core.engine.problems import FrameSpec
 from skcomplex.core.engine.viz import (
@@ -499,7 +499,7 @@ def test_changing_network_logs_present_nodes_and_changed_edges(on_system):
         roles={'target': 'nodes'},
         laws=lambda s: [UpdateLaw(s.target.age, s.target.age + 1)],
     )
-    growth = Interaction('growth', laws=[UpdateLaw(TopologyRequestSpec('add-node', edges=1), 1)])
+    growth = Interaction('growth', laws=[UpdateLaw('add-node', 1, request_params={'edges': 1})])
     system = System(
         elements=[
             Element('nodes', values={'age': 0.0}, **owned),

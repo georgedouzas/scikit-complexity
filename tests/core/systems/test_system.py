@@ -18,7 +18,6 @@ from skcomplex.core.components.laws import (
     NoiseLaw,
     ObjectiveLaw,
     RateLaw,
-    TotalisticSpec,
     UpdateLaw,
 )
 from skcomplex.core.components.laws.utils import count, mean, neighbors, series, total
@@ -213,7 +212,7 @@ class _Rules(Interaction):
         around = RadiusNeighborhood(1, center=True)
         self.laws_: list[BaseLaw] = [
             UpdateLaw(alive, _keep, neighborhood=around),
-            UpdateLaw(alive, TotalisticSpec({1: 1}), neighborhood=around, label='parity'),
+            UpdateLaw(alive, {1: 1}, neighborhood=around, label='parity', rule='totalistic'),
         ]
 
 

@@ -18,9 +18,11 @@ from sage.modules.free_module_element import FreeModuleElement
 from sage.structure.element import Matrix
 
 from ...base import BaseSpec
+from ...enums import TopologyKind
 from ...errors import ValidationError
 from ._call_spec import CallSpec
 from ._requirement_spec import RequirementSpec
+from ._topology_request import DIRECTIONS, ENDS, HYPEREDGE_KINDS, MIN_HYPEREDGE, REQUEST_PARAMS, _TopologyRequest
 
 
 @dataclass(frozen=True)
@@ -205,3 +207,139 @@ class BaseLaw(BaseSpec, ABC):
         return frozenset(
             item for value in self._get_values() if isinstance(value, Expression) for item in value.variables()
         )
+
+    @staticmethod
+    def _get_request_of(kind: str, params: Mapping[str, Any] | None) -> _TopologyRequest:
+        """Return the record of the request of a kind and its settings."""
+        return _TopologyRequest(kind, **dict(params or {}))
+
+    def _check_request(self, kind: object, params: object, owner: str, name: str) -> None:
+        """Raise an error for a bad kind, setting, or value of a topology request.
+
+        Args:
+            kind:
+                The kind of the request, such as `'rewire'`.
+
+            params:
+                The mapping of the settings of the request, or `None`.
+
+            owner:
+                The law in messages, such as `"The update law 'growth'"`.
+
+            name:
+                The name of the mapping of the settings in messages.
+
+        Raises:
+            ValidationError:
+                The kind or a setting is unknown, the kept end or the direction is unknown, the mark is not a name, the
+                number of edges is negative or not whole, a hyperedge has fewer than two members or belongs to a
+                request other than `'add-node'` and `'add-hyperedge'`, `'add-hyperedge'` has no hyperedge, the
+                candidates are not a whole number of at least 1 or belong to a request other than `'add-edge'` or to
+                independent ends, a score is not callable or belongs to a request other than `'add-edge'`, a
+                probability of duplication lies outside `[0, 1]`, or further edges are not a whole number, belong to a
+                request other than `'add-node'` with first edges drawn by weight, or close triangles with a probability
+                outside `[0, 1]`.
+        """
+        if kind not in TopologyKind:
+            error_msg = f'Unknown topology request {kind!r}. Use one of {", ".join(TopologyKind)}.'
+            raise ValidationError(error_msg)
+        if params is not None and not isinstance(params, Mapping):
+            error_msg = f'{owner} has {name} {params!r}. Give a dict of the settings of the request, or None.'
+            raise ValidationError(error_msg)
+        unknown = [key for key in params or {} if key not in REQUEST_PARAMS]
+        if unknown:
+            error_msg = f'{owner} has the unknown key {unknown[0]!r} in {name}. Use one of {", ".join(REQUEST_PARAMS)}.'
+            raise ValidationError(error_msg)
+        request = self._get_request_of(str(kind), params)
+        if request.keep not in ENDS:
+            error_msg = f'A rewiring keeps the source or the target of its edge, not {request.keep!r}.'
+            raise ValidationError(error_msg)
+        if request.direction not in DIRECTIONS:
+            error_msg = (
+                f'New edges leave a node, enter it, or both, {", ".join(DIRECTIONS)}, not {request.direction!r}.'
+            )
+            raise ValidationError(error_msg)
+        if request.mark is not None and (not isinstance(request.mark, str) or not request.mark):
+            error_msg = f'A request marks a variable named by a string, not {request.mark!r}.'
+            raise ValidationError(error_msg)
+        if int(request.edges) != request.edges or request.edges < 0:
+            error_msg = f'A topology request adds a whole number of edges of at least 0, not {request.edges!r}.'
+            raise ValidationError(error_msg)
+        self._check_request_choice(request)
+        self._check_request_duplication(request)
+        self._check_request_further(request)
+        self._check_request_hyperedge(request)
+
+    @staticmethod
+    def _check_request_hyperedge(request: _TopologyRequest) -> None:
+        """Raise an error for a hyperedge too small or of a request that forms none."""
+        if request.hyperedge is None:
+            if request.kind == 'add-hyperedge':
+                error_msg = "An 'add-hyperedge' request forms a hyperedge of a size. Give it `hyperedge`."
+                raise ValidationError(error_msg)
+            return
+        if int(request.hyperedge) != request.hyperedge or request.hyperedge < MIN_HYPEREDGE:
+            error_msg = f'A node forms a hyperedge of a whole number of at least 2 members, not {request.hyperedge!r}.'
+            raise ValidationError(error_msg)
+        if request.kind not in HYPEREDGE_KINDS:
+            error_msg = (
+                f'A {request.kind!r} request forms no hyperedge. Only a request that adds a node or a hyperedge takes '
+                'one.'
+            )
+            raise ValidationError(error_msg)
+
+    @staticmethod
+    def _check_request_choice(request: _TopologyRequest) -> None:
+        """Raise an error for candidates or a score outside an `'add-edge'` request.
+
+        The candidates are a whole number of at least 1, and more than one or a score belong to an `'add-edge'` request
+        without independent ends, whose score is callable.
+        """
+        if int(request.candidates) != request.candidates or request.candidates < 1:
+            error_msg = f'A request draws a whole number of at least 1 candidates, not {request.candidates!r}.'
+            raise ValidationError(error_msg)
+        chooses = request.candidates > 1 or request.score is not None
+        if chooses and (request.kind != 'add-edge' or request.independent):
+            error_msg = (
+                f'A {request.kind!r} request chooses among candidates. Only an \'add-edge\' request without '
+                'independent ends takes candidates and a score.'
+            )
+            raise ValidationError(error_msg)
+        if request.score is not None and not callable(request.score):
+            error_msg = f'The score of a request is {request.score!r}. Give a function of the namespace, or None.'
+            raise ValidationError(error_msg)
+
+    @staticmethod
+    def _check_request_duplication(request: _TopologyRequest) -> None:
+        """Raise an error for a probability of duplication outside `[0, 1]`.
+
+        It is the probability that a copy inherits a link or joins its original.
+        """
+        for name in ('inherit', 'parent'):
+            value = getattr(request, name)
+            if not 0 <= value <= 1:
+                error_msg = f'The duplication probability {name} is {value!r}. Give a number in [0, 1].'
+                raise ValidationError(error_msg)
+
+    @staticmethod
+    def _check_request_further(request: _TopologyRequest) -> None:
+        """Raise an error for further edges outside a new node with first edges.
+
+        Further edges are a whole number of at least 0 of an `'add-node'` request with first edges, without independent
+        ends or a hyperedge, and the probability of closing a triangle lies in `[0, 1]`.
+        """
+        if int(request.further) != request.further or request.further < 0:
+            error_msg = f'A new node adds a whole number of further edges of at least 0, not {request.further!r}.'
+            raise ValidationError(error_msg)
+        if not 0 <= request.closing <= 1:
+            error_msg = f'The probability of closing a triangle is {request.closing!r}. Give a number in [0, 1].'
+            raise ValidationError(error_msg)
+        drawn = (
+            request.kind == 'add-node' and request.edges > 0 and not request.independent and request.hyperedge is None
+        )
+        if request.further and not drawn:
+            error_msg = (
+                f'A {request.kind!r} request adds further edges. Only an \'add-node\' request with first edges drawn '
+                'by weight, without independent ends or a hyperedge, takes them.'
+            )
+            raise ValidationError(error_msg)

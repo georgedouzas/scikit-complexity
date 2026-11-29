@@ -18,7 +18,7 @@ from sage.sets.real_set import RealSet
 from ....core.components import Observable
 from ....core.components.elements import Element, VisualSpec
 from ....core.components.interactions import Interaction
-from ....core.components.laws import BaseLaw, JumpLaw, TopologyRequestSpec, UpdateLaw
+from ....core.components.laws import BaseLaw, JumpLaw, UpdateLaw
 from ....core.components.laws.utils import neighbors, uniform, where
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
@@ -325,8 +325,8 @@ class AdaptiveSISSystem(BaseSystem):
             The susceptible end rewires the edge away from the infected end.
             """
             kept, left = getattr(edge, keep), getattr(edge, other)
-            request = TopologyRequestSpec('rewire', toward=self._get_susceptible, keep=keep)
-            return [JumpLaw(kept.w * (1 - kept.i) * left.i, {request: 1})]
+            request = {'toward': self._get_susceptible, 'keep': keep}
+            return [JumpLaw(kept.w * (1 - kept.i) * left.i, ('rewire', request))]
 
         return Interaction(f'rewiring_{keep}', roles={'nodes': 'hosts'}, laws=rewire, along=True)
 
@@ -438,12 +438,12 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
 
     def _get_firing(self, s: SimpleNamespace) -> list[BaseLaw]:
         """Return the new edges of a node that fires at a step with the probability of its activity."""
-        return [UpdateLaw(TopologyRequestSpec('add-edge', self.m), s.source.a)]
+        return [UpdateLaw('add-edge', s.source.a, request_params={'edges': self.m})]
 
     @staticmethod
     def _get_expiry(s: SimpleNamespace) -> list[BaseLaw]:
         """Return the removal of every edge at the next step."""
-        return [UpdateLaw(TopologyRequestSpec('remove-edge'), 1)]
+        return [UpdateLaw('remove-edge', 1)]
 
     @staticmethod
     def _get_infection(s: SimpleNamespace) -> list[BaseLaw]:

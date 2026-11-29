@@ -17,7 +17,7 @@ from sage.sets.real_set import RealSet
 from ....core.components import Observable
 from ....core.components.elements import Element, VisualSpec
 from ....core.components.interactions import Interaction
-from ....core.components.laws import TopologyRequestSpec, UpdateLaw
+from ....core.components.laws import UpdateLaw
 from ....core.components.laws.utils import neighbors
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
@@ -127,9 +127,9 @@ class NodeMergingSystem(BaseSystem):
         merging = Interaction(
             'merging',
             roles={'target': 'nodes'},
-            laws=lambda s: [UpdateLaw(TopologyRequestSpec('contract-edge', one=True), 1)],
+            laws=lambda s: [UpdateLaw('contract-edge', 1, request_params={'one': True})],
         )
-        arrival = Interaction('arrival', laws=[UpdateLaw(TopologyRequestSpec('add-node', edges=self.edges), 1)])
+        arrival = Interaction('arrival', laws=[UpdateLaw('add-node', 1, request_params={'edges': self.edges})])
         space = NetworkSpace(graph)
         nodes = MergingNodeElement('nodes', space=space)
         edges = Element('links', space=space, on='edges')

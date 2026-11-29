@@ -14,7 +14,7 @@ from sklearn.base import clone
 
 from skcomplex.core.components.elements import BaseElement, Element
 from skcomplex.core.components.interactions import Interaction, WienerProcessSpec
-from skcomplex.core.components.laws import NoiseLaw, RateLaw, TopologyRequestSpec, UpdateLaw
+from skcomplex.core.components.laws import NoiseLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import neighbors, total
 from skcomplex.core.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, NetworkSpace, RadiusNeighborhood
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
@@ -328,7 +328,7 @@ class _RewiringInteraction(Interaction):
         """Set the rewiring of an edge with the probability that its ends disagree."""
         super()._prepare(context)
         disagreement = (context.source.opinion - context.target.opinion) ** 2
-        self.laws_ = [UpdateLaw(TopologyRequestSpec('rewire'), context.p * disagreement)]
+        self.laws_ = [UpdateLaw('rewire', context.p * disagreement)]
 
 
 def test_interaction_along_edges_runs_once_per_edge():
@@ -433,8 +433,8 @@ class _TriangleGrowthInteraction(Interaction):
 def test_interaction_along_hyperedges_of_one_size_runs_on_a_growing_group():
     """Test that triangles added by growth age once per step along the hyperedges of three members."""
     space = NetworkSpace(nx.complete_graph(3), hyperedges=[[0, 1, 2]])
-    request = TopologyRequestSpec('add-node', hyperedge=3, independent=True, one=True)
-    growth = Interaction('growth', roles={'nodes': 'nodes'}, laws=[UpdateLaw(request, 1.0)])
+    request = {'hyperedge': 3, 'independent': True, 'one': True}
+    growth = Interaction('growth', roles={'nodes': 'nodes'}, laws=[UpdateLaw('add-node', 1.0, request_params=request)])
     system = System(
         elements=[
             Element('nodes', space=space),
@@ -473,7 +473,7 @@ def test_interaction_along_edges_removes_the_edges_whose_ends_disagree():
         'pruning',
         among='voters',
         along=True,
-        laws=lambda s: [UpdateLaw(TopologyRequestSpec('remove-edge'), (s.source.opinion - s.target.opinion) ** 2)],
+        laws=lambda s: [UpdateLaw('remove-edge', (s.source.opinion - s.target.opinion) ** 2)],
     )
     trajectory = System(elements=[voters], interactions=[pruning]).prepare().simulate(until=1, random_state=0)
     network = trajectory.get_network(-1)

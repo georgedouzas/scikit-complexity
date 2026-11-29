@@ -9,7 +9,8 @@ from dataclasses import replace
 from sage.all__sagemath_symbolics import SR
 
 from ....components import EntrySpec
-from ....components.laws import BaseLaw, JumpLaw, TopologyRequestSpec, UpdateLaw
+from ....components.laws import BaseLaw, JumpLaw, UpdateLaw
+from ....components.laws._topology_request import _TopologyRequest
 from ....components.spaces import NetworkSpace
 from ....enums import VariableKind
 from ....errors import PipelineError, ValidationError
@@ -35,7 +36,7 @@ class _Weight:
     It is lowered like laws.
     """
 
-    request: TopologyRequestSpec
+    request: _TopologyRequest
     score: bool = False
 
 
@@ -106,7 +107,7 @@ class TopologyFunctionsPass(BasePass):
     @staticmethod
     def _get_compiled_request(
         spec: KernelSpec,
-        request: TopologyRequestSpec,
+        request: _TopologyRequest,
         networks: dict[int, _NetworkRows],
         weights: dict[tuple[int, bool], LawKernel],
         declarations: _Declarations,
@@ -165,7 +166,7 @@ class TopologyFunctionsPass(BasePass):
     @staticmethod
     def _check_hyperedge_size(
         spec: KernelSpec,
-        request: TopologyRequestSpec,
+        request: _TopologyRequest,
         hyperedges: _CapacityRows,
         declarations: _Declarations,
     ) -> None:
@@ -215,7 +216,7 @@ class TopologyFunctionsPass(BasePass):
         apart: Laws,
         declarations: _Declarations,
         reductions: _ReductionSchedule,
-        jumps: dict[int, tuple[KernelSpec, TopologyRequestSpec]],
+        jumps: dict[int, tuple[KernelSpec, _TopologyRequest]],
     ) -> TopologyKernel | None:
         """Return the topology pass of the network groups and law requests, or `None`.
 

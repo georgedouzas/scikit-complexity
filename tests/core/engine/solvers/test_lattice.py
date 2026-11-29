@@ -10,10 +10,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import (
     ObjectiveLaw,
-    OuterTotalisticSpec,
     SamplerSpec,
-    TableSpec,
-    TotalisticSpec,
     UpdateLaw,
 )
 from skcomplex.core.components.laws.utils import neighbors, relax, where
@@ -136,23 +133,29 @@ def test_table_and_totalistic_rules():
     three = LatticeNeighborhood(((-1,), (0,), (1,)))
     ring = _cells(
         LatticeSpace(5),
-        lambda s: [UpdateLaw(s.target.bit, TotalisticSpec({1: 1, 3: 1}), neighborhood=three)],
+        lambda s: [UpdateLaw(s.target.bit, {1: 1, 3: 1}, neighborhood=three, rule='totalistic')],
         label='ring',
         bit=[0, 1, 0, 0, 0],
     )
     assert ring.prepare().simulate(until=1, dt=1).states[-1].tolist() == [1, 1, 1, 0, 0]
-    swap = TableSpec({(0,): 1, (1,): 0})
+    swap = {(0,): 1, (1,): 0}
     flip = _cells(
         LatticeSpace(3),
-        lambda s: [UpdateLaw(s.target.bit, swap, neighborhood=LatticeNeighborhood(((0,),)))],
+        lambda s: [UpdateLaw(s.target.bit, swap, neighborhood=LatticeNeighborhood(((0,),)), rule='table')],
         label='ring',
         bit=[0, 1, 0],
     )
     assert flip.prepare().simulate(until=1, dt=1).states[-1].tolist() == [1, 0, 1]
-    odd = OuterTotalisticSpec(lambda center, total: (center + total) % 2)
+
+    def odd(center, total):
+        """Return the parity of a cell and the sum of its neighbours."""
+        return (center + total) % 2
+
     count = _cells(
         LatticeSpace(4),
-        lambda s: [UpdateLaw(s.target.bit, odd, neighborhood=LatticeNeighborhood(((-1,), (1,))))],
+        lambda s: [
+            UpdateLaw(s.target.bit, odd, neighborhood=LatticeNeighborhood(((-1,), (1,))), rule='outer-totalistic'),
+        ],
         label='ring',
         bit=[1, 0, 0, 0],
     )

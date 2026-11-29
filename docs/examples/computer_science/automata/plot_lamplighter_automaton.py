@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt
 from skcomplex.core.analysis import automaton
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import LinearRuleSpec, UpdateLaw
+from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.core.systems import System
 from skcomplex.systems.computer_science.automata import LamplighterAutomatonSystem, lamplighter
@@ -43,7 +43,7 @@ parity = System(
         Interaction(
             'parity',
             roles={'target': 'cells'},
-            laws=lambda s: [UpdateLaw(s.target.alive, LinearRuleSpec((1, 1, 1), 'GF(2)'), neighborhood=memory)],
+            laws=lambda s: [UpdateLaw(s.target.alive, (1, 1, 1), neighborhood=memory, rule='linear')],
         ),
     ],
 )

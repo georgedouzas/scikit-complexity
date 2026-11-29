@@ -17,7 +17,7 @@ from sage.sets.real_set import RealSet
 from ....core.components import Observable
 from ....core.components.elements import Element, VisualSpec
 from ....core.components.interactions import Interaction
-from ....core.components.laws import TopologyRequestSpec, UpdateLaw
+from ....core.components.laws import UpdateLaw
 from ....core.components.laws.utils import neighbors
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
@@ -150,17 +150,20 @@ class DuplicationDeletionSystem(BaseSystem):
         death = Interaction(
             'death',
             roles={'target': 'nodes'},
-            laws=lambda s: [UpdateLaw(TopologyRequestSpec('remove-node', one=True), self.kill)],
+            laws=lambda s: [UpdateLaw('remove-node', self.kill, request_params={'one': True})],
         )
-        duplication = TopologyRequestSpec(
-            'duplicate-node',
-            one=True,
-            inherit=self.inherit,
-            parent=self.parent,
-            independent=True,
-            toward=lambda node: self.new,
+        duplication = {
+            'one': True,
+            'inherit': self.inherit,
+            'parent': self.parent,
+            'independent': True,
+            'toward': lambda node: self.new,
+        }
+        birth = Interaction(
+            'birth',
+            roles={'target': 'nodes'},
+            laws=lambda s: [UpdateLaw('duplicate-node', 1, request_params=duplication)],
         )
-        birth = Interaction('birth', roles={'target': 'nodes'}, laws=lambda s: [UpdateLaw(duplication, 1)])
         space = NetworkSpace(graph)
         nodes = DuplicatingNodeElement('nodes', space=space)
         edges = Element('links', space=space, on='edges')

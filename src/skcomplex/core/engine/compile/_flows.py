@@ -372,7 +372,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list
         if isinstance(law, RateLaw | NoiseLaw) and isinstance(law._get_targets()[0], Expression):
             targets = [(law._get_targets()[0], law.value)]
         elif isinstance(law, JumpLaw):
-            targets = list((law.changes or {}).items())
+            targets = list(law._get_changes().items())
         elif isinstance(law, UpdateLaw) and isinstance(law._get_targets()[0], Expression):
             value = law.value
             if isinstance(value, Expression) and bool((value - law._get_targets()[0]).is_trivial_zero()):

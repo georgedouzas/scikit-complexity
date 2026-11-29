@@ -25,7 +25,6 @@ from skcomplex.core.components.laws import (
     ConstraintLaw,
     NoiseLaw,
     RateLaw,
-    TopologyRequestSpec,
     UpdateLaw,
 )
 from skcomplex.core.components.laws.utils import (
@@ -646,7 +645,7 @@ class Growth(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the request of one new node as the law."""
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(TopologyRequestSpec('add-node', edges=1, one=True), 1.0)]
+        self.laws_: list[BaseLaw] = [UpdateLaw('add-node', 1.0, request_params={'edges': 1, 'one': True})]
 
 
 def test_get_declared_records_the_values_of_a_growing_network():
@@ -1384,8 +1383,8 @@ class Combination(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the request of one new node with a hyperedge of three members."""
         super()._prepare(context)
-        request = TopologyRequestSpec('add-node', hyperedge=3, independent=True, one=True)
-        self.laws_: list[BaseLaw] = [UpdateLaw(request, 1.0)]
+        request = {'hyperedge': 3, 'independent': True, 'one': True}
+        self.laws_: list[BaseLaw] = [UpdateLaw('add-node', 1.0, request_params=request)]
 
 
 def test_get_declared_grows_a_group_on_the_hyperedges_the_laws_add():
@@ -1697,7 +1696,7 @@ def _nodes_on_a_network(laws):
 
 def test_get_declared_puts_an_element_without_space_on_the_growing_network_of_its_system():
     """Test that an element without a space holds one member per node of a network that the laws grow."""
-    system = _nodes_on_a_network([UpdateLaw(TopologyRequestSpec('add-node', edges=1), 1)])
+    system = _nodes_on_a_network([UpdateLaw('add-node', 1, request_params={'edges': 1})])
     declared = PassCompiler()._get_declared_system(system._get_composite())
     nodes = next(element for element in declared.elements if element.label == 'nodes')
     assert nodes.space is system.space

@@ -12,7 +12,7 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import TableSpec, TotalisticSpec, UpdateLaw
+from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.spaces import BaseSpace, LatticeNeighborhood, LatticeSpace
 from skcomplex.core.engine.problems import FrameSpec
 from skcomplex.core.engine.viz import RerunObserver
@@ -29,11 +29,11 @@ from skcomplex.systems.computer_science.common.automata import _cayley as cayley
 
 HEISENBERG = (((1, 1, 0), (0, 1, 0), (0, 0, 1)), ((1, 0, 0), (0, 1, 1), (0, 0, 1)))
 GRIGORCHUK = 'a = (1, 1)(1, 2), b = (a, c), c = (a, d), d = (1, b)'
-MAJORITY = TotalisticSpec({3: 1, 4: 1, 5: 1})
+MAJORITY = {3: 1, 4: 1, 5: 1}
 FREE_MEMORY = MemoryNeighborhood(('1', 'a', 'a^-1', 'b', 'b^-1'))
 SYMMETRIC = PermutationGroup([[(1, 2)], [(1, 2, 3)]])
-COPY = {'rule': TableSpec({(1,): 1}), 'neighborhood': MemoryNeighborhood(('a',))}
-PARITY = {'rule': TotalisticSpec({1: 1, 3: 1}), 'neighborhood': MemoryNeighborhood(('1', 'a', 'b'))}
+COPY = {'value': {(1,): 1}, 'rule': 'table', 'neighborhood': MemoryNeighborhood(('a',))}
+PARITY = {'value': {1: 1, 3: 1}, 'rule': 'totalistic', 'neighborhood': MemoryNeighborhood(('1', 'a', 'b'))}
 
 
 def _grigorchuk():
@@ -66,16 +66,25 @@ class CellElement(Element):
 class CayleyRuleInteraction(Interaction):
     """Local rule of the cells, a table or a totalistic rule over a memory set."""
 
-    def __init__(self, label: str, *, target: Role = 'cells', rule=MAJORITY, neighborhood=FREE_MEMORY) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role = 'cells',
+        value=MAJORITY,
+        rule='totalistic',
+        neighborhood=FREE_MEMORY,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.value = value
         self.rule = rule
         self.neighborhood = neighborhood
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the local rule of every cell."""
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.target.alive, self.rule, neighborhood=self.neighborhood)]
+        self.laws_ = [UpdateLaw(context.target.alive, self.value, neighborhood=self.neighborhood, rule=self.rule)]
 
 
 def _cells(space, cells, **rule):

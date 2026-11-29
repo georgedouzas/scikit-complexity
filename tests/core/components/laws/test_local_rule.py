@@ -7,8 +7,13 @@ import pytest
 from sage.all__sagemath_gap import PermutationGroup
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.core.components.laws import LinearRuleSpec, OuterTotalisticSpec, TableSpec, TotalisticSpec
-from skcomplex.core.components.laws._local_rule import _LocalRuleLaw
+from skcomplex.core.components.laws._local_rule import (
+    _LinearRule,
+    _LocalRuleLaw,
+    _OuterTotalisticRule,
+    _TableRule,
+    _TotalisticRule,
+)
 from skcomplex.core.components.spaces import (
     AdjacencyNeighborhood,
     LatticeNeighborhood,
@@ -25,7 +30,7 @@ from skcomplex.systems.computer_science.common.automata import (
     StateTranslationNeighborhood,
 )
 
-LIFE = OuterTotalisticSpec({(0, 3): 1, (1, 2): 1, (1, 3): 1})
+LIFE = _OuterTotalisticRule({(0, 3): 1, (1, 2): 1, (1, 3): 1})
 
 
 def test_local_rule_targets_one_state_or_several_together():
@@ -34,7 +39,7 @@ def test_local_rule_targets_one_state_or_several_together():
     assert _LocalRuleLaw(
         height,
         LatticeNeighborhood(((-1,), (0,), (1,))),
-        TotalisticSpec({2: 1}),
+        _TotalisticRule({2: 1}),
     )._get_targets() == (height,)
     together = _LocalRuleLaw(
         (height, grains),
@@ -49,7 +54,7 @@ def test_local_rule_requires_discrete_time_on_sites():
     requirements = _LocalRuleLaw(
         var('cell'),
         LatticeNeighborhood(((-1,), (0,), (1,))),
-        TotalisticSpec({2: 1}),
+        _TotalisticRule({2: 1}),
     )._get_requirements()
     assert requirements.time == (_DiscreteTime,)
     assert LatticeSpace in requirements.space
@@ -63,7 +68,7 @@ def test_local_rule_rejects_an_unknown_schedule():
         _LocalRuleLaw(
             var('cell'),
             LatticeNeighborhood(((-1,), (0,), (1,))),
-            TotalisticSpec({2: 1}),
+            _TotalisticRule({2: 1}),
             schedule='parallel',
         )._check()
 
@@ -84,7 +89,7 @@ def _local_map(rule, neighborhood, space, site, states=2):
 def test_run_shift_moves_every_cell_one_site():
     """Test that the shift reads the right neighbour, so every step rolls the ring to the left."""
     configuration = np.array([1, 0, 0, 1, 1, 0])
-    image = _run(TableSpec({(1,): 1}), LatticeNeighborhood(((1,),)), LatticeSpace(6), configuration)
+    image = _run(_TableRule({(1,): 1}), LatticeNeighborhood(((1,),)), LatticeSpace(6), configuration)
     np.testing.assert_array_equal(image, np.roll(configuration, -1))
 
 
@@ -156,7 +161,7 @@ def test_run_keeps_the_values_of_other_rules():
         1,
         1,
     ]
-    parity = TotalisticSpec(lambda total: total % 2)
+    parity = _TotalisticRule(lambda total: total % 2)
     assert _run(parity, LatticeNeighborhood(((-1,), (0,), (1,))), LatticeSpace(5), [0, 0, 1, 0, 0]).tolist() == [
         0,
         1,
@@ -176,7 +181,7 @@ def test_run_keeps_the_values_of_other_rules():
         1,
         0,
     ]
-    three = TotalisticSpec(lambda total: total % 3, states=3)
+    three = _TotalisticRule(lambda total: total % 3, states=3)
     assert _run(three, LatticeNeighborhood(((-1,), (0,), (1,))), LatticeSpace(5), [0, 2, 1, 0, 0]).tolist() == [
         2,
         0,
@@ -186,7 +191,7 @@ def test_run_keeps_the_values_of_other_rules():
     ]
     pair = LatticeNeighborhood(((0,), (1,)))
     assert _local_map(three, pair, LatticeSpace(2), 0, states=3).tolist() == [0, 1, 2, 1, 2, 0, 2, 0, 1]
-    mapping = TotalisticSpec({1: 1}, default=0)
+    mapping = _TotalisticRule({1: 1}, default=0)
     assert _run(mapping, LatticeNeighborhood(((-1,), (0,), (1,))), LatticeSpace(5), [0, 0, 1, 0, 0]).tolist() == [
         0,
         1,
@@ -194,17 +199,17 @@ def test_run_keeps_the_values_of_other_rules():
         1,
         0,
     ]
-    outer = OuterTotalisticSpec(lambda center, total: (center + total) % 2)
+    outer = _OuterTotalisticRule(lambda center, total: (center + total) % 2)
     assert _run(outer, LatticeNeighborhood(((1,),)), LatticeSpace(3), [1, 0, 0]).tolist() == [1, 0, 1]
 
 
 def test_run_keeps_the_values_of_linear_rules():
     """Test that linear rules keep their recorded steps over a prime field and the rationals."""
     around = LatticeNeighborhood(((-1,), (1,)))
-    rule90 = LinearRuleSpec((1, 1), 'GF(2)')
+    rule90 = _LinearRule((1, 1), 'GF(2)')
     assert _run(rule90, around, LatticeSpace(6), [0, 0, 1, 0, 0, 0]).tolist() == [0, 1, 0, 1, 0, 0]
     assert _run(rule90, around, LatticeSpace(6), [1, 0, 1, 1, 0, 0]).tolist() == [0, 0, 1, 1, 1, 1]
-    laplacian = LinearRuleSpec((1, -2, 1), 'QQ')
+    laplacian = _LinearRule((1, -2, 1), 'QQ')
     assert _run(laplacian, LatticeNeighborhood(((-1,), (0,), (1,))), LatticeSpace(5), [1, 0, 0, 1, 0]).tolist() == [
         -2,
         1,
@@ -212,10 +217,10 @@ def test_run_keeps_the_values_of_linear_rules():
         -2,
         2,
     ]
-    fractions = LinearRuleSpec((0.5, 0.25), 'QQ')
+    fractions = _LinearRule((0.5, 0.25), 'QQ')
     pair = LatticeNeighborhood(((0,), (1,)))
     assert _run(fractions, pair, LatticeSpace(3), [1, 2, 4]).tolist() == [1.0, 2.0, 2.25]
-    modular = LinearRuleSpec((1, -2, 1), 'GF(3)')
+    modular = _LinearRule((1, -2, 1), 'GF(3)')
     assert _run(modular, LatticeNeighborhood(((-1,), (0,), (1,))), LatticeSpace(5), [1, 0, 0, 2, 0]).tolist() == [
         1,
         1,
@@ -244,16 +249,10 @@ def test_run_rejects_invalid_inputs_and_rules():
         law._get_value({'cell': [0, 1, 0]})
     with pytest.raises(ValidationError, match='reads a mapping'):
         law._get_value({'space': LatticeSpace(3)})
-    with pytest.raises(ValidationError, match='is not a TableSpec'):
+    with pytest.raises(ValidationError, match='is not a table'):
         _run(object(), LatticeNeighborhood(((-1,), (0,), (1,))), LatticeSpace(3), [0, 1, 0])
     with pytest.raises(ValidationError, match='not a linear rule of 3 neighbours'):
-        _run(LinearRuleSpec((1,)), LatticeNeighborhood(((-1,), (0,), (1,))), LatticeSpace(3), [0, 1, 0])
-    with pytest.raises(ValidationError, match='Unknown field'):
-        _LocalRuleLaw(
-            var('cell'),
-            LatticeNeighborhood(((-1,), (0,), (1,))),
-            LinearRuleSpec((1, 1, 1), 'GF(x)'),
-        )._check()
+        _run(_LinearRule((1,)), LatticeNeighborhood(((-1,), (0,), (1,))), LatticeSpace(3), [0, 1, 0])
     graph = AdjacencyNeighborhood()
     with pytest.raises(ValidationError, match='gives no fixed places'):
         _run(LIFE, graph, LatticeSpace(3), [0, 1, 0])
@@ -262,7 +261,7 @@ def test_run_rejects_invalid_inputs_and_rules():
 def test_run_outer_rule_on_a_memory_set_reads_the_identity_first():
     """Test that an outer totalistic rule on a group space reads the site itself before its memory."""
     space = CayleySpace(PermutationGroup([[(1, 2, 3)]]))
-    rule = OuterTotalisticSpec({(1, 0): 1, (0, 1): 1})
+    rule = _OuterTotalisticRule({(1, 0): 1, (0, 1): 1})
     assert sorted(_run(rule, MemoryNeighborhood(('a',)), space, [1, 0, 0]).tolist()) == [0, 1, 1]
 
 
@@ -282,3 +281,10 @@ def test_run_translated_memory_reads_the_fill_outside_a_ball_or_for_no_element()
     space = CayleySpace(PermutationGroup([[(1, 2, 3, 4, 5, 6)]]), ball=1, fill=-1).prepare()
     image = _run(lambda value: value, StateTranslationNeighborhood(), space, [1, 1, -1])
     assert image.tolist() == [1, -1, -1]
+
+
+def test_linear_rule_characteristic_reads_the_field():
+    """Test that the characteristic is the prime of a finite field and 0 for the rationals."""
+    assert _LinearRule((1, 1), 'GF(3)').characteristic == 3
+    assert _LinearRule((1, 1), 'GF( 5 )').characteristic == 5
+    assert _LinearRule((1, 1), 'QQ').characteristic == 0

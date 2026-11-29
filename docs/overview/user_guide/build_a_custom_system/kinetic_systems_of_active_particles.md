@@ -473,7 +473,7 @@ from typing import Annotated
 from skcomplex.core.analysis import automaton
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import OuterTotalisticSpec, TableSpec, UpdateLaw
+from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.spaces import LatticeNeighborhood, LatticeSpace, RadiusNeighborhood
 from skcomplex.core.systems import System
 
@@ -484,17 +484,18 @@ class Cells(Element):
         self.alive = alive
 
 
-def cellular_automaton(space, neighborhood, rule, alive=0):
+def cellular_automaton(space, neighborhood, value, rule, alive=0):
     step = Interaction(
         'rule',
         roles={'target': 'cells'},
-        laws=lambda s: [UpdateLaw(s.target.alive, rule, neighborhood=neighborhood)],
+        laws=lambda s: [UpdateLaw(s.target.alive, value, neighborhood=neighborhood, rule=rule)],
     )
     return System(elements=[Cells('cells', alive=alive, space=space)], interactions=[step])
 
 
-life_rule = OuterTotalisticSpec({(0, 3): 1, (1, 2): 1, (1, 3): 1})
-life = cellular_automaton(LatticeSpace((6, 6)), RadiusNeighborhood(1, metric='chebyshev'), life_rule)
+life_rule = {(0, 3): 1, (1, 2): 1, (1, 3): 1}
+moore = RadiusNeighborhood(1, metric='chebyshev')
+life = cellular_automaton(LatticeSpace((6, 6)), moore, life_rule, rule='outer-totalistic')
 automaton(life, kind='surjective').surjective
 ```
 
@@ -512,7 +513,7 @@ reversible, so the kind `'inverse'` finds its inverse, and the kind `'compose'` 
 ```python continuation
 ring = LatticeSpace(8)
 right = LatticeNeighborhood(((1,),))
-shift = cellular_automaton(ring, right, TableSpec({(1,): 1}))
+shift = cellular_automaton(ring, right, {(1,): 1}, rule='table')
 back = automaton(shift, kind='inverse').inverse
 composition = automaton(shift, kind='compose', second=back).composition
 start = {'cells.alive': [1, 0, 1, 1, 0, 0, 0, 1]}
@@ -525,7 +526,7 @@ the system is one step of the map on configurations, so two steps of the shift m
 
 ```python continuation
 cells = [1, 0, 1, 1, 0, 0, 0, 0]
-started = cellular_automaton(ring, right, TableSpec({(1,): 1}), alive=cells)
+started = cellular_automaton(ring, right, {(1,): 1}, alive=cells, rule='table')
 frames = started.prepare().simulate(until=2, dt=1).get_values('cells.alive')
 frames[-1].astype(int).tolist() == cells[2:] + cells[:2]
 ```
@@ -542,9 +543,9 @@ The block returns `True`. The kinds of `automaton` decide these properties.
 ## Linear automata and subshifts
 
 This section decides a linear rule by algebra and restricts configurations to those without a forbidden pattern. A
-linear rule `LinearRuleSpec(coefficients, field)` is the element `sum_s a_s s` of the group ring over `'GF(p)'` or
-`'QQ'`, so the new value of a cell is a weighted sum of its neighbours modulo `p` or over the rationals. The discrete
-Laplacian `(1, -2, 1)` over `GF(2)` runs on a ring of five cells.
+linear rule, `rule='linear'` with the coefficients as the value and `rule_params={'field': field}`, is the element
+`sum_s a_s s` of the group ring over `'GF(p)'` or `'QQ'`, so the new value of a cell is a weighted sum of its neighbours
+modulo `p` or over the rationals. The discrete Laplacian `(1, -2, 1)` over `GF(2)` runs on a ring of five cells.
 
 ```python
 from typing import Annotated
@@ -552,7 +553,7 @@ from typing import Annotated
 from skcomplex.core.analysis import automaton
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import LinearRuleSpec, TableSpec, UpdateLaw
+from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.spaces import LatticeNeighborhood, LatticeSpace
 from skcomplex.core.components import SubshiftSpec
 from skcomplex.core.systems import System
@@ -564,18 +565,18 @@ class Cells(Element):
         self.alive = alive
 
 
-def local_rule(label, rule, neighborhood):
+def local_rule(label, value, neighborhood, **settings):
     return Interaction(
         label,
         roles={'target': 'cells'},
-        laws=lambda s: [UpdateLaw(s.target.alive, rule, neighborhood=neighborhood)],
+        laws=lambda s: [UpdateLaw(s.target.alive, value, neighborhood=neighborhood, **settings)],
     )
 
 
 three = LatticeNeighborhood(((-1,), (0,), (1,)))
 laplacian = System(
     elements=[Cells('cells', space=LatticeSpace(5))],
-    interactions=[local_rule('laplacian', LinearRuleSpec((1, -2, 1), 'GF(2)'), three)],
+    interactions=[local_rule('laplacian', (1, -2, 1), three, rule='linear', rule_params={'field': 'GF(2)'})],
 )
 automaton(laplacian, kind='injective').injective
 ```
@@ -632,7 +633,7 @@ every cell holds a value of the alphabet, so it runs from a configuration with a
 
 ```python continuation
 forbidden = [1, 1, 0, 0, 0]
-keep = local_rule('keep', TableSpec({(1,): 1}), LatticeNeighborhood(((0,),)))
+keep = local_rule('keep', {(1,): 1}, LatticeNeighborhood(((0,),)), rule='table')
 held = System(elements=[GoldenCells('cells', alive=forbidden, space=LatticeSpace(5))], interactions=[keep])
 automaton(held, kind='admissible', configuration=forbidden).admissible
 ```

@@ -16,7 +16,7 @@ from skcomplex.core.analysis import loops
 from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw, TopologyRequestSpec, UpdateLaw
+from skcomplex.core.components.laws import RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import neighbors
 from skcomplex.core.components.spaces import ContinuousSpace, NetworkSpace
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
@@ -614,8 +614,8 @@ class AttachmentInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the request of a new node with one link as the law."""
         super()._prepare(context)
-        request = TopologyRequestSpec('add-node', edges=1, one=True, toward=_get_degree)
-        self.laws_ = [UpdateLaw(request, 1.0)]
+        request = {'edges': 1, 'one': True, 'toward': _get_degree}
+        self.laws_ = [UpdateLaw('add-node', 1.0, request_params=request)]
 
 
 def test_run_grows_a_network_from_one_node_in_one_continuous_run():

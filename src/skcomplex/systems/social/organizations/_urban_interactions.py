@@ -18,7 +18,7 @@ from sage.sets.real_set import RealSet
 from ....core.components import Observable
 from ....core.components.elements import Element, VisualSpec
 from ....core.components.interactions import Interaction
-from ....core.components.laws import TopologyRequestSpec, UpdateLaw
+from ....core.components.laws import UpdateLaw
 from ....core.components.laws.utils import draw, logistic, neighbors, where
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
@@ -211,21 +211,28 @@ class UrbanScalingInteractionsSystem(BaseSystem):
         space = NetworkSpace(nx.complete_graph(seed_nodes))
         residents = CityDwellerElement('residents', age=ages.tolist(), angle=angles.tolist(), space=space)
         links = Element('links', space=space, on='edges')
-        arrival = TopologyRequestSpec(
-            'add-node',
-            edges=self.edges,
-            toward=closeness,
-            values=(('angle', lambda rng: rng.uniform(0.0, 2 * np.pi)),),
-        )
+        arrival = {
+            'edges': self.edges,
+            'toward': closeness,
+            'values': (('angle', lambda rng: rng.uniform(0.0, 2 * np.pi)),),
+        }
         growth = Interaction(
             'growth',
-            laws=lambda s: [UpdateLaw(arrival, where(s.t < self.population - seed_nodes, 1, 0))],
+            laws=lambda s: [
+                UpdateLaw('add-node', where(s.t < self.population - seed_nodes, 1, 0), request_params=arrival),
+            ],
         )
-        bridge = TopologyRequestSpec('add-edge', toward=closeness)
+        bridge = {'toward': closeness}
         bridging = Interaction(
             'bridging',
             roles={'target': 'residents'},
-            laws=lambda s: [UpdateLaw(bridge, where(s.t < self.population - seed_nodes, self.internal, 0))],
+            laws=lambda s: [
+                UpdateLaw(
+                    'add-edge',
+                    where(s.t < self.population - seed_nodes, self.internal, 0),
+                    request_params=bridge,
+                ),
+            ],
         )
         ageing = Interaction(
             'ageing',

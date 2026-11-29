@@ -10,7 +10,7 @@ from sage.all__sagemath_symbolics import var
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw, TopologyRequestSpec, UpdateLaw
+from skcomplex.core.components.laws import RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import shortest_paths
 from skcomplex.core.components.laws.utils._reductions import neighborhoods_in
 from skcomplex.core.components.spaces import NetworkSpace
@@ -103,7 +103,7 @@ def test_shortest_paths_follow_a_network_whose_nodes_are_removed(backend):
     removal = Interaction(
         'removal',
         roles={'target': 'nodes'},
-        laws=lambda s: [UpdateLaw(TopologyRequestSpec('remove-node'), 0.05)],
+        laws=lambda s: [UpdateLaw('remove-node', 0.05)],
     )
     system = System(elements=[nodes], interactions=[load, removal], backend=backend)
     with warnings.catch_warnings():

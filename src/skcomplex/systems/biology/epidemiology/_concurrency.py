@@ -18,7 +18,7 @@ from sage.sets.real_set import RealSet
 from ....core.components import Observable
 from ....core.components.elements import Element, VisualSpec
 from ....core.components.interactions import Interaction
-from ....core.components.laws import JumpLaw, RateLaw, TopologyRequestSpec
+from ....core.components.laws import JumpLaw, RateLaw
 from ....core.components.spaces import NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -383,7 +383,7 @@ class PairFormationSISSystem(BaseSystem):
                 Interaction(
                     'dissolution',
                     roles={'nodes': 'people'},
-                    laws=lambda s: [JumpLaw(sigma, {TopologyRequestSpec('rewire', keep='source'): 1})],
+                    laws=lambda s: [JumpLaw(sigma, ('rewire', {'keep': 'source'}))],
                     along=True,
                 ),
             ],

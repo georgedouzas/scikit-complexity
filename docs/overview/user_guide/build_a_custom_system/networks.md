@@ -536,8 +536,8 @@ The NumPy backend runs the `connected_components` of SciPy on the active links, 
 This section reads a quantity of the shortest paths on the network as it is now, such as the load of a node, the number
 of shortest paths through it. In the cascade of Motter and Lai (2002), every node has a capacity a little above its
 initial load, and a node fails once its load exceeds it. An
-[`UpdateLaw`](../core_components/laws.md#updatelaw) whose target is the request `TopologyRequestSpec('remove-node')`
-removes such a node with the probability its value gives, here 1 for an overloaded node and 0 for the others. Here
+[`UpdateLaw`](../core_components/laws.md#updatelaw) whose target is the kind of request `'remove-node'` removes such a
+node with the probability its value gives, here 1 for an overloaded node and 0 for the others. Here
 the node of the largest load on a scale-free graph of 100 nodes fails first, with a capacity of -1.
 
 ```python
@@ -545,7 +545,7 @@ import networkx as nx
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import TopologyRequestSpec, UpdateLaw
+from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.laws.utils import shortest_paths, where
 from skcomplex.core.components.spaces import NetworkSpace
 from skcomplex.core.systems import System
@@ -553,7 +553,7 @@ from skcomplex.core.systems import System
 
 def overload(s):
     failure = where(shortest_paths(1) > s.target.capacity, 1, 0)
-    return [UpdateLaw(TopologyRequestSpec('remove-node'), failure)]
+    return [UpdateLaw('remove-node', failure)]
 
 
 graph = nx.barabasi_albert_graph(100, 2, seed=0)
@@ -586,11 +586,13 @@ degree, or a random node, and lets the cascade run.
 
 ## Topology requests
 
-This section grows, shrinks, and rewires a network while it runs. A change of structure is a `TopologyRequestSpec`, and
-an [`UpdateLaw`](../core_components/laws.md#updatelaw) fires it with a probability at every step. In the growth of
-Barabási and Albert, one node joins with two edges at every step, and the new edges prefer nodes of high degree. Here
-the growth starts from a triangle and runs 200 steps. The links carry no value, so their element on the edges takes
-no values. An interaction without roles, such as `growth` below, runs its laws once per step for the whole network.
+This section grows, shrinks, and rewires a network while it runs. A change of structure is a kind of request, such as
+`'add-node'`, with a dict of its settings, and an [`UpdateLaw`](../core_components/laws.md#updatelaw) whose target is
+the kind fires it with a probability at every step, such as `UpdateLaw('add-node', 1, request_params={'edges': 2})`. In
+the growth of Barabási and Albert, one node joins with two edges at every step, and the new edges prefer nodes of high
+degree. Here the growth starts from a triangle and runs 200 steps. The links carry no value, so their element on the
+edges takes no values. An interaction without roles, such as `growth` below, runs its laws once per step for the whole
+network.
 
 ```python
 import networkx as nx
@@ -598,7 +600,7 @@ import numpy as np
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import TopologyRequestSpec, UpdateLaw
+from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.laws.utils import neighbors
 from skcomplex.core.components.spaces import NetworkSpace
 from skcomplex.core.systems import System
@@ -612,7 +614,7 @@ space = NetworkSpace(nx.complete_graph(3))
 nodes = Element('nodes', values={'age': 0.0}, space=space)
 links = Element('links', space=space, on='edges')
 ageing = Interaction('ageing', roles={'target': 'nodes'}, laws=lambda s: [UpdateLaw(s.target.age, s.target.age + 1)])
-growth = Interaction('growth', laws=[UpdateLaw(TopologyRequestSpec('add-node', edges=2, toward=degree), 1)])
+growth = Interaction('growth', laws=[UpdateLaw('add-node', 1, request_params={'edges': 2, 'toward': degree})])
 system = System(elements=[nodes, links], interactions=[ageing, growth], space=space)
 trajectory = system.prepare().simulate(until=200, dt=50.0, random_state=1)
 snapshot = trajectory.get_network(-1)
@@ -632,12 +634,12 @@ backends run them with fixed array shapes between enlargements, and mark the mem
 - neighbourhoods and interactions over neighbours read the edges present.
 
 A request has the kind `'add-node'`, `'remove-node'`, `'replace-node'`, `'add-edge'`, `'remove-edge'`, `'rewire'`,
-`'add-hyperedge'`, `'remove-hyperedge'`, `'close-triangle'`, `'contract-edge'`, or `'duplicate-node'`. It is the target
-of update and jump laws.
+`'add-hyperedge'`, `'remove-hyperedge'`, `'close-triangle'`, `'contract-edge'`, or `'duplicate-node'`, and its settings,
+such as `edges`, `toward`, `keep`, `values`, `further`, `closing`, and `mark`, form a dict. `UpdateLaw` lists them all.
 
-- `UpdateLaw(request, probability)` fires the request with a probability at every step, for every member or edge its
-  law runs for.
-- [`JumpLaw(rate, {request: 1})`](../core_components/laws.md#jumplaw) fires it at a rate.
+- `UpdateLaw(kind, probability, request_params=params)` fires the request with a probability at every step, for every
+  member or edge its law runs for.
+- [`JumpLaw(rate, (kind, params))`](../core_components/laws.md#jumplaw) fires it at a rate.
 
 The iteration and Gillespie steppers apply the requests between steps. A request that joins nodes draws the new ends
 with weights from `toward`. This is a module-level function of the namespace of a candidate node, such as `degree`
@@ -655,7 +657,7 @@ import numpy as np
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import TopologyRequestSpec, UpdateLaw
+from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.laws.utils import where
 from skcomplex.core.components.spaces import NetworkSpace
 from skcomplex.core.systems import System
@@ -663,12 +665,11 @@ from skcomplex.core.systems import System
 space = NetworkSpace(nx.empty_graph(80))
 nodes = Element('nodes', values={'angle': np.linspace(0.0, 6.0, 80)}, space=space)
 links = Element('links', space=space, on='edges')
-request = TopologyRequestSpec(
-    'add-node',
-    values=(('angle', lambda rng: rng.uniform(0.0, 6.0)),),
-    toward=lambda node: where(abs(node.angle - node.source.angle) <= 0.1, 1, 0),
-)
-growth = Interaction('growth', laws=[UpdateLaw(request, 1)])
+request = {
+    'values': (('angle', lambda rng: rng.uniform(0.0, 6.0)),),
+    'toward': lambda node: where(abs(node.angle - node.source.angle) <= 0.1, 1, 0),
+}
+growth = Interaction('growth', laws=[UpdateLaw('add-node', 1, request_params=request)])
 system = System(elements=[nodes, links], interactions=[growth], space=space)
 trajectory = system.prepare().simulate(until=50, random_state=0)
 network = trajectory.get_network(-1)
@@ -702,7 +703,7 @@ import networkx as nx
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import TopologyRequestSpec, UpdateLaw
+from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.spaces import NetworkSpace
 from skcomplex.core.systems import System
 
@@ -712,7 +713,7 @@ elements = [
     Element('links', space=space, on='edges'),
     Element('triangles', space=space, on='hyperedges'),
 ]
-growth = Interaction('growth', laws=[UpdateLaw(TopologyRequestSpec('add-node', hyperedge=3), 1)])
+growth = Interaction('growth', laws=[UpdateLaw('add-node', 1, request_params={'hyperedge': 3})])
 trajectory = System(elements=elements, interactions=[growth], space=space).prepare().simulate(until=20, random_state=0)
 trajectory.get_network(-1).hyperedges.shape, trajectory.get_network(-1).sources.size
 ```
@@ -720,8 +721,8 @@ trajectory.get_network(-1).hyperedges.shape, trajectory.get_network(-1).sources.
 After 20 steps the network holds 21 triangles of 3 members and 43 edges, the first triangle and its 3 edges plus 20
 triangles with 2 new edges each.
 
-`TopologyRequestSpec('add-node', hyperedge=k)` makes every new node form a hyperedge of `k` members with `k - 1`
-existing nodes, and join each of them by an edge.
+`UpdateLaw('add-node', 1, request_params={'hyperedge': k})` makes every new node form a hyperedge of `k` members with `k
+- 1` existing nodes, and join each of them by an edge.
 
 - The first two members are the ends of an edge drawn uniformly, the others are drawn by `toward`, and the new node is
   the last member. So an edge joins the first two members of every hyperedge.
@@ -738,7 +739,7 @@ import networkx as nx
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import TopologyRequestSpec, UpdateLaw
+from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.spaces import NetworkSpace
 from skcomplex.core.systems import System
 
@@ -748,12 +749,16 @@ elements = [
     Element('links', space=space, on='edges'),
     Element('groups', space=space, on='hyperedges'),
 ]
-form, dissolve = TopologyRequestSpec('add-hyperedge', hyperedge=3), TopologyRequestSpec('remove-hyperedge')
+form = {'hyperedge': 3}
 interactions = [
-    Interaction('form', roles={'target': 'nodes'}, laws=lambda s: [UpdateLaw(form, 0.1)]),
-    Interaction('dissolve', roles={'target': 'groups'}, laws=lambda s: [UpdateLaw(dissolve, 0.2)]),
+    Interaction(
+        'form',
+        roles={'target': 'nodes'},
+        laws=lambda s: [UpdateLaw('add-hyperedge', 0.1, request_params=form)],
+    ),
+    Interaction('dissolve', roles={'target': 'groups'}, laws=lambda s: [UpdateLaw('remove-hyperedge', 0.2)]),
     *(
-        Interaction(f'join_{size}', laws=[UpdateLaw(TopologyRequestSpec('add-node', hyperedge=size, edges=0), 1)])
+        Interaction(f'join_{size}', laws=[UpdateLaw('add-node', 1, request_params={'hyperedge': size, 'edges': 0})])
         for size in (2, 3, 4)
     ),
 ]
@@ -790,7 +795,7 @@ import networkx as nx
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import TopologyRequestSpec, UpdateLaw
+from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.laws.utils import components
 from skcomplex.core.components.spaces import NetworkSpace
 from skcomplex.core.systems import System
@@ -806,7 +811,7 @@ links = Element('links', space=space, on='edges')
 size = Interaction(
     'size', roles={'target': 'nodes'}, laws=lambda s: [UpdateLaw(s.target.cluster_size, components(1, reduce='size'))]
 )
-linking = Interaction('linking', laws=[UpdateLaw(TopologyRequestSpec('add-edge', candidates=2, score=product), 1)])
+linking = Interaction('linking', laws=[UpdateLaw('add-edge', 1, request_params={'candidates': 2, 'score': product})])
 system = System(elements=[nodes, links], interactions=[size, linking], space=space)
 trajectory = system.prepare().simulate(until=400, random_state=0)
 largest = int(trajectory.get_values('nodes.cluster_size')[-1].max())
@@ -845,16 +850,17 @@ import networkx as nx
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import TopologyRequestSpec, UpdateLaw
+from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.spaces import NetworkSpace
 from skcomplex.core.systems import System
 
-closure = TopologyRequestSpec('close-triangle', one=True)
-turnover = TopologyRequestSpec('replace-node', one=True)
+one = {'one': True}
+closure = lambda s: [UpdateLaw('close-triangle', 1, request_params=one)]
+turnover = lambda s: [UpdateLaw('replace-node', 0.2, request_params=one)]
 space = NetworkSpace(nx.gnm_random_graph(50, 50, seed=0))
 interactions = [
-    Interaction('closure', roles={'target': 'nodes'}, laws=lambda s: [UpdateLaw(closure, 1)]),
-    Interaction('turnover', roles={'target': 'nodes'}, laws=lambda s: [UpdateLaw(turnover, 0.2)]),
+    Interaction('closure', roles={'target': 'nodes'}, laws=closure),
+    Interaction('turnover', roles={'target': 'nodes'}, laws=turnover),
 ]
 elements = [Element('nodes', space=space), Element('links', space=space, on='edges')]
 system = System(elements=elements, interactions=interactions, space=space)

@@ -454,7 +454,7 @@ class CensusPass(BasePass):
         other states, so the first state read at no offset comes first.
         """
         if isinstance(law, JumpLaw):
-            changed = list(law.changes or {})
+            changed = list(law._get_changes())
             direct = [item for item in changed if not CensusPass._is_offset(item)]
             return next(iter(direct or changed))
         if not law._get_targets():
@@ -1293,7 +1293,7 @@ class CensusPass(BasePass):
         ode = callable(get_form) and get_form() == FormKind.ODE
         if not ode or not isinstance(law, JumpLaw) or law.waiting is not None or not isinstance(law.rate, Expression):
             return [law]
-        changes = law.changes or {}
+        changes = law._get_changes()
         if law.label and all(change in (-1, 1) for change in changes.values()):
             return list(FlowTermLaw._get_terms(RateLaw(dict(changes), law.rate, label=law.label), law.label))
         return [RateLaw(target, SR(change) * law.rate) for target, change in changes.items()]

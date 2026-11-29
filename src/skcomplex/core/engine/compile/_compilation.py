@@ -19,9 +19,10 @@ from ...components import EntrySpec
 from ...components.base import BaseComponent
 from ...components.elements import Element
 from ...components.interactions import BaseInteraction, WienerProcessSpec
-from ...components.laws import BaseLaw, ConstraintLaw, EventLaw, ObjectiveLaw, TopologyRequestSpec
+from ...components.laws import BaseLaw, ConstraintLaw, EventLaw, ObjectiveLaw
 from ...components.laws._linear_program import _LinearProgramLaw
 from ...components.laws._rule import _RuleLaw
+from ...components.laws._topology_request import _TopologyRequest
 from ...components.spaces import BaseSpace
 from ...components.spaces._static_time import _StaticTime
 from ...enums import ElementKind, FormKind, VariableKind
@@ -944,7 +945,7 @@ class Compilation:
     transfer: _TransferState | None = None
     transfer_network: TransferNetworkSpec | None = None
     rules: list[tuple[KernelSpec, tuple[_RuleLaw, ...]]] | None = None
-    request_jumps: dict[int, tuple[KernelSpec, TopologyRequestSpec]] | None = None
+    request_jumps: dict[int, tuple[KernelSpec, _TopologyRequest]] | None = None
     topology: TopologyKernel | None = None
     done: set[object] | None = None
 

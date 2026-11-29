@@ -55,3 +55,27 @@ def test_jump_moving_a_quantity_between_two_stocks_conserves_their_total():
     trajectory = System(elements=[stocks], interactions=[move]).prepare().simulate(until=10, dt=1, random_state=0)
     assert np.all(trajectory.get_values('stocks.a') + trajectory.get_values('stocks.b') == 50.0)
     assert trajectory.get_values('stocks.b')[-1] > 0
+
+
+def test_jump_fires_a_change_of_a_network_given_as_a_pair():
+    """Test that the pair of a kind and its settings is the request of a jump, which changes no value."""
+    law = JumpLaw(var('rate'), ('rewire', {'keep': 'source'}), label='rewiring')
+    law._check()
+    request = law._get_request()
+    assert (request.kind, request.keep) == ('rewire', 'source')
+    assert law._get_targets() == ('rewire',)
+    assert JumpLaw(var('rate'), {var('x'): 1})._get_request() is None
+
+
+@pytest.mark.parametrize(
+    ('changes', 'message'),
+    [
+        (('rewire', {'side': 'left'}), "jump law 'rewiring' has the unknown key 'side'"),
+        (('split', {}), 'Unknown topology request'),
+        (('rewire',), 'Give a mapping of the numbers it adds, or the pair'),
+    ],
+)
+def test_jump_check_rejects_a_bad_change_of_a_network(changes, message):
+    """Test that the jump checks the kind and the settings of the change of a network it fires."""
+    with pytest.raises(ValidationError, match=message):
+        JumpLaw(var('rate'), changes, label='rewiring')._check()

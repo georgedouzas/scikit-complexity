@@ -17,7 +17,6 @@ from skcomplex.core.components.laws import (
     NoiseLaw,
     RateLaw,
     RequirementSpec,
-    TotalisticSpec,
     UpdateLaw,
 )
 from skcomplex.core.components.spaces import LatticeNeighborhood
@@ -59,6 +58,12 @@ def test_law_base_lists_its_methods():
         '_evaluate',
         '_check_array',
         '_check_matrix',
+        '_get_request_of',
+        '_check_request',
+        '_check_request_hyperedge',
+        '_check_request_choice',
+        '_check_request_duplication',
+        '_check_request_further',
     }
     for name in ('prepare', 'get_params', 'set_params', 'get_tags', 'label'):
         assert not hasattr(BaseLaw, name), name
@@ -94,8 +99,9 @@ def test_targets_are_a_tuple():
     assert RateLaw(x, 1)._get_targets() == (x,)
     assert UpdateLaw(
         y,
-        TotalisticSpec({2: 1}),
+        {2: 1},
         neighborhood=LatticeNeighborhood(((-1,), (0,), (1,))),
+        rule='totalistic',
     )._get_targets() == (y,)
     assert EventLaw(x - 1)._get_targets() == ()
 

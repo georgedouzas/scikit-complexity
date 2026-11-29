@@ -21,7 +21,7 @@ from sage.sets.real_set import RealSet
 from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
-from ....core.components.laws import BaseLaw, TopologyRequestSpec, UpdateLaw
+from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import components, maximum, mod, neighbors, where
 from ....core.components.spaces import AdjacencyNeighborhood, BaseSpace, LayerSpec, NetworkSpace
 from ....core.engine.backends import BaseBackend
@@ -283,7 +283,7 @@ class AttackInteraction(Interaction):
         removal = where(degree - maximum(degree) >= 0, 1, 0) if self.targeted else context.rate
         self.laws_: list[BaseLaw] = [
             UpdateLaw(context.target.degree, degree),
-            UpdateLaw(TopologyRequestSpec('remove-node'), removal),
+            UpdateLaw('remove-node', removal),
         ]
 
 
@@ -527,7 +527,7 @@ class RandomGraphEnsemblesSystem(BaseSystem):
             linking = Interaction(
                 'linking',
                 roles={'target': 'nodes'},
-                laws=lambda s: [UpdateLaw(TopologyRequestSpec('add-edge', direction='out'), s.target.rate)],
+                laws=lambda s: [UpdateLaw('add-edge', s.target.rate, request_params={'direction': 'out'})],
             )
             self.system_ = System(
                 self.label,
@@ -566,8 +566,8 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         chance = rate * where(moved < 1, 1, 0)
         wraps = where(edge.edge.second - edge.edge.first > reach, 1, 0)
         return [
-            UpdateLaw(TopologyRequestSpec('rewire'), chance * (1 - wraps)),
-            UpdateLaw(TopologyRequestSpec('rewire', keep='target'), chance * wraps),
+            UpdateLaw('rewire', chance * (1 - wraps)),
+            UpdateLaw('rewire', chance * wraps, request_params={'keep': 'target'}),
         ]
 
     @staticmethod
@@ -583,8 +583,8 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         wraps = where(edge.edge.second - edge.edge.first > reach, 1, 0)
         marked = (('added', 1.0),)
         return [
-            UpdateLaw(TopologyRequestSpec('add-edge', values=marked, mark='added'), chance * (1 - wraps)),
-            UpdateLaw(TopologyRequestSpec('add-edge', keep='target', values=marked, mark='added'), chance * wraps),
+            UpdateLaw('add-edge', chance * (1 - wraps), request_params={'values': marked, 'mark': 'added'}),
+            UpdateLaw('add-edge', chance * wraps, request_params={'keep': 'target', 'values': marked, 'mark': 'added'}),
         ]
 
 

@@ -12,14 +12,11 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import (
     ObjectiveLaw,
-    OuterTotalisticSpec,
     RateLaw,
-    TopologyRequestSpec,
-    TotalisticSpec,
     UpdateLaw,
 )
 from skcomplex.core.components.laws.utils import bernoulli, shift_member, total, where
-from skcomplex.core.components.spaces import LatticeSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import LatticeNeighborhood, LatticeSpace, RadiusNeighborhood
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
@@ -57,9 +54,9 @@ def test_update_gives_its_value_and_targets_a_topology_request():
     """Test that an update gives its new value, and targets a topology request that it fires with a probability."""
     x = var('x')
     assert UpdateLaw(x, 2 * x)._get_value({'x': 1.5}) == 3.0
-    request = TopologyRequestSpec('rewire', keep='target')
-    law = UpdateLaw(request, 0.1)
-    assert law._get_targets() == (request,)
+    request = {'keep': 'target'}
+    law = UpdateLaw('rewire', 0.1, request_params=request)
+    assert law._get_targets() == ('rewire',)
 
 
 def test_adaptive_parameter_changes_only_when_the_policy_fires():
@@ -202,7 +199,7 @@ def test_update_without_arrays_calls_a_function_of_two_arguments_with_time_and_v
     ('target', 'value', 'settings'),
     [
         (var('x'), var('x') + 1, {}),
-        (TopologyRequestSpec('rewire'), _shift, {}),
+        ('rewire', _shift, {}),
         (var('x'), _shift, {'neighborhood': AROUND}),
     ],
 )
@@ -226,17 +223,17 @@ def test_update_check_rejects_an_increment_with_a_source():
 
 
 @pytest.mark.parametrize(
-    ('rule', 'expected'),
+    ('value', 'rule', 'expected'),
     [
-        (TotalisticSpec(lambda total: total % 2), [0, 1, 1, 1, 0]),
-        (OuterTotalisticSpec({(0, 1): 1}), [0, 1, 0, 1, 0]),
-        (lambda center, left, right, **kwargs: left, [0, 0, 0, 1, 0]),
+        (lambda total: total % 2, 'totalistic', [0, 1, 1, 1, 0]),
+        ({(0, 1): 1}, 'outer-totalistic', [0, 1, 0, 1, 0]),
+        (lambda center, left, right, **kwargs: left, None, [0, 0, 0, 1, 0]),
     ],
 )
-def test_update_with_a_neighborhood_runs_a_local_rule(rule, expected):
+def test_update_with_a_neighborhood_runs_a_local_rule(value, rule, expected):
     """Test that an update with a neighbourhood sets every cell from the ordered values of its neighbours."""
     x = var('x')
-    law = UpdateLaw(x, rule, neighborhood=AROUND)
+    law = UpdateLaw(x, value, neighborhood=AROUND, rule=rule)
     assert law._get_value({'space': ROW, 'x': [0, 0, 1, 0, 0]}).tolist() == expected
 
 
@@ -350,7 +347,7 @@ def test_update_rule_naming_random_without_stochastic_receives_none():
 
 @pytest.mark.parametrize(
     ('value', 'settings'),
-    [(var('x') + 1, {}), (_shift, {}), (TotalisticSpec({1: 1}), {'neighborhood': AROUND})],
+    [(var('x') + 1, {}), (_shift, {}), ({1: 1}, {'neighborhood': AROUND, 'rule': 'totalistic'})],
 )
 def test_update_check_rejects_stochastic_without_a_function_of_cells_or_arrays(value, settings):
     """Test that `stochastic=True` needs a function of cells or of a whole array."""
@@ -373,7 +370,7 @@ def test_update_check_rejects_a_bad_local_rule(settings, message):
     """Test that a local rule needs a neighbourhood, a known schedule, and none of the settings of one member."""
     x = var('x')
     with pytest.raises(ValidationError, match=message):
-        UpdateLaw(x, TotalisticSpec({1: 1}), **settings)._check()
+        UpdateLaw(x, {1: 1}, **settings, rule='totalistic')._check()
 
 
 class StepTransferInteraction(Interaction):
@@ -412,3 +409,74 @@ def test_update_activity_needs_a_label_and_an_expression():
     with pytest.raises(ValidationError, match='no symbolic expression'):
         UpdateLaw(x, x + 1, activity=lambda x: x, label='burst')._check()
     UpdateLaw(x, x + 1, activity=where(x > 0, x, 0), label='burst')._check()
+
+
+def test_update_rule_params_set_the_default_and_the_states():
+    """Test that the settings of a table give the next value of the patterns a mapping leaves out."""
+    x = var('x')
+    law = UpdateLaw(x, {(1,): 2}, neighborhood=LatticeNeighborhood(((1,),)), rule='table', rule_params={'default': 1})
+    assert law._get_value({'space': ROW, 'x': [0, 1, 0, 0, 0]}).tolist() == [2, 1, 1, 1, 1]
+
+
+@pytest.mark.parametrize(
+    ('settings', 'message'),
+    [
+        ({'rule': 'parity'}, "unknown rule 'parity'"),
+        ({'rule': 'table', 'rule_params': {'field': 'QQ'}}, "unknown key 'field' in rule_params"),
+        ({'rule': 'linear', 'rule_params': {'default': 0}}, "unknown key 'default' in rule_params"),
+        ({'rule_params': {'default': 0}}, 'but no rule'),
+        ({'rule': 'linear', 'rule_params': {'field': 'GF(x)'}}, 'unknown field'),
+        ({'rule': 'linear', 'rule_params': {'field': 'RR'}}, 'unknown field'),
+    ],
+)
+def test_update_check_rejects_a_bad_rule(settings, message):
+    """Test that the owner checks the rule, the keys of `rule_params`, and the field of a linear rule."""
+    with pytest.raises(ValidationError, match=message) as error:
+        UpdateLaw(var('x'), {1: 1}, neighborhood=AROUND, label='cells', **settings)._check()
+    assert "update law 'cells'" in str(error.value)
+
+
+@pytest.mark.parametrize(
+    ('kind', 'params', 'message'),
+    [
+        ('split', None, 'Unknown topology request'),
+        ('rewire', {'side': 'left'}, "unknown key 'side' in request_params"),
+        ('rewire', {'keep': 'middle'}, 'source or the target'),
+        ('add-node', {'edges': 1.5}, 'whole number'),
+        ('add-node', {'edges': -1}, 'whole number'),
+        ('add-node', {'hyperedge': 1}, 'at least 2 members'),
+        ('add-edge', {'hyperedge': 3}, 'forms no hyperedge'),
+        ('add-hyperedge', None, 'Give it `hyperedge`'),
+        ('add-edge', {'candidates': 0}, 'at least 1 candidates'),
+        ('add-node', {'candidates': 2}, 'chooses among candidates'),
+        ('add-edge', {'candidates': 2, 'independent': True}, 'chooses among candidates'),
+        ('add-edge', {'score': 3}, 'function of the namespace'),
+        ('duplicate-node', {'inherit': 1.5}, r'in \[0, 1\]'),
+        ('duplicate-node', {'parent': -0.1}, r'in \[0, 1\]'),
+        ('add-node', {'further': 1.5}, 'whole number of further edges'),
+        ('add-node', {'further': 1, 'closing': 1.5}, r'in \[0, 1\]'),
+        ('add-edge', {'further': 1}, 'adds further edges'),
+        ('add-node', {'edges': 0, 'further': 1}, 'adds further edges'),
+        ('add-node', {'further': 1, 'independent': True}, 'adds further edges'),
+        ('add-node', {'further': 1, 'hyperedge': 3}, 'adds further edges'),
+        ('add-edge', {'mark': ''}, 'named by a string'),
+        ('add-edge', {'mark': 1}, 'named by a string'),
+    ],
+)
+def test_update_check_rejects_a_bad_request(kind, params, message):
+    """Test that a request needs a known kind and settings, a known kept end, whole edges, and a fitting hyperedge."""
+    with pytest.raises(ValidationError, match=message):
+        UpdateLaw(kind, 1.0, request_params=params, label='growth')._check()
+
+
+def test_update_check_rejects_request_params_of_a_value():
+    """Test that `request_params` belong to a law whose target is the kind of a change of a network."""
+    with pytest.raises(ValidationError, match='no kind of change of a network'):
+        UpdateLaw(var('x'), 1.0, request_params={'keep': 'target'})._check()
+
+
+def test_update_request_reads_the_kind_and_the_settings():
+    """Test that the request of a law holds its kind, its settings, and the defaults of the others."""
+    request = UpdateLaw('rewire', 0.1, request_params={'keep': 'target'})._get_request()
+    assert (request.kind, request.keep, request.edges) == ('rewire', 'target', 1)
+    assert UpdateLaw(var('x'), 0.1)._get_request() is None

@@ -31,7 +31,6 @@ from ...components.laws import (
     NoiseLaw,
     ObjectiveLaw,
     RateLaw,
-    TopologyRequestSpec,
     UpdateLaw,
 )
 from ...components.laws._draw_spec import RELAXED_KINDS
@@ -40,6 +39,7 @@ from ...components.laws._linear_program import _LinearProgramLaw
 from ...components.laws._neighbor_reduction import _NeighborReduction
 from ...components.laws._reduction import _Reduction
 from ...components.laws._sample import _SampleLaw
+from ...components.laws._topology_request import _TopologyRequest
 from ...components.laws.utils._cells import cell_operations_in
 from ...components.laws.utils._draws import draws_in
 from ...components.laws.utils._phase import COORDINATE_PREFIX
@@ -2444,7 +2444,7 @@ class PassCompiler(BaseCompiler):
 
     @staticmethod
     def _get_fixed_groups(
-        request: TopologyRequestSpec,
+        request: _TopologyRequest,
         owner: _Node | None,
         groups: list[_Node],
     ) -> tuple[list[str], bool]:

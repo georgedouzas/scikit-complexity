@@ -17,7 +17,7 @@ from sage.sets.real_set import RealSet
 from ....core.components import Observable
 from ....core.components.elements import Element, VisualSpec
 from ....core.components.interactions import Interaction
-from ....core.components.laws import TopologyRequestSpec, UpdateLaw
+from ....core.components.laws import UpdateLaw
 from ....core.components.laws.utils import neighbors
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
@@ -134,12 +134,12 @@ class DavidsenEbelBornholdtSystem(BaseSystem):
         closure = Interaction(
             'closure',
             roles={'target': 'nodes'},
-            laws=lambda s: [UpdateLaw(TopologyRequestSpec('close-triangle', one=True), 1)],
+            laws=lambda s: [UpdateLaw('close-triangle', 1, request_params={'one': True})],
         )
         replacement = Interaction(
             'turnover',
             roles={'target': 'nodes'},
-            laws=lambda s: [UpdateLaw(TopologyRequestSpec('replace-node', one=True), self.turnover)],
+            laws=lambda s: [UpdateLaw('replace-node', self.turnover, request_params={'one': True})],
         )
         space = NetworkSpace(graph)
         nodes = ClosingNodeElement('nodes', space=space)

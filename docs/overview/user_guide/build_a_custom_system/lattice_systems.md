@@ -48,13 +48,13 @@ import numpy as np
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import OuterTotalisticSpec, UpdateLaw
+from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.spaces import LatticeSpace, RadiusNeighborhood
 from skcomplex.core.types import Role
 from skcomplex.core.systems import System
 
 MOORE = RadiusNeighborhood(1, metric='chebyshev')
-LIFE = OuterTotalisticSpec({(0, 3): 1, (1, 2): 1, (1, 3): 1})
+LIFE = {(0, 3): 1, (1, 2): 1, (1, 3): 1}
 
 
 class LifeInteraction(Interaction):
@@ -64,7 +64,7 @@ class LifeInteraction(Interaction):
 
     def _prepare(self, context):
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.target.alive, LIFE, neighborhood=MOORE)]
+        self.laws_ = [UpdateLaw(context.target.alive, LIFE, neighborhood=MOORE, rule='outer-totalistic')]
 
 
 glider = np.zeros((20, 20))
@@ -84,15 +84,18 @@ system.equations_
 
 They are `{'cells.alive[i]': "life(neighbors(cells.alive, reduce='each'))"}`.
 
-`UpdateLaw(target, rule, neighborhood=...)` reads the values of the neighbourhood in a fixed order.
+`UpdateLaw(target, value, neighborhood=..., rule=...)` reads the values of the neighbourhood in a fixed order.
 
 - `RadiusNeighborhood(radius, metric=...)`, the Euclidean, Chebyshev, Manhattan, or hexagonal ball in the dimensions
   of the lattice, or [`LatticeNeighborhood(offsets)`](../core_components/spaces.md#latticeneighborhood) gives the
   offsets of the neighbours. `center=True` puts the site first. A neighbourhood in an order of its own, such as the
   left neighbour, the cell, and the right neighbour of the rule numbers of Wolfram, lists its offsets in a
   `LatticeNeighborhood`.
-- A rule is a `TableSpec` of patterns, a `TotalisticSpec` or `OuterTotalisticSpec` rule, a rule code whose
-  `get_table()` returns a table, or a function of NumPy arrays, one per neighbour. A function also receives the
+- `rule='table'` takes a mapping of patterns as the value, `rule='totalistic'` a mapping or a function of the sum of
+  the neighbours, `rule='outer-totalistic'` one of the value of a cell and the sum of its neighbours, and
+  `rule='linear'` the coefficients of the neighbours. `rule_params` holds their settings, such as
+  `{'default': 0, 'states': 3}` or `{'field': 'GF(3)'}`. Without `rule`, the value is a rule code whose `get_table()`
+  returns a table, or a function of NumPy arrays, one per neighbour. A function also receives the
   keywords of every rule of an update law: the parameters of the cells, `time`, `space`, `degree`, the number of
   neighbours of each cell, and `random`, one uniform number per cell when the law says `stochastic=True` and `None`
   otherwise. It takes `**kwargs` for the keywords it ignores.

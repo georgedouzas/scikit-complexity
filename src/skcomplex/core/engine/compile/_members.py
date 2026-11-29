@@ -97,10 +97,12 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         """
         result: list[BaseLaw] = []
         for law in inputs or []:
-            if isinstance(law, JumpLaw):
+            if isinstance(law, JumpLaw) and isinstance(law.changes, tuple):
+                result.append(JumpLaw(self._lower(law.rate), law.changes))
+            elif isinstance(law, JumpLaw):
                 changes: dict[Expression, float] = defaultdict(float)
                 functions: dict[Expression, object] = {}
-                for target, increment in (law.changes or {}).items():
+                for target, increment in law._get_changes().items():
                     key = SR(self._lower(target)) if isinstance(target, Expression) else target
                     if BaseLaw._is_function(increment):
                         functions[key] = increment

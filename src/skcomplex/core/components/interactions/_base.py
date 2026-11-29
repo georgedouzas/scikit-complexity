@@ -658,7 +658,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
     def _get_local_rule(law: BaseLaw) -> BaseLaw:
         """Return the local rule of an update law with a neighbourhood, or the law itself.
 
-        An update law with a neighbourhood, such as `UpdateLaw(s.target.alive, life(), neighborhood=MOORE)`, runs as a
+        An update law with a neighbourhood, such as `UpdateLaw(s.target.alive, rule, neighborhood=MOORE)`, runs as a
         local rule of the cells, with its lookup tables and fused lattice kernels.
         """
         if isinstance(law, UpdateLaw) and law.neighborhood is not None:

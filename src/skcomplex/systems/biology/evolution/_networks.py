@@ -20,7 +20,7 @@ from sage.sets.real_set import RealSet
 from ....core.components import Observable
 from ....core.components.elements import Element, VisualSpec
 from ....core.components.interactions import Interaction
-from ....core.components.laws import BaseLaw, TopologyRequestSpec, UpdateLaw
+from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import both, minimum, mod, neighbors, total, uniform, where
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.components.types import AgentViewProtocol
@@ -147,9 +147,9 @@ class AutocatalyticGrowthInteraction(Interaction):
             UpdateLaw(s.x, grown / total(grown)),
             UpdateLaw(s.tie, uniform('tie')),
             UpdateLaw(s.fresh, 0),
-            UpdateLaw(TopologyRequestSpec('add-node', edges=self.k), least),
-            UpdateLaw(TopologyRequestSpec('remove-node'), least),
-            UpdateLaw(TopologyRequestSpec('add-edge', toward=self._get_fresh), s.p * newcomer),
+            UpdateLaw('add-node', least, request_params={'edges': self.k}),
+            UpdateLaw('remove-node', least),
+            UpdateLaw('add-edge', s.p * newcomer, request_params={'toward': self._get_fresh}),
         ]
 
 
@@ -503,7 +503,7 @@ class SoleManrubiaSystem(BaseSystem):
 
     def _get_extinction(self, s: SimpleNamespace) -> list[BaseLaw]:
         """Return the replacement of a species whose field turns negative by a new species."""
-        return [UpdateLaw(TopologyRequestSpec('replace-node', self.k), where(s.source.h < 0, 1, 0))]
+        return [UpdateLaw('replace-node', where(s.source.h < 0, 1, 0), request_params={'edges': self.k})]
 
 
 class JainKrishnaSystem(BaseSystem):
