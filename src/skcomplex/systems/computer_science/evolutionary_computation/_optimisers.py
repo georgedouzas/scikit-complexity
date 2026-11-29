@@ -144,7 +144,7 @@ class OptimizationInteraction(Interaction):
                 The settings are no dict or hold an unknown key.
         """
         settings = ALGORITHMS[self.algorithm]
-        self._check_settings('algorithm_params', self.algorithm_params, 'algorithm', self.algorithm, settings)
+        self._check_option_params('algorithm_params', self.algorithm_params, 'algorithm', self.algorithm, settings)
 
     def _check_arguments(self) -> None:
         """Raise an error for an unknown algorithm, bad settings, or an uncallable objective.

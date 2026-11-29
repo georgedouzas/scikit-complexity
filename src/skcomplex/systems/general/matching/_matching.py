@@ -823,7 +823,7 @@ class MatchingInteraction[SystemT: SystemViewProtocol](Interaction):
                 invalid.
         """
         settings = RULES[self.rule] if isinstance(self.rule, str) else {}
-        self._check_settings('rule_params', self.rule_params, 'rule', self.rule, settings)
+        self._check_option_params('rule_params', self.rule_params, 'rule', self.rule, settings)
         for name, options in OPTIONS.items():
             if name in settings and self._get_setting(name) not in options:
                 error_msg = (

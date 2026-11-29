@@ -929,8 +929,15 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         )
         return ValidationError(error_msg)
 
-    def _check_settings(self, name: str, params: object, option: str, value: object, keys: Collection[str]) -> None:
-        """Raise an error for settings of an option that are no dict or hold a key the option does not take.
+    def _check_option_params(
+        self,
+        name: str,
+        params: object,
+        option: str,
+        value: object,
+        keys: Collection[str],
+    ) -> None:
+        """Raise an error for option settings that are no dict or hold an unknown key.
 
         The settings `None` take the defaults of the option.
 
