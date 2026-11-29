@@ -12,12 +12,8 @@ from skcomplex.core.systems import System
 from skcomplex.systems.computer_science.evolutionary_computation import (
     AnnealedCandidateElement,
     AnnealingInteraction,
-    CovarianceAdaptationSpec,
-    DifferentialEvolutionSpec,
     EvolutionaryOptimisersSystem,
-    EvolutionStrategySpec,
     OptimizationInteraction,
-    ParticleSwarmSpec,
 )
 
 PATHS = {
@@ -73,8 +69,8 @@ def _rastrigin(values: np.ndarray) -> np.ndarray:
     return 20.0 + (values**2 - 10.0 * np.cos(2.0 * np.pi * values)).sum(axis=1)
 
 
-def _system(algorithm: object, count: int = 40) -> System:
-    """Return a population on the Rastrigin function with an algorithm."""
+def _system(algorithm: object, count: int = 40, algorithm_params: object = None) -> System:
+    """Return a population on the Rastrigin function with an algorithm and its settings."""
     start = np.random.default_rng(0).uniform(-5.12, 5.12, (count, 2))
     group = CandidateElement('swarm', x=start, size=count)
     search = OptimizationInteraction(
@@ -84,13 +80,14 @@ def _system(algorithm: object, count: int = 40) -> System:
         objective=_rastrigin,
         bounds=(-5.12, 5.12),
         algorithm=algorithm,
+        algorithm_params=algorithm_params,
     )
     return System(elements=[group], interactions=[search])
 
 
 def test_run_differential_evolution_on_rastrigin() -> None:
     """Test that the best value is below 1e-3 by step 50 and never increases."""
-    trajectory = _system(DifferentialEvolutionSpec()).prepare().simulate(until=50, random_state=1)
+    trajectory = _system('differential-evolution').prepare().simulate(until=50, random_state=1)
     best = trajectory.get_values('search.best')[1:]
     assert best[-1] < 1e-3
     assert np.all(np.diff(best) <= 0)
@@ -99,7 +96,7 @@ def test_run_differential_evolution_on_rastrigin() -> None:
 
 @pytest.mark.parametrize(
     'algorithm',
-    [DifferentialEvolutionSpec(), ParticleSwarmSpec(), EvolutionStrategySpec(), CovarianceAdaptationSpec()],
+    ['differential-evolution', 'particle-swarm', 'evolution-strategy', 'covariance-adaptation'],
 )
 def test_run_same_seed_identical(algorithm: object) -> None:
     """Test that runs with the same seed are identical and the best value never increases."""
@@ -113,7 +110,7 @@ def test_run_same_seed_identical(algorithm: object) -> None:
 
 def test_run_algorithm_that_converges_keeps_its_population() -> None:
     """Test that the steps after the algorithm stops itself report the same values and keep the candidates."""
-    trajectory = _system(CovarianceAdaptationSpec()).prepare().simulate(until=400, random_state=1)
+    trajectory = _system('covariance-adaptation').prepare().simulate(until=400, random_state=1)
     best = trajectory.get_values('search.best')
     assert best[-1] == best[-2]
     assert np.array_equal(
@@ -122,18 +119,42 @@ def test_run_algorithm_that_converges_keeps_its_population() -> None:
     )
 
 
-def test_check_algorithm_not_a_spec() -> None:
-    """Test that an algorithm that is not a spec raises an error that lists the specs."""
-    interaction = OptimizationInteraction(
-        'search',
-        target='swarm',
-        state='x',
-        objective=_rastrigin,
-        bounds=(-1, 1),
-        algorithm='ga',
+def test_check_unknown_algorithm() -> None:
+    """Test that an unknown algorithm raises an error that names the interaction and lists the algorithms."""
+    with pytest.raises(ValidationError, match=r"algorithm 'ga' of 'search'.*'differential-evolution'"):
+        _system('ga').prepare()
+
+
+@pytest.mark.parametrize(
+    ('params', 'match'),
+    [
+        ({'sigma': 0.2}, r"Unknown key 'sigma' in the algorithm_params of 'search'.*'variant'"),
+        ([('weight', 0.5)], r"algorithm_params of 'search' are"),
+    ],
+)
+def test_check_algorithm_params(params: object, match: str) -> None:
+    """Test that settings the algorithm does not take, or no dict, raise an error that names the interaction."""
+    with pytest.raises(ValidationError, match=match):
+        _system('differential-evolution', algorithm_params=params).prepare()
+
+
+def test_run_algorithm_params_change_the_search() -> None:
+    """Test that the settings of the algorithm reach pymoo, so other settings give another search."""
+    default = _system('particle-swarm').prepare().simulate(until=5, random_state=1)
+    explicit = _system('particle-swarm', algorithm_params={'inertia': 0.9}).prepare().simulate(until=5, random_state=1)
+    other = _system('particle-swarm', algorithm_params={'inertia': 0.1}).prepare().simulate(until=5, random_state=1)
+    assert np.array_equal(default.get_values('search.best')[1:], explicit.get_values('search.best')[1:])
+    assert not np.array_equal(
+        default.get_agents('swarm', 5).values['x'].tolist(), other.get_agents('swarm', 5).values['x'].tolist()
     )
-    with pytest.raises(ValidationError, match=r'DifferentialEvolutionSpec.*CovarianceAdaptationSpec'):
-        interaction.prepare()
+
+
+def test_evolutionary_optimisers_algorithm_params() -> None:
+    """Test that the system hands its settings to the search and refuses settings for annealing."""
+    system = EvolutionaryOptimisersSystem(algorithm='evolution-strategy', algorithm_params={'offspring': 80}).prepare()
+    assert system.system_.interactions[0].algorithm_params == {'offspring': 80}
+    with pytest.raises(ValidationError, match='algorithm_params'):
+        EvolutionaryOptimisersSystem(algorithm='annealing', algorithm_params={'sigma': 0.1}).prepare()
 
 
 def _square(s):

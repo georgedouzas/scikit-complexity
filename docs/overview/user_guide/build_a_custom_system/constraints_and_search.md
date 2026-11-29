@@ -71,7 +71,8 @@ system.simulate(until=20, random_state=1).get_values('search.best')[-1] < 20
 The block returns `True`, so the best objective after 20 steps lies below 20. The interaction follows these rules.
 
 - The `objective` takes the array of candidates.
-- The algorithm is a spec: `DifferentialEvolutionSpec`, `ParticleSwarmSpec`, `EvolutionStrategySpec`, or
-  `CovarianceAdaptationSpec`.
+- The `algorithm` names it, `'differential-evolution'`, `'particle-swarm'`, `'evolution-strategy'`, or
+  `'covariance-adaptation'`, and `algorithm_params` holds its settings, such as `{'inertia': 0.7}` for the swarm. An
+  unknown key raises an error that names the interaction and the keys the algorithm takes.
 - It reports `best` and `mean` at every step. Once the algorithm stops itself, the candidates stay.
 - Runs with the same seed repeat.
