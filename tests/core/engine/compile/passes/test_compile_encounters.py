@@ -300,7 +300,7 @@ def test_encounter_without_a_lattice_is_reported():
         interactions=[ExchangeInteraction('exchange', population='wealth', table=_exchange_table(CLASSES))],
     )
     issue = next(item for item in PassCompiler().prepare(system).report_.errors if item.code == 'law-space')
-    assert 'LatticeSpace' in issue.message
+    assert 'lattice' in issue.message
 
 
 def test_compile_encounters_pass_get_kinetic_table():

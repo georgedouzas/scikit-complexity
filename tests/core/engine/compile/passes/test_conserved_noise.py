@@ -94,8 +94,8 @@ def test_validate_reports_conserved_noise_on_network():
 def test_validate_reports_milstein_with_conserved_noise():
     """Test that Milstein with conserved noise is reported with the solvers that draw link processes."""
     (issue,) = PassCompiler(solver=MilsteinSolver()).prepare(_field((4,))).report_.issues
-    assert issue.code == 'noise-unsupported'
-    assert 'conserved noise' in issue.message
+    assert issue.code == 'solver-unsupported'
+    assert 'noise conserved' in issue.message
     assert 'MilsteinSolver' in issue.message
 
 

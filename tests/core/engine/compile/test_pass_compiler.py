@@ -14,6 +14,7 @@ from sage.all__sagemath_symbolics import RR, SR, Expression, cos, identity_matri
 from sage.modules.free_module_element import FreeModuleElement
 from sage.sets.real_set import RealSet
 
+from skcomplex.core import LawTags, Tags
 from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element, Tensor
 from skcomplex.core.components.interactions import Interaction
@@ -23,7 +24,6 @@ from skcomplex.core.components.laws import (
     NoiseLaw,
     ObjectiveLaw,
     RateLaw,
-    RequirementsResult,
     UpdateLaw,
 )
 from skcomplex.core.components.laws.utils import (
@@ -77,8 +77,8 @@ from skcomplex.core.errors import (
     PipelineError,
     RoleElementError,
     RoleError,
-    SolverError,
     SpaceError,
+    TagError,
     UnregisteredLawError,
     ValidationError,
 )
@@ -225,9 +225,9 @@ class DecayLaw(BaseLaw):
         return (self.target,)
 
     @classmethod
-    def _get_requirements(cls):
-        """Return no requirement of a system."""
-        return RequirementsResult()
+    def _get_tags(cls):
+        """Return the tags of an update of a form no solver runs."""
+        return Tags('law', law_tags=LawTags('update', 'decay'))
 
 
 class PlantElement(Element):
@@ -394,7 +394,7 @@ def test_compiler_run_raises_the_errors_of_its_report():
     """Test that `run` raises the errors that `prepare` found, after `prepare` reported them."""
     compiler = PassCompiler(solver=GillespieSolver()).prepare(_growth())
     assert [issue.code for issue in compiler.report_.errors] == ['solver-unsupported']
-    with pytest.raises(SolverError, match='solver-unsupported'):
+    with pytest.raises(TagError, match='solver-unsupported'):
         compiler.run()
 
 
@@ -1523,10 +1523,9 @@ def test_unsupported_solver_lists_capable_solvers():
     ants = Element('ants', values={'steps': np.zeros(3)}, size=3)
     walk = _rule('walk', 'ants', lambda s: [UpdateLaw(s.target, _count_steps)])
     report = PassCompiler(solver=RK4Solver()).prepare(System(elements=[ants], interactions=[walk])).report_
-    issue = next(issue for issue in report.errors if 'laws' in issue.message)
-    assert issue.code == 'solver-unsupported'
-    assert 'UpdateLaw' in issue.message
-    assert 'UpdateLaw' in issue.fix
+    issue = next(issue for issue in report.errors if issue.code == 'solver-unsupported')
+    assert 'RK4Solver' in issue.message
+    assert 'Pass a solver whose tags fit' in issue.fix
 
 
 def test_mixed_laws_suggest_partitions():
@@ -1590,7 +1589,7 @@ def test_validate_noise_with_an_optimal_control_solver():
     system = System(elements=[PlantElement('plant')], interactions=[_plant(noisy=True)])
     issues = PassCompiler(solver=PontryaginSolver()).prepare(system).report_.errors
     issue = next(issue for issue in issues if issue.code == 'solver-unsupported')
-    assert 'PontryaginSolver does not support the laws NoiseLaw' in issue.message
+    assert 'PontryaginSolver does not fit the law forms noise' in issue.message
 
 
 class SpinElement(Element):
@@ -1746,17 +1745,16 @@ def test_validate_reports_milstein_with_shared_process():
     """Test that Milstein with a shared process gives one error that names the law and suggests other solvers."""
     report = PassCompiler(solver=MilsteinSolver()).prepare(pair_system()).report_
     (issue,) = report.issues
-    assert issue.code == 'noise-unsupported'
-    assert 'NoiseLaw of noise' in issue.message
+    assert issue.code == 'solver-unsupported'
+    assert 'noise shared' in issue.message
     assert 'MilsteinSolver' in issue.message
-    assert 'shared noise' in issue.fix
 
 
 def test_validate_reports_lammps_with_shared_process():
     """Test that the LAMMPS backend with a shared process is reported with the backends that support it."""
     issues = PassCompiler(solver=LammpsSolver()).prepare(pair_system()).report_.issues
-    (issue,) = [issue for issue in issues if issue.code == 'noise-unsupported']
-    assert 'NoiseLaw of noise' in issue.message
+    (issue,) = [issue for issue in issues if issue.code == 'solver-unsupported']
+    assert 'noise shared' in issue.message
     assert 'LammpsSolver' in issue.message
 
 

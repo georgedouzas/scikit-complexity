@@ -50,6 +50,11 @@ class NumpyBackend(BaseBackend):
                 law_forms=frozenset(
                     {
                         'agent',
+                        'array',
+                        'flux',
+                        'linear program',
+                        'objective',
+                        'relaxation',
                         'bilinear',
                         'boundary',
                         'constraint',

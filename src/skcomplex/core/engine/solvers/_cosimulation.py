@@ -107,9 +107,14 @@ class CoSimulationSolver(Solver):
 
     @staticmethod
     def _is_stepwise(stepper: BaseSolver) -> bool:
-        """Return whether the solver of a partition advances in whole steps, by its tags."""
+        """Return whether a solver steps a partition of a form the problem does not show as stepping.
+
+        The forms of discrete maps and agents step through the form of the problem, and lattices and Monte Carlo
+        sweeps follow the time between frames, so only the stepping solvers of other forms count, such as training.
+        """
         held = stepper.get_tags().solver_tags
-        return held is not None and held.stepwise
+        shown = (*STEPWISE_FORMS, FormKind.LATTICE, FormKind.MONTE_CARLO)
+        return held is not None and held.stepwise and held.form not in shown
 
     def __init__(
         self,

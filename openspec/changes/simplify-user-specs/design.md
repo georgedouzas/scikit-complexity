@@ -619,10 +619,13 @@ Documented but ignored, for the user to decide:
 - **Runners (8.3.1).** `Support`, `get_supported_tags`, `_get_support`, `_get_form`, `_get_forms`, `_is_stepwise`,
   `_is_implicit`, `_is_renewing`, `_is_fractional`, `_reads_inputs`, and the class attribute `draws` of solvers are
   gone, and every solver and backend overrides `_get_tags`. The values were generated from the old classes, so no
-  support was lost. A solver that fires renewals, and the NumPy and Numba backends, list the form `renewal`. The
+  support was lost. A solver that fires renewals, and the NumPy and Numba backends, list the form `renewal`, and the
+  two backends also list `linear program`, `objective`, `array`, `relaxation`, and `flux`, which they always wrote,
+  since the census now checks every law of a system against the backend passed. The
   backend name checks `== 'jax'` and `== 'numba'` became the tags `differentiable`, `neighbor_sets`, and `compiled`.
-  `stepwise` is true for the forms that step and for the solvers that said so, and co-simulation reads it for every
-  partition.
+  `stepwise` is true for the forms that step and for the solvers that said so. The simulation reads it for the
+  default solver of every partition form, and co-simulation reads it only for forms its problems do not show as
+  stepping, such as training, as before.
 - **One compatibility check (8.3.1).** `check_compatible(consumer, provider)` raises one `TagError` that names both
   sides, the field, the values of the provider, and the values the consumer takes. A solver of the compile reads the
   tags the census of the laws shows through `PassCompiler._get_learned_tags`, for the solver and the backend, so the
@@ -648,9 +651,11 @@ Documented but ignored, for the user to decide:
   A system that trains learns its form, not its law kinds.
 - **Analyses (8.3.1, C6).** Every analysis carries its tags through the decorator `carry_tags`, which returns the
   function itself, so its doctests and signature stay, and its first statement is the shared entry check
-  `_validate_source(analysis, source, kind)`, in the way of `validate_data`. It refuses a source that holds no data of
-  the kind the analysis or its kind reads, and a system whose tags miss the times, spaces, or randomness the analysis
-  needs. An ensemble is not checked by kind, and arrays, graphs, and runs are read as they are. `AnalysisTags` of the
+  `_validate_source(analysis, source, kind)`, in the way of `validate_data`. It refuses an array given to an analysis
+  of systems, a system or a trajectory that holds no data at all, and a system whose tags miss the times, spaces, or
+  randomness the analysis needs. It does not refuse a trajectory by its data kinds, since `_get_data_kinds` misses
+  some of them, such as the phases of rotors that `alignment` reads, and the readers of the analyses already name a
+  missing kind. Arrays, graphs, and runs are read as they are. `AnalysisTags` of the
   package, the module `TAGS`, `KIND_TAGS`, `_get_analysis_tags`, and `_check_tags` are gone. `express` carries tags
   but has no entry check, since it reads a namespace, not a source.
 - **Experiments (8.3.1).** `ensemble`, `calibrate`, `basin_stability`, `orbit_diagram`, `sweep`, and `sensitivity`

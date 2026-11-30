@@ -445,7 +445,7 @@ def _get_data_kinds(source: DataSource | BaseProblem) -> list[DataKind]:
 
 
 def _check_data(analysis: Callable[..., object], source: object, data: str) -> None:
-    """Raise an error for a source that holds no data of the kind an analysis reads."""
+    """Raise an error for an array given to a system analysis, or a source with no data."""
     systemic = (Trajectory, _CompositeSystem, BaseProblem, systems.BaseSystem)
     if data == DataKind.SYSTEM and isinstance(source, np.ndarray):
         error_msg = f'{analysis.__name__} reads a system, not an array. Pass a system, a problem, or a trajectory.'
@@ -453,11 +453,8 @@ def _check_data(analysis: Callable[..., object], source: object, data: str) -> N
     if data not in KIND_ORDER or not isinstance(source, systemic):
         return
     present = _get_data_kinds(source)
-    if present and data not in present:
-        held = ', '.join(map(str, present))
-        error_msg = (
-            f'{analysis.__name__} reads {data} data, but the source holds {held} data. Pass a source with {data}.'
-        )
+    if not present:
+        error_msg = f'{analysis.__name__} reads {data} data, but the source holds no data. Pass a source with {data}.'
         raise TagError(error_msg)
 
 
