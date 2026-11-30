@@ -45,8 +45,8 @@ def errors_by_position(frame, bits):
     net = ElmanNetworkSystem().prepare().system_.systems[0]
     for interaction, name in zip(net.interactions, ('D', 'A', 'W'), strict=True):
         interaction.set_params(**{name: trajectory.get_values(f'net/{interaction.label}.{name}')[frame]})
-    net.elements[1].set_params(values={'b': trajectory.get_values('net/hidden.b')[frame]})
-    net.elements[2].set_params(values={'c': trajectory.get_values('net/outputs.c')[frame]})
+    net.elements[1].set_params(b=trajectory.get_values('net/hidden.b')[frame])
+    net.elements[2].set_params(c=trajectory.get_values('net/outputs.c')[frame])
     schedule = {'inputs.x': lambda t: bits[round(t)], 'outputs.target': lambda t: bits[round(t)]}
     error = Observable('error', group='outputs', kind='sum', expression=squared_error)
     net.set_params(backend=NumpyBackend()).prepare()
