@@ -218,7 +218,7 @@ def test_system_conforms(system: type[BaseSystem], tmp_path: Path):
         )
     copy = clone(built)
     assert copy is not built
-    assert copy.set_params(random_state=0).prepare().simulate(0).problem.states.names == problem.states.names
+    assert copy.prepare().simulate(0).problem.states.names == problem.states.names
 
 
 @pytest.mark.parametrize('system', [system for _, system in all_systems()], ids=lambda system: system.__name__)
