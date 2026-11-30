@@ -1,9 +1,12 @@
-"""Test the signature analysis of every data kind."""
+"""Test the `_signatures` module of `skcomplex.core.analysis`."""
+
+import dataclasses
 
 import numpy as np
 import pytest
 
-from skcomplex.core.analysis import signatures
+from skcomplex.core.analysis import SignatureResult, signatures
+from skcomplex.core.enums import DataKind
 from skcomplex.core.errors import AnalysisError
 from skcomplex.systems.biology.collective_behaviour import BoidsSystem, PheromoneForagingSystem
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
@@ -13,6 +16,15 @@ from skcomplex.systems.mathematics.networks import NetworkDiffusionSystem
 from skcomplex.systems.mathematics.stochastic_processes import PoissonProcessSystem
 from skcomplex.systems.physics.statistical_mechanics import DiffusionLimitedAggregationSystem, IsingSystem
 from skcomplex.systems.physics.synchronization import SwarmalatorsSystem
+
+
+def test_signature_result_holds_a_figure_with_linear_axes_by_default():
+    """Test that a signature keeps its curves, states no values, and draws lines on linear axes by default."""
+    curves = {'x': (np.arange(3.0), np.ones(3))}
+    signature = SignatureResult(DataKind.SERIES, 'Series', 'time', 'x', curves)
+    assert (signature.xscale, signature.yscale, signature.points, signature.values) == ('linear', 'linear', False, {})
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        signature.title = 'Other'
 
 
 def _signatures(trajectory: object) -> list:

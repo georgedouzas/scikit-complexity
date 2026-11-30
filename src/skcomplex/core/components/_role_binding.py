@@ -7,8 +7,6 @@ from dataclasses import dataclass
 
 from ..enums import ElementKind
 from ..errors import ValidationError
-from ._parameter import _Parameter
-from ._state import _State
 
 
 @dataclass(frozen=True)
@@ -84,6 +82,3 @@ class RoleBinding:
                 Whether the role names the kind, names every kind, or names none.
         """
         return not self.elements or ElementKind.ANY in self.elements or kind in self.elements
-
-
-type _Declaration = _State | _Parameter | RoleBinding

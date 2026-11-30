@@ -1,12 +1,14 @@
-"""Test the `_tensor` module of `skcomplex.core.components.elements`."""
+"""Test the `_markers` module of `skcomplex.core.components.elements`."""
 
+import math
 from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
 import pytest
+from sage.all__sagemath_symbolics import pi, var
 
-from skcomplex.core.components.elements import Element, Tensor
+from skcomplex.core.components.elements import Element, Member, Period, Quantity, Tensor
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import laplacian
@@ -15,6 +17,43 @@ from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
+
+
+def test_member_holds_its_group():
+    """Test that a member holds the label of the group it names."""
+    assert Member('firms').group == 'firms'
+
+
+@pytest.mark.parametrize('group', ['', 3])
+def test_member_rejects_a_group_that_is_not_a_nonempty_string(group):
+    """Test that the check names the expected form of a member."""
+    with pytest.raises(ValidationError, match=r"Member\('firms'\)"):
+        Member(group)._check()
+
+
+@pytest.mark.parametrize('length', [2 * math.pi, 2 * pi, np.float64(1.5), 3])
+def test_period_accepts_a_positive_number_of_python_numpy_or_sage(length):
+    """Test that a positive length of Python, NumPy, or Sage, such as `2 * pi` with the `pi` of Sage, is accepted."""
+    Period(length)._check()
+
+
+@pytest.mark.parametrize('length', [0, -1.0, math.inf, True, '2', var('L'), 1j])
+def test_period_rejects_a_length_that_is_no_positive_finite_number(length):
+    """Test that a length that is not a positive finite number is rejected with the form it suggests."""
+    with pytest.raises(ValidationError, match=r'such as Period\(2 \* pi\)'):
+        Period(length)._check()
+
+
+def test_quantity_holds_its_name():
+    """Test that a quantity holds the name it is given."""
+    assert Quantity('energy').name == 'energy'
+
+
+@pytest.mark.parametrize('name', ['', 3])
+def test_quantity_rejects_a_name_that_is_not_a_nonempty_string(name):
+    """Test that the check names the expected form of a quantity."""
+    with pytest.raises(ValidationError, match=r"Quantity\('energy'\)"):
+        Quantity(name)._check()
 
 
 class OrderElement(Element):

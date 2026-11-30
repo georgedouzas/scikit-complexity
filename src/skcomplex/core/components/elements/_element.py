@@ -17,10 +17,9 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 
 from ..._tags import Tags
 from ...errors import ValidationError
+from .._declared_variable import _Parameter, _State
 from .._matrix_group import MatrixGroup
-from .._parameter import _Parameter
 from .._power_series import PowerSeries
-from .._state import _State
 from .._subshift import Subshift
 from ..spaces import BaseSpace, NetworkSpace
 from ._base import BaseElement

@@ -1,11 +1,11 @@
-"""Test the `_state` module of `skcomplex.core.components`."""
+"""Test the `_declared_variable` module of `skcomplex.core.components`."""
 
 import pytest
 from sage.all__sagemath_symbolics import CC, ZZ
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 
 from skcomplex.core.components import MatrixGroup
-from skcomplex.core.components._state import _State
+from skcomplex.core.components._declared_variable import _State
 
 COLOR = MatrixGroup('SU', 3)
 

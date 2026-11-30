@@ -3,7 +3,9 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from dataclasses import dataclass
+from __future__ import annotations
+
+from dataclasses import dataclass, field
 
 import networkx as nx
 import numpy as np
@@ -31,12 +33,71 @@ from ._correlation import _autocorrelation_time, _correlation_length
 from ._distribution import _ccdf, _dispersion_index
 from ._neighbors import _nearest_neighbor_distances
 from ._networks import _degrees, _summary
-from ._signature_result import SignatureResult
 from ._spectrum import _power_spectrum, _structure_factor
 from .types import DataSource
 
 SERIES_COLUMNS = 3
 PLANE = 2
+
+
+@dataclass(frozen=True)
+class SignatureResult:
+    """A result of the default analysis of one kind of data, ready to plot.
+
+    It holds the title, the labels and scales of the axes, the curves, and the values worth stating of one figure,
+    such as the power spectrum of the prey and the predators of a Lotka-Volterra run on log axes. It gives the first
+    look at the series of an ecosystem, the jumps of a market, or the field of a chemical pattern.
+
+    Read more in the user guide, under Analyse.
+
+    Args:
+        kind:
+            The kind of data analysed.
+
+        title:
+            The title of the figure.
+
+        xlabel:
+            The label of the horizontal axis.
+
+        ylabel:
+            The label of the vertical axis.
+
+        curves:
+            A mapping from label to the abscissas and ordinates of every curve.
+
+        values:
+            The measured values worth stating, by name.
+
+        xscale:
+            `'linear'` or `'log'`.
+
+        yscale:
+            `'linear'` or `'log'`.
+
+        points:
+            Whether the curves are drawn as points rather than lines.
+
+    See Also:
+        signatures: Returns one result per kind of data of a trajectory.
+
+    Examples:
+        >>> from skcomplex.core.analysis import signatures
+        >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+        >>> trajectory = LotkaVolterraSystem().prepare().simulate(until=20.0)
+        >>> signatures(trajectory).signatures[0].xlabel
+        'frequency'
+    """
+
+    kind: DataKind
+    title: str
+    xlabel: str
+    ylabel: str
+    curves: dict[str, tuple[Array, Array]]
+    values: dict[str, float] = field(default_factory=dict)
+    xscale: str = 'linear'
+    yscale: str = 'linear'
+    points: bool = False
 
 
 @dataclass(frozen=True)

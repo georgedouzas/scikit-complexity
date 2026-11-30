@@ -11,9 +11,7 @@ from sklearn.base import clone
 
 from skcomplex.core.base import BaseConfig
 from skcomplex.core.components import MatrixGroup, RoleBinding
-from skcomplex.core.components._declared_variable import _DeclaredVariable
-from skcomplex.core.components._parameter import _Parameter
-from skcomplex.core.components._state import _State
+from skcomplex.core.components._declared_variable import _DeclaredVariable, _Parameter, _State
 from skcomplex.core.components.base import BaseComponent
 from skcomplex.core.components.elements import BaseElement, Element
 from skcomplex.core.components.interactions import BaseInteraction, Interaction

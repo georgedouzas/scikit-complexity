@@ -20,7 +20,7 @@ from sklearn.base import clone
 
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..components import Subshift
-from ..components._parameter import _Parameter
+from ..components._declared_variable import _Parameter
 from ..components.interactions import BaseInteraction, Interaction
 from ..components.laws import (
     BaseLaw,

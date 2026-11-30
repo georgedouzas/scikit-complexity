@@ -17,7 +17,7 @@ from ..components.laws.utils._delays import delay_parts
 from ..engine._utils import symbols_of
 from ..engine.problems import Problem
 from ..engine.problems._expression_printer import ExpressionPrinter
-from ..engine.problems._loop_term import LoopTerm
+from ..engine.problems._transfer_network import LoopTerm
 from ..engine.runtime import Trajectory
 from ..errors import AnalysisError
 from ..types import Array

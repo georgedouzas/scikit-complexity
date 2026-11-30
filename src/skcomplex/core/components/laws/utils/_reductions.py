@@ -23,9 +23,7 @@ from ...spaces import (
     RadiusNeighborhood,
 )
 from ...spaces._lattice import BOUNDARIES
-from .._hyperedge_reduction import _HyperedgeReduction
-from .._neighbor_reduction import _NeighborReduction
-from .._reduction import _Reduction
+from .._reduction import _HyperedgeReduction, _NeighborReduction, _Reduction
 from ._conditions import both
 from ._draws import draws_in
 from ._operators import _OperatorFunction

@@ -6,13 +6,11 @@
 import functools
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-
 import numpy as np
 import numpy.typing as npt
 import scipy.sparse
 from sage.all__sagemath_symbolics import SR, Expression
 from scipy.special import logsumexp
-
 from ...errors import ValidationError
 from ...types import Array, Indices
 from .._utils import symbols_of
@@ -26,9 +24,13 @@ from ._neighborhood_kernel import NeighborhoodKernel, _ReductionSchedule
 from ._reduction_kernel import ReductionKernel, _Read
 from ._reference import Reference
 from ._run_state import RunState
-from ._too_dense import _TooDenseError
 
 PATTERN_LIMIT = 4_000_000
+
+
+
+class _TooDenseError(Exception):
+    """Raised internally when the dense blocks of a pattern exceed the size limit."""
 
 
 @dataclass(frozen=True, eq=False)

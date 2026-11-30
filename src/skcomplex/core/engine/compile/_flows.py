@@ -7,10 +7,8 @@ import re
 from collections import defaultdict
 from collections.abc import Mapping
 from dataclasses import replace
-
 import numpy as np
 from sage.all__sagemath_symbolics import RR, SR, Expression
-
 from ...components import Entry
 from ...components.laws import BaseLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...components.laws._boundary import _BoundaryLaw
@@ -29,10 +27,13 @@ from ..problems._reference import Reference
 from ..problems._transfer_network import TransferNetwork, _CompiledDelay, _CompiledFlow, _Recorded
 from ._base import BaseLowering, BasePass
 from ._compilation import Compilation, _Block, _Born, _Declarations, _FlowTerm, _Record, _TransferState
+from ._base import BasePass
+from ._compilation import Compilation
 
 BOUNDARY_PREFIX = '__boundary'
 ENVIRONMENT = 'environment'
 FLOW_TERMS = 2
+
 
 
 class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tuple[KernelScope, list[BaseLaw]]]]):
@@ -743,3 +744,79 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
                 found.append(item)
             stack.extend(item.operands())
         return found
+
+
+class ExpandFlowsPass(BasePass):
+    """A pass that turns the flows of components into laws of other kinds.
+
+    A flow moves an amount from a source to a sink, such as water from a faucet into a tub, and the pass writes the laws
+    that take it from the one and add it to the other.
+
+    Read more in the user guide, under Extend the library.
+
+    See Also:
+        TransferLowering: Turns the flows into laws.
+        LowerFlowsPass: Finishes the work.
+
+    Examples:
+        >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
+        >>> from skcomplex.systems.engineering.processes import BathtubSystem
+        >>> compilation = PassCompiler().prepare(BathtubSystem()).compilation_
+        >>> len(compilation.transfer.flows)
+        2
+    """
+
+    def _get_reads(self) -> tuple[str, ...]:
+        """Return the fields of the compilation the pass reads."""
+        return ('collected', 'layout')
+
+    def _get_writes(self) -> tuple[str, ...]:
+        """Return the fields of the compilation the pass writes."""
+        return ('collected', 'transfer')
+
+    def _run(self, inputs: object = None) -> None:
+        """Expand the flows of the collected laws."""
+        compilation = self.compilation_
+        flows = TransferLowering().prepare(compilation)
+        collected = Compilation._get_required(compilation.collected, 'collected')
+        expanded = flows.run([(spec, laws) for spec, laws, _ in collected]).lowered_
+        compilation.collected = [
+            (spec, laws, block) for (spec, laws), (_, _, block) in zip(expanded, collected, strict=True)
+        ]
+        compilation.transfer = flows._get_state()
+
+
+class LowerFlowsPass(BasePass):
+    """A pass that checks the conserved quantities and builds the network of flows.
+
+    It checks that a conserved quantity, such as the water of a tub, changes only through flows, and records the stocks,
+    the flows between them, and the delays of the flows.
+
+    Read more in the user guide, under Extend the library.
+
+    See Also:
+        ExpandFlowsPass: Turns the flows into laws.
+        FlowsProblemPass: Adds the network to the problem.
+
+    Examples:
+        >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
+        >>> from skcomplex.systems.engineering.processes import BathtubSystem
+        >>> compilation = PassCompiler().prepare(BathtubSystem()).compilation_
+        >>> [flow.path for flow in compilation.transfer_network.flows]
+        ['tub.faucet', 'tub.drain']
+    """
+
+    def _get_reads(self) -> tuple[str, ...]:
+        """Return the fields of the compilation the pass reads."""
+        return ('lowered', 'layout', 'transfer')
+
+    def _get_writes(self) -> tuple[str, ...]:
+        """Return the fields of the compilation the pass writes."""
+        return ('lowered', 'transfer_network')
+
+    def _run(self, inputs: object = None) -> None:
+        """Lower the flows and their delays."""
+        compilation = self.compilation_
+        flows = TransferLowering().prepare(compilation)
+        lowered = Compilation._get_required(compilation.lowered, 'lowered')
+        compilation.transfer_network = flows._lower_flows([(spec, laws) for spec, laws, _ in lowered])
