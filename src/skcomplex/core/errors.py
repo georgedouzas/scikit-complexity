@@ -508,7 +508,7 @@ class HorizonError(SolverError):
 class SimulationError(SkcomplexError):
     """An error for a simulation used in a state that does not allow the call.
 
-    Some calls need a run behind them, so reading the results of a simulation before it has run raises it. Call `run`
+    Some calls need a run behind them, so reading the results of a simulation before it has run raises it. Call `apply`
     first, as the message says. It applies alike to a run of a reaction, a market, or a flock.
 
     Read more in the user guide, under Troubleshooting.

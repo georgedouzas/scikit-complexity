@@ -249,7 +249,7 @@ def _crossings(
     event = EventKernel(SECTION, guard, None, int(direction), False).prepare()
     sectioned = dataclasses.replace(problem, events=(*problem.events, event))
     simulation = Simulation(sectioned, solver=solver, dt=until / 100, random_state=random_state)
-    trajectory = simulation.prepare().run(until).trajectory_
+    trajectory = simulation.prepare().apply(until).trajectory_
     crossings = [
         record
         for record in trajectory.events
@@ -278,5 +278,5 @@ def _samples(
     skipped = int(transient if transient is not None else 100)
     until = step * (skipped + n_points - 1)
     simulation = Simulation(problem, solver=solver, dt=step, random_state=random_state)
-    trajectory = simulation.prepare().run(until).trajectory_
+    trajectory = simulation.prepare().apply(until).trajectory_
     return trajectory.times[skipped:], trajectory.states[skipped:]

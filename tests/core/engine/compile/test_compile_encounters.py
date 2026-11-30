@@ -151,7 +151,7 @@ def test_conservative_encounters_keep_the_density():
 
 def test_encounter_rates_follow_gain_and_loss():
     """Test that the drift of an encounter is the gain minus the loss of Bellomo's equations."""
-    problem = PassCompiler(backend=NumpyBackend()).prepare(_wealth_system()).run().problem_
+    problem = PassCompiler(backend=NumpyBackend()).prepare(_wealth_system()).apply().problem_
     f = _profile()
     table = _exchange_table(CLASSES)
     expected = np.einsum('hki,h,k->i', table, f, f) - f * f.sum()
@@ -177,8 +177,8 @@ def test_conserved_bilinear_law_without_a_second_density_redistributes_linearly(
 
 def test_numba_backend_fuses_the_gain():
     """Test that the Numba backend runs the gain in a fused loop that agrees with NumPy."""
-    numpy_problem = PassCompiler(backend=NumpyBackend()).prepare(_wealth_system()).run().problem_
-    numba_problem = PassCompiler(backend=NumbaBackend()).prepare(_wealth_system()).run().problem_
+    numpy_problem = PassCompiler(backend=NumpyBackend()).prepare(_wealth_system()).apply().problem_
+    numba_problem = PassCompiler(backend=NumbaBackend()).prepare(_wealth_system()).apply().problem_
     assert numba_problem.encounters[0].fused
     x, p = numpy_problem.initial_state, numpy_problem.initial_parameters
     np.testing.assert_allclose(numba_problem.drift(0.0, x, p), numpy_problem.drift(0.0, x, p), rtol=1e-12)
@@ -186,7 +186,7 @@ def test_numba_backend_fuses_the_gain():
 
 def test_encounter_rate_reads_its_parameter():
     """Test that a parameter in the encounter rate scales the rates at its current value."""
-    problem = PassCompiler(backend=NumpyBackend()).prepare(_wealth_system()).run().problem_
+    problem = PassCompiler(backend=NumpyBackend()).prepare(_wealth_system()).apply().problem_
     x, p = problem.initial_state, problem.initial_parameters.copy()
     base = problem.drift(0.0, x, p)
     p[problem.parameters.get_entry('exchange.eta').start] = 3.0
@@ -228,7 +228,7 @@ def test_parameter_in_transition_table_is_evaluated():
         interactions=[BiasedInteraction('bias', population='wealth')],
         space=space,
     )
-    problem = PassCompiler(backend=NumpyBackend()).prepare(system).run().problem_
+    problem = PassCompiler(backend=NumpyBackend()).prepare(system).apply().problem_
     rates = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
     f = _profile()
     expected = np.zeros(CLASSES)
@@ -249,7 +249,7 @@ def test_proliferation_and_destruction_change_the_density():
         interactions=[GrowthInteraction('growth', population='cells', field='signal', mu=0.5, kill=0.2)],
         space=space,
     )
-    problem = PassCompiler(backend=NumpyBackend()).prepare(system).run().problem_
+    problem = PassCompiler(backend=NumpyBackend()).prepare(system).apply().problem_
     x, p = problem.initial_state, problem.initial_parameters
     rates = problem.drift(0.0, x, p)
     cells = problem.states.get_entry('cells.x')
@@ -269,7 +269,7 @@ def test_encounter_reads_a_field_on_a_grid_of_another_size():
         interactions=[GrowthInteraction('growth', population='signal', field='cells')],
         space=space,
     )
-    problem = PassCompiler(backend=NumpyBackend()).prepare(system).run().problem_
+    problem = PassCompiler(backend=NumpyBackend()).prepare(system).apply().problem_
     assert problem.encounters[0].test.size == 3
 
 
@@ -282,7 +282,7 @@ def test_invalid_transition_is_reported_before_compilation():
     assert issue.path == 'exchange'
     assert 'candidate activity 2 with field activity 5 sums to 0.9' in issue.message
     with pytest.raises(ValidationError, match='do not sum to one'):
-        PassCompiler().prepare(_wealth_system(table=table)).run()
+        PassCompiler().prepare(_wealth_system(table=table)).apply()
 
 
 def test_rk4_runs_encounters():

@@ -35,7 +35,7 @@ class JacobianPass(BasePass):
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-        >>> PassCompiler().prepare(LotkaVolterraSystem()).run().compilation_.jacobian.size
+        >>> PassCompiler().prepare(LotkaVolterraSystem()).apply().compilation_.jacobian.size
         2
     """
 
@@ -109,7 +109,7 @@ class JacobianPass(BasePass):
         if compilation.encounters or nonlocal_fluxes:
             compilation.jacobian = None
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Derive, complete, or drop the Jacobian, by the form of the pass."""
         if self.form == 'fields':
             self._add_fields()

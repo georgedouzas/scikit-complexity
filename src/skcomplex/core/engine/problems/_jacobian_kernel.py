@@ -208,7 +208,7 @@ class JacobianKernel(BaseKernel):
         if not derivatives:
             return pairs, None
         printer = ExpressionPrinter(time=self.time, compiled=True).prepare(arguments)
-        return pairs, ExpressionPrinter._get_function_of(printer.run(derivatives).code_)
+        return pairs, ExpressionPrinter._get_function_of(printer.apply(derivatives).code_)
 
     @staticmethod
     def _get_derivatives(
@@ -349,7 +349,7 @@ class JacobianKernel(BaseKernel):
             height=kernel.rows,
         )
 
-    def _run(self, inputs: RunState | None) -> None:
+    def _apply(self, inputs: RunState | None) -> None:
         """Set the Jacobian of the drift at the state as the sparse matrix of `dF_i/dx_j`."""
         state = self._get_state_of(inputs)
         t, x, p = state.t, state.x, state.p

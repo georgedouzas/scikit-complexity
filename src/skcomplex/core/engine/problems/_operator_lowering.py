@@ -465,7 +465,7 @@ class OperatorLowering(BaseConfig[None, tuple[object, str]]):
     """A lowering of the operators of subsystems to sparse matrices on the whole space.
 
     A quantum law names operators of single subsystems, such as the Pauli `z` of one qubit, and the engine needs them as
-    matrices on the tensor product of all subsystems. `run((expression, owner))` turns an operator expression into
+    matrices on the tensor product of all subsystems. `apply((expression, owner))` turns an operator expression into
     operator kernels, each a sparse matrix with a coefficient compiled to a function, with constant terms folded and
     terms of equal coefficients summed. The owner, the law or observable of the operator, names it in errors. It builds
     the generators of qubits, spin chains, and atoms in a cavity.
@@ -518,7 +518,7 @@ class OperatorLowering(BaseConfig[None, tuple[object, str]]):
         self.dimensions = dimensions
         self.arguments = arguments
 
-    def _run(self, inputs: tuple[object, str] | None) -> None:
+    def _apply(self, inputs: tuple[object, str] | None) -> None:
         """Set the terms of an operator.
 
         Constant terms are folded and terms of equal coefficients are summed.
@@ -533,7 +533,7 @@ class OperatorLowering(BaseConfig[None, tuple[object, str]]):
                 No operator is passed.
         """
         if inputs is None:
-            error_msg = 'An operator lowering runs on an operator and its owner. Pass them to `run`.'
+            error_msg = 'An operator lowering runs on an operator and its owner. Pass them to `apply`.'
             raise ValidationError(error_msg)
         expression, owner = inputs
         size = math.prod(self.dimensions)
@@ -652,7 +652,7 @@ class OperatorLowering(BaseConfig[None, tuple[object, str]]):
             )
             raise ValidationError(error_msg)
         printer = ExpressionPrinter(time=self.time, compiled=True).prepare(variables)
-        lowered = ExpressionPrinter._get_function_of(printer.run([coefficient]).code_)
+        lowered = ExpressionPrinter._get_function_of(printer.apply([coefficient]).code_)
         indices = np.asarray([self.arguments[item] for item in variables], dtype=np.intp)
 
         def evaluate(t: float, p: Array) -> complex:
@@ -662,11 +662,11 @@ class OperatorLowering(BaseConfig[None, tuple[object, str]]):
 
     @staticmethod
     def _get_terms_of(result: object) -> tuple[OperatorKernel, ...]:
-        """Return the terms that `run` of an operator lowering returned.
+        """Return the terms that `apply` of an operator lowering returned.
 
         Args:
             result:
-                What `run` returned.
+                What `apply` returned.
 
         Returns:
             terms:

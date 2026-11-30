@@ -125,7 +125,7 @@ class BackboneVisual(PointsVisual):
         values = np.asarray(frame.get_value(element.states[self.position]), dtype=float)
         if self.geometry_ is None:
             return values.reshape(-1, CHAIN_DIMENSIONS)
-        return self.geometry_.run(values.ravel()).read_effective_atoms()
+        return self.geometry_.apply(values.ravel()).read_effective_atoms()
 
     def _get_dimension(self, element: CompiledElement, problem: BaseProblem) -> tuple[int, ...]:
         """Return the three coordinates of a point."""
@@ -583,7 +583,7 @@ class FuzzyOilDropSystem(BaseSystem):
         numbers = np.asarray(values[state], dtype=float).ravel()
         positions = numbers.reshape(-1, COORDINATES) if state == COORDINATE_STATE else None
         if positions is None:
-            positions = geometry.run(numbers).read_effective_atoms()
+            positions = geometry.apply(numbers).read_effective_atoms()
         return FuzzyOilDropSystem._read_value(structure, kind, positions)
 
     def __init__(
@@ -646,7 +646,7 @@ class FuzzyOilDropSystem(BaseSystem):
         It adds one for every clash.
         """
         structure, geometry = FuzzyOilDropSystem._read_chain(entry)
-        positions = geometry.run(row).read_effective_atoms()
+        positions = geometry.apply(row).read_effective_atoms()
         return FuzzyOilDropSystem._read_value(structure, 'relative-distance', positions) + self._read_clashes(positions)
 
     def _prepare(self, context: None = None) -> None:

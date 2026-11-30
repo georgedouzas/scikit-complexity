@@ -74,7 +74,7 @@ class OrdersPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('ordered',)
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Lower the orders and lags of the laws and solve their equations."""
         compilation = self.compilation_
         blocks = list(Compilation._get_required(compilation.layout, 'layout').blocks.values())
@@ -85,7 +85,7 @@ class OrdersPass(BasePass):
         elif orders.algebraic:
             relations, unknowns = self._get_unknowns_of(specs, blocks, orders)
             lowering = EquationBlocksLowering(relations, unknowns).prepare(compilation)
-            compilation.ordered = lowering.run(specs).lowered_
+            compilation.ordered = lowering.apply(specs).lowered_
         else:
             compilation.ordered = self._solve_equations(specs)
 

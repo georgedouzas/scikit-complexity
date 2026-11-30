@@ -17,7 +17,7 @@ class BaseKernel(BaseConfig[object, RunState]):
 
     A kernel is a law turned into numbers, such as the matrix of a coupling between two qubits that a solver multiplies
     by the state. It stores what the compiler built in its constructor, such as compiled functions and the indices they
-    read. `prepare(problem)` checks them and sets what a run needs, and `run(state)` acts at a `RunState`, the time,
+    read. `prepare(problem)` checks them and sets what a run needs, and `apply(state)` acts at a `RunState`, the time,
     the state, the parameters, and the random generator, and keeps what it computes, such as the next state, in
     `values_`. A new kind of law comes with a subclass, the pass that builds it, and a solver that runs it, as for the
     jumps of molecules, the moves of spins, and the trades of agents.
@@ -66,7 +66,7 @@ class BaseKernel(BaseConfig[object, RunState]):
                 No state is passed.
         """
         if inputs is None:
-            error_msg = 'A kernel runs at a state. Pass a `RunState` to `run`.'
+            error_msg = 'A kernel runs at a state. Pass a `RunState` to `apply`.'
             raise ValidationError(error_msg)
         return inputs
 
@@ -98,7 +98,7 @@ class BaseSearch(BaseConfig[None, RunState]):
     """An abstract search of the neighbours of members at a state.
 
     A search finds the neighbours a kernel reads at a state, such as the atoms of a gas within a radius of each atom. It
-    stores the entries and the neighbourhood it reads in its constructor, and `run(state)` keeps the neighbours at a
+    stores the entries and the neighbourhood it reads in its constructor, and `apply(state)` keeps the neighbours at a
     `RunState` in `pairs_`, as the row starts and the neighbours of every member, or the members of every pair. It
     finds the atoms near an atom, the birds a bird sees, and the people a walker meets.
 
@@ -143,7 +143,7 @@ class BaseSearch(BaseConfig[None, RunState]):
                 No state is passed.
         """
         if inputs is None:
-            error_msg = 'A search runs at a state. Pass a `RunState` to `run`.'
+            error_msg = 'A search runs at a state. Pass a `RunState` to `apply`.'
             raise ValidationError(error_msg)
         return inputs
 
@@ -152,7 +152,7 @@ class BasePrinter[ContextT, InputT](BaseConfig[ContextT, InputT]):
     """An abstract printer, which writes Sage expressions as code of a language.
 
     A printer stores its target in its constructor, `prepare(symbols)` takes the symbols the code reads, in order, and
-    `run(expressions)` keeps the code of the expressions, or a function that evaluates them, in `code_`, such as
+    `apply(expressions)` keeps the code of the expressions, or a function that evaluates them, in `code_`, such as
     `'3*_cse0'` for `3 * (x + 1) ** 2`. A printer names the types of the symbols and expressions it takes, which differ
     between targets. Printers write the laws of a reaction for NumPy, of a gas for Numba, and of a pair energy for
     LAMMPS.

@@ -217,7 +217,7 @@ class EventLocator:
             raise SolverError(error_msg)
         self._last[(event.label, member)] = time
         single = event if member is None else self._get_member_event(event, member)
-        after = single.run(RunState(time, state, p)).values_
+        after = single.apply(RunState(time, state, p)).values_
         self.records.append(_EventRecord(event.label, time, state.copy(), after.copy(), member))
         if event.terminal:
             self.stopped_at = time

@@ -618,7 +618,7 @@ def _solved(
     kernel = clone(kernel).set_params(program=replace(program, costs=costs, signs=(sense, *program.signs[1:])))
     kernel.prepare()
     state = RunState(0.0, problem.initial_state, _parameter_values(problem, network, cell, bounds or {}))
-    solved = kernel.run(state).values_
+    solved = kernel.apply(state).values_
     fluxes = np.asarray([solved[item[0]] for item in program.variables], dtype=float)
     return float(solved[program.objectives[0][0]]), fluxes
 

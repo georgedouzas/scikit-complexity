@@ -68,7 +68,7 @@ class LayoutPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('layout',)
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Declare the components of the nodes."""
         compilation = self.compilation_
         declarations = _Declarations(time=symbol('t'))

@@ -29,7 +29,7 @@ class _Expansion(BaseConfig[Problem, tuple[set[str], int]]):
 
     Attributes:
         expansion_:
-            The symbols of the member and the value of every reduction, by the symbol they replace, set by `run`.
+            The symbols of the member and the value of every reduction, by the symbol they replace, set by `apply`.
     """
 
     expansion_: dict[Expression, Expression]
@@ -68,7 +68,7 @@ class _Expansion(BaseConfig[Problem, tuple[set[str], int]]):
                     for column, item in enumerate(components_of(context.symbols[entry.name])):
                         self.by_index_[(is_state, entry.start + column)] = item
 
-    def _run(self, inputs: tuple[set[str], int] | None) -> None:
+    def _apply(self, inputs: tuple[set[str], int] | None) -> None:
         """Set `expansion_`, the substitution of one member.
 
         It puts its symbols for those of the named groups. Every reduction is written as an explicit sum read by the

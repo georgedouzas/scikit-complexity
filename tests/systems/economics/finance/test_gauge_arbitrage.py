@@ -26,7 +26,7 @@ def test_current_and_field_follow_the_signs_of_the_book():
     """Test the rates against `J = -D (d rho - q A rho)`, `rho_t = -div J`, `A_t = E`, and `E_t = -curl curl A - J`."""
     D, q = 0.5, 0.2
     system = GaugeArbitrageMarketSystem(4, D=D, q=q).prepare().system_
-    problem = PassCompiler().prepare(system).run().problem_
+    problem = PassCompiler().prepare(system).apply().problem_
     space = system.elements[0].space
     edges, faces = space.incidences_[:2]
     state = problem.initial_state.copy()

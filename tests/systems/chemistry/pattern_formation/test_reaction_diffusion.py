@@ -63,7 +63,7 @@ def test_gray_scott_streams_images(tmp_path):
     problem, recording = trajectory.problem, Images()
     visual = RerunObserver().prepare(problem).visuals_[0].set_params(recording=recording).prepare(problem)
     for step in range(len(trajectory.times)):
-        visual.run(Frame(step, 0.0, trajectory.states[step], trajectory.parameters[-1], problem))
+        visual.apply(Frame(step, 0.0, trajectory.states[step], trajectory.parameters[-1], problem))
     assert recording.images == [('cells/u', 'Image'), ('cells/v', 'Image')] * 3
     observer = RerunObserver('gray-scott', save_path=tmp_path / 'gray-scott.rrd')
     GrayScottSystem((32, 32)).prepare().simulate(until=40, observers=[observer])

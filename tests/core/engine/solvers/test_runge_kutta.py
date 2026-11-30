@@ -100,7 +100,7 @@ def test_run_steps_over_a_signal():
 def test_fixed_step_integrators_step_over_switches_of_the_drift():
     """Test that RK4 steps over the swing-up controller switch instead of firing its hidden event forever."""
     system = PendulumSwingUpSystem(solver=RungeKuttaSolver(dt=0.01))
-    assert any(event.hidden for event in PassCompiler().prepare(system.prepare().system_).run().problem_.events)
+    assert any(event.hidden for event in PassCompiler().prepare(system.prepare().system_).apply().problem_.events)
     start = time.perf_counter()
     trajectory = system.prepare().simulate(until=75, dt=0.1)
     assert time.perf_counter() - start < 30

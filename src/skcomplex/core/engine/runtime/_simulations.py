@@ -64,11 +64,11 @@ TIME_TOLERANCE = 1e-9
 class Simulation(BaseConfig[None, float]):
     """A simulation of a system with the solver of its form, run frame by frame.
 
-    `prepare()` checks the system, compiles it, and chooses the solver, and `run(until)` runs from time 0 until a time,
-    such as the frames of times 0, 1, and 2 of a run until 2 with `dt=1.0`. Each frame moves time on by `dt` and is
-    handed to every observer, and parameters change between frames only through the schedule. `extend` goes on from the
-    last frame. `System.simulate` builds one for every run, so it runs the growth of a population, the spread of a fire,
-    and the trades of a market alike.
+    `prepare()` checks the system, compiles it, and chooses the solver, and `apply(until)` runs from time 0 until a
+    time, such as the frames of times 0, 1, and 2 of a run until 2 with `dt=1.0`. Each frame moves time on by `dt` and
+    is handed to every observer, and parameters change between frames only through the schedule. `extend` goes on from
+    the last frame. `System.simulate` builds one for every run, so it runs the growth of a population, the spread of a
+    fire, and the trades of a market alike.
 
     Read more in the user guide, under Simulate.
 
@@ -140,7 +140,7 @@ class Simulation(BaseConfig[None, float]):
             `'ground'` for the ground state.
 
         until:
-            The simulated time `run` stops at when it is given none, or `None` to require one at every run.
+            The simulated time `apply` stops at when it is given none, or `None` to require one at every run.
 
         record_draws:
             Whether to record every named draw and every jump firing of the run in the trajectory.
@@ -178,7 +178,7 @@ class Simulation(BaseConfig[None, float]):
         >>> from skcomplex.core.engine.runtime._simulations import Simulation
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
         >>> problem = LogisticGrowthSystem().prepare().simulate(until=0).problem
-        >>> simulation = Simulation(problem, dt=1.0).prepare().run(2.0)
+        >>> simulation = Simulation(problem, dt=1.0).prepare().apply(2.0)
         >>> simulation.trajectory_.times.tolist()
         [0.0, 1.0, 2.0]
     """
@@ -279,7 +279,7 @@ class Simulation(BaseConfig[None, float]):
         else:
             compiler = self._get_compiler().prepare(self.system)
             self._check_report(compiler)
-            self.problem_ = compiler.run(initial).problem_
+            self.problem_ = compiler.apply(initial).problem_
             named = compiler.solver_
         self.tags_ = self._get_learned_tags(compiler)
         if self.solver is not None:
@@ -381,7 +381,7 @@ class Simulation(BaseConfig[None, float]):
             structures,
         )
         for observer in self.observers_:
-            observer.run(frame)
+            observer.apply(frame)
 
     def _advance_frames(self, until: float) -> None:
         """Advance frame by frame from the current time until `until`.
@@ -402,7 +402,7 @@ class Simulation(BaseConfig[None, float]):
                 released = target >= until - TIME_TOLERANCE
                 step = Step(self.time_, self.state_, self.parameters_, target)
                 if self.draw_recorder_ is not None:
-                    self.draw_recorder_.run(self._step)
+                    self.draw_recorder_.apply(self._step)
                 self.state_ = self._run_stepper(step, released)
                 stopped_at = self.stepper_.stopped_at_
                 if stopped_at is not None:
@@ -414,12 +414,12 @@ class Simulation(BaseConfig[None, float]):
                 self._emit(self._step)
                 if stopped_at is not None:
                     break
-                self.clock_.run(self.time_ - origin)
+                self.clock_.apply(self.time_ - origin)
         finally:
             if not released:
-                self.stepper_.run(Step(self.time_, self.state_, self.parameters_, self.time_), final=True)
+                self.stepper_.apply(Step(self.time_, self.state_, self.parameters_, self.time_), final=True)
             for observer in self.observers_:
-                observer.run(final=True)
+                observer.apply(final=True)
 
     def _run_stepper(self, step: Step, final: bool) -> Array:
         """Run the stepper for one frame and return the state it reaches.
@@ -429,10 +429,10 @@ class Simulation(BaseConfig[None, float]):
         and runs the frame again from there, so the frames already emitted stay as they are.
         """
         if self.problem_.topology is None:
-            return self.stepper_.run(step, final=final).state_
+            return self.stepper_.apply(step, final=final).state_
         parameters, stream = self.parameters_.copy(), self.stepper_.rng_.bit_generator.state
         try:
-            return self.stepper_.run(step, final=final).state_
+            return self.stepper_.apply(step, final=final).state_
         except CapacityError as error:
             self.parameters_ = parameters
             self._grow(error, stream)
@@ -464,7 +464,7 @@ class Simulation(BaseConfig[None, float]):
         observables = tuple(item for item in observables if item.label not in attached)
         compiler = self._get_compiler().set_params(observables=observables).prepare(tree)
         problem = dataclasses.replace(
-            compiler.run({}).problem_,
+            compiler.apply({}).problem_,
             random_state=self.problem_.random_state,
             until=self.problem_.until,
         )
@@ -574,7 +574,7 @@ class Simulation(BaseConfig[None, float]):
     def _check_prepared(self) -> None:
         """Raise an error when the simulation has not been run."""
         if not hasattr(self, 'problem_'):
-            error_msg = 'The simulation has not been run. Call `run` first.'
+            error_msg = 'The simulation has not been run. Call `apply` first.'
             raise SimulationError(error_msg)
 
     def _get_compiler(self) -> BaseCompiler:
@@ -746,7 +746,7 @@ class Simulation(BaseConfig[None, float]):
         """
         return super().prepare(context)
 
-    def run(self, until: float | None = None, final: bool = False) -> Self:
+    def apply(self, until: float | None = None, final: bool = False) -> Self:
         """Run the prepared simulation from time 0 to `until`.
 
         Args:
@@ -766,10 +766,10 @@ class Simulation(BaseConfig[None, float]):
             ValidationError:
                 Neither the call nor the simulation gives an end time.
         """
-        super().run(until, final)
+        super().apply(until, final)
         return self
 
-    def _run(self, inputs: float | None) -> None:
+    def _apply(self, inputs: float | None) -> None:
         """Run the prepared simulation from time 0 to `until`.
 
         The run starts from the initial state and the initial parameter values.
@@ -784,7 +784,7 @@ class Simulation(BaseConfig[None, float]):
         """
         end = self.until if inputs is None else inputs
         if end is None:
-            error_msg = 'A simulation runs until a time. Pass it to `run`, such as `run(until=10)`.'
+            error_msg = 'A simulation runs until a time. Pass it to `apply`, such as `apply(until=10)`.'
             raise ValidationError(error_msg)
         once = self.problem_.form == FormKind.STATIC and isinstance(self.stepper_, MinimizeSolver | RootSolver)
         until = 0.0 if once else float(end)
@@ -812,7 +812,7 @@ class Simulation(BaseConfig[None, float]):
         """
         self._check_prepared()
         if not hasattr(self, 'time_'):
-            error_msg = 'The simulation has been prepared but not run. Call `run` before `extend`.'
+            error_msg = 'The simulation has been prepared but not run. Call `apply` before `extend`.'
             raise SimulationError(error_msg)
         if not until > self.time_ + TIME_TOLERANCE:
             error_msg = f'Cannot extend the run to t = {until}, which is not later than its current time {self.time_}.'

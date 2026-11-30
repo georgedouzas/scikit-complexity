@@ -53,7 +53,7 @@ class ResidencesPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('lowered',)
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Replace the residences of the lowered laws by hidden states.
 
         The update laws of those states are added.

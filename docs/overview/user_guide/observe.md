@@ -302,7 +302,7 @@ molecule.prepare().simulate(until=5, dt=0.02, observers=[atoms])
 The first atom keeps the default visual of a new type of element, a `ScalarsVisual` of time series. The second is drawn
 by a `PointsVisual` with the colours of its speed, and its 3D spatial view comes first. Every visual subclasses
 [`BaseVisual`][skcomplex.core.engine.viz.BaseVisual]. `prepare(problem)` finds the element at the entity path `path` in
-a compiled problem and sets its views in `views_`, and `run(frame)` logs the element at one frame to the recording
+a compiled problem and sets its views in `views_`, and `apply(frame)` logs the element at one frame to the recording
 `recording`. A new visual implements the hook `_log` for elements or `_log_agents` for agents, declares its views with
 `_views`, and is given as the first item of the tuple of a visual, in place of a kind.
 

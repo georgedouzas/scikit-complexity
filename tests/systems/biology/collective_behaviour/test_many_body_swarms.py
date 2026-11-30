@@ -15,7 +15,7 @@ BACKENDS = pytest.mark.parametrize('backend', [NumpyBackend(), NumbaBackend()], 
 def _state_and_drift(backend, **arguments):
     """Return the positions, the velocities, and the accelerations of a swarm at its initial state."""
     system = ManyBodyAlignmentSwarmSystem(**arguments).prepare().system_
-    problem = PassCompiler(backend=backend).prepare(system).run().problem_
+    problem = PassCompiler(backend=backend).prepare(system).apply().problem_
     state = problem.initial_state
     drift = problem.drift(0.0, state, problem.initial_parameters)
     positions, velocities = problem.states.read(state, 'agents.x'), problem.states.read(state, 'agents.x_d1')

@@ -28,8 +28,9 @@ class Solver(BaseSolver[Problem]):
 
     It runs what every problem of the general compiler may hold besides its laws: events, renewals, delays, and boundary
     laws, such as a ball that bounces when its height reaches 0, and it reads the objective of a static system. Every
-    call of `run` reads the current parameters, so a change of a parameter applies from the next call, and the boundary
-    laws apply after every inner step. It is the base of the solvers of epidemics, chemical reactions, and circuits.
+    call of `apply` reads the current parameters, so a change of a parameter applies from the next call, and the
+    boundary laws apply after every inner step. It is the base of the solvers of epidemics, chemical reactions, and
+    circuits.
 
     Read more in the user guide, under Solvers.
 
@@ -90,7 +91,7 @@ class Solver(BaseSolver[Problem]):
         if unknown:
             error_msg = f'The objective reads {unknown}, which are no states or parameters of single elements.'
             raise SolverError(error_msg)
-        printed = ExpressionPrinter(time=problem.time, compiled=True).prepare(arguments).run(expressions).code_
+        printed = ExpressionPrinter(time=problem.time, compiled=True).prepare(arguments).apply(expressions).code_
         if not callable(printed):
             error_msg = f'A compiled printer returns a function, not a {type(printed).__name__}.'
             raise SolverError(error_msg)
@@ -169,7 +170,7 @@ class Solver(BaseSolver[Problem]):
         for recorder in self.problem_.activities:
             if first and recorder.steps_:
                 continue
-            self.locator_.records.extend(recorder.run(RunState(t, x, p, self.rng_)).values_)
+            self.locator_.records.extend(recorder.apply(RunState(t, x, p, self.rng_)).values_)
 
     @staticmethod
     def _warm_loops(accelerated: _Accelerated, x: Array, p: Array, drawn: tuple[np.random.Generator, ...]) -> None:

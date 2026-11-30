@@ -54,7 +54,7 @@ class BackboneGeometry(BaseConfig[None, Array]):
         >>> geometry = BackboneGeometry(read_structure('1L2Y')).prepare()
         >>> geometry.angles_.shape
         (38,)
-        >>> geometry.run(geometry.angles_).positions_.shape
+        >>> geometry.apply(geometry.angles_).positions_.shape
         (304, 3)
     """
 
@@ -89,7 +89,7 @@ class BackboneGeometry(BaseConfig[None, Array]):
         psi = [residue.get_angle('psi') for residue in self._residues[:-1]]
         self.angles_ = np.array(phi + psi, dtype=float)
 
-    def _run(self, inputs: Array | None) -> None:
+    def _apply(self, inputs: Array | None) -> None:
         """Write the angles into the chain, and set the positions of the rebuilt atoms."""
         angles = self.angles_ if inputs is None else np.asarray(inputs, dtype=float)
         if angles.shape != self.angles_.shape:
@@ -113,7 +113,7 @@ class BackboneGeometry(BaseConfig[None, Array]):
         Examples:
             >>> from skcomplex.systems.biology.systems_biology import BackboneGeometry, read_structure
             >>> geometry = BackboneGeometry(read_structure('1L2Y')).prepare()
-            >>> geometry.run(geometry.angles_).read_effective_atoms().shape
+            >>> geometry.apply(geometry.angles_).read_effective_atoms().shape
             (20, 3)
         """
         names = self.structure

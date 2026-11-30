@@ -181,7 +181,7 @@ def _expected(kind, values, weights):
 
 def _outputs(system, backend):
     """Return the values of `out` after one update of the first group of a system."""
-    problem = PassCompiler(backend=backend).prepare(system).run().problem_
+    problem = PassCompiler(backend=backend).prepare(system).apply().problem_
     after = problem.update(0.0, problem.initial_state, problem.initial_parameters)
     return problem.states.read(after, f'{system.elements[0].label}.out')
 
@@ -364,7 +364,7 @@ def test_neighbourhood_reads_a_place_from_a_value_named_after_an_axis():
     given = {'out': 0.0, 'w': 0.0, 'r': np.zeros((2, 2))}
     group = Element('g', values=given, size=2, space=ContinuousSpace(extent=(10.0, 10.0)))
     with pytest.raises(ValidationError, match='position'):
-        PassCompiler().prepare(_reducing(group, over=Neighborhood('radius', {'radius': 1.0}))).run()
+        PassCompiler().prepare(_reducing(group, over=Neighborhood('radius', {'radius': 1.0}))).apply()
 
 
 def test_interaction_reduces_over_the_neighbours_of_its_group():
@@ -385,7 +385,7 @@ def test_interaction_reduces_over_the_neighbours_of_its_group():
 
     group = Element('g', values={'y': [0.0, 1.0, 4.0]}, space=NetworkSpace(nx.path_graph(3)))
     system = System(elements=[group], interactions=[BondExchangeInteraction('d', target='g')])
-    problem = PassCompiler().prepare(system).run().problem_
+    problem = PassCompiler().prepare(system).apply().problem_
     assert problem.drift(0.0, problem.initial_state, problem.initial_parameters).tolist() == [1.0, 2.0, -3.0]
 
 
@@ -394,7 +394,7 @@ def test_neighbour_symbols_outside_a_reduction_are_rejected():
     group = Element('g', values={'y': 0.0}, space=NetworkSpace(nx.path_graph(3)))
     system = _one_off(group, lambda s: [RateLaw(s.target.y, s.target.other.y)])
     with pytest.raises(ValidationError, match='neighbors'):
-        PassCompiler().prepare(system).run()
+        PassCompiler().prepare(system).apply()
 
 
 def test_validate_reports_a_metric_neighbourhood_on_a_network():
@@ -586,7 +586,7 @@ def _pairwise_drift(values, reduction, backend):
         elements=[Element('g', values={'x': np.asarray(values, dtype=float)}, size=len(values))],
         interactions=[PairwiseInteraction('pairs', group='g', reduction=reduction)],
     )
-    problem = PassCompiler(backend=backend).prepare(system).run().problem_
+    problem = PassCompiler(backend=backend).prepare(system).apply().problem_
     return problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_parameters), 'g.x')
 
 
@@ -657,7 +657,7 @@ def _keyed_drift(values, keys, reduction, backend):
     """Return the rate of every member of a group of keyed members whose rate is a reduction over the group."""
     group = Element('g', values={'x': np.asarray(values), 'k': np.asarray(keys)}, size=len(values))
     system = System(elements=[group], interactions=[PairwiseInteraction('pairs', group='g', reduction=reduction)])
-    problem = PassCompiler(backend=backend).prepare(system).run().problem_
+    problem = PassCompiler(backend=backend).prepare(system).apply().problem_
     return problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_parameters), 'g.x')
 
 
@@ -763,7 +763,7 @@ def _around(label, space, term, values=0.0):
 def _around_drift(term, values, backend):
     """Return the drift of the members of the network of the hyperedges under a reduction over hyperedges."""
     space = NetworkSpace(nx.complete_graph(6), hyperedges=HYPEREDGES)
-    problem = PassCompiler(backend=backend).prepare(_around('nodes', space, term, values)).run().problem_
+    problem = PassCompiler(backend=backend).prepare(_around('nodes', space, term, values)).apply().problem_
     return problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_parameters), 'nodes.x')
 
 
@@ -901,7 +901,7 @@ def _neighbour_set_drift(positions, term, side, backend, radius=1.5):
     """Return the drift of `w` of members at positions under a reduction over neighbour hyperedges."""
     space = ContinuousSpace(extent=(side, side), boundary='periodic')
     system = _neighbour_sets(positions, term, space, radius)
-    problem = PassCompiler(backend=backend).prepare(system).run().problem_
+    problem = PassCompiler(backend=backend).prepare(system).apply().problem_
     return problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_parameters), 'g.w')
 
 

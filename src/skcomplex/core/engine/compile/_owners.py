@@ -49,7 +49,7 @@ class OwnersPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('drawn', 'kinds', 'drawn_apart')
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Keep the laws of the owners of the compilation and find their kinds."""
         compilation = self.compilation_
         declarations = Compilation._get_required(compilation.layout, 'layout')

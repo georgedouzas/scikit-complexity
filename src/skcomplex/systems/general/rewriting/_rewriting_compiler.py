@@ -325,7 +325,7 @@ class RewritingCompiler(BaseCompiler):
             >>> laws = [ProductionLaw('A', 'AB'), ProductionLaw('B', 'A')]
             >>> growth = RewritingInteraction('growth', target='algae', laws=laws)
             >>> system = System(elements=[WordElement('algae', axiom='A')], interactions=[growth])
-            >>> problem = RewritingCompiler().prepare(system).run().problem_
+            >>> problem = RewritingCompiler().prepare(system).apply().problem_
             >>> str(problem.form), problem.states.names
             ('rewriting system', ['algae.A', 'algae.B', 'algae.size'])
         """

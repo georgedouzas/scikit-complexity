@@ -133,7 +133,7 @@ class CollisionKernel(BaseKernel):
         self.gains_ = (terms_x * repeated, terms_y)
         self.loss_ = np.sum(terms_x * terms_y * repeated, axis=0)
 
-    def _run(self, inputs: RunState | None) -> None:
+    def _apply(self, inputs: RunState | None) -> None:
         """Set the collision integral at every site from the density at every site.
 
         The density is the `x` of `inputs`.

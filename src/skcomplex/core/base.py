@@ -135,16 +135,16 @@ class BaseConfig[ContextT, InputT](_BaseEstimator[ContextT]):
     It stores every argument unchanged under its own name, as a scikit-learn estimator does, so `get_params`,
     `set_params`, and `clone` work on it, such as `RungeKuttaSolver(dt=0.01).set_params(dt=0.1)`. Its method
     `prepare(context)` checks the arguments, raising a named error for one it cannot take, and sets the attributes that
-    end in `_`. Its method `run(inputs, final=False)` does the one job of the prepared object, such as a step of a
+    end in `_`. Its method `apply(inputs, final=False)` does the one job of the prepared object, such as a step of a
     solver, and keeps what it produces in attributes that end in `_`. A last call with `final=True` also frees what
-    `prepare` took, such as an open file. A subclass writes the private methods `_check`, `_prepare`, and `_run`. It is
-    the base of the solvers that step a chemical reactor, the backends that run a forest fire, and the observers that
+    `prepare` took, such as an open file. A subclass writes the private methods `_check`, `_prepare`, and `_apply`. It
+    is the base of the solvers that step a chemical reactor, the backends that run a forest fire, and the observers that
     record an epidemic.
 
     Read more in the user guide, under Extend the library.
 
     See Also:
-        BaseComponent: The base of the components of a system, which have no `run`.
+        BaseComponent: The base of the components of a system, which have no `apply`.
 
     Examples:
         >>> from skcomplex.core.base import BaseConfig
@@ -155,7 +155,7 @@ class BaseConfig[ContextT, InputT](_BaseEstimator[ContextT]):
     """
 
     @abstractmethod
-    def _run(self, inputs: InputT | None) -> None:
+    def _apply(self, inputs: InputT | None) -> None:
         """Perform the action of the object on its input.
 
         It sets what it produces as attributes that end in `_`.
@@ -182,7 +182,7 @@ class BaseConfig[ContextT, InputT](_BaseEstimator[ContextT]):
             error_msg = f'{type(self).__name__} must be prepared before it runs. Call `prepare(...)` first.'
             raise NotPreparedError(error_msg)
 
-    def run(self, inputs: InputT | None = None, final: bool = False) -> Self:
+    def apply(self, inputs: InputT | None = None, final: bool = False) -> Self:
         """Perform the one action of the prepared object on its one input.
 
         It keeps its results in attributes.
@@ -203,7 +203,7 @@ class BaseConfig[ContextT, InputT](_BaseEstimator[ContextT]):
                 The object was not prepared with `prepare`.
         """
         self._is_prepared()
-        self._run(inputs)
+        self._apply(inputs)
         if final:
             self._release()
         return self

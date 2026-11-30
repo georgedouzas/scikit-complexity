@@ -61,7 +61,7 @@ class AgentsProblemPass(BasePass):
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.economics.econophysics import BoltzmannWealthSystem
-        >>> compilation = PassCompiler().prepare(BoltzmannWealthSystem()).run().compilation_
+        >>> compilation = PassCompiler().prepare(BoltzmannWealthSystem()).apply().compilation_
         >>> [agents.path for agents in compilation.problem.agents]
         ['traders']
     """
@@ -74,7 +74,7 @@ class AgentsProblemPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('problem',)
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Add the agents and the rules to the problem."""
         compilation = self.compilation_
         blocks = list(Compilation._get_required(compilation.layout, 'layout').blocks.values())

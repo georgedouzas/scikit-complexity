@@ -88,7 +88,7 @@ class StrangSplittingSolver(Solver):
         """
         rates = np.zeros(x.size)
         for volume in self.problem_.volumes:
-            rates = rates + np.asarray(volume.run(RunState(t, x, p)).values_, dtype=float)
+            rates = rates + np.asarray(volume.apply(RunState(t, x, p)).values_, dtype=float)
         return rates
 
     def _check(self) -> None:

@@ -233,7 +233,7 @@ DIALECTS = {'numpy': NUMPY_DIALECT, 'scalar': SCALAR_DIALECT, 'lepton': LEPTON_D
 class ExpressionPrinter(BasePrinter[Sequence[Expression], Sequence[Expression]]):
     """A printer of Sage expressions as code of NumPy, Numba, or LAMMPS.
 
-    `prepare(symbols)` takes the symbols the code reads, in order, and `run(expressions)` keeps in `code_` the
+    `prepare(symbols)` takes the symbols the code reads, in order, and `apply(expressions)` keeps in `code_` the
     subexpressions that repeat, bound to numbered names, and the code of every expression, such as `'3*_cse0'` for
     `3 * (x + 1) ** 2`. It orders the terms of sums and products the same way in every process, so the Numba backend
     reuses the code it cached. A compiled printer keeps instead the NumPy or JAX function `f(t, *symbols)` of the
@@ -260,7 +260,7 @@ class ExpressionPrinter(BasePrinter[Sequence[Expression], Sequence[Expression]])
             Whether repeated subexpressions are bound to names, false for languages without assignments.
 
         compiled:
-            Whether `run` keeps a NumPy or JAX function of time and the symbols instead of code.
+            Whether `apply` keeps a NumPy or JAX function of time and the symbols instead of code.
 
     Attributes:
         code_:
@@ -274,7 +274,7 @@ class ExpressionPrinter(BasePrinter[Sequence[Expression], Sequence[Expression]])
         >>> from skcomplex.core.engine._utils import symbol
         >>> from skcomplex.core.engine.problems import ExpressionPrinter
         >>> x = symbol('x')
-        >>> ExpressionPrinter().prepare().run([(x + 1) ** 2, 3 * (x + 1) ** 2]).code_
+        >>> ExpressionPrinter().prepare().apply([(x + 1) ** 2, 3 * (x + 1) ** 2]).code_
         ([('_cse0', '(x + 1)**2')], ['_cse0', '3*_cse0'])
     """
 
@@ -324,7 +324,7 @@ class ExpressionPrinter(BasePrinter[Sequence[Expression], Sequence[Expression]])
         else:
             self.names_ = self.names or str
 
-    def _run(self, inputs: Sequence[Expression] | None) -> None:
+    def _apply(self, inputs: Sequence[Expression] | None) -> None:
         """Set the assignments and the code of the expressions.
 
         A compiled printer sets the NumPy function instead.
@@ -338,7 +338,7 @@ class ExpressionPrinter(BasePrinter[Sequence[Expression], Sequence[Expression]])
                 No expressions are passed.
         """
         if inputs is None:
-            error_msg = 'A printer runs on expressions. Pass them to `run`.'
+            error_msg = 'A printer runs on expressions. Pass them to `apply`.'
             raise ValidationError(error_msg)
         expressions = [SR(expression) for expression in inputs]
         self.bound_: dict[PrintedKey, str] = {}
@@ -422,7 +422,7 @@ class ExpressionPrinter(BasePrinter[Sequence[Expression], Sequence[Expression]])
         lines = [f'def _function(t, {arguments}):', *(f'    {line}' for line in body)]
         loader = SourceLoader('skcomplex_functions').prepare()
         source = IMPORTS[self.dialect] + '\n'.join(lines) + '\n'
-        function: Callable[..., list[npt.ArrayLike]] = loader.run(source).module_._function
+        function: Callable[..., list[npt.ArrayLike]] = loader.apply(source).module_._function
         return function
 
     def _wrap(self, printed: tuple[str, int], precedence: int) -> str:

@@ -308,7 +308,7 @@ def test_symbolic_refuses_rewriting_systems_with_an_analysis_error():
 def test_hamiltonian_prints_operators_and_equations_refuse():
     """Test that an operator system prints its Hamiltonian and has no state equations."""
     system = QuantumHeisenbergSystem(n_sites=2, boundary='open').prepare().system_
-    problem = QuantumCompiler().prepare(system).run().problem_
+    problem = QuantumCompiler().prepare(system).apply().problem_
     hamiltonian = symbolic(problem, kind='hamiltonian').hamiltonian
     assert {'J_exchange', 'delta_exchange', 'h_field'} <= {str(variable) for variable in hamiltonian.variables()}
     assert 'local_operator(psi_chain_0, x)*local_operator(psi_chain_1, x)' in str(hamiltonian)

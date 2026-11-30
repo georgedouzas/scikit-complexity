@@ -44,7 +44,7 @@ class ConservationLawsPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('collected',)
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Replace the rate laws of finite-volume fields that hold a divergence."""
         compilation = self.compilation_
         declarations = Compilation._get_required(compilation.layout, 'layout')

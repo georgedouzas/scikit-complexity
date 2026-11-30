@@ -43,7 +43,7 @@ class ActivitiesPass(BasePass):
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.physics.criticality import ForestFireSystem
-        >>> compilation = PassCompiler().prepare(ForestFireSystem((4, 4)).prepare().system_).run().compilation_
+        >>> compilation = PassCompiler().prepare(ForestFireSystem((4, 4)).prepare().system_).apply().compilation_
         >>> [recorder.label for recorder in compilation.problem.activities]
         ['fire']
     """
@@ -56,7 +56,7 @@ class ActivitiesPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('problem',)
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Add the recorders of the activities to the problem."""
         compilation = self.compilation_
         declarations = Compilation._get_required(compilation.layout, 'layout')
@@ -143,7 +143,7 @@ class ActivitiesPass(BasePass):
                 raise ValidationError(error_msg)
             rows = reference.flat_indices
             reads.append((reference.is_state, rows if rows.size == size else np.repeat(rows[:1], size)))
-        function = ExpressionPrinter(time=time, compiled=True).prepare(arguments).run([expression]).code_
+        function = ExpressionPrinter(time=time, compiled=True).prepare(arguments).apply([expression]).code_
         if not callable(function):
             error_msg = f'A compiled printer returns a function, not a {type(function).__name__}.'
             raise TypeError(error_msg)

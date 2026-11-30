@@ -59,7 +59,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
     """A lowering that rewrites the reductions of laws as symbols computed once each.
 
     A law may read a sum or a mean over a group, such as the mean phase of the oscillators that pulls every oscillator,
-    or a sum over the neighbours of every site. `run(laws)` replaces every such reduction by a symbol, collects the
+    or a sum over the neighbours of every site. `apply(laws)` replaces every such reduction by a symbol, collects the
     reductions without repeats, and gives each a hidden entry where its value is stored, so it is computed once per
     evaluation and read by every member. It serves the mean field of oscillators, the infected neighbours of a person,
     and the total demand of a market.
@@ -102,7 +102,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         >>> from skcomplex.core.engine.compile._reduction_lowering import ReductionLowering
         >>> from skcomplex.systems.physics.synchronization import KuramotoSystem
         >>> compilation = PassCompiler().prepare(KuramotoSystem()).compilation_
-        >>> len(ReductionLowering().prepare(compilation).run(compilation.drawn).found_)
+        >>> len(ReductionLowering().prepare(compilation).apply(compilation.drawn).found_)
         3
     """
 
@@ -133,7 +133,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         self.neighbourhoods_, self.local_, self.sequence_ = {}, {}, []
         self.cells_ = {}
 
-    def _run(self, inputs: list[tuple[KernelScope, list[BaseLaw]]] | None) -> None:
+    def _apply(self, inputs: list[tuple[KernelScope, list[BaseLaw]]] | None) -> None:
         """Set the laws of every kernel spec with reductions replaced by placeholders.
 
         Every reduction is replaced by its placeholder.
@@ -147,7 +147,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
                 No laws are passed.
         """
         if inputs is None:
-            error_msg = 'The reductions are rewritten in the laws of every component. Pass them to `run`.'
+            error_msg = 'The reductions are rewritten in the laws of every component. Pass them to `apply`.'
             raise PipelineError(error_msg)
         self.lowered_ = [(spec, [self._lower_law(law, spec) for law in laws]) for spec, laws in inputs]
 

@@ -34,7 +34,7 @@ class FieldOperatorKernel(BaseKernel):
         symbols:
             The symbols of the operand in the order its function takes them.
 
-        apply:
+        operator:
             The operator on the operand's values at every site.
 
         multiplier:
@@ -49,7 +49,7 @@ class FieldOperatorKernel(BaseKernel):
 
         displacement:
             The displacement along every axis of a read at shifted positions, expressions of the operand's symbols that
-            `apply` takes after the operand's values, or `None`.
+            `operator` takes after the operand's values, or `None`.
 
     Attributes:
         values_:
@@ -71,7 +71,7 @@ class FieldOperatorKernel(BaseKernel):
         self,
         operand: Expression,
         symbols: list[Expression],
-        apply: Callable[..., npt.NDArray[np.float64]],
+        operator: Callable[..., npt.NDArray[np.float64]],
         multiplier: npt.NDArray[np.complex128] | None = None,
         dimensions: tuple[int, ...] | None = None,
         *,
@@ -80,7 +80,7 @@ class FieldOperatorKernel(BaseKernel):
     ) -> None:
         self.operand = operand
         self.symbols = symbols
-        self.apply = apply
+        self.operator = operator
         self.multiplier = multiplier
         self.dimensions = dimensions
         self.matrix = matrix
@@ -90,7 +90,7 @@ class FieldOperatorKernel(BaseKernel):
     def _function(self) -> Callable[..., object]:
         """NumPy function of the operand and the displacement, compiled once."""
         printer = ExpressionPrinter(time=symbol('t'), compiled=True).prepare(self.symbols)
-        return ExpressionPrinter._get_function_of(printer.run([self.operand, *(self.displacement or [])]).code_)
+        return ExpressionPrinter._get_function_of(printer.apply([self.operand, *(self.displacement or [])]).code_)
 
     def get_operand_values(self, t: float, values: Sequence[object], size: int) -> npt.NDArray[np.float64]:
         """Return the operand at every site, stacked over the displacement.
@@ -117,10 +117,10 @@ class FieldOperatorKernel(BaseKernel):
         ]
         return computed[0] if self.displacement is None else np.stack(computed)
 
-    def _run(self, inputs: RunState | None) -> None:
+    def _apply(self, inputs: RunState | None) -> None:
         """Set the operator applied to the operand values at every site.
 
         The operand values are the `x` of `inputs`.
         """
         state = self._get_state_of(inputs)
-        self.values_ = self.apply(state.x) if self.displacement is None else self.apply(state.x[0], state.x[1:])
+        self.values_ = self.operator(state.x) if self.displacement is None else self.operator(state.x[0], state.x[1:])

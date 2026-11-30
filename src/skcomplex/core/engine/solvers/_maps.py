@@ -122,7 +122,7 @@ class IterationSolver(Solver):
             following = update(float(step), state, p, *drawn)
             if topology is not None:
                 fired = topology._decide(float(step), state, p, self.rng_)
-                following = topology._apply(fired, float(step), following, p, self.rng_)
+                following = topology._apply_fired(fired, float(step), following, p, self.rng_)
             state = self._get_bounded(float(step + 1), following, p)
             self._record_activity(float(step + 1), state, p)
         return state

@@ -46,7 +46,7 @@ class AgentsPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('nodes',)
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Mark the agent nodes."""
         compilation = self.compilation_
         nodes = Compilation._get_required(compilation.nodes, 'nodes')

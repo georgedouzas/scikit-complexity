@@ -46,7 +46,7 @@ class DeclareRenewalsPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('delayed', 'renewals')
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Declare the counts of the renewal laws."""
         compilation = self.compilation_
         declarations = Compilation._get_required(compilation.layout, 'layout')

@@ -174,7 +174,7 @@ class CoSimulationSolver(Solver):
                 raise SolverError(error_msg)
             backend = NumbaBackend() if problem.backend == NumbaBackend._get_name() else NumpyBackend()
             compiler = PassCompiler(backend=backend, partition='subsystems')
-            partitioned = compiler.prepare(problem.system).run().problem_
+            partitioned = compiler.prepare(problem.system).apply().problem_
             if not isinstance(partitioned, Problem):
                 error_msg = f'The compiler returned a {type(partitioned).__name__}, not a Problem.'
                 raise TypeError(error_msg)
@@ -238,7 +238,7 @@ class CoSimulationSolver(Solver):
             return reduce_values_of
         condition = SR(1) if reduction.condition is None else reduction.condition
         printer = ExpressionPrinter(time=time, compiled=True).prepare(list(reduction.symbols))
-        function = printer.run([reduction.argument, condition]).code_
+        function = printer.apply([reduction.argument, condition]).code_
         if not callable(function):
             error_msg = f'The printer returned a {type(function).__name__}, not a compiled function.'
             raise TypeError(error_msg)
@@ -347,7 +347,7 @@ class CoSimulationSolver(Solver):
         held = stepper.get_tags().solver_tags
         if held is not None and held.reads_inputs:
             stepper.inputs_ = problem.states.get_values(source)
-        state = stepper.run(Step(start, source.copy(), p, end)).state_
+        state = stepper.apply(Step(start, source.copy(), p, end)).state_
         if boundary is not None:
             state = boundary(end, state, p)
         return state
@@ -427,4 +427,4 @@ class CoSimulationSolver(Solver):
         for partition in self.problem_.partitions:
             problem = partition.problem
             step = Step(0.0, problem.initial_state, problem.initial_parameters, 0.0)
-            self.steppers_[partition.name].run(step, final=True)
+            self.steppers_[partition.name].apply(step, final=True)

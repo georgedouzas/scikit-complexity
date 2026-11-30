@@ -36,7 +36,7 @@ class UnpackRenewalsPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('collected',)
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Replace the jumps on clocks of waiting times by renewals."""
         compilation = self.compilation_
         compilation.collected = [

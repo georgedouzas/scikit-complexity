@@ -408,7 +408,7 @@ class RuleKernel(BaseKernel):
         if sites.size:
             self._assign(x, self._get_next(inputs.t, x, p, sites, rng), sites)
 
-    def _run(self, inputs: RunState | None) -> None:
+    def _apply(self, inputs: RunState | None) -> None:
         """Update the state vector of the state in place by one application of the rule.
 
         The rule applies on its schedule.

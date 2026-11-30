@@ -61,7 +61,7 @@ def test_a_free_ball_moves_at_its_constant_speed():
     problem = System(elements=[ball]).prepare().simulate(until=0).problem
     stepper = SymplecticSolver(dt=0.1).prepare(dataclasses.replace(problem, random_state=0))
     step = Step(0.0, problem.initial_state, problem.initial_parameters, 1.0)
-    assert stepper.run(step).state_.round(10).tolist() == [2.0, 2.0]
+    assert stepper.apply(step).state_.round(10).tolist() == [2.0, 2.0]
 
 
 @pytest.mark.benchmark
@@ -83,7 +83,7 @@ def test_interacting_gas_of_100000_runs_in_real_time():
     start = time.perf_counter()
     for frame in range(200):
         step = Step(frame * 0.01, state, problem.initial_parameters, (frame + 1) * 0.01)
-        state = solver.run(step, final=frame == 199).state_
+        state = solver.apply(step, final=frame == 199).state_
         lags.append(time.perf_counter() - start - (frame + 1) * 0.01)
     assert max(lags) <= 0.2
 

@@ -16,7 +16,7 @@ def test_recorder_keeps_values_by_name_and_step_with_their_arguments():
     """Test that recorded draws keep their steps, values, arguments, and log-probability."""
     recorder = DrawRecorder().prepare()
     for step, value in enumerate([0.5, -0.2], start=1):
-        recorder.run(step).draw('walker.kick', KICK, [0.0, 2.0], np.array([value]))
+        recorder.apply(step).draw('walker.kick', KICK, [0.0, 2.0], np.array([value]))
     record = recorder.log_.draws['walker.kick']
     assert record.steps.tolist() == [1, 2]
     assert record.values.tolist() == [0.5, -0.2]
@@ -26,9 +26,9 @@ def test_recorder_keeps_values_by_name_and_step_with_their_arguments():
 
 def test_replay_forces_recorded_values_and_scores_them_under_new_arguments():
     """Test that a replay returns the recorded values and their log-probability under its own arguments."""
-    recorder = DrawRecorder().prepare().run(1)
+    recorder = DrawRecorder().prepare().apply(1)
     recorder.draw('walker.kick', KICK, [0.0, 1.0], np.array([0.5]))
-    replay = DrawRecorder(recorder.log_).prepare().run(1)
+    replay = DrawRecorder(recorder.log_).prepare().apply(1)
     forced = replay.draw('walker.kick', KICK, [0.0, 3.0], np.array([9.0]))
     assert forced.tolist() == [0.5]
     assert replay.log_probability_ == pytest.approx(stats.norm.logpdf(0.5, 0, 3))
@@ -44,9 +44,9 @@ def test_replay_forces_recorded_values_and_scores_them_under_new_arguments():
 )
 def test_replay_rejects_draws_that_do_not_match(label, step, message):
     """Test that a replay raises a named error for a draw the log lacks or one at another step."""
-    recorder = DrawRecorder().prepare().run(1)
+    recorder = DrawRecorder().prepare().apply(1)
     recorder.draw('walker.kick', KICK, [0.0, 1.0], np.array([0.5]))
-    replay = DrawRecorder(recorder.log_).prepare().run(step)
+    replay = DrawRecorder(recorder.log_).prepare().apply(step)
     with pytest.raises(ValidationError, match=message):
         replay.draw(label, KICK, [0.0, 1.0], np.array([0.0]))
 

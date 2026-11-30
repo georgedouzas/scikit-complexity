@@ -40,7 +40,7 @@ def _squared(member):
 def test_compile_a_system_that_trains_into_a_learning_problem():
     """Test that a system that trains compiles into a learning problem of its trained parameters and hyperparameters."""
     system = _elman()
-    problem = PassCompiler(solver=system.solver).prepare(system).run().problem_
+    problem = PassCompiler(solver=system.solver).prepare(system).apply().problem_
     assert isinstance(problem, LearningProblem)
     assert problem.states.get_entry('net/readout.W').shape == (1, 4)
     assert problem.parameters.names == ['solver.learning_rate', 'solver.beta1', 'solver.beta2']
@@ -107,7 +107,7 @@ def test_not_differentiable():
 def test_optimizer_settings_are_parameters_of_the_problem():
     """Test that the settings of the optimizer are parameters, with the given ones in place of the defaults."""
     system = _elman(optimizer='momentum', optimizer_params={'momentum': 0.5})
-    problem = PassCompiler(solver=system.solver).prepare(system).run().problem_
+    problem = PassCompiler(solver=system.solver).prepare(system).apply().problem_
     values = dict(zip(problem.parameters.names, problem.initial_parameters.tolist(), strict=True))
     assert values == {'solver.learning_rate': 1e-3, 'solver.momentum': 0.5}
 

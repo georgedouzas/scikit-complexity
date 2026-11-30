@@ -47,7 +47,7 @@ class PatchKernel(BaseKernel):
 
     Attributes:
         values_:
-            The current tiles, set by `prepare` and rewritten by `run`.
+            The current tiles, set by `prepare` and rewritten by `apply`.
     """
 
     values_: PatchStructure
@@ -122,7 +122,7 @@ class PatchKernel(BaseKernel):
             raise RewritingError(error_msg)
         self.values_ = self._get_initial(context.initial_parameters)
 
-    def _run(self, inputs: RunState | None) -> None:
+    def _apply(self, inputs: RunState | None) -> None:
         """Rewrite the current structure once, in parallel.
 
         The rewrite reads the parameters of the state.

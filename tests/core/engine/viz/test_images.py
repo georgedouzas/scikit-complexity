@@ -36,7 +36,7 @@ def test_image_visual_logs_space_time_of_one_dimensional_lattice():
     logs = Logs()
     visual = ImageVisual(path=problem.elements[0].path, recording=logs).prepare(problem)
     for frame in frames:
-        visual.run(frame)
+        visual.apply(frame)
     images = logs.of('cells/space_time/alive')
     assert [type(image).__name__ for image in images] == ['DepthImage'] * len(frames)
     assert [_format(image) for image in images] == [(21, rows) for rows in range(1, len(frames) + 1)]
@@ -48,7 +48,7 @@ def test_image_visual_bounds_space_time_rows():
     logs = Logs()
     visual = ImageVisual(history=3, path=problem.elements[0].path, recording=logs).prepare(problem)
     for frame in frames:
-        visual.run(frame)
+        visual.apply(frame)
     assert _format(logs.of('cells/space_time/alive')[-1]) == (21, 3)
 
 
@@ -56,7 +56,7 @@ def test_image_visual_logs_one_row_as_rgb_image():
     """Test that the current row of a one-dimensional lattice is an image one pixel high, not a column of grey."""
     problem, frame = _first_frame(ElementaryAutomatonSystem(size=21))
     logs = Logs()
-    ImageVisual(history=0, path=problem.elements[0].path, recording=logs).prepare(problem).run(frame)
+    ImageVisual(history=0, path=problem.elements[0].path, recording=logs).prepare(problem).apply(frame)
     assert [path for path, _ in logs.logs] == ['cells/alive']
     image = logs.of('cells/alive')[0].format.as_arrow_array()[0].as_py()
     assert (image['width'], image['height'], image['color_model']) == (21, 1, 2)
@@ -69,7 +69,7 @@ def test_image_visual_colors_angles_cyclically():
     solver = MetropolisSolver(moves={'spins.theta': 'rotate'})
     problem, frame = _first_frame(System(elements=[spins], interactions=[sampling], solver=solver))
     logs = Logs()
-    ImageVisual(path=problem.elements[0].path, recording=logs).prepare(problem).run(frame)
+    ImageVisual(path=problem.elements[0].path, recording=logs).prepare(problem).apply(frame)
     image = logs.of('spins/theta')[0]
     pixels = np.asarray(image.buffer.as_arrow_array()[0].as_py(), dtype=int).reshape(4, 3)
     assert np.abs(pixels[0] - pixels[1]).max() < 20
@@ -83,7 +83,7 @@ def test_image_visual_logs_position_velocity_image_and_density_of_two_stream():
     logs = Logs()
     visual = ImageVisual(moments=(0,), history=0, path='gas', recording=logs).prepare(problem)
     for frame in frames:
-        visual.run(frame)
+        visual.apply(frame)
     images = logs.of('gas/x')
     assert [_format(image) for image in images] == [(16, 8)] * len(frames)
     densities = logs.of('gas/x/moment_0')
@@ -98,7 +98,7 @@ def test_image_visual_logs_a_plane_of_a_phase_space():
     problem, frame = _first_frame(system)
     logs = Logs()
     visual = ImageVisual(slices={'vy': 2}, moments=(0,), path='gas', recording=logs).prepare(problem)
-    visual.run(frame)
+    visual.apply(frame)
     assert [_format(image) for image in logs.of('gas/x')] == [(8, 4)]
     assert len(logs.of('gas/x/moment_0')) == 1
 

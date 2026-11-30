@@ -13,10 +13,10 @@ from ..problems import BaseProblem, Frame
 class BaseObserver(BaseConfig[BaseProblem, Frame]):
     """An abstract observer, which receives the frames of a run one by one.
 
-    A run calls `prepare(problem)` with the compiled problem before the first frame, `run(frame)` with every frame, such
-    as the frame of time 0 that holds the starting values, and `run(final=True)` once the run stops, which frees what
-    `prepare` took, such as an open file. A subclass writes any of the private methods `_check`, which `prepare`
-    calls first to check the settings, `_prepare`, `_run`, and `_release`. Observers record the course of an
+    A run calls `prepare(problem)` with the compiled problem before the first frame, `apply(frame)` with every frame,
+    such as the frame of time 0 that holds the starting values, and `apply(final=True)` once the run stops, which frees
+    what `prepare` took, such as an open file. A subclass writes any of the private methods `_check`, which `prepare`
+    calls first to check the settings, `_prepare`, `_apply`, and `_release`. Observers record the course of an
     epidemic, check that the money of an economy is conserved, and draw a flock as it moves.
 
     Read more in the user guide, under Observe.
@@ -41,7 +41,7 @@ class BaseObserver(BaseConfig[BaseProblem, Frame]):
         By default, prepare nothing.
         """
 
-    def _run(self, inputs: Frame | None) -> None:
+    def _apply(self, inputs: Frame | None) -> None:
         """React to a frame, or to the end of the run without one.
 
         By default, do nothing.
@@ -60,7 +60,7 @@ class BaseObserver(BaseConfig[BaseProblem, Frame]):
         """
         return super().prepare(problem)
 
-    def run(self, frame: Frame | None = None, final: bool = False) -> Self:
+    def apply(self, frame: Frame | None = None, final: bool = False) -> Self:
         """React to a frame.
 
         At the last call, it releases what preparing acquired.
@@ -76,7 +76,7 @@ class BaseObserver(BaseConfig[BaseProblem, Frame]):
             self:
                 The observer.
         """
-        super().run(frame, final)
+        super().apply(frame, final)
         return self
 
 
@@ -84,9 +84,9 @@ class BaseClock(BaseConfig[None, float]):
     """An abstract clock, which paces a run against wall time.
 
     A clock decides how long a run waits between frames. `prepare()` marks the wall time at the start of a run, and
-    `run(elapsed)` waits until the frame `elapsed` time units after the start is due, so `RealTimeClock(speed=100.0)`
-    shows 100 time units per second. A subclass writes the private method `_run`. Clocks pace a live view of a pendulum,
-    a demo of a traffic jam, and a game against a model of a market.
+    `apply(elapsed)` waits until the frame `elapsed` time units after the start is due, so `RealTimeClock(speed=100.0)`
+    shows 100 time units per second. A subclass writes the private method `_apply`. Clocks pace a live view of a
+    pendulum, a demo of a traffic jam, and a game against a model of a market.
 
     Read more in the user guide, under Observe.
 
@@ -113,7 +113,7 @@ class BaseClock(BaseConfig[None, float]):
         self.started_ = time.perf_counter()
         self.max_lag_ = 0.0
 
-    def _run(self, inputs: float | None) -> None:
+    def _apply(self, inputs: float | None) -> None:
         """Wait until a frame that is `inputs` simulated time units after the start is due.
 
         By default, it never waits.
@@ -136,7 +136,7 @@ class BaseClock(BaseConfig[None, float]):
         """
         return super().prepare(context)
 
-    def run(self, elapsed: float | None = None, final: bool = False) -> Self:
+    def apply(self, elapsed: float | None = None, final: bool = False) -> Self:
         """Wait until the frame `elapsed` simulated time units after the start is due.
 
         Args:
@@ -150,5 +150,5 @@ class BaseClock(BaseConfig[None, float]):
             self:
                 The clock.
         """
-        super().run(elapsed, final)
+        super().apply(elapsed, final)
         return self

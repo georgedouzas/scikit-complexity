@@ -144,7 +144,7 @@ class _Graph:
         if unknown:
             error_msg = f'The loop gain {expression} reads {unknown[0]}, which is no state or parameter of the system.'
             raise AnalysisError(error_msg)
-        function = ExpressionPrinter(time=self.problem.time, compiled=True).prepare(arguments).run([expression]).code_
+        function = ExpressionPrinter(time=self.problem.time, compiled=True).prepare(arguments).apply([expression]).code_
         if not callable(function):
             error_msg = f'The printer returned no function of the loop gain {expression}.'
             raise AnalysisError(error_msg)

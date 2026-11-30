@@ -262,7 +262,7 @@ def _abundances_at(
     """
     parameters = problem.initial_parameters.copy()
     parameters[problem.parameters.names.index(f'{ELEMENT_LABEL}.rate')] = rate
-    solved = problem.programs[0].run(RunState(rate, problem.initial_state, parameters)).values_
+    solved = problem.programs[0].apply(RunState(rate, problem.initial_state, parameters)).values_
     found = {
         member[1].label: float(np.real(np.ravel(problem.states.read(solved, f'{ELEMENT_LABEL}.x_{position}'))[0]))
         for position, member in enumerate(members)

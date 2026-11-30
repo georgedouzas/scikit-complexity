@@ -165,7 +165,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         self.limits_, self.volume_limits_ = [], []
         self.written_ = defaultdict(list)
 
-    def _run(self, inputs: list[BaseLaw] | None) -> None:
+    def _apply(self, inputs: list[BaseLaw] | None) -> None:
         """Set laws whose differential operators are lowered.
 
         The stable steps of rate laws are noted along the way.
@@ -468,7 +468,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         def apply(values: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
             return np.append(values, ghost)[table]
 
-        read = FieldOperatorKernel(operand=base, symbols=[base], apply=apply, matrix=matrix).prepare()
+        read = FieldOperatorKernel(operand=base, symbols=[base], operator=apply, matrix=matrix).prepare()
         self.shifted_[target] = (base, total)
         return self._get_derived(place, read, target)
 
@@ -645,7 +645,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
             reduced = (np.reshape(values, dimensions) * volumes).sum(axis=axes, keepdims=True) * width
             return reduced.ravel() if over_positions else np.broadcast_to(reduced, dimensions).ravel()
 
-        read = FieldOperatorKernel(operand=operand, symbols=self._get_symbols(operand), apply=apply)
+        read = FieldOperatorKernel(operand=operand, symbols=self._get_symbols(operand), operator=apply)
         return self._get_derived(place, read.prepare())
 
     def _get_transformed(
@@ -679,7 +679,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
             flat = np.reshape(moved, (*moved.shape[: -len(axes)], -1)) @ matrix.T
             return np.moveaxis(np.reshape(flat, moved.shape), ends, axes).ravel()
 
-        read = FieldOperatorKernel(operand=operand, symbols=self._get_symbols(operand), apply=apply)
+        read = FieldOperatorKernel(operand=operand, symbols=self._get_symbols(operand), operator=apply)
         return self._get_derived(place, read.prepare())
 
     def _get_cumulative(self, operand: Expression, axis: int, reverse: bool, place: _FieldElement) -> Expression:
@@ -704,7 +704,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
             totals = np.cumsum(ordered, axis=axis) - ordered / 2
             return (np.flip(totals, axis) if reverse else totals).ravel()
 
-        read = FieldOperatorKernel(operand=operand, symbols=self._get_symbols(operand), apply=apply)
+        read = FieldOperatorKernel(operand=operand, symbols=self._get_symbols(operand), operator=apply)
         return self._get_derived(place, read.prepare())
 
     def _get_equilibrium(
@@ -720,7 +720,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         """
         space = self._get_phase_space(operand, place)
         apply = self._get_equilibrium_apply(space, self._get_axes_of(coordinates, space), order)
-        read = FieldOperatorKernel(operand=operand, symbols=self._get_symbols(operand), apply=apply)
+        read = FieldOperatorKernel(operand=operand, symbols=self._get_symbols(operand), operator=apply)
         return self._get_derived(place, read.prepare())
 
     def _get_collision_kernel(self, kernel: Expression) -> Callable[[Array, Array], Array]:
@@ -757,9 +757,9 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         empty = np.zeros(0)
 
         def apply(values: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
-            return kernel.run(RunState(0.0, values, empty)).values_
+            return kernel.apply(RunState(0.0, values, empty)).values_
 
-        read = FieldOperatorKernel(operand=operand, symbols=self._get_symbols(operand), apply=apply)
+        read = FieldOperatorKernel(operand=operand, symbols=self._get_symbols(operand), operator=apply)
         return self._get_derived(place, read.prepare())
 
     def _get_discretized(self, name: str, operands: list[object], place: _FieldElement) -> Expression:
@@ -875,7 +875,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         read = FieldOperatorKernel(
             operand=operand,
             symbols=symbols,
-            apply=self._get_spectral_apply(multiplier, dimensions),
+            operator=self._get_spectral_apply(multiplier, dimensions),
             multiplier=multiplier,
             dimensions=dimensions,
         ).prepare()
@@ -971,7 +971,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
                 'which needs a lattice, a network, or a mesh, with a number outside fixed lattice edges.'
             )
             raise ValidationError(error_msg)
-        read = FieldOperatorKernel(operand=operand, symbols=self._get_symbols(operand), apply=apply).prepare()
+        read = FieldOperatorKernel(operand=operand, symbols=self._get_symbols(operand), operator=apply).prepare()
         solution = self._get_derived(place, read)
         if given is not None:
             self.solution_boundaries_[solution] = (kind, value)
@@ -1025,7 +1025,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
             )
             raise ValidationError(error_msg)
         printer = ExpressionPrinter(time=TIME, compiled=True).prepare(symbols)
-        function = ExpressionPrinter._get_function_of(printer.run([value]).code_)
+        function = ExpressionPrinter._get_function_of(printer.apply([value]).code_)
         computed = ExpressionPrinter._get_values_of(function(0.0, *grids))[0]
         return np.asarray(computed, dtype=float)
 
@@ -1118,7 +1118,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
                 float(value) if isinstance(value, float) else 0.0,
             )
         matrix = None if SR(radius).is_infinity() else self._get_window_matrix(window, place, kind, value)
-        read = FieldOperatorKernel(operand=operand, symbols=self._get_symbols(operand), apply=apply, matrix=matrix)
+        read = FieldOperatorKernel(operand=operand, symbols=self._get_symbols(operand), operator=apply, matrix=matrix)
         return self._get_derived(place, read.prepare())
 
     def _get_window_matrix(
@@ -1192,7 +1192,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         read = FieldOperatorKernel(
             operand=operand,
             symbols=symbols,
-            apply=apply,
+            operator=apply,
             displacement=offset,
         )
         return self._get_derived(place, read.prepare())
@@ -1215,7 +1215,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         read = FieldOperatorKernel(
             operand=operand,
             symbols=symbols,
-            apply=lambda values: matrix @ values,
+            operator=lambda values: matrix @ values,
             matrix=matrix,
         ).prepare()
         return self._get_derived(place, read)
@@ -1230,7 +1230,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         references = [reference for reference in found if reference is not None]
         if len(references) < len(symbols) or any(reference.is_state for reference in references):
             return
-        function = ExpressionPrinter(time=TIME, compiled=True).prepare(symbols).run([coefficient]).code_
+        function = ExpressionPrinter(time=TIME, compiled=True).prepare(symbols).apply([coefficient]).code_
         if not callable(function):
             error_msg = f'A compiled printer returns a function, not a {type(function).__name__}.'
             raise TypeError(error_msg)

@@ -41,7 +41,7 @@ class RenewalProblemPass(BasePass):
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.physics.soft_matter import ContinuousTimeRandomWalkSystem
-        >>> compilation = PassCompiler().prepare(ContinuousTimeRandomWalkSystem()).run().compilation_
+        >>> compilation = PassCompiler().prepare(ContinuousTimeRandomWalkSystem()).apply().compilation_
         >>> len(compilation.problem.renewals)
         1
     """
@@ -54,7 +54,7 @@ class RenewalProblemPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('problem',)
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Add the renewal laws to the problem."""
         compilation = self.compilation_
         problem = Compilation._get_required(compilation.problem, 'problem')
@@ -173,7 +173,7 @@ class RenewalProblemPass(BasePass):
                 raise ValidationError(error_msg)
             readers.append(reference)
         printer = ExpressionPrinter(time=time, compiled=True).prepare(arguments)
-        function = printer.run(list(expressions)).code_
+        function = printer.apply(list(expressions)).code_
         if not callable(function):
             error_msg = f'The printer returns no function of the renewal laws of {owner}.'
             raise TypeError(error_msg)

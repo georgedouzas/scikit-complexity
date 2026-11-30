@@ -434,7 +434,7 @@ class ObservableEvaluator:
                     'interaction nor an earlier observable. Use the values that the expression receives.'
                 )
                 raise ValidationError(error_msg)
-        function = ExpressionPrinter(time=self.problem.time, compiled=True).prepare(arguments).run([expression]).code_
+        function = ExpressionPrinter(time=self.problem.time, compiled=True).prepare(arguments).apply([expression]).code_
         if not callable(function):
             error_msg = f'A compiled printer returns a function, not a {type(function).__name__}.'
             raise TypeError(error_msg)
@@ -747,7 +747,7 @@ class ObservableEvaluator:
             time=self.problem.time,
             parameters=parameters,
         )
-        expression = lowering.prepare().run(expression).expression_
+        expression = lowering.prepare().apply(expression).expression_
         readers = {item: self._read_of(read) for item, read in lowering.reads_.items() if item not in scalars}
         evaluate = self._compile(path, expression, {}, readers)
         reductions = _ReductionSchedule(tuple(lowering.found_.values()), parameters)
@@ -767,7 +767,7 @@ class ObservableEvaluator:
 
         def read_field(t: float, x: Array, p: Array, done: Mapping[str, object]) -> object:
             del done
-            _, _, values = kernel.run(RunState(t, x, p)).values_
+            _, _, values = kernel.apply(RunState(t, x, p)).values_
             return ReductionKernel._reduce_values(values[0], observable.kind)
 
         return read_field
@@ -910,7 +910,7 @@ class ObservableEvaluator:
             terms:
                 The terms of the operator.
         """
-        return ObservableEvaluator._get_lowering_of(problem).run((operator, path)).kernels_
+        return ObservableEvaluator._get_lowering_of(problem).apply((operator, path)).kernels_
 
     @staticmethod
     def _get_operator_member_getter(

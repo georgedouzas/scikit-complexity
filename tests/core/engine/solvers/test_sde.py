@@ -62,7 +62,7 @@ def test_euler_maruyama_without_noise_matches_ode():
     problem = system.prepare()._problem
     stepper = SDESolver(dt=1e-4)
     stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
-    state = stepper.run(Step(0.0, problem.initial_state, problem.initial_parameters, 1.0)).state_
+    state = stepper.apply(Step(0.0, problem.initial_state, problem.initial_parameters, 1.0)).state_
     assert state[0] == pytest.approx(np.e, rel=1e-3)
 
 
@@ -82,7 +82,7 @@ def test_euler_maruyama_same_seed_on_both_backends():
         rng = np.random.default_rng(0)
         stepper = SDESolver(dt=0.1)
         stepper.prepare(dataclasses.replace(problem, random_state=rng))
-        states.append(stepper.run(Step(0.1, problem.initial_state, problem.initial_parameters, 0.4)).state_)
+        states.append(stepper.apply(Step(0.1, problem.initial_state, problem.initial_parameters, 0.4)).state_)
         three_steps = np.random.default_rng(0)
         for _ in range(3):
             three_steps.normal(0.0, 0.1, size=1)

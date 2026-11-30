@@ -555,7 +555,7 @@ def test_mesa_solver_run_sets_agents_and_snapshot():
     problem = _breeders(2).prepare()._problem
     solver = MesaSolver().prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0), until=3.0))
     assert len(solver.agents_['herd']) == 2
-    solver.run(Step(0.0, problem.initial_state, problem.initial_parameters, 2.0))
+    solver.apply(Step(0.0, problem.initial_state, problem.initial_parameters, 2.0))
     assert len(solver.agents_['herd']) == 8
     assert solver.snapshot_.reporters['herd.count'] == 8.0
     for name in ('agents_of', 'snapshot', 'create_agent', 'resolve_group', 'spec_of', 'group_agents'):
@@ -802,7 +802,7 @@ def _stepped(
     solver = solver.prepare(dataclasses.replace(problem, random_state=random_state, until=until))
     state, parameters = solver.initial_state_, problem.initial_parameters
     for time in range(until):
-        state = solver.run(Step(time, state, parameters, time + 1), final=time + 1 == until).state_
+        state = solver.apply(Step(time, state, parameters, time + 1), final=time + 1 == until).state_
     return solver
 
 
@@ -1070,7 +1070,7 @@ def test_trajectory_reports_three_coordinates_per_agent():
 def test_unsupported_continuous_space_is_rejected_before_the_first_frame(space, dimension):
     """Test that a space that is no box of two or three sides raises a named error when the solver prepares."""
     system = _depth_probes(2, _read_neighbours, space)
-    problem = PassCompiler(solver=MesaSolver()).prepare(system).run().problem_
+    problem = PassCompiler(solver=MesaSolver()).prepare(system).apply().problem_
     with pytest.raises(BackendError, match=f"continuous space 'space'.*{dimension}.*two or three dimensions"):
         MesaSolver().prepare(problem)
     with pytest.raises(BackendError, match='two or three dimensions'):

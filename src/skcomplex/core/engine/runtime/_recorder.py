@@ -63,7 +63,7 @@ class RecorderObserver(BaseObserver):
         self.problem_ = context
         self.frames_: list[Frame] = []
 
-    def _run(self, frame: Frame | None = None) -> None:
+    def _apply(self, frame: Frame | None = None) -> None:
         """Keep a frame."""
         if frame is not None:
             self.frames_.append(frame)

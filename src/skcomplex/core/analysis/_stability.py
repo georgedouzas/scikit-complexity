@@ -209,7 +209,7 @@ class StabilityResult:
             entry_name = name.partition('[')[0]
             entry = problem.states.get_entry(entry_name)
             if entry.members is None:
-                placeholders = expansion.run((set(), 0)).expansion_
+                placeholders = expansion.apply((set(), 0)).expansion_
                 names.append(name)
                 symbols.append(item)
                 rates.append(rate.subs(placeholders) if placeholders else rate)
@@ -223,7 +223,7 @@ class StabilityResult:
                 if other.name.rpartition('.')[0] == owner
             }
             for member in range(entry.rows):
-                mapping = expansion.run((own, member)).expansion_
+                mapping = expansion.apply((own, member)).expansion_
                 names.append(entry.component_names[member * entry.columns + column])
                 symbols.append(mapping[item])
                 rates.append(rate.subs(mapping))

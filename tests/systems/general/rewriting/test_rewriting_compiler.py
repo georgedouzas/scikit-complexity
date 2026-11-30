@@ -73,7 +73,7 @@ def _simulate(system, until, random_state=None, **settings):
 def test_generations_as_steps():
     """Test that an L-system compiles to the rewriting form and rewrites once per frame."""
     system = _fibonacci()
-    assert RewritingCompiler().prepare(system).run().problem_.form == FormKind.REWRITING
+    assert RewritingCompiler().prepare(system).apply().problem_.form == FormKind.REWRITING
     trajectory = _simulate(system, until=5)
     assert trajectory.times.tolist() == [0, 1, 2, 3, 4, 5]
     assert trajectory.get_values('word.size').tolist() == [1, 2, 3, 5, 8, 13]
@@ -114,7 +114,7 @@ def test_probabilities_that_do_not_sum_to_one():
         [ProductionLaw('F', 'FF', probability=0.4), ProductionLaw('F', 'F', probability=0.5)],
     )
     with pytest.raises(RewritingError, match=r"of 'F' in word 'word' have probabilities that sum to 0\.9"):
-        RewritingCompiler().prepare(system).run()
+        RewritingCompiler().prepare(system).apply()
 
 
 def test_context_with_ignored_symbols():
@@ -177,7 +177,7 @@ def test_exponential_growth_stopped():
 def test_benchmark_of_a_large_word():
     """Test that one generation of a word of a million symbols takes under 0.1 s."""
     system = _rewritten(WordElement('koch', axiom='F', alphabet='F+-'), [ProductionLaw('F', 'F+F--F+F')])
-    problem = RewritingCompiler().prepare(system).run().problem_
+    problem = RewritingCompiler().prepare(system).apply().problem_
     compiled = problem.rewriting[0]
     word = WordStructure(tuple(compiled.names), np.zeros(10**6, dtype=np.int64), np.zeros((10**6, 0)), 0)
     start = time.perf_counter()
@@ -190,31 +190,31 @@ def test_malformed_systems():
     """Test the errors of unknown symbols, non-symbol predecessor parameters, mixed laws, and wrong targets."""
     system = _rewritten(WordElement('word', axiom='A', alphabet='A'), [ProductionLaw('A', 'AB')])
     with pytest.raises(RewritingError, match='not in its alphabet'):
-        RewritingCompiler().prepare(system).run()
+        RewritingCompiler().prepare(system).apply()
     system = _rewritten(
         WordElement('word', axiom=[('A', (1.0,))]),
         [ProductionLaw(('A', (1.0,)), 'A')],
     )
     with pytest.raises(RewritingError, match='distinct symbols'):
-        RewritingCompiler().prepare(system).run()
+        RewritingCompiler().prepare(system).apply()
     system = _rewritten(
         WordElement('word', axiom=[('A', (1.0,))]),
         [ProductionLaw(('A', (X,)), [('A', (X * symbol('q'),))])],
     )
     with pytest.raises(RewritingError, match='neither a parameter'):
-        RewritingCompiler().prepare(system).run()
+        RewritingCompiler().prepare(system).apply()
     system = System(elements=[WordElement('word', axiom='A'), PopulationElement('rabbits')])
     with pytest.raises(IncompatibleLawsError, match='takes no part in rewriting'):
-        RewritingCompiler().prepare(system).run()
+        RewritingCompiler().prepare(system).apply()
     system = System(
         elements=[WordElement('word', axiom='A')],
         interactions=[RewritingInteraction('rules', target='plant')],
     )
     with pytest.raises(IncompatibleLawsError, match='binds plant'):
-        RewritingCompiler().prepare(system).run()
+        RewritingCompiler().prepare(system).apply()
     system = _rewritten(WordElement('word', axiom='A'), [SubstitutionLaw('A', [])])
     with pytest.raises(RewritingError, match='rewritten by ProductionLaws'):
-        RewritingCompiler().prepare(system).run()
+        RewritingCompiler().prepare(system).apply()
 
 
 def test_koch_curve_length():
@@ -385,12 +385,12 @@ def test_unsubstituted_tiles_are_kept_and_named_errors():
     assert trajectory.get_values('patch.dot').tolist() == [0, 1, 2]
     system = _rewritten(PatchElement('patch', prototiles={**square, **dot}), [SubstitutionLaw('circle', [])])
     with pytest.raises(RewritingError, match='not one of'):
-        RewritingCompiler().prepare(system).run()
+        RewritingCompiler().prepare(system).apply()
     system = _rewritten(PatchElement('patch', prototiles={**square, **dot}), [rule, rule])
     with pytest.raises(RewritingError, match='two substitutions'):
-        RewritingCompiler().prepare(system).run()
+        RewritingCompiler().prepare(system).apply()
     with pytest.raises(RewritingError, match='at least one prototile'):
-        RewritingCompiler().prepare(_rewritten(PatchElement('empty'))).run()
+        RewritingCompiler().prepare(_rewritten(PatchElement('empty'))).apply()
 
 
 def test_rewriting_compiler_reports_a_classical_system():
@@ -403,7 +403,7 @@ def test_rewriting_compiler_reports_a_classical_system():
 def test_rewriting_compiler_runs_the_problem():
     """Test that the prepared rewriting compiler sets the rewriting problem when run."""
     words = System(elements=[WordElement('algae', axiom='A')])
-    problem = RewritingCompiler().prepare(words).run().problem_
+    problem = RewritingCompiler().prepare(words).apply().problem_
     assert problem.form == FormKind.REWRITING
 
 

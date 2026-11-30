@@ -29,7 +29,7 @@ class EncounterFunctionsPass(BasePass):
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.social.opinion_dynamics import KineticOpinionSystem
-        >>> compilation = PassCompiler().prepare(KineticOpinionSystem()).run().compilation_
+        >>> compilation = PassCompiler().prepare(KineticOpinionSystem()).apply().compilation_
         >>> list(compilation.functions.equations)
         ['opinions.x[i]']
     """
@@ -42,7 +42,7 @@ class EncounterFunctionsPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('functions',)
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Add the rates of the encounter laws to the drift."""
         compilation = self.compilation_
         functions, encounters = compilation.functions, compilation.encounters
@@ -69,7 +69,7 @@ class EncounterFunctionsPass(BasePass):
             def encountered(t: float, x: Array, p: Array) -> Array:
                 rates = np.zeros(size) if base is None else np.array(base(t, x, p), dtype=float)
                 for encounter in encounters:
-                    rates += np.asarray(encounter.run(RunState(t, x, p)).values_, dtype=float)
+                    rates += np.asarray(encounter.apply(RunState(t, x, p)).values_, dtype=float)
                 return rates
 
             return encountered

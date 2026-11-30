@@ -38,7 +38,7 @@ class CollectPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('collected', 'apart', 'programs')
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Collect the laws of every kernel spec."""
         compilation = self.compilation_
         specs = Compilation._get_required(compilation.specs, 'specs')

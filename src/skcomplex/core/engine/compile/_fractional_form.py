@@ -53,7 +53,7 @@ class FractionalFormPass(BasePass):
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.mathematics.fractional_dynamics import FractionalRelaxationSystem
-        >>> compilation = PassCompiler().prepare(FractionalRelaxationSystem()).run().compilation_
+        >>> compilation = PassCompiler().prepare(FractionalRelaxationSystem()).apply().compilation_
         >>> compilation.form.value
         'fractional differential equations'
     """
@@ -66,7 +66,7 @@ class FractionalFormPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('form',)
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Give the problem the fractional form when an owned state has a fractional order."""
         compilation = self.compilation_
         if compilation.form == FormKind.ODE and self._get_owned_fractional(compilation):

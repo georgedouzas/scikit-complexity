@@ -15,7 +15,7 @@ BETAS = ('beta_household', 'beta_school', 'beta_company')
 def _total_infections(system):
     """Return the JAX function from the three betas to the total infections of 30 days at fixed uniform values."""
     backend = JaxBackend()
-    problem = PassCompiler(backend=backend).prepare(system.prepare().system_).run().problem_
+    problem = PassCompiler(backend=backend).prepare(system.prepare().system_).apply().problem_
     run = JaxBackend.unroll(backend.traced_, problem.form, np.arange(31.0), draws=problem.draws)
     x0, p0 = jnp.asarray(problem.initial_state), jnp.asarray(problem.initial_parameters)
     columns = [np.arange(problem.parameters.size)[problem.parameters.locate(f'people.{name}')[1]] for name in BETAS]

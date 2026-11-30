@@ -357,7 +357,7 @@ def symbolic(source: DataSource, *, kind: str = 'equations', use_initial_state: 
     _check_choice('symbolic', 'kind', kind, KINDS)
     _check_settings(symbolic, 'kind', SETTINGS[kind], kind=kind, use_initial_state=use_initial_state)
     system = _read_system(source)
-    compiled = system if isinstance(system, BaseProblem) else _get_compiler_of(system).prepare(system).run().problem_
+    compiled = system if isinstance(system, BaseProblem) else _get_compiler_of(system).prepare(system).apply().problem_
     if not isinstance(compiled, Problem | OperatorProblem):
         error_msg = (
             f'The system compiles to the {compiled.form} form, which has no equations. Simulate it and analyse its '

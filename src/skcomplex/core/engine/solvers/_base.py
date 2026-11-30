@@ -26,8 +26,8 @@ class BaseSolver[P: BaseProblem](BaseConfig[P, Step]):
 
     A system turns its laws into a problem of one form, such as ordinary differential equations, and a solver moves that
     problem from one time to the next, such as the `ScipyODESolver` that `LogisticGrowthSystem` picks.
-    `prepare(problem)` readies it for a problem, and `run(step)` moves the state of a `Step` from its time to its
-    end time and keeps the state there in `state_`. The last call `run(step, final=True)` frees what `prepare` took,
+    `prepare(problem)` readies it for a problem, and `apply(step)` moves the state of a `Step` from its time to its
+    end time and keeps the state there in `state_`. The last call `apply(step, final=True)` frees what `prepare` took,
     such as an outside program. A subclass writes the private methods `_get_tags` and `_advance`,
     and checks its options in `_check`, which `prepare` and the `prepare` of a system that holds it call first. A
     solver with several schemes takes the scheme as `method`, with its settings in `method_params`, as scikit-learn
@@ -227,7 +227,7 @@ class BaseSolver[P: BaseProblem](BaseConfig[P, Step]):
         """
         self.events_ = []
 
-    def _run(self, inputs: Step | None) -> None:
+    def _apply(self, inputs: Step | None) -> None:
         """Advance the state of the step to its end time and keep it in `state_`.
 
         What the run produced is collected too. A step that does not go forward in time keeps its state unchanged, so a
@@ -242,7 +242,7 @@ class BaseSolver[P: BaseProblem](BaseConfig[P, Step]):
                 No step is passed.
         """
         if inputs is None:
-            error_msg = f'{type(self).__name__} runs on a step. Pass the step to `run`.'
+            error_msg = f'{type(self).__name__} runs on a step. Pass the step to `apply`.'
             raise ValidationError(error_msg)
         t, x, p, until = inputs.t, inputs.x, inputs.p, inputs.until
         self.state_ = self._advance(t, x, p, until) if until > t else x

@@ -62,7 +62,7 @@ def test_koopman_model_predictive_control_is_a_co_simulation():
     """Test that the controller steps once per sample and the plant runs in continuous time, in two partitions."""
     system = KoopmanModelPredictiveControlSystem(controlled=False).prepare()
     assert system.form_ == 'co-simulation'
-    problem = PassCompiler().prepare(system.system_).run().problem_
+    problem = PassCompiler().prepare(system.system_).apply().problem_
     assert [(item.name, item.problem.form) for item in problem.partitions] == [
         ('controller', FormKind.DISCRETE),
         ('plant', FormKind.ODE),

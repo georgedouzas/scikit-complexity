@@ -239,7 +239,7 @@ class BaseSpace(BaseComponent[None]):
         return False
 
     def _get_default_neighborhood(self) -> BaseNeighborhood:
-        """Return the neighbourhood that `run` reads when it is given none."""
+        """Return the neighbourhood that `apply` reads when it is given none."""
         error_msg = f'{type(self).__name__} has no sites, so it has no neighbourhood.'
         raise SpaceError(error_msg)
 

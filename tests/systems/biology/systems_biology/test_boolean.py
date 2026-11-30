@@ -43,7 +43,7 @@ N_NODES = 200
 def _damage(k, seed, n_nodes=100, steps=40):
     """Return the Hamming distance after `steps` updates between a random Boolean network and a copy with one flip."""
     system = RandomBooleanNetworkSystem(n_nodes, k, random_state=seed).prepare().system_
-    problem = PassCompiler().prepare(system).run().problem_
+    problem = PassCompiler().prepare(system).apply().problem_
     start = problem.initial_state.copy()
     flipped = start.copy()
     flipped[0] = 1 - flipped[0]
@@ -66,7 +66,7 @@ def _damage_share(factory, connectivity, seed):
     options = {size: N_NODES, inputs: connectivity}
     if 'random_state' in parameters:
         options['random_state'] = seed
-    problem = PassCompiler().prepare(factory(**options)).run().problem_
+    problem = PassCompiler().prepare(factory(**options)).apply().problem_
     name = problem.states.names[0]
     perturbed = problem.initial_state.copy()
     perturbed[problem.states.get_entry(name).start] = 1 - perturbed[problem.states.get_entry(name).start]

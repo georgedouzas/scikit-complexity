@@ -21,8 +21,8 @@ class _MemberReductions(BaseConfig[None, object]):
     """Reductions in the member expression of an observable.
 
     They are compiled with the reduction lowering of laws. `prepare()` starts with the reads given and no reduction
-    found, and `run(expression)` sets `expression_`, the expression with every reduction replaced by the placeholder of
-    its value, compiling every reduction once.
+    found, and `apply(expression)` sets `expression_`, the expression with every reduction replaced by the placeholder
+    of its value, compiling every reduction once.
 
     Args:
         path:
@@ -84,7 +84,7 @@ class _MemberReductions(BaseConfig[None, object]):
         """
         self.reads_, self.found_ = dict(self.reads), {}
 
-    def _run(self, inputs: object | None) -> None:
+    def _apply(self, inputs: object | None) -> None:
         """Set an expression with every reduction replaced by the placeholder of its value.
 
         Args:

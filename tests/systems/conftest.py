@@ -86,7 +86,7 @@ class EventsObserver(BaseObserver):
         self.events_: list[object] = []
         self.passed_ = True
 
-    def _run(self, frame: Frame | None = None) -> None:
+    def _apply(self, frame: Frame | None = None) -> None:
         """Keep the frame's events and check the condition."""
         if frame is None:
             return

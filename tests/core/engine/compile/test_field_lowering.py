@@ -531,17 +531,17 @@ def _colliding_gas(kernel):
 def test_collision_integral_of_maxwell_molecules_matches_the_fast_spectral_integral():
     """Test that the kernel 1 / (2 pi) gives the fast spectral integral of the same constant within 1e-12."""
     system, start = _colliding_gas(lambda speed, cosine, nu: 1 / (2 * pi))
-    problem = PassCompiler(backend=NumpyBackend()).prepare(system).run().problem_
+    problem = PassCompiler(backend=NumpyBackend()).prepare(system).apply().problem_
     rates = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
     kernel = CollisionKernel((1, 8, 8), (1.0, 1.0), lambda speed, cosine: 1 / (2 * np.pi)).prepare()
-    expected = kernel.run(RunState(0.0, start.ravel(), np.zeros(0))).values_
+    expected = kernel.apply(RunState(0.0, start.ravel(), np.zeros(0))).values_
     np.testing.assert_allclose(rates, expected, rtol=1e-12, atol=1e-12)
 
 
 def test_collision_integral_takes_a_kernel_of_the_speed():
     """Test that a kernel of the speed lowers and keeps the total density within 1e-12."""
     system, _ = _colliding_gas(lambda speed, cosine, nu: speed / (2 * pi))
-    problem = PassCompiler(backend=NumpyBackend()).prepare(system).run().problem_
+    problem = PassCompiler(backend=NumpyBackend()).prepare(system).apply().problem_
     rates = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
     assert np.abs(rates).max() > 0
     assert abs(rates.sum()) < 1e-12
@@ -551,4 +551,4 @@ def test_collision_integral_rejects_a_kernel_that_reads_a_parameter():
     """Test that a kernel that reads a parameter raises an error that names the law and the parameter."""
     system, _ = _colliding_gas(lambda speed, cosine, nu: nu / (2 * pi))
     with pytest.raises(ValidationError, match=r'law of rule has a kernel that reads gas\.nu'):
-        PassCompiler(backend=NumpyBackend()).prepare(system).run()
+        PassCompiler(backend=NumpyBackend()).prepare(system).apply()

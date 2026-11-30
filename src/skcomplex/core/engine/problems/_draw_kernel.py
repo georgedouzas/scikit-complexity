@@ -125,7 +125,7 @@ class DrawKernel(BaseKernel):
         extended[: self.offset] = p[: self.offset]
         return extended
 
-    def _run(self, inputs: RunState | None) -> None:
+    def _apply(self, inputs: RunState | None) -> None:
         """Draw fresh values into the extended parameter vector of the state.
 
         Uniform and normal runs are drawn as they come. The arguments of draws from `scipy.stats` distributions read the

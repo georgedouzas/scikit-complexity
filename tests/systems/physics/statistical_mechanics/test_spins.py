@@ -91,7 +91,7 @@ def test_lattices_log_images():
     (
         ImageVisual(low=-1, high=1, path=trajectory.problem.elements[0].path, recording=recording)
         .prepare(trajectory.problem)
-        .run(frame)
+        .apply(frame)
     )
     ((path, image),) = recording.images
     assert path == 'spins/spin'

@@ -19,7 +19,7 @@ TOY_ROWS = 8
 
 def _prepared(**settings):
     """Return the problem of the toy network and its visual, prepared with a recording."""
-    problem = PassCompiler().prepare(FluxBalanceSystem().prepare().system_).run().problem_
+    problem = PassCompiler().prepare(FluxBalanceSystem().prepare().system_).apply().problem_
     recording = rr.RecordingStream('linear_program')
     visual = LinearProgramVisual(path='cell', recording=recording, **settings)
     return problem, visual.prepare(problem)
@@ -35,7 +35,7 @@ def _logged(monkeypatch, visual, problem):
 
     monkeypatch.setattr(rr.RecordingStream, 'log', log)
     solved = problem.algebraic(0.0, problem.initial_state, problem.initial_parameters)
-    visual.run(Frame(0, 0.0, solved, problem.initial_parameters, problem))
+    visual.apply(Frame(0, 0.0, solved, problem.initial_parameters, problem))
     return logged
 
 
@@ -74,7 +74,7 @@ def test_visual_leaves_the_graph_out_on_request():
 
 def test_visual_rejects_an_element_without_a_program():
     """Test that an element that no program sets raises an error."""
-    problem = PassCompiler().prepare(LotkaVolterraSystem().prepare().system_).run().problem_
+    problem = PassCompiler().prepare(LotkaVolterraSystem().prepare().system_).apply().problem_
     with pytest.raises(ValidationError, match='no program sets a state of prey'):
         LinearProgramVisual(path='prey', recording=rr.RecordingStream('none')).prepare(problem)
 

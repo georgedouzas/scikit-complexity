@@ -171,7 +171,7 @@ class ReductionKernel(BaseKernel):
         """NumPy function of the argument and the condition, compiled once."""
         expressions = [self.argument, self.condition if self.condition is not None else 1]
         printer = ExpressionPrinter(time=self.time, compiled=True).prepare(self._symbols)
-        return ExpressionPrinter._get_function_of(printer.run(expressions).code_)
+        return ExpressionPrinter._get_function_of(printer.apply(expressions).code_)
 
     @property
     def symbols(self) -> list[Expression]:
@@ -253,7 +253,7 @@ class ReductionKernel(BaseKernel):
             np.broadcast_to(np.asarray(condition, dtype=bool), (self.size,)),
         )
 
-    def _run(self, inputs: RunState | None) -> None:
+    def _apply(self, inputs: RunState | None) -> None:
         """Write the value of the reduction into the extended parameter vector.
 
         The vector is the `p` of `inputs`.

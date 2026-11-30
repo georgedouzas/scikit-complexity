@@ -35,7 +35,7 @@ class QuantumCompiler(OperatorCompiler):
     Examples:
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.common.quantum import QuantumCompiler, QubitElement
-        >>> compiler = QuantumCompiler().prepare(System(elements=[QubitElement('q')])).run()
+        >>> compiler = QuantumCompiler().prepare(System(elements=[QubitElement('q')])).apply()
         >>> compiler.problem_.dimensions, type(compiler.solver_).__name__
         ((2,), 'LindbladSolver')
     """

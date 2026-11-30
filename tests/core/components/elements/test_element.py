@@ -148,7 +148,7 @@ def test_expression_of_states_is_an_observable_of_the_laws():
     """Test that a law computes the leverage as an expression and the run records an observable of the same one."""
     system = _system(FirmElement('firm'), _debt)
     assert (
-        str(PassCompiler().prepare(system).run().problem_.equations['firm.debt'])
+        str(PassCompiler().prepare(system).apply().problem_.equations['firm.debt'])
         == '-debt_firm*r_firm*(debt_firm/equity_firm - 1)'
     )
     leverage = Observable('leverage', _firm_leverage)

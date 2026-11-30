@@ -37,7 +37,7 @@ def _frames(system, steps, dt):
     class KeepObserver(BaseObserver):
         """Observer that keeps every frame."""
 
-        def _run(self, inputs):
+        def _apply(self, inputs):
             """Keep a frame."""
             if inputs is not None:
                 frames.append(inputs)
@@ -64,7 +64,7 @@ def test_bodies_visual_draws_double_pendulum():
     visual = BodiesVisual(bobs, pivot=(0.0, 0.0), rods=True, traced=[1], path=problem.elements[0].path, recording=logs)
     visual.prepare(problem)
     for frame in frames:
-        visual.run(frame)
+        visual.apply(frame)
     element = problem.elements[0]
     last = bobs(
         **{name: frames[-1].get_value(dotted) for name, dotted in {**element.parameters, **element.states}.items()},
@@ -89,7 +89,7 @@ def test_bodies_visual_logs_outline_once():
     logs = Logs()
     visual = BodiesVisual(('x', 'y'), outline=[circle], path=problem.elements[0].path, recording=logs).prepare(problem)
     for frame in frames:
-        visual.run(frame)
+        visual.apply(frame)
     assert len(logs.of('particle/outline')) == 1
     assert logs.static.count('particle/outline') == 1
 
@@ -114,7 +114,7 @@ def test_bodies_visual_rejects_positions_of_wrong_shape():
     problem, frames = _frames(CircularBilliardSystem().prepare(), steps=1, dt=0.05)
     visual = BodiesVisual(lambda x, **_: np.array([x, x, x, x]), path=problem.elements[0].path, recording=Logs())
     with pytest.raises(ValidationError, match='pairs of coordinates'):
-        visual.prepare(problem).run(frames[0])
+        visual.prepare(problem).apply(frames[0])
 
 
 def test_bodies_visual_draws_a_path_in_three_dimensions():
@@ -123,7 +123,7 @@ def test_bodies_visual_draws_a_path_in_three_dimensions():
     logs = Logs()
     visual = BodiesVisual(('x', 'y', 'z'), path=problem.elements[0].path, recording=logs).prepare(problem)
     for frame in frames:
-        visual.run(frame)
+        visual.apply(frame)
     assert type(logs.of('charge/bodies')[-1]).__name__ == 'Points3D'
     assert type(logs.of('charge/trail')[-1]).__name__ == 'LineStrips3D'
     assert type(visual.views_[0]).__name__ == 'Spatial3DView'

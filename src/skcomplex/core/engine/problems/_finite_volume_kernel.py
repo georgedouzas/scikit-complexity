@@ -332,7 +332,7 @@ class FiniteVolumeKernel(BaseKernel):
                 padded.append(np.pad(values, width, mode='constant', constant_values=value))
         return padded
 
-    def _run(self, inputs: RunState | None) -> None:
+    def _apply(self, inputs: RunState | None) -> None:
         """Set the rates of the conserved states as a full vector.
 
         The rates are minus the divergence of the numerical fluxes.

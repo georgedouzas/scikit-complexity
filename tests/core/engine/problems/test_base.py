@@ -43,7 +43,7 @@ def test_value_bases_are_plain_frozen_dataclasses():
 def test_kernel_search_and_printer_bases_are_configurable():
     """The kernel, search, and printer bases have the two main public methods of every configurable class."""
     for base in (BaseKernel, BaseSearch, BasePrinter):
-        assert all(callable(getattr(base, method)) for method in ('prepare', 'run'))
+        assert all(callable(getattr(base, method)) for method in ('prepare', 'apply'))
 
 
 def test_public_problems_are_the_bases_frames_and_two_forms():
@@ -106,11 +106,11 @@ class DecayKernel(BaseKernel):
     def __init__(self, rate=1.0):
         self.rate = rate
 
-    def _run(self, inputs):
+    def _apply(self, inputs):
         self.values_ = -self.rate * inputs.x
 
 
 def test_a_kernel_keeps_what_it_computes_at_a_run_state():
     """A kernel keeps the values it computes at a run state in `values_`."""
     state = RunState(0.0, np.array([2.0]), np.zeros(0))
-    assert DecayKernel(0.5).prepare().run(state).values_.tolist() == [-1.0]
+    assert DecayKernel(0.5).prepare().apply(state).values_.tolist() == [-1.0]

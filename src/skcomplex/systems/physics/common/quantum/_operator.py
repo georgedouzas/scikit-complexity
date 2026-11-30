@@ -81,7 +81,7 @@ class OperatorSolver(BaseSolver[OperatorProblem]):
             if term.time_dependent:
                 varying.append([matrix, self._get_coefficient(term, p)])
             else:
-                constant = constant + term.run(RunState(0.0, np.zeros(0), p)).values_ * matrix
+                constant = constant + term.apply(RunState(0.0, np.zeros(0), p)).values_ * matrix
         return qutip.QobjEvo([constant, *varying]) if varying else constant
 
     def _get_ket(self, vector: npt.NDArray[np.complex128]) -> qutip.Qobj:
@@ -199,6 +199,6 @@ class OperatorSolver(BaseSolver[OperatorProblem]):
         parameters = p.copy()
 
         def value(t: float) -> complex:
-            return term.run(RunState(t, np.zeros(0), parameters)).values_
+            return term.apply(RunState(t, np.zeros(0), parameters)).values_
 
         return value

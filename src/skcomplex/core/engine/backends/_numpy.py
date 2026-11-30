@@ -78,7 +78,7 @@ class NumpyBackend(BaseBackend):
         """Return the name of the backend that problems record."""
         return 'numpy'
 
-    def _run(self, inputs: LoweredKernels | None) -> None:
+    def _apply(self, inputs: LoweredKernels | None) -> None:
         """Set the numeric functions of the form of the kernels, evaluated with NumPy.
 
         Args:
@@ -90,7 +90,7 @@ class NumpyBackend(BaseBackend):
                 No kernels are passed.
         """
         if inputs is None:
-            error_msg = f'{type(self).__name__} runs on the kernels of a problem. Pass a `LoweredKernels` to `run`.'
+            error_msg = f'{type(self).__name__} runs on the kernels of a problem. Pass a `LoweredKernels` to `apply`.'
             raise ValidationError(error_msg)
         form, size, kernels = inputs.form, inputs.size, inputs.kernels
         boundary = kernels.get(_BoundaryLaw)

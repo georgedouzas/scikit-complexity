@@ -76,7 +76,7 @@ class BaseVisual(BaseConfig[BaseProblem, Frame]):
 
     A subclass draws the values of one element or group in the Rerun viewer, such as the prey of a predator and prey
     system in `ScalarsVisual(path='prey')`. `prepare(problem)` finds the element at `path` and sets the views that show
-    it, and `run(frame)` draws it at one frame. A subclass draws elements with `_log`, agents with `_log_agents`, and
+    it, and `apply(frame)` draws it at one frame. A subclass draws elements with `_log`, agents with `_log_agents`, and
     names its views with `_views`. A subclass lists the options that take numbers in `_numeric_options`, so that
     `RerunObserver` evaluates such an option given as an expression of parameters, such as `'R_0 / 2'`.
     `RerunObserver` builds one visual per element. Its subclasses draw the populations of an ecosystem, the spins of a
@@ -169,7 +169,7 @@ class BaseVisual(BaseConfig[BaseProblem, Frame]):
         self.layouts_: dict[int, dict[str, npt.NDArray[np.float64]]] = {}
         self.views_ = self._get_views(self.element_, problem)
 
-    def _run(self, inputs: Frame | None) -> None:
+    def _apply(self, inputs: Frame | None) -> None:
         """Log the element at a frame.
 
         When the element is an agent group, it logs the agents of the frame.
@@ -183,7 +183,7 @@ class BaseVisual(BaseConfig[BaseProblem, Frame]):
                 No frame is passed, or no Rerun recording is active.
         """
         if inputs is None:
-            error_msg = 'A visual runs on a frame. Pass the frame to `run`.'
+            error_msg = 'A visual runs on a frame. Pass the frame to `apply`.'
             raise ValidationError(error_msg)
         if self.recording_ is None:
             error_msg = 'No Rerun recording is active. Pass `recording` or start one with `rerun.init`.'
@@ -212,7 +212,7 @@ class BaseVisual(BaseConfig[BaseProblem, Frame]):
         """
         return super().prepare(problem)
 
-    def run(self, frame: Frame | None = None, final: bool = False) -> Self:
+    def apply(self, frame: Frame | None = None, final: bool = False) -> Self:
         """Log the element or the agents of the visual at a frame.
 
         Args:
@@ -226,7 +226,7 @@ class BaseVisual(BaseConfig[BaseProblem, Frame]):
             self:
                 The visual.
         """
-        super().run(frame, final)
+        super().apply(frame, final)
         return self
 
     def _get_views(

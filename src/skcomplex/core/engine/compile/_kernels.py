@@ -47,7 +47,7 @@ class KernelsPass(BasePass):
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-        >>> compilation = PassCompiler().prepare(LotkaVolterraSystem()).run().compilation_
+        >>> compilation = PassCompiler().prepare(LotkaVolterraSystem()).apply().compilation_
         >>> [kernel.owner for kernels in compilation.kernels.kernels.values() for kernel in kernels]
         ['growth', 'predation', 'death']
     """
@@ -60,7 +60,7 @@ class KernelsPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('kernels',)
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Lower the reduced laws into kernels."""
         compilation = self.compilation_
         if compilation.outputs is None:

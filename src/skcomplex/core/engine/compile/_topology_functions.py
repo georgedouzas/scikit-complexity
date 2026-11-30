@@ -53,7 +53,7 @@ class TopologyFunctionsPass(BasePass):
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.mathematics.networks import BarabasiAlbertSystem
-        >>> compilation = PassCompiler().prepare(BarabasiAlbertSystem()).run().compilation_
+        >>> compilation = PassCompiler().prepare(BarabasiAlbertSystem()).apply().compilation_
         >>> [request.owner for request in compilation.topology.requests]
         ['growth']
     """
@@ -66,7 +66,7 @@ class TopologyFunctionsPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('functions', 'topology')
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Compile the topology changes of the networks."""
         compilation = self.compilation_
         functions, jumps = compilation.functions, compilation.request_jumps

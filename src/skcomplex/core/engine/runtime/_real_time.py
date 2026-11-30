@@ -34,7 +34,7 @@ class RealTimeClock(BaseClock):
 
     Examples:
         >>> from skcomplex.core.engine.runtime import RealTimeClock
-        >>> clock = RealTimeClock(speed=100.0).prepare().run(1.0)
+        >>> clock = RealTimeClock(speed=100.0).prepare().apply(1.0)
         >>> clock.max_lag_ < 0.1
         True
     """
@@ -54,7 +54,7 @@ class RealTimeClock(BaseClock):
             error_msg = f'The speed of RealTimeClock is {self.speed!r}. Give a positive number.'
             raise ValidationError(error_msg)
 
-    def _run(self, inputs: float | None) -> None:
+    def _apply(self, inputs: float | None) -> None:
         """Sleep until the frame is due, or record the lag when the run is behind.
 
         Args:
@@ -66,7 +66,7 @@ class RealTimeClock(BaseClock):
                 No simulated time is passed.
         """
         if inputs is None:
-            error_msg = 'A clock runs on the simulated time since the start of the run. Pass it to `run`.'
+            error_msg = 'A clock runs on the simulated time since the start of the run. Pass it to `apply`.'
             raise ValidationError(error_msg)
         delay = self.started_ + inputs / self.speed - time.perf_counter()
         if delay > 0:

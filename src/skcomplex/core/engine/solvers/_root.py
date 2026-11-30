@@ -96,7 +96,7 @@ class RootSolver(Solver):
         indices = self.problem_.unknowns
         state = x.copy()
         state[indices] = unknowns
-        matrix = self._get_kernel().run(RunState(0.0, state, p)).values_
+        matrix = self._get_kernel().apply(RunState(0.0, state, p)).values_
         return csc_matrix(csc_matrix(matrix)[indices][:, indices], dtype=float)
 
     def _get_jacobian(self, unknowns: Array, x: Array, p: Array) -> Array:

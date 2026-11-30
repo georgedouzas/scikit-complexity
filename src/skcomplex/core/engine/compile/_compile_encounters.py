@@ -40,7 +40,7 @@ class CompileEncountersPass(BasePass):
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.social.opinion_dynamics import KineticOpinionSystem
-        >>> compilation = PassCompiler().prepare(KineticOpinionSystem()).run().compilation_
+        >>> compilation = PassCompiler().prepare(KineticOpinionSystem()).apply().compilation_
         >>> [encounter.kind for encounter in compilation.encounters]
         ['transition']
     """
@@ -53,7 +53,7 @@ class CompileEncountersPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('drawn', 'encounters')
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Compile the encounter laws of the drawn laws."""
         compilation = self.compilation_
         specs = Compilation._get_required(compilation.drawn, 'drawn')

@@ -85,7 +85,7 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         self.time_ = layout.time
         self.shifted_ = {}
 
-    def _run(self, inputs: list[BaseLaw] | None) -> None:
+    def _apply(self, inputs: list[BaseLaw] | None) -> None:
         """Set laws whose member offset reads are lowered to neighbour reads.
 
         The reads are of the index table of the group. A jump keeps a change whose target is not a symbolic expression,
@@ -308,11 +308,11 @@ class MemberShiftPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('shifted',)
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Lower the member offset reads of the corrected laws."""
         compilation = self.compilation_
         compilation.shifted = []
         for spec, laws in Compilation._get_required(compilation.corrected, 'corrected'):
             lowering = MemberLowering(spec).prepare(compilation)
-            compilation.shifted.append((spec, lowering.run(laws).lowered_))
+            compilation.shifted.append((spec, lowering.apply(laws).lowered_))
             lowering._apply_references()

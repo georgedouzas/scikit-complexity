@@ -220,7 +220,7 @@ SAVEPER = 1 ~ Years ~ |
 """
 folder = Path(tempfile.mkdtemp())
 (folder / 'people.mdl').write_text(text)
-translator = SystemDynamicsTranslator(folder / 'people.mdl').prepare().run()
+translator = SystemDynamicsTranslator(folder / 'people.mdl').prepare().apply()
 (folder / 'translated_people.py').write_text(translator.source_)
 sys.path.insert(0, str(folder))
 module = importlib.import_module('translated_people')

@@ -114,7 +114,7 @@ class ConservationObserver(BaseObserver):
         self.initial_: dict[str, float] | None = None
         self.scale_: dict[str, float] = {}
 
-    def _run(self, frame: Frame | None = None) -> None:
+    def _apply(self, frame: Frame | None = None) -> None:
         """Check the totals of a frame against the first frame.
 
         Args:

@@ -28,7 +28,7 @@ def test_hypergraph_random_walk_drift_follows_the_master_equation(backend):
     """Test that the drift equals `p T - p` for the size-biased transition matrix of the incidence matrix."""
     hypergraph = xgi.fast_random_hypergraph(12, [0.2, 0.05, 0.01], seed=2)
     problem = (
-        PassCompiler(backend=backend).prepare(HypergraphRandomWalkSystem(hypergraph).prepare().system_).run().problem_
+        PassCompiler(backend=backend).prepare(HypergraphRandomWalkSystem(hypergraph).prepare().system_).apply().problem_
     )
     state = problem.initial_state.copy()
     state[:] = np.random.default_rng(0).dirichlet(np.ones(state.size))

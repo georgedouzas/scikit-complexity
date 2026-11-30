@@ -39,7 +39,7 @@ class LowerFieldsPass(BasePass):
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.physics.heat import HeatDiffusionSystem
-        >>> compilation = PassCompiler().prepare(HeatDiffusionSystem()).run().compilation_
+        >>> compilation = PassCompiler().prepare(HeatDiffusionSystem()).apply().compilation_
         >>> compilation.limits
         [0.25]
     """
@@ -52,7 +52,7 @@ class LowerFieldsPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('corrected', 'written', 'limits', 'volume_limits', 'linear')
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Lower the differential operators of the corrected laws.
 
         Lowering the laws of a spec replaces the spec in the corrected laws, so their entry is read again.
@@ -117,7 +117,7 @@ class LowerFieldsPass(BasePass):
         if not any(FieldLowering._get_law_has_operators(law) for law in laws):
             return laws
         lowering = FieldLowering(spec).prepare(compilation)
-        result = lowering.run(laws).lowered_
+        result = lowering.apply(laws).lowered_
         lowering._apply_references()
         for key, items in lowering.written_.items():
             written[key] += items

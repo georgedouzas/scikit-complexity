@@ -137,7 +137,7 @@ class _ActivityRecorder(BaseConfig[None, RunState]):
                 profile[event.start - first.start + index] += value
         return _OpenEvent(first.start, first.time, profile, [rows for event in events for rows in event.members])
 
-    def _run(self, inputs: RunState | None) -> None:
+    def _apply(self, inputs: RunState | None) -> None:
         """Read the activity of one step and set the events it closes.
 
         Args:

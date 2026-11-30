@@ -802,7 +802,7 @@ def _drawn_vertices(fit: _Fit, rng: np.random.Generator) -> Array:
             error_msg = f'The network compiles to a {type(problem).__name__}, not a linear program.'
             raise AnalysisError(error_msg)
         state = RunState(0.0, problem.initial_state, problem.initial_parameters)
-        solved = problem.programs[0].run(state).values_
+        solved = problem.programs[0].apply(state).values_
         vertices.append(
             [
                 float(np.real(np.ravel(problem.states.read(solved, f'{cell.label}.{drawn.get_flux_name(name)}'))[0]))

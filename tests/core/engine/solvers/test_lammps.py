@@ -245,13 +245,16 @@ def test_lammps_periodic_box_matches_native():
 def test_lammps_walls_confine_atoms_on_their_own():
     """Test that LAMMPS walls keep atoms inside a reflecting box without the framework's boundary step."""
     problem = (
-        PassCompiler().prepare(IdealGasSystem(500, kT=4.0, size=10.0, random_state=0).prepare().system_).run().problem_
+        PassCompiler()
+        .prepare(IdealGasSystem(500, kT=4.0, size=10.0, random_state=0).prepare().system_)
+        .apply()
+        .problem_
     )
     backend = LammpsSolver(dt=0.01)
     backend.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     state = problem.initial_state
     for step in range(20):
-        state = backend.run(Step(step * 0.5, state, problem.initial_parameters, (step + 1) * 0.5)).state_
+        state = backend.apply(Step(step * 0.5, state, problem.initial_parameters, (step + 1) * 0.5)).state_
         positions = problem.states.read(state, 'gas.x')
         assert np.all((positions >= 0) & (positions <= 10))
 
@@ -332,13 +335,13 @@ def test_lammps_runs_10000_atoms_in_real_time():
         ],
         space=ContinuousSpace(extent=(121.0, 121.0), boundary='reflecting'),
     )
-    problem = PassCompiler().prepare(system).run().problem_
+    problem = PassCompiler().prepare(system).apply().problem_
     solver = LammpsSolver(dt=0.005).prepare(dataclasses.replace(problem, until=5.0))
     state, lags = solver.initial_state_, []
     start = time.perf_counter()
     for frame in range(100):
         step = Step(frame * 0.05, state, problem.initial_parameters, (frame + 1) * 0.05)
-        state = solver.run(step, final=frame == 99).state_
+        state = solver.apply(step, final=frame == 99).state_
         lags.append(time.perf_counter() - start - (frame + 1) * 0.05)
     assert max(lags) <= 0.2
 
@@ -351,13 +354,13 @@ def test_lammps_solver_is_an_external_solver():
 
 def test_lammps_final_run_closes_the_instance():
     """Test that the last frame of a run closes the LAMMPS instance, which runs again only once refitted."""
-    problem = PassCompiler().prepare(_lennard_jones_gas()).run().problem_
+    problem = PassCompiler().prepare(_lennard_jones_gas()).apply().problem_
     solver = LammpsSolver(dt=0.005).prepare(dataclasses.replace(problem, until=0.1))
     step = Step(0.0, problem.initial_state, problem.initial_parameters, 0.1)
-    state = solver.run(step, final=True).state_
+    state = solver.apply(step, final=True).state_
     assert solver.released_
     with pytest.raises(SolverError, match='closed its LAMMPS instance'):
-        solver.run(Step(0.1, state, problem.initial_parameters, 0.2))
+        solver.apply(Step(0.1, state, problem.initial_parameters, 0.2))
     solver = solver.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     assert not solver.released_
 
@@ -416,7 +419,7 @@ def test_lammps_runs_a_pair_force_within_a_radius_as_its_native_pair_style():
 
 def test_lammps_runs_a_pair_energy_as_a_lepton_pair_style():
     """Test that the energy of the pairs of a gas becomes a Lepton pair style of the distance."""
-    problem = PassCompiler().prepare(_lennard_jones_gas()).run().problem_
+    problem = PassCompiler().prepare(_lennard_jones_gas()).apply().problem_
     solver = LammpsSolver(dt=0.005).prepare(problem)
     commands = solver._get_pair_commands(problem, problem.initial_parameters)
     assert f'pair_coeff 1 1 lepton "4.0/r^12 - 4.0/r^6" {CUTOFF}' in commands

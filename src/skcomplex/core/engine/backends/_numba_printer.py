@@ -39,7 +39,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
 
     It turns the compiled laws of a problem into lines of Python that Numba compiles, which `NumbaBackend` then runs.
     `prepare(reductions)` starts an empty source and prints the function of the sums over members, or none for `None`,
-    and `run(blocks)` adds one entry function per kind of law to `code_`. A block is the label of the entry function,
+    and `apply(blocks)` adds one entry function per kind of law to `code_`. A block is the label of the entry function,
     its mode, `'add'`, `'assign'`, or `'concatenate'`, the kernels, and whether they read the sums. It writes the forces
     of a swarm, the updates of a cellular automaton, and the rates of a reaction network alike.
 
@@ -93,7 +93,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         if context is not None and context.steps:
             self._reduce_function(context, self.parallel)
 
-    def _run(self, inputs: Sequence[tuple[str, str, list[LawKernel], bool]] | None) -> None:
+    def _apply(self, inputs: Sequence[tuple[str, str, list[LawKernel], bool]] | None) -> None:
         """Print the kernels of every block into the source lines.
 
         Each block comes with its entry function.
@@ -107,7 +107,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
                 No blocks are passed.
         """
         if inputs is None:
-            error_msg = 'The Numba printer runs on the parts of a problem. Pass them to `run`.'
+            error_msg = 'The Numba printer runs on the parts of a problem. Pass them to `apply`.'
             raise ValidationError(error_msg)
         for label, mode, kernels, reduced in inputs:
             names = []
@@ -273,7 +273,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
             TypeError:
                 The printer keeps a compiled function instead of code.
         """
-        printed = printer.run(expressions).code_
+        printed = printer.apply(expressions).code_
         if not isinstance(printed, tuple):
             error_msg = f'The printer keeps assignments and codes, not a {type(printed).__name__}.'
             raise TypeError(error_msg)

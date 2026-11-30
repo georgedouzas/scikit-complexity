@@ -67,7 +67,7 @@ class OperatorKernel(BaseKernel):
         """Whether the coefficient depends on time."""
         return bool(self.coefficient.has(symbol('t')))
 
-    def _run(self, inputs: RunState | None) -> None:
+    def _apply(self, inputs: RunState | None) -> None:
         """Set the coefficient at the time and the parameters of the state.
 
         A constant matrix has coefficient 1.

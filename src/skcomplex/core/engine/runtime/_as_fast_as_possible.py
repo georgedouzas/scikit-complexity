@@ -27,7 +27,7 @@ class AsFastAsPossibleClock(BaseClock):
 
     Examples:
         >>> from skcomplex.core.engine.runtime import AsFastAsPossibleClock
-        >>> clock = AsFastAsPossibleClock().prepare().run(10.0)
+        >>> clock = AsFastAsPossibleClock().prepare().apply(10.0)
         >>> clock.max_lag_
         0.0
     """

@@ -111,7 +111,7 @@ class LatticeProblemPass(BasePass):
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.physics.statistical_mechanics import IsingSystem
-        >>> compilation = PassCompiler().prepare(IsingSystem()).run().compilation_
+        >>> compilation = PassCompiler().prepare(IsingSystem()).apply().compilation_
         >>> [type(step).__name__ for step in compilation.problem.lattice]
         ['MonteCarloKernel']
     """
@@ -124,7 +124,7 @@ class LatticeProblemPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('problem',)
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Add the lattice steps to the problem."""
         compilation = self.compilation_
         declarations = Compilation._get_required(compilation.layout, 'layout')
@@ -995,8 +995,8 @@ class LatticeProblemPass(BasePass):
             tuple(item[3] for item in found),
         )
         reads = [move.target, *neighbours, proposal, *(masks if masked else []), *extra]
-        objective_change = ExpressionPrinter(time=time, compiled=True).prepare(reads).run([change]).code_
-        intensity = ExpressionPrinter(time=time, compiled=True).prepare(extra).run([SR(sampler.intensity)]).code_
+        objective_change = ExpressionPrinter(time=time, compiled=True).prepare(reads).apply([change]).code_
+        intensity = ExpressionPrinter(time=time, compiled=True).prepare(extra).apply([SR(sampler.intensity)]).code_
         if not callable(objective_change) or not callable(intensity):
             error_msg = 'The compiled printer returned no function of the objective change or of the intensity.'
             raise TypeError(error_msg)
@@ -1005,7 +1005,7 @@ class LatticeProblemPass(BasePass):
             if bond is None
             else ExpressionPrinter(time=time, compiled=True)
             .prepare([move.target, neighbours[0], *extra])
-            .run([bond])
+            .apply([bond])
             .code_
         )
         if bond is not None and not callable(bond_change):

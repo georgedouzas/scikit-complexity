@@ -320,7 +320,7 @@ class LawKernel(BaseKernel):
         if not expressions:
             return None
         printer = ExpressionPrinter(time=self.time, compiled=True).prepare(self._arguments)
-        return ExpressionPrinter._get_function_of(printer.run(expressions).code_)
+        return ExpressionPrinter._get_function_of(printer.apply(expressions).code_)
 
     @functools.cached_property
     def _readers(self) -> dict[Expression, ReadFunction]:
@@ -458,7 +458,7 @@ class LawKernel(BaseKernel):
         if id(read) not in self._applied:
             values = [self._gather(item, x, p, pairs, t) for item in read.symbols]
             operand = read.get_operand_values(t, values, reference.entry.rows)
-            self._applied[id(read)] = read.run(RunState(t, operand, p)).values_
+            self._applied[id(read)] = read.apply(RunState(t, operand, p)).values_
         return self._applied[id(read)]
 
     def _get_reader(self, symbol: Expression) -> ReadFunction:
@@ -566,7 +566,7 @@ class LawKernel(BaseKernel):
             return any(self._reads_reduction(symbol) for symbol in reference.derived.symbols)
         return False
 
-    def _run(self, inputs: RunState | None) -> None:
+    def _apply(self, inputs: RunState | None) -> None:
         """Set the number of evaluation indices and one array of values per output.
 
         In pair mode, the pairs are set too.
@@ -576,7 +576,7 @@ class LawKernel(BaseKernel):
         self._applied.clear()
         self._source_values.clear()
         self._source_values.update(state.source or {})
-        pairs = self.pairs.run(state).pairs_[:2] if self.pairs is not None else None
+        pairs = self.pairs.apply(state).pairs_[:2] if self.pairs is not None else None
         size = len(pairs[0]) if pairs is not None else self.rows
         computed: list[npt.ArrayLike] = []
         if self._function is not None:

@@ -223,7 +223,7 @@ def test_reductions_agree_with_observables(system_class):
     observed, observables, paths = _observed(system_class)
     if OperatorCompiler._contains_operator(observed):
         pytest.skip('An operator system cannot share a co-simulation with classical readers.')
-    if str(PassCompiler().prepare(observed).run().problem_.form) == 'static solution':
+    if str(PassCompiler().prepare(observed).apply().problem_.form) == 'static solution':
         pytest.skip('A static system has no time axis, so rate laws of a continuous system cannot read its values.')
     if 'distribution' in system_class.topics:
         pytest.skip('The observables of a distribution take its moments, which laws read only inside its reductions.')
@@ -237,7 +237,7 @@ def test_reductions_agree_with_observables(system_class):
     ]
     nested = [dataclasses.replace(observable, label=f'system/{observable.label}') for observable in observables]
     system = System(elements=probes, systems=[observed], interactions=readers)
-    problem = PassCompiler(backend=NumpyBackend(), observables=nested).prepare(system).run().problem_
+    problem = PassCompiler(backend=NumpyBackend(), observables=nested).prepare(system).apply().problem_
     reading = next((item.problem for item in problem.partitions if 'probe_0' in item.owners), problem)
     x, p = problem.initial_state, problem.initial_parameters
     rates = reading.drift(0.0, x, p)
@@ -257,7 +257,7 @@ def test_laws_read_an_observable_of_time():
     ]
     reader = ReadInteraction('read', probe='probe', source='system/energy')
     system = System(elements=[Element('probe', values={'y': 0.0})], systems=[observed], interactions=[reader])
-    problem = PassCompiler(backend=NumpyBackend(), observables=observables).prepare(system).run().problem_
+    problem = PassCompiler(backend=NumpyBackend(), observables=observables).prepare(system).apply().problem_
     reading = next((item.problem for item in problem.partitions if 'probe' in item.owners), problem)
     x, p = problem.initial_state, problem.initial_parameters
     rates = reading.drift(1.0, x, p)
@@ -270,11 +270,13 @@ def test_function_observable_reads_the_names_of_its_own_system():
     """Test that a function observable of a nested system reads its values by their names within that system."""
     system = _composite(LatticeGaugeFieldsSystem(size=4))
     observables = _tuned_observables(LatticeGaugeFieldsSystem(size=4))
-    alone = PassCompiler(backend=NumpyBackend(), observables=observables).prepare(system).run().problem_
+    alone = PassCompiler(backend=NumpyBackend(), observables=observables).prepare(system).apply().problem_
     expected = ObservableEvaluator(alone).prepare().evaluate(0.0, alone.initial_state, alone.initial_parameters)
     system.label = 'system'
     nested = [dataclasses.replace(item, label=f'system/{item.label}') for item in observables]
-    problem = PassCompiler(backend=NumpyBackend(), observables=nested).prepare(System(systems=[system])).run().problem_
+    problem = (
+        PassCompiler(backend=NumpyBackend(), observables=nested).prepare(System(systems=[system])).apply().problem_
+    )
     recorded = ObservableEvaluator(problem).prepare().evaluate(0.0, problem.initial_state, problem.initial_parameters)
     assert recorded['system/mean_plaquette'] == pytest.approx(expected['mean_plaquette'])
 
@@ -365,7 +367,7 @@ def test_observable_evaluator_lowers_field_operators():
     values = np.sin(np.pi * np.arange(1, 9) / 9)
     field = Element('field', values={'u': values}, space=LatticeSpace(8, boundary={'u': ('fixed', 0)}))
     observable = Observable('psi', _field_streamfunction, group='field', kind=_field_values)
-    problem = PassCompiler(observables=[observable]).prepare(System(elements=[field])).run().problem_
+    problem = PassCompiler(observables=[observable]).prepare(System(elements=[field])).apply().problem_
     evaluator = ObservableEvaluator(problem).prepare()
     psi = evaluator.evaluate(0.0, problem.initial_state, problem.initial_parameters)['psi']
     stencil = np.diff(np.concatenate([[0.0], psi, [0.0]]), 2)
@@ -375,13 +377,13 @@ def test_observable_evaluator_lowers_field_operators():
 def test_observable_evaluator_get_namespace_of():
     """Test `ObservableEvaluator._get_namespace_of` on a small case."""
     system = System(elements=[PopulationElement('rabbits')])
-    problem = PassCompiler().prepare(system).run().problem_
+    problem = PassCompiler().prepare(system).apply().problem_
     assert str(ObservableEvaluator._get_namespace_of(problem).rabbits.x) == 'x_rabbits'
 
 
 def test_observable_evaluator_get_held_reductions_of():
     """Test `ObservableEvaluator._get_held_reductions_of` on a small case."""
-    problem = PassCompiler().prepare(HarvestingSystem().prepare().system_).run().problem_
+    problem = PassCompiler().prepare(HarvestingSystem().prepare().system_).apply().problem_
     assert [path for path, _ in ObservableEvaluator._get_held_reductions_of(problem)] == ['village/farmers_count']
 
 
@@ -584,7 +586,7 @@ def test_laws_read_a_reduction_of_the_derivatives_of_members():
     observables = [Observable('system/speed', _member_speed, group='masses', kind='mean')]
     reader = ReadInteraction('read', probe='probe', source='system/speed')
     system = System(elements=[Element('probe', values={'y': 0.0})], systems=[observed], interactions=[reader])
-    problem = PassCompiler(backend=NumpyBackend(), observables=observables).prepare(system).run().problem_
+    problem = PassCompiler(backend=NumpyBackend(), observables=observables).prepare(system).apply().problem_
     reading = next((item.problem for item in problem.partitions if 'probe' in item.owners), problem)
     x, p = problem.initial_state, problem.initial_parameters
     x[problem.states.get_entry("system/masses.x_d1").start :][:3] = [1.0, -2.0, 0.5]

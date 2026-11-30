@@ -44,7 +44,7 @@ class BoundaryLawsPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('collected',)
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Add the boundary laws of continuous spaces."""
         compilation = self.compilation_
         compilation.collected = [

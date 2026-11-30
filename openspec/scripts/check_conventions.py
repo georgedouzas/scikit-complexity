@@ -162,7 +162,7 @@ CONCEPT_EXCEPTIONS = (Path('core') / 'components' / 'laws' / 'utils',)
 COMPONENTS_ROOT = Path('core') / 'components'
 COMPONENTS_TYPES = 'types.py'
 DECLARATION_RECORDS = ('_State', '_Parameter', '_RoleBinding')
-COMPONENT_HOOKS = ('run', '_get_laws')
+COMPONENT_HOOKS = ('apply', '_get_laws')
 GENERATED_CLASSES_ALLOWED = {'core/engine/solvers/_mesa.py': 2}
 FIELDS = (
     'biology',
@@ -1477,10 +1477,10 @@ def _own_classes(module: ModuleType) -> Iterator[tuple[str, type]]:
             yield name, value
 
 
-def check_components_prepare_and_never_run(root: Path) -> list[str]:
-    """Return every component class that has a public `run` or the old hook `_get_laws`.
+def check_components_prepare_and_never_apply(root: Path) -> list[str]:
+    """Return every component class that has a public `apply` or the old hook `_get_laws`.
 
-    A component, such as an element or an interaction, only prepares. Engine classes, such as solvers, run.
+    A component, such as an element or an interaction, only prepares. Engine classes, such as solvers, also apply.
     """
     component = importlib.import_module('skcomplex.core.components.base').BaseComponent
     return [
@@ -2510,7 +2510,7 @@ def check_part_names_are_named(folder: Path) -> list[str]:
                 \"\"\"Return the parts of the system.\"\"\"
                 return [real_part(namespace.z)]
 
-            def _run(self, value):
+            def _apply(self, value):
                 \"\"\"Set its real part.\"\"\"
         """,
     )
@@ -2634,7 +2634,7 @@ CHECKS = (
     check_every_general_module_serves_two_fields,
     check_core_names_no_moved_class,
     check_elements_keep_reserved_names_for_settings,
-    check_components_prepare_and_never_run,
+    check_components_prepare_and_never_apply,
     check_systems_prepare_and_simulate,
 )
 

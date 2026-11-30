@@ -248,7 +248,7 @@ def test_stratonovich_geometric_brownian_motion(method):
         [
             SDESolver(method=method, dt=0.01)
             .prepare(dataclasses.replace(system, random_state=seed))
-            .run(Step(0.0, system.initial_state, system.initial_parameters, 1.0))
+            .apply(Step(0.0, system.initial_state, system.initial_parameters, 1.0))
             .state_[0]
             for seed in range(1000)
         ],
@@ -306,7 +306,7 @@ def test_events_are_attached_to_frames():
     frames = []
 
     class Collector(BaseObserver):
-        def _run(self, inputs):
+        def _apply(self, inputs):
             if inputs is not None:
                 frames.append(inputs)
 

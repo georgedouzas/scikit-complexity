@@ -34,7 +34,7 @@ class ScalingConfig(BaseConfig):
     def _prepare(self, context):
         self.offset_ = 0 if context is None else context
 
-    def _run(self, inputs):
+    def _apply(self, inputs):
         self.scaled_ = self.factor * inputs + self.offset_
 
     def _release(self):
@@ -45,7 +45,7 @@ def test_verbs_prepare_and_run():
     """Test that preparing against a context and running act through the hooks."""
     config = ScalingConfig(3).prepare(1)
     assert config.offset_ == 1
-    assert config.run(2) is config
+    assert config.apply(2) is config
     assert config.scaled_ == 7
 
 
@@ -78,7 +78,7 @@ def test_bases_list_their_methods():
         return {name for name, value in inspect.getmembers(klass) if not name.startswith('_') and callable(value)}
 
     params = {'get_params', 'set_params', 'get_metadata_routing'}
-    assert get_public_methods(BaseConfig) == params | {'get_tags', 'prepare', 'run'}
+    assert get_public_methods(BaseConfig) == params | {'get_tags', 'prepare', 'apply'}
     assert get_public_methods(BaseComponent) == params | {'get_tags', 'prepare', 'get_declarations', 'get_declared'}
     assert not issubclass(BaseComponent, BaseConfig)
 
@@ -95,9 +95,9 @@ def test_bad_component_fails_before_it_is_prepared():
 def test_final_run_releases():
     """Test that only the final run releases what preparing acquired."""
     config = ScalingConfig().prepare()
-    config.run(1)
+    config.apply(1)
     assert not hasattr(config, 'released_')
-    config.run(1, final=True)
+    config.apply(1, final=True)
     assert config.released_
 
 
@@ -106,7 +106,7 @@ def test_verbs_return_the_object():
     config = ScalingConfig()
     assert config.prepare() is config
     assert config.prepare() is config
-    assert config.run(1) is config
+    assert config.apply(1) is config
 
 
 def test_settings_follow_scikit_learn():
@@ -117,13 +117,13 @@ def test_settings_follow_scikit_learn():
 
 
 def test_a_class_without_a_hook_cannot_be_created():
-    """Test that a configurable class that implements `_prepare` but not `_run` cannot be created."""
+    """Test that a configurable class that implements `_prepare` but not `_apply` cannot be created."""
 
     class IdleConfig(BaseConfig):
         def _prepare(self, context):
             pass
 
-    with pytest.raises(TypeError, match='_run'):
+    with pytest.raises(TypeError, match='_apply'):
         IdleConfig()
 
 
@@ -156,7 +156,7 @@ def test_clone_copies_mutable_settings():
         def _prepare(self, context):
             pass
 
-        def _run(self, inputs):
+        def _apply(self, inputs):
             pass
 
     config = WindowConfig(sizes=[1, 2], window=Window())
@@ -167,11 +167,11 @@ def test_clone_copies_mutable_settings():
 
 
 def test_values_are_plain_frozen_dataclasses():
-    """Test that an observable and a matrix group are frozen dataclasses with no base, `prepare`, or `run`."""
+    """Test that an observable and a matrix group are frozen dataclasses with no base, `prepare`, or `apply`."""
     for value in (Observable, MatrixGroup):
         assert value.__bases__ == (object,)
         assert value.__dataclass_params__.frozen
         assert not hasattr(value, 'prepare')
-        assert not hasattr(value, 'run')
+        assert not hasattr(value, 'apply')
     with pytest.raises(dataclasses.FrozenInstanceError):
         Observable('mean', 0).label = 'other'

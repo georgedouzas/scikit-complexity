@@ -65,7 +65,7 @@ def test_quantum_heisenberg_rejects_unknown_options(values, message):
 def test_quantum_heisenberg_streams_a_light_cone(tmp_path):
     """Test that the chain logs a space-time image of the local magnetisation as its primary view."""
     system = QuantumHeisenbergSystem(initial='domain_wall', boundary='open')
-    problem = QuantumCompiler().prepare(system.prepare().system_).run().problem_
+    problem = QuantumCompiler().prepare(system.prepare().system_).apply().problem_
     blueprint = RerunObserver(blueprint='default').prepare(problem).blueprint_
     first = blueprint.root_container.contents[0]
     assert isinstance(first, rrb.Container | rrb.Spatial2DView)

@@ -46,15 +46,15 @@ def test_classes_derive_from_a_base():
 def test_verbs_take_one_input():
     """A visual prepares on a problem and runs on a frame."""
     assert list(inspect.signature(package.BaseVisual.prepare).parameters) == ['self', 'problem']
-    assert list(inspect.signature(package.BaseVisual.run).parameters) == ['self', 'frame', 'final']
+    assert list(inspect.signature(package.BaseVisual.apply).parameters) == ['self', 'frame', 'final']
 
 
 def test_views_of_builtin_visuals():
     """Test that the scalars, 3D points, image, and network agents visuals declare their views."""
-    lotka = PassCompiler().prepare(LotkaVolterraSystem().prepare().system_).run().problem_
-    gas = PassCompiler().prepare(IdealGasSystem(n_molecules=10, n_dim=3).prepare().system_).run().problem_
-    gray = PassCompiler().prepare(GrayScottSystem(shape=(16, 16)).prepare().system_).run().problem_
-    voters = PassCompiler().prepare(VoterSystem().prepare().system_).run().problem_
+    lotka = PassCompiler().prepare(LotkaVolterraSystem().prepare().system_).apply().problem_
+    gas = PassCompiler().prepare(IdealGasSystem(n_molecules=10, n_dim=3).prepare().system_).apply().problem_
+    gray = PassCompiler().prepare(GrayScottSystem(shape=(16, 16)).prepare().system_).apply().problem_
+    voters = PassCompiler().prepare(VoterSystem().prepare().system_).apply().problem_
     views = [
         ScalarsVisual(path=lotka.elements[0].path).prepare(lotka).views_[0],
         PointsVisual(position='x', states=(), path=gas.elements[0].path).prepare(gas).views_[0],
@@ -67,5 +67,5 @@ def test_views_of_builtin_visuals():
 
 def test_views_of_user_visual_are_empty_by_default():
     """Test that a visual that declares no views is left out of the layout."""
-    problem = PassCompiler().prepare(LotkaVolterraSystem().prepare().system_).run().problem_
+    problem = PassCompiler().prepare(LotkaVolterraSystem().prepare().system_).apply().problem_
     assert BaseVisual(path=problem.elements[0].path).prepare(problem).views_ == []

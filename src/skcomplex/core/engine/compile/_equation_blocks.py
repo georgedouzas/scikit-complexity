@@ -72,11 +72,11 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
     """A lowering that solves the equations of a system for its algebraic states.
 
     An algebraic state is fixed at every moment by equations, such as the currents of a circuit that Kirchhoff's laws
-    fix. `run(specs)` matches every equation to the unknown it solves, orders the matched pairs into blocks that can be
-    solved one after the other, and solves every block: a small linear block by hand, a large linear block by a linear
-    solve, and any other block numerically by `scipy.optimize.root`. The laws that read algebraic states then read their
-    solutions, and `lowered_` holds a rate law per highest derivative and an algebraic law per algebraic state. It
-    solves circuits, motors, and networks of pipes.
+    fix. `apply(specs)` matches every equation to the unknown it solves, orders the matched pairs into blocks that can
+    be solved one after the other, and solves every block: a small linear block by hand, a large linear block by a
+    linear solve, and any other block numerically by `scipy.optimize.root`. The laws that read algebraic states then
+    read their solutions, and `lowered_` holds a rate law per highest derivative and an algebraic law per algebraic
+    state. It solves circuits, motors, and networks of pipes.
 
     Read more in the user guide, under Extend the library.
 
@@ -261,7 +261,7 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
     @staticmethod
     def _get_printed(expressions: Sequence[Expression], arguments: Sequence[Expression], time: Expression) -> _Printed:
         """Return the function of time and arguments that evaluates expressions."""
-        function = ExpressionPrinter(time=time, compiled=True).prepare(list(arguments)).run(expressions).code_
+        function = ExpressionPrinter(time=time, compiled=True).prepare(list(arguments)).apply(expressions).code_
         if not callable(function):
             error_msg = 'The printer returns no function of the equations of a block.'
             raise TypeError(error_msg)
@@ -562,7 +562,7 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
             return None, ()
         return groups[0], tuple(dict.fromkeys([*groups[1:], *aligned]))
 
-    def _run(self, inputs: Sequence[tuple[KernelScope, list[BaseLaw | _Relation]]] | None) -> None:
+    def _apply(self, inputs: Sequence[tuple[KernelScope, list[BaseLaw | _Relation]]] | None) -> None:
         """Set `lowered_`, the specs without their relations and a spec of unknowns.
 
         The last spec holds the laws of the unknowns.

@@ -365,7 +365,7 @@ def _clone(
     rng = np.random.default_rng(random_state)
     settings = {'dt': interval, **(simulation or {})}
     compiled = system if isinstance(system, Problem) else compile_problem(system)[0]
-    first = Simulation(compiled).set_params(**settings).prepare().run(until=interval)
+    first = Simulation(compiled).set_params(**settings).prepare().apply(until=interval)
     problem = first.problem_
     states = np.tile(problem.initial_state, (population, 1))
     log_growth, effective = 0.0, float(population)
@@ -374,7 +374,7 @@ def _clone(
         for index in range(population):
             start = replace(problem, initial_state=states[index].copy())
             seed = int(rng.integers(2**31 - 1))
-            run = Simulation(start, random_state=seed).set_params(**settings).prepare().run(until=interval)
+            run = Simulation(start, random_state=seed).set_params(**settings).prepare().apply(until=interval)
             increments[index] = _increment(observable, run.trajectory_)
             states[index] = np.asarray(run.trajectory_.states)[-1]
         logs = tilt * increments

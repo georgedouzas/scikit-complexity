@@ -52,7 +52,7 @@ class ExtendProblemPass(BasePass):
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.engineering.processes import BathtubSystem
-        >>> PassCompiler().prepare(BathtubSystem()).run().compilation_.problem.transfer_network.quantities
+        >>> PassCompiler().prepare(BathtubSystem()).apply().compilation_.problem.transfer_network.quantities
         {'water': ('tub.water',)}
     """
 
@@ -226,7 +226,7 @@ class ExtendProblemPass(BasePass):
             ),
         )
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Add what the form of the pass needs to the problem."""
         compilation = self.compilation_
         problem = Compilation._get_required(compilation.problem, 'problem')

@@ -77,7 +77,7 @@ def _timed_dam_break(closed):
     solver = RungeKuttaSolver(method='ssprk', dt=0.01).prepare(dataclasses.replace(problem, until=0.5))
     step = Step(0.0, solver.initial_state_.copy(), problem.initial_parameters.copy(), 0.5)
     start = time.perf_counter()
-    state = solver.run(step, final=True).state_
+    state = solver.apply(step, final=True).state_
     return time.perf_counter() - start, state
 
 

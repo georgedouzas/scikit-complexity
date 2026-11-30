@@ -47,7 +47,7 @@ class ProblemPass(BasePass):
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-        >>> compilation = PassCompiler().prepare(LotkaVolterraSystem()).run().compilation_
+        >>> compilation = PassCompiler().prepare(LotkaVolterraSystem()).apply().compilation_
         >>> compilation.problem.states.names
         ['prey.x', 'predators.x']
     """
@@ -70,7 +70,7 @@ class ProblemPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('problem',)
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Assemble the problem."""
         compilation = self.compilation_
         compilation.problem = self._get_problem_of(compilation)
@@ -377,7 +377,7 @@ class ProblemPass(BasePass):
                 'Events and delays read states and parameters of single elements and interactions.'
             )
             raise ValidationError(error_msg)
-        function = ExpressionPrinter(time=time, compiled=True).prepare(arguments).run(values).code_
+        function = ExpressionPrinter(time=time, compiled=True).prepare(arguments).apply(values).code_
         if not callable(function):
             error_msg = f'The printer returns no function of the events or delays of {owner}.'
             raise TypeError(error_msg)
@@ -449,7 +449,7 @@ class ProblemPass(BasePass):
         reads = [
             (spec.references[item].is_state, ProblemPass._reset_indices(spec.references[item])) for item in arguments
         ]
-        function = ExpressionPrinter(time=time, compiled=True).prepare(arguments).run(values).code_
+        function = ExpressionPrinter(time=time, compiled=True).prepare(arguments).apply(values).code_
         if not callable(function):
             error_msg = f'The printer returns no function of the resets of an event of {spec.owner}.'
             raise TypeError(error_msg)
@@ -495,7 +495,7 @@ class ProblemPass(BasePass):
         reads = [
             (spec.references[item].is_state, ProblemPass._reset_indices(spec.references[item])) for item in arguments
         ]
-        function = ExpressionPrinter(time=time, compiled=True).prepare(arguments).run([guard]).code_
+        function = ExpressionPrinter(time=time, compiled=True).prepare(arguments).apply([guard]).code_
         if not callable(function):
             error_msg = f'The printer returns no function of the guard of an event of {spec.owner}.'
             raise TypeError(error_msg)
@@ -667,7 +667,7 @@ class ProblemPass(BasePass):
         """
         expression = SR(value)
         arguments = sorted(symbols_of([expression]) - {time}, key=str)
-        function = ExpressionPrinter(time=time, compiled=True).prepare(arguments).run([expression]).code_
+        function = ExpressionPrinter(time=time, compiled=True).prepare(arguments).apply([expression]).code_
         if not callable(function):
             error_msg = f'The printer returns no function of an event of {spec.owner}.'
             raise TypeError(error_msg)

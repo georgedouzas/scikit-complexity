@@ -67,7 +67,7 @@ def _advance(stepper, problem, until, frames=1):
     x, t = problem.initial_state, 0.0
     for index in range(frames):
         following = until * (index + 1) / frames
-        x = stepper.run(Step(t, x, problem.initial_parameters, following)).state_
+        x = stepper.apply(Step(t, x, problem.initial_parameters, following)).state_
         t = following
     return x
 
@@ -130,8 +130,8 @@ def test_scheme_restarts_after_a_change_of_a_fractional_state():
     stepper = FractionalSolver(method='grunwald-letnikov', dt=0.01)
     stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     p = problem.initial_parameters
-    stepper.run(Step(0.0, problem.initial_state, p, 1.0))
-    restarted = stepper.run(Step(1.0, np.array([1.0]), p, 2.0)).state_
+    stepper.apply(Step(0.0, problem.initial_state, p, 1.0))
+    restarted = stepper.apply(Step(1.0, np.array([1.0]), p, 2.0)).state_
     fresh = _advance(FractionalSolver(method='grunwald-letnikov', dt=0.01), problem, 1.0)
     assert restarted == pytest.approx(fresh, abs=1e-12)
 
@@ -142,7 +142,7 @@ def test_scheme_rejects_times_off_the_grid():
     stepper = FractionalSolver(method='l1', dt=0.1)
     stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     with pytest.raises(SolverError, match='multiple of dt'):
-        stepper.run(Step(0.0, problem.initial_state, problem.initial_parameters, 0.25))
+        stepper.apply(Step(0.0, problem.initial_state, problem.initial_parameters, 0.25))
 
 
 @pytest.mark.parametrize(

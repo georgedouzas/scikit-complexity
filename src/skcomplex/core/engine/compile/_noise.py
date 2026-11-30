@@ -63,7 +63,7 @@ class NoisePass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('corrected',)
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Add the drift corrections of the noise laws."""
         compilation = self.compilation_
         compilation.corrected = self._copy_with_noise_corrections(

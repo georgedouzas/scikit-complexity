@@ -92,11 +92,12 @@ class _ValidationReport:
 class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
     """An abstract compiler that turns a system into a problem that a solver runs.
 
-    `prepare(system)` checks the settings and the system and lists what is wrong in `report_`, and `run(initial_state)`
-    raises the errors of the report and sets `problem_`, the compiled problem, and `solver_`, the solver that runs it.
-    A subclass fills in the hooks `_issues` and `_compile`, and a compiler of a kind of problem that the engine does not
-    know names the solver of its problems in `_get_solver`. `PassCompiler` compiles every system of the catalog, and a
-    field package writes its own compiler on this base, as the quantum package does for operators.
+    `prepare(system)` checks the settings and the system and lists what is wrong in `report_`, and
+    `apply(initial_state)` raises the errors of the report and sets `problem_`, the compiled problem, and `solver_`, the
+    solver that runs it. A subclass fills in the hooks `_issues` and `_compile`, and a compiler of a kind of problem
+    that the engine does not know names the solver of its problems in `_get_solver`. `PassCompiler` compiles every
+    system of the catalog, and a field package writes its own compiler on this base, as the quantum package does for
+    operators.
 
     Read more in the user guide, under Extend the library.
 
@@ -260,7 +261,7 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
         del problem
         return None
 
-    def _run(self, inputs: Mapping[str, object] | None) -> None:
+    def _apply(self, inputs: Mapping[str, object] | None) -> None:
         """Raise the errors of the report and compile the prepared system.
 
         The compiled problem goes to `problem_` and its solver to `solver_`.
@@ -518,7 +519,7 @@ class BasePass(BaseConfig[Compilation, None]):
     A compilation turns a system into a problem in small steps, and each step is a pass, such as the pass that finds
     the states of every element or the pass that writes the equations. A pass names the fields of the compilation it
     reads and writes in the hooks `_get_reads` and `_get_writes`, which set the order in which the passes run.
-    `prepare(compilation)` takes the compilation, and `run()` calls the hook `_run`, which reads its fields from
+    `prepare(compilation)` takes the compilation, and `apply()` calls the hook `_apply`, which reads its fields from
     `compilation_` and writes the new ones. A field package adds a pass on this base to compile laws of its own.
 
     Read more in the user guide, under Extend the library.
@@ -569,7 +570,7 @@ class BasePass(BaseConfig[Compilation, None]):
             raise ValidationError(error_msg)
         self.compilation_ = context
 
-    def _run(self, inputs: None = None) -> None:
+    def _apply(self, inputs: None = None) -> None:
         """Read and write the fields of the compilation the pass uses.
 
         The pass reads some fields of its compilation and writes others.
@@ -685,10 +686,10 @@ class BaseLowering[LoweredT, InputT](BaseConfig[Compilation, InputT]):
     To lower a law is to rewrite it in simpler terms that the numeric functions can evaluate, such as a random draw read
     as a number stored after the parameters, or a Laplacian read as the values of the neighbouring sites. One pass
     creates the lowering, later passes may finish it, and the compilation keeps it. The constructor stores what the
-    lowering reads, `prepare(compilation)` gathers what it needs from the compilation, and `run(laws)` sets `lowered_`,
-    the rewritten laws. A subclass fills in the hooks `_prepare` and `_run`. A lowering that adds new symbols to the
-    laws notes where they read their values with `_add_reference`, and `_apply_references` gives every changed component
-    the new references, in every field of the compilation.
+    lowering reads, `prepare(compilation)` gathers what it needs from the compilation, and `apply(laws)` sets
+    `lowered_`, the rewritten laws. A subclass fills in the hooks `_prepare` and `_apply`. A lowering that adds new
+    symbols to the laws notes where they read their values with `_add_reference`, and `_apply_references` gives every
+    changed component the new references, in every field of the compilation.
 
     Read more in the user guide, under Extend the library.
 
@@ -771,7 +772,7 @@ class BaseLowering[LoweredT, InputT](BaseConfig[Compilation, InputT]):
         """
         del specs
 
-    def _run(self, inputs: InputT | None) -> None:
+    def _apply(self, inputs: InputT | None) -> None:
         """Lower laws into `lowered_`, in the shape of the input.
 
         Args:

@@ -76,7 +76,7 @@ def _rate(label, target, state, rate, source=None):
 
 def _rates(system, backend, name):
     """Return the rates of a dotted state of a system at its initial state."""
-    problem = PassCompiler(backend=backend()).prepare(system).run().problem_
+    problem = PassCompiler(backend=backend()).prepare(system).apply().problem_
     rates = np.asarray(problem.drift(0.0, problem.initial_state, problem.initial_parameters))
     entry = next(item for item in problem.states.entries if item.name == name)
     return rates[entry.start : entry.start + entry.size]

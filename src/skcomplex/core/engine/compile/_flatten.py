@@ -55,7 +55,7 @@ class FlattenPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('nodes',)
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Flatten the system into its nodes."""
         compilation = self.compilation_
         compilation.nodes = self._flatten_system(compilation.system)

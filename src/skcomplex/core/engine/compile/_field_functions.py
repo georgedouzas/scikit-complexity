@@ -49,7 +49,7 @@ class FieldFunctionsPass(BasePass):
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.physics.heat import HeatDiffusionSystem
-        >>> compilation = PassCompiler().prepare(HeatDiffusionSystem()).run().compilation_
+        >>> compilation = PassCompiler().prepare(HeatDiffusionSystem()).apply().compilation_
         >>> compilation.functions.equations
         {'plate.u[i]': D_plate*laplacian(u_plate)}
     """
@@ -62,7 +62,7 @@ class FieldFunctionsPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('functions', 'volumes', 'symmetries', 'constrained')
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Add the discretizations of the fields to the numeric functions."""
         compilation = self.compilation_
         functions, written = compilation.functions, compilation.written
@@ -265,7 +265,7 @@ class FieldFunctionsPass(BasePass):
         def conserved(t: float, x: Array, p: Array) -> Array:
             rates = np.asarray(drift(t, x, p), dtype=float)
             for volume in volumes:
-                rates = rates + np.asarray(volume.run(RunState(t, x, p)).values_, dtype=float)
+                rates = rates + np.asarray(volume.apply(RunState(t, x, p)).values_, dtype=float)
             return rates
 
         return conserved
@@ -475,7 +475,7 @@ class FieldFunctionsPass(BasePass):
             if eigenvalues is None:
                 return ()
             found.append(eigenvalues)
-        return tuple(FieldFunctionsPass._get_function_of(printer.run(values).code_, owner) for values in found)
+        return tuple(FieldFunctionsPass._get_function_of(printer.apply(values).code_, owner) for values in found)
 
     @staticmethod
     def _reads_along_axis(
@@ -553,7 +553,7 @@ class FieldFunctionsPass(BasePass):
             )
             if not linear:
                 return ()
-            functions.append(FieldFunctionsPass._get_function_of(printer.run(drifts).code_, owner))
+            functions.append(FieldFunctionsPass._get_function_of(printer.apply(drifts).code_, owner))
         return tuple(functions)
 
     @staticmethod
@@ -647,11 +647,11 @@ class FieldFunctionsPass(BasePass):
         columns = list(zip(*expressions, strict=True))
         printer = ExpressionPrinter(time=TIME, compiled=True).prepare([*states, *symbols])
         fluxes = tuple(
-            FieldFunctionsPass._get_function_of(printer.run(list(column)).code_, owner) for column in columns
+            FieldFunctionsPass._get_function_of(printer.apply(list(column)).code_, owner) for column in columns
         )
         jacobians = tuple(
             FieldFunctionsPass._get_function_of(
-                printer.run([value.diff(state) for value in column for state in states]).code_,
+                printer.apply([value.diff(state) for value in column for state in states]).code_,
                 owner,
             )
             for column in columns
@@ -665,7 +665,7 @@ class FieldFunctionsPass(BasePass):
             critical_printer = ExpressionPrinter(time=TIME, compiled=True).prepare(symbols)
             for column in columns:
                 found = [item.rhs() for item in solve(column[0].diff(states[0]) == 0, states[0])]
-                roots.append(FieldFunctionsPass._get_function_of(critical_printer.run(found).code_, owner))
+                roots.append(FieldFunctionsPass._get_function_of(critical_printer.apply(found).code_, owner))
             critical = tuple(roots)
         references = {key: item for _, _, read in laws for key, item in read.items()}
         boundaries = tuple(

@@ -86,7 +86,7 @@ def test_reaction_of_unknown_mode_is_rejected():
         ],
     )
     with pytest.raises(ValidationError, match='binding'):
-        PassCompiler().prepare(system).run()
+        PassCompiler().prepare(system).apply()
 
 
 def test_chemical_langevin_network_conserves_totals():

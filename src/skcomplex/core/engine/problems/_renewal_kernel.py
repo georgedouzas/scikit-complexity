@@ -259,7 +259,7 @@ class RenewalKernel(BaseKernel):
             raise SolverError(error_msg)
         return times + waiting
 
-    def _run(self, inputs: RunState | None) -> None:
+    def _apply(self, inputs: RunState | None) -> None:
         """Set the next renewal time of every member, drawn from the state.
 
         It is drawn as if every member renewed at its time.

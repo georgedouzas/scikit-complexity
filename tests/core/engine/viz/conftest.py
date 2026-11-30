@@ -49,7 +49,7 @@ def _frames(
     class KeepObserver(BaseObserver):
         """Observer that keeps every frame."""
 
-        def _run(self, inputs: Frame | None) -> None:
+        def _apply(self, inputs: Frame | None) -> None:
             """Keep a frame."""
             if inputs is not None:
                 frames.append(inputs)
@@ -129,7 +129,7 @@ def log_agents() -> Callable[..., BaseVisual]:
                 prepared,
                 {path: snapshot},
             )
-            visual.run(frame)
+            visual.apply(frame)
         return visual
 
     return log

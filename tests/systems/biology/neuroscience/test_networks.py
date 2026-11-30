@@ -94,8 +94,8 @@ def _previous_legion():
 
 def test_legion_rates_equal_the_coupling_written_in_the_element():
     """Test that the rates of the rebuilt coupling equal those of the previous element at many random states."""
-    problem = PassCompiler().prepare(LegionSystem().prepare().system_).run().problem_
-    previous = PassCompiler().prepare(_previous_legion()).run().problem_
+    problem = PassCompiler().prepare(LegionSystem().prepare().system_).apply().problem_
+    previous = PassCompiler().prepare(_previous_legion()).apply().problem_
     assert list(problem.states.names) == list(previous.states.names)
     rng = np.random.default_rng(0)
     for _ in range(200):

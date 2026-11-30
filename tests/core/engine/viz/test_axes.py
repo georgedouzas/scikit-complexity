@@ -70,13 +70,13 @@ def _logged(state, scalar, every):
     frames = []
 
     class FrameObserver(RerunObserver):
-        def _run(self, inputs):
+        def _apply(self, inputs):
             if inputs is not None:
                 frames.append(inputs)
 
     system.simulate(until=0.2, dt=0.1, observers=[FrameObserver()])
     for frame in frames:
-        visual.run(frame)
+        visual.apply(frame)
     return recording.logged, len(frames), visual
 
 

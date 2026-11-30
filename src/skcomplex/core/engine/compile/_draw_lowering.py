@@ -98,7 +98,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.physics.active_matter import VicsekSystem
         >>> compilation = PassCompiler().prepare(VicsekSystem()).compilation_
-        >>> DrawLowering().prepare(compilation).run(compilation.shifted).draws_.size
+        >>> DrawLowering().prepare(compilation).apply(compilation.shifted).draws_.size
         400
     """
 
@@ -133,7 +133,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
         held = backend.get_tags().backend_tags if backend is not None else None
         self.relaxes_ = held is not None and held.differentiable
 
-    def _run(self, inputs: list[tuple[KernelScope, list[BaseLaw]]] | None) -> None:
+    def _apply(self, inputs: list[tuple[KernelScope, list[BaseLaw]]] | None) -> None:
         """Set the laws of every kernel spec with the draws of their updates replaced.
 
         Every draw of their update laws is replaced by its drawn value.
@@ -371,7 +371,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
             return None
         if not arguments:
             return lambda t, x, q: []
-        function = ExpressionPrinter(time=time, compiled=True).prepare(symbols).run(arguments).code_
+        function = ExpressionPrinter(time=time, compiled=True).prepare(symbols).apply(arguments).code_
         if not callable(function):
             error_msg = f'A compiled printer returns a function, not a {type(function).__name__}.'
             raise TypeError(error_msg)

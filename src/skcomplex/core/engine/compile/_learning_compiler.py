@@ -187,7 +187,7 @@ class _LearningCompiler(BaseCompiler):
         if not compiler.report_.ok:
             return list(compiler.report_.issues)
         try:
-            problem = compiler.run().problem_
+            problem = compiler.apply().problem_
         except SkcomplexError as error:
             return [self._get_issue_of(error, SOLVER_PATH, 'learning-not-differentiable', 'Write symbolic laws.')]
         if not isinstance(problem, Problem) or problem.form not in INNER_FORMS:
@@ -222,7 +222,7 @@ class _LearningCompiler(BaseCompiler):
             backend = (
                 JaxBackend()
                 .prepare()
-                .run(dataclasses.replace(complete, kernels=defaultdict(list, {UpdateLaw: kernels})))
+                .apply(dataclasses.replace(complete, kernels=defaultdict(list, {UpdateLaw: kernels})))
             )
             updates.append((phase.period, phase.offset, backend.traced_))
 
@@ -351,7 +351,7 @@ class _LearningCompiler(BaseCompiler):
             error_msg = f'The observable {path} reads {", ".join(missing)}, which the nested system does not have.'
             raise ValidationError(error_msg)
         printer = ExpressionPrinter('jax', time=time, compiled=True).prepare(arguments)
-        function = ExpressionPrinter._get_function_of(printer.run([expression]).code_)
+        function = ExpressionPrinter._get_function_of(printer.apply([expression]).code_)
         readers = [reads[item] for item in arguments]
 
         def value(t: object, x: TracedArray, p: TracedArray) -> TracedArray:

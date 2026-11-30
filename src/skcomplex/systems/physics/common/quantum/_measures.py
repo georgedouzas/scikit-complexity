@@ -273,7 +273,7 @@ def _read_system(source: object) -> systems.BaseSystem | BaseProblem:
 
 def _operator_problem(system: systems.BaseSystem | BaseProblem) -> OperatorProblem:
     """Return the operator problem of a system, compiling the composite of its components when needed."""
-    problem = system if isinstance(system, BaseProblem) else QuantumCompiler().prepare(system).run().problem_
+    problem = system if isinstance(system, BaseProblem) else QuantumCompiler().prepare(system).apply().problem_
     if not isinstance(problem, OperatorProblem):
         error_msg = f'The system compiles to the {problem.form} form, but the analysis needs operator elements.'
         raise AnalysisError(error_msg)
@@ -306,14 +306,14 @@ def _sector_basis(
         error_msg = 'The operator problem has no lowering of operators, so its sectors cannot be read.'
         raise AnalysisError(error_msg)
     operator, value = sector
-    terms = problem.lowering.run((operator(problem.namespaces['']), 'the sector')).kernels_
+    terms = problem.lowering.apply((operator(problem.namespaces['']), 'the sector')).kernels_
     if not terms:
         error_msg = 'The operator of a sector lowers to no term.'
         raise AnalysisError(error_msg)
     state = RunState(0.0, np.zeros(0), p)
-    matrix = terms[0].matrix * terms[0].run(state).values_
+    matrix = terms[0].matrix * terms[0].apply(state).values_
     for term in terms[1:]:
-        matrix = matrix + term.matrix * term.run(state).values_
+        matrix = matrix + term.matrix * term.apply(state).values_
     diagonal = matrix.diagonal()
     if abs(matrix).sum() - np.abs(diagonal).sum() > DIAGONAL_TOLERANCE:
         error_msg = 'The operator of a sector must be diagonal in the product basis, such as a sum of `z` operators.'

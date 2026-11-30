@@ -295,7 +295,7 @@ class LowerComplexPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('lowered',)
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Split the collected laws of complex states."""
         compilation = self.compilation_
         compilation.lowered = [

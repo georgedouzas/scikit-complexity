@@ -28,7 +28,7 @@ class ReductionsPass(BasePass):
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.physics.synchronization import KuramotoSystem
-        >>> compilation = PassCompiler().prepare(KuramotoSystem()).run().compilation_
+        >>> compilation = PassCompiler().prepare(KuramotoSystem()).apply().compilation_
         >>> [(reduction.group, reduction.kind) for reduction in compilation.reductions.reductions]
         [('oscillators', 'count'), ('oscillators', 'sum'), ('oscillators', 'sum')]
     """
@@ -41,7 +41,7 @@ class ReductionsPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('reduced', 'reduced_apart', 'reductions', 'events')
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Lower the reductions of the drawn laws, the laws set apart, and the events."""
         compilation = self.compilation_
         declarations = Compilation._get_required(compilation.layout, 'layout')
@@ -49,8 +49,8 @@ class ReductionsPass(BasePass):
         specs = Compilation._get_required(compilation.drawn, 'drawn')
         apart = Compilation._get_required(compilation.drawn_apart, 'drawn_apart')
         crossings = Compilation._get_required(compilation.events, 'events')
-        lowered = reductions.run([*specs, *apart]).lowered_
-        events = reductions.run([(spec, [event]) for spec, event in crossings]).lowered_
+        lowered = reductions.apply([*specs, *apart]).lowered_
+        events = reductions.apply([(spec, [event]) for spec, event in crossings]).lowered_
         compilation.reduced = lowered[: len(specs)]
         compilation.reduced_apart = lowered[len(specs) :]
         compilation.events = [(spec, law) for spec, (law, *_) in events if isinstance(law, EventLaw)]

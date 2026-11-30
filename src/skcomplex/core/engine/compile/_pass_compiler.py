@@ -138,7 +138,7 @@ class PassCompiler(BaseCompiler):
     Each pass does one step, such as finding the states of every element or writing the equations, and the passes run in
     the order of the fields they share. `prepare(system)` checks the system: every law against the states it changes,
     the space, and the time of the system, and the solver and backend against what they support. It lists every problem
-    it finds in `report_`, each with its path and fix, and keeps the compilation so far in `compilation_`, which `run`
+    it finds in `report_`, each with its path and fix, and keeps the compilation so far in `compilation_`, which `apply`
     finishes into `problem_`. A group is compiled once, whatever its size, and a law written for one member runs for
     every member. It compiles growing populations, networks of reactions, flocks, and markets alike.
 
@@ -199,7 +199,7 @@ class PassCompiler(BaseCompiler):
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.biology.ecology import ExponentialGrowthSystem
         >>> compiler = PassCompiler().prepare(ExponentialGrowthSystem())
-        >>> compiler.report_.ok, compiler.run().problem_.equations
+        >>> compiler.report_.ok, compiler.apply().problem_.equations
         (True, {'population.x': r_growth*x_population})
     """
 
@@ -427,9 +427,9 @@ class PassCompiler(BaseCompiler):
                 The compiled problem.
         """
         if self.learning_ is not None:
-            return self.learning_.run(initial_state).problem_
+            return self.learning_.apply(initial_state).problem_
         if '' in self.nested_:
-            return self.nested_[''].run(initial_state).problem_
+            return self.nested_[''].apply(initial_state).problem_
         own = {name: value for name, value in initial_state.items() if name.partition('/')[0] not in self.nested_}
         main = self._get_own_problem(own) if self.compilation_ is not None else None
         if not self.nested_:
@@ -480,7 +480,7 @@ class PassCompiler(BaseCompiler):
         problem in the vectors of the whole system, named by the path of the nested system, such as `pond/algae.size`.
         """
         problems = [('', main)] if main is not None else []
-        problems += [(f'{label}/', compiler.run().problem_) for label, compiler in self.nested_.items()]
+        problems += [(f'{label}/', compiler.apply().problem_) for label, compiler in self.nested_.items()]
         states: list[Entry] = []
         parameters: list[Entry] = []
         partitions: list[Partition] = []
@@ -687,7 +687,7 @@ class PassCompiler(BaseCompiler):
         done = Compilation._get_required(compilation.done, 'done')
         for item in self._get_ordered(self.passes_, self._get_present(compilation)):
             if item in needed and item not in done:
-                item.prepare(compilation).run()
+                item.prepare(compilation).apply()
                 done.add(item)
         return compilation
 

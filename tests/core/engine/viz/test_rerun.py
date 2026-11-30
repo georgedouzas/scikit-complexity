@@ -120,7 +120,7 @@ def test_scalars_visual_logs_nested_paths():
     trajectory = system.prepare().simulate(until=0.0)
     element = trajectory.problem.elements[0]
     frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], trajectory.problem)
-    ScalarsVisual(path=element.path, recording=recording).prepare(frame.problem).run(frame)
+    ScalarsVisual(path=element.path, recording=recording).prepare(frame.problem).apply(frame)
     assert recording.logs == [('meadow/rabbits/x', 'Scalars')]
 
 
@@ -138,7 +138,7 @@ def test_points_visual_logs_positions(n_dim, archetype):
     (
         PointsVisual(position='x', path=trajectory.problem.elements[0].path, recording=recording)
         .prepare(trajectory.problem)
-        .run(frame)
+        .apply(frame)
     )
     assert recording.logs[0][1] == archetype
     assert ("ball/x\\'", 'Scalars') in recording.logs
@@ -296,7 +296,7 @@ def test_visual_base_log_is_abstract():
     frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem)
     recording = rr.RecordingStream('test_visual_base_log_is_abstract')
     with pytest.raises(NotImplementedError):
-        BaseVisual(path=problem.elements[0].path, recording=recording).prepare(problem).run(frame)
+        BaseVisual(path=problem.elements[0].path, recording=recording).prepare(problem).apply(frame)
 
 
 def test_group_is_logged_as_one_batch(monkeypatch, tmp_path):
@@ -336,7 +336,7 @@ def test_points_colored_by_speed_follow_the_color_scale():
     visual.prepare(trajectory.problem)
     colors = []
     recording.log = lambda path, archetype: colors.append(archetype.colors.as_arrow_array().to_pylist())
-    visual.run(frame)
+    visual.apply(frame)
     rgb = [[(value >> shift) & 255 for shift in (24, 16, 8)] for value in colors[0]]
     assert rgb[0][2] > rgb[0][1]
     assert rgb[2][1] > rgb[0][1]
@@ -521,7 +521,7 @@ def test_changing_network_logs_present_nodes_and_changed_edges(on_system):
             trajectory.parameters[index],
             problem,
         )
-        visual.run(frame)
+        visual.apply(frame)
     nodes = [archetype for _, archetype in recording.logs if type(archetype).__name__ == 'GraphNodes']
     edges = [archetype for _, archetype in recording.logs if type(archetype).__name__ == 'GraphEdges']
     assert [len(item.node_ids.as_arrow_array()) for item in nodes] == [2, 3, 4, 5]

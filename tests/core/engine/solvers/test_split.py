@@ -32,7 +32,7 @@ from skcomplex.systems.physics.pattern_formation import SwiftHohenbergSystem
 
 def test_split_solver_linear_part_matches_linear_rates():
     """Test that the linear part of the rates equals the rates of a small perturbation of the coupled convection."""
-    problem = PassCompiler().prepare(RayleighBenardSystem(1000.0, shape=(16, 16)).prepare().system_).run().problem_
+    problem = PassCompiler().prepare(RayleighBenardSystem(1000.0, shape=(16, 16)).prepare().system_).apply().problem_
     solver = SplitSolver().prepare(problem)
     solver._build_operator(problem.initial_parameters)
     noise = np.random.default_rng(0).standard_normal((2, 16, 16))
@@ -43,7 +43,7 @@ def test_split_solver_linear_part_matches_linear_rates():
 
 def test_split_solver_keeps_the_rates_of_a_linear_program_in_the_remainder():
     """Test that a solver prepares on linear programs and that only diffusion enters the linear part of their rates."""
-    problem = PassCompiler().prepare(CometsSystem(shape=(3, 3)).prepare().system_).run().problem_
+    problem = PassCompiler().prepare(CometsSystem(shape=(3, 3)).prepare().system_).apply().problem_
     solver = SplitSolver().prepare(problem)
     solver._build_operator(problem.initial_parameters)
     assert abs(solver._get_linear(problem.initial_state).sum()) < 1e-9
@@ -73,15 +73,15 @@ def test_l_shaped_steady_state_converges_at_second_order():
 
 def test_imex2_second_call_restarts_history():
     """Test that IMEX2 gives the same state from the same start twice in a row, as a fresh stepper does."""
-    problem = PassCompiler().prepare(KuramotoSivashinskySystem().prepare().system_).run().problem_
+    problem = PassCompiler().prepare(KuramotoSivashinskySystem().prepare().system_).apply().problem_
     x, p = problem.initial_state, problem.initial_parameters
     stepper, fresh = SplitSolver(method='imex2', dt=0.01), SplitSolver(method='imex2', dt=0.01)
     stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     fresh.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
-    first = stepper.run(Step(0.0, x, p, 0.1)).state_
-    second = stepper.run(Step(0.0, x, p, 0.1)).state_
+    first = stepper.apply(Step(0.0, x, p, 0.1)).state_
+    second = stepper.apply(Step(0.0, x, p, 0.1)).state_
     assert np.array_equal(first, second)
-    assert np.array_equal(second, fresh.run(Step(0.0, x, p, 0.1)).state_)
+    assert np.array_equal(second, fresh.apply(Step(0.0, x, p, 0.1)).state_)
 
 
 def _heat_rod(space: LatticeSpace, solver: object = 'auto', **values: object) -> System:
@@ -201,7 +201,7 @@ def test_mesh_fields_stream_as_meshes(tmp_path):
     trajectory = HeatLShapeSystem(1).prepare().simulate(until=0.1, dt=0.1)
     problem, recording = trajectory.problem, Meshes()
     visual = RerunObserver().prepare(problem).visuals_[0].set_params(recording=recording).prepare(problem)
-    visual.run(Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem))
+    visual.apply(Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem))
     assert recording.logged == [('plate/u', 'Mesh3D')]
     observer = RerunObserver('mesh', save_path=tmp_path / 'mesh.rrd')
     HeatLShapeSystem(1).prepare().simulate(until=0.2, dt=0.1, observers=[observer])

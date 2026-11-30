@@ -15,7 +15,7 @@ from skcomplex.systems.general.rewriting._rewriting_compiler import RewritingCom
 
 def _views(system):
     """Return the view classes of the geometry visual of the first element of a system."""
-    problem = RewritingCompiler().prepare(system).run().problem_
+    problem = RewritingCompiler().prepare(system).apply().problem_
     return [type(view) for view in GeometryVisual(path=problem.elements[0].path).prepare(problem).views_]
 
 

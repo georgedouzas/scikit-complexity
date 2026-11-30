@@ -197,7 +197,7 @@ class NeighborhoodKernel(BaseKernel):
     def _function(self) -> Callable[..., object]:
         """NumPy function of the argument and the weight, compiled once."""
         printer = ExpressionPrinter(time=self.time, compiled=True).prepare(self._symbols)
-        return ExpressionPrinter._get_function_of(printer.run([self.argument, self.weight]).code_)
+        return ExpressionPrinter._get_function_of(printer.apply([self.argument, self.weight]).code_)
 
     @property
     def symbols(self) -> list[Expression]:
@@ -265,7 +265,7 @@ class NeighborhoodKernel(BaseKernel):
             return np.append(column, pair.fill)[pair.sites]
         return column[neighbours]
 
-    def _run(self, inputs: RunState | None) -> None:
+    def _apply(self, inputs: RunState | None) -> None:
         """Write the reduction of every member into the extended parameter vector.
 
         The vector is the `p` of `inputs`.
@@ -273,7 +273,7 @@ class NeighborhoodKernel(BaseKernel):
         self.values_ = None
         state = self._get_state_of(inputs)
         t, x, q = state.t, state.x, state.p
-        indptr, others, edges = self.search.run(state).pairs_
+        indptr, others, edges = self.search.apply(state).pairs_
         size = self.size
         if self.hyperedge is not None:
             indptr, others = self._get_neighbor_sets(indptr, others, self.hyperedge - 1)
@@ -882,7 +882,7 @@ class _ReductionSchedule:
         given = min(p.size, self.parameters)
         q[:given] = p[:given]
         for reduction in self.steps:
-            reduction.run(RunState(t, x, q))
+            reduction.apply(RunState(t, x, q))
         return q
 
     def wrap[R](

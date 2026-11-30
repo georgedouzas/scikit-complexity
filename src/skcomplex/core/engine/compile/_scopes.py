@@ -78,7 +78,7 @@ class ScopesPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('specs',)
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Build the kernel specs of the declared components."""
         compilation = self.compilation_
         declarations = Compilation._get_required(compilation.layout, 'layout')
@@ -1317,7 +1317,7 @@ class ScopesPass(BasePass):
             for role, label in labels.items()
             if role not in sets
             and role not in variadic
-            and (found := observer.run((node, label)).observed_) is not None
+            and (found := observer.apply((node, label)).observed_) is not None
         }
         single_members = {
             role: member

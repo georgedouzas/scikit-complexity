@@ -315,7 +315,7 @@ class JaxBackend(BaseBackend):
         arguments = kernel.arguments
         readers = [JaxBackend._get_reader(kernel.references[item], kernel.owner) for item in arguments]
         printer = ExpressionPrinter('jax', time=kernel.time, compiled=True).prepare(arguments)
-        function = ExpressionPrinter._get_function_of(printer.run([item.expression for item in kernel.outputs]).code_)
+        function = ExpressionPrinter._get_function_of(printer.apply([item.expression for item in kernel.outputs]).code_)
         rows = kernel.rows
 
         def values(t: object, x: TracedArray, q: TracedArray) -> list[TracedArray]:
@@ -439,7 +439,7 @@ class JaxBackend(BaseBackend):
         reads = [(reduction.reads[item].is_state, reduction.reads[item].index) for item in symbols]
         printer = ExpressionPrinter('jax', time=reduction.time, compiled=True).prepare(symbols)
         condition = reduction.condition if reduction.condition is not None else 1
-        function = ExpressionPrinter._get_function_of(printer.run([reduction.argument, condition]).code_)
+        function = ExpressionPrinter._get_function_of(printer.apply([reduction.argument, condition]).code_)
         kind, size, entry = reduction.kind, reduction.size, reduction.entry
         matrix = JaxBackend._get_weight_matrix(reduction.weights) if reduction.weights is not None else None
 
@@ -490,7 +490,7 @@ class JaxBackend(BaseBackend):
 
         return forward
 
-    def _run(self, inputs: LoweredKernels | None) -> None:
+    def _apply(self, inputs: LoweredKernels | None) -> None:
         """Set the pure functions of the form of the kernels and their forward functions.
 
         The forward functions run on NumPy arrays.
@@ -507,7 +507,7 @@ class JaxBackend(BaseBackend):
                 The form is neither a discrete map nor ordinary differential equations, or a law has no JAX form.
         """
         if inputs is None:
-            error_msg = f'{type(self).__name__} runs on the kernels of a problem. Pass a `LoweredKernels` to `run`.'
+            error_msg = f'{type(self).__name__} runs on the kernels of a problem. Pass a `LoweredKernels` to `apply`.'
             raise ValidationError(error_msg)
         form, kernels = inputs.form, inputs.kernels
         if form not in FORMS:

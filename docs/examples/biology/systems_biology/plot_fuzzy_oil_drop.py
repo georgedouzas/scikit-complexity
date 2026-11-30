@@ -65,7 +65,7 @@ plt.show()
 folded = FuzzyOilDropSystem(dynamics='folding').set_params(random_state=0).prepare().simulate(until=200)
 geometry = BackboneGeometry(structure).prepare()
 angles = folded.get_lattice('chain.angle').astype(float)[:, 0]
-chains = np.array([geometry.run(row).read_effective_atoms() for row in angles[::20]])
+chains = np.array([geometry.apply(row).read_effective_atoms() for row in angles[::20]])
 radii = chain_shape(chains).values
 
 fig, (score, size) = plt.subplots(1, 2, figsize=(11, 4))

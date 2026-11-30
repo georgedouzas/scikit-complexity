@@ -73,7 +73,7 @@ class SystemDynamicsTranslator(BaseConfig[None, None]):
         ValidationError:
             The path names no file of a known format, or the name is not an identifier, raised by `prepare`. The file
             uses features without a counterpart, or names that clash, all of them listed, or its run length, time step,
-            or saving interval is not positive, raised by `run`.
+            or saving interval is not positive, raised by `apply`.
 
     See Also:
         StockFlowSystem: The base of the translated stock and flow models.
@@ -83,7 +83,7 @@ class SystemDynamicsTranslator(BaseConfig[None, None]):
         >>> from skcomplex.core.engine.translators import SystemDynamicsTranslator
         >>> path = pathlib.Path(tempfile.mkdtemp()) / 'growth.mdl'
         >>> _ = path.write_text('Stock=INTEG(2*Stock,1)~~|INITIAL TIME=0~~|FINAL TIME=4~~|TIME STEP=1~~|SAVEPER=1~~|')
-        >>> 'class GrowthSystem' in SystemDynamicsTranslator(path).prepare().run().source_
+        >>> 'class GrowthSystem' in SystemDynamicsTranslator(path).prepare().apply().source_
         True
     """
 
@@ -307,7 +307,7 @@ class SystemDynamicsTranslator(BaseConfig[None, None]):
                 error_msg = f'The run setting {name} is {value!r}. Give a positive number.'
                 raise ValidationError(error_msg)
 
-    def _run(self, inputs: None) -> None:
+    def _apply(self, inputs: None) -> None:
         """Translate the abstract system.
 
         It sets the source of the module and the run settings.

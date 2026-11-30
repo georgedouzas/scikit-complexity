@@ -94,7 +94,7 @@ def test_folding_lowers_the_relative_distance_and_compacts_the_chain():
     structure = read_structure('1L2Y')
     geometry = BackboneGeometry(structure).prepare()
     angles = trajectory.get_lattice('chain.angle').astype(float)[[0, -1], 0]
-    chains = np.array([geometry.run(row).read_effective_atoms() for row in angles])
+    chains = np.array([geometry.apply(row).read_effective_atoms() for row in angles])
     radii = chain_shape(chains).values
     assert radii[1] < radii[0]
 
@@ -209,7 +209,7 @@ def test_projection_lies_on_the_path_and_is_the_closest_point():
     """Test that each projected pair of BPTI lies on the path, and no point of 3600 samples is closer to the native."""
     _, native = read_native_pairs(read_structure('5PTI'))
     path = EllipsePath().prepare()
-    path.run(native)
+    path.apply(native)
     samples = path.read_points(np.linspace(0, 2 * np.pi, 3600, endpoint=False))
     on_path = path.read_points(path.parameters_)
     assert np.abs(on_path - path.angles_).max() < 1e-9
@@ -233,7 +233,7 @@ def test_ellipse_rejects_bad_settings_and_pairs():
     with pytest.raises(ValidationError, match='positive'):
         EllipsePath(long_diagonal=0.0).prepare()
     with pytest.raises(ValidationError, match='pairs'):
-        EllipsePath().prepare().run(np.zeros(3))
+        EllipsePath().prepare().apply(np.zeros(3))
 
 
 def test_sampled_cells_follow_the_probabilities_of_the_sequence():

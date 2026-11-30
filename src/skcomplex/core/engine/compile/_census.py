@@ -109,7 +109,7 @@ class CensusPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('census',)
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Take the census of the laws of the nodes."""
         compilation = self.compilation_
         compilation.census = self._get_census_of(

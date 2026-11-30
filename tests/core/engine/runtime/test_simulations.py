@@ -91,7 +91,7 @@ class FrameCounterObserver(BaseObserver):
         self.times_ = []
         self.stopped_ = False
 
-    def _run(self, inputs):
+    def _apply(self, inputs):
         """Keep the time of the frame."""
         if inputs is not None:
             self.times_.append(inputs.time)
@@ -230,14 +230,14 @@ def test_ideal_gas_runs_in_real_time():
         clock=RealTimeClock(speed=1.0),
         record=False,
     ).prepare()
-    simulation.run(until=5)
+    simulation.apply(until=5)
     assert simulation.clock_.max_lag_ <= 0.1
 
 
 def test_simulation_hands_frames_to_observers():
     """Test that observers receive one frame per dt and the end of the run."""
     counter = FrameCounterObserver()
-    Simulation(_compiled(_growth()), dt=0.1, observers=[counter]).prepare().run(until=1)
+    Simulation(_compiled(_growth()), dt=0.1, observers=[counter]).prepare().apply(until=1)
     assert np.allclose(counter.times_, np.linspace(0, 1, 11))
     assert counter.stopped_
 
@@ -253,13 +253,13 @@ def test_simulation_discrete_noninteger_dt_raises_error():
     """Test that a discrete map needs an integer dt."""
     system = System(elements=[MarketElement('m')], interactions=[CobwebInteraction('c', target='m')])
     with pytest.raises(ValidationError, match='positive integer'):
-        Simulation(_compiled(system), dt=0.5).prepare().run(until=1)
+        Simulation(_compiled(system), dt=0.5).prepare().apply(until=1)
 
 
 def test_simulation_wrong_solver_raises_error():
     """Test that a solver of another form is rejected."""
     with pytest.raises(TagError, match='GillespieSolver'):
-        Simulation(_compiled(_growth()), solver=GillespieSolver()).prepare().run(until=1)
+        Simulation(_compiled(_growth()), solver=GillespieSolver()).prepare().apply(until=1)
 
 
 def test_simulation_real_time_paces_frames():
@@ -300,7 +300,7 @@ def test_simulation_trajectory_before_run_raises_error():
 
 def test_simulation_without_recording_has_no_trajectory():
     """Test that disabling recording removes the trajectory."""
-    simulation = Simulation(_compiled(_growth()), record=False).prepare().run(until=0.1)
+    simulation = Simulation(_compiled(_growth()), record=False).prepare().apply(until=0.1)
     with pytest.raises(SimulationError, match='record=True'):
         _ = simulation.trajectory_
 
@@ -330,7 +330,7 @@ def test_simulation_agent_parameters_follow_the_schedule():
 def test_simulation_extend_runs_in_two_parts():
     """Test that an extended run appends frames that follow a scheduled parameter change."""
     schedule = {'growth.r': lambda t: 1.0 if t < 5 else 0.0}
-    simulation = Simulation(_compiled(_logistic()), dt=1.0, schedule=schedule).prepare().run(until=5)
+    simulation = Simulation(_compiled(_logistic()), dt=1.0, schedule=schedule).prepare().apply(until=5)
     trajectory = simulation.extend(until=10).trajectory_
     reference = _logistic().prepare().simulate(until=5, dt=1.0).get_values('rabbits.x')
     assert trajectory.times.tolist() == [float(time) for time in range(11)]
@@ -340,7 +340,7 @@ def test_simulation_extend_runs_in_two_parts():
 
 def test_simulation_extend_backwards_raises_error():
     """Test that extending to an earlier time raises a named error that names the current time."""
-    simulation = Simulation(_compiled(_logistic()), dt=1.0).prepare().run(until=5)
+    simulation = Simulation(_compiled(_logistic()), dt=1.0).prepare().apply(until=5)
     with pytest.raises(SimulationError, match=r'current time 5\.0'):
         simulation.extend(until=3)
 
@@ -355,7 +355,7 @@ def test_simulation_extend_before_run_raises_error():
 def test_simulation_default_frames(until, frames, dt):
     """Test that default frames are 0.01 apart for short runs and grow in 1, 2, 5 steps to at most 1000 frames."""
     counter = FrameCounterObserver()
-    simulation = Simulation(_compiled(_growth(r=0.0)), observers=[counter]).prepare().run(until=until)
+    simulation = Simulation(_compiled(_growth(r=0.0)), observers=[counter]).prepare().apply(until=until)
     assert len(counter.times_) == frames
     assert simulation.dt_ == dt
 
@@ -385,7 +385,7 @@ def test_initial_state_replaces_the_values_of_components():
     trajectory = system.prepare().simulate(until=1.0, dt=1.0, initial_state={'rabbits.x': 20.0})
     assert trajectory.get_values('rabbits.x')[0] == pytest.approx(20.0)
     with pytest.raises(ValidationError, match=r'foxes\.x'):
-        Simulation(_compiled(system), dt=1.0, initial_state={'foxes.x': 1.0}).prepare().run(until=1.0)
+        Simulation(_compiled(system), dt=1.0, initial_state={'foxes.x': 1.0}).prepare().apply(until=1.0)
 
 
 def test_simulation_schedules_a_bounded_control():
@@ -438,7 +438,7 @@ class _ReleaseCountingSolver(RungeKuttaSolver):
 
 def test_simulation_releases_the_solver_at_the_last_frame():
     """Test that a run fits the solver once and releases it with the run of its last frame."""
-    simulation = Simulation(_compiled(_growth()), solver=_ReleaseCountingSolver(), dt=0.1).prepare().run(until=1)
+    simulation = Simulation(_compiled(_growth()), solver=_ReleaseCountingSolver(), dt=0.1).prepare().apply(until=1)
     assert simulation.stepper_.releases_ == 1
     assert simulation.trajectory_.times.size == 11
 
@@ -456,11 +456,11 @@ def test_simulation_prepare_compiles_and_chooses_the_solver_without_running():
 def test_simulation_run_takes_the_end_time():
     """Test that running a simulation takes one input, the time to stop at, and returns the simulation."""
     assert list(inspect.signature(Simulation.prepare).parameters) == ['self', 'context']
-    assert list(inspect.signature(Simulation.run).parameters) == ['self', 'until', 'final']
+    assert list(inspect.signature(Simulation.apply).parameters) == ['self', 'until', 'final']
     simulation = Simulation(_compiled(_growth()), dt=1.0).prepare()
     with pytest.raises(ValidationError, match='until'):
-        simulation.run()
-    assert simulation.run(2) is simulation
+        simulation.apply()
+    assert simulation.apply(2) is simulation
     assert simulation.time_ == 2.0
 
 
@@ -566,11 +566,11 @@ def test_large_game_of_life_runs_in_real_time(tmp_path):
         record=False,
         observers=[observer],
     ).prepare()
-    simulation.run(until=2)
+    simulation.apply(until=2)
     simulation.observers = [RerunObserver('life', save_path=tmp_path / 'paced.rrd')]
     simulation.clock = RealTimeClock(30.0)
     start = time.perf_counter()
-    simulation.run(until=90)
+    simulation.apply(until=90)
     assert 90 / (time.perf_counter() - start) >= 29.0
     assert simulation.problem_.lattice[0].fused
     assert simulation.observers[0].logged_frames_ == 91
@@ -585,7 +585,7 @@ def test_simulation_without_a_solver_runs_the_default_solver():
         elements=[PopulationElement('a', x=1)],
         interactions=[ExponentialGrowthInteraction('g', target='a', r=1.0)],
     )
-    simulation = Simulation(_compiled(system)).prepare().run(until=0.1)
+    simulation = Simulation(_compiled(system)).prepare().apply(until=0.1)
     assert type(simulation.stepper_) is DEFAULT_SOLVERS[simulation.problem_.form] is ScipyODESolver
 
 
@@ -596,7 +596,7 @@ def test_simulation_runs_a_copy_of_the_solver_passed():
         interactions=[ExponentialGrowthInteraction('g', target='a', r=1.0)],
     )
     solver = ScipyODESolver(method='RK45')
-    stepper = Simulation(_compiled(system), solver=solver).prepare().run(until=0.1).stepper_
+    stepper = Simulation(_compiled(system), solver=solver).prepare().apply(until=0.1).stepper_
     assert stepper is not solver
     assert stepper.method == 'RK45'
     assert not hasattr(solver, 'problem_')

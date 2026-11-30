@@ -24,7 +24,7 @@ class DrawsPass(BasePass):
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.physics.active_matter import VicsekSystem
-        >>> compilation = PassCompiler().prepare(VicsekSystem()).run().compilation_
+        >>> compilation = PassCompiler().prepare(VicsekSystem()).apply().compilation_
         >>> compilation.draws.size
         400
     """
@@ -37,10 +37,10 @@ class DrawsPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('drawn', 'draws')
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Lower the draws of the laws."""
         compilation = self.compilation_
         drawing = DrawLowering().prepare(compilation)
-        compilation.drawn = drawing.run(Compilation._get_required(compilation.drawn, 'drawn')).lowered_
+        compilation.drawn = drawing.apply(Compilation._get_required(compilation.drawn, 'drawn')).lowered_
         drawing._apply_references()
         compilation.draws = drawing.draws_

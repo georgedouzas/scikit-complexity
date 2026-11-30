@@ -467,7 +467,7 @@ class TopologyKernel(BaseKernel):
             item = self.requests[index]
             drawn = self._get_initial_values(item.request, rng) if condition.reads_source else None
             source = None if drawn is None else self._get_new_values(item.network.nodes[0], drawn)
-            _, _, values = condition.run(RunState(t, x, q, source=source)).values_
+            _, _, values = condition.apply(RunState(t, x, q, source=source)).values_
             chances = np.clip(np.asarray(values[0], dtype=float), 0.0, 1.0)
             if item.request.one:
                 fired.append((index, -1, drawn, chances))
@@ -516,7 +516,7 @@ class TopologyKernel(BaseKernel):
         chance = chances[row] if chances.size > 1 else chances.reshape(-1)[0]
         return [row] if rng.random() < chance else []
 
-    def _run(self, inputs: RunState | None) -> None:
+    def _apply(self, inputs: RunState | None) -> None:
         """Fire the requests of update laws at the state and apply them.
 
         The state after them is set. The requests decide at the state which rows fire, and the fired requests change a
@@ -524,9 +524,9 @@ class TopologyKernel(BaseKernel):
         """
         state = self._get_state_of(inputs)
         t, x, p, rng = state.t, state.x, state.p, self._get_generator_of(state)
-        self.values_ = self._apply(self._decide(t, x, p, rng), t, x, p, rng)
+        self.values_ = self._apply_fired(self._decide(t, x, p, rng), t, x, p, rng)
 
-    def _apply(self, fired: list[Fired], t: float, x: Array, p: Array, rng: np.random.Generator) -> Array:
+    def _apply_fired(self, fired: list[Fired], t: float, x: Array, p: Array, rng: np.random.Generator) -> Array:
         """Apply fired requests of update laws to a copy of a state.
 
         The parameters change in place.
@@ -642,7 +642,7 @@ class TopologyKernel(BaseKernel):
         if item.toward is None:
             return np.ones(size)
         source = self._get_row_values(nodes, end, x, p)
-        _, _, values = item.toward.run(RunState(t, x, self.reductions.extend(t, x, p), source=source)).values_
+        _, _, values = item.toward.apply(RunState(t, x, self.reductions.extend(t, x, p), source=source)).values_
         weights = np.broadcast_to(np.asarray(values[0], dtype=float), (size,))
         return np.where(np.isfinite(weights) & (weights > 0), weights, 0.0)
 
@@ -656,7 +656,7 @@ class TopologyKernel(BaseKernel):
         if item.score is None:
             return np.zeros(size)
         source = self._get_row_values(nodes, end, x, p)
-        _, _, values = item.score.run(RunState(t, x, self.reductions.extend(t, x, p), source=source)).values_
+        _, _, values = item.score.apply(RunState(t, x, self.reductions.extend(t, x, p), source=source)).values_
         return np.broadcast_to(np.asarray(values[0], dtype=float), (size,))
 
     @staticmethod

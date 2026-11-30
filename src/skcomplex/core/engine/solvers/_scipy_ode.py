@@ -241,7 +241,7 @@ class ScipyODESolver(Solver):
 
         def exact(time: float, state: Array) -> Array | scipy.sparse.csr_array:
             run_state = RunState(time, state, History._copy_with_delays(problem, history, time, state, p))
-            matrix = jacobian.run(run_state).values_
+            matrix = jacobian.apply(run_state).values_
             return matrix.toarray() if dense else matrix
 
         return {'jac': exact}

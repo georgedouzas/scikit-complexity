@@ -84,9 +84,9 @@ def test_comets_steps_are_the_published_diffusion_numbers():
     """Test that the coefficients come to about 45 and 0.0027 boxes^2/h, and that only diffusion is the linear part."""
     terms = {
         term.target.entry.name: term
-        for term in PassCompiler().prepare(CometsSystem(shape=(3, 3)).prepare().system_).run().problem_.linear
+        for term in PassCompiler().prepare(CometsSystem(shape=(3, 3)).prepare().system_).apply().problem_.linear
     }
-    assert len(PassCompiler().prepare(CometsSystem(shape=(3, 3)).prepare().system_).run().problem_.linear) == 2
+    assert len(PassCompiler().prepare(CometsSystem(shape=(3, 3)).prepare().system_).apply().problem_.linear) == 2
     assert float(terms['glucose.c'].coefficient) / 0.02**2 == pytest.approx(45.0)
     assert float(terms['biomass.x'].coefficient) / 0.02**2 == pytest.approx(0.0027)
 
@@ -151,9 +151,9 @@ def test_comets_gives_zero_fluxes_to_the_sites_without_biomass():
 
 def test_comets_program_solves_only_the_sites_with_biomass():
     """Test that one evaluation solves the one inoculated site."""
-    problem = PassCompiler().prepare(CometsSystem(shape=(5, 5)).prepare().system_).run().problem_
+    problem = PassCompiler().prepare(CometsSystem(shape=(5, 5)).prepare().system_).apply().problem_
     kernel = problem.programs[0]
-    kernel.run(RunState(0.0, problem.initial_state, problem.initial_parameters))
+    kernel.apply(RunState(0.0, problem.initial_state, problem.initial_parameters))
     assert kernel.solves_ == 1
 
 
@@ -198,7 +198,7 @@ def test_comets_default_run_holds_its_budget_and_its_caption(published: Trajecto
     assert abs(np.mean(speeds[len(speeds) // 2 :]) - slope) < 0.3 * slope
     terms = {
         term.target.entry.name: term
-        for term in PassCompiler().prepare(CometsSystem(shape=(3, 3)).prepare().system_).run().problem_.linear
+        for term in PassCompiler().prepare(CometsSystem(shape=(3, 3)).prepare().system_).apply().problem_.linear
     }
     assert float(terms['glucose.c'].coefficient) / float(terms['biomass.x'].coefficient) == pytest.approx(
         17000,

@@ -44,10 +44,10 @@ def _state(t=0.0):
 def test_run_keeps_one_solve_for_one_time_and_one_set_of_values():
     """Test that a second run at one time copies the values, and that a new time solves again."""
     kernel = LinearProgramKernel(_program()).prepare()
-    assert kernel.run(_state()).values_.tolist() == [3.0, 3.0]
-    kernel.run(_state())
+    assert kernel.apply(_state()).values_.tolist() == [3.0, 3.0]
+    kernel.apply(_state())
     assert kernel.solves_ == 1
-    kernel.run(_state(1.0))
+    kernel.apply(_state(1.0))
     assert kernel.solves_ == 2
 
 
@@ -55,7 +55,7 @@ def test_run_raises_for_an_unbounded_program():
     """Test that an objective no bound limits raises an error that names the program."""
     kernel = LinearProgramKernel(_program(upper=np.array([np.inf]))).prepare()
     with pytest.raises(SolverError, match='flows'):
-        kernel.run(_state())
+        kernel.apply(_state())
 
 
 def test_prepare_evaluates_the_bounds_at_a_state_without_solving():

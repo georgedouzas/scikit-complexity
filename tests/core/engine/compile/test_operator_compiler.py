@@ -125,7 +125,7 @@ def local_z(member):
 def test_compiler_counts_one_exchange_term_per_bond():
     """Test that an exchange on a periodic lattice of 8 spins equals the sum of the 8 bond terms."""
     system = _chain(8, interactions=[ExchangeInteraction('h', among='chain')])
-    problem = QuantumCompiler().prepare(system).run().problem_
+    problem = QuantumCompiler().prepare(system).apply().problem_
     matrix = problem._get_generator_at(0.0, problem.initial_parameters).toarray()
     spins = [[qutip.jmat(0.5, axis) for axis in 'xyz'] for _ in range(8)]
     expected = 0
@@ -140,7 +140,7 @@ def test_compiler_counts_one_exchange_term_per_bond():
 
 def test_compiler_folds_constant_generators():
     """Test that a generator with numeric coefficients folds to one constant matrix."""
-    problem = QuantumCompiler().prepare(_qubit(_fixed)).run().problem_
+    problem = QuantumCompiler().prepare(_qubit(_fixed)).apply().problem_
     assert len(problem.generator) == 1
     assert problem.generator[0].function is None
 
@@ -148,33 +148,33 @@ def test_compiler_folds_constant_generators():
 def test_compiler_rejects_non_hermitian_generators():
     """Test that a generator without its adjoint raises an error that names the law."""
     with pytest.raises(ValidationError, match=r'generator of rule is not Hermitian.*adjoint'):
-        QuantumCompiler().prepare(_qubit(lambda q: [GeneratorLaw(local_operator(q.psi, 'plus'))])).run()
+        QuantumCompiler().prepare(_qubit(lambda q: [GeneratorLaw(local_operator(q.psi, 'plus'))])).apply()
 
 
 def test_compiler_rejects_classical_symbols_in_coefficients():
     """Test that a coefficient reading a symbol other than parameters and time raises an error."""
     foreign = _qubit(lambda q: [GeneratorLaw(symbol('n_rabbits') * local_operator(q.psi, 'z'))])
     with pytest.raises(ValidationError, match='n_rabbits'):
-        QuantumCompiler().prepare(foreign).run()
+        QuantumCompiler().prepare(foreign).apply()
 
 
 def test_compiler_rejects_classical_elements_and_laws():
     """Test that operator systems hold neither classical elements nor classical laws."""
     with pytest.raises(IncompatibleLawsError, match='rabbits'):
-        QuantumCompiler().prepare(System(elements=[QubitElement('q'), PopulationElement('rabbits')])).run()
+        QuantumCompiler().prepare(System(elements=[QubitElement('q'), PopulationElement('rabbits')])).apply()
     with pytest.raises(IncompatibleLawsError, match='RateLaw'):
-        QuantumCompiler().prepare(_qubit(lambda q: [RateLaw(symbol('x'), 1)])).run()
+        QuantumCompiler().prepare(_qubit(lambda q: [RateLaw(symbol('x'), 1)])).apply()
 
 
 def test_compiler_rejects_negative_rates():
     """Test that a dissipator with a negative rate raises an error."""
     with pytest.raises(ValidationError, match='non-negative'):
-        QuantumCompiler().prepare(_qubit(lambda q: [DissipatorLaw(local_operator(q.psi, 'minus'), -1.0)])).run()
+        QuantumCompiler().prepare(_qubit(lambda q: [DissipatorLaw(local_operator(q.psi, 'minus'), -1.0)])).apply()
 
 
 def test_compiler_stores_neel_states():
     """Test that a Néel state has norm 1 and one nonzero amplitude at its basis index."""
-    problem = QuantumCompiler().prepare(_chain(6, ['up', 'down'] * 3)).run().problem_
+    problem = QuantumCompiler().prepare(_chain(6, ['up', 'down'] * 3)).apply().problem_
     state = problem._get_state_of(problem.initial_state)
     assert np.linalg.norm(state) == pytest.approx(1)
     assert np.flatnonzero(state).tolist() == [int('010101', 2)]
@@ -184,24 +184,24 @@ def test_compiler_stores_neel_states():
 def test_compiler_rejects_invalid_initial_states(initial, message):
     """Test that an unnormalised vector or an unknown name raises an error that names the system."""
     with pytest.raises(ValidationError, match=message):
-        QuantumCompiler().prepare(System('box', elements=[QubitElement('q')])).run({'box.state': initial})
+        QuantumCompiler().prepare(System('box', elements=[QubitElement('q')])).apply({'box.state': initial})
 
 
 def test_compiler_stores_density_matrices_of_open_systems():
     """Test that an open system and a mixed initial state compile to density matrices."""
     system = System(elements=[QubitElement('q')], interactions=[DecayInteraction('decay')])
-    problem = QuantumCompiler().prepare(system).run().problem_
+    problem = QuantumCompiler().prepare(system).apply().problem_
     assert not problem.pure
     assert problem._get_state_of(problem.initial_state).shape == (2, 2)
     system = System(elements=[QubitElement('q')])
-    mixed = QuantumCompiler().prepare(system).run({'system.state': np.eye(2) / 2}).problem_
+    mixed = QuantumCompiler().prepare(system).apply({'system.state': np.eye(2) / 2}).problem_
     assert not mixed.pure
 
 
 def test_compiler_starts_from_the_ground_state():
     """Test that the initial state 'ground' is the lowest eigenstate."""
     system = _chain(4, interactions=[ExchangeInteraction('h', among='chain')])
-    problem = QuantumCompiler().prepare(system).run({'system.state': 'ground'}).problem_
+    problem = QuantumCompiler().prepare(system).apply({'system.state': 'ground'}).problem_
     energy = (
         ObservableEvaluator(problem)
         .prepare()
@@ -217,7 +217,7 @@ def test_observable_evaluator_reads_local_magnetization():
         Observable('sz', local_z, group='chain', kind=np.asarray),
         Observable('total', local_z, group='chain', kind='sum'),
     ]
-    problem = QuantumCompiler(observables=observables).prepare(system).run().problem_
+    problem = QuantumCompiler(observables=observables).prepare(system).apply().problem_
     values = ObservableEvaluator(problem).prepare().evaluate(0.0, problem.initial_state, problem.initial_parameters)
     assert values['sz'].tolist() == [0.5, -0.5] * 4
     assert values['total'] == 0.0
@@ -228,7 +228,7 @@ def test_observable_evaluator_rejects_non_operators():
     system = System(elements=[QubitElement('q')])
     with pytest.raises(ValidationError, match='must give an operator'):
         ObservableEvaluator(
-            QuantumCompiler(observables=[Observable('label', attrgetter('t'))]).prepare(system).run().problem_,
+            QuantumCompiler(observables=[Observable('label', attrgetter('t'))]).prepare(system).apply().problem_,
         ).prepare()
 
 
@@ -264,7 +264,7 @@ def test_compiler_gives_the_dimensions_of_a_chain_and_a_mode():
             ModeElement('cavity', **mode_space(4)),
         ],
     )
-    problem = QuantumCompiler().prepare(system).run().problem_
+    problem = QuantumCompiler().prepare(system).apply().problem_
     assert isinstance(problem, OperatorProblem)
     assert problem.form == FormKind.OPERATOR
     assert list(problem.dimensions) == [2] * 10 + [5]
@@ -273,10 +273,10 @@ def test_compiler_gives_the_dimensions_of_a_chain_and_a_mode():
 
 def test_operator_compiler_leaves_every_law_to_the_compiler_of_a_field():
     """Test that the operator compiler compiles elements without laws and rejects any law it does not add."""
-    problem = OperatorCompiler().prepare(System(elements=[QubitElement('q')])).run().problem_
+    problem = OperatorCompiler().prepare(System(elements=[QubitElement('q')])).apply().problem_
     assert problem.dimensions == (2,)
     with pytest.raises(IncompatibleLawsError, match='GeneratorLaw, which OperatorCompiler cannot compile'):
-        OperatorCompiler().prepare(_qubit(_fixed)).run()
+        OperatorCompiler().prepare(_qubit(_fixed)).apply()
 
 
 class TwoStateElement(Element):
@@ -300,7 +300,7 @@ def test_compiler_couples_the_neighbours_of_a_plain_element():
         interactions=[ExchangeInteraction('h', among='chain', J=0.7)],
     )
     spins = _chain(6, states, [ExchangeInteraction('h', among='chain', J=4 * 0.7)])
-    problems = [QuantumCompiler().prepare(system).run().problem_ for system in (plain, spins)]
+    problems = [QuantumCompiler().prepare(system).apply().problem_ for system in (plain, spins)]
     matrices = [problem._get_generator_at(0.0, problem.initial_parameters).toarray() for problem in problems]
     assert np.allclose(matrices[0], matrices[1])
     assert np.array_equal(problems[0].initial_state, problems[1].initial_state)

@@ -85,7 +85,7 @@ class LammpsSolver(ExternalSolver):
 
     Attributes:
         lammps_:
-            The LAMMPS instance, which the final run `run(..., final=True)` closes.
+            The LAMMPS instance, which the final run `apply(..., final=True)` closes.
 
         atom_elements_:
             The elements and groups of points, each a LAMMPS atom type.
@@ -719,7 +719,7 @@ class LammpsSolver(ExternalSolver):
         if system is None:
             error_msg = 'LammpsSolver evaluates external interactions of a system, but the problem has none.'
             raise SolverError(error_msg)
-        problem = PassCompiler(backend=backend).prepare(LammpsSolver._filter_system(system, keep)).run().problem_
+        problem = PassCompiler(backend=backend).prepare(LammpsSolver._filter_system(system, keep)).apply().problem_
         if not isinstance(problem, Problem):
             error_msg = f'The external interactions compile to a {type(problem).__name__}, not a Problem.'
             raise SolverError(error_msg)
@@ -823,7 +823,7 @@ class LammpsSolver(ExternalSolver):
             error_msg = f'The pair energy depends on {names}, which have no value for LAMMPS.'
             raise BackendError(error_msg)
         lepton = expression.subs({distance: symbol('r', RealSet.open(0, oo))}).expand()
-        printed = ExpressionPrinter('lepton', shared=False).prepare().run([lepton]).code_
+        printed = ExpressionPrinter('lepton', shared=False).prepare().apply([lepton]).code_
         if not isinstance(printed, tuple):
             error_msg = f'The Lepton printer returned a {type(printed).__name__}, not printed code.'
             raise TypeError(error_msg)

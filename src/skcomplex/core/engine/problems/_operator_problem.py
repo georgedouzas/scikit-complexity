@@ -91,7 +91,7 @@ class OperatorProblem(BaseProblem):
     def _get_matrix_at(terms: Iterable[OperatorKernel], t: float, p: Array, size: int) -> sp.csr_array:
         """Return the sum of the terms at a time and a parameter vector."""
         return OperatorKernel._sum_matrices(
-            (term.run(RunState(t, np.zeros(0), p)).values_ * term.matrix for term in terms),
+            (term.apply(RunState(t, np.zeros(0), p)).values_ * term.matrix for term in terms),
             size,
         )
 
@@ -134,7 +134,7 @@ class OperatorProblem(BaseProblem):
         total = 0j
         for term in terms:
             value = np.vdot(state, term.matrix @ state) if self.pure else term.matrix.multiply(state.T).sum()
-            total += term.run(RunState(t, np.zeros(0), p)).values_ * complex(value)
+            total += term.apply(RunState(t, np.zeros(0), p)).values_ * complex(value)
         if abs(total.imag) <= REAL_TOLERANCE * (1 + abs(total.real)):
             return float(total.real)
         return total

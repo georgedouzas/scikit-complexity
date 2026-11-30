@@ -281,11 +281,11 @@ to fill in as the project takes shape.
 
 - Ecosystem contract: the scikit-learn estimator contract. Every configurable base derives from `BaseConfig` in
   `skcomplex.core.base`, a child of `sklearn.base.BaseEstimator`, and speaks two verbs: `prepare(context)` validates the
-  stored arguments and derives every attribute ending in an underscore, and `run(inputs, final=False)`
+  stored arguments and derives every attribute ending in an underscore, and `apply(inputs, final=False)`
   performs the family's one action and, when `final` is true, releases what `prepare` acquired. Every verb returns the
   object, and a run keeps what it produces in attributes ending in an underscore, one name per family, such as
   `laws_` for interactions, `problem_` for compilers, `state_` for solvers,
-  and `values_` for kernels. The verbs call the private hooks `_check`, `_prepare`, and `_run`, which `BaseConfig`
+  and `values_` for kernels. The verbs call the private hooks `_check`, `_prepare`, and `_apply`, which `BaseConfig`
   declares abstract and every class MUST implement, returning `None`; `_release` is optional and does nothing by
   default. No family MUST add a verb of its own. Domains, problems, terms, laws, law operands, which stand in a field
   of a law where a symbol or an expression goes, such as `Call`, and the values with behaviour of their own, such as

@@ -31,7 +31,7 @@ class TowardsPass(BasePass):
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.mathematics.networks import BarabasiAlbertSystem
-        >>> compilation = PassCompiler().prepare(BarabasiAlbertSystem()).run().compilation_
+        >>> compilation = PassCompiler().prepare(BarabasiAlbertSystem()).apply().compilation_
         >>> [spec.owner for spec, _ in compilation.drawn_apart]
         ['growth', 'nodes']
     """
@@ -44,7 +44,7 @@ class TowardsPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('drawn_apart',)
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Set the weights of the requests apart."""
         compilation = self.compilation_
         apart = Compilation._get_required(compilation.drawn_apart, 'drawn_apart')

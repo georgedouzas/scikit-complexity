@@ -260,5 +260,5 @@ def run_problem(
         record_draws=record_draws,
         replay=replay,
     )
-    trajectory: Trajectory = simulation.prepare().run().trajectory_
+    trajectory: Trajectory = simulation.prepare().apply().trajectory_
     return trajectory

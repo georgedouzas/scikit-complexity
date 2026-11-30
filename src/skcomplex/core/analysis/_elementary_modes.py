@@ -196,7 +196,7 @@ def _kernel_of(problem: Problem) -> LinearProgramKernel:
 
 def _system_cone(system: _CompositeSystem, exchanges: Sequence[str] | None) -> _Cone:
     """Return the cone of the program of a system at its initial values."""
-    problem = PassCompiler().prepare(system).run().problem_
+    problem = PassCompiler().prepare(system).apply().problem_
     if not isinstance(problem, Problem):
         error_msg = f'The analysis reads a linear program, but the problem is a {type(problem).__name__}.'
         raise AnalysisError(error_msg)

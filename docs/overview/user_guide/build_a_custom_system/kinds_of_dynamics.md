@@ -53,7 +53,7 @@ the package names it, as `SubsystemElement` names the operator compiler, and `pr
 hook to the compiled form. The compiler has two main public methods.
 
 - `prepare(system)` validates its settings and the system, and sets `report_`, the issues it found.
-- `run(initial_state)` raises the errors of the report, sets `problem_`, the problem, and sets `solver_`, the solver
+- `apply(initial_state)` raises the errors of the report, sets `problem_`, the problem, and sets `solver_`, the solver
   it names for the problem.
 
 ## Writing a law

@@ -114,7 +114,7 @@ class DrawRecorder(BaseConfig[None, int]):
     A run that records keeps every value it draws by name and step, with the arguments of its distribution, and every
     firing of a jump law with its time. A run that replays a log takes every draw and firing from it instead and sums
     the log probability of the forced values under its own parameters, which tells how likely the recorded run is under
-    new parameters. `prepare()` forgets earlier draws and `run(step)` moves to the step the next draws fall in. It
+    new parameters. `prepare()` forgets earlier draws and `apply(step)` moves to the step the next draws fall in. It
     replays the moves of a random walker, the trades of a market, and the infections of an epidemic.
 
     Read more in the user guide, under Calibrate.
@@ -135,7 +135,7 @@ class DrawRecorder(BaseConfig[None, int]):
 
     Examples:
         >>> from skcomplex.core.engine.problems._draw_recorder import DrawRecorder
-        >>> recorder = DrawRecorder().prepare().run(1)
+        >>> recorder = DrawRecorder().prepare().apply(1)
         >>> recorder.step_, recorder.log_probability_
         (1, 0.0)
     """
@@ -178,7 +178,7 @@ class DrawRecorder(BaseConfig[None, int]):
         self._firings: list[tuple[float, int]] = []
         self._firing_cursor = 0
 
-    def _run(self, inputs: int | None) -> None:
+    def _apply(self, inputs: int | None) -> None:
         """Move the recorder to the step the next draws fall in."""
         self.step_ = 0 if inputs is None else int(inputs)
 

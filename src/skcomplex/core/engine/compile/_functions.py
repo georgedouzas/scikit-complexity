@@ -51,7 +51,7 @@ class FunctionsPass(BasePass):
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.biology.ecology import ExponentialGrowthSystem
-        >>> compilation = PassCompiler().prepare(ExponentialGrowthSystem()).run().compilation_
+        >>> compilation = PassCompiler().prepare(ExponentialGrowthSystem()).apply().compilation_
         >>> compilation.functions.equations
         {'population.x': r_growth*x_population}
     """
@@ -64,7 +64,7 @@ class FunctionsPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('functions',)
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Lower the kernels into numeric functions."""
         compilation = self.compilation_
         compilation.functions = self._lower(compilation)
@@ -203,7 +203,7 @@ class FunctionsPass(BasePass):
         )
         kernels, size = lowered.kernels, declarations.ends[True]
         complete = replace(lowered, form=form, size=size, reductions=reductions, draws=draws)
-        lowering = backend.prepare().run(complete).functions_
+        lowering = backend.prepare().apply(complete).functions_
         update: Callable[..., Array] | None = lowering.update
         phases = FunctionsPass._get_phases_of(compilation, lowered) if form == FormKind.DISCRETE else None
         sweeps = FunctionsPass._get_sweeps_of(lowered, declarations.time)
@@ -313,7 +313,7 @@ class FunctionsPass(BasePass):
             )
             raise ValidationError(error_msg)
         references = [spec.references[item] for item in arguments]
-        function = ExpressionPrinter(time=time, compiled=True).prepare(arguments).run([expression]).code_
+        function = ExpressionPrinter(time=time, compiled=True).prepare(arguments).apply([expression]).code_
         if not callable(function):
             error_msg = f'The printer returns no function of the order of an update law of {spec.owner}.'
             raise TypeError(error_msg)
@@ -483,7 +483,7 @@ class FunctionsPass(BasePass):
         Its ordered laws set their members one after the other.
         """
         phase = replace(complete, kernels=defaultdict(list, {UpdateLaw: kernels}))
-        update = backend.prepare().run(phase).functions_.update
+        update = backend.prepare().apply(phase).functions_.update
         if update is None:
             error_msg = 'The backend returns no update of a phase of a discrete map.'
             raise TypeError(error_msg)
@@ -567,7 +567,7 @@ class FunctionsPass(BasePass):
             extended = draws.extend(p)
             state = RunState(t, x, extended, rng)
             if recorder is None:
-                draws.run(state)
+                draws.apply(state)
             else:
                 draws.record(state, recorder)
             return update(t, x, extended)

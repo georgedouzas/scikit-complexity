@@ -284,7 +284,7 @@ def test_updates_per_epoch():
     system = _elman()
     problem = system.prepare().simulate(until=0).problem
     stepper = clone(system.solver).prepare(dataclasses.replace(problem, random_state=0, until=1))
-    stepper.run(Step(0.0, problem.initial_state, problem.initial_parameters, 1.0))
+    stepper.apply(Step(0.0, problem.initial_state, problem.initial_parameters, 1.0))
     assert int(stepper.optimizer_state_.inner_state[0].count) == 63
 
 

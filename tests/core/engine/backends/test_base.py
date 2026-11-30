@@ -266,7 +266,7 @@ def _epidemic():
 def test_backend_runs_the_kernels_of_a_form(backend):
     """Test that a checked and prepared backend returns the functions of the form of the kernels it runs."""
     kernels = LoweredKernels(defaultdict(list), {}, {}, form=FormKind.ODE, size=2)
-    lowering = backend().prepare().run(kernels).functions_
+    lowering = backend().prepare().apply(kernels).functions_
     assert callable(lowering.drift)
     assert np.array_equal(lowering.drift(0.0, np.ones(2), np.zeros(0)), np.zeros(2))
 
@@ -439,7 +439,7 @@ def test_rk4_matches_exponential(backend, numba_backend):
     problem = _problem(system, numba_backend if backend == 'numba' else NumpyBackend())
     stepper = RungeKuttaSolver(dt=0.001)
     stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
-    state = stepper.run(Step(0.0, problem.initial_state, problem.initial_parameters, 1.0)).state_
+    state = stepper.apply(Step(0.0, problem.initial_state, problem.initial_parameters, 1.0)).state_
     assert np.allclose(state, np.e, rtol=1e-10)
 
 

@@ -47,7 +47,7 @@ class SourceLoader(BaseConfig[str | Path | None, str]):
     Examples:
         >>> from skcomplex.core.engine.problems._source_loader import SourceLoader
         >>> loader = SourceLoader('skcomplex_example').prepare()
-        >>> loader.run('def double(x): return 2 * x').module_.double(3)
+        >>> loader.apply('def double(x): return 2 * x').module_.double(3)
         6
     """
 
@@ -78,7 +78,7 @@ class SourceLoader(BaseConfig[str | Path | None, str]):
             raise ValidationError(error_msg)
         self.directory_ = Path(context) if context is not None else CACHE_DIR
 
-    def _run(self, inputs: str | None) -> None:
+    def _apply(self, inputs: str | None) -> None:
         """Write the source to the cache directory once and import it into `module_`.
 
         Args:

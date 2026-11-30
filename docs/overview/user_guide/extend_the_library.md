@@ -205,9 +205,10 @@ bad argument is built without error. Preparing it, alone or within its system, r
 private hook `_check`, which begins with `super()._check()` and which `prepare` calls before `_prepare`. The base of the
 components checks the label and the allowed values first, and then the component checks its own arguments, naming
 itself and the parameter, before `_prepare` sets any attribute that ends in `_`. Solvers, backends, and observers
-check their options in the same hook. A solver with several schemes takes the scheme as `method` and its settings as
-`method_params`, such as `RungeKuttaSolver(method='ssprk', method_params={'order': 2})`, and lists every method with
-the defaults of its settings in the private class attribute `_methods`, which the base solver checks.
+check their options in the same hook, and they also write `_apply`, the hook their public `apply(inputs, final=False)`
+calls to act on one input, as `prepare` calls `_prepare`. A solver with several schemes takes the scheme as `method`
+and its settings as `method_params`, such as `RungeKuttaSolver(method='ssprk', method_params={'order': 2})`, and lists
+every method with the defaults of its settings in the private class attribute `_methods`, which the base solver checks.
 
 ```python
 from skcomplex.core.components.elements import Element
@@ -242,7 +243,7 @@ message, hasattr(tank, 'free_'), TankElement('tank').prepare().free_
 The message reads "The capacity of TankElement 'tank' is -1.0. Give a positive capacity." The failed tank sets no `free_`, and a
 tank with the default capacity of 10 and level of 1 has 9.0 free. The fix is a positive capacity.
 
-A value such as `MatrixGroup` is a plain frozen dataclass, not an estimator, so it has neither `prepare` nor `run`. The
+A value such as `MatrixGroup` is a plain frozen dataclass, not an estimator, so it has neither `prepare` nor `apply`. The
 component that reads it checks it, through the private method `_check` of the value when it has one. The states,
 parameters, and roles a component declares are read as plain dicts, the `Declaration` of `skcomplex.core.types`,
 through `get_declarations` of its class and `get_declared` of an instance.
@@ -269,7 +270,7 @@ from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
 All four checks return `True`. Every component, an element, an interaction, a law, and a system, derives from
 `BaseComponent`, which gives parameters, cloning, tags, and `prepare`. The engine that runs them, such as a solver,
-derives from `BaseConfig`, which adds `run`. A system is prepared and simulated by its own methods, and the
+derives from `BaseConfig`, which adds `apply`. A system is prepared and simulated by its own methods, and the
 analyses and the experiments, calibration among them, are functions of these estimators. Every ready-made system belongs to a field and a subfield of the catalog.
 
 ```python continuation
@@ -338,7 +339,7 @@ This section lists the modules that every package of the core shares.
 
 - `skcomplex.core.base` holds `BaseConfig`, the base of every engine class, such as a solver or a backend. It stores
   the settings of a class under their own names, as scikit-learn does, so `get_params`, `set_params`, and `clone`
-  work on it, and it gives the main public methods `prepare` and `run`.
+  work on it, and it gives the main public methods `prepare` and `apply`.
 - `skcomplex.core.errors` holds the errors and warnings, such as `ValidationError`, `RoleError`, `SolverError`, and
   `RewritingError`.
 - `skcomplex.core.types` holds the types that every layer reads, such as arrays, functions, and keys.
@@ -356,7 +357,7 @@ runs. They are listed in their import order, so a module imports only the module
 - `types`: the types of the components, such as the targets of laws and the pairings of transfers, and
   `RequirementsResult`, what `get_requirements()` of an interaction returns.
 - `base`: `BaseComponent`, the base of every component of a system. It gives parameters, cloning, `get_tags`, the
-  capability tags of a component, and `prepare`, and no `run`.
+  capability tags of a component, and `prepare`, and no `apply`.
 - `spaces`: the continuous, lattice, network, cell complex, and phase spaces, and their neighbourhoods.
 - `laws`: the `BaseLaw` base and the seven laws, nothing else. `laws.utils` holds what laws are written with
   besides Sage, such as `where`, reductions, draws, delays, and calls. Its finders, such as `reductions_in`, return

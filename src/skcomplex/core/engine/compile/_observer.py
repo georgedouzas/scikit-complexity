@@ -75,7 +75,7 @@ class Observer(BaseConfig[None, tuple[_Node, object]]):
         """
         self.values_ = {}
 
-    def _run(self, inputs: tuple[_Node, object] | None) -> None:
+    def _apply(self, inputs: tuple[_Node, object] | None) -> None:
         """Set the namespace of the observable a role binds to.
 
         It is `None` for a role bound to no live observable.
@@ -89,7 +89,7 @@ class Observer(BaseConfig[None, tuple[_Node, object]]):
                 No component and label are passed.
         """
         if inputs is None:
-            error_msg = 'An observer runs on a component and the label its role binds to. Pass them to `run`.'
+            error_msg = 'An observer runs on a component and the label its role binds to. Pass them to `apply`.'
             raise ValidationError(error_msg)
         node, label = inputs
         path = f'{node.scope}{label}' if isinstance(label, str) else None

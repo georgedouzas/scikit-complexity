@@ -31,7 +31,7 @@ class SetApartPass(BasePass):
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.economics.econophysics import BoltzmannWealthSystem
-        >>> compilation = PassCompiler().prepare(BoltzmannWealthSystem()).run().compilation_
+        >>> compilation = PassCompiler().prepare(BoltzmannWealthSystem()).apply().compilation_
         >>> [(spec.owner, len(rules)) for spec, rules in compilation.rules]
         [('traders', 0), ('gifts', 1)]
     """
@@ -59,7 +59,7 @@ class SetApartPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('reduced', 'rules') if self.laws == 'rules' else ('reduced',)
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Take the renewal laws or the rules out of the reduced laws."""
         compilation = self.compilation_
         reduced = Compilation._get_required(compilation.reduced, 'reduced')

@@ -156,7 +156,7 @@ class EncounterKernel(BaseKernel):
         symbols = sorted(table.parameters, key=str)
         if id(table) not in self._functions:
             printer = ExpressionPrinter(time=table.time, compiled=True).prepare(symbols)
-            self._functions[id(table)] = ExpressionPrinter._get_function_of(printer.run(list(selected)).code_)
+            self._functions[id(table)] = ExpressionPrinter._get_function_of(printer.apply(list(selected)).code_)
         indices = np.asarray([table.parameters[item] for item in symbols], dtype=np.intp)
         computed = self._functions[id(table)](0.0, *(float(value) for value in p[indices]))
         return np.asarray(ExpressionPrinter._get_values_of(computed), dtype=float)
@@ -251,7 +251,7 @@ class EncounterKernel(BaseKernel):
         f, g = self._get_densities(x)
         return (f * (g @ self.get_rate_matrix(p).T)).ravel()
 
-    def _run(self, inputs: RunState | None) -> None:
+    def _apply(self, inputs: RunState | None) -> None:
         """Set the contribution of the encounter to the rate of every state.
 
         It is zero outside its densities.

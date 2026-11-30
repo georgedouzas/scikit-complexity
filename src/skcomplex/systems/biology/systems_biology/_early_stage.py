@@ -140,7 +140,7 @@ class EllipsePath(BaseConfig[None, Array]):
         >>> path = EllipsePath().prepare()
         >>> path.read_points(np.array([0.0])).shape
         (1, 2)
-        >>> path.run(np.array([[1.0, -1.0]])).cells_.tolist()
+        >>> path.apply(np.array([[1.0, -1.0]])).cells_.tolist()
         [0]
     """
 
@@ -216,7 +216,7 @@ class EllipsePath(BaseConfig[None, Array]):
         )
         return float(refined.x if refined.fun <= distances.min() else best) % TURN
 
-    def _run(self, inputs: Array | None) -> None:
+    def _apply(self, inputs: Array | None) -> None:
         """Set the projection of pairs of `phi` and `psi` in radians."""
         pairs = np.asarray(inputs, dtype=float)
         if pairs.ndim != PAIR_DIMENSIONS or pairs.shape[1] != PAIR_DIMENSIONS:
@@ -288,7 +288,7 @@ def read_cell_probabilities(cells: int = CELLS) -> Array:
     path = EllipsePath(cells=cells).prepare()
     for entry in BUNDLED:
         names, pairs = read_native_pairs(read_structure(entry))
-        for name, cell in zip(names, path.run(pairs).cells_, strict=True):
+        for name, cell in zip(names, path.apply(pairs).cells_, strict=True):
             counts[AMINO_ACIDS.index(name), cell] += 1
     return counts / counts.sum(axis=1, keepdims=True)
 

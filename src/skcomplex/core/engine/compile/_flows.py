@@ -64,7 +64,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
             The flows and rates of every spec, with their sources and sinks, for the loop terms.
 
         claimed_:
-            The path and the set index of every flow expanded by `run`, which no two flows share.
+            The path and the set index of every flow expanded by `apply`, which no two flows share.
 
     See Also:
         ExpandFlowsPass: The pass that starts this lowering.
@@ -106,7 +106,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
         self.flows_, self.records_, self.delays_ = list(state.flows), list(state.records), list(state.delays)
         self.terms_ = list(state.terms)
 
-    def _run(self, inputs: list[tuple[KernelScope, list[BaseLaw]]] | None) -> None:
+    def _apply(self, inputs: list[tuple[KernelScope, list[BaseLaw]]] | None) -> None:
         """Set the laws of every kernel spec with flows expanded into other laws.
 
         The flows are expanded into laws of the other kinds.
@@ -771,12 +771,12 @@ class ExpandFlowsPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('collected', 'transfer')
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Expand the flows of the collected laws."""
         compilation = self.compilation_
         flows = TransferLowering().prepare(compilation)
         collected = Compilation._get_required(compilation.collected, 'collected')
-        expanded = flows.run([(spec, laws) for spec, laws, _ in collected]).lowered_
+        expanded = flows.apply([(spec, laws) for spec, laws, _ in collected]).lowered_
         compilation.collected = [
             (spec, laws, block) for (spec, laws), (_, _, block) in zip(expanded, collected, strict=True)
         ]
@@ -811,7 +811,7 @@ class LowerFlowsPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('lowered', 'transfer_network')
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Lower the flows and their delays."""
         compilation = self.compilation_
         flows = TransferLowering().prepare(compilation)

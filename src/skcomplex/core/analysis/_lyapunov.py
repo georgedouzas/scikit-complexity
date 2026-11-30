@@ -407,7 +407,7 @@ def _get_traced(problem: Problem) -> TracedFunction | None:
     backend = JaxBackend()
     try:
         compiler = PassCompiler(backend=backend).prepare(problem.system)
-        compiler.run()
+        compiler.apply()
     except SkcomplexError:
         return None
     if any(issue.code == 'not-differentiable' for issue in compiler.report_.issues):
@@ -472,7 +472,7 @@ def _function(
         | {dynamics.time: 't'}
     )
     printer = ExpressionPrinter('scalar', names=lambda item: names[item]).prepare()
-    printed = printer.run([SR(item) for item in expressions]).code_
+    printed = printer.apply([SR(item) for item in expressions]).code_
     if not isinstance(printed, tuple):
         error_msg = f'The printer returned no code for the Jacobian of {name}.'
         raise AnalysisError(error_msg)
@@ -488,7 +488,7 @@ def _function(
     lines.append('    return out @ q' if len(shape) > 1 else '    return out')
     source = '\n'.join(lines) + '\n'
     if source not in FUNCTIONS:
-        module = SourceLoader('skcomplex_lyapunov').prepare().run(source).module_
+        module = SourceLoader('skcomplex_lyapunov').prepare().apply(source).module_
         FUNCTIONS[source] = numba.njit(getattr(module, name))
     return FUNCTIONS[source]
 

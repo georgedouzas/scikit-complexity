@@ -78,7 +78,7 @@ def _relaxed_run(size, temperature=None, hard=False, kind='bernoulli', key=KEY):
     drawn = Element('g', values={'b': np.zeros(size), 'p': np.full(size, 0.3)}, size=size)
     system = System(elements=[drawn], interactions=[Interaction('draw', roles={'target': 'g'}, laws=laws)])
     backend = JaxBackend()
-    problem = PassCompiler(backend=backend).prepare(system).run().problem_
+    problem = PassCompiler(backend=backend).prepare(system).apply().problem_
     run = JaxBackend.unroll(backend.traced_, FormKind.DISCRETE, np.array([1.0]), draws=problem.draws)
     x0 = jnp.asarray(problem.initial_state)
 

@@ -50,7 +50,7 @@ def test_cobra_parity_with_the_core_solve():
     """Test that COBRApy and the core agree on growth and on the parsimonious total flux."""
     system = _core_system(parsimonious=True)
     problem = system.prepare().simulate(until=0.0).problem
-    solved = problem.programs[0].run(RunState(0.0, problem.initial_state, problem.initial_parameters)).values_
+    solved = problem.programs[0].apply(RunState(0.0, problem.initial_state, problem.initial_parameters)).values_
     reconstruction = to_cobra(system.interactions[0], system.elements[0])
     growth = -problem.states.read(solved, 'cell.objective_0')
     assert growth == pytest.approx(reconstruction.slim_optimize(), abs=1e-7)

@@ -69,7 +69,7 @@ def test_base_compiler_prepares_on_a_system():
     """Test that a compiler compiles a `System` and a ready-made system through their composites."""
     pendulum = PidInvertedPendulumSystem(label='pendulum')
     for system in (pendulum, System(systems=[pendulum])):
-        assert PassCompiler().prepare(system).run().problem_.form == FormKind.ODE
+        assert PassCompiler().prepare(system).apply().problem_.form == FormKind.ODE
 
 
 def test_compiler_run_raises_every_error_of_its_report():
@@ -83,7 +83,7 @@ def test_compiler_run_raises_every_error_of_its_report():
         ),
     )
     with pytest.warns(ValidationWarning, match='Something to know'), pytest.raises(ValidationError) as error:
-        compiler.run()
+        compiler.apply()
     assert '2 error(s)' in str(error.value)
     assert 'growth: The role is unbound. Bind it. [role]' in str(error.value)
     assert '[law-domain]' in str(error.value)

@@ -296,7 +296,7 @@ def test_triangular_forest_fire_streams_hexagonal_cells(tmp_path):
     trajectory = HexagonalForestFireSystem((12, 10)).prepare().simulate(until=1, dt=1)
     frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], trajectory.problem)
     recording = Recording()
-    (SiteVisual(path=trajectory.problem.elements[0].path, recording=recording).prepare(trajectory.problem).run(frame))
+    (SiteVisual(path=trajectory.problem.elements[0].path, recording=recording).prepare(trajectory.problem).apply(frame))
     ((path, points, _),) = recording.entries
     assert path == 'forest/cover'
     assert type(points).__name__ == 'Points2D'
@@ -316,8 +316,8 @@ def test_graph_lattices_stream_nodes_and_static_edges():
     recording = Recording()
     visual = SiteVisual(low=-1, high=1, path=trajectory.problem.elements[0].path, recording=recording)
     visual.prepare(trajectory.problem)
-    visual.run(frame)
-    visual.run(frame)
+    visual.apply(frame)
+    visual.apply(frame)
     kinds = [(type(archetype).__name__, static) for _, archetype, static in recording.entries]
     assert kinds == [('GraphEdges', True), ('GraphNodes', False), ('GraphNodes', False)]
 

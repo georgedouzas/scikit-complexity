@@ -28,7 +28,7 @@ class FormPass(BasePass):
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem
-        >>> compilation = PassCompiler().prepare(LogisticMapSystem()).run().compilation_
+        >>> compilation = PassCompiler().prepare(LogisticMapSystem()).apply().compilation_
         >>> compilation.form.value
         'discrete map'
     """
@@ -41,7 +41,7 @@ class FormPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('form',)
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Infer the form of the problem."""
         compilation = self.compilation_
         kinds = Compilation._get_required(compilation.kinds, 'kinds').values()

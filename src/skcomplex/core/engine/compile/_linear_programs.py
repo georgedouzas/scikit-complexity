@@ -73,7 +73,7 @@ class LinearProgramsPass(BasePass):
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.biology.systems_biology import FluxBalanceSystem
-        >>> compilation = PassCompiler().prepare(FluxBalanceSystem()).run().compilation_
+        >>> compilation = PassCompiler().prepare(FluxBalanceSystem()).apply().compilation_
         >>> [program.program.path for program in compilation.problem.programs]
         ['cell']
     """
@@ -86,7 +86,7 @@ class LinearProgramsPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('problem',)
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Lower the programs and make the functions of the problem solve them first."""
         compilation = self.compilation_
         groups = self._get_merged(self._get_bound_laws(compilation))
@@ -368,7 +368,7 @@ class LinearProgramsPass(BasePass):
         if not expressions:
             return None, ()
         arguments = sorted(symbols_of(list(expressions)) - {time}, key=str)
-        function = ExpressionPrinter(time=time, compiled=True).prepare(arguments).run(list(expressions)).code_
+        function = ExpressionPrinter(time=time, compiled=True).prepare(arguments).apply(list(expressions)).code_
         if not callable(function):
             error_msg = 'The printer returns no function of the bounds of a linear program.'
             raise TypeError(error_msg)
@@ -397,7 +397,7 @@ class LinearProgramsPass(BasePass):
         def solved(t: float, x: Array, p: Array) -> Array:
             state = x
             for kernel in kernels:
-                state = kernel.run(RunState(t, state, p)).values_
+                state = kernel.apply(RunState(t, state, p)).values_
             return state
 
         drift, update, algebraic = problem.drift, problem.update, problem.algebraic

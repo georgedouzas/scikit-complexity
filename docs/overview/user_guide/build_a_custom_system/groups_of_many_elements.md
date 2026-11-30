@@ -316,7 +316,7 @@ units = Element('units', values={'x': np.linspace(-1, 1, 50)}, size=50)
 system = System(elements=[units], interactions=[Interaction('relax', roles={'target': 'units'}, laws=relax)]).prepare()
 problem = system.simulate(until=1).problem
 state = RunState(0.0, problem.initial_state, problem.initial_parameters)
-jacobian = problem.jacobian.prepare(problem).run(state).values_
+jacobian = problem.jacobian.prepare(problem).apply(state).values_
 jacobian.shape, problem.jacobian.get_pattern().nnz
 ```
 

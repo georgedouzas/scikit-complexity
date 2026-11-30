@@ -302,7 +302,7 @@ def test_merged_laws_use_the_smaller_of_two_upper_bounds():
 def test_merged_laws_bound_uptake_by_michaelis_menten():
     """Test that an uptake of 10 S / (0.015 + S) at S = 0.015 is bounded by 5 at that solve."""
     problem = _culture_cell(glucose=0.015).prepare()._problem
-    state = problem.programs[0].run(RunState(0.0, problem.initial_state, problem.initial_parameters)).values_
+    state = problem.programs[0].apply(RunState(0.0, problem.initial_state, problem.initial_parameters)).values_
     assert problem.states.read(state, 'cell.uptake') == pytest.approx(5)
 
 
@@ -380,9 +380,9 @@ def test_infeasible_program_with_the_hold_policy_keeps_the_last_values():
     kernel = problem.programs[0]
     position = problem.parameters.names.index('flows.capacity')
     p = problem.initial_parameters.copy()
-    first = kernel.run(RunState(0.0, problem.initial_state, p)).values_.copy()
+    first = kernel.apply(RunState(0.0, problem.initial_state, p)).values_.copy()
     p[position] = -1.0
-    second = kernel.run(RunState(1.0, problem.initial_state, p)).values_
+    second = kernel.apply(RunState(1.0, problem.initial_state, p)).values_
     np.testing.assert_allclose(second, first)
 
 

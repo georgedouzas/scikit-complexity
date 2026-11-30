@@ -157,7 +157,7 @@ class NumbaBackend(BaseBackend):
             error_msg = f'The parallel of NumbaBackend is {self.parallel!r}. Give True or False.'
             raise ValidationError(error_msg)
 
-    def _run(self, inputs: LoweredKernels | None) -> None:
+    def _apply(self, inputs: LoweredKernels | None) -> None:
         """Set the numeric functions of the form of the kernels.
 
         They are compiled with Numba where every law compiles.
@@ -171,7 +171,7 @@ class NumbaBackend(BaseBackend):
                 No kernels are passed, or they have no form.
         """
         if inputs is None or inputs.form is None:
-            error_msg = 'NumbaBackend runs on the kernels of a problem of one form. Pass a `LoweredKernels` to `run`.'
+            error_msg = 'NumbaBackend runs on the kernels of a problem of one form. Pass a `LoweredKernels` to `apply`.'
             raise ValidationError(error_msg)
         form, size, kernels, draws = inputs.form, inputs.size, inputs.kernels, inputs.draws
         used: dict[type[BaseLaw], list[LawKernel]] = {
@@ -208,7 +208,7 @@ class NumbaBackend(BaseBackend):
             if compiled[kind]
         ]
         printer = NumbaPrinter(parallel=self.parallel and form not in EVENT_FORMS)
-        lines = printer.prepare(reductions if reduced and fused else None).run(parts).code_
+        lines = printer.prepare(reductions if reduced and fused else None).apply(parts).code_
         accelerated_loop = {
             FormKind.ODE: 'rk4',
             FormKind.SDE: 'euler_maruyama',
@@ -476,9 +476,9 @@ class NumbaBackend(BaseBackend):
         try:
             for reduction in reductions.reductions:
                 condition = reduction.condition if reduction.condition is not None else 1
-                ExpressionPrinter('scalar').prepare().run([reduction.argument, condition])
+                ExpressionPrinter('scalar').prepare().apply([reduction.argument, condition])
             for neighbourhood in reductions.neighbourhoods:
-                ExpressionPrinter('scalar').prepare().run([neighbourhood.argument, neighbourhood.weight])
+                ExpressionPrinter('scalar').prepare().apply([neighbourhood.argument, neighbourhood.weight])
         except ValidationError:
             return False
         return True
@@ -531,14 +531,14 @@ class NumbaBackend(BaseBackend):
                 return f'the function reduction {reduction.argument}'
             try:
                 condition = reduction.condition if reduction.condition is not None else 1
-                ExpressionPrinter('scalar').prepare().run([reduction.argument, condition])
+                ExpressionPrinter('scalar').prepare().apply([reduction.argument, condition])
             except ValidationError:
                 return f'the {reduction.kind} reduction {reduction.argument}'
         for neighbourhood in reductions.neighbourhoods:
             if neighbourhood.kind.startswith('path-'):
                 return f'the shortest paths reduction {neighbourhood.kind}, which NetworkX computes,'
             try:
-                ExpressionPrinter('scalar').prepare().run([neighbourhood.argument, neighbourhood.weight])
+                ExpressionPrinter('scalar').prepare().apply([neighbourhood.argument, neighbourhood.weight])
             except ValidationError:
                 return f'the neighbourhood {neighbourhood.kind} reduction {neighbourhood.argument}'
         return None
@@ -621,7 +621,7 @@ class NumbaBackend(BaseBackend):
         """
         cached = text.replace('cache=CACHE', f'cache={not functions}')
         source = f'# Compiled helpers: {HELPERS_FINGERPRINT}\n{cached}'
-        return SourceLoader('skcomplex_kernels', functions).prepare(cache_dir).run(source).module_
+        return SourceLoader('skcomplex_kernels', functions).prepare(cache_dir).apply(source).module_
 
 
 HELPERS_FINGERPRINT = NumbaBackend._get_helpers_fingerprint()

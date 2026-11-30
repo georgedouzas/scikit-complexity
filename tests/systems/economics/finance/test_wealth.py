@@ -38,10 +38,10 @@ def test_bouchaud_mezard_exchanges_with_the_mean():
     wealth = np.random.default_rng(0).uniform(0.5, 1.5, 50)
     built = BouchaudMezardWealthSystem(50, sigma=0.0, wealth=wealth).prepare().system_
     observables = BouchaudMezardWealthSystem().prepare().observables_
-    mean_field = PassCompiler(observables=observables).prepare(built).run().problem_
+    mean_field = PassCompiler(observables=observables).prepare(built).apply().problem_
     built = BouchaudMezardWealthSystem(50, graph=nx.complete_graph(50), sigma=0.0, wealth=wealth).prepare().system_
     observables = BouchaudMezardWealthSystem().prepare().observables_
-    complete = PassCompiler(observables=observables).prepare(built).run().problem_
+    complete = PassCompiler(observables=observables).prepare(built).apply().problem_
     exchange = mean_field.drift(0.0, mean_field.initial_state, mean_field.initial_parameters)
     np.testing.assert_allclose(
         exchange,

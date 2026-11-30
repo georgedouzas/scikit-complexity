@@ -42,7 +42,7 @@ class SplitRequestsPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('collected', 'apart')
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Set the update laws that request topology changes apart."""
         compilation = self.compilation_
         collected: BlockLaws = []
@@ -81,7 +81,7 @@ class MaskRequestsPass(BasePass):
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.mathematics.networks import BarabasiAlbertSystem
-        >>> compilation = PassCompiler().prepare(BarabasiAlbertSystem()).run().compilation_
+        >>> compilation = PassCompiler().prepare(BarabasiAlbertSystem()).apply().compilation_
         >>> [spec.owner for spec, _ in compilation.drawn_apart]
         ['growth', 'nodes']
     """
@@ -94,7 +94,7 @@ class MaskRequestsPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('drawn_apart',)
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Mask the requests of the update laws set apart."""
         compilation = self.compilation_
         declarations = Compilation._get_required(compilation.layout, 'layout')
@@ -213,7 +213,7 @@ class RequestJumpsPass(BasePass):
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.mathematics.networks import BarabasiAlbertSystem
-        >>> compilation = PassCompiler().prepare(BarabasiAlbertSystem()).run().compilation_
+        >>> compilation = PassCompiler().prepare(BarabasiAlbertSystem()).apply().compilation_
         >>> compilation.request_jumps
         {}
     """
@@ -226,7 +226,7 @@ class RequestJumpsPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('reduced', 'request_jumps')
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Note the requests of the jumps."""
         compilation = self.compilation_
         compilation.reduced, compilation.request_jumps = self._set_request_jumps_apart(

@@ -56,7 +56,7 @@ class DelaysPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('delayed', 'delays', 'placeholders', 'events')
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Lower the delays of the ordered laws and take their events aside."""
         compilation = self.compilation_
         compilation.delays, compilation.placeholders, compilation.events = [], {}, []
@@ -90,7 +90,7 @@ class DelaysPass(BasePass):
                 reference.get_column_of(np.zeros(0), values) for reference in references if reference is not None
             ]
             printer = ExpressionPrinter(time=declarations.time, compiled=True).prepare(symbols)
-            function = printer.run([SR(tau)]).code_
+            function = printer.apply([SR(tau)]).code_
             delays = function(0.0, *columns) if callable(function) else None
             if not isinstance(delays, list):
                 error_msg = f'The printer returns no function of the delay of {spec.owner}.'

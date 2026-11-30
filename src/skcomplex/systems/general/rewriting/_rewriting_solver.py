@@ -110,7 +110,7 @@ class RewritingSolver(BaseSolver[RewritingProblem]):
         """
         for generation in range(round(until - t)):
             state = RunState(t + generation, x, p, self.rng_)
-            self.structures_ = {item.path: item.run(state).values_ for item in self.systems_}
+            self.structures_ = {item.path: item.apply(state).values_ for item in self.systems_}
         return self._get_state()
 
     def _collect(self) -> None:

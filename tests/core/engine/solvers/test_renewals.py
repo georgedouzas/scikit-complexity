@@ -141,7 +141,7 @@ def test_renewal_stepper_counts_exponential_renewals():
     counts = [
         float(
             problem.states.read(
-                RenewalSolver().prepare(dataclasses.replace(problem, random_state=seed, until=1000)).run(step).state_,
+                RenewalSolver().prepare(dataclasses.replace(problem, random_state=seed, until=1000)).apply(step).state_,
                 'c.n',
             ),
         )

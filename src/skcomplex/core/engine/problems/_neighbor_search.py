@@ -159,7 +159,7 @@ class NeighborSearch(BaseSearch):
         >>> from skcomplex.core.engine.problems import RunState
         >>> from skcomplex.core.engine.problems._neighbor_search import NeighborSearch
         >>> search = NeighborSearch(indptr=np.array([0, 1, 2]), indices=np.array([1, 0])).prepare()
-        >>> search.run(RunState(0.0, np.zeros(0), np.zeros(0))).pairs_[1].tolist()
+        >>> search.apply(RunState(0.0, np.zeros(0), np.zeros(0))).pairs_[1].tolist()
         [1, 0]
     """
 
@@ -375,7 +375,7 @@ class NeighborSearch(BaseSearch):
             readers, others = self._copy_with_center(readers, others, size)
         return (*self._get_rows(readers, others, size), None)
 
-    def _run(self, inputs: RunState | None) -> None:
+    def _apply(self, inputs: RunState | None) -> None:
         """Set the neighbours or the pairs of the method at a state."""
         state = self._get_state_of(inputs)
         if self.method == 'edge_rows':

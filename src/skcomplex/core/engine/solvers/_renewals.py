@@ -74,7 +74,7 @@ class RenewalClock:
         if self.following:
             return
         for law in self.problem.renewals:
-            self.following.append(law.run(RunState(t, x, p, self.rng)).values_)
+            self.following.append(law.apply(RunState(t, x, p, self.rng)).values_)
 
     def get_earliest(self) -> float:
         """Return the earliest pending renewal time of any member.

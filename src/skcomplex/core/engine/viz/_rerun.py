@@ -80,11 +80,11 @@ class RerunObserver(BaseObserver):
 
     It draws every element of a system with the visual its class names, in the Rerun viewer or in a `.rrd` file, such
     as `system.simulate(until=10.0, observers=[RerunObserver(save_path='run.rrd')])`. `prepare(problem)` builds the
-    visuals and lays out their views, `run(frame)` draws one frame, and `run(final=True)` writes out what is left. Each
-    frame also draws the parameters and the renewals of renewal laws, on timelines of the simulated time and the step.
-    The default layout puts the pictures of space first, side by side, and the lines over time below them. A subclass
-    draws more with `_log_extra`. It replays a predator and prey cycle, the spread of an epidemic on a network, and the
-    patterns of a chemical reaction.
+    visuals and lays out their views, `apply(frame)` draws one frame, and `apply(final=True)` writes out what is left.
+    Each frame also draws the parameters and the renewals of renewal laws, on timelines of the simulated time and the
+    step. The default layout puts the pictures of space first, side by side, and the lines over time below them. A
+    subclass draws more with `_log_extra`. It replays a predator and prey cycle, the spread of an epidemic on a network,
+    and the patterns of a chemical reaction.
 
     Read more in the user guide, under Observe.
 
@@ -451,7 +451,7 @@ class RerunObserver(BaseObserver):
             collapse_panels=True,
         )
 
-    def _run(self, frame: Frame | None = None) -> None:
+    def _apply(self, frame: Frame | None = None) -> None:
         """Log a frame when its step is a multiple of the interval.
 
         It logs nothing for the call that ends the run.
@@ -461,7 +461,7 @@ class RerunObserver(BaseObserver):
         self.recording_.set_time('step', sequence=frame.step)
         self.recording_.set_time('sim_time', duration=frame.time)
         for visual in self.visuals_:
-            visual.run(frame)
+            visual.apply(frame)
         for name, value in frame.reporters.items():
             self.recording_.log(f'reporters/{name}', rr.Scalars(np.atleast_1d(value)))
         owners = {element.path for element in frame.problem.elements}

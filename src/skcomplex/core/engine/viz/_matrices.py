@@ -131,7 +131,7 @@ class MatrixVisual(BaseVisual):
         image = rr.Image(bytes=colors.tobytes(), width=width, height=height, color_model='RGB', datatype='U8')
         recording.log(f'{self.path}/{self.variable}', image)
 
-    def _run(self, inputs: Frame | None) -> None:
+    def _apply(self, inputs: Frame | None) -> None:
         """Log the matrix at a frame.
 
         Args:
@@ -143,7 +143,7 @@ class MatrixVisual(BaseVisual):
                 No frame is passed, or no Rerun recording is active.
         """
         if inputs is None:
-            error_msg = 'A visual runs on a frame. Pass the frame to `run`.'
+            error_msg = 'A visual runs on a frame. Pass the frame to `apply`.'
             raise ValidationError(error_msg)
         if self.recording_ is None:
             error_msg = 'No Rerun recording is active. Pass `recording` or start one with `rerun.init`.'

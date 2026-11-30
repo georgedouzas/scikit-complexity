@@ -127,7 +127,7 @@ class CascadeKernel(BaseKernel):
         """Check the stability condition on the current state."""
         return bool(self.stable(*self._get_arrays(x)))
 
-    def _run(self, inputs: RunState | None) -> None:
+    def _apply(self, inputs: RunState | None) -> None:
         """Apply the drive, then relax until stable, and set the record of a cascade.
 
         A record is set only for a cascade that changed the lattice. The state vector of the state is updated in place,
@@ -158,7 +158,7 @@ class CascadeKernel(BaseKernel):
         """
         x, time = state.x, state.t
         for law in self.drive:
-            law.run(state)
+            law.apply(state)
         profile: list[int] = []
         changed: npt.NDArray[np.bool_] | None = None
         sites = np.concatenate([np.arange(state.start, state.start + state.size) for state in self.targets])
@@ -179,7 +179,7 @@ class CascadeKernel(BaseKernel):
                 if active is not None and isinstance(law, RuleKernel) and law.schedule == 'synchronous':
                     law._run_near(state, active)
                 else:
-                    law.run(state)
+                    law.apply(state)
             updated = (x[sites] != before).reshape(len(self.targets), -1).any(axis=0) if active is None else active
             profile.append(int(updated.sum()))
             changed = updated if changed is None else changed | updated

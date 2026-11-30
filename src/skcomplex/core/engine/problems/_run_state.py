@@ -16,7 +16,7 @@ class RunState:
     """A state of a run at one time, which kernels and searches act at.
 
     It holds the time `t`, the state `x`, the parameters `p`, the random generator, and the source of outside data, such
-    as the size 10 of a population at time 0. Kernels and searches read it in `run`. It carries the state of a
+    as the size 10 of a population at time 0. Kernels and searches read it in `apply`. It carries the state of a
     population, a magnet, and a market alike.
 
     Read more in the user guide, under Extend the library.

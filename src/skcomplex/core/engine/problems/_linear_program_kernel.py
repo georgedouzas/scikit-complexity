@@ -266,10 +266,10 @@ class LinearProgramKernel(BaseKernel):
 
     Raises:
         InfeasibleError:
-            A program with the policy `'raise'` has no solution, raised by `run`.
+            A program with the policy `'raise'` has no solution, raised by `apply`.
 
         SolverError:
-            A program is unbounded, or HiGHS fails, raised by `run`.
+            A program is unbounded, or HiGHS fails, raised by `apply`.
 
     See Also:
         _LinearProgram: The program the kernel solves.
@@ -604,7 +604,7 @@ class LinearProgramKernel(BaseKernel):
         columns = [reference.get_column_of(state.x, state.p) for reference in self.program.arguments]
         return state.t, b''.join(item.tobytes() for item in columns)
 
-    def _run(self, inputs: RunState | None) -> None:
+    def _apply(self, inputs: RunState | None) -> None:
         """Solve the program at a state and set `values_`.
 
         The solve is skipped when the last solve read the same values.

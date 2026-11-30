@@ -136,7 +136,7 @@ class MatchingInteraction[SystemT: SystemViewProtocol](Interaction):
         ValidationError:
             A transfer has a sign other than `-1` or `1`, the rule is unknown, or `rule_params` holds a key the rule
             does not take or an invalid setting, raised by `prepare`, or an agent lacks a state other than a default
-            one that names its reserve, quantity, or cap, raised by `run`.
+            one that names its reserve, quantity, or cap, raised by `apply`.
 
     Examples:
         >>> from skcomplex.systems.general.matching import MatchingInteraction

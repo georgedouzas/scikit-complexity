@@ -88,7 +88,7 @@ class BaseBackend(BaseConfig[None, LoweredKernels]):
 
     A system compiles its laws into kernels, and a backend turns them into the functions a solver calls, such as the
     rate function `f(t, x, p)` of `x' = f(t, x, p)`. It stores its settings in `__init__` and checks them in `_check`,
-    `prepare()` takes nothing, and `run(kernels)` keeps the functions in `functions_`. A subclass names itself with
+    `prepare()` takes nothing, and `apply(kernels)` keeps the functions in `functions_`. A subclass names itself with
     `_get_name` and says what it can write with `_get_tags`. One backend runs the growth of a herd, a spin lattice,
     and an epidemic on a network.
 
@@ -117,7 +117,7 @@ class BaseBackend(BaseConfig[None, LoweredKernels]):
         A backend prepares nothing. A backend that derives facts sets them.
         """
 
-    def _run(self, inputs: LoweredKernels | None) -> None:
+    def _apply(self, inputs: LoweredKernels | None) -> None:
         """Set the numeric functions of the form of the kernels.
 
         Args:
@@ -174,7 +174,7 @@ class BaseBackend(BaseConfig[None, LoweredKernels]):
             outputs:
                 The pairs in pair mode, or `None`, and one array of values per output.
         """
-        _, pairs, values = kernel.run(state).values_
+        _, pairs, values = kernel.apply(state).values_
         return pairs, values
 
     @staticmethod

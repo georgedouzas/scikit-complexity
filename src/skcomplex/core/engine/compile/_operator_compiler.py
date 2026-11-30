@@ -676,7 +676,7 @@ class OperatorCompiler(BaseCompiler):
             terms:
                 The terms.
         """
-        return lowering.run((operator, owner)).kernels_
+        return lowering.apply((operator, owner)).kernels_
 
     @staticmethod
     def _check_hermitian(generators: Generators, lowering: OperatorLowering, p: Array) -> None:

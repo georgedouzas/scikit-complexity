@@ -32,7 +32,7 @@ class _SpeedObserver(BaseObserver):
     def _prepare(self, context):
         self.speeds_ = []
 
-    def _run(self, inputs):
+    def _apply(self, inputs):
         if inputs is not None:
             self.speeds_.append(float(inputs.get_value("swing.phi'")))
 

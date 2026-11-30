@@ -37,7 +37,7 @@ class ConservedNoisePass(BasePass):
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.physics.pattern_formation import CahnHilliardSystem
-        >>> compilation = PassCompiler().prepare(CahnHilliardSystem(temperature=0.01)).run().compilation_
+        >>> compilation = PassCompiler().prepare(CahnHilliardSystem(temperature=0.01)).apply().compilation_
         >>> len(compilation.outputs)
         1
     """
@@ -50,7 +50,7 @@ class ConservedNoisePass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('outputs',)
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Set the outputs of the conserved noise laws."""
         compilation = self.compilation_
         declarations = Compilation._get_required(compilation.layout, 'layout')

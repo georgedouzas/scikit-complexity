@@ -169,7 +169,7 @@ def test_mixed_leaf_subsystem_names_itself():
         ],
     )
     with pytest.raises(IncompatibleLawsError, match=r'economy: No form takes the laws.*nested system'):
-        PassCompiler().prepare(system._get_composite()).run()
+        PassCompiler().prepare(system._get_composite()).apply()
 
 
 def test_mix_across_subsystems_gives_partitions():
@@ -260,7 +260,7 @@ def test_held_observable_reduces_element_group():
 
 def test_subsystem_partitions_hold_reductions_of_agents():
     """Test that compiling one partition per subsystem holds the reductions of agents that laws read."""
-    problem = PassCompiler(partition='subsystems').prepare(HarvestingSystem()._get_composite()).run().problem_
+    problem = PassCompiler(partition='subsystems').prepare(HarvestingSystem()._get_composite()).apply().problem_
     assert [partition.name for partition in problem.partitions] == ['land', 'village']
 
 

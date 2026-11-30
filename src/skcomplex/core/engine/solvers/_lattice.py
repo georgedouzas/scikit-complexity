@@ -76,7 +76,7 @@ class LatticeSolver(Solver):
         for step in range(round(t), math.floor(until + 1e-9)):
             current = RunState(float(step), state, p, self.rng_)
             for item in self.problem_.lattice:
-                result = item.run(current).values_
+                result = item.apply(current).values_
                 if isinstance(result, _CascadeRecord):
                     self.locator_.records.append(result)
             state = self._get_bounded(float(step + 1), state, p)

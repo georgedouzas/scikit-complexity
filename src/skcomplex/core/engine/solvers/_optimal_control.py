@@ -388,7 +388,7 @@ class OptimalControlSolver(Solver):
         problem = self.problem_
         control_problem = self._get_control_problem(problem)
         if not math.isfinite(problem.until):
-            error_msg = 'An optimal control run needs a finite horizon. Run the simulation with `run(until=...)`.'
+            error_msg = 'An optimal control run needs a finite horizon. Run the simulation with `apply(until=...)`.'
             raise SolverError(error_msg)
         self.control_problem_ = control_problem
         self.horizon_ = float(problem.until)
@@ -449,7 +449,7 @@ class OptimalControlSolver(Solver):
         """
         arguments = [*control_problem.states, *control_problem.control_symbols, *control_problem.parameters, *extra]
         printer = ExpressionPrinter(time=control_problem.time, compiled=True).prepare(arguments)
-        compiled = printer.run([SR(item) for item in expressions]).code_
+        compiled = printer.apply([SR(item) for item in expressions]).code_
         if not callable(compiled):
             error_msg = f'The printer returned a {type(compiled).__name__}, not a compiled function.'
             raise TypeError(error_msg)

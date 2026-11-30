@@ -93,7 +93,7 @@ class PlanPass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('plan',)
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Plan the partitions of the system."""
         compilation = self.compilation_
         compilation.plan = self._plan_partitions(

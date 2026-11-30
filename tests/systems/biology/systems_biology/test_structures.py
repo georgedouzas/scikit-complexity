@@ -123,7 +123,7 @@ def test_backbone_round_trip_through_internal_coordinates():
     """Test that a chain rebuilt from its own angles matches the read one within 0.01 angstrom after superposition."""
     structure = read_structure('1UBQ')
     geometry = BackboneGeometry(structure).prepare()
-    positions = geometry.run(geometry.angles_).positions_
+    positions = geometry.apply(geometry.angles_).positions_
     deviation = chain_shape(positions[None], kind='rmsd', reference=structure.coordinates[0]).values
     assert deviation[0] < 0.01
 
@@ -132,7 +132,7 @@ def test_backbone_rejects_angles_of_another_length():
     """Test that angles of another length raise an error."""
     geometry = BackboneGeometry(read_structure('1L2Y')).prepare()
     with pytest.raises(ValidationError, match='38 angles'):
-        geometry.run(np.zeros(4))
+        geometry.apply(np.zeros(4))
 
 
 def test_backbone_rejects_two_chains():
@@ -147,7 +147,7 @@ def test_backbone_filters_only_the_warning_of_vectors():
     geometry = BackboneGeometry(read_structure('1L2Y')).prepare()
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter('always')
-        geometry.run(geometry.angles_)
+        geometry.apply(geometry.angles_)
         warnings.warn("'where' used elsewhere", UserWarning, stacklevel=1)
     assert [str(item.message) for item in caught] == ["'where' used elsewhere"]
 
@@ -220,7 +220,7 @@ def test_native_ubiquitin_is_closer_to_the_micelle_than_its_extended_chain():
     native = fuzzy_oil_drop_measures(structure=structure).values[0]
     angles = np.full(geometry.angles_.size, -120.0)
     angles[angles.size // 2 :] = 130.0
-    positions = geometry.run(angles).read_effective_atoms()
+    positions = geometry.apply(angles).read_effective_atoms()
     extended = fuzzy_oil_drop_measures(positions[None], structure=structure).values[0]
     assert native < extended
 

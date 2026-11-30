@@ -48,7 +48,7 @@ class CheckFractionalNoisePass(BasePass):
         """Return the fields of the compilation the pass writes."""
         return ('lowered',)
 
-    def _run(self, inputs: object = None) -> None:
+    def _apply(self, inputs: object = None) -> None:
         """Check the noise laws with a Hurst index."""
         compilation = self.compilation_
         declarations = Compilation._get_required(compilation.layout, 'layout')

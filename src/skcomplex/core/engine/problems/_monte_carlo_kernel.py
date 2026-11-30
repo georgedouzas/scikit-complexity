@@ -272,7 +272,7 @@ class MonteCarloKernel(BaseKernel):
         """Lattice state the move changes, as the one target of the step."""
         return (self.target,)
 
-    def _run(self, inputs: RunState | None) -> None:
+    def _apply(self, inputs: RunState | None) -> None:
         """Update the state vector of the state in place by one sweep of the lattice."""
         self.values_ = None
         state = self._get_state_of(inputs)

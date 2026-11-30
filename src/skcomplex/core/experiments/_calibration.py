@@ -350,7 +350,7 @@ class _CalibrationObjective:
             prepared = self.build(values).prepare().system_
             composite = prepared._get_composite() if isinstance(prepared, BaseSystem) else prepared
             compiler = PassCompiler(backend=backend).prepare(composite)
-            problem = compiler.run().problem_
+            problem = compiler.apply().problem_
         except SkcomplexError as error:
             error_msg = f'The system has no differentiable run on JAX: {error}'
             raise ValidationError(error_msg) from error

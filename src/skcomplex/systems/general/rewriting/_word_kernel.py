@@ -117,12 +117,12 @@ class WordKernel(BaseKernel):
         values:
             The initial parameter values, used to check the probabilities.
 
-    `prepare(problem)` compiles the productions and starts the word at its axiom, and `run(state)` rewrites it
+    `prepare(problem)` compiles the productions and starts the word at its axiom, and `apply(state)` rewrites it
     once with the parameters and the random stream of the state.
 
     Attributes:
         values_:
-            The current word with its geometry, set by `prepare` and rewritten by `run`.
+            The current word with its geometry, set by `prepare` and rewritten by `apply`.
     """
 
     values_: WordStructure
@@ -249,7 +249,7 @@ class WordKernel(BaseKernel):
             )
             raise RewritingError(error_msg)
         printer = ExpressionPrinter(time=time, compiled=True).prepare([*variables, *symbols])
-        compiled = ExpressionPrinter._get_function_of(printer.run(values).code_)
+        compiled = ExpressionPrinter._get_function_of(printer.apply(values).code_)
 
         def evaluate(*arguments: object) -> Arrays:
             result = compiled(*arguments)
@@ -348,7 +348,7 @@ class WordKernel(BaseKernel):
             raise RewritingError(error_msg)
         self.values_ = self._get_initial(context.initial_parameters)
 
-    def _run(self, inputs: RunState | None) -> None:
+    def _apply(self, inputs: RunState | None) -> None:
         """Rewrite the current word once, every module in parallel.
 
         The rewrite reads the parameters and the random stream.
