@@ -65,7 +65,7 @@ class PoissonEventsInteraction(Interaction):
         2.0
     """
 
-    law_classes = (JumpLaw,)
+    _law_classes = (JumpLaw,)
 
     def __init__(self, label: str, *, target: Role = 'counters', rate: float = 1.0) -> None:
         super().__init__(label)
@@ -148,7 +148,7 @@ class BernoulliTrialInteraction(Interaction):
         0.2
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
     draws = True
 
     def __init__(self, label: str, *, target: Role = 'trials', p: float = 0.5) -> None:

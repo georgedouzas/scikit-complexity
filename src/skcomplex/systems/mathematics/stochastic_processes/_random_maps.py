@@ -73,7 +73,7 @@ class RandomBranchMapInteraction(Interaction):
         0.3
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     draws = True
 

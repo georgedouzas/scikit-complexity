@@ -226,7 +226,7 @@ class QuotingInteraction(Interaction):
         'trade'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, buyers: Role, sellers: Role, phase: str | None = 'trade') -> None:
         super().__init__(label)

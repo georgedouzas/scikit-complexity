@@ -205,9 +205,9 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
 
     @classmethod
     def _get_declared_laws(cls) -> tuple[type, ...] | None:
-        """Return the law classes the class lists in `law_classes`.
+        """Return the law classes the class lists in `_law_classes`.
 
-        The nearest class of the method resolution order that lists `law_classes` decides, and the result is `None`
+        The nearest class of the method resolution order that lists `_law_classes` decides, and the result is `None`
         when no class lists them.
 
         Returns:
@@ -215,8 +215,8 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
                 The law classes, or `None` when the declarations do not show them.
         """
         for klass in cls.__mro__:
-            if 'law_classes' in vars(klass):
-                classes: tuple[type, ...] = vars(klass)['law_classes']
+            if '_law_classes' in vars(klass):
+                classes: tuple[type, ...] = vars(klass)['_law_classes']
                 return classes
         return None
 

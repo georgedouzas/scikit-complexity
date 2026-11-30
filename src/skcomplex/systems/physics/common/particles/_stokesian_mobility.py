@@ -304,7 +304,7 @@ class StokesianMobilityInteraction(Interaction):
         [1.1953, 1.1953]
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw, UpdateLaw)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw, UpdateLaw)
 
     def _get_tags(self) -> Tags:
         """Return the tags of the rate-form rates or of the random updates of the map form."""

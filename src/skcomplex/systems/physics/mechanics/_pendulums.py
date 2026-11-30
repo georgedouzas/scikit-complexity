@@ -579,7 +579,7 @@ class MagnetInteraction(Interaction):
         1.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -753,7 +753,7 @@ class PendulumSpringInteraction(Interaction):
         2.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -817,7 +817,7 @@ class SupportSpringInteraction(Interaction):
         2.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -1432,7 +1432,7 @@ class BulletImpactInteraction(Interaction):
         'pendulum'
     """
 
-    law_classes = (RateLaw, EventLaw)
+    _law_classes = (RateLaw, EventLaw)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)

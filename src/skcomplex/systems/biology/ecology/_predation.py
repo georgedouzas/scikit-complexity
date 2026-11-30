@@ -57,7 +57,7 @@ class ParasitismInteraction(Interaction):
         2.0
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -136,7 +136,7 @@ class PredatorPreyEventsInteraction(Interaction):
         200.0
     """
 
-    law_classes = (JumpLaw, RateLaw)
+    _law_classes = (JumpLaw, RateLaw)
 
     def __init__(
         self,
@@ -234,7 +234,7 @@ class RosenzweigMacArthurInteraction(Interaction):
         0.01
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,

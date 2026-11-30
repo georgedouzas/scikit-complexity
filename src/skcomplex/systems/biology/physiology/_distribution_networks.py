@@ -121,7 +121,7 @@ class VesselSizingInteraction(Interaction):
         'vessels'
     """
 
-    law_classes = (ConstraintLaw,)
+    _law_classes = (ConstraintLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)

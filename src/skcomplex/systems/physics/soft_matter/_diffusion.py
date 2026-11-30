@@ -90,7 +90,7 @@ class ModulatedNoiseInteraction(Interaction):
         1.8
     """
 
-    law_classes = (NoiseLaw, UpdateLaw)
+    _law_classes = (NoiseLaw, UpdateLaw)
 
     def __init__(
         self,
@@ -177,7 +177,7 @@ class ScaledNoiseInteraction(Interaction):
         1.5
     """
 
-    law_classes = (NoiseLaw,)
+    _law_classes = (NoiseLaw,)
 
     def __init__(
         self,
@@ -243,7 +243,7 @@ class OpticalTrapInteraction(Interaction):
         [1.0, 0.25]
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -318,7 +318,7 @@ class SpeckleFieldInteraction(Interaction):
         1.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -436,7 +436,7 @@ class ThermalNoiseInteraction(Interaction):
         'x'
     """
 
-    law_classes = (NoiseLaw,)
+    _law_classes = (NoiseLaw,)
 
     def __init__(self, label: str, *, target: Role, state: str = 'x') -> None:
         super().__init__(label)

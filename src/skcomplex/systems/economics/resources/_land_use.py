@@ -100,7 +100,7 @@ class BidRentInteraction(Interaction):
         (0.1,)
     """
 
-    law_classes = (ConstraintLaw,)
+    _law_classes = (ConstraintLaw,)
 
     def __init__(
         self,

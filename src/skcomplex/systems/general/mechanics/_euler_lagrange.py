@@ -78,7 +78,7 @@ class EulerLagrangeInteraction(Interaction):
         -0.1
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ConstraintLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ConstraintLaw,)
 
     def __init__(
         self,

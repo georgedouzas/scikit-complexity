@@ -32,7 +32,7 @@ class NoiseInteraction(Interaction):
 class TaggedNoiseInteraction(NoiseInteraction):
     """Noise that declares its noise law, so its tags name the noise."""
 
-    law_classes = (NoiseLaw,)
+    _law_classes = (NoiseLaw,)
 
 
 def _walkers(hurst, members=1000, fractional=True, solver='auto', noise=NoiseInteraction):

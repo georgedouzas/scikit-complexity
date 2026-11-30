@@ -115,7 +115,7 @@ class AutocatalyticGrowthInteraction(Interaction):
 
     draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role, k: int = 1) -> None:
         super().__init__(label)
@@ -290,7 +290,7 @@ class CompetitiveSelectionInteraction(Interaction):
 
     draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -376,7 +376,7 @@ class DependencyFieldInteraction(Interaction):
         'couplings'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

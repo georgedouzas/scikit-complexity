@@ -98,7 +98,7 @@ class PriceAdjustmentInteraction(Interaction):
         [1.0, 1.5, 2.0, 2.0]
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

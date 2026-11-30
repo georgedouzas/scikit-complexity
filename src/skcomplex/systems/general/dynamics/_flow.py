@@ -57,7 +57,7 @@ class FlowInteraction(Interaction):
         [5.0, 1.8394]
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
 
     def __init__(
         self,

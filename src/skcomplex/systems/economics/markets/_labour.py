@@ -226,7 +226,7 @@ class JobOffersInteraction(Interaction):
         'offers'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
     draws = True
 
     def __init__(self, label: str, *, firms: Role, workers: Role, phase: str | None = 'offers') -> None:

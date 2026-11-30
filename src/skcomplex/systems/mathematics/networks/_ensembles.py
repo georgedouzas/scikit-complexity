@@ -92,7 +92,7 @@ class InterdependenceInteraction(Interaction):
         'dependent'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role = 'nodes', layer: str = 'dependent') -> None:
         super().__init__(label)
@@ -261,7 +261,7 @@ class AttackInteraction(Interaction):
         False
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
     draws = True
 
     def __init__(self, label: str, *, target: Role = 'nodes', rate: float = 0.01, targeted: bool = True) -> None:

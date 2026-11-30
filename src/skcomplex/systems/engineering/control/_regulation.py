@@ -58,7 +58,7 @@ class CartPendulumInteraction(Interaction):
         ('cart.x', "cart.x'", 'cart.theta', "cart.theta'")
     """
 
-    law_classes = (ConstraintLaw,)
+    _law_classes = (ConstraintLaw,)
 
     def __init__(
         self,
@@ -185,7 +185,7 @@ class PIDInteraction(Interaction):
         40.0
     """
 
-    law_classes = (RateLaw, UpdateLaw)
+    _law_classes = (RateLaw, UpdateLaw)
 
     def __init__(
         self,

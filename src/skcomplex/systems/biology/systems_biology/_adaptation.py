@@ -94,7 +94,7 @@ class EnzymeRegulationInteraction(Interaction):
         -1
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -186,7 +186,7 @@ class EnzymeStimulusInteraction(Interaction):
         0.1
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,

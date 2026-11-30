@@ -426,7 +426,7 @@ class LivingInteraction(Interaction):
 
     draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role = 'people', phase: str | None = None) -> None:
         super().__init__(label)
@@ -655,7 +655,7 @@ class ProductionInteraction(Interaction):
         'work'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role = 'businesses', phase: str | None = None) -> None:
         super().__init__(label)
@@ -768,7 +768,7 @@ class CommonsInteraction(Interaction):
         'people'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -831,7 +831,7 @@ class EstateInteraction(Interaction):
 
     draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     reports: ClassVar[tuple[str, ...]] = ('births', 'starvations', 'old_age')
 

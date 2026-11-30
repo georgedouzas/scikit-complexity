@@ -75,7 +75,7 @@ class ObservedGrowthInteraction(Interaction):
         2.0
     """
 
-    law_classes = (JumpLaw, RateLaw)
+    _law_classes = (JumpLaw, RateLaw)
 
     def __init__(
         self,

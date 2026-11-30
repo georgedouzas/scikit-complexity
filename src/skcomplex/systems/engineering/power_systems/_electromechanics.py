@@ -62,7 +62,7 @@ class WheelLoadInteraction(Interaction):
         500.0
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
 
     def __init__(
         self,
@@ -138,7 +138,7 @@ class BallastInteraction(Interaction):
         500.0
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
 
     def __init__(
         self,

@@ -86,7 +86,7 @@ class CascadeInteraction(Interaction):
         2.0
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
     draws = True
 
     def __init__(self, label: str, *, target: Role = 'balls', mu: float = 1.5) -> None:
@@ -172,7 +172,7 @@ class BreakingInteraction(Interaction):
         0.2
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
     draws = True
 
     def __init__(self, label: str, *, target: Role = 'fragments', rate: float = 0.5) -> None:
@@ -225,7 +225,7 @@ class ReducingJumpInteraction(Interaction):
         20
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
     draws = True
 
     def __init__(self, label: str, *, target: Role = 'balls', n_states: int = 10, lam: float = 1.0) -> None:

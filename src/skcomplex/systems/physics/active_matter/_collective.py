@@ -110,7 +110,7 @@ class TonerTuInteraction(Interaction):
         0.5
     """
 
-    law_classes = (NoiseLaw, RateLaw)
+    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,
@@ -257,7 +257,7 @@ class CuckerSmaleAlignmentInteraction(Interaction):
         0.25
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -319,7 +319,7 @@ class PhoreticAttractionInteraction(Interaction):
         20.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,

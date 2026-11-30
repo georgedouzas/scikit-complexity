@@ -164,7 +164,7 @@ class KineticCrowdInteraction(Interaction):
 
     draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     reports: ClassVar[tuple[str, ...]] = ('band_index', 'mean_speed')
 

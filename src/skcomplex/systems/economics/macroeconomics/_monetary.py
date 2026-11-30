@@ -178,7 +178,7 @@ class CircuitInteraction(Interaction):
         'bank'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, households: Role, firms: Role, bank: Role) -> None:
         super().__init__(label)

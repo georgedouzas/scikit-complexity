@@ -91,7 +91,7 @@ class GravityContactInteraction(Interaction):
         1.5
     """
 
-    law_classes = (ConstraintLaw,)
+    _law_classes = (ConstraintLaw,)
 
     def __init__(
         self,

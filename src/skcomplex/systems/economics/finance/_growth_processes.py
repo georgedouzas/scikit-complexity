@@ -181,7 +181,7 @@ class GibratGrowthInteraction(Interaction):
         (1.5, 0.6)
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
     draws = True
 
     def __init__(
@@ -261,7 +261,7 @@ class KestenGrowthInteraction(Interaction):
         'firms'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
     draws = True
 
     def __init__(self, label: str, *, target: Role = 'firms') -> None:
@@ -314,7 +314,7 @@ class ReflectingFloorInteraction(Interaction):
         0.5
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

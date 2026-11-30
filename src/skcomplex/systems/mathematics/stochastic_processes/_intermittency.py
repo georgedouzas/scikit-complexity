@@ -76,7 +76,7 @@ class IntermittencyInteraction(Interaction):
         0.2
     """
 
-    law_classes = (RateLaw, NoiseLaw)
+    _law_classes = (RateLaw, NoiseLaw)
 
     def __init__(self, label: str, *, target: Role = 'variables', epsilon: float = 0.0, D: float = 0.5) -> None:
         super().__init__(label)

@@ -156,7 +156,7 @@ class TournamentInteraction(Interaction):
         6
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
     draws = True
 
     def __init__(

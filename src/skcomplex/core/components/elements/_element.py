@@ -83,7 +83,7 @@ class Element(BaseElement):
         10.0
     """
 
-    law_classes: ClassVar[tuple[type, ...]] = ()
+    _law_classes: ClassVar[tuple[type, ...]] = ()
 
     def __init__(
         self,

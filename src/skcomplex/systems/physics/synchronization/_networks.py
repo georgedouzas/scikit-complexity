@@ -109,7 +109,7 @@ class EdgeCouplingInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -172,7 +172,7 @@ class LogisticCouplingInteraction(Interaction):
         [0.875, 0.875]
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role, state: str = 'x') -> None:
         super().__init__(label)

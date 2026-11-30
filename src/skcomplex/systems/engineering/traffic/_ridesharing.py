@@ -169,7 +169,7 @@ class CabDrivingInteraction(Interaction):
         0.5
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

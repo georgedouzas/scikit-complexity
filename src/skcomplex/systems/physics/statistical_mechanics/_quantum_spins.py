@@ -191,7 +191,7 @@ class XXZExchangeInteraction(Interaction):
         0.5
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (GeneratorLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (GeneratorLaw,)
 
     def __init__(
         self,
@@ -243,7 +243,7 @@ class ZeemanFieldInteraction(Interaction):
         0.2
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (GeneratorLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (GeneratorLaw,)
 
     def __init__(self, label: str, *, target: Role, h: float = 0.0) -> None:
         super().__init__(label)

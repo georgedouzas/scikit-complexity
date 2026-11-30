@@ -183,7 +183,7 @@ class PaymentsInteraction(Interaction):
         'pay'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
     draws = True
 
     def __init__(self, label: str, *, customers: Role, phase: str | None = 'pay') -> None:
@@ -281,7 +281,7 @@ class LendingInteraction(Interaction):
         'lend'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

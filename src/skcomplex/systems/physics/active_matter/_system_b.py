@@ -82,7 +82,7 @@ class ActiveCahnHilliardInteraction(Interaction):
         4.0
     """
 
-    law_classes = (NoiseLaw, RateLaw)
+    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,

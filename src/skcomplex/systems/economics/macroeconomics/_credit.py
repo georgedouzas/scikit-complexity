@@ -250,7 +250,7 @@ class BalanceSheetsInteraction(Interaction):
         'banks'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
     draws = True
 
     def __init__(self, label: str, *, firms: Role, banks: Role) -> None:

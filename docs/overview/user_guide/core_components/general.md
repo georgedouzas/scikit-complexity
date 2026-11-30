@@ -441,7 +441,7 @@ moving state, the gradient flow `x' = -dU/dx`. With `inertia=True` the force `-d
 instead, divided by the mass `m` of an element that has one, for Newton's law. `ScipyODESolver` integrates the rates.
 
 ```python continuation
-[law.__name__ for law in descent.law_classes]
+[law.__name__ for law in descent._law_classes]
 ```
 
 The interaction emits rate laws.
@@ -526,7 +526,7 @@ equations together for the accelerations, so a Lagrangian with a mass matrix, su
 needs no inversion by hand.
 
 ```python continuation
-[law.__name__ for law in swing.law_classes]
+[law.__name__ for law in swing._law_classes]
 ```
 
 The interaction emits equation laws, which hold at every time.

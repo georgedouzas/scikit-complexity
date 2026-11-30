@@ -107,7 +107,7 @@ class ExtinctionInteraction(Interaction):
         'ring'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
     draws = True
 
     def __init__(self, label: str, *, target: Role, neighbors: str = 'ring', k: int = 3) -> None:

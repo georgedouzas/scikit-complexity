@@ -70,7 +70,7 @@ class PurchasingPowerInteraction(Interaction):
         True
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,

@@ -98,7 +98,7 @@ class LeastEffortInteraction(Interaction):
         'words'
     """
 
-    law_classes = (ConstraintLaw,)
+    _law_classes = (ConstraintLaw,)
 
     def __init__(
         self,

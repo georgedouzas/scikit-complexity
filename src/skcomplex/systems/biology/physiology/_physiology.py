@@ -75,7 +75,7 @@ class MackeyGlassInteraction(Interaction):
         17.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,

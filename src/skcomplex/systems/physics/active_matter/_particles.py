@@ -111,7 +111,7 @@ class DepotPumpingInteraction(Interaction):
         10.0
     """
 
-    law_classes = (NoiseLaw, RateLaw)
+    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,
@@ -233,7 +233,7 @@ class InertialPropulsionInteraction(Interaction):
         0.5
     """
 
-    law_classes = (NoiseLaw, RateLaw)
+    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,
@@ -343,7 +343,7 @@ class OrnsteinUhlenbeckPropulsionInteraction(Interaction):
         1.0
     """
 
-    law_classes = (NoiseLaw, RateLaw)
+    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,
@@ -482,7 +482,7 @@ class RunAndTumbleInteraction(Interaction):
         'bacteria'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
     draws = True
 
     def __init__(self, label: str, *, target: Role) -> None:

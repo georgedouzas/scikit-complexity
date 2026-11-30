@@ -275,13 +275,13 @@ class RerunObserver(BaseObserver):
     ) -> BaseVisual:
         """Return the visual the spec of an element names.
 
-        It is built with the options of the spec. An option the visual lists in `numeric_options`, given as an
+        It is built with the options of the spec. An option the visual lists in `_numeric_options`, given as an
         expression of the parameters of the element, such as `'R_0 / 2'`, takes its value at the start of the run.
         """
         kind, given = (self.visuals or {}).get(element.path, element.visual)
         visual: type[BaseVisual] = VISUALS[kind] if isinstance(kind, str) else kind
         options = {
-            name: self._get_option_value(value, element, problem) if name in visual.numeric_options else value
+            name: self._get_option_value(value, element, problem) if name in visual._numeric_options else value
             for name, value in given.items()
         }
         return visual(**options, path=element.path, recording=self.recording_)

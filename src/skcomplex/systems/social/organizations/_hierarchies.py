@@ -117,7 +117,7 @@ class WanderInteraction(Interaction):
         'contenders'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
     draws = True
 
     def __init__(self, label: str, *, target: Role) -> None:

@@ -87,7 +87,7 @@ class RecoveryInteraction(Interaction):
         'nodes'
     """
 
-    law_classes = (JumpLaw,)
+    _law_classes = (JumpLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)
@@ -139,7 +139,7 @@ class SimplicialInfectionInteraction(Interaction):
         0.5
     """
 
-    law_classes = (JumpLaw,)
+    _law_classes = (JumpLaw,)
 
     def __init__(
         self,

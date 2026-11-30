@@ -106,7 +106,7 @@ class OptimizationInteraction(Interaction):
 
     reports: ClassVar[tuple[str, ...]] = ('best', 'mean')
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
 
     draws = True
 
@@ -424,7 +424,7 @@ class RunningBestInteraction(Interaction):
         'search/lowest'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

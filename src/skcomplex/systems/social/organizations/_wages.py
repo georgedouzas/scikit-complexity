@@ -180,7 +180,7 @@ class HarvestInteraction(Interaction):
 
     draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     reports: ClassVar[tuple[str, ...]] = ('slaves', 'in_work')
 

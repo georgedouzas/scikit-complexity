@@ -43,7 +43,7 @@ class BranchInteraction(Interaction):
         'bottom'
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ConstraintLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ConstraintLaw,)
 
     def __init__(self, label: str, *, a: Role, b: Role) -> None:
         super().__init__(label)
@@ -311,7 +311,7 @@ class GroundInteraction(Interaction):
         'bottom'
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ConstraintLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ConstraintLaw,)
 
     def __init__(self, label: str, *, node: Role, branch: Role) -> None:
         super().__init__(label)
@@ -445,7 +445,7 @@ class OperationalAmplifierInteraction(Interaction):
         'output'
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ConstraintLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ConstraintLaw,)
 
     def __init__(self, label: str, *, p: Role, n: Role, out: Role, branch: Role) -> None:
         super().__init__(label)

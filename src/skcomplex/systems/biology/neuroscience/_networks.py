@@ -80,7 +80,7 @@ class InhibitorDecayInteraction(Interaction):
         'inhibitor'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)
@@ -248,7 +248,7 @@ class TermanWangInteraction(Interaction):
         'oscillators'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)
@@ -299,7 +299,7 @@ class DelayedSynapseInteraction(Interaction):
         1.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -358,7 +358,7 @@ class GlobalInhibitionInteraction(Interaction):
         1.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -413,7 +413,7 @@ class InhibitorDriveInteraction(Interaction):
         'grid'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,

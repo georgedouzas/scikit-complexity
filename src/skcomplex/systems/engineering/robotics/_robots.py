@@ -119,7 +119,7 @@ class LightSensitivityInteraction(Interaction):
         5.0
     """
 
-    law_classes = (RateLaw, NoiseLaw, UpdateLaw)
+    _law_classes = (RateLaw, NoiseLaw, UpdateLaw)
 
     def __init__(
         self,
@@ -317,7 +317,7 @@ class SwarmtaxisInteraction(Interaction):
 
     draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)

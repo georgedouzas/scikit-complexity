@@ -55,7 +55,7 @@ class RewritingInteraction(Interaction):
         [1.0, 2.0, 3.0, 5.0, 8.0, 13.0]
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ProductionLaw, SubstitutionLaw)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ProductionLaw, SubstitutionLaw)
 
     def __init__(self, label: str, *, target: Role, laws: Sequence[ProductionLaw | SubstitutionLaw] = ()) -> None:
         super().__init__(label)

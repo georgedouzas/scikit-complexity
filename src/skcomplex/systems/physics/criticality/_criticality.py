@@ -185,7 +185,7 @@ class FireInteraction(Interaction):
         'manhattan'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role, neighborhood: BaseNeighborhood = NEAREST) -> None:
         super().__init__(label)

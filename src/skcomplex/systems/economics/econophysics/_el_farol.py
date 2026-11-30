@@ -168,7 +168,7 @@ class ForecastingInteraction(Interaction):
         'forecast'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
     draws = True
 
     attendance: ClassVar[str] = 'attendance'
@@ -307,7 +307,7 @@ class PredictingInteraction(Interaction):
         'pool'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role, pool: Role, phase: str | None = 'predict') -> None:
         super().__init__(label)

@@ -296,7 +296,7 @@ class BilliardWallInteraction(Interaction):
         'cap'
     """
 
-    law_classes = (EventLaw,)
+    _law_classes = (EventLaw,)
 
     def __init__(self, label: str, *, target: Role, wall: str = 'disc', direction: int = 0) -> None:
         super().__init__(label)

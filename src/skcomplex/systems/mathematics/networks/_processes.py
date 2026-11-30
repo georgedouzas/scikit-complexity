@@ -92,7 +92,7 @@ class PagerankInteraction(Interaction):
         0.9
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role = 'pages', damping: float = 0.85, n_nodes: int = 1) -> None:
         super().__init__(label)
@@ -178,7 +178,7 @@ class NetworkStepInteraction(Interaction):
         'walkers'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
     draws = True
 
     def __init__(self, label: str, *, target: Role = 'walkers') -> None:

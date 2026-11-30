@@ -80,7 +80,7 @@ class SpreadingInteraction(Interaction):
         'fraction'
     """
 
-    law_classes = (JumpLaw,)
+    _law_classes = (JumpLaw,)
 
     def __init__(
         self,

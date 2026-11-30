@@ -202,7 +202,7 @@ class CayleyVisual(BaseVisual):
         CayleyVisual(high=1, low=0)
     """
 
-    numeric_options = ('low', 'high')
+    _numeric_options = ('low', 'high')
 
     def __init__(
         self,

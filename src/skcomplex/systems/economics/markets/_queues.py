@@ -118,7 +118,7 @@ class WashingInteraction(Interaction):
         'cars'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
     draws = True
 
     def __init__(self, label: str, *, target: Role, cars: Role) -> None:
@@ -274,7 +274,7 @@ class CarWashOperationInteraction(Interaction):
         0.01
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

@@ -73,7 +73,7 @@ class SolowGrowthInteraction(Interaction):
         0.3
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,

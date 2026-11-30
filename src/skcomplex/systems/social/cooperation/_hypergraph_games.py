@@ -110,7 +110,7 @@ class HyperedgeGoodsInteraction(Interaction):
         'play'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role, phase: str | None = None) -> None:
         super().__init__(label)

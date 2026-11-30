@@ -94,7 +94,7 @@ class DebtExchangeInteraction(Interaction):
         5.0
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -165,7 +165,7 @@ class SavingExchangeInteraction(Interaction):
         0.0
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

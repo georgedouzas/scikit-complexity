@@ -82,7 +82,7 @@ class PointsVisual(BaseVisual):
         'v'
     """
 
-    numeric_options: ClassVar[tuple[str, ...]] = ('radius', 'color_range', 'trail')
+    _numeric_options: ClassVar[tuple[str, ...]] = ('radius', 'color_range', 'trail')
 
     def __init__(
         self,

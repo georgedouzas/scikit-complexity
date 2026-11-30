@@ -106,11 +106,11 @@ class SubstitutionInteraction(Interaction):
         50.0
     """
 
-    law_classes = (JumpLaw,)
+    _law_classes = (JumpLaw,)
 
     def _get_tags(self) -> Tags:
         """Return the tags of the jumps at a rate, the only laws of the interaction."""
-        return self._get_variant_tags(self.law_classes)
+        return self._get_variant_tags(self._law_classes)
 
     def __init__(
         self,

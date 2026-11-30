@@ -58,7 +58,7 @@ class SimplexCouplingInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role, K1: float = 0.0, K2: float = 1.0) -> None:
         super().__init__(label)

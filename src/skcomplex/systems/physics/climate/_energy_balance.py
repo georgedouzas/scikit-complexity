@@ -116,7 +116,7 @@ class LatitudeEnergyBalanceInteraction(Interaction):
         0.62
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -208,7 +208,7 @@ class IceAlbedoBalanceInteraction(Interaction):
         0.6
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,

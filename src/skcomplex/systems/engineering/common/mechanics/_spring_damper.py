@@ -58,7 +58,7 @@ class SpringDamperInteraction(Interaction):
         ('car.x1', "car.x1'", 'car.x2', "car.x2'")
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
 
     def __init__(
         self,

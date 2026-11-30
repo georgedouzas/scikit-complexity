@@ -48,7 +48,7 @@ class FrictionNoiseInteraction(Interaction):
         4.0
     """
 
-    law_classes = (NoiseLaw,)
+    _law_classes = (NoiseLaw,)
 
     def __init__(
         self,

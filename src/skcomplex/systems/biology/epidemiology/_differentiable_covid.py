@@ -161,7 +161,7 @@ class CovidTransmissionInteraction(Interaction):
         0.1
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
     draws = True
     reparameterized = True
 
@@ -233,7 +233,7 @@ class CaseCountInteraction(Interaction):
         'people'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

@@ -63,7 +63,7 @@ class NodeCouplingInteraction(Interaction):
         2.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, nodes: Role, links: Role, K: float = 1.0) -> None:
         super().__init__(label)
@@ -123,7 +123,7 @@ class LinkCouplingInteraction(Interaction):
         True
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,

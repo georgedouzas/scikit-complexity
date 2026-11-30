@@ -50,7 +50,7 @@ class MotivationInteraction(Interaction):
         1.34
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,

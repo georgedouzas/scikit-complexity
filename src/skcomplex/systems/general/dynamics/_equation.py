@@ -60,7 +60,7 @@ class EquationInteraction(Interaction):
         0.3679
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw, NoiseLaw, UpdateLaw)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw, NoiseLaw, UpdateLaw)
 
     def __init__(
         self,

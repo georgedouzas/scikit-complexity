@@ -439,7 +439,7 @@ def test_every_core_interaction_with_laws_lists_them():
     """
     bases = {BaseInteraction, Interaction}
     for kind in set(_interaction_classes()) - bases - {TrainingInteraction}:
-        assert kind.law_classes, kind.__name__
+        assert kind._law_classes, kind.__name__
 
 
 @pytest.mark.parametrize(

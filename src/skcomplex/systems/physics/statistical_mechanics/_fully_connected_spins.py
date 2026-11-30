@@ -86,7 +86,7 @@ class GlauberFlipInteraction(Interaction):
         0.5
     """
 
-    law_classes = (JumpLaw,)
+    _law_classes = (JumpLaw,)
 
     def __init__(
         self,

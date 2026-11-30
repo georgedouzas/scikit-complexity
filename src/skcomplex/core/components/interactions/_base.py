@@ -62,7 +62,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
     laws that change them in `laws_` when it is prepared. It holds no values of its own, and a value on a link, such as
     the weight of an edge, lives in an element on the edges of a network. A subclass takes each role, typed `Role`, and
     each parameter as a plain argument of its `__init__` and stores it under the same name, as a scikit-learn estimator
-    does, and lists the laws it may return in `law_classes`, so that `get_requirements` and `get_tags` name them before
+    does, and lists the laws it may return in `_law_classes`, so that `get_requirements` and `get_tags` name them before
     a run. Its subclasses spread an infection in an epidemic, run a chemical reaction, and pay wages from a firm to its
     workers.
 
@@ -87,7 +87,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         (True, 'growth')
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = ()
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = ()
     laws_: Sequence[BaseLaw]
 
     def _get_argument(self, name: str) -> object:
@@ -246,8 +246,8 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         for klass in cls.__mro__:
             if klass is BaseInteraction:
                 return None
-            if 'law_classes' in vars(klass):
-                classes: tuple[type, ...] = vars(klass)['law_classes']
+            if '_law_classes' in vars(klass):
+                classes: tuple[type, ...] = vars(klass)['_law_classes']
                 return classes
         return None
 
@@ -1151,8 +1151,8 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         There are none when no class lists them.
         """
         for klass in cls.__mro__:
-            if 'law_classes' in vars(klass):
-                classes: tuple[type[BaseLaw], ...] = vars(klass)['law_classes']
+            if '_law_classes' in vars(klass):
+                classes: tuple[type[BaseLaw], ...] = vars(klass)['_law_classes']
                 return classes
         return ()
 

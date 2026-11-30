@@ -100,7 +100,7 @@ class AdaptiveCouplingInteraction(Interaction):
         0.01
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,

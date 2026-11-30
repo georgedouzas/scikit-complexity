@@ -803,7 +803,7 @@ class PiecewiseLinearAndrogenInteraction(Interaction):
         'target'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)
@@ -1026,7 +1026,7 @@ class TherapySwitchInteraction(Interaction):
         15.0
     """
 
-    law_classes = (EventLaw,)
+    _law_classes = (EventLaw,)
 
     def __init__(
         self,

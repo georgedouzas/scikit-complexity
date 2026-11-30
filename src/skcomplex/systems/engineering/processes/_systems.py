@@ -84,7 +84,7 @@ class ReliefPipelineInteraction(Interaction):
         'relief'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)
@@ -206,7 +206,7 @@ class RiceMillInteraction(Interaction):
         'mill'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)
@@ -343,7 +343,7 @@ class IrrigationSchemeInteraction(Interaction):
         'scheme'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)
@@ -481,7 +481,7 @@ class WasteSystemInteraction(Interaction):
         'city'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)

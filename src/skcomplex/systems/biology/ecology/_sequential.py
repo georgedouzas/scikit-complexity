@@ -104,7 +104,7 @@ class LinearGrowthInteraction(Interaction):
         0.2
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

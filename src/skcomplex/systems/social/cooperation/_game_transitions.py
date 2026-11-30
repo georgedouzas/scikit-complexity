@@ -133,7 +133,7 @@ class GameTransitionsInteraction(Interaction):
 
     draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     reports: ClassVar[tuple[str, ...]] = ('game_one',)
 

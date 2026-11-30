@@ -51,7 +51,7 @@ class PeriodicForceInteraction(Interaction):
         0.46
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,

@@ -159,7 +159,7 @@ class ConfidenceCouplingInteraction(Interaction):
         [0.15, 0.15, 0.9]
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role, state: str = 'opinion') -> None:
         super().__init__(label)

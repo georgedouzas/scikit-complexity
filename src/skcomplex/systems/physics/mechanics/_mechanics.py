@@ -193,7 +193,7 @@ class ElasticCollisionInteraction(Interaction):
         0.2
     """
 
-    law_classes = (EventLaw,)
+    _law_classes = (EventLaw,)
 
     def __init__(
         self,
@@ -240,7 +240,7 @@ class HangingSwingInteraction(Interaction):
         'ball'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)
@@ -280,7 +280,7 @@ class UniformGravityInteraction(Interaction):
         1.62
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role, g: float = GRAVITY, coordinate: str = 'y') -> None:
         super().__init__(label)
@@ -322,7 +322,7 @@ class FloorImpactInteraction(Interaction):
         0.5
     """
 
-    law_classes = (EventLaw,)
+    _law_classes = (EventLaw,)
 
     def __init__(self, label: str, *, target: Role, e: Annotated[float, RealSet.closed(0, 1)] = 1.0) -> None:
         super().__init__(label)
@@ -363,7 +363,7 @@ class DiscWallInteraction(Interaction):
         'particle'
     """
 
-    law_classes = (EventLaw,)
+    _law_classes = (EventLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)

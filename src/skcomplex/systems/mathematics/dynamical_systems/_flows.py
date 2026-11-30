@@ -57,7 +57,7 @@ class LangfordInteraction(Interaction):
         3.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -116,7 +116,7 @@ class MixedFlowInteraction(Interaction):
         'flow'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role = 'flow') -> None:
         super().__init__(label)
@@ -156,7 +156,7 @@ class NoseHooverInteraction(Interaction):
         'oscillator'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role = 'oscillator') -> None:
         super().__init__(label)
@@ -251,7 +251,7 @@ class LorenzInteraction(Interaction):
         [2.0, 1.5576, 1.2131]
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role = 'lorenz') -> None:
         super().__init__(label)
@@ -443,7 +443,7 @@ class SprottJerkInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role = 'jerk', A: float = 0.6) -> None:
         super().__init__(label)
@@ -550,7 +550,7 @@ class FiniteTimeBlowUpInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -670,7 +670,7 @@ class HyperchaoticRosslerInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -1063,7 +1063,7 @@ class ThomasInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -1184,7 +1184,7 @@ class IkedaInteraction(Interaction):
         1.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,

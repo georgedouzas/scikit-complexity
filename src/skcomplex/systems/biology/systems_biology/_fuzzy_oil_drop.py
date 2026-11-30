@@ -96,7 +96,7 @@ class BackboneVisual(PointsVisual):
         True
     """
 
-    numeric_options = ('radius', 'trail')
+    _numeric_options = ('radius', 'trail')
 
     def __init__(
         self,
@@ -227,7 +227,7 @@ class EnsembleReplayInteraction(Interaction):
         'x'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

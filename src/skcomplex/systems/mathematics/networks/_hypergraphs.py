@@ -120,7 +120,7 @@ class SimplexAgeingInteraction(Interaction):
         'triangles'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role = 'triangles') -> None:
         super().__init__(label)
@@ -166,7 +166,7 @@ class SizeBiasedMoveInteraction(Interaction):
         'nodes'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,

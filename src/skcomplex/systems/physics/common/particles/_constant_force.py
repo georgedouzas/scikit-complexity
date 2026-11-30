@@ -50,7 +50,7 @@ class ConstantForceInteraction(Interaction):
         [0.0, 5.095]
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,

@@ -251,7 +251,7 @@ class PartialAdjustmentInteraction(Interaction):
         10.0
     """
 
-    law_classes = (RateLaw, NoiseLaw)
+    _law_classes = (RateLaw, NoiseLaw)
 
     def _get_tags(self) -> Tags:
         """Return the tags of the rate law, with a noise law for a noise."""

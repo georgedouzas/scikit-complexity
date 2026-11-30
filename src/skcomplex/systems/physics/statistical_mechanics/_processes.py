@@ -95,7 +95,7 @@ class ContactInfectionInteraction(Interaction):
         'lattice'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)
@@ -338,7 +338,7 @@ class FireSpreadInteraction(Interaction):
         'lattice'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)
@@ -421,7 +421,7 @@ class Q2RFlipInteraction(Interaction):
         'spins'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)
@@ -536,7 +536,7 @@ class StickingWalkInteraction(Interaction):
         'walkers'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)

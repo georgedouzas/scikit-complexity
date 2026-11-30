@@ -186,7 +186,7 @@ class LimitOrderInteraction(Interaction):
         'quote'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
     draws = True
 
     def __init__(self, label: str, *, target: Role, phase: str | None = 'quote') -> None:
@@ -273,7 +273,7 @@ class AccountingInteraction(Interaction):
         'account'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role, phase: str | None = 'account') -> None:
         super().__init__(label)

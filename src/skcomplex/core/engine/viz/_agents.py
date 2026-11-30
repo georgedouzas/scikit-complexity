@@ -70,7 +70,7 @@ class AgentsVisual(BaseVisual):
         'opinion'
     """
 
-    numeric_options: ClassVar[tuple[str, ...]] = ('color_range', 'radius')
+    _numeric_options: ClassVar[tuple[str, ...]] = ('color_range', 'radius')
 
     def __init__(
         self,

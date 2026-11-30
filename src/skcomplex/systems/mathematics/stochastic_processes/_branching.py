@@ -114,7 +114,7 @@ class BranchingInteraction(Interaction):
         'geometric'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
     draws = True
 
     def __init__(
@@ -219,7 +219,7 @@ class GenerationInteraction(Interaction):
         [0.25, 0.5, 0.25]
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

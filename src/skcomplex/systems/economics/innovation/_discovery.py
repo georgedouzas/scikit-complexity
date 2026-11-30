@@ -194,7 +194,7 @@ class TriggeringInteraction(Interaction):
 
     draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role = 'urns', balls: Role = BALLS) -> None:
         super().__init__(label)

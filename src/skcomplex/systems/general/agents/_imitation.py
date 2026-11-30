@@ -115,7 +115,7 @@ class ImitationInteraction(Interaction):
         'better'
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (JumpLaw, UpdateLaw)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (JumpLaw, UpdateLaw)
 
     draws = True
 

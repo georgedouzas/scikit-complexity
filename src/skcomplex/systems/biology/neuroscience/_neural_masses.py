@@ -109,7 +109,7 @@ class NeuralMassInteraction(Interaction):
         'e'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)
@@ -165,7 +165,7 @@ class SynapticDriveInteraction(Interaction):
         -10.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -233,7 +233,7 @@ class ThetaForcingInteraction(Interaction):
         8.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,

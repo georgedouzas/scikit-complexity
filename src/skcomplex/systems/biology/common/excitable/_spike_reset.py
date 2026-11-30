@@ -58,7 +58,7 @@ class SpikeResetInteraction(Interaction):
         [1.0, 2.0]
     """
 
-    law_classes = (EventLaw,)
+    _law_classes = (EventLaw,)
 
     def __init__(
         self,

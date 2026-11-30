@@ -100,7 +100,7 @@ class MarkovChainInteraction(Interaction):
         'symbol'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
     draws = True
 
     def __init__(

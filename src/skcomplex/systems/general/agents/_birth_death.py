@@ -141,7 +141,7 @@ class BirthDeathInteraction(Interaction):
 
     reports: ClassVar[tuple[str, ...]] = ('births', 'deaths', 'arrivals')
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
 
     def _get_tags(self) -> Tags:
         """Return the tags of the rules of births and deaths.

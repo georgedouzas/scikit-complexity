@@ -86,7 +86,7 @@ class ResidentMapInteraction(Interaction):
         0.1
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -151,7 +151,7 @@ class InvaderMapInteraction(Interaction):
         0.001
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

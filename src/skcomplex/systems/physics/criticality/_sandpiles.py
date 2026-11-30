@@ -107,7 +107,7 @@ class ToppleInteraction(Interaction):
         4
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role, threshold: int = 4) -> None:
         super().__init__(label)
@@ -340,7 +340,7 @@ class BranchingInteraction(Interaction):
         10
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role, generations: int = 10) -> None:
         super().__init__(label)

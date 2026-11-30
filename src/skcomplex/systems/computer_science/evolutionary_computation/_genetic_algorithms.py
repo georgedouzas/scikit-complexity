@@ -114,7 +114,7 @@ class RoomCleaningInteraction(Interaction):
         10
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -311,7 +311,7 @@ class CircumstanceInteraction(Interaction):
         7
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

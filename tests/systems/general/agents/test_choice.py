@@ -47,7 +47,7 @@ class ChooserElement(Element):
 class PayoffFeedback(Interaction):
     """Reporter of a constant payoff of option 1 after every choice."""
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
     reports: ClassVar[tuple[str, ...]] = ('payoff',)
 
     def __init__(self, label: str, *, phase: str | None = None) -> None:

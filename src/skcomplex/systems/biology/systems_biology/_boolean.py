@@ -73,7 +73,7 @@ class ThresholdFunctionInteraction(Interaction):
         [1.0, -1.0]
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -189,7 +189,7 @@ class TruthTablesInteraction(Interaction):
         'asynchronous'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

@@ -117,7 +117,7 @@ class TargetSpeedInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw, NoiseLaw)
+    _law_classes = (RateLaw, NoiseLaw)
 
     def __init__(self, label: str, *, target: Role, mu: float = 10.0, v0: float = 0.02, eta: float = 0.0) -> None:
         super().__init__(label)
@@ -169,7 +169,7 @@ class VelocityFlockingInteraction(Interaction):
         0.2
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role, alpha: float = 1.0, reach: float = 0.1) -> None:
         super().__init__(label)

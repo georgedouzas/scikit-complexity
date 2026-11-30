@@ -209,7 +209,7 @@ class LatticeGasCollisionInteraction(Interaction):
         'triangular'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role, geometry: str = 'square') -> None:
         super().__init__(label)
@@ -293,7 +293,7 @@ class LatticeGasPropagationInteraction(Interaction):
         'square'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role, geometry: str = 'square') -> None:
         super().__init__(label)
@@ -362,7 +362,7 @@ class ParticleCountInteraction(Interaction):
         ('n0', 'n1')
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role, channels: Sequence[str] = SQUARE_CHANNELS) -> None:
         super().__init__(label)

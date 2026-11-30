@@ -61,7 +61,7 @@ class KickInteraction(Interaction):
         0.0
     """
 
-    law_classes = (EventLaw,)
+    _law_classes = (EventLaw,)
 
     def __init__(
         self,
@@ -562,7 +562,7 @@ class StuartLandauInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -698,7 +698,7 @@ class ForcedVanDerPolInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -827,7 +827,7 @@ class AdlerInteraction(Interaction):
         2.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role, detuning: float = 0.5, epsilon: float = 1.0) -> None:
         super().__init__(label)
@@ -943,7 +943,7 @@ class QuadrupoleMotionInteraction(Interaction):
         'nucleus'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)
@@ -1076,7 +1076,7 @@ class TodaInteraction(Interaction):
         1.2
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -1213,7 +1213,7 @@ class ImpulsiveSpringInteraction(Interaction):
         'linear'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,

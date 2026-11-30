@@ -92,7 +92,7 @@ class HerdingInteraction(Interaction):
         ((0.0, 0.5), (0.5, 0.0))
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role, weights: tuple[tuple[float, ...], ...] = ()) -> None:
         super().__init__(label)

@@ -63,7 +63,7 @@ class PulseInteraction(Interaction):
         0.0
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (EventLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (EventLaw,)
 
     def __init__(
         self,
