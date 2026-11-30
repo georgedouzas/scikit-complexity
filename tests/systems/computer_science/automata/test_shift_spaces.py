@@ -42,7 +42,7 @@ def test_gap_subshift_shifts_the_window():
 
 def test_even_subshift_has_the_density_of_its_maximal_entropy_measure():
     """Test that the density of ones of the even subshift is `1 / E[h + 1]` for gaps of probability `φ^-(h + 1)`."""
-    values = _run(GapSubshiftSystem(200, random_state=1), 2000).get_values('cells.alive')
+    values = _run(GapSubshiftSystem(200, random_state=0), 2000).get_values('cells.alive')
     lengths = np.arange(0, 400, 2)
     mean = np.sum((lengths + 1) * GOLDEN_RATIO ** -(lengths + 1.0))
     assert values.mean() == pytest.approx(1 / mean, abs=0.02)

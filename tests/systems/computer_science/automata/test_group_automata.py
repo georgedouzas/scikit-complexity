@@ -17,13 +17,14 @@ from skcomplex.systems.computer_science.automata import (
 )
 from skcomplex.systems.computer_science.common.automata import CayleyVisual, MemoryNeighborhood
 
+from ...conftest import _configured
 from .conftest import GRIGORCHUK_BALLS
 
 
 def _run(system, until):
     """Return the prepared system of the components and its trajectory."""
     prepared = system.prepare()
-    return prepared.system_, prepared.set_params(random_state=0).prepare().simulate(until=until, dt=1)
+    return prepared.system_, _configured(prepared, random_state=0).prepare().simulate(until=until, dt=1)
 
 
 def _majority_holds(space, memory, before, after):
@@ -42,7 +43,7 @@ def test_grigorchuk_automaton_runs_the_majority_rule():
     assert space.size_ == 271
     assert space.ball_sizes_ == GRIGORCHUK_BALLS
     assert _majority_holds(space, MemoryNeighborhood(('1', 'a', 'b', 'c', 'd')), alive[0], alive[1])
-    assert GrigorchukAutomatonSystem.field == 'computer_science/automata'
+    assert GrigorchukAutomatonSystem.get_field() == 'computer_science/automata'
 
 
 def test_grigorchuk_automaton_in_the_viewer():
