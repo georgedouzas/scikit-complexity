@@ -69,7 +69,7 @@ class ConstraintLaw(BaseLaw):
 
     @classmethod
     def _get_tags(cls) -> Tags:
-        """Return the tags of the law: the constraint kind, the constraint form, and continuous or static time."""
+        """Return the tags of the law, its kind, form, times, and spaces."""
         return Tags('law', law_tags=LawTags('constraint', 'constraint', time=frozenset({'continuous', 'static'})))
 
     def _get_sides(self) -> tuple[Expression, Expression]:

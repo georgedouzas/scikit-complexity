@@ -101,7 +101,7 @@ class _SampleLaw(BaseLaw):
 
     @classmethod
     def _get_tags(cls) -> Tags:
-        """Return the tags of the law: the update kind, the sampling form, and discrete time on sites."""
+        """Return the tags of the law, its kind, form, times, and spaces."""
         return Tags(
             'law',
             law_tags=LawTags(

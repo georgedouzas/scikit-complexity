@@ -281,7 +281,7 @@ class _CompositeSystem(BaseComponent[BaseSpace]):
 
     @staticmethod
     def _get_own_tag(own: BaseComponent | None, name: str) -> frozenset[str]:
-        """Return the values of the time or the space a system has of its own, empty without one."""
+        """Return the time or the space a system has of its own, empty without one."""
         held = own.get_tags().system_tags if own is not None else None
         return frozenset() if held is None else frozenset(getattr(held, name))
 
@@ -303,7 +303,7 @@ class _CompositeSystem(BaseComponent[BaseSpace]):
         return Tags('system', system_tags=held)
 
     def _get_joined_tags(self) -> SystemTags:
-        """Return the system tags of the components, without a space for a spaceless system.
+        """Return the joined system tags of the components, with no space of its own.
 
         Returns:
             tags:

@@ -680,7 +680,7 @@ class Simulation(BaseConfig[None, float]):
         return solver is not None and Simulation._is_stepwise(solver())
 
     def _get_solver_advice(self, compiler: BaseCompiler) -> str:
-        """Return the solvers of the library whose tags fit the tags the laws of the system show."""
+        """Return the solvers of the library whose tags fit the tags of the laws."""
         compilation = getattr(compiler, 'compilation_', None)
         if not isinstance(compilation, Compilation) or compilation.census is None:
             return ''

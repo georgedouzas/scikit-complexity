@@ -1,4 +1,4 @@
-"""Define the tags that say what every object of a system, a run, or a study is and needs."""
+"""Define the tags that say what each object of the library is and needs."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
@@ -42,7 +42,7 @@ TAGS_ATTRIBUTE = '_tags'
 
 
 def _get_name(side: object) -> str:
-    """Return how an error names one side of a check, such as `RK4Solver` or `System 'model'`."""
+    """Return how an error names one side of a check, such as `RK4Solver`."""
     if isinstance(side, Tags):
         return f'the {side.kind} tags'
     label = getattr(side, 'label', None)
@@ -55,17 +55,8 @@ def _join(values: frozenset[str] | set[str]) -> str:
     return ', '.join(sorted(map(str, values))) or 'none'
 
 
-def _check_values(owner: str, name: str, values: frozenset[str], known: type[StrEnum]) -> None:
-    """Raise an error for a value of a field that is none of the values of its enumeration."""
-    unknown = sorted(set(values) - set(known))
-    if unknown:
-        accepted = ', '.join(repr(str(item)) for item in known)
-        error_msg = f'The {name} tag {unknown[0]!r} of {owner} is unknown. Use one of {accepted}.'
-        raise ValidationError(error_msg)
-
-
 def get_tags(tagged: object) -> Tags:
-    """Return the tags of a component, a law, a solver, a backend, an analysis, or an experiment.
+    """Return the tags of a component, a law, a runner, an analysis, or an experiment.
 
     An object with a `get_tags` method gives its own tags, and an analysis or an experiment gives the tags it carries.
     Tags are returned as they are.
@@ -145,7 +136,9 @@ def carry_tags[FunctionT: Callable[..., object]](tags: Tags) -> Callable[[Functi
 
 @dataclass(frozen=True)
 class SystemTags:
-    """A set of tags of what an element, an interaction, a space, a time, or a system holds.
+    """A set of tags of what a component or a system holds.
+
+    The components are elements, interactions, spaces, and times.
 
     They are known from the declarations of a component, before it is prepared, and a prepared system adds what its
     laws learned. An empty set means any value, and `None` means the declarations do not show it. A rate law on a
@@ -210,6 +203,15 @@ class SystemTags:
     structure: frozenset[str] = frozenset()
     reparameterized: bool = False
 
+    @staticmethod
+    def _check_values(owner: str, name: str, values: frozenset[str], known: type[StrEnum]) -> None:
+        """Raise an error for a value of a field that is none of the values of its enumeration."""
+        unknown = sorted(set(values) - set(known))
+        if unknown:
+            accepted = ', '.join(repr(str(item)) for item in known)
+            error_msg = f'The {name} tag {unknown[0]!r} of {owner} is unknown. Use one of {accepted}.'
+            raise ValidationError(error_msg)
+
     def _check(self) -> None:
         """Raise an error for a tag that is none of the values of its field.
 
@@ -217,15 +219,15 @@ class SystemTags:
             ValidationError:
                 A tag is unknown, named in the message with the values of its field.
         """
-        _check_values('SystemTags', 'time', self.time, TimeTag)
-        _check_values('SystemTags', 'domains', self.domains, DomainTag)
-        _check_values('SystemTags', 'space', self.space, SpaceTag)
-        _check_values('SystemTags', 'laws', self.laws or frozenset(), LawTag)
-        _check_values('SystemTags', 'noise', self.noise, NoiseKind)
-        _check_values('SystemTags', 'orders', self.orders, OrderKind)
+        self._check_values('SystemTags', 'time', self.time, TimeTag)
+        self._check_values('SystemTags', 'domains', self.domains, DomainTag)
+        self._check_values('SystemTags', 'space', self.space, SpaceTag)
+        self._check_values('SystemTags', 'laws', self.laws or frozenset(), LawTag)
+        self._check_values('SystemTags', 'noise', self.noise, NoiseKind)
+        self._check_values('SystemTags', 'orders', self.orders, OrderKind)
         randomness = frozenset() if self.randomness is None else frozenset({self.randomness})
-        _check_values('SystemTags', 'randomness', randomness, RandomnessTag)
-        _check_values('SystemTags', 'structure', self.structure, StructureTag)
+        self._check_values('SystemTags', 'randomness', randomness, RandomnessTag)
+        self._check_values('SystemTags', 'structure', self.structure, StructureTag)
 
     @property
     def differentiable(self) -> bool:
@@ -457,11 +459,11 @@ class AnalysisTags:
             ValidationError:
                 The data kind or a tag is unknown, named in the message with the values of its field.
         """
-        _check_values('AnalysisTags', 'data', frozenset({self.data, *self.kinds.values()}), DataKind)
-        _check_values('AnalysisTags', 'time', self.time, TimeTag)
-        _check_values('AnalysisTags', 'space', self.space, SpaceTag)
+        SystemTags._check_values('AnalysisTags', 'data', frozenset({self.data, *self.kinds.values()}), DataKind)
+        SystemTags._check_values('AnalysisTags', 'time', self.time, TimeTag)
+        SystemTags._check_values('AnalysisTags', 'space', self.space, SpaceTag)
         randomness = frozenset() if self.randomness is None else frozenset({self.randomness})
-        _check_values('AnalysisTags', 'randomness', randomness, RandomnessTag)
+        SystemTags._check_values('AnalysisTags', 'randomness', randomness, RandomnessTag)
 
     def get_data(self, kind: str | None = None) -> str:
         """Return the kind of data one kind of the analysis reads.
@@ -560,7 +562,7 @@ class Tags:
     experiment_tags: ExperimentTags | None = None
 
     def _check(self) -> None:
-        """Raise an error for a kind that is none of the kinds, or a field with unknown values.
+        """Raise an error for an unknown kind or an unknown value of a field.
 
         Raises:
             ValidationError:
@@ -605,7 +607,9 @@ def _get_needs_missing(
     needs: AnalysisTags | ExperimentTags,
     system: SystemTags,
 ) -> dict[str, frozenset[str]]:
-    """Return the tags of a system that miss what an analysis or an experiment needs, by field.
+    """Return the tags of a system that miss what an analysis or experiment needs.
+
+    They come by field.
 
     The system needs one of the needed times and one of the needed spaces, the needed randomness, and to be
     differentiable when that is needed. A field of the system that is empty or `None` is unknown and not checked.

@@ -87,7 +87,7 @@ class NoiseLaw(BaseLaw):
 
     @classmethod
     def _get_tags(cls) -> Tags:
-        """Return the tags of the law: the noise kind, the noise form, and continuous time."""
+        """Return the tags of the law, its kind, form, times, and spaces."""
         return Tags('law', law_tags=LawTags('noise', 'noise', time=frozenset({'continuous'})))
 
     def _get_order(self) -> float | None:

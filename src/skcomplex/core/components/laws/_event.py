@@ -72,7 +72,7 @@ class EventLaw(BaseLaw):
 
     @classmethod
     def _get_tags(cls) -> Tags:
-        """Return the tags of the law: the event kind, the event form, and continuous time."""
+        """Return the tags of the law, its kind, form, times, and spaces."""
         return Tags('law', law_tags=LawTags('event', 'event', time=frozenset({'continuous'})))
 
     def _check(self) -> None:

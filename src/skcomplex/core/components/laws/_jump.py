@@ -104,7 +104,7 @@ class JumpLaw(BaseLaw):
 
     @classmethod
     def _get_tags(cls) -> Tags:
-        """Return the tags of the law: the jump kind, the jump form, and continuous time."""
+        """Return the tags of the law, its kind, form, times, and spaces."""
         return Tags('law', law_tags=LawTags('jump', 'jump', time=frozenset({'continuous'})))
 
     def _check_clock(self) -> None:

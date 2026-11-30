@@ -254,7 +254,7 @@ class UpdateLaw(BaseLaw):
 
     @classmethod
     def _get_tags(cls) -> Tags:
-        """Return the tags of the law: the update kind, the map form, and discrete time."""
+        """Return the tags of the law, its kind, form, times, and spaces."""
         return Tags('law', law_tags=LawTags('update', 'map', time=frozenset({'discrete'})))
 
     def _get_local_rule(self) -> _LocalRuleLaw:

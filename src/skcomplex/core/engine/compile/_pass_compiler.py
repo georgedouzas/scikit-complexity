@@ -1087,7 +1087,7 @@ class PassCompiler(BaseCompiler):
 
     @staticmethod
     def _get_time_tag(time: type | None) -> str | None:
-        """Return the time tag of a time class, such as `'discrete'`, or `None` for an unknown time."""
+        """Return the time tag of a time class, or `None` for an unknown time."""
         if time is None or not issubclass(time, _BaseTime):
             return None
         held = time(label='time').get_tags().system_tags
@@ -2054,7 +2054,7 @@ class PassCompiler(BaseCompiler):
 
     @staticmethod
     def _get_tag_issue(runner: object, role: str, compilation: Compilation) -> list[Issue]:
-        """Return the issue of a solver or a backend whose tags do not fit the tags the laws show, or none."""
+        """Return the issue of a runner whose tags do not fit those of the laws."""
         learned = Tags('system', system_tags=PassCompiler._get_learned_tags(compilation))
         try:
             check_compatible(runner, learned)

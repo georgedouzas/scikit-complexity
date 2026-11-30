@@ -90,7 +90,7 @@ def compile_problem(
     backend: BaseBackend | None = None,
     observables: Sequence[Observable] = (),
 ) -> tuple[BaseProblem, BaseSolver, Tags]:
-    """Return the problem compiled from a system, the solver of its runs, and the tags it learned.
+    """Return the problem compiled from a system, its solver, and its learned tags.
 
     It turns the laws of a system into a problem once, such as the problem of the state `'population.x'` of a logistic
     growth, so the runs of `run_problem` that change only starting values, schedules, or seeds skip compiling. The

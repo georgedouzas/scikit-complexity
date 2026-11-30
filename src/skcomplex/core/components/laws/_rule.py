@@ -58,7 +58,7 @@ class _RuleLaw(BaseLaw):
 
     @classmethod
     def _get_tags(cls) -> Tags:
-        """Return the tags of the law: the update kind, the agent form, and discrete time."""
+        """Return the tags of the law, its kind, form, times, and spaces."""
         return Tags('law', law_tags=LawTags('update', 'agent', time=frozenset({'discrete'})))
 
     def _check(self) -> None:

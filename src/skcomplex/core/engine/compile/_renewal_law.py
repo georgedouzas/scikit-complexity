@@ -61,7 +61,7 @@ class RenewalLaw(BaseLaw):
 
     @classmethod
     def _get_tags(cls) -> Tags:
-        """Return the tags of the law: the jump kind, the renewal form, and continuous time."""
+        """Return the tags of the law, its kind, form, times, and spaces."""
         return Tags('law', law_tags=LawTags('jump', 'renewal', time=frozenset({'continuous'})))
 
     def _get_value(self, inputs: object) -> object:

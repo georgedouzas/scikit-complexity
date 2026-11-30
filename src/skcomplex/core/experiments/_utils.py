@@ -157,7 +157,7 @@ def simulate_system(
 
 
 def _get_system_tags(system: BaseSystem) -> SystemTags:
-    """Return the system tags of a system, preparing a copy when its declarations leave its laws unknown.
+    """Return the tags of a system, from a prepared copy when its laws are unknown.
 
     Args:
         system:
@@ -174,7 +174,9 @@ def _get_system_tags(system: BaseSystem) -> SystemTags:
 
 
 def _check_experiment(
-    experiment: Callable[..., object], source: SystemSource, solver: BaseSolver | None = None,
+    experiment: Callable[..., object],
+    source: SystemSource,
+    solver: BaseSolver | None = None,
 ) -> None:
     """Raise an error for a system that does not fit the tags an experiment carries.
 

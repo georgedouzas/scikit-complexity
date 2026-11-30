@@ -629,7 +629,8 @@ Documented but ignored, for the user to decide:
   `TagError` before the compile, the compile issue raised as `SolverError`, and the noise support issue became one
   issue raised as `TagError`, and `Simulation` adds the solvers of the library whose tags fit, in the wording of the
   old advice. The form check of `BaseSolver._prepare` became the form field of the same check, which `Simulation`
-  runs once the problem is compiled. `_get_law_issues` reads the law tags and the space tags. The composite join
+  runs once the problem is compiled, and `BaseSolver._prepare` runs on the form alone, so a solver prepared on a
+  problem by hand or as the inner solver of a splitting raises the same `TagError`. `_get_law_issues` reads the law tags and the space tags. The composite join
   raises through the same check, naming the two components.
 - **Solver choice (8.3.1).** `'auto'` reads the tags of the compiled system alone: `Simulation.tags_` joins the
   declared tags, the census, and the form of the problem, and `_get_default_solver(tags)` maps the form through

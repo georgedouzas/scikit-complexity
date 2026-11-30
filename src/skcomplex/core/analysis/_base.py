@@ -462,7 +462,9 @@ def _check_data(analysis: Callable[..., object], source: object, data: str) -> N
 
 
 def _validate_source(analysis: Callable[..., object], source: object, kind: str | None = None) -> None:
-    """Raise an error for a source that does not fit the tags an analysis carries, as scikit-learn validates data.
+    """Raise an error for a source that does not fit the tags an analysis carries.
+
+    It checks as `validate_data` of scikit-learn does.
 
     The source must hold the kind of data the analysis, or its kind, reads, and the system behind it must have the
     times, spaces, and randomness the analysis needs.

@@ -58,7 +58,7 @@ class _FluxLaw(BaseLaw):
 
     @classmethod
     def _get_tags(cls) -> Tags:
-        """Return the tags of the law: the rate kind, the flux form, and continuous time on a lattice or a mesh."""
+        """Return the tags of the law, its kind, form, times, and spaces."""
         return Tags(
             'law',
             law_tags=LawTags(

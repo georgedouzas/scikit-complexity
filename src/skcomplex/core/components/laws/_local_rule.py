@@ -179,7 +179,7 @@ class _LocalRuleLaw(BaseLaw):
 
     @classmethod
     def _get_tags(cls) -> Tags:
-        """Return the tags of the law: the update kind, the lattice form, and discrete time on a space of sites."""
+        """Return the tags of the law, its kind, form, times, and spaces."""
         return Tags(
             'law',
             law_tags=LawTags(

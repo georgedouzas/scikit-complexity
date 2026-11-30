@@ -259,7 +259,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         return equal
 
     def _get_tags(self) -> Tags:
-        """Return the tags the declarations of the component show, with unknown laws by default."""
+        """Return the tags the declarations show, with unknown laws by default."""
         return Tags(system_tags=SystemTags(laws=None, law_forms=None, randomness=None))
 
     def _get_draws(self) -> bool:

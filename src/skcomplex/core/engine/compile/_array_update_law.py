@@ -77,7 +77,7 @@ class ArrayUpdateLaw(BaseLaw):
 
     @classmethod
     def _get_tags(cls) -> Tags:
-        """Return the tags of the law: the update kind, the array form, and discrete time on a lattice or a network."""
+        """Return the tags of the law, its kind, form, times, and spaces."""
         return Tags(
             'law',
             law_tags=LawTags(
@@ -89,7 +89,7 @@ class ArrayUpdateLaw(BaseLaw):
         )
 
     def _get_law_tags(self) -> LawTags:
-        """Return the tags of this array update, which runs only on a lattice when it has a score."""
+        """Return the tags of this array update, a lattice alone with a score."""
         tags = super()._get_law_tags()
         return tags if self.score is None else replace(tags, space=frozenset({'lattice', 'phase space'}))
 

@@ -73,7 +73,7 @@ class BaseLaw(ABC):
     @classmethod
     @abstractmethod
     def _get_tags(cls) -> Tags:
-        """Return the tags of the laws of the class: their kind, their form, and the times and spaces they run in.
+        """Return the tags of the laws of the class, their kind, form, times, and spaces.
 
         A subclass declares them here, as strings, such as `Tags('law', law_tags=LawTags('rate', 'rate'))`.
         """
@@ -84,7 +84,7 @@ class BaseLaw(ABC):
         return cls.__name__
 
     def _get_law_tags(self) -> LawTags:
-        """Return the tags of this law, which its fields may narrow, those of its class by default."""
+        """Return the law tags of this law, which its fields may narrow."""
         tags = self._get_tags().law_tags
         if tags is None:
             error_msg = f'{type(self).__name__} gives no law tags. Return them from `_get_tags`.'

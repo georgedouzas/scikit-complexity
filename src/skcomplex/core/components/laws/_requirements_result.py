@@ -11,7 +11,7 @@ from .._role_binding import RoleBinding
 
 @dataclass(frozen=True)
 class RequirementsResult:
-    """A result of `get_requirements`, what an interaction requires of the elements its roles bind.
+    """A result of `get_requirements`, what an interaction needs of its roles.
 
     It names the role of every name of an interaction, with the states each reads, and the law classes the interaction
     may return, so a system can bind it before any law exists. The times and spaces its laws run in are in the tags of

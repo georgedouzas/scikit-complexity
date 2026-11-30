@@ -97,7 +97,7 @@ class _LinearProgramLaw(BaseLaw):
 
     @classmethod
     def _get_tags(cls) -> Tags:
-        """Return the tags of the law: the constraint kind, the linear program form, and any time that passes or not."""
+        """Return the tags of the law, its kind, form, times, and spaces."""
         return Tags(
             'law',
             law_tags=LawTags('constraint', 'linear program', time=frozenset({'continuous', 'discrete', 'static'})),

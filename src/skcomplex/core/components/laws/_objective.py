@@ -101,13 +101,13 @@ class ObjectiveLaw(BaseLaw):
         return (self.value,)
 
     def _get_law_tags(self) -> LawTags:
-        """Return the tags of this law, with continuous time when it steers controls and static time otherwise."""
+        """Return the tags of this law, with continuous time when it steers controls."""
         tags = super()._get_law_tags()
         return replace(tags, time=frozenset({'continuous'})) if self.controls is not None else tags
 
     @classmethod
     def _get_tags(cls) -> Tags:
-        """Return the tags of the law: the objective kind, the objective form, and static time."""
+        """Return the tags of the law, its kind, form, times, and spaces."""
         return Tags('law', law_tags=LawTags('objective', 'objective', time=frozenset({'static'})))
 
     def _check(self) -> None:

@@ -47,6 +47,13 @@ from skcomplex.systems.computer_science.automata import GameOfLifeSystem
 from skcomplex.systems.physics.statistical_mechanics import IsingSystem
 from skcomplex.systems.social.segregation import SchellingSystem
 
+SAMPLE_SYSTEMS = {
+    'ode': LotkaVolterraSystem,
+    'lattice': GameOfLifeSystem,
+    'agents': SchellingSystem,
+    'sampling': IsingSystem,
+}
+
 
 def _system(**fields):
     """Return the tags of a system with some system tags."""
@@ -182,6 +189,9 @@ def _concrete(root):
     return sorted(found, key=lambda klass: klass.__qualname__)
 
 
+LAWS = [klass for klass in _concrete(BaseLaw) if klass is not BaseLaw]
+
+
 def _builds(klass):
     """Return whether a class builds with its defaults."""
     try:
@@ -193,13 +203,6 @@ def _builds(klass):
 
 SOLVERS = [klass for klass in _concrete(BaseSolver) if _builds(klass)]
 BACKENDS = [klass for klass in _concrete(BaseBackend) if _builds(klass)]
-LAWS = [klass for klass in _concrete(BaseLaw) if klass is not BaseLaw]
-SAMPLE_SYSTEMS = {
-    'ode': LotkaVolterraSystem,
-    'lattice': GameOfLifeSystem,
-    'agents': SchellingSystem,
-    'sampling': IsingSystem,
-}
 
 
 @pytest.mark.parametrize('solver', SOLVERS, ids=lambda klass: klass.__name__)
