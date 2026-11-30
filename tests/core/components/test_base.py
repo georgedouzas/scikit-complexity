@@ -125,7 +125,7 @@ def _get_public_methods(klass):
         (BaseInteraction, {'get_requirements'}),
         (BaseSpace, set()),
         (BaseNeighborhood, set()),
-        (BaseSystem, {'simulate'}),
+        (BaseSystem, {'get_field', 'simulate'}),
     ],
 )
 def test_bases_list_their_methods(base, verbs):
