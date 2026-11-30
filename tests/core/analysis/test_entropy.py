@@ -186,7 +186,7 @@ def test_setting_the_kind_ignores_is_rejected():
 def test_invalid_settings_are_rejected():
     """Test that unknown ties, a negative dimension, and a window for another kind raise errors."""
     with pytest.raises(AnalysisError, match='ties'):
-        entropy([0, 1, 0, 1], kind='permutation', ties='first')
+        entropy([0, 1, 0, 1], kind='permutation', ties='last')
     with pytest.raises(AnalysisError, match='dimension=-1'):
         entropy([0, 1, 0, 1], kind='sample', dimension=-1)
     with pytest.raises(AnalysisError, match='window'):
