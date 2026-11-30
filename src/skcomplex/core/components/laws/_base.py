@@ -11,6 +11,7 @@ import numbers
 from abc import ABC, abstractmethod
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, fields
+from types import SimpleNamespace
 from typing import Any
 
 import numpy as np
@@ -22,7 +23,29 @@ from ..._tags import STOCHASTIC_LAWS, LawTags, SystemTags, Tags
 from ...enums import TopologyKind
 from ...errors import ValidationError
 from ...types import Call
-from ._topology_request import DIRECTIONS, ENDS, HYPEREDGE_KINDS, MIN_HYPEREDGE, REQUEST_PARAMS, _TopologyRequest
+
+HYPEREDGE_KINDS = frozenset({TopologyKind.ADD_NODE, TopologyKind.ADD_HYPEREDGE})
+ENDS = ('source', 'target')
+DIRECTIONS = ('out', 'in', 'both')
+MIN_HYPEREDGE = 2
+REQUEST_PARAMS: dict[str, object] = {
+    'edges': 1,
+    'toward': None,
+    'keep': 'source',
+    'layer': None,
+    'values': (),
+    'hyperedge': None,
+    'independent': False,
+    'direction': 'out',
+    'candidates': 1,
+    'score': None,
+    'one': False,
+    'inherit': 1.0,
+    'parent': 0.0,
+    'further': 0,
+    'closing': 1.0,
+    'mark': None,
+}
 
 
 @dataclass(frozen=True)
@@ -252,11 +275,6 @@ class BaseLaw(ABC):
             item for value in self._get_values() if isinstance(value, Expression) for item in value.variables()
         )
 
-    @staticmethod
-    def _get_request_of(kind: str, params: Mapping[str, Any] | None) -> _TopologyRequest:
-        """Return the record of the request of a kind and its settings."""
-        return _TopologyRequest(kind, **dict(params or {}))
-
     def _check_request(self, kind: object, params: object, owner: str, name: str) -> None:
         """Raise an error for a bad kind, setting, or value of a topology request.
 
@@ -294,7 +312,7 @@ class BaseLaw(ABC):
         if unknown:
             error_msg = f'{owner} has the unknown key {unknown[0]!r} in {name}. Use one of {", ".join(REQUEST_PARAMS)}.'
             raise ValidationError(error_msg)
-        request = self._get_request_of(str(kind), params)
+        request = SimpleNamespace(kind=str(kind), **{**REQUEST_PARAMS, **dict(params or {})})
         if request.keep not in ENDS:
             error_msg = f'A rewiring keeps the source or the target of its edge, not {request.keep!r}.'
             raise ValidationError(error_msg)
@@ -315,7 +333,7 @@ class BaseLaw(ABC):
         self._check_request_hyperedge(request)
 
     @staticmethod
-    def _check_request_hyperedge(request: _TopologyRequest) -> None:
+    def _check_request_hyperedge(request: SimpleNamespace) -> None:
         """Raise an error for a hyperedge too small or of a request that forms none."""
         if request.hyperedge is None:
             if request.kind == 'add-hyperedge':
@@ -333,7 +351,7 @@ class BaseLaw(ABC):
             raise ValidationError(error_msg)
 
     @staticmethod
-    def _check_request_choice(request: _TopologyRequest) -> None:
+    def _check_request_choice(request: SimpleNamespace) -> None:
         """Raise an error for candidates or a score outside an `'add-edge'` request.
 
         The candidates are a whole number of at least 1, and more than one or a score belong to an `'add-edge'` request
@@ -354,7 +372,7 @@ class BaseLaw(ABC):
             raise ValidationError(error_msg)
 
     @staticmethod
-    def _check_request_duplication(request: _TopologyRequest) -> None:
+    def _check_request_duplication(request: SimpleNamespace) -> None:
         """Raise an error for a probability of duplication outside `[0, 1]`.
 
         It is the probability that a copy inherits a link or joins its original.
@@ -366,7 +384,7 @@ class BaseLaw(ABC):
                 raise ValidationError(error_msg)
 
     @staticmethod
-    def _check_request_further(request: _TopologyRequest) -> None:
+    def _check_request_further(request: SimpleNamespace) -> None:
         """Raise an error for further edges outside a new node with first edges.
 
         Further edges are a whole number of at least 0 of an `'add-node'` request with first edges, without independent

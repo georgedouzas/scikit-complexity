@@ -19,7 +19,6 @@ from ....errors import ValidationError
 from ....types import AnyArray
 from ...spaces import BaseNeighborhood, Neighborhood
 from ...spaces._lattice import BOUNDARIES
-from .._reduction import _HyperedgeReduction, _NeighborReduction, _Reduction
 from ._conditions import both
 from ._draws import draws_in
 from ._operators import _OperatorFunction
@@ -665,7 +664,7 @@ def _calls_in(expression: object, names: set[str]) -> list[Expression]:
     return list(found.values())
 
 
-def reductions_in(expression: object) -> list[_Reduction]:
+def reductions_in(expression: object) -> list[SimpleNamespace]:
     """Return the reductions over groups in an expression, outermost first.
 
     The compiler reads them to compute every sum, mean, or other summary over a group, each listed once with its kind,
@@ -681,7 +680,8 @@ def reductions_in(expression: object) -> list[_Reduction]:
 
     Returns:
         reductions:
-            The reductions, each listed once.
+            The reductions as plain records, with their call, kind, argument, condition, weights, group, and function,
+            each listed once.
 
     See Also:
         reduction: Builds one of the reductions it finds.
@@ -698,7 +698,7 @@ def reductions_in(expression: object) -> list[_Reduction]:
     for call in _calls_in(expression, set(NAMES)):
         argument, condition, weights, over = call.operands()
         reductions.append(
-            _Reduction(
+            SimpleNamespace(
                 call=call,
                 kind=NAMES[call.operator().name()],
                 argument=argument,
@@ -715,13 +715,13 @@ def reductions_in(expression: object) -> list[_Reduction]:
     return reductions
 
 
-def _component_reduction(call: Expression) -> _NeighborReduction:
+def _component_reduction(call: Expression) -> SimpleNamespace:
     """Return the neighbourhood reduction of the links of a components call.
 
     It is of the kind `'component-'` and its name.
     """
     active, over, kind = call.operands()
-    return _NeighborReduction(
+    return SimpleNamespace(
         call=call,
         kind=f'component-{tuple(ComponentReductionKind)[int(SR(kind))]}',
         argument=active,
@@ -730,13 +730,13 @@ def _component_reduction(call: Expression) -> _NeighborReduction:
     )
 
 
-def _path_reduction(call: Expression) -> _NeighborReduction:
+def _path_reduction(call: Expression) -> SimpleNamespace:
     """Return the neighbourhood reduction of the links of a shortest paths call.
 
     It is of the kind `'path-'` and its name.
     """
     active, over, kind = call.operands()
-    return _NeighborReduction(
+    return SimpleNamespace(
         call=call,
         kind=f'path-{tuple(PathReductionKind)[int(SR(kind))]}',
         argument=active,
@@ -745,7 +745,7 @@ def _path_reduction(call: Expression) -> _NeighborReduction:
     )
 
 
-def neighborhoods_in(expression: object) -> list[_NeighborReduction]:
+def neighborhoods_in(expression: object) -> list[SimpleNamespace]:
     """Return the reductions over neighbours in an expression, outermost first.
 
     The compiler reads them to compute every reduction of `neighbors`, `components`, and `shortest_paths`, each listed
@@ -761,7 +761,8 @@ def neighborhoods_in(expression: object) -> list[_NeighborReduction]:
 
     Returns:
         reductions:
-            The neighbourhood reductions, each listed once.
+            The neighbourhood reductions as plain records, with their call, kind, argument, weight, and neighbourhood,
+            each listed once.
 
     See Also:
         neighbors: Builds one of the reductions it finds.
@@ -783,7 +784,7 @@ def neighborhoods_in(expression: object) -> list[_NeighborReduction]:
             continue
         argument, weight, over, kind = call.operands()
         reductions.append(
-            _NeighborReduction(
+            SimpleNamespace(
                 call=call,
                 kind=NEIGHBOR_REDUCTIONS[int(SR(kind))],
                 argument=argument,
@@ -794,7 +795,7 @@ def neighborhoods_in(expression: object) -> list[_NeighborReduction]:
     return reductions
 
 
-def hyperedges_in(expression: object) -> list[_HyperedgeReduction]:
+def hyperedges_in(expression: object) -> list[SimpleNamespace]:
     """Return the reductions over hyperedges in an expression, outermost first.
 
     The compiler reads them to compute every call of `hyperedges`, each listed once with its kind, size, weight, and
@@ -809,7 +810,8 @@ def hyperedges_in(expression: object) -> list[_HyperedgeReduction]:
 
     Returns:
         reductions:
-            The hyperedge reductions, each listed once.
+            The hyperedge reductions as plain records, with their call, kind, argument, weight, size, and
+            neighbourhood, each listed once.
 
     See Also:
         hyperedges: Builds the reductions it finds.
@@ -825,7 +827,7 @@ def hyperedges_in(expression: object) -> list[_HyperedgeReduction]:
     for call in _calls_in(expression, {'hyperedges'}):
         argument, weight, size, kind, over = call.operands()
         reductions.append(
-            _HyperedgeReduction(
+            SimpleNamespace(
                 call=call,
                 kind=NEIGHBOR_REDUCTIONS[int(SR(kind))],
                 argument=argument,

@@ -9,13 +9,13 @@ from dataclasses import dataclass
 import numpy as np
 import numpy.typing as npt
 
-from ...components.laws._draw import _Draw
 from ...errors import SolverError, ValidationError
 from ...types import Array, Indices
 from ..enums import ReadKind
 from ..types import Drawn
 from ._base import BaseKernel, BaseRecord
 from ._draw_kernel import DrawKernel
+from ._draw_recorder import _Draw
 from ._expression_printer import ExpressionPrinter
 from ._reference import Reference
 from ._run_state import RunState

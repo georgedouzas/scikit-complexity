@@ -430,10 +430,3 @@ def test_update_check_rejects_request_params_of_a_value():
         UpdateLaw(var('x'), 1.0, request='rewire')._check()
     with pytest.raises(ValidationError, match='a target is a symbol'):
         UpdateLaw('rewire', 1.0)._check()
-
-
-def test_update_request_reads_the_kind_and_the_settings():
-    """Test that the request of a law holds its kind, its settings, and the defaults of the others."""
-    request = UpdateLaw(None, 0.1, request='rewire', request_params={'keep': 'target'})._get_request()
-    assert (request.kind, request.keep, request.edges) == ('rewire', 'target', 1)
-    assert UpdateLaw(var('x'), 0.1)._get_request() is None

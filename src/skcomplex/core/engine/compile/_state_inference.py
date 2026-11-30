@@ -24,7 +24,6 @@ from ...components.elements import BaseElement, Element
 from ...components.laws import (
     BaseLaw,
     ConstraintLaw,
-    JumpLaw,
     NoiseLaw,
     ObjectiveLaw,
     RateLaw,
@@ -42,6 +41,7 @@ from ..problems._composite_system import _CompositeSystem
 from ..problems._declared_element import _DeclaredElement
 from ..problems._field_element import _FieldElement
 from ..problems._group_element import _GroupElement
+from ..problems._topology_kernel import _TopologyRequest
 from ._compilation import Compilation
 from ._laws import _LinearProgramLaw, _LocalRuleLaw, _RuleLaw
 
@@ -981,7 +981,7 @@ class _StateInference:
         sizes: list[int] = []
         for record in census.records:
             law = record.law
-            request = law._get_request() if isinstance(law, UpdateLaw | JumpLaw) else None
+            request = _TopologyRequest._get_request_of(law)
             if request is not None and request.hyperedge is not None:
                 sizes.append(int(request.hyperedge))
         return frozenset(sizes)
@@ -1033,7 +1033,7 @@ class _StateInference:
         kinds: set[str] = set()
         for record in census.records:
             law = record.law
-            request = law._get_request() if isinstance(law, UpdateLaw | JumpLaw) else None
+            request = _TopologyRequest._get_request_of(law)
             if request is not None:
                 kinds.add(request.kind)
         return frozenset(kinds)

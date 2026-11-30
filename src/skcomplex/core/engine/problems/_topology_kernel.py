@@ -5,13 +5,16 @@
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from types import SimpleNamespace
+from typing import Self
 
 import numpy as np
 import numpy.typing as npt
 
 from ...components import Entry
 from ...components.laws import JumpLaw, UpdateLaw
-from ...components.laws._topology_request import _TopologyRequest
+from ...components.laws._base import REQUEST_PARAMS
+from ...enums import TopologyKind
 from ...errors import CapacityError, ValidationError
 from ...types import Array, Indices, Pair
 from ._base import BaseKernel
@@ -23,9 +26,59 @@ from ._run_state import RunState
 
 NO_REDUCTIONS = _ReductionSchedule()
 MIN_EDGE_HYPEREDGE = 2
+EDGE_KINDS = frozenset(
+    {
+        TopologyKind.ADD_EDGE,
+        TopologyKind.REMOVE_EDGE,
+        TopologyKind.REWIRE,
+        TopologyKind.CLOSE_TRIANGLE,
+        TopologyKind.CONTRACT_EDGE,
+        TopologyKind.DUPLICATE_NODE,
+    },
+)
 
 
 type Fired = tuple[int, int, Mapping[str, object] | None, Array | None]
+
+
+@dataclass(frozen=True, eq=False)
+class _TopologyRequest:
+    """The kind and the settings of a change of a network that a law requests.
+
+    The engine builds it from `request` and `request_params` of an update law or a jump law, such as
+    `UpdateLaw(None, 0.1, request='rewire', request_params={'keep': 'target'})`, and the topology kernel reads it.
+    `UpdateLaw` lists the meaning of every setting and `REQUEST_PARAMS` their defaults.
+    """
+
+    kind: str
+    edges: int
+    toward: Callable[[SimpleNamespace], object] | None
+    keep: str
+    layer: str | None
+    values: tuple[tuple[str, object], ...]
+    hyperedge: int | None
+    independent: bool
+    direction: str
+    candidates: int
+    score: Callable[[SimpleNamespace], object] | None
+    one: bool
+    inherit: float
+    parent: float
+    further: int
+    closing: float
+    mark: str | None
+
+    @classmethod
+    def _get_request_of(cls, law: object) -> Self | None:
+        """Return the request of an update or jump law, with the defaults of its settings, or `None`."""
+        if not isinstance(law, UpdateLaw | JumpLaw) or law.request is None:
+            return None
+        settings = SimpleNamespace(**{**REQUEST_PARAMS, **dict(law.request_params or {})})
+        return cls(law.request, **vars(settings))
+
+    def _is_edge_change(self) -> bool:
+        """Return whether the request changes edges, such as a rewiring, rather than nodes."""
+        return self.kind in EDGE_KINDS
 
 
 @dataclass(frozen=True)
@@ -1575,7 +1628,7 @@ class TopologyKernel(BaseKernel):
             ValidationError:
                 The kind or a setting of the request is bad.
         """
-        request = law._get_request() if isinstance(law, UpdateLaw | JumpLaw) else None
+        request = _TopologyRequest._get_request_of(law)
         if isinstance(law, UpdateLaw | JumpLaw) and request is not None:
             law._check()
         return request

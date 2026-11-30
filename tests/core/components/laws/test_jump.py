@@ -61,10 +61,7 @@ def test_jump_fires_a_change_of_a_network_given_as_a_pair():
     """Test that the pair of a kind and its settings is the request of a jump, which changes no value."""
     law = JumpLaw(var('rate'), request='rewire', request_params={'keep': 'source'}, label='rewiring')
     law._check()
-    request = law._get_request()
-    assert (request.kind, request.keep) == ('rewire', 'source')
     assert law._get_targets() == ('rewire',)
-    assert JumpLaw(var('rate'), {var('x'): 1})._get_request() is None
 
 
 @pytest.mark.parametrize(

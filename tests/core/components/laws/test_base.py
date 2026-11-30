@@ -51,7 +51,6 @@ def test_law_base_lists_its_methods():
         '_evaluate',
         '_check_array',
         '_check_matrix',
-        '_get_request_of',
         '_check_request',
         '_check_request_hyperedge',
         '_check_request_choice',

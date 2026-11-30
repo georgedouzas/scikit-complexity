@@ -11,11 +11,10 @@ from sage.all__sagemath_symbolics import RR, SR, Expression, I
 
 from ...base import BaseConfig
 from ...components import Entry
-from ...components.laws._reduction import _Reduction
-from ...components.laws.utils._reductions import reductions_in
 from ...errors import RoleError, ValidationError
 from .._utils import symbol, symbols_of
 from ..problems._reduction_kernel import ReductionKernel, _Read
+from ._compilation import _Reduction
 
 
 class _MemberReductions(BaseConfig[None, object]):
@@ -107,7 +106,7 @@ class _MemberReductions(BaseConfig[None, object]):
         """
         if not isinstance(expression, Expression):
             return expression
-        placeholders = {item.call: self._get_placeholder(item) for item in reductions_in(expression)}
+        placeholders = {item.call: self._get_placeholder(item) for item in _Reduction._get_all_in(expression)}
         lowered = expression
         for call in sorted(placeholders, key=lambda item: -len(str(item))):
             lowered = lowered.subs({call: placeholders[call]})

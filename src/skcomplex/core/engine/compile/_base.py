@@ -602,7 +602,7 @@ class BasePass(BaseConfig[Compilation, None]):
         return dataclasses.replace(law, **changes)
 
     @staticmethod
-    def _get_laws_of(interaction: BaseInteraction, inputs: SimpleNamespace) -> list[object]:
+    def _get_laws_of(interaction: BaseInteraction, inputs: SimpleNamespace) -> list[BaseLaw]:
         """Return the laws the engine runs for an interaction on a namespace.
 
         A rule on a namespace becomes the rule of the agents or of the system, a flow becomes one term per stock, a law
@@ -624,7 +624,7 @@ class BasePass(BaseConfig[Compilation, None]):
             ValidationError:
                 A flow or a law on a derivative is invalid, named in the message.
         """
-        laws: list[object] = []
+        laws: list[BaseLaw] = []
         for law in interaction._get_laws_of(inputs):
             rule = _RuleLaw._get_rule_of(law, inputs)
             if rule is not None:

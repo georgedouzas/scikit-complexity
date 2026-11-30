@@ -11,11 +11,10 @@ import numpy as np
 import numpy.typing as npt
 from scipy import stats
 
-from ...components.laws._draw import _Draw
 from ...errors import ValidationError
 from ...types import Array, Indices
 from ._base import BaseKernel
-from ._draw_recorder import DrawRecorder
+from ._draw_recorder import DrawRecorder, _Draw
 from ._run_state import RunState
 
 

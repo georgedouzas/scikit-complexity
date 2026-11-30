@@ -14,12 +14,12 @@ from sage.all__sagemath_symbolics import RR, SR, Expression
 from ...components import Entry
 from ...components.laws import BaseLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...components.laws.utils._delays import delay_parts
-from ...components.laws.utils._draws import draws_in
 from ...enums import VariableKind
 from ...errors import ConservationError, LabelError, ValidationError
 from ...types import Array
 from .._utils import declarations_of, symbol, symbols_of
 from ..enums import ReadKind
+from ..problems._draw_recorder import _Draw
 from ..problems._kernel_scope import KernelScope
 from ..problems._lowered_kernels import _BoundaryLaw
 from ..problems._reference import Reference
@@ -207,9 +207,9 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
             ValidationError:
                 The amount draws from a distribution of `scipy.stats`, whose mean the record does not know.
         """
-        found = draws_in(amount)
+        found = _Draw._get_all_in(amount)
         while found:
-            draw = next(item for item in found if not draws_in(list(item.arguments)))
+            draw = next(item for item in found if not _Draw._get_all_in(list(item.arguments)))
             arguments = list(draw.arguments)
             if draw.sampled:
                 error_msg = f'A flow draws {draw.call}, whose mean it cannot record. Draw a uniform or normal value.'
@@ -221,7 +221,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
             else:
                 mean = arguments[0]
             amount = SR(amount).subs({draw.call: mean})
-            found = draws_in(amount)
+            found = _Draw._get_all_in(amount)
         return amount
 
     def _expand(self, spec: KernelScope, laws: list[BaseLaw]) -> list[BaseLaw]:

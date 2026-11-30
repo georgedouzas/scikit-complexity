@@ -21,7 +21,6 @@ from ...components.laws import BaseLaw, ConstraintLaw, EventLaw, JumpLaw, NoiseL
 from ...components.laws.utils import laplacian, shifted
 from ...components.laws.utils._history import derivative
 from ...components.laws.utils._operators import _OperatorFunction
-from ...components.laws.utils._reductions import hyperedges_in, neighborhoods_in, reductions_in
 from ...components.laws.utils._relaxations import relaxation_of
 from ...components.laws.utils._tensors import distribute_operators
 from ...components.spaces import CellComplexSpace, LatticeSpace, Neighborhood
@@ -41,7 +40,17 @@ from ..problems._problem import Problem
 from ..problems._topology_kernel import TopologyKernel
 from ._base import BasePass
 from ._cells import DEGREES
-from ._compilation import Compilation, _Block, _Census, _CensusRecord, _Declarations, _Node
+from ._compilation import (
+    Compilation,
+    _Block,
+    _Census,
+    _CensusRecord,
+    _Declarations,
+    _HyperedgeReduction,
+    _NeighborReduction,
+    _Node,
+    _Reduction,
+)
 from ._field_lowering import FieldLowering
 from ._hyperedges import HYPEREDGE_LAWS, HyperedgeTables
 from ._kernels import KernelsPass
@@ -507,8 +516,10 @@ class CensusPass(BasePass):
 
         Neighbourhood reductions are replaced too.
         """
-        calls = [item.call for item in reductions_in(expression)] + [item.call for item in neighborhoods_in(expression)]
-        calls += [item.call for item in hyperedges_in(expression)]
+        calls = [item.call for item in _Reduction._get_all_in(expression)] + [
+            item.call for item in _NeighborReduction._get_all_in(expression)
+        ]
+        calls += [item.call for item in _HyperedgeReduction._get_all_in(expression)]
         if not calls:
             return expression
         placeholder = symbol('_reduction')

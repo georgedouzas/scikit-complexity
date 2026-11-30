@@ -17,7 +17,6 @@ from ...types import Call
 from ..spaces import BaseNeighborhood
 from ..types import Target
 from ._base import BaseLaw
-from ._topology_request import _TopologyRequest
 
 RULES = ('table', 'totalistic', 'outer-totalistic', 'linear')
 RULE_PARAMS = {
@@ -261,12 +260,6 @@ class UpdateLaw(BaseLaw):
     def _get_tags(cls) -> Tags:
         """Return the tags of the law, its kind, form, times, and spaces."""
         return Tags('law', law_tags=LawTags('update', 'map', time=frozenset({'discrete'})))
-
-    def _get_request(self) -> _TopologyRequest | None:
-        """Return the record of the network change the law requests, or `None`."""
-        if self.request is None:
-            return None
-        return self._get_request_of(self.request, self.request_params)
 
     def _check_rule(self) -> None:
         """Raise an error for a bad rule, a bad setting, or a rule with no neighbourhood."""

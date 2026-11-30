@@ -10,18 +10,17 @@ from sage.all__sagemath_symbolics import Expression
 
 from ...components.laws import BaseLaw, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...components.laws.utils._cells import cell_operations_in
-from ...components.laws.utils._draws import draws_in
 from ...components.laws.utils._phase import axis_reductions_in
-from ...components.laws.utils._reductions import hyperedges_in, neighborhoods_in, reductions_in
 from ...components.spaces import PhaseSpace
 from ...errors import IncompatibleLawsError, RoleError
 from .._utils import components_of
 from ..enums import ReadKind
+from ..problems._draw_recorder import _Draw
 from ..problems._kernel_scope import KernelScope
 from ..problems._lowered_kernels import _BoundaryLaw
 from ..problems._reference import _NeighborRead
 from ._base import BasePass
-from ._compilation import Compilation, _Declarations
+from ._compilation import Compilation, _Declarations, _HyperedgeReduction, _NeighborReduction, _Reduction
 from ._draw_lowering import DrawLowering
 from ._laws import _FlowTermLaw, _LinearProgramLaw, _RenewalLaw
 
@@ -165,11 +164,11 @@ class RowsPass(BasePass):
         field, reads every class of a position, so both count as reductions.
         """
         expressions = [item for item in components_of(value) if isinstance(item, Expression)]
-        found = [reduction.call for item in expressions for reduction in reductions_in(item)]
+        found = [reduction.call for item in expressions for reduction in _Reduction._get_all_in(item)]
         found += [call for item in expressions for call in cell_operations_in(item)]
         found += [call for item in expressions for call in axis_reductions_in(item)]
-        found += [reduction.call for item in expressions for reduction in neighborhoods_in(item)]
-        found += [reduction.call for item in expressions for reduction in hyperedges_in(item)]
+        found += [reduction.call for item in expressions for reduction in _NeighborReduction._get_all_in(item)]
+        found += [reduction.call for item in expressions for reduction in _HyperedgeReduction._get_all_in(item)]
         calls, operators = {str(call) for call in found}, {call.operator() for call in found}
         symbols: set[Expression] = set()
         stack = list(expressions)
@@ -205,7 +204,7 @@ class RowsPass(BasePass):
         member, row `i` of each together.
         """
         values = [value for law in laws for value in RowsPass._get_read_values(law)]
-        if not spec.groups or (len(spec.groups) == 1 and not any(reductions_in(value) for value in values)):
+        if not spec.groups or (len(spec.groups) == 1 and not any(_Reduction._get_all_in(value) for value in values)):
             return spec
         read: set[Expression] = set()
         for value in values:
@@ -250,7 +249,7 @@ class RowsPass(BasePass):
             ):
                 continue
             values = [value for value in law._get_values(include=RANDOM_FIELDS) if DrawLowering._is_symbolic(value)]
-            found = draws_in(values)
+            found = _Draw._get_all_in(values)
             if found and not isinstance(law, UpdateLaw | _RenewalLaw):
                 error_msg = (
                     f'The {law._get_name()} of {owner} holds the random draw {found[0].call}, but only update and '

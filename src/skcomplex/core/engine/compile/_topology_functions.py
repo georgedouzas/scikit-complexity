@@ -10,7 +10,6 @@ from sage.all__sagemath_symbolics import SR
 
 from ...components import Entry
 from ...components.laws import BaseLaw, JumpLaw, UpdateLaw
-from ...components.laws._topology_request import _TopologyRequest
 from ...components.spaces import NetworkSpace
 from ...enums import VariableKind
 from ...errors import PipelineError, ValidationError
@@ -21,7 +20,7 @@ from ..problems._kernel_scope import KernelScope
 from ..problems._law_kernel import LawKernel, _Output
 from ..problems._lowered_kernels import LoweredKernels
 from ..problems._neighborhood_kernel import _ReductionSchedule
-from ..problems._topology_kernel import TopologyKernel, _CapacityRows, _CompiledRequest, _NetworkRows
+from ..problems._topology_kernel import TopologyKernel, _CapacityRows, _CompiledRequest, _NetworkRows, _TopologyRequest
 from ._base import BasePass
 from ._compilation import ACTIVE, ENDS, MEMBERS, Compilation, Laws, _Block, _Declarations
 from ._layout import LayoutPass

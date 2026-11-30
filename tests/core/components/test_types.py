@@ -1,16 +1,18 @@
 """Test the `types` module of `skcomplex.core.components`."""
 
+import dataclasses
 import typing
 from types import SimpleNamespace
 
-from sage.all__sagemath_symbolics import Expression
+import pytest
+from sage.all__sagemath_symbolics import Expression, var
 from sage.modules.free_module_element import FreeModuleElement
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
+from skcomplex.core.components.laws import RateLaw, UpdateLaw
 from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.components.types import AgentViewProtocol, Process, SystemViewProtocol, Target
+from skcomplex.core.components.types import AgentViewProtocol, Process, RequirementsResult, SystemViewProtocol, Target
 from skcomplex.core.systems import System
 
 
@@ -80,3 +82,23 @@ def test_views_of_the_agent_stepper_offer_every_member_of_the_protocols() -> Non
     system = System(elements=[walkers], interactions=[census], space=LatticeSpace((3, 3)), random_state=0)
     system.prepare().simulate(until=1)
     assert readings == [(True, True, 0, 2, 'walkers', [0.0, 0.0], {}, {}, True)]
+
+
+def test_empty_requirements_accept_any_time_and_space():
+    """Test that an empty result accepts any time and space, and holds no roles and no laws."""
+    assert RequirementsResult() == RequirementsResult(roles={}, laws=())
+
+
+def test_requirements_are_frozen():
+    """Test that a result cannot be changed."""
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        RequirementsResult().laws = ()
+
+
+def test_law_and_interaction_return_requirements():
+    """Test that an interaction returns a result, and a law gives its times in its tags instead."""
+    growth = Interaction('growth', roles={'target': 'rabbits'}, laws=lambda s: [RateLaw(var('n'), 1.0)])
+    interaction = growth.get_requirements()
+    assert isinstance(interaction, RequirementsResult)
+    assert UpdateLaw.get_tags().law_tags.time == {'discrete'}
+    assert list(interaction.roles) == ['target']

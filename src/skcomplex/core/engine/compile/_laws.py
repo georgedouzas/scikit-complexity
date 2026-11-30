@@ -401,12 +401,13 @@ class _RuleLaw(BaseLaw):
         The interaction gives a rule of the whole system as an update law on the namespace it ran on, and a rule of
         agents as an update law on the namespace of the role whose members run it.
         """
-        if not isinstance(law, UpdateLaw) or not cls._is_stated(law):
+        function = law.value if isinstance(law, UpdateLaw) and cls._is_stated(law) else None
+        if not isinstance(law, UpdateLaw) or not callable(function):
             return None
         if law.target is inputs:
-            return cls(law.value, law.phase, label=law.label)
+            return cls(function, law.phase, label=law.label)
         role = next(name for name, item in vars(inputs).items() if item is law.target)
-        return cls(law.value, law.phase, members=role, label=law.label)
+        return cls(function, law.phase, members=role, label=law.label)
 
     @classmethod
     def _get_name(cls) -> str:
@@ -638,7 +639,7 @@ class _LocalRuleLaw(BaseLaw):
         )
 
     @classmethod
-    def _get_lowered(cls, law: object) -> object:
+    def _get_lowered(cls, law: BaseLaw) -> BaseLaw:
         """Return the local rule of an update law with a neighbourhood, or the law itself.
 
         An update law with a neighbourhood, such as `UpdateLaw(s.target.alive, rule, neighborhood=MOORE)`, runs as a

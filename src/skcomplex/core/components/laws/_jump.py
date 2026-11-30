@@ -12,7 +12,6 @@ from ..._tags import LawTags, Tags
 from ...errors import ValidationError
 from ...types import Call
 from ._base import BaseLaw
-from ._topology_request import _TopologyRequest
 
 
 @dataclass(frozen=True)
@@ -95,12 +94,6 @@ class JumpLaw(BaseLaw):
         if self.request is not None:
             return {self.request: 1}
         return dict(self.changes or {})
-
-    def _get_request(self) -> _TopologyRequest | None:
-        """Return the record of the network change the jump fires, or `None`."""
-        if self.request is None:
-            return None
-        return self._get_request_of(self.request, self.request_params)
 
     @classmethod
     def _get_tags(cls) -> Tags:

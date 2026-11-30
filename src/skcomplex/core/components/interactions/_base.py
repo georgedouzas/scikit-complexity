@@ -26,12 +26,12 @@ from ...errors import ParameterShapeError, RoleError, SpaceError, ValidationErro
 from .._declared_variable import _DeclaredVariable, _Parameter, _State
 from .._role_binding import RoleBinding
 from ..base import BaseComponent
-from ..laws import BaseLaw, ObjectiveLaw, RateLaw, RequirementsResult, UpdateLaw
+from ..laws import BaseLaw, ObjectiveLaw, RateLaw, UpdateLaw
 from ..laws.utils import relax
 from ..laws.utils._history import delayed, derivative, lag
 from ..laws.utils._relaxations import relaxation_of
 from ..spaces import BaseNeighborhood, BaseSpace, ContinuousSpace
-from ..types import AgentViewProtocol, SystemViewProtocol
+from ..types import AgentViewProtocol, RequirementsResult, SystemViewProtocol
 
 GRID_CANDIDATES = ('neighbors', 'cell', 'local')
 WIENER_SIZE = 3

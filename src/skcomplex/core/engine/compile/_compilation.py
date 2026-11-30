@@ -21,11 +21,11 @@ from ...components.elements import Element
 from ...components.interactions import BaseInteraction
 from ...components.interactions._wiener_process import _WienerProcess
 from ...components.laws import BaseLaw, ConstraintLaw, EventLaw, ObjectiveLaw
-from ...components.laws._topology_request import _TopologyRequest
+from ...components.laws.utils._reductions import hyperedges_in, neighborhoods_in, reductions_in
 from ...components.spaces import BaseSpace
 from ...enums import ElementKind, FormKind, VariableKind
 from ...errors import PipelineError, SkcomplexError
-from ...types import Array, ProcessKey, VectorFunction
+from ...types import AnyArray, Array, ProcessKey, VectorFunction
 from .._utils import declarations_of
 from ..backends import BaseBackend
 from ..enums import ReadKind
@@ -44,7 +44,7 @@ from ..problems._lowered_kernels import LoweredKernels
 from ..problems._neighborhood_kernel import _ReductionSchedule
 from ..problems._problem import _Accelerated
 from ..problems._reference import Reference
-from ..problems._topology_kernel import TopologyKernel
+from ..problems._topology_kernel import TopologyKernel, _TopologyRequest
 from ..problems._transfer_network import TransferNetwork, _CompiledDelay, _CompiledFlow
 from ._issue import Issue
 from ._laws import _LinearProgramLaw, _RenewalLaw, _RuleLaw
@@ -56,6 +56,125 @@ MEMBERS = '_members'
 
 type Laws = list[tuple[KernelScope, list[BaseLaw]]]
 type BlockLaws = list[tuple[KernelScope, list[BaseLaw], _Block]]
+
+
+@dataclass(frozen=True)
+class _Reduction:
+    """A reduction call found in an expression.
+
+    It holds its kind, argument, condition, weights, and group.
+
+    Args:
+        call:
+            The unevaluated call.
+
+        kind:
+            `'sum'`, `'mean'`, `'max'`, `'min'`, `'var'`, or `'count'`.
+
+        argument:
+            The expression of one reduced member, 1 for a count.
+
+        condition:
+            The condition that selects the members, or `None` for all members.
+
+        weights:
+            The constant weight matrix, the symbol of a shaped parameter, or `None`.
+
+        over:
+            A symbol of the group to reduce over, or `None` for the group the argument reads.
+
+        function:
+            The function of the array of member values of a reduction of the kind `'function'`, or `None`.
+    """
+
+    call: Expression
+    kind: str
+    argument: Expression
+    condition: Expression | None
+    weights: object
+    over: Expression | None
+    function: Callable[[AnyArray], object] | None = None
+
+    @classmethod
+    def _get_all_in(cls, expression: object) -> list[Self]:
+        """Return every reduction over groups of an expression, each listed once, outermost first."""
+        return [cls(**vars(fields)) for fields in reductions_in(expression)]
+
+
+@dataclass(frozen=True)
+class _NeighborReduction:
+    """A reduction over neighbours found in an expression.
+
+    It holds its kind, argument, weight, and neighbourhood.
+
+    Args:
+        call:
+            The unevaluated call.
+
+        kind:
+            One of `'sum'`, `'mean'`, `'count'`, `'max'`, `'min'`, `'normalized-mean'`, `'argmax'`, and the components
+            reductions `'component-label'`, `'component-size'`, `'component-largest'`, and `'component-giant'`.
+
+        argument:
+            The value of one neighbour.
+
+        weight:
+            The weight of one neighbour, or `None` for 1.
+
+        over:
+            The neighbourhood, or `None` for the neighbours of the space.
+    """
+
+    call: Expression
+    kind: str
+    argument: Expression
+    weight: Expression | None
+    over: object
+
+    @classmethod
+    def _get_all_in(cls, expression: object) -> list[Self]:
+        """Return every reduction over neighbours of an expression, each listed once, outermost first."""
+        return [cls(**vars(fields)) for fields in neighborhoods_in(expression)]
+
+
+@dataclass(frozen=True)
+class _HyperedgeReduction:
+    """A reduction over the hyperedges around every member.
+
+    It holds its kind, argument, size, and the neighbourhood whose neighbours form the hyperedges.
+
+    Args:
+        call:
+            The unevaluated call.
+
+        kind:
+            One of `'sum'`, `'mean'`, `'count'`, `'max'`, `'min'`, `'normalized-mean'`, and `'argmax'`.
+
+        argument:
+            The value of one hyperedge.
+
+        weight:
+            The weight of one hyperedge, or `None` for 1.
+
+        size:
+            The number of members of the hyperedges reduced over, or `None` for every size.
+
+        over:
+            The neighbourhood of a continuous space whose current neighbours form the hyperedges with every member, or
+            `None` for the hyperedges of the network.
+    """
+
+    call: Expression
+    kind: str
+    argument: Expression
+    weight: Expression | None
+    size: int | None
+    over: object = None
+
+    @classmethod
+    def _get_all_in(cls, expression: object) -> list[Self]:
+        """Return every reduction over hyperedges of an expression, each listed once, outermost first."""
+        return [cls(**vars(fields)) for fields in hyperedges_in(expression)]
 
 
 @dataclass(frozen=True)
