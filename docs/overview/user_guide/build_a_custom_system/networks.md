@@ -80,7 +80,7 @@ from skcomplex.core.types import Role
 
 class Hebbian(Interaction):
     def __init__(self, label, *, among: Role = 'neurons', along='edges', eta=1.0):
-        super().__init__(label, among=among, along=along, along_params=along_params)
+        super().__init__(label, among=among, along=along)
         self.eta = eta
 
     def _prepare(self, s):
