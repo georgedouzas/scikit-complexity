@@ -37,6 +37,10 @@ Defining an element or agent type SHALL reject a state or parameter whose name i
 views rules read it through, with a named label error raised when the type is created. The name `visual` is no longer
 reserved, since the drawing of a class is private.
 
+#### Scenario: State named visual
+- **WHEN** a user defines an element type with a state named `visual`
+- **THEN** the type is created, since `visual` is no longer a reserved name
+
 #### Scenario: State named label
 - **WHEN** a user defines an element type with a state named `label`
 - **THEN** a named label error is raised that names the state and lists the reserved names
