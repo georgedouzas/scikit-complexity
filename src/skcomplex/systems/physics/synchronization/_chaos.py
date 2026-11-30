@@ -555,11 +555,14 @@ class AggregateAveragingSynchronizationSystem(BaseSystem):
 
     Each map iterates on the aggregate of its own value and the other's, `x_i(t + 1) = f(a_i)` with `a_1 = (1 - kappa)
     x_1(t) + kappa x_2(t - T)` and `a_2 = (1 - kappa) x_2(t) + kappa x_1(t - T)`, for the delay `T`. The logistic map is
-    `f(a) = r a (1 - a)`. Without delay, its synchronized orbit is stable for `kappa > (r - 1) / (2 r)`, which is `3 /
-    8` for `r = 4`, and the maps agree in one step for `kappa = 1 / 2`. The Bernoulli shift `f(a) = r a mod 1` has the
+    `f(a) = r a (1 - a)`. Without delay, the synchronized orbit is stable in the sufficient sense for `(r - 1) / (2 r) <
+    kappa < (r + 1) / (2 r)`, which is `3 / 8 < kappa < 5 / 8` for `r = 4`, and sharply for typical orbits for `|1 - 2
+    kappa| < e^{-lambda}`, i.e. `1 / 4 < kappa < 3 / 4` at `r = 4` with `lambda = ln 2`; the maps agree in one step for
+    `kappa = 1 / 2`. The Bernoulli shift `f(a) = r a mod 1` has the
     constant slope `r`, so a difference `d` of the maps follows `d(t + 1) = r ((1 - kappa) d(t) - kappa d(t - T))`
     exactly, and the maps synchronize when every root of `z^(T + 1) - r (1 - kappa) z^T + r kappa` lies in the unit
-    disk, which for `T = 0` is `|r (1 - 2 kappa)| < 1`. The delay shrinks the window of synchronizing couplings: for `r
+    disk, which for `T = 0` is `|r (1 - 2 kappa)| < 1`; the same two-sided windows apply for `T > 0`, narrowed by the
+    delay. The delay shrinks the window of synchronizing couplings: for `r
     = 1.5` it is `0.17 < kappa < 0.83` without delay, `0.17 < kappa < 0.66` for `T = 1`, and `0.17 < kappa < 0.44` for
     `T = 2`, and it closes for `T >= 5`. Before the start, the delayed values equal the initial values. An integer slope
     such as 2 loses one binary digit of the value per step in floating point and falls onto 0, so a slope that is not an
