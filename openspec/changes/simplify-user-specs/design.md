@@ -931,6 +931,47 @@ future cases.
     epochs as `<interaction label>.learning_rate` did, and the reporters are `solver/loss` and `solver/<metric>`. The
     class, its module and its test module are gone, and the Elman network, the guide pages and the gallery train
     through the solver with the same numbers.
+- **The engine action is `apply` (8.3.6).** `BaseConfig.run` and every `run` of an engine class became `apply`, and
+  the hook `_run` became `_apply`, with the same signature `apply(inputs, final=False)`. A scripted, word bound rename
+  changed the definitions, the calls, the inspected signatures and the backticked mentions in src, tests, docs, the
+  README and the constitution. The calls left as `run` belong to other libraries: the reservoirpy nodes in
+  `analysis/_reservoirs.py`, the pyABC, NumPyro MCMC and SVI runs in `experiments/_calibration.py`, the HiGHS solver in
+  `_linear_program_kernel.py`, PySD in a translator test, and the local function `run(x0, p, key)` that the JAX
+  backend builds. `ReservoirNodeProtocol.run` stays, since it types a reservoirpy node. Local functions and test
+  helpers named `run` or `_run`, the gallery command `run`, the helper `_run_stepper` of `Simulation`, and the word run
+  in prose stay too. Two names would have shadowed the new verbs: the field operator kernel took its operator as
+  `apply`, now `operator`, and the topology kernel had a helper `_apply`, now `_apply_fired`.
+- **One public `get_declarations()` (8.3.8).** `get_declarations` became a method of an instance, which returns the
+  declarations of the class followed by those the component makes from data, each a `Declaration` dict, and
+  `get_declared()` is gone. The class part is the private classmethod `_get_class_declarations`, read once per class,
+  which the engine reads when it holds only a class, such as `node.component_type`. The values come from
+  `get_params`: the engine function `declared_value` reads a role from the binding, an engine declared element from
+  `get_value`, and an interaction parameter from `get_params(deep=False)` as matrix entries. `own_declarations`
+  tells the declarations made from data from those of the class.
+- **`get_domain_kind` is private (8.3.8).** It became the private static method `SystemTags._get_domain_kind` in
+  `core/_tags.py`, the tag class whose domains it names, and left the exports of `skcomplex.core`. Its two callers,
+  the declaration records of the components and `Entry` of the engine, import only the public `SystemTags` and call
+  the hook on it, as the engine already calls the private hooks of public classes. The test reads the kind through
+  the public `domain_tag` of `get_declarations`.
+- **Solver helpers are private (8.3.8).** `History` and `EventLocator` became `_History` and `_EventLocator` in
+  `solvers/_base.py`, which `BaseSolver` and several solvers share, with `_EventRecord`, `RESTART` and `SEPARATION`,
+  and `RenewalClock` became `_RenewalClock` in `solvers/_solver.py`, its one user. Their modules are gone, and their
+  tests moved into `test_base.py` and `test_solver.py`. The concept check now covers `engine/solvers`: a public class
+  there derives from `BaseSolver`, or is one of the values a solver reads, `Step`, `StructureState`, `AgentView` and
+  `SystemView`, which stay until the user decides whether they move, and private helpers are aside.
+- **No private imports across the core packages (8.3.8).** The Mesa solver imported `_DrawFunction` to call its
+  `_get_arguments`, which nothing of the class used. That helper became the public function `get_draw_arguments` of
+  `laws/utils/_draws.py`, which `draw` and the Mesa solver call, beside `draws_in` that the engine already reads. The
+  census pass imported `_OperatorFunction`, and now calls the public `is_library_operator` of `_operators.py`. The new
+  check `check_no_package_imports_a_private_name_of_another`, with its self check, fails when a module of the
+  components or the engine imports a private name from another subpackage of `skcomplex.core`. It missed the Mesa
+  import before because no check looked at it: import-linter only forbids `skcomplex.systems` from the private
+  modules of the core, and the constitution counts a package and its subpackages as one, so all of `skcomplex.core`
+  was one package. Analysis, experiments and the core systems still import private names of the engine, such as
+  `_CompositeSystem`, `_DeclaredElement` and `_EventRecord`, so the check covers the components and the engine only
+  until those are given public names.
+- **Observables of three kinetic systems.** `BoltzmannEquationSystem`, `EnskogSystem` and `BertinDrozGregoireSystem`
+  take `observables=()` as earlier waves gave it to other systems, so their gallery examples set it with `set_params`.
 
 ## Audit for the scikit-learn way (task 7.1)
 

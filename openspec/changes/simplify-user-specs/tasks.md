@@ -112,10 +112,10 @@
   - [x] 8.3.3 Components: one time class, neighbourhoods as one option, private configuration and `visual` (T3, T4,
         C2, C5)
   - [x] 8.3.4 Engine merges and the approved moves (T5 to T9)
-  - [ ] 8.3.6 Rename the action of the engine classes `run` to `apply` and its hook `_run` to `_apply`, with every call
+  - [x] 8.3.6 Rename the action of the engine classes `run` to `apply` and its hook `_run` to `_apply`, with every call
         site, test, doc page and the extension guide, after 8.3.2 and 8.3.4
   - [x] 8.3.7 Make every package hold only its concept, with the moves design.md lists, then check the engine,
         analysis, experiments and systems the same way
-  - [ ] 8.3.8 Keep only `get_declarations()` public, make `get_domain_kind` private, make the solver helpers private in
+  - [x] 8.3.8 Keep only `get_declarations()` public, make `get_domain_kind` private, make the solver helpers private in
         the solvers that use them, and stop the Mesa solver importing `_DrawFunction`
   - [ ] 8.3.5 Run settings as constructor parameters and catalog metadata off the class, in wave 3 (C1, C4)
