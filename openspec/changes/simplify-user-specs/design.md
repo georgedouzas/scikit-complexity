@@ -1210,10 +1210,20 @@ such as `Lars.method`. References sit in the docstring's References section, nev
 - The action of the engine classes is named `apply` with the private hook `_apply`, decided by the user on 2026-11-30,
   replacing `run` and `_run`. A solver, backend, observer or translator is applied to its input. Extenders write
   `_check`, `_prepare` and `_apply`, and the public `prepare` and `apply` call them, as `prepare` calls `_prepare`.
-- Value classes live with their consumers, decided by the user on 2026-11-30 ("why not define these structures in
-  their corresponding consumers?"). The declaration records `_State`, `_Parameter` and `_DeclaredVariable` move into
-  `components/base.py`, the only module that builds them, and become plain values where a record adds nothing.
-  `RoleBinding` moves to the interactions package. `Entry` and `TensorEntries`, which describe the compiled layout,
-  move to `engine/problems`. `MatrixGroup`, `PowerSeries` and `Subshift`, allowed values of states, move to the
-  elements package beside the state markers. `Observable` stays public in `core.components`. Then every core package
-  is checked the same way, and further moves found are brought to the user before they are made.
+- Every package holds only its concept, enforced by the user on 2026-11-30 after finding laws, interactions and
+  elements full of other classes. `laws` holds `BaseLaw` and the seven laws only, `interactions` holds `BaseInteraction`
+  and `Interaction` only, `elements` holds `BaseElement` and `Element` only, `spaces` holds the spaces and
+  `Neighborhood`, and the `components` root holds only its bases, its types and its subpackages.
+  - Records only the engine reads move into the engine module that reads them, and the engine builds them from public
+    fields: the private law forms (`_BoundaryLaw`, `_LinearProgramLaw`, `_LinearObjective`, `_SampleLaw`, `_Move`,
+    `_Sampler`, `_SiteObjective`, `_RuleLaw`, `_LocalRuleLaw` and its rule records, the ordered rate and noise laws,
+    `FlowTermLaw`), `_Draw`, the reduction records, `_TopologyRequest`, `_WienerProcess`, `Entry`, `TensorEntries` and
+    `_FiniteVolumeScheme`.
+  - The declaration records `_State`, `_Parameter`, `_DeclaredVariable` and `RoleBinding` become private in
+    `components/base.py`, the only code that builds them, and the engine reads them through a public method that
+    returns plain data. `RequirementsResult` goes if the tags cover it.
+  - The values users write in signatures move to `core/types.py`: the markers `Member`, `Period`, `Quantity` and
+    `Tensor`, the state domains `MatrixGroup`, `PowerSeries` and `Subshift`, and `Call` and `Observable`.
+  - `TrainingInteraction` becomes settings of `GradientDescentSolver`: the data and the optimizer, with the trained
+    parameters still schedulable.
+  - Then `engine`, `analysis`, `experiments` and `systems` are checked the same way.
