@@ -156,7 +156,7 @@ def simulate_system(
     return prepared._simulate(until, dt=dt, random_state=random_state, replay=replay)
 
 
-def get_system_tags(system: BaseSystem) -> SystemTags:
+def _get_system_tags(system: BaseSystem) -> SystemTags:
     """Return the system tags of a system, preparing a copy when its declarations leave its laws unknown.
 
     Args:
@@ -173,7 +173,9 @@ def get_system_tags(system: BaseSystem) -> SystemTags:
     return held or SystemTags(laws=None, law_forms=None, randomness=None)
 
 
-def check_experiment(experiment: Callable[..., object], source: SystemSource, solver: BaseSolver | None = None) -> None:
+def _check_experiment(
+    experiment: Callable[..., object], source: SystemSource, solver: BaseSolver | None = None,
+) -> None:
     """Raise an error for a system that does not fit the tags an experiment carries.
 
     A solver that draws random numbers whatever laws it solves gives randomness to any system. A system that the
@@ -201,4 +203,4 @@ def check_experiment(experiment: Callable[..., object], source: SystemSource, so
     drawn = stepper.get_tags().solver_tags if isinstance(stepper, BaseSolver) else None
     if needs.randomness == 'stochastic' and drawn is not None and drawn.draws:
         return
-    check_compatible(experiment, Tags('system', system_tags=get_system_tags(system)))
+    check_compatible(experiment, Tags('system', system_tags=_get_system_tags(system)))

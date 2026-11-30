@@ -1,4 +1,4 @@
-"""Define the tags that say what every part of a system, a run, or a study is and needs."""
+"""Define the tags that say what every object of a system, a run, or a study is and needs."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
@@ -74,6 +74,8 @@ def get_tags(tagged: object) -> Tags:
     An object with a `get_tags` method gives its own tags, and an analysis or an experiment gives the tags it carries.
     Tags are returned as they are.
 
+    Read more in the user guide, under Check.
+
     Args:
         tagged:
             The object, the law class, or the function.
@@ -85,6 +87,9 @@ def get_tags(tagged: object) -> Tags:
     Raises:
         ValidationError:
             The object carries no tags.
+
+    See Also:
+        check_compatible: Compares the tags of two objects.
 
     Examples:
         >>> from skcomplex.core import get_tags
@@ -112,6 +117,8 @@ def carry_tags[FunctionT: Callable[..., object]](tags: Tags) -> Callable[[Functi
     Analyses and experiments are functions, so they carry their tags this way, as scikit-learn functions carry their
     parameter constraints.
 
+    Read more in the user guide, under Analyse.
+
     Args:
         tags:
             The tags of the function.
@@ -119,6 +126,9 @@ def carry_tags[FunctionT: Callable[..., object]](tags: Tags) -> Callable[[Functi
     Returns:
         decorator:
             The decorator, which returns the function itself.
+
+    See Also:
+        get_tags: Reads the tags a function carries.
 
     Examples:
         >>> from skcomplex.core import AnalysisTags, Tags, carry_tags, get_tags
@@ -139,11 +149,13 @@ def carry_tags[FunctionT: Callable[..., object]](tags: Tags) -> Callable[[Functi
 
 @dataclass(frozen=True)
 class SystemTags:
-    """The tags of what an element, an interaction, a space, a time, or a system holds.
+    """A set of tags of what an element, an interaction, a space, a time, or a system holds.
 
     They are known from the declarations of a component, before it is prepared, and a prepared system adds what its
     laws learned. An empty set means any value, and `None` means the declarations do not show it. A rate law on a
     lattice, the noise of a market, and the jumps of a chemical reaction are all named here.
+
+    Read more in the user guide, under Systems.
 
     Args:
         time:
@@ -180,6 +192,9 @@ class SystemTags:
 
         reparameterized:
             Whether every random draw is a function of a uniform or normal number of the step.
+
+    See Also:
+        Tags: Holds these tags as `system_tags`.
 
     Examples:
         >>> from skcomplex.core import SystemTags
@@ -230,11 +245,13 @@ class SystemTags:
 
 @dataclass(frozen=True)
 class LawTags:
-    """The tags of a law: its kind, its form, and the times and spaces it runs in.
+    """A set of tags of a law, its kind, its form, and the times and spaces it runs in.
 
     The kind is one of the seven law kinds. The form tells laws of one kind apart where solvers differ, such as the
     `'map'`, `'lattice'`, `'agent'`, and `'sampling'` forms of update laws. A growth rate, the next state of a cell, and
     a move of a Monte Carlo sweep each have tags of their own.
+
+    Read more in the user guide, under Laws.
 
     Args:
         kind:
@@ -255,6 +272,9 @@ class LawTags:
         draws:
             Whether the law draws random numbers whatever its kind.
 
+    See Also:
+        Tags: Holds these tags as `law_tags`.
+
     Examples:
         >>> from skcomplex.core.components.laws import UpdateLaw
         >>> UpdateLaw.get_tags().law_tags.form
@@ -271,11 +291,13 @@ class LawTags:
 
 @dataclass(frozen=True)
 class SolverTags:
-    """The tags of what a solver runs.
+    """A set of tags of what a solver runs and how it steps.
 
     A solver solves problems of one form, and of the other forms it lists, and runs the times, spaces, law forms, noise,
     and orders it lists, where an empty set runs any. It also says how it steps. A solver of maps, of lattices, and of
     agents thus tell apart a predator and prey map, the Game of Life, and a flock.
+
+    Read more in the user guide, under Solvers.
 
     Args:
         form:
@@ -314,6 +336,9 @@ class SolverTags:
         draws:
             Whether it draws random numbers whatever laws it solves.
 
+    See Also:
+        Tags: Holds these tags as `solver_tags`.
+
     Examples:
         >>> from skcomplex.core.engine.solvers import GillespieSolver
         >>> sorted(GillespieSolver().get_tags().solver_tags.law_forms)
@@ -336,11 +361,13 @@ class SolverTags:
 
 @dataclass(frozen=True)
 class BackendTags:
-    """The tags of what a backend writes functions of and what it can do.
+    """A set of tags of what a backend writes functions of and what it can do.
 
     It runs the times, spaces, law forms, noise, and orders it lists, where an empty set runs any. A backend that
     differentiates its runs, searches neighbour sets, or compiles fused loops says so. The same backend runs a herd, a
     lattice of spins, and a market.
+
+    Read more in the user guide, under Backends.
 
     Args:
         time:
@@ -367,6 +394,9 @@ class BackendTags:
         compiled:
             Whether it compiles its loops to machine code.
 
+    See Also:
+        Tags: Holds these tags as `backend_tags`.
+
     Examples:
         >>> from skcomplex.core.engine.backends import JaxBackend
         >>> JaxBackend().get_tags().backend_tags.differentiable
@@ -385,11 +415,13 @@ class BackendTags:
 
 @dataclass(frozen=True)
 class AnalysisTags:
-    """The tags of what an analysis reads and needs of the system behind its data.
+    """A set of tags of what an analysis reads and needs of the system behind its data.
 
     It names the kind of data the analysis reads, the kind of data each of its kinds reads where it differs, and the
     times, spaces, and randomness the system needs, where an empty set or `None` needs nothing. It keeps a stability
     analysis off a random epidemic and a network measure off a price series.
+
+    Read more in the user guide, under Analyse.
 
     Args:
         data:
@@ -406,6 +438,9 @@ class AnalysisTags:
 
         randomness:
             The randomness the system needs, or `None` for either.
+
+    See Also:
+        Tags: Holds these tags as `analysis_tags`.
 
     Examples:
         >>> from skcomplex.core import AnalysisTags
@@ -448,10 +483,12 @@ class AnalysisTags:
 
 @dataclass(frozen=True)
 class ExperimentTags:
-    """The tags of what an experiment needs of the system it runs.
+    """A set of tags of what an experiment needs of the system it runs.
 
     An ensemble of repeated runs needs a stochastic system, and a variational calibration a differentiable one, where
     `None` and `False` need nothing. It keeps replicates of a pendulum from repeating one run.
+
+    Read more in the user guide, under Run experiments.
 
     Args:
         randomness:
@@ -459,6 +496,9 @@ class ExperimentTags:
 
         differentiable:
             Whether the system must be differentiable.
+
+    See Also:
+        Tags: Holds these tags as `experiment_tags`.
 
     Examples:
         >>> from skcomplex.core import ExperimentTags
@@ -472,10 +512,10 @@ class ExperimentTags:
 
 @dataclass(frozen=True)
 class Tags:
-    """The tags of a part of the library: what it is, holds, runs, or needs.
+    """A set of tags that say what an object of the library is, holds, runs, or needs.
 
-    The kind says what the part is, and the part of the tags of that kind holds the rest, while the parts of the other
-    kinds are `None`. Components and systems fill `system_tags`, laws `law_tags`, solvers `solver_tags`, backends
+    The kind says what the object is, and the field of the tags of that kind holds the rest, while the fields of the
+    other kinds are `None`. Components and systems fill `system_tags`, laws `law_tags`, solvers `solver_tags`, backends
     `backend_tags`, analyses `analysis_tags`, and experiments `experiment_tags`. `get_tags` reads them, and
     `check_compatible` compares a consumer, such as a solver, with a provider, such as a system. They match an
     epidemic, a market, or a magnet with the solvers, analyses, and experiments that fit it.
@@ -484,8 +524,8 @@ class Tags:
 
     Args:
         kind:
-            The kind of the part, one of `'element'`, `'interaction'`, `'space'`, `'time'`, `'system'`, `'law'`,
-            `'solver'`, `'backend'`, `'analysis'`, and `'experiment'`, or `None` for a part with no tags.
+            The kind of the object, one of `'element'`, `'interaction'`, `'space'`, `'time'`, `'system'`, `'law'`,
+            `'solver'`, `'backend'`, `'analysis'`, and `'experiment'`, or `None` for an object with no tags.
 
         system_tags:
             What a component or a system holds.
@@ -524,18 +564,18 @@ class Tags:
     experiment_tags: ExperimentTags | None = None
 
     def _check(self) -> None:
-        """Raise an error for a kind that is none of the kinds, or a part with unknown values.
+        """Raise an error for a kind that is none of the kinds, or a field with unknown values.
 
         Raises:
             ValidationError:
-                The kind or a value of a part is unknown, named in the message.
+                The kind or a value of a field is unknown, named in the message.
         """
         if self.kind is not None and self.kind not in KINDS:
             error_msg = f'The kind {self.kind!r} of Tags is unknown. Use one of {", ".join(map(repr, KINDS))}.'
             raise ValidationError(error_msg)
-        for part in (self.system_tags, self.analysis_tags):
-            if part is not None:
-                part._check()
+        for held in (self.system_tags, self.analysis_tags):
+            if held is not None:
+                held._check()
 
 
 def _get_runner_missing(runner: SolverTags | BackendTags, system: SystemTags) -> dict[str, frozenset[str]]:
@@ -598,12 +638,12 @@ def _get_join_missing(first: SystemTags, second: SystemTags) -> dict[str, frozen
 
 def _get_wanted(tags: Tags, name: str) -> frozenset[str]:
     """Return the values of a field that a consumer runs or needs, for messages."""
-    part = tags.solver_tags or tags.backend_tags or tags.analysis_tags or tags.experiment_tags or tags.system_tags
+    held = tags.solver_tags or tags.backend_tags or tags.analysis_tags or tags.experiment_tags or tags.system_tags
     if name == 'form' and tags.solver_tags is not None:
         return frozenset({tags.solver_tags.form, *tags.solver_tags.other_forms})
     if name == 'differentiable':
         return frozenset({'true'})
-    value = getattr(part, name, None)
+    value = getattr(held, name, None)
     if value is None:
         return frozenset()
     return frozenset({value}) if isinstance(value, str) else frozenset(value)
@@ -631,15 +671,13 @@ def check_compatible(consumer: object, provider: object) -> None:
             The consumer does not fit the provider. The message names both, the field, the values of the provider, and
             the values that fit.
 
+    See Also:
+        get_tags: Reads the tags of each side.
+
     Examples:
         >>> from skcomplex.core import SystemTags, Tags, check_compatible
-        >>> from skcomplex.core.engine.solvers import GillespieSolver
-        >>> system = Tags('system', system_tags=SystemTags(law_forms=frozenset({'rate'})))
-        >>> try:
-        ...     check_compatible(GillespieSolver(), system)
-        ... except Exception as error:
-        ...     print(type(error).__name__)
-        TagError
+        >>> from skcomplex.core.engine.solvers import IterationSolver
+        >>> check_compatible(IterationSolver(), Tags('system', system_tags=SystemTags(law_forms=frozenset({'map'}))))
     """
     wanted, given = get_tags(consumer), get_tags(provider)
     system = given.system_tags

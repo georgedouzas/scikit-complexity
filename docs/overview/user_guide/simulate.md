@@ -164,7 +164,7 @@ The tags of a system choose its default solver before anything compiles. A solve
 time, and a backend turns its laws into numeric functions. This section reads which ones a run used and replaces them.
 
 ```python continuation
-tags = system.get_tags()
+tags = system.prepare().get_tags().system_tags
 sorted(tags.time), sorted(tags.laws), trajectory.problem.form.value, trajectory.problem.backend
 ```
 

@@ -32,7 +32,7 @@ initial opinions. The study uses 100 agents.
 from skcomplex.systems.social.opinion_dynamics import DeffuantSystem
 
 opinions_model = DeffuantSystem(100, confidence=0.2, convergence=0.5, random_state=0)
-tags = opinions_model.get_tags()
+tags = opinions_model.prepare().get_tags().system_tags
 [element.label for element in opinions_model.prepare().system_.elements], sorted(tags.time), tags.randomness
 ```
 

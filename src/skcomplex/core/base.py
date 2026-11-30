@@ -86,7 +86,7 @@ class _BaseEstimator[ContextT](BaseEstimator, ABC):
     def _get_tags(self) -> Tags:
         """Return the tags of the object, empty by default.
 
-        A base fills the part of its kind and a child changes it through `super()._get_tags()`, as the mixins of
+        A base fills the field of its kind and a child changes it through `super()._get_tags()`, as the mixins of
         scikit-learn do.
         """
         return Tags()

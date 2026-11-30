@@ -12,7 +12,7 @@ from ..engine.runtime import Trajectory
 from ..engine.solvers import BaseSolver
 from ._results import ExperimentResult
 from ._runs import _check_source, _run_experiment, _Scenario
-from ._utils import build_system, check_experiment
+from ._utils import _check_experiment, build_system
 from .types import Output, SystemSource
 
 
@@ -108,7 +108,7 @@ def ensemble(
         [0, 1, 2]
     """
     built = build_system(_check_source(system), {}, solver)
-    check_experiment(ensemble, built, solver)
+    _check_experiment(ensemble, built, solver)
     return _run_experiment(
         system,
         [{}],

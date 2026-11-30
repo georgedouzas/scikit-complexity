@@ -15,7 +15,7 @@ from ..errors import ValidationError
 from ..types import Array
 from ._replicate import _run_replicated
 from ._runs import _check_count, _check_source, _run_experiment, _Scenario
-from ._utils import check_experiment
+from ._utils import _check_experiment
 from .types import SystemSource
 
 
@@ -136,7 +136,7 @@ def orbit_diagram(
         [1, 2]
     """
     _check_source(system)
-    check_experiment(orbit_diagram, system, None)
+    _check_experiment(orbit_diagram, system, None)
     if not len(values):
         error_msg = 'An orbit diagram needs at least one value of the parameter.'
         raise ValidationError(error_msg)

@@ -18,7 +18,7 @@ from ..errors import AnalysisError
 from ..types import Array
 from ._designs import _get_sensitivity_rows
 from ._runs import _run_experiment, _Scenario
-from ._utils import check_experiment
+from ._utils import _check_experiment
 from .types import Bounds, SystemSource
 
 METHODS = ('oat', 'morris', 'sobol')
@@ -184,7 +184,7 @@ def sensitivity(
         >>> result.ranking[0]
         'growth.K'
     """
-    check_experiment(sensitivity, system, solver)
+    _check_experiment(sensitivity, system, solver)
     if method not in METHODS:
         error_msg = f'Unknown sensitivity method {method!r}. Use one of {", ".join(METHODS)}.'
         raise AnalysisError(error_msg)

@@ -107,7 +107,7 @@
       experiments with systems and data, laws with spaces and times, against the tags of scikit-learn, and audit the
       number of core modules and classes for ones that can merge, and propose one tag system and the merges
 - [ ] 8.3 Ask the user which proposals of 8.1 and 8.2 to accept, then apply them with their tests and docs
-  - [ ] 8.3.1 One tag system in `core/_tags.py` (T1, C3, C6) with one compatibility check and a common check suite
+  - [x] 8.3.1 One tag system in `core/_tags.py` (T1, C3, C6) with one compatibility check and a common check suite
   - [ ] 8.3.2 Solver variants as `method` options (T2)
   - [ ] 8.3.3 Components: one time class, neighbourhoods as one option, private configuration and `visual` (T3, T4,
         C2, C5)

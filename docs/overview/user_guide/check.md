@@ -26,7 +26,7 @@ Lotka and Volterra.
 ## Tags
 
 Every component says what it is through its [tags](glossary.md#tag). `get_tags()` returns one `Tags` whose `kind`
-says what the part is and whose `system_tags` hold what it holds. `get_tags()` of an interaction returns the kinds and
+says what the object is and whose `system_tags` hold what it holds. `get_tags()` of an interaction returns the kinds and
 forms of the [laws](glossary.md#law) it emits and the time they run in. `get_tags()` of a system joins those of its
 interactions with the [domains](glossary.md#domain) of its [states](glossary.md#state), the set of values a state may
 take, such as `real`, and a prepared system adds the form of its problem.

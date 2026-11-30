@@ -13,7 +13,7 @@ from ..engine.solvers import BaseSolver
 from ._designs import _get_rows
 from ._results import ExperimentResult
 from ._runs import _run_experiment, _Scenario
-from ._utils import check_experiment
+from ._utils import _check_experiment
 from .types import Bounds, Output, SystemSource
 
 
@@ -121,7 +121,7 @@ def sweep(
         >>> result.get_column('r').tolist()
         [0.5, 1.0]
     """
-    check_experiment(sweep, system, solver)
+    _check_experiment(sweep, system, solver)
     rows = _get_rows(parameters, design, n, random_state)
     return _run_experiment(
         system,

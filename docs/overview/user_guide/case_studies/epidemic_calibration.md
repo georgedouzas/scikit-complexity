@@ -46,7 +46,7 @@ the boys in bed are the infected compartment. The school starts with 3 boys in b
 from skcomplex.systems.biology.epidemiology import SIRSystem
 
 school = SIRSystem(susceptible=760.0, infected=3.0, recovered=0.0)
-tags = school.get_tags()
+tags = school.prepare().get_tags().system_tags
 [element.label for element in school.prepare().system_.elements], sorted(tags.laws), tags.randomness
 ```
 

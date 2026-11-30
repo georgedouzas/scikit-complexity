@@ -18,7 +18,7 @@ from ..errors import ValidationError
 from ._designs import _get_rows
 from ._replicate import _run_replicated
 from ._runs import _check_count, _check_source, _run_experiment, _Scenario
-from ._utils import build_system, check_experiment, get_problem
+from ._utils import _check_experiment, build_system, get_problem
 from .types import Row, SystemSource
 
 INTEGER_KINDS = (DomainKind.INTEGER, DomainKind.BOOLEAN)
@@ -137,7 +137,7 @@ def basin_stability(
         {'capacity': 1.0}
     """
     _check_source(system)
-    check_experiment(basin_stability, system, None)
+    _check_experiment(basin_stability, system, None)
     if not bounds:
         error_msg = 'Basin stability needs the bounds of at least one initial state.'
         raise ValidationError(error_msg)
