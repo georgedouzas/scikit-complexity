@@ -328,7 +328,7 @@ def test_system_runs_a_one_off_interaction_of_a_qubit():
         laws=lambda s: [GeneratorLaw(2 * local_operator(s.target.psi, 'x'))],
     )
     system = System(elements=[QubitElement('q')], interactions=[flip]).prepare()
-    observable = Observable('sz', local_z, group='q', reduce='sum')
+    observable = Observable('sz', local_z, group='q', kind='sum')
     trajectory = system.set_params(observables=[observable]).prepare().simulate(until=math.pi / 4, dt=math.pi / 4)
     assert trajectory.get_values('sz')[-1] == pytest.approx(-1.0, abs=1e-6)
 

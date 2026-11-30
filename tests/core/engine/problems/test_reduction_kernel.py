@@ -338,7 +338,7 @@ def test_payoff_matrix(sparse, backend):
 def test_weights_of_wrong_shape():
     """Test that weights whose shape does not match the readers and the members are rejected."""
     system, _ = _group_of(lambda s: [RateLaw(s.x, reduction(s.x, weights=np.ones((3, 4))))], size=3)
-    with pytest.raises(ValidationError, match=r'total\(x_units, weights=.*units.*\(3, 4\).*\(3, 3\)'):
+    with pytest.raises(ValidationError, match=r'reduction\(x_units, weights=.*units.*\(3, 4\).*\(3, 3\)'):
         system.prepare()
 
 
@@ -392,7 +392,7 @@ def test_two_groups_in_one_reduction():
         ],
         interactions=[PredationInteraction('predation', prey='prey', predators='predators', target='target')],
     )
-    with pytest.raises(RoleError, match=r'total\(.*predators and prey.*one reduction per group'):
+    with pytest.raises(RoleError, match=r'reduction\(.*predators and prey.*one reduction per group'):
         system.prepare()
 
 
@@ -455,7 +455,7 @@ def test_callable_observable_in_same_partition():
         interactions=[ReaderInteraction('reader', target='soil', source='spread')],
     )
     with pytest.raises(ValidationError, match=r'spread.*symbolically.*another'):
-        system.set_params(observables=[Observable('spread', group='herd', variable='x', reduce=np.ptp)]).prepare()
+        system.set_params(observables=[Observable('spread', group='herd', variable='x', kind=np.ptp)]).prepare()
 
 
 def test_observable_read_in_its_own_partition():

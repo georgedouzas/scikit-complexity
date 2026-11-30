@@ -351,7 +351,7 @@ def test_trained_system_agrees_with_training():
         'inputs.x': lambda t: inputs[min(round(t), len(inputs) - 1)],
         'outputs.target': lambda t: targets[max(round(t) - 1, 0)],
     }
-    error = Observable('error', group='outputs', reduce='sum', expression=_output_error)
+    error = Observable('error', group='outputs', kind='sum', expression=_output_error)
     run = (
         net.set_params(backend=NumpyBackend())
         .set_params(observables=[error])

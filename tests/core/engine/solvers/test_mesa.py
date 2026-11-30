@@ -905,7 +905,7 @@ def _weight_of(agent: VisitedView) -> float:
 
 def test_observables_read_agent_views():
     """Test that an observable of an agent group reads the views of its agents, with the parameters of the group."""
-    observables = [Observable('weights', group='visited', expression=_weight_of, reduce='sum')]
+    observables = [Observable('weights', group='visited', expression=_weight_of, kind='sum')]
     trajectory = _visited_system(_visits(1.0)).set_params(observables=observables).prepare().simulate(until=1)
     assert trajectory.get_values('weights').tolist() == [8.0, 8.0]
 

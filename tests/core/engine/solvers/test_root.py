@@ -145,7 +145,7 @@ def test_run_without_equations() -> None:
     """Test that a static system without laws runs its observables in one frame on its initial states."""
     group = Element('g', values={'x': np.arange(1.0, 5.0), 'b': np.ones(4)}, size=4)
     trajectory = _simulated(
-        System(elements=[group], observables=[Observable('all', group='g', variable='x', reduce='sum')]),
+        System(elements=[group], observables=[Observable('all', group='g', variable='x', kind='sum')]),
     )
     assert trajectory.get_values('g.x').tolist() == [[1.0, 2.0, 3.0, 4.0]]
     assert trajectory.get_values('all').tolist() == [10.0]

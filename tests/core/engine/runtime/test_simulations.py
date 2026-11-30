@@ -639,7 +639,7 @@ def test_run_grows_a_network_and_keeps_recording_its_observables():
     """Test that a network that grows past the rows of its groups keeps every observable of the run once."""
     nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.empty_graph(1)))
     system = System(elements=[nodes], interactions=[AttachmentInteraction('attach')]).prepare()
-    largest = Observable('largest', group='nodes', variable='k', reduce='max')
+    largest = Observable('largest', group='nodes', variable='k', kind='max')
     trajectory = system.set_params(random_state=0, observables=[largest]).prepare().simulate(until=20)
     assert trajectory.get_values('largest').tolist() == [0.0] * 21
 
