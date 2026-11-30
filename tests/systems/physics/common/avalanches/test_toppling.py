@@ -154,7 +154,7 @@ def test_random_neighbors_keep_each_grain_with_the_conservation():
     [
         ({'mode': 'flip'}, 'Unknown mode'),
         ({'drive': 1.0}, 'callable'),
-        ({'neighborhood': Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'})}, 'leaves out the member itself'),
+        ({'neighborhood': Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'})}, 'leaves out the member'),
         ({'mode': 'random', 'neighborhood': Neighborhood('adjacency', {'center': True})}, 'lattice neighbourhood'),
         ({'mode': 'random', 'threshold': 3.0, 'share': 2.0}, 'divides the threshold'),
         ({'neighbors': 'ring'}, 'Unknown neighbors'),
