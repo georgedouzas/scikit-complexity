@@ -1011,3 +1011,6 @@ such as `Lars.method`. References sit in the docstring's References section, nev
 - Order, after the spec removal (7.3.5): the tag system (T1, C3, C6) alone, since it touches every package. Then, in
   parallel, the solver options (T2), the components (T3, T4, C2, C5), and the engine merges with the approved moves (T5
   to T9). Then waves 2, 3 and 4, with C1 and C4 in wave 3.
+- The engine step `run` becomes private, decided by the user on 2026-11-30, so users meet two verbs: `prepare` on every
+  class and `simulate` on systems. Custom solvers, backends and observers still write `_run`, which the library drives,
+  and engine jobs that users start, such as translating a system dynamics model, become functions.
