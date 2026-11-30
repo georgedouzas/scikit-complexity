@@ -56,7 +56,7 @@ def test_first_view_of_a_system_that_trains():
     )
     first = _views(observer.blueprint_)[0]
     assert isinstance(first, rrb.TimeSeriesView)
-    assert str(first.origin) == '/reporters/training'
+    assert str(first.origin) == '/reporters/solver'
 
 
 def test_default_blueprint_of_a_system_that_trains():
@@ -65,4 +65,4 @@ def test_default_blueprint_of_a_system_that_trains():
         _elman(n_bits=30).simulate(until=0).problem,
     )
     origins = [str(view.origin) for view in _views(observer.blueprint_)]
-    assert origins == ['/reporters/training', 'net/input/D', 'net/recurrence/A', 'net/readout/W']
+    assert origins == ['/reporters/solver', 'net/input/D', 'net/recurrence/A', 'net/readout/W']
