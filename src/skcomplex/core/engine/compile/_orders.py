@@ -16,13 +16,13 @@ from sage.all__sagemath_symbolics import SR, Expression, matrix, solve
 from sage.modules.free_module_element import FreeModuleElement
 
 from ...components.laws import BaseLaw, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from ...components.laws._boundary import _BoundaryLaw
 from ...components.laws.utils._reductions import reductions_in
 from ...enums import VariableKind
 from ...errors import ValidationError
 from ...types import Array, Call
 from .._utils import components_of, declarations_of, symbol, vector
 from ..problems._kernel_scope import KernelScope
+from ..problems._lowered_kernels import _BoundaryLaw
 from ._base import BasePass
 from ._compilation import Compilation, _Block
 from ._complex import LowerComplexPass

@@ -11,14 +11,25 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import NoiseLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import bilinear
-from skcomplex.core.components.spaces import BaseSpace, CellComplexSpace, LatticeSpace
-from skcomplex.core.engine.compile._laws import _ArrayUpdateLaw, _BilinearLaw
+from skcomplex.core.components.spaces import BaseSpace, CellComplexSpace, LatticeSpace, Neighborhood
+from skcomplex.core.engine.compile._laws import (
+    _ArrayUpdateLaw,
+    _BilinearLaw,
+    _LinearObjective,
+    _LinearProgramLaw,
+    _SampleLaw,
+    _SiteObjective,
+)
+from skcomplex.core.engine.problems._monte_carlo_kernel import _Move, _Sampler
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import MatrixGroup, Role
 
 U1 = MatrixGroup('U', 1)
 F, G, H, MU, Q = var('f g h mu q')
+V, W = var('v w')
+SPIN = var('spin')
+ENERGY = _SiteObjective(-SPIN, Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'}))
 
 
 def lower(target, form):
@@ -221,3 +232,57 @@ def test_conserved_form_targets_its_first_density():
     """Test that a conserved form changes its first density, whose loss it takes."""
     with pytest.raises(ValidationError, match='Target the first density'):
         lower(H, bilinear(1.0, np.full((2, 2, 2), 0.5), F, G, conserved=True))
+
+
+def test_get_tags_takes_continuous_discrete_or_static_time():
+    """Test that the law is a constraint of the linear program form in continuous, discrete, or static time."""
+    tags = _LinearProgramLaw([V], [V <= 1])._get_law_tags()
+    assert (tags.kind, tags.form, tags.time) == ('constraint', 'linear program', {'continuous', 'discrete', 'static'})
+
+
+def test_prepare_targets_the_variables():
+    """Test that the targets of the law are its variables."""
+    assert _LinearProgramLaw([V, W], [V + W <= 1])._get_targets() == (V, W)
+
+
+@pytest.mark.parametrize(
+    ('arguments', 'message'),
+    [
+        (([], []), 'at least one variable'),
+        (([V], [V + 1]), 'Sage relation'),
+        (([V], [V < 1]), 'Sage relation'),
+    ],
+)
+def test_check_rejects_a_malformed_program(arguments, message):
+    """Test that a program without variables, a malformed constraint, or a malformed objective is rejected."""
+    with pytest.raises(ValidationError, match=message):
+        _LinearProgramLaw(*arguments)._check()
+
+
+def test_check_rejects_an_unknown_policy_and_sense():
+    """Test that an unknown choice for constraints that cannot all hold and an unknown sense are rejected."""
+    with pytest.raises(ValidationError, match='raise, zero, hold'):
+        _LinearProgramLaw([V], [V <= 1], infeasible='stop')._check()
+    with pytest.raises(ValidationError, match='max, min'):
+        _LinearProgramLaw([V], [V <= 1], [_LinearObjective(V, sense='most')])._check()
+
+
+def test_sample_targets_the_state_of_its_move():
+    """Test that a Monte Carlo sample targets the moved state, with or without a sampler."""
+    assert _SampleLaw(ENERGY, _Move(SPIN), _Sampler('glauber', 2.0))._get_targets() == (SPIN,)
+    assert _SampleLaw(ENERGY, _Move(SPIN, 'random-value', values=(0.0, 1.0)))._get_targets() == (SPIN,)
+
+
+@pytest.mark.parametrize(
+    ('move', 'sampler', 'message'),
+    [
+        (_Move(SPIN, 'swap'), None, 'Unknown move'),
+        (_Move(SPIN, 'function'), None, 'callable function'),
+        (_Move(SPIN), _Sampler('other'), 'Unknown sampler'),
+        (_Move(SPIN), _Sampler(schedule='parallel'), 'Unknown Monte Carlo schedule'),
+    ],
+)
+def test_sample_checks_its_move_and_sampler(move, sampler, message):
+    """Test that a Monte Carlo sample checks its move and its sampler."""
+    with pytest.raises(ValidationError, match=message):
+        _SampleLaw(ENERGY, move, sampler)._check()

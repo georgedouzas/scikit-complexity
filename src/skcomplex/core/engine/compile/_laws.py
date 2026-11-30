@@ -3,6 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+import operator
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import KW_ONLY, dataclass, replace
 
@@ -12,16 +13,238 @@ from sage.modules.free_module_element import FreeModuleElement
 
 from ..._tags import LawTags, Tags
 from ...components.laws import BaseLaw, EventLaw, ObjectiveLaw, RateLaw
-from ...components.laws._boundary import _BoundaryLaw
-from ...components.laws._linear_program import _LinearProgramLaw
 from ...components.laws._local_rule import _LocalRuleLaw
 from ...components.laws._rule import _RuleLaw
-from ...components.laws._sample import _SampleLaw
 from ...components.laws.utils._bilinear import bilinears_in, unpack_bilinear
 from ...components.types import Target
+from ...enums import MoveKind, SamplerKind, ScheduleKind
 from ...errors import ValidationError
+from ..problems._lowered_kernels import _BoundaryLaw
+from ..problems._monte_carlo_kernel import _Move, _Sampler
 
 AGENT_LAWS = (_RuleLaw,)
+INFEASIBLE_POLICIES = ('raise', 'zero', 'hold')
+RELATIONS = (operator.eq, operator.le, operator.ge)
+SENSES = ('max', 'min')
+SWEEPS = (ScheduleKind.CHECKERBOARD, ScheduleKind.RANDOM_SEQUENTIAL, ScheduleKind.COLORED, ScheduleKind.AUTO)
+
+
+@dataclass(frozen=True)
+class _SiteObjective:
+    """The cost of one site of a lattice.
+
+    It is every term of the total cost that reads the value of the site.
+    The expression reads the neighbours of `over` with `neighbors`, and the change of a move is the cost at the
+    proposed value less the cost at the current value.
+    """
+
+    expression: object
+    over: object
+
+
+@dataclass(frozen=True)
+class _SampleLaw(BaseLaw):
+    """A law of a Monte Carlo sweep that samples states by proposed moves.
+
+    In each unit of time the law makes one sweep. It proposes moves and accepts them by the change of `objective`, so
+    the states follow the distribution of a Markov chain Monte Carlo method.
+
+    Unlike `UpdateLaw`, which sets the next value by a rule, it proposes values and accepts or rejects them. Choose it
+    when the states follow a Boltzmann distribution of an energy.
+
+    It appears in many fields. Spins of a magnet in the Ising model, cells in the cellular Potts model, and residents in
+    a model of segregation are sampled this way.
+
+    Args:
+        objective:
+            The local objective of a site and its neighbourhood.
+
+        move:
+            The move proposed at a site.
+
+        sampler:
+            The acceptance of moves, with its intensity and schedule, or `None` for Metropolis acceptance at the
+            parameter `intensity` of the element.
+
+        label:
+            The name of the law, or the empty string for a law without one.
+    """
+
+    objective: _SiteObjective
+    move: _Move
+    sampler: _Sampler | None = None
+    _: KW_ONLY
+    label: str = ''
+
+    @classmethod
+    def _get_name(cls) -> str:
+        """Return the name of the law in messages, the class users write it with."""
+        return 'ObjectiveLaw'
+
+    def _get_targets(self) -> tuple[object, ...]:
+        """Return the lattice state the moves change."""
+        return (self.move.target,)
+
+    @classmethod
+    def _get_tags(cls) -> Tags:
+        """Return the tags of the law, its kind, form, times, and spaces."""
+        return Tags(
+            'law',
+            law_tags=LawTags(
+                'update',
+                'sampling',
+                time=frozenset({'discrete'}),
+                space=frozenset({'lattice', 'phase space', 'network', 'hypergraph', 'cell complex'}),
+                draws=True,
+            ),
+        )
+
+    def _check(self) -> None:
+        """Raise an error for a bad move, sampler, or schedule.
+
+        Raises:
+            ValidationError:
+                The kind of move is unknown, a function move has no callable function, or the kind of sampler or the
+                schedule is unknown.
+        """
+        super()._check()
+        self._check_move()
+        self._check_sampler()
+
+    def _check_move(self) -> None:
+        """Raise an error for an unknown move, or a function move without a function."""
+        if self.move.kind not in MoveKind:
+            error_msg = f'Unknown move {self.move.kind!r}. Use one of {", ".join(MoveKind)}.'
+            raise ValidationError(error_msg)
+        if self.move.kind == 'function' and not callable(self.move.function):
+            error_msg = f'A function move proposes values by a callable function, but got {self.move.function!r}.'
+            raise ValidationError(error_msg)
+
+    def _check_sampler(self) -> None:
+        """Raise an error for an unknown kind of sampler or schedule."""
+        if self.sampler is None:
+            return
+        if self.sampler.kind not in SamplerKind:
+            error_msg = f'Unknown sampler {self.sampler.kind!r}. Use one of {", ".join(SamplerKind)}.'
+            raise ValidationError(error_msg)
+        if self.sampler.schedule not in SWEEPS:
+            error_msg = f'Unknown Monte Carlo schedule {self.sampler.schedule!r}. Use one of {", ".join(SWEEPS)}.'
+            raise ValidationError(error_msg)
+
+
+@dataclass(frozen=True)
+class _LinearObjective:
+    """The objective of a linear program, to make least or greatest.
+
+    Its expression is linear in the variables of the program.
+    The compiler builds it from an `ObjectiveLaw` whose value is linear in its targets, and `sense` is `'max'` or
+    `'min'`.
+    """
+
+    expression: object
+    sense: str = 'max'
+
+
+@dataclass(frozen=True)
+class _LinearProgramLaw(BaseLaw):
+    """A law that sets algebraic states to the optimum of a linear program.
+
+    A linear program maximizes or minimizes a linear objective under linear constraints. The law sets its variables,
+    which are algebraic states, to the optimum at every time. The laws whose variables overlap, from any component, form
+    one program: their variables unite, their constraints add, and at most one of them holds objectives. The objectives
+    are solved in order, and each optimum is kept within a relative tolerance of `1e-9` while the next one is solved.
+
+    Unlike `ConstraintLaw`, which fixes states by equations, it fixes them by an optimum under inequalities. Choose it
+    when a quantity at each time is the best choice under constraints.
+
+    It appears in many fields. Flux balance analysis finds the fluxes of a metabolic network, an economy dispatches
+    power plants at least cost, and a planner allocates production under capacity limits.
+
+    Args:
+        variables:
+            The algebraic states the program sets.
+
+        constraints:
+            Sage relations, `==`, `<=`, or `>=`, linear in the variables. A coefficient of a variable reads no state,
+            and the other terms may read states, parameters, and the time. A relation in one variable is a bound of
+            that variable.
+
+        objectives:
+            The objectives, solved in order, or nothing for any feasible point.
+
+        active:
+            A condition, or `None` for always. Where it is false the solve is skipped and the variables are zero.
+
+        infeasible:
+            `'raise'` to raise `InfeasibleError`, `'zero'` to set the variables and objective values to zero, or
+            `'hold'` to keep the last values.
+
+        duals:
+            Whether to record the dual of every constraint of the law.
+
+        label:
+            The name of the law, or the empty string for a law without one.
+
+    Raises:
+        ValidationError:
+            A constraint is not a relation, an objective has an unknown sense, or the policy is unknown, raised by
+            `_check`.
+    """
+
+    variables: Sequence[Expression]
+    constraints: Sequence[Expression]
+    objectives: Sequence[_LinearObjective] = ()
+    _: KW_ONLY
+    active: Expression | None = None
+    infeasible: str = 'raise'
+    duals: bool = False
+    label: str = ''
+
+    @classmethod
+    def _get_name(cls) -> str:
+        """Return the name of the law in messages, the class users write it with."""
+        return 'ObjectiveLaw'
+
+    def _get_targets(self) -> tuple[object, ...]:
+        """Return the algebraic states the program sets."""
+        return tuple(self.variables)
+
+    @classmethod
+    def _get_tags(cls) -> Tags:
+        """Return the tags of the law, its kind, form, times, and spaces."""
+        return Tags(
+            'law',
+            law_tags=LawTags('constraint', 'linear program', time=frozenset({'continuous', 'discrete', 'static'})),
+        )
+
+    def _check(self) -> None:
+        """Raise an error for no variables, a bad constraint or objective, or a bad policy.
+
+        Raises:
+            ValidationError:
+                The program has no variables, a constraint is not a relation, an objective has an unknown
+                sense, or the policy is unknown.
+        """
+        super()._check()
+        if not len(self.variables):
+            error_msg = 'A linear program law sets at least one variable, but it has none.'
+            raise ValidationError(error_msg)
+        for constraint in self.constraints:
+            if not isinstance(constraint, Expression) or constraint.operator() not in RELATIONS:
+                error_msg = (
+                    f'A constraint of a linear program is a Sage relation `==`, `<=`, or `>=`, not {constraint}.'
+                )
+                raise ValidationError(error_msg)
+        for objective in self.objectives:
+            if objective.sense not in SENSES:
+                error_msg = f'Unknown sense {objective.sense!r} of an objective. Use one of {", ".join(SENSES)}.'
+                raise ValidationError(error_msg)
+        if self.infeasible not in INFEASIBLE_POLICIES:
+            error_msg = (
+                f'Unknown choice {self.infeasible!r} for constraints that cannot all hold. Use one of '
+                f'{", ".join(INFEASIBLE_POLICIES)}.'
+            )
+            raise ValidationError(error_msg)
 
 
 @dataclass(frozen=True)

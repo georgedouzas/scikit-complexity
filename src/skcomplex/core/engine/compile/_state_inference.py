@@ -30,7 +30,6 @@ from ...components.laws import (
     RateLaw,
     UpdateLaw,
 )
-from ...components.laws._linear_program import _LinearProgramLaw
 from ...components.laws._local_rule import _LocalRuleLaw
 from ...components.laws._rule import _RuleLaw
 from ...components.laws.utils._history import delayed, derivative, lag
@@ -46,6 +45,7 @@ from ..problems._declared_element import _DeclaredElement
 from ..problems._field_element import _FieldElement
 from ..problems._group_element import _GroupElement
 from ._compilation import Compilation
+from ._laws import _LinearProgramLaw
 
 RESERVED = ('label', 'size', 'space', 'values', 'on')
 REGION = 'region'

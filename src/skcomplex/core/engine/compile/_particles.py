@@ -7,12 +7,12 @@
 from sage.all__sagemath_symbolics import SR
 
 from ...components.laws import BaseLaw
-from ...components.laws._boundary import _BoundaryLaw
 from ...components.laws.utils import either, mod, where
 from ...components.spaces import ContinuousSpace
 from ...enums import VariableKind
 from .._utils import components_of, declarations_of
 from ..problems._kernel_scope import KernelScope
+from ..problems._lowered_kernels import _BoundaryLaw
 from ._base import BasePass
 from ._compilation import Compilation, _Block
 

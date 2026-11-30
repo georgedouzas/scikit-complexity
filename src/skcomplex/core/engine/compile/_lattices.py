@@ -25,7 +25,6 @@ from ...components.laws._local_rule import (
     _TableRule,
     _TotalisticRule,
 )
-from ...components.laws._sample import _Move, _SampleLaw, _Sampler, _SiteObjective
 from ...components.laws.utils._reductions import neighborhoods_in
 from ...components.spaces import (
     BaseNeighborhood,
@@ -43,13 +42,13 @@ from ..problems._cascade_kernel import CascadeKernel
 from ..problems._drive_kernel import DriveKernel
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._kernel_scope import KernelScope
-from ..problems._monte_carlo_kernel import MonteCarloKernel
+from ..problems._monte_carlo_kernel import MonteCarloKernel, _Move, _Sampler
 from ..problems._rule_kernel import RuleKernel, _Arguments, _LatticeState, _Lookup
 from ._base import BaseCompiler, BasePass
 from ._cells import DEGREES
 from ._compilation import Compilation, _Declarations
 from ._issue import Issue
-from ._laws import LATTICE_LAWS, _ArrayUpdateLaw, _RelaxationLaw
+from ._laws import LATTICE_LAWS, _ArrayUpdateLaw, _RelaxationLaw, _SampleLaw, _SiteObjective
 
 COLORING_STRATEGY = 'largest_first'
 

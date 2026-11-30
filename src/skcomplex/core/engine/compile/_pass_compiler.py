@@ -34,9 +34,7 @@ from ...components.laws import (
 )
 from ...components.laws._draw import RELAXED_KINDS
 from ...components.laws._flow_term import FlowTermLaw
-from ...components.laws._linear_program import _LinearProgramLaw
 from ...components.laws._reduction import _NeighborReduction, _Reduction
-from ...components.laws._sample import _SampleLaw
 from ...components.laws._topology_request import _TopologyRequest
 from ...components.laws.utils._cells import cell_operations_in
 from ...components.laws.utils._draws import draws_in
@@ -94,6 +92,7 @@ from ._fractional_form import FractionalFormPass
 from ._issue import Issue
 from ._kernels import KernelsPass
 from ._lattices import LatticeProblemPass
+from ._laws import _LinearProgramLaw, _SampleLaw
 from ._layout import LayoutPass
 from ._learning_compiler import _LearningCompiler
 from ._linear_programs import LinearProgramsPass

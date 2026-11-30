@@ -9,7 +9,6 @@ from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
 from ...components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from ...components.laws._boundary import _BoundaryLaw
 from ...components.laws.utils import shift_member
 from ...components.laws.utils._draws import draws_in
 from ...components.spaces import LatticeSpace, Neighborhood
@@ -19,6 +18,7 @@ from .._utils import domain_of, symbol, vector
 from ..enums import ReadKind
 from ..problems._kernel_scope import KernelScope
 from ..problems._law_kernel import LATTICE_BOUNDARIES, MODES
+from ..problems._lowered_kernels import _BoundaryLaw
 from ..problems._reference import Reference, _NeighborRead
 from ._base import BaseLowering, BasePass
 from ._compilation import Compilation

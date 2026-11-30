@@ -18,7 +18,6 @@ from sage.symbolic.operators import add_vararg, mul_vararg
 
 from ...components import Entry
 from ...components.laws import BaseLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from ...components.laws._boundary import _BoundaryLaw
 from ...components.laws._reduction import _HyperedgeReduction, _NeighborReduction, _Reduction
 from ...components.laws.utils import both, maximum
 from ...components.laws.utils._cells import cell_operations_in
@@ -40,6 +39,7 @@ from ..enums import ReadKind
 from ..problems._field_element import _FieldElement
 from ..problems._kernel_scope import KernelScope
 from ..problems._law_kernel import LATTICE_BOUNDARIES
+from ..problems._lowered_kernels import _BoundaryLaw
 from ..problems._neighbor_search import NeighborSearch
 from ..problems._neighborhood_kernel import NeighborhoodKernel, _PairRead
 from ..problems._reduction_kernel import ReductionKernel, _Read

@@ -9,9 +9,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import Expression
 
 from ...components.laws import BaseLaw, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from ...components.laws._boundary import _BoundaryLaw
 from ...components.laws._flow_term import FlowTermLaw
-from ...components.laws._linear_program import _LinearProgramLaw
 from ...components.laws.utils._cells import cell_operations_in
 from ...components.laws.utils._draws import draws_in
 from ...components.laws.utils._phase import axis_reductions_in
@@ -21,11 +19,12 @@ from ...errors import IncompatibleLawsError, RoleError
 from .._utils import components_of
 from ..enums import ReadKind
 from ..problems._kernel_scope import KernelScope
+from ..problems._lowered_kernels import _BoundaryLaw
 from ..problems._reference import _NeighborRead
 from ._base import BasePass
 from ._compilation import Compilation, _Declarations
 from ._draw_lowering import DrawLowering
-from ._laws import _RenewalLaw
+from ._laws import _LinearProgramLaw, _RenewalLaw
 
 RANDOM_FIELDS = ('value', 'rate', 'changes', 'lhs', 'rhs', 'guard', 'reset', 'waiting')
 

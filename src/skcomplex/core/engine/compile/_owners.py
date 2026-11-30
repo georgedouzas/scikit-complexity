@@ -9,7 +9,6 @@ from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
 from ...components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from ...components.laws._linear_program import _LinearProgramLaw
 from .._utils import vector
 from ..problems._kernel_scope import KernelScope
 from ._base import BasePass
@@ -17,6 +16,7 @@ from ._census import CensusPass
 from ._compilation import Compilation, Laws, _Declarations
 from ._fractional_form import FractionalFormPass
 from ._kernels import KernelsPass
+from ._laws import _LinearProgramLaw
 from ._requests import MaskRequestsPass
 
 

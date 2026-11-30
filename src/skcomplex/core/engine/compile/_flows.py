@@ -13,7 +13,6 @@ from sage.all__sagemath_symbolics import RR, SR, Expression
 
 from ...components import Entry
 from ...components.laws import BaseLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from ...components.laws._boundary import _BoundaryLaw
 from ...components.laws._flow_term import FlowTermLaw
 from ...components.laws.utils._delays import delay_parts
 from ...components.laws.utils._draws import draws_in
@@ -23,6 +22,7 @@ from ...types import Array
 from .._utils import declarations_of, symbol, symbols_of
 from ..enums import ReadKind
 from ..problems._kernel_scope import KernelScope
+from ..problems._lowered_kernels import _BoundaryLaw
 from ..problems._reference import Reference
 from ..problems._transfer_network import LoopTerm, TransferNetwork, _CompiledDelay, _CompiledFlow, _Recorded
 from ._base import BaseLowering, BasePass

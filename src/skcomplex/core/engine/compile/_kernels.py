@@ -16,7 +16,6 @@ from sage.modules.free_module_element import FreeModuleElement
 
 from ...components.interactions._wiener_process import _WienerProcess
 from ...components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from ...components.laws._boundary import _BoundaryLaw
 from ...components.laws._flow_term import FlowTermLaw
 from ...components.laws._rate import _OrderedRateLaw
 from ...errors import PipelineError, ValidationError
@@ -26,7 +25,7 @@ from ..enums import ReadKind
 from ..problems import Layout
 from ..problems._kernel_scope import KernelScope
 from ..problems._law_kernel import LawKernel, _NoiseProcess, _Output
-from ..problems._lowered_kernels import LoweredKernels
+from ..problems._lowered_kernels import LoweredKernels, _BoundaryLaw
 from ..problems._random_stream import RandomStream
 from ..problems._reference import Reference
 from ._base import BasePass

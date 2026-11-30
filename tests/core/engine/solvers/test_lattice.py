@@ -12,10 +12,10 @@ from skcomplex.core.components.laws import (
     ObjectiveLaw,
     UpdateLaw,
 )
-from skcomplex.core.components.laws._sample import _Sampler
 from skcomplex.core.components.laws.utils import neighbors, relax, where
 from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
+from skcomplex.core.engine.problems._monte_carlo_kernel import _Sampler
 from skcomplex.core.engine.solvers import MetropolisSolver
 from skcomplex.core.errors import SolverError, ValidationError
 from skcomplex.core.systems import System

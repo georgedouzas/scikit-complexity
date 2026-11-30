@@ -18,13 +18,10 @@ from ...components import Entry, TensorEntries
 from ...components.base import BaseComponent
 from ...components.interactions import BaseInteraction
 from ...components.laws import BaseLaw, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
-from ...components.laws._boundary import _BoundaryLaw
 from ...components.laws._flow_term import FlowTermLaw
-from ...components.laws._linear_program import _LinearObjective, _LinearProgramLaw
 from ...components.laws._local_rule import _LocalRuleLaw
 from ...components.laws._rate import _OrderedRateLaw
 from ...components.laws._rule import _RuleLaw
-from ...components.laws._sample import _Move, _SampleLaw, _Sampler, _SiteObjective
 from ...components.laws.utils import laplacian, shifted
 from ...components.laws.utils._history import derivative
 from ...components.laws.utils._operators import _OperatorFunction
@@ -42,6 +39,8 @@ from ..problems._composite_system import _CompositeSystem
 from ..problems._field_element import _FieldElement
 from ..problems._group_element import _GroupElement
 from ..problems._kernel_scope import KernelScope
+from ..problems._lowered_kernels import _BoundaryLaw
+from ..problems._monte_carlo_kernel import _Move, _Sampler
 from ..problems._problem import Problem
 from ..problems._topology_kernel import TopologyKernel
 from ._base import BasePass
@@ -50,7 +49,15 @@ from ._compilation import Compilation, _Block, _Census, _CensusRecord, _Declarat
 from ._field_lowering import FieldLowering
 from ._hyperedges import HYPEREDGE_LAWS, HyperedgeTables
 from ._kernels import KernelsPass
-from ._laws import _ArrayUpdateLaw, _RelaxationLaw, _RenewalLaw
+from ._laws import (
+    _ArrayUpdateLaw,
+    _LinearObjective,
+    _LinearProgramLaw,
+    _RelaxationLaw,
+    _RenewalLaw,
+    _SampleLaw,
+    _SiteObjective,
+)
 from ._layout import LayoutPass
 from ._noise import NoisePass
 from ._observables import ObservableEvaluator

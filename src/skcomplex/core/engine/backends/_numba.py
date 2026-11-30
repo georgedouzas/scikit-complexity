@@ -19,7 +19,6 @@ from numba.core.dispatcher import Dispatcher
 from ..._tags import BackendTags, Tags
 from ...components import Entry
 from ...components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from ...components.laws._boundary import _BoundaryLaw
 from ...enums import FormKind
 from ...errors import BackendWarning, ValidationError
 from ...types import Array, VectorFunction
@@ -27,7 +26,7 @@ from ..enums import ReadKind
 from ..problems._draw_kernel import DrawKernel
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._law_kernel import LawKernel
-from ..problems._lowered_kernels import LoweredKernels
+from ..problems._lowered_kernels import LoweredKernels, _BoundaryLaw
 from ..problems._neighbor_search import NeighborSearch
 from ..problems._neighborhood_kernel import _ReductionSchedule
 from ..problems._problem import _Accelerated

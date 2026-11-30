@@ -19,7 +19,6 @@ from sage.sets.real_set import RealSet
 from ...components import Entry, TensorEntries
 from ...components.interactions import BaseInteraction
 from ...components.interactions._wiener_process import _WienerProcess
-from ...components.laws._linear_program import _LinearProgramLaw
 from ...components.laws.utils import coordinate
 from ...components.laws.utils._phase import COORDINATE_PREFIX
 from ...components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, NetworkSpace, PhaseSpace
@@ -34,6 +33,7 @@ from ..problems._group_element import _GroupElement
 from ..problems._reference import Reference
 from ._base import BasePass
 from ._compilation import ACTIVE, ENDS, MEMBERS, Compilation, _Block, _CensusRecord, _Declarations, _Node
+from ._laws import _LinearProgramLaw
 
 HIDDEN_MEMBERS = '~members'
 MATRIX_AXES = 2
