@@ -22,7 +22,7 @@ from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.systems.physics.pattern_formation import GinzburgLandauElement, GinzburgLandauInteraction
 
-from ..conftest import QuadraticElement, phase_system, quadratic_system
+from .conftest import QuadraticElement, phase_system, quadratic_system
 
 STIFF = (IMEXEulerSolver(dt=0.05), IMEX2Solver(dt=0.05), CrankNicolsonSolver(dt=0.05))
 

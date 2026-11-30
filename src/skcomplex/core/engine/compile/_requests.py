@@ -1,23 +1,19 @@
-"""Set apart, silence, and note the requests of laws that change the shape of a network."""
+"""Set apart, silence, and note the network requests of laws."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from ...components.laws import BaseLaw, UpdateLaw
-from ..problems._topology_kernel import TopologyKernel
-from ._base import BasePass
-from ._compilation import BlockLaws, Compilation
 from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
+
+from ...components.laws import BaseLaw, JumpLaw, UpdateLaw
+from ...components.laws._topology_request import _TopologyRequest
 from .._utils import vector
 from ..enums import ReadKind
-from ..problems._edge_search import EdgeSearch
 from ..problems._kernel_scope import KernelScope
-from ._compilation import ACTIVE, Compilation, _Declarations
-from ...components.laws import BaseLaw, JumpLaw
-from ...components.laws._topology_request import _TopologyRequest
-from ._compilation import Compilation, Laws
-
+from ..problems._topology_kernel import TopologyKernel
+from ._base import BasePass
+from ._compilation import ACTIVE, BlockLaws, Compilation, Laws, _Declarations
 
 
 class SplitRequestsPass(BasePass):
@@ -175,7 +171,7 @@ class MaskRequestsPass(BasePass):
             mask:
                 The symbol of the activity, or `None` for a spec that runs on no capacity rows.
         """
-        if isinstance(spec.pairs, EdgeSearch) and spec.pairs.source is not None:
+        if spec.pairs is not None and spec.pairs.method == 'edges' and spec.pairs.source is not None:
             name = spec.pairs.source.name.rpartition('.')[0]
             return MaskRequestsPass._get_activity_symbol(spec, name)
         if spec.group in declarations.capacity:

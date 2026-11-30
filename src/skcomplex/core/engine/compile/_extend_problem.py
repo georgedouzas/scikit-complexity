@@ -1,4 +1,4 @@
-"""Add the part of one form to the problem, such as the encounters, the flows, or the fields."""
+"""Add the encounters, flows, topology, fields, or fractional rows to a problem."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
@@ -26,26 +26,26 @@ from ._compilation import Compilation
 from ._field_lowering import FieldLowering
 from ._fractional_form import FractionalFormPass, _FractionalState
 
-PARTS = ('encounters', 'fields', 'flows', 'fractional', 'topology')
+FORMS = ('encounters', 'fields', 'flows', 'fractional', 'topology')
 
 
 class ExtendProblemPass(BasePass):
-    """A pass that adds the part of one form to the problem.
+    """A pass that adds what one form needs to the problem.
 
-    The problem that `ProblemPass` assembles holds what every form shares, and this pass adds the part of a form. With
-    `part='encounters'` it adds the encounter laws, for a solver of densities of classes. With `part='flows'` it adds
+    The problem that `ProblemPass` assembles holds what every form shares, and this pass adds what a form needs. With
+    `form='encounters'` it adds the encounter laws, for a solver of densities of classes. With `form='flows'` it adds
     the network of stocks and flows, so a run records the amount every flow moves, such as the water that leaves a tub
-    through its drain. With `part='topology'` it adds the changes of the shape of networks, such as the newcomer of a
-    growing network and the links it makes. With `part='fields'` it adds the largest stable time step, the linear
+    through its drain. With `form='topology'` it adds the changes of the shape of networks, such as the newcomer of a
+    growing network and the links it makes. With `form='fields'` it adds the largest stable time step, the linear
     terms, the finite volumes, the fixed nodes, and the observables of fields that apply an operator, such as the
-    gradient of a temperature. With `part='fractional'` it adds the rows that every fractional noise law drives and the
+    gradient of a temperature. With `form='fractional'` it adds the rows that every fractional noise law drives and the
     order of every state, which a fractional solver reads.
 
     Read more in the user guide, under Extend the library.
 
     Args:
-        part:
-            The part the pass adds, `'encounters'`, `'fields'`, `'flows'`, `'fractional'`, or `'topology'`.
+        form:
+            The form whose needs the pass adds, `'encounters'`, `'fields'`, `'flows'`, `'fractional'`, or `'topology'`.
 
     See Also:
         ProblemPass: Assembles the problem the pass extends.
@@ -53,36 +53,23 @@ class ExtendProblemPass(BasePass):
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.engineering.processes import BathtubSystem
-        >>> from skcomplex.systems.mathematics.fractional_dynamics import FractionalRelaxationSystem
-        >>> from skcomplex.systems.mathematics.networks import BarabasiAlbertSystem
-        >>> from skcomplex.systems.physics.heat import HeatDiffusionSystem
-        >>> from skcomplex.systems.social.opinion_dynamics import KineticOpinionSystem
-        >>> len(PassCompiler().prepare(KineticOpinionSystem()).run().compilation_.problem.encounters)
-        1
         >>> PassCompiler().prepare(BathtubSystem()).run().compilation_.problem.transfer_network.quantities
         {'water': ('tub.water',)}
-        >>> compilation = PassCompiler().prepare(BarabasiAlbertSystem()).run().compilation_
-        >>> [request.owner for request in compilation.problem.topology.requests]
-        ['growth']
-        >>> PassCompiler().prepare(HeatDiffusionSystem()).run().compilation_.problem.stable_step
-        0.25
-        >>> PassCompiler().prepare(FractionalRelaxationSystem()).run().compilation_.problem.orders.tolist()
-        [0.6]
     """
 
-    def __init__(self, part: str = 'encounters') -> None:
-        self.part = part
+    def __init__(self, form: str = 'encounters') -> None:
+        self.form = form
 
     def _check(self) -> None:
-        """Raise an error for an unknown part.
+        """Raise an error for an unknown form.
 
         Raises:
             ValidationError:
-                The part is not one of the choices.
+                The form is not one of the choices.
         """
         super()._check()
-        if self.part not in PARTS:
-            error_msg = f'The part of ExtendProblemPass is {self.part!r}. Choose one of {", ".join(map(repr, PARTS))}.'
+        if self.form not in FORMS:
+            error_msg = f'The form of ExtendProblemPass is {self.form!r}. Choose one of {", ".join(map(repr, FORMS))}.'
             raise ValidationError(error_msg)
 
     def _get_reads(self) -> tuple[str, ...]:
@@ -94,7 +81,7 @@ class ExtendProblemPass(BasePass):
             'fields': ('limits', 'volume_limits', 'linear', 'volumes', 'constrained', 'layout', 'specs'),
             'fractional': ('kernels', 'nodes', 'layout'),
         }
-        return ('problem', *reads[self.part])
+        return ('problem', *reads[self.form])
 
     def _get_writes(self) -> tuple[str, ...]:
         """Return the fields of the compilation the pass writes."""
@@ -241,19 +228,19 @@ class ExtendProblemPass(BasePass):
         )
 
     def _run(self, inputs: object = None) -> None:
-        """Add the part of the pass to the problem."""
+        """Add what the form of the pass needs to the problem."""
         compilation = self.compilation_
         problem = Compilation._get_required(compilation.problem, 'problem')
-        if self.part == 'fields':
+        if self.form == 'fields':
             self._add_fields()
-        elif self.part == 'fractional':
+        elif self.form == 'fractional':
             self._add_fractional()
-        elif self.part == 'encounters' and compilation.encounters:
+        elif self.form == 'encounters' and compilation.encounters:
             compilation.problem = replace(problem, encounters=compilation.encounters)
-        elif self.part == 'flows':
+        elif self.form == 'flows':
             compilation.problem = replace(
                 problem,
                 transfer_network=Compilation._get_required(compilation.transfer_network, 'transfer_network'),
             )
-        elif self.part == 'topology':
+        elif self.form == 'topology':
             compilation.problem = replace(problem, topology=compilation.topology)

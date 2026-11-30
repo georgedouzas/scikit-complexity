@@ -17,7 +17,6 @@ from ...errors import PipelineError, ValidationError
 from ...types import Array
 from .._utils import declarations_of, declared_variables, default_of
 from ..problems import Layout
-from ..problems._edge_search import EdgeSearch
 from ..problems._kernel_scope import KernelScope
 from ..problems._law_kernel import LawKernel, _Output
 from ..problems._lowered_kernels import LoweredKernels
@@ -51,7 +50,7 @@ class TopologyFunctionsPass(BasePass):
     Read more in the user guide, under Extend the library.
 
     See Also:
-        TopologyProblemPass: Adds the changes to the problem.
+        ExtendProblemPass: Adds the changes to the problem.
 
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
@@ -346,7 +345,7 @@ class TopologyFunctionsPass(BasePass):
     @staticmethod
     def _request_network(spec: KernelScope, declarations: _Declarations) -> tuple[object, str]:
         """Return the network a request of a spec changes and the rows the spec runs on."""
-        if isinstance(spec.pairs, EdgeSearch):
+        if spec.pairs is not None and spec.pairs.method == 'edges':
             source = spec.roles[declarations.blocks[spec.owner].node.as_interaction._get_role('source')]
             if not isinstance(source, str):
                 error_msg = f'The source role of {spec.owner} binds several groups, not the nodes of one network.'

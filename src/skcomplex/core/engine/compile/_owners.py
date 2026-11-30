@@ -18,7 +18,7 @@ from ._census import CensusPass
 from ._compilation import Compilation, Laws, _Declarations
 from ._fractional_form import FractionalFormPass
 from ._kernels import KernelsPass
-from ._mask_requests import MaskRequestsPass
+from ._requests import MaskRequestsPass
 
 
 class OwnersPass(BasePass):

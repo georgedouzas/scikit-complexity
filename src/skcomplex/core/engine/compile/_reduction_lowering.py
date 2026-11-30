@@ -19,9 +19,7 @@ from sage.symbolic.operators import add_vararg, mul_vararg
 from ...components import Entry
 from ...components.laws import BaseLaw, Call, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...components.laws._boundary import _BoundaryLaw
-from ...components.laws._hyperedge_reduction import _HyperedgeReduction
-from ...components.laws._neighbor_reduction import _NeighborReduction
-from ...components.laws._reduction import _Reduction
+from ...components.laws._reduction import _HyperedgeReduction, _NeighborReduction, _Reduction
 from ...components.laws.utils import both, maximum
 from ...components.laws.utils._cells import cell_operations_in
 from ...components.laws.utils._contractions import contractions_in
@@ -46,19 +44,18 @@ from ..enums import ReadKind
 from ..problems._field_element import _FieldElement
 from ..problems._kernel_scope import KernelScope
 from ..problems._law_kernel import LATTICE_BOUNDARIES
-from ..problems._metric_search import MetricSearch
+from ..problems._neighbor_search import NeighborSearch
 from ..problems._neighborhood_kernel import NeighborhoodKernel, _PairRead
 from ..problems._reduction_kernel import ReductionKernel, _Read
 from ..problems._reference import Reference
-from ..problems._static_search import StaticSearch
 from ..problems._topology_kernel import ACTIVE_THRESHOLD
 from ._base import BaseLowering, BasePass
 from ._cells import DEGREES, CellTables
 from ._compilation import Compilation, _Block, _Declarations
 from ._complex import LowerComplexPass
 from ._hyperedges import HyperedgeTables
-from ._mask_requests import MaskRequestsPass
 from ._observables import _HeldElement, _HeldReduction
+from ._requests import MaskRequestsPass
 from ._scopes import ScopesPass
 
 PAIRWISE_KINDS = ('sum', 'mean', 'count', 'max', 'min')
@@ -663,7 +660,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         key = ('pairwise', kind, str(argument), str(weight), group, readers)
         if key not in self.neighbourhoods_:
             indptr = (np.arange(rows + 1) * size).astype(np.intp)
-            search = StaticSearch(indptr, np.tile(np.arange(size, dtype=np.intp), rows)).prepare()
+            search = NeighborSearch(indptr=indptr, indices=np.tile(np.arange(size, dtype=np.intp), rows)).prepare()
             reads = {item: self._get_pairwise_read(item, spec, readers) for item in sorted(symbols, key=str)} | weighted
             index = len(self.neighbourhoods_)
             shape, members = ((rows,), rows) if readers is not None else ((), None)
@@ -1122,7 +1119,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
                 for item in sorted(symbols, key=str)
             }
             indptr = matrix.indptr.astype(np.intp)
-            search = StaticSearch(indptr, matrix.indices.astype(np.intp)).prepare()
+            search = NeighborSearch(indptr=indptr, indices=matrix.indices.astype(np.intp)).prepare()
             index = len(self.neighbourhoods_)
             entry = Entry(f'__neighbours_{index}', self.extent_, (matrix.shape[0],), RR, matrix.shape[0])
             compiled = NeighborhoodKernel(
@@ -1460,7 +1457,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         reduction: _HyperedgeReduction,
         block: _Block,
         size: int,
-    ) -> tuple[StaticSearch | MetricSearch, list[Indices] | None]:
+    ) -> tuple[NeighborSearch, list[Indices] | None]:
         """Return the hyperedge search around every member and the tables of other members.
 
         On a network, the search runs over the incidences of the hyperedges of the size, and the tables give the other
@@ -1483,18 +1480,18 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         """
         if reduction.over is None:
             indptr, tables = HyperedgeTables._get_incidences(cast(NetworkSpace, block.node.space), size)
-            return StaticSearch(indptr, np.arange(indptr[-1], dtype=np.intp)).prepare(), tables
+            return NeighborSearch(indptr=indptr, indices=np.arange(indptr[-1], dtype=np.intp)).prepare(), tables
         states = declarations_of(block.node.component_type, VariableKind.STATE)
         over = cast(RadiusNeighborhood | NearestNeighborhood, reduction.over).prepare()
         search = NeighborhoodKernel._get_neighbor_search(over, block.node.space, block.rows, block.entries, states)
-        return cast(MetricSearch, search), None
+        return search, None
 
     def _get_hyperedge_read(
         self,
         item: Expression,
         spec: KernelScope,
         group: str,
-        search: StaticSearch | MetricSearch,
+        search: NeighborSearch,
         slots: tuple[dict[Expression, Expression], dict[Expression, int], list[Indices] | None],
     ) -> _PairRead:
         """Return how a reduction over hyperedges reads one symbol.

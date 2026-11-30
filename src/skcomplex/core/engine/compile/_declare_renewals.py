@@ -15,8 +15,8 @@ from ..problems._kernel_scope import KernelScope
 from ._base import BasePass
 from ._census import CensusPass
 from ._compilation import Compilation, _BoundRenewal, _Declarations
+from ._laws import _RenewalLaw
 from ._layout import LayoutPass
-from ._renewal_law import RenewalLaw
 
 
 class DeclareRenewalsPass(BasePass):
@@ -28,7 +28,7 @@ class DeclareRenewalsPass(BasePass):
     Read more in the user guide, under Extend the library.
 
     See Also:
-        RenewalLaw: Renews states after random waiting times.
+        _RenewalLaw: Renews states after random waiting times.
 
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
@@ -59,7 +59,7 @@ class DeclareRenewalsPass(BasePass):
     @staticmethod
     def _declare_renewal(
         spec: KernelScope,
-        law: RenewalLaw,
+        law: _RenewalLaw,
         declarations: _Declarations,
         label: str,
     ) -> tuple[_Declarations, _BoundRenewal]:
@@ -93,7 +93,7 @@ class DeclareRenewalsPass(BasePass):
 
         They count the renewals of a spec, and its renewal laws are also returned.
         """
-        renewals = [law for law in laws if isinstance(law, RenewalLaw)]
+        renewals = [law for law in laws if isinstance(law, _RenewalLaw)]
         declared = []
         for position, law in enumerate(renewals):
             label = law.label or (spec.owner if len(renewals) == 1 else f'{spec.owner}:{position}')

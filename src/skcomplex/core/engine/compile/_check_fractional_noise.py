@@ -10,7 +10,7 @@ from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
 from ...components.laws import BaseLaw, NoiseLaw
-from ...components.laws._ordered_noise import _OrderedNoiseLaw
+from ...components.laws._noise import _OrderedNoiseLaw
 from ...errors import ValidationError
 from .._utils import components_of, symbols_of
 from ..problems._kernel_scope import KernelScope
@@ -30,7 +30,7 @@ class CheckFractionalNoisePass(BasePass):
     Read more in the user guide, under Extend the library.
 
     See Also:
-        FractionalProblemPass: Adds the fractional noise to the problem.
+        ExtendProblemPass: Adds the fractional noise to the problem.
 
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler

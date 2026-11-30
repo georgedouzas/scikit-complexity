@@ -3,11 +3,10 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-
 from ...components.laws import JumpLaw
 from ._base import BasePass
 from ._compilation import Compilation
-from ._renewal_law import RenewalLaw
+from ._laws import _RenewalLaw
 
 
 class UnpackRenewalsPass(BasePass):
@@ -19,14 +18,14 @@ class UnpackRenewalsPass(BasePass):
     Read more in the user guide, under Extend the library.
 
     See Also:
-        RenewalLaw: Renews states after random waiting times.
+        _RenewalLaw: Renews states after random waiting times.
 
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.physics.soft_matter import ContinuousTimeRandomWalkSystem
         >>> compilation = PassCompiler().prepare(ContinuousTimeRandomWalkSystem()).compilation_
         >>> [type(law).__name__ for _, laws, _ in compilation.collected for law in laws]
-        ['RenewalLaw']
+        ['_RenewalLaw']
     """
 
     def _get_reads(self) -> tuple[str, ...]:
@@ -45,7 +44,7 @@ class UnpackRenewalsPass(BasePass):
                 spec,
                 [
                     (
-                        RenewalLaw(law.waiting, law.reset, label=law.label)
+                        _RenewalLaw(law.waiting, law.reset, label=law.label)
                         if isinstance(law, JumpLaw) and law.waiting is not None
                         else law
                     )

@@ -23,12 +23,10 @@ from .._utils import symbols_of, vector
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._kernel_scope import KernelScope
 from ..problems._reference import Reference
-from ._algebraic_law import AlgebraicLaw
 from ._base import BaseLowering, BasePass
 from ._compilation import Compilation, Laws
 from ._issue import Issue
-from ._laws import KERNEL_FREE_LAWS
-from ._renewal_law import RenewalLaw
+from ._laws import KERNEL_FREE_LAWS, _AlgebraicLaw, _RenewalLaw
 
 SYMBOLIC_UNKNOWNS = 6
 ROOT_TOLERANCE = 1e-12
@@ -107,14 +105,14 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
             The function of time and `arguments_` that returns the values of `numeric_`.
 
     See Also:
-        AlgebraicLaw: Gives an algebraic state its value.
+        _AlgebraicLaw: Gives an algebraic state its value.
         OrdersPass: The pass that runs this lowering.
 
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.engineering.mechatronics import DcMotorSystem
         >>> compilation = PassCompiler().prepare(DcMotorSystem()).compilation_
-        >>> [type(law).__name__ for _, laws in compilation.ordered for law in laws].count('AlgebraicLaw')
+        >>> [type(law).__name__ for _, laws in compilation.ordered for law in laws].count('_AlgebraicLaw')
         7
     """
 
@@ -487,19 +485,19 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
         if isinstance(law, JumpLaw):
             rate = self._get_substituted(law.rate, time, owner)
             return law if rate is law.rate else BasePass._get_replaced(law, rate=rate)
-        if isinstance(law, EventLaw | RenewalLaw):
+        if isinstance(law, EventLaw | _RenewalLaw):
             return self._copy_with_event_solutions(law, owner)
         if isinstance(law, RateLaw | NoiseLaw | UpdateLaw | _BoundaryLaw):
             value = self._get_substituted(law.value, time, owner)
             return law if value is law.value else BasePass._get_replaced(law, value=value)
         return law
 
-    def _copy_with_event_solutions(self, law: EventLaw | RenewalLaw, owner: str) -> BaseLaw:
+    def _copy_with_event_solutions(self, law: EventLaw | _RenewalLaw, owner: str) -> BaseLaw:
         """Return an event or renewal that reads the symbolic solutions.
 
         Its guard, waiting time, and reset read them.
         """
-        name = 'waiting' if isinstance(law, RenewalLaw) else 'guard'
+        name = 'waiting' if isinstance(law, _RenewalLaw) else 'guard'
         value = getattr(law, name)
         changes: dict[str, object] = {}
         if isinstance(value, Expression):
@@ -596,7 +594,7 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
         laws: list[BaseLaw] = []
         for item, state in self.unknowns.items():
             value = self._get_value_of(SR(solutions.get(item, item)), time)
-            laws.append(AlgebraicLaw(state, value) if item.is_trivially_equal(state) else RateLaw(state, value))
+            laws.append(_AlgebraicLaw(state, value) if item.is_trivially_equal(state) else RateLaw(state, value))
         kept = [
             self._get_kept_spec(spec, [law for law in items if not isinstance(law, _Relation)], references, time)
             for spec, items in specs

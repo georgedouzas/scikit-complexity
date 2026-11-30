@@ -25,7 +25,7 @@ from ..problems._renewal_kernel import READ_SOURCES, MemberFunction, RenewalKern
 from ._base import BasePass
 from ._compilation import Compilation, _BoundRenewal
 from ._draw_lowering import DrawLowering
-from ._renewal_law import RenewalLaw
+from ._laws import _RenewalLaw
 
 
 class RenewalProblemPass(BasePass):
@@ -37,7 +37,7 @@ class RenewalProblemPass(BasePass):
     Read more in the user guide, under Extend the library.
 
     See Also:
-        RenewalLaw: Renews states after random waiting times.
+        _RenewalLaw: Renews states after random waiting times.
 
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
@@ -278,7 +278,7 @@ class RenewalProblemPass(BasePass):
     @staticmethod
     def _compile_renewal(
         owner: str,
-        law: RenewalLaw,
+        law: _RenewalLaw,
         references: Mapping[Expression, Reference],
         *,
         time: Expression,

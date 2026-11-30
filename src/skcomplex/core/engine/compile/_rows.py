@@ -26,7 +26,7 @@ from ..problems._reference import _NeighborRead
 from ._base import BasePass
 from ._compilation import Compilation, _Declarations
 from ._draw_lowering import DrawLowering
-from ._renewal_law import RenewalLaw
+from ._laws import _RenewalLaw
 
 RANDOM_FIELDS = ('value', 'rate', 'changes', 'lhs', 'rhs', 'guard', 'reset', 'waiting')
 
@@ -249,12 +249,12 @@ class RowsPass(BasePass):
         for law in laws:
             if not isinstance(
                 law,
-                RateLaw | NoiseLaw | _BoundaryLaw | UpdateLaw | JumpLaw | ConstraintLaw | EventLaw | RenewalLaw,
+                RateLaw | NoiseLaw | _BoundaryLaw | UpdateLaw | JumpLaw | ConstraintLaw | EventLaw | _RenewalLaw,
             ):
                 continue
             values = [value for value in law._get_values(include=RANDOM_FIELDS) if DrawLowering._is_symbolic(value)]
             found = draws_in(values)
-            if found and not isinstance(law, UpdateLaw | RenewalLaw):
+            if found and not isinstance(law, UpdateLaw | _RenewalLaw):
                 error_msg = (
                     f'The {law._get_name()} of {owner} holds the random draw {found[0].call}, but only update and '
                     'renewal laws take random draws. Express randomness in continuous time with Noise laws for Wiener '

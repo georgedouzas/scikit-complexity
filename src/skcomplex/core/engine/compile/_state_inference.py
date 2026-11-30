@@ -18,9 +18,7 @@ from shapely import Polygon
 from sklearn.base import clone
 
 from ...components import Entry, MatrixGroup
-from ...components._declared_variable import _DeclaredVariable
-from ...components._parameter import _Parameter
-from ...components._state import _State
+from ...components._declared_variable import _DeclaredVariable, _Parameter, _State
 from ...components.base import BaseComponent
 from ...components.elements import BaseElement, Element, Member, Period, Quantity, Tensor
 from ...components.laws import (
@@ -40,8 +38,8 @@ from ...components.spaces import BaseSpace, CellComplexSpace, ContinuousSpace, L
 from ...enums import TopologyKind, VariableKind
 from ...errors import SkcomplexError, SpaceError, ValidationError
 from .._utils import binding_of, bound_labels, declarations_of
+from ..compile._laws import _BilinearLaw
 from ..problems import Problem
-from ..problems._bilinear_law import BilinearLaw
 from ..problems._composite_system import _CompositeSystem
 from ..problems._declared_element import _DeclaredElement
 from ..problems._field_element import _FieldElement
@@ -774,7 +772,7 @@ class _StateInference:
         A density that two populations meet through, such as the field of an encounter, is a state also when no law
         changes it, since the form reads it from the states as it reads the density it changes.
         """
-        if not isinstance(law, BilinearLaw):
+        if not isinstance(law, _BilinearLaw):
             return []
         return [named[str(item)] for item in (law.first, law.second) if item is not None and str(item) in named]
 

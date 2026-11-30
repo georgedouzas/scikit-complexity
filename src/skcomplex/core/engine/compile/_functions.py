@@ -29,12 +29,11 @@ from ..problems._expression_printer import ExpressionPrinter
 from ..problems._kernel_scope import KernelScope
 from ..problems._law_kernel import LawKernel, _Output
 from ..problems._lowered_kernels import LoweredKernels
-from ..problems._metric_search import MetricSearch
 from ..problems._neighborhood_kernel import NeighborhoodKernel, _ReductionSchedule
-from ._algebraic_law import AlgebraicLaw
 from ._base import BaseCompiler, BasePass
 from ._compilation import Compilation, _Declarations, _ProblemFunctions
 from ._forms import STEPWISE_FORMS
+from ._laws import _AlgebraicLaw
 from ._phase import DEFAULT_PHASE, _Phase
 
 
@@ -165,7 +164,7 @@ class FunctionsPass(BasePass):
         steps = reductions.steps if reductions is not None else ()
         return any(
             isinstance(item, NeighborhoodKernel)
-            and isinstance(item.search, MetricSearch)
+            and item.search.method == 'metric'
             and isinstance(item.search.neighbourhood, DelaunayNeighborhood)
             for item in steps
         )
@@ -275,12 +274,12 @@ class FunctionsPass(BasePass):
 
         It is `None` for a system without them.
         """
-        kernels = lowered.kernels.get(AlgebraicLaw)
+        kernels = lowered.kernels.get(_AlgebraicLaw)
         if not kernels:
             return None
         return NumpyBackend._get_wrapped(
             BaseBackend._get_assigning_function(kernels),
-            AlgebraicLaw,
+            _AlgebraicLaw,
             reductions,
             lowered.kernels,
         )

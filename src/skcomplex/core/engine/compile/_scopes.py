@@ -31,11 +31,10 @@ from .._utils import binding_of, bound_labels, declarations_of, domain_of, symbo
 from ..enums import ReadKind
 from ..problems import Problem
 from ..problems._declared_element import _DeclaredElement
-from ..problems._edge_search import EdgeSearch
 from ..problems._field_element import _FieldElement
 from ..problems._group_element import _GroupElement
 from ..problems._kernel_scope import KernelScope, _SetSymbol
-from ..problems._pair_search import PairSearch
+from ..problems._neighbor_search import NeighborSearch
 from ..problems._reference import Reference, _NeighborRead
 from ._base import BasePass
 from ._compilation import ACTIVE, ENDS, MEMBERS, Compilation, _Block, _Declarations, _Node
@@ -519,7 +518,7 @@ class ScopesPass(BasePass):
         nodes: _Block,
         edges: _Block | None,
         changing: _Block,
-    ) -> EdgeSearch:
+    ) -> NeighborSearch:
         """Return the edge rows of a layer whose edges change.
 
         It first checks that the bound edge group is its group.
@@ -537,7 +536,14 @@ class ScopesPass(BasePass):
             )
             raise RoleError(error_msg)
         empty = np.zeros(0, dtype=np.intp)
-        return EdgeSearch(empty, empty, changing.entries[ENDS[0]], changing.entries[ENDS[1]]).prepare()
+        return NeighborSearch(
+            'edges',
+            sources=empty,
+            targets=empty,
+            source=changing.entries[ENDS[0]],
+            target=changing.entries[ENDS[1]],
+            size=changing.entries[ENDS[0]].rows,
+        ).prepare()
 
     @staticmethod
     def _get_edge_layer(node: _Node, nodes: _Block, edges: _Block | None) -> str | None:
@@ -661,7 +667,7 @@ class ScopesPass(BasePass):
         nodes: _Block,
         edges: _Block | None,
         elements: dict[str, _Block],
-    ) -> EdgeSearch:
+    ) -> NeighborSearch:
         """Return the edges an interaction over neighbours runs on.
 
         It first checks the sizes of its groups.
@@ -712,16 +718,18 @@ class ScopesPass(BasePass):
                 f'{sources.size} edges. Give the edge group one member per edge of its layer.'
             )
             raise RoleError(error_msg)
-        return EdgeSearch(sources, targets).prepare()
+        return NeighborSearch('edges', sources=sources, targets=targets, size=int(sources.size)).prepare()
 
     @staticmethod
-    def _get_degrees(nodes: _Block, search: EdgeSearch) -> np.ndarray | None:
+    def _get_degrees(nodes: _Block, search: NeighborSearch) -> np.ndarray | None:
         """Return the number of fixed edges of a layer at every node, or `None`.
 
         On a directed graph, they are counted both ways. A layer whose edges change has no fixed degrees.
         """
         if search.source is not None:
             return None
+        assert search.sources is not None
+        assert search.targets is not None
         size = nodes.rows
         return (np.bincount(search.sources, minlength=size) + np.bincount(search.targets, minlength=size)).astype(float)
 
@@ -746,7 +754,7 @@ class ScopesPass(BasePass):
     def _declare_degrees(
         node: _Node,
         nodes: _Block,
-        search: EdgeSearch,
+        search: NeighborSearch,
         declarations: _Declarations,
     ) -> tuple[_Declarations, dict[str, Reference]]:
         """Return the declarations with a hidden degree parameter and its references.
@@ -1263,7 +1271,13 @@ class ScopesPass(BasePass):
         period = period if period is not None else ScopesPass._get_space_period(node)
         within = interaction._get_within()
         cutoff = block.entries['cutoff'] if within is None else float(within.prepare().radius)
-        pairs = PairSearch(first.entries[position], second.entries[position], cutoff, period).prepare()
+        pairs = NeighborSearch(
+            'pairs',
+            first=first.entries[position],
+            second=second.entries[position],
+            cutoff=cutoff,
+            period=period,
+        ).prepare()
         namespace = SimpleNamespace(
             t=time,
             **vars(parameters),

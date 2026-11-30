@@ -14,9 +14,7 @@ from sage.all__sagemath_symbolics import vector as sage_vector
 from sage.modules.free_module_element import FreeModuleElement
 
 from ..components import Entry, RoleBinding
-from ..components._declared_variable import _DeclaredVariable
-from ..components._parameter import _Parameter
-from ..components._state import _State
+from ..components._declared_variable import _DeclaredVariable, _Parameter, _State
 from ..components.base import BaseComponent
 from ..components.elements import BaseElement
 from ..components.interactions import BaseInteraction

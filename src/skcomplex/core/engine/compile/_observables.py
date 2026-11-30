@@ -15,7 +15,7 @@ from sage.all__sagemath_symbolics import SR, Expression, I, function
 from sage.modules.free_module_element import FreeModuleElement
 
 from ...components import Entry, Observable
-from ...components._state import _State
+from ...components._declared_variable import _State
 from ...components.elements import Element
 from ...components.interactions import BaseInteraction
 from ...components.laws.utils import local_operator

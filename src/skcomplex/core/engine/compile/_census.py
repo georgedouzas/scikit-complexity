@@ -32,7 +32,7 @@ from ...components.laws._boundary import _BoundaryLaw
 from ...components.laws._flow_term import FlowTermLaw
 from ...components.laws._linear_program import _LinearObjective, _LinearProgramLaw
 from ...components.laws._local_rule import _LocalRuleLaw
-from ...components.laws._ordered_rate import _OrderedRateLaw
+from ...components.laws._rate import _OrderedRateLaw
 from ...components.laws._rule import _RuleLaw
 from ...components.laws._sample import _Move, _SampleLaw, _Sampler, _SiteObjective
 from ...components.laws.utils import laplacian, shifted
@@ -46,29 +46,25 @@ from ...enums import ElementKind, FormKind, VariableKind
 from ...errors import RoleElementError, SkcomplexError, TensorShapeError, TensorSymmetryError, ValidationError
 from ...types import ProcessKey
 from .._utils import components_of, declarations_of, symbol, symbols_of, vector
+from ..compile._laws import _BilinearLaw
 from ..enums import ReadKind
-from ..problems._bilinear_law import BilinearLaw
 from ..problems._composite_system import _CompositeSystem
-from ..problems._edge_search import EdgeSearch
 from ..problems._field_element import _FieldElement
 from ..problems._group_element import _GroupElement
 from ..problems._kernel_scope import KernelScope
-from ..problems._pair_search import PairSearch
 from ..problems._problem import Problem
 from ..problems._topology_kernel import TopologyKernel
-from ._array_update_law import ArrayUpdateLaw
 from ._base import BasePass
 from ._cells import DEGREES
 from ._compilation import Compilation, _Block, _Census, _CensusRecord, _Declarations, _Node
 from ._field_lowering import FieldLowering
 from ._hyperedges import HYPEREDGE_LAWS, HyperedgeTables
 from ._kernels import KernelsPass
+from ._laws import _ArrayUpdateLaw, _RelaxationLaw, _RenewalLaw
 from ._layout import LayoutPass
 from ._noise import NoisePass
 from ._observables import ObservableEvaluator
 from ._observer import Observer
-from ._relaxation_law import RelaxationLaw
-from ._renewal_law import RenewalLaw
 from ._rows import RowsPass
 from ._scopes import ScopesPass
 
@@ -410,7 +406,7 @@ class CensusPass(BasePass):
         return BasePass._get_checked_law(_BoundaryLaw(law.target, law.value, label=law.label))
 
     @staticmethod
-    def _get_renewal_group(spec: KernelScope, law: RenewalLaw) -> str:
+    def _get_renewal_group(spec: KernelScope, law: _RenewalLaw) -> str:
         """Return the path of the element or group whose states a renewal law resets.
 
         Without one, it is the component of the law.
@@ -426,8 +422,8 @@ class CensusPass(BasePass):
         It is `None` for another law.
         """
         if isinstance(law, JumpLaw) and law.waiting is not None:
-            return CensusPass._get_renewal_group(spec, RenewalLaw(law.waiting, law.reset))
-        if isinstance(law, RenewalLaw):
+            return CensusPass._get_renewal_group(spec, _RenewalLaw(law.waiting, law.reset))
+        if isinstance(law, _RenewalLaw):
             return CensusPass._get_renewal_group(spec, law)
         if isinstance(law, _RuleLaw):
             paths = [path for value in spec.roles.values() for path in ([value] if isinstance(value, str) else value)]
@@ -488,9 +484,9 @@ class CensusPass(BasePass):
         owner = CensusPass._get_special_owner(spec, law, agents)
         if owner is not None:
             return owner
-        if isinstance(law, ConstraintLaw | EventLaw) or (isinstance(law, RelaxationLaw) and not law._get_targets()):
+        if isinstance(law, ConstraintLaw | EventLaw) or (isinstance(law, _RelaxationLaw) and not law._get_targets()):
             return spec.owner
-        lattice = isinstance(law, RelaxationLaw | _LocalRuleLaw | _SampleLaw)
+        lattice = isinstance(law, _RelaxationLaw | _LocalRuleLaw | _SampleLaw)
         target = law._get_targets()[0] if lattice else CensusPass._get_changed_target(spec, law)
         return spec._get_target_references(target)[0].entry.name.rpartition('.')[0]
 
@@ -910,7 +906,7 @@ class CensusPass(BasePass):
         function = law.value if isinstance(law, UpdateLaw) else None
         if not isinstance(law, UpdateLaw) or not law.arrays or not callable(function):
             return law
-        return ArrayUpdateLaw(law.target, function, label=law.label, score=law.score, stochastic=law.stochastic)
+        return _ArrayUpdateLaw(law.target, function, label=law.label, score=law.score, stochastic=law.stochastic)
 
     @staticmethod
     def _get_relaxation(law: BaseLaw) -> BaseLaw:
@@ -930,7 +926,7 @@ class CensusPass(BasePass):
             )
             for rule in relaxation.rules
         )
-        return RelaxationLaw(
+        return _RelaxationLaw(
             tuple(CensusPass._get_array_update(item) for item in relaxation.drive),
             rules,
             relaxation.stable,
@@ -1086,7 +1082,7 @@ class CensusPass(BasePass):
         laws = [CensusPass._get_sampled(spec, law, solver, scope) for law in laws]
         laws = [item for law in laws for item in CensusPass._get_mean_jumps(law, solver)]
         programs = CensusPass._get_programs([CensusPass._get_checked_sides(law) for law in laws], spec.owner)
-        lowered = [BilinearLaw._get_lowered(law) for law in programs]
+        lowered = [_BilinearLaw._get_lowered(law) for law in programs]
         split = [item for law in lowered for item in CensusPass._get_component_rates(spec, law)]
         declared = [BasePass._get_checked_law(CensusPass._get_relaxation(law)) for law in split]
         if spec.hyperedge is not None:
@@ -1095,12 +1091,16 @@ class CensusPass(BasePass):
         alone = spec.edges is not None and spec.edges.pairs is None
         rules = [law for law in declared if (searched or alone) and isinstance(law, _RuleLaw)]
         declared = [law for law in declared if all(law is not rule for rule in rules)]
-        if isinstance(spec.pairs, PairSearch) and not all(isinstance(law, RateLaw) for law in declared):
+        if (
+            spec.pairs is not None
+            and spec.pairs.method == 'pairs'
+            and not all(isinstance(law, RateLaw) for law in declared)
+        ):
             error_msg = (
                 f'Pair interaction {spec.owner} returns laws other than Rate, which pair interactions do not take.'
             )
             raise ValidationError(error_msg)
-        if isinstance(spec.pairs, EdgeSearch):
+        if spec.pairs is not None and spec.pairs.method == 'edges':
             declared = CensusPass._get_field_laws(
                 spec,
                 [law for law in declared if CensusPass._get_end_of(spec, law) is None],
@@ -1127,7 +1127,11 @@ class CensusPass(BasePass):
                 *lowered,
             ]
         edge_kinds = (RateLaw, NoiseLaw, JumpLaw, UpdateLaw, _BoundaryLaw)
-        if isinstance(spec.pairs, EdgeSearch) and not all(isinstance(law, edge_kinds) for law in declared):
+        if (
+            spec.pairs is not None
+            and spec.pairs.method == 'edges'
+            and not all(isinstance(law, edge_kinds) for law in declared)
+        ):
             error_msg = (
                 f'Interaction {spec.owner} over neighbours returns laws other than Rate, Noise, Jump, Update, or '
                 'Boundary laws for its edges. Its edges take these laws, and the laws that read one end of an edge '

@@ -46,13 +46,11 @@ from ..problems._expression_printer import ExpressionPrinter
 from ..problems._kernel_scope import KernelScope
 from ..problems._monte_carlo_kernel import MonteCarloKernel
 from ..problems._rule_kernel import RuleKernel, _Arguments, _LatticeState, _Lookup
-from ._array_update_law import ArrayUpdateLaw
 from ._base import BaseCompiler, BasePass
 from ._cells import DEGREES
 from ._compilation import Compilation, _Declarations
 from ._issue import Issue
-from ._laws import LATTICE_LAWS
-from ._relaxation_law import RelaxationLaw
+from ._laws import LATTICE_LAWS, _ArrayUpdateLaw, _RelaxationLaw
 
 COLORING_STRATEGY = 'largest_first'
 
@@ -107,7 +105,7 @@ class LatticeProblemPass(BasePass):
     Read more in the user guide, under Extend the library.
 
     See Also:
-        RelaxationLaw: Relaxes a lattice until it is stable.
+        _RelaxationLaw: Relaxes a lattice until it is stable.
 
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
@@ -219,9 +217,9 @@ class LatticeProblemPass(BasePass):
         """Return the step of a lattice law, or `None` for a law of another kind."""
         if isinstance(law, _LocalRuleLaw):
             return LatticeProblemPass._compile_rule(law, context)
-        if isinstance(law, ArrayUpdateLaw):
+        if isinstance(law, _ArrayUpdateLaw):
             return LatticeProblemPass._compile_drive(law, context)
-        if isinstance(law, RelaxationLaw):
+        if isinstance(law, _RelaxationLaw):
             return LatticeProblemPass._compile_cascade(law, context)
         if isinstance(law, _SampleLaw):
             return LatticeProblemPass._get_monte_carlo_step(spec, law, context)
@@ -288,7 +286,7 @@ class LatticeProblemPass(BasePass):
         if misfit == 'parity':
             error_msg = (
                 f'{owner} uses a checkerboard schedule, which needs neighbours on the other sublattice and even sizes '
-                "on periodic lattices. Choose another schedule in the solver, such as "
+                'on periodic lattices. Choose another schedule in the solver, such as '
                 "solver=MetropolisSolver(moves=..., schedule='random-sequential'), or leave the schedule 'auto'."
             )
             raise ValidationError(error_msg)
@@ -554,7 +552,7 @@ class LatticeProblemPass(BasePass):
         return space.cofaces_[degree], space.orientations_[degree], space.incidences_[degree]
 
     @staticmethod
-    def _compile_drive(law: ArrayUpdateLaw, context: _LatticeContext) -> DriveKernel:
+    def _compile_drive(law: _ArrayUpdateLaw, context: _LatticeContext) -> DriveKernel:
         """Return a drive compiled for its lattice state.
 
         Args:
@@ -744,7 +742,7 @@ class LatticeProblemPass(BasePass):
         """Return a law of a cascade compiled."""
         if isinstance(law, _LocalRuleLaw):
             return LatticeProblemPass._compile_rule(law, context)
-        if isinstance(law, ArrayUpdateLaw):
+        if isinstance(law, _ArrayUpdateLaw):
             return LatticeProblemPass._compile_drive(law, context)
         if isinstance(law, UpdateLaw):
             return LatticeProblemPass._compile_drive(LatticeProblemPass._get_array_update(law, context), context)
@@ -752,7 +750,7 @@ class LatticeProblemPass(BasePass):
         raise ValidationError(error_msg)
 
     @staticmethod
-    def _get_array_update(law: UpdateLaw, context: _LatticeContext) -> ArrayUpdateLaw:
+    def _get_array_update(law: UpdateLaw, context: _LatticeContext) -> _ArrayUpdateLaw:
         """Return the drive of a cascade, an update of a state by its own value.
 
         Such a drive, such as `UpdateLaw(h, h + 1)` adding a grain to every site of a sandpile, changes every site by
@@ -781,7 +779,7 @@ class LatticeProblemPass(BasePass):
             )
             raise ValidationError(error_msg)
         step = fast_callable(value, vars=[target], domain=float)
-        return ArrayUpdateLaw(target, functools.partial(LatticeProblemPass._apply_step, step), label=law.label)
+        return _ArrayUpdateLaw(target, functools.partial(LatticeProblemPass._apply_step, step), label=law.label)
 
     @staticmethod
     def _apply_step(step: Callable[[float], float], array: Array, **kwargs: object) -> Array:
@@ -792,7 +790,7 @@ class LatticeProblemPass(BasePass):
         return np.vectorize(step, otypes=[float])(array)
 
     @staticmethod
-    def _compile_cascade(law: RelaxationLaw, context: _LatticeContext) -> CascadeKernel:
+    def _compile_cascade(law: _RelaxationLaw, context: _LatticeContext) -> CascadeKernel:
         """Return a cascade compiled for its lattice.
 
         Args:
@@ -813,7 +811,7 @@ class LatticeProblemPass(BasePass):
             law.label or context.owner,
             tuple(LatticeProblemPass._compile_part(item, context) for item in law.drive),
             tuple(LatticeProblemPass._compile_part(item, context) for item in law.relax),
-            tuple(LatticeProblemPass._get_lattice_state(context, item, "A cascade") for item in law._get_targets()),
+            tuple(LatticeProblemPass._get_lattice_state(context, item, 'A cascade') for item in law._get_targets()),
             law.stable,
             max_iterations=int(law.max_iterations),
             activity=law.activity,

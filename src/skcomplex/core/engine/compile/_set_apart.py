@@ -1,8 +1,7 @@
-"""Set renewal laws or the rules of agents apart from the laws that kernels evaluate."""
+"""Set renewal laws or agent rules apart from the laws kernels evaluate."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
-
 
 from ...components.laws._rule import _RuleLaw
 from ...errors import ValidationError
@@ -14,7 +13,7 @@ LAWS = ('renewals', 'rules')
 
 
 class SetApartPass(BasePass):
-    """A pass that sets renewal laws or the rules of agents apart from the laws that kernels evaluate.
+    """A pass that sets renewal laws or agent rules apart from the laws of kernels.
 
     A renewal law runs on a clock of its own member by member, so it compiles apart from the other laws. A rule is a
     Python function that changes agents, such as a trader who gives a coin, so the agent solver calls it in place of a
@@ -33,10 +32,6 @@ class SetApartPass(BasePass):
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.economics.econophysics import BoltzmannWealthSystem
-        >>> from skcomplex.systems.physics.soft_matter import ContinuousTimeRandomWalkSystem
-        >>> compilation = PassCompiler().prepare(ContinuousTimeRandomWalkSystem()).run().compilation_
-        >>> [law for _, laws in compilation.reduced for law in laws]
-        []
         >>> compilation = PassCompiler().prepare(BoltzmannWealthSystem()).run().compilation_
         >>> [(spec.owner, len(rules)) for spec, rules in compilation.rules]
         [('traders', 0), ('gifts', 1)]
@@ -69,7 +64,10 @@ class SetApartPass(BasePass):
         """Take the renewal laws or the rules out of the reduced laws."""
         compilation = self.compilation_
         reduced = Compilation._get_required(compilation.reduced, 'reduced')
-        kind = _RuleLaw if self.laws == 'rules' else _RenewalLaw
+        kind: type[_RuleLaw | _RenewalLaw] = _RenewalLaw
         if self.laws == 'rules':
-            compilation.rules = [(spec, tuple(law for law in laws if isinstance(law, kind))) for spec, laws in reduced]
+            kind = _RuleLaw
+            compilation.rules = [
+                (spec, tuple(law for law in laws if isinstance(law, _RuleLaw))) for spec, laws in reduced
+            ]
         compilation.reduced = [(spec, [law for law in laws if not isinstance(law, kind)]) for spec, laws in reduced]

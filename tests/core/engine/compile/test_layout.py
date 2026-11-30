@@ -17,7 +17,7 @@ from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 
-from ..conftest import QuadraticElement, phase_system, quadratic_system
+from .conftest import QuadraticElement, phase_system, quadratic_system
 
 
 class CountElement(Element):

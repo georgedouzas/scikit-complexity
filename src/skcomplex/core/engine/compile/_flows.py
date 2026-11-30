@@ -7,8 +7,10 @@ import re
 from collections import defaultdict
 from collections.abc import Mapping
 from dataclasses import replace
+
 import numpy as np
 from sage.all__sagemath_symbolics import RR, SR, Expression
+
 from ...components import Entry
 from ...components.laws import BaseLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...components.laws._boundary import _BoundaryLaw
@@ -22,18 +24,14 @@ from ...types import Array
 from .._utils import declarations_of, symbol, symbols_of
 from ..enums import ReadKind
 from ..problems._kernel_scope import KernelScope
-from ..problems._loop_term import LoopTerm
 from ..problems._reference import Reference
-from ..problems._transfer_network import TransferNetwork, _CompiledDelay, _CompiledFlow, _Recorded
+from ..problems._transfer_network import LoopTerm, TransferNetwork, _CompiledDelay, _CompiledFlow, _Recorded
 from ._base import BaseLowering, BasePass
 from ._compilation import Compilation, _Block, _Born, _Declarations, _FlowTerm, _Record, _TransferState
-from ._base import BasePass
-from ._compilation import Compilation
 
 BOUNDARY_PREFIX = '__boundary'
 ENVIRONMENT = 'environment'
 FLOW_TERMS = 2
-
 
 
 class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tuple[KernelScope, list[BaseLaw]]]]):
@@ -796,7 +794,7 @@ class LowerFlowsPass(BasePass):
 
     See Also:
         ExpandFlowsPass: Turns the flows into laws.
-        FlowsProblemPass: Adds the network to the problem.
+        ExtendProblemPass: Adds the network to the problem.
 
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler

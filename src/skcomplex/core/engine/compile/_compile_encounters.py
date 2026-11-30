@@ -17,8 +17,8 @@ from ...errors import ValidationError
 from ...types import Indices
 from .._utils import symbols_of
 from ..backends import BaseBackend
+from ..compile._laws import _BilinearLaw
 from ..enums import ReadKind
-from ..problems._bilinear_law import BilinearLaw
 from ..problems._encounter_kernel import EncounterKernel, _TableValues
 from ..problems._field_element import _FieldElement
 from ..problems._reference import Reference
@@ -59,7 +59,7 @@ class CompileEncountersPass(BasePass):
         specs = Compilation._get_required(compilation.drawn, 'drawn')
         declarations = Compilation._get_required(compilation.layout, 'layout')
         compilation.encounters = self._get_compiled_encounters(specs, declarations, compilation.backend)
-        compilation.drawn = [(spec, [law for law in laws if not isinstance(law, BilinearLaw)]) for spec, laws in specs]
+        compilation.drawn = [(spec, [law for law in laws if not isinstance(law, _BilinearLaw)]) for spec, laws in specs]
 
     @staticmethod
     def _get_compiled_encounters(
@@ -68,7 +68,7 @@ class CompileEncountersPass(BasePass):
         backend: BaseBackend | None,
     ) -> tuple[EncounterKernel, ...]:
         """Return the encounter laws of every component, lowered for their members."""
-        if not any(isinstance(law, BilinearLaw) for _, laws in specs for law in laws):
+        if not any(isinstance(law, _BilinearLaw) for _, laws in specs for law in laws):
             return ()
         members = declarations.members
         fused = BaseCompiler._get_backend_tags(BaseCompiler._resolve_backend(backend, members)).compiled
@@ -152,7 +152,7 @@ class CompileEncountersPass(BasePass):
 
     @staticmethod
     def _get_checked_rate(
-        law: BilinearLaw,
+        law: _BilinearLaw,
         sizes: tuple[int, int, int],
         owner: str,
         space: PhaseSpace | None = None,
@@ -173,7 +173,7 @@ class CompileEncountersPass(BasePass):
         return rate
 
     @staticmethod
-    def _get_outcome_table(law: BilinearLaw, sizes: tuple[int, int, int], owner: str) -> npt.NDArray[np.generic]:
+    def _get_outcome_table(law: _BilinearLaw, sizes: tuple[int, int, int], owner: str) -> npt.NDArray[np.generic]:
         """Return the outcome table of a law.
 
         Without one, it is the identity on the activity of the candidate.
@@ -201,7 +201,7 @@ class CompileEncountersPass(BasePass):
 
     @staticmethod
     def _compile_encounter(
-        law: BilinearLaw,
+        law: _BilinearLaw,
         owner: str,
         references: Mapping[Expression, Reference],
         time: Expression,
@@ -310,7 +310,7 @@ class CompileEncountersPass(BasePass):
             CompileEncountersPass._compile_encounter(law, owner, references, time, fused=fused, phases=phases)
             for owner, references, laws in components
             for law in laws
-            if isinstance(law, BilinearLaw)
+            if isinstance(law, _BilinearLaw)
         )
 
     @staticmethod

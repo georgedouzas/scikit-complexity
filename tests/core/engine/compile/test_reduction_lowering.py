@@ -17,7 +17,7 @@ from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.systems import System
 
-from .....conftest import _weighted
+from ....conftest import _weighted
 
 
 def _step(x, gain, function, reduce):

@@ -28,8 +28,7 @@ from ._compilation import Compilation, _Block
 from ._complex import LowerComplexPass
 from ._equation_blocks import EquationBlocksLowering, _Relation
 from ._issue import Issue
-from ._laws import KERNEL_FREE_LAWS
-from ._renewal_law import RenewalLaw
+from ._laws import KERNEL_FREE_LAWS, _RenewalLaw
 
 EQUATION_UNKNOWNS = 6
 
@@ -427,7 +426,7 @@ class OrdersPass(BasePass):
                 request=law.request,
                 request_params=law.request_params,
             )
-        if isinstance(law, EventLaw | RenewalLaw):
+        if isinstance(law, EventLaw | _RenewalLaw):
             reset = {
                 OrdersPass._substitute(SR(target), spec, orders, owner): (
                     value if BaseLaw._is_function(value) else OrdersPass._substitute(SR(value), spec, orders, owner)
@@ -435,7 +434,7 @@ class OrdersPass(BasePass):
                 for target, value in (law.reset or {}).items()
             }
             reset_value = reset if law.reset is not None else None
-            if isinstance(law, RenewalLaw):
+            if isinstance(law, _RenewalLaw):
                 return BasePass._get_replaced(
                     law,
                     waiting=(

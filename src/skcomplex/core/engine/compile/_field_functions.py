@@ -30,7 +30,7 @@ from ..problems._law_kernel import LawKernel
 from ..problems._reference import Reference
 from ._base import BasePass
 from ._compilation import Compilation, _Block, _Declarations, _ProblemFunctions
-from ._flux_law import _FluxLaw
+from ._laws import _FluxLaw
 
 PAIR = 2
 
