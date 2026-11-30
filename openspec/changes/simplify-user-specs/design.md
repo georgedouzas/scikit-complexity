@@ -1300,3 +1300,8 @@ such as `Lars.method`. References sit in the docstring's References section, nev
   - `TrainingInteraction` becomes settings of `GradientDescentSolver`: the data and the optimizer, with the trained
     parameters still schedulable.
   - Then `engine`, `analysis`, `experiments` and `systems` are checked the same way.
+- Answers of the user after 8.3.7 (2026-11-30): components keep the one public `get_declarations()`, which returns
+  `{name: Declaration}`, and `get_declared()` goes, since `get_params()` already gives the values. `get_domain_kind`
+  becomes private, since only the library uses it. The solver helpers `History`, `EventLocator` and `RenewalClock`
+  become private classes of the solver modules that use them, or of `solvers/_solver.py` where several share one, so
+  the solvers package holds only solvers. The Mesa solver stops importing the private `_DrawFunction` across packages.

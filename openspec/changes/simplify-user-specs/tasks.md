@@ -116,4 +116,6 @@
         site, test, doc page and the extension guide, after 8.3.2 and 8.3.4
   - [x] 8.3.7 Make every package hold only its concept, with the moves design.md lists, then check the engine,
         analysis, experiments and systems the same way
+  - [ ] 8.3.8 Keep only `get_declarations()` public, make `get_domain_kind` private, make the solver helpers private in
+        the solvers that use them, and stop the Mesa solver importing `_DrawFunction`
   - [ ] 8.3.5 Run settings as constructor parameters and catalog metadata off the class, in wave 3 (C1, C4)
