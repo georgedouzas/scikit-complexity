@@ -11,10 +11,10 @@ from ..._tags import SolverTags, Tags
 from ...errors import ValidationError
 from ...types import Array
 from ..problems import Problem
-from ._objective import BaseObjectiveSolver
+from ._solver import Solver
 
 
-class GradientFlowSolver(BaseObjectiveSolver):
+class GradientFlowSolver(Solver):
     """A solver that follows the steepest descent of an objective over time.
 
     It steps the flow `x' = -grad U(x)` of the objective `U` over its target states with explicit steps of size `dt`,

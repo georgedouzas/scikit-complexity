@@ -1,8 +1,10 @@
-"""Base of steppers that treat the linear part of the rates of fields apart."""
+"""Steppers that treat the linear part of the rates of fields apart."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping
+from typing import ClassVar
 
 import networkx as nx
 import numpy as np
@@ -27,19 +29,38 @@ from ..types import SpectralBlock
 from ._solver import Solver
 
 TIME = symbol('t')
+CONTOUR_POINTS = 64
 
 
 class SplitSolver(Solver):
-    """An abstract solver that steps the linear part of the rates of fields on its own.
+    """A solver that steps the linear part of the rates of fields on its own.
 
-    The rates of a field split into a linear part, such as the diffusion `D ∇²u` of heat, and the rest, such as a
-    reaction. The linear part is held as a small matrix per Fourier mode for spectral fields and as one sparse matrix
-    over all states for the other fields, so a subclass can step it implicitly or exactly while it steps the rest
-    explicitly. It is the base of the solvers of heat flow, of patterns in reaction and diffusion, and of option prices.
+    The rates of a field split into a linear part `L`, such as the diffusion `D ∇²u` of heat, and the rest `N`, such as
+    a reaction. The linear part is held as a small matrix per Fourier mode for spectral fields and as one sparse matrix
+    over all states for the other fields, so a large step stays stable where an explicit step would blow up. The scheme
+    is the `method`:
+
+    - `'imex-euler'`, of order 1, solves `(I - h L) x_{n+1} = x_n + h N(x_n)`. It is a stable first try on a stiff
+      field.
+    - `'imex2'`, of order 2, solves `(I - h L / 2) x_{n+1} = (I + h L / 2) x_n + h (3 N_n - N_{n-1}) / 2`, the
+      trapezoidal rule for `L` and a guess of `N` from the last two steps. It starts with one Crank-Nicolson step, and a
+      call that does not go on from the time and state of the last call starts again.
+    - `'crank-nicolson'` predicts a trapezoidal step with `N` at the start of the step and corrects it with `N`
+      averaged over the start and the predicted end, so it is of order 2.
+    - `'etdrk4'` solves the linear part of a spectral field exactly per Fourier mode and steps the rest with the
+      exponential time differencing of Cox and Matthews of order 4, with the weights computed by contour integrals as
+      Kassam and Trefethen propose. Linked states of a field use a small matrix exponential per mode, and states
+      outside spectral fields take classical Runge-Kutta steps.
+
+    It solves heat flow, the patterns of reaction and diffusion, such as Gray-Scott and Swift-Hohenberg, and option
+    prices.
 
     Read more in the user guide, under Solvers.
 
     Args:
+        method:
+            The scheme, `'imex-euler'`, `'imex2'`, `'crank-nicolson'`, or `'etdrk4'`.
+
         dt:
             The largest internal time step.
 
@@ -51,15 +72,38 @@ class SplitSolver(Solver):
             The spectral blocks.
 
     See Also:
-        IMEXEulerSolver: Steps the linear part implicitly with order 1.
-        IMEX2Solver: Steps the linear part implicitly with order 2.
-        ETDRK4Solver: Steps the linear part exactly per Fourier mode.
+        ScipyODESolver: Steps stiff fields with the implicit methods of SciPy.
 
     Examples:
-        >>> from skcomplex.core.engine.solvers import IMEX2Solver, SplitSolver
-        >>> isinstance(IMEX2Solver(dt=0.1), SplitSolver)
-        True
+        >>> from skcomplex.core.engine.solvers import SplitSolver
+        >>> from skcomplex.systems.physics.heat import HeatDiffusionSystem
+        >>> for method in ('imex-euler', 'imex2', 'crank-nicolson'):
+        ...     system = HeatDiffusionSystem((16, 16), solver=SplitSolver(method=method, dt=0.5)).prepare()
+        ...     u = system.simulate(until=2).get_values('plate.u')
+        ...     print(round(float(u[0].sum()), 6), round(float(u[-1].sum()), 6))
+        16.0 16.0
+        16.0 16.0
+        16.0 16.0
+        >>> from skcomplex.systems.physics.pattern_formation import SwiftHohenbergSystem
+        >>> system = SwiftHohenbergSystem(shape=(32, 32), solver=SplitSolver(method='etdrk4', dt=0.25)).prepare()
+        >>> system.simulate(until=1, dt=1).get_values('cells.u').shape
+        (2, 1024)
     """
+
+    _methods: ClassVar[Mapping[str, Mapping[str, object]]] = {
+        'imex-euler': {},
+        'imex2': {},
+        'crank-nicolson': {},
+        'etdrk4': {},
+    }
+
+    def __init__(
+        self,
+        method: str = 'imex-euler',
+        dt: float = 0.01,
+    ) -> None:
+        self.method = method
+        self.dt = dt
 
     def _get_tags(self) -> Tags:
         """Return the tags of what the solver runs and how it steps."""
@@ -73,12 +117,6 @@ class SplitSolver(Solver):
                 implicit=True,
             ),
         )
-
-    def __init__(
-        self,
-        dt: float = 0.01,
-    ) -> None:
-        self.dt = dt
 
     def _prepare(self, context: Problem | None) -> None:
         """Prepare the stepper and check that the problem has linear terms to treat apart.
@@ -96,11 +134,13 @@ class SplitSolver(Solver):
         if not problem.linear:
             error_msg = (
                 f'{type(self).__name__} splits the rates of fields into linear and nonlinear parts, but the problem '
-                'has no linear terms with constant coefficients. Use ScipyODESolver or RK4Solver.'
+                'has no linear terms with constant coefficients. Use ScipyODESolver or RungeKuttaSolver.'
             )
             raise SolverError(error_msg)
         if problem.delays or problem.events:
-            error_msg = f'{type(self).__name__} does not integrate delays or events. Use ScipyODESolver or RK4Solver.'
+            error_msg = (
+                f'{type(self).__name__} does not integrate delays or events. Use ScipyODESolver or RungeKuttaSolver.'
+            )
             raise SolverError(error_msg)
         self._parameters: Array | None = None
         self._last: tuple[float, Array, float] | None = None
@@ -114,10 +154,11 @@ class SplitSolver(Solver):
         return abs(t - time) <= tolerance and abs(h - step) <= tolerance and np.array_equal(x, state)
 
     def _forget(self) -> None:
-        """Hook that forgets the steps of earlier calls.
+        """Forget the previous remainder, which only `'imex2'` reads.
 
-        Multistep schemes override it.
+        The next step then starts the scheme again.
         """
+        self._previous: Array | None = None
 
     def _build_operator(self, p: Array) -> None:
         """Build the linear part for parameter values when they change."""
@@ -137,7 +178,22 @@ class SplitSolver(Solver):
             self._check_built(p)
 
     def _check_built(self, p: Array) -> None:
-        """Hook that runs after the linear part is rebuilt."""
+        """Forget the steps and the coefficients of the old linear part, and check the new one for `'etdrk4'`.
+
+        Raises:
+            SolverError:
+                The method `'etdrk4'` finds a linear part outside spectral fields.
+        """
+        del p
+        if self.method == 'imex2':
+            self._forget()
+        if self.method == 'etdrk4' and self.sparse_ is not None:
+            error_msg = (
+                "SplitSolver(method='etdrk4') needs the linear part on spectral fields. Use the method 'imex2' or "
+                "'crank-nicolson'."
+            )
+            raise SolverError(error_msg)
+        self._coefficients: dict[float, list[list[ComplexArray]]] = {}
 
     def _get_remainder(self, t: float, x: Array, p: Array) -> Array:
         """Return the nonlinear remainder of the rates, the rates minus their linear part."""
@@ -215,9 +271,70 @@ class SplitSolver(Solver):
         for index, item in enumerate(rows):
             out[item] = np.fft.irfftn(applied[..., index], s=dimensions, axes=range(len(dimensions))).ravel()
 
+    def _step_imex_euler(self, t: float, x: Array, p: Array, h: float) -> Array:
+        """Return the state after one implicit-explicit Euler step."""
+        return self._solve_linear(h, x + h * self._get_remainder(t, x, p))
+
+    def _step_imex2(self, t: float, x: Array, p: Array, h: float) -> Array:
+        """Return the state after one Crank-Nicolson Adams-Bashforth step."""
+        remainder = self._get_remainder(t, x, p)
+        extrapolated = remainder if self._previous is None else 1.5 * remainder - 0.5 * self._previous
+        self._previous = remainder
+        return self._solve_linear(h / 2, x + h / 2 * self._get_linear(x) + h * extrapolated)
+
+    def _step_crank_nicolson(self, t: float, x: Array, p: Array, h: float) -> Array:
+        """Return the state after one Crank-Nicolson step with a predicted remainder."""
+        explicit = x + h / 2 * self._get_linear(x)
+        start = self._get_remainder(t, x, p)
+        predicted = self._solve_linear(h / 2, explicit + h * start)
+        average = (start + self._get_remainder(t + h, predicted, p)) / 2
+        return self._solve_linear(h / 2, explicit + h * average)
+
+    def _get_matrices(self, h: float) -> list[list[ComplexArray]]:
+        """Return the six ETDRK4 matrices of every block for a step."""
+        if h not in self._coefficients:
+            blocks = []
+            for _, _, matrix in self.blocks_:
+                values, vectors = np.linalg.eig(h * matrix)
+                inverse = np.linalg.inv(vectors)
+                blocks.append(
+                    [np.einsum('...ij,...j,...jk->...ik', vectors, item, inverse) for item in self._get_phi(values, h)],
+                )
+            self._coefficients[h] = blocks
+        return self._coefficients[h]
+
+    def _map(self, index: int, h: float, x: Array) -> Array:
+        """Return one of the six ETDRK4 maps applied to a state vector.
+
+        Outside blocks, the map takes its L = 0 limit.
+        """
+        scalars = [1.0, 1.0, h / 2, h / 6, h / 6, h / 6]
+        out = scalars[index] * x
+        for block, matrices in zip(self.blocks_, self._get_matrices(h), strict=True):
+            self._apply_block(block, matrices[index], x, out)
+        return out
+
+    def _step_etdrk4(self, t: float, x: Array, p: Array, h: float) -> Array:
+        """Return the state after one ETDRK4 step."""
+        n_x = self._get_remainder(t, x, p)
+        half = self._map(1, h, x)
+        a = half + self._map(2, h, n_x)
+        n_a = self._get_remainder(t + h / 2, a, p)
+        b = half + self._map(2, h, n_a)
+        n_b = self._get_remainder(t + h / 2, b, p)
+        c = self._map(1, h, a) + self._map(2, h, 2 * n_b - n_x)
+        n_c = self._get_remainder(t + h, c, p)
+        return self._map(0, h, x) + self._map(3, h, n_x) + 2 * self._map(4, h, n_a + n_b) + self._map(5, h, n_c)
+
     def _step(self, t: float, x: Array, p: Array, h: float) -> Array:
-        """Return the state after one step."""
-        raise NotImplementedError
+        """Return the state after one step of the method."""
+        if self.method == 'imex2':
+            return self._step_imex2(t, x, p, h)
+        if self.method == 'crank-nicolson':
+            return self._step_crank_nicolson(t, x, p, h)
+        if self.method == 'etdrk4':
+            return self._step_etdrk4(t, x, p, h)
+        return self._step_imex_euler(t, x, p, h)
 
     def _advance(self, t: float, x: Array, p: Array, until: float) -> Array:
         """Integrate from time `t` to time `until` in equal steps no longer than `dt`.
@@ -397,6 +514,23 @@ class SplitSolver(Solver):
             raise TypeError(error_msg)
         coefficient = np.asarray(coefficients[0], dtype=float)
         return float(coefficient) if coefficient.ndim == 0 else coefficient
+
+    @staticmethod
+    def _get_phi(z: ComplexArray, h: float) -> list[ComplexArray]:
+        """Return `e^z`, `e^(z/2)`, and the coefficients `Q`, `f1`, `f2`, `f3` of ETDRK4.
+
+        They are computed by contour integrals. The integrals average over a full circle of radius 1 around every
+        eigenvalue, which avoids the cancellation of the formulas near zero for complex eigenvalues as well as real
+        ones.
+        """
+        roots = np.exp(2j * np.pi * (np.arange(1, CONTOUR_POINTS + 1) - 0.5) / CONTOUR_POINTS)
+        points = z[..., None] + roots
+        exponential = np.exp(points)
+        q = h * np.mean((np.exp(points / 2) - 1) / points, axis=-1)
+        f1 = h * np.mean((-4 - points + exponential * (4 - 3 * points + points**2)) / points**3, axis=-1)
+        f2 = h * np.mean((2 + points + exponential * (-2 + points)) / points**3, axis=-1)
+        f3 = h * np.mean((-4 - 3 * points - points**2 + exponential * (4 - points)) / points**3, axis=-1)
+        return [np.exp(z), np.exp(z / 2), q, f1, f2, f3]
 
     @staticmethod
     def _get_rows(reference: Reference) -> npt.NDArray[np.intp]:

@@ -14,7 +14,7 @@ from ...errors import SolverError, ValidationError
 from ...types import Array
 from ..problems import Problem, RunState
 from ..problems._steps import step_count
-from ._rk4 import RK4Solver
+from ._runge_kutta import RungeKuttaSolver
 from ._solver import Solver
 
 
@@ -31,10 +31,10 @@ class StrangSplittingSolver(Solver):
 
     Args:
         transport:
-            The solver of the flux differences, or `None` for `RK4Solver`.
+            The solver of the flux differences, or `None` for `RungeKuttaSolver`.
 
         collision:
-            The solver of the source rates, or `None` for `RK4Solver`.
+            The solver of the source rates, or `None` for `RungeKuttaSolver`.
 
         dt:
             The largest internal time step, the length of one split step.
@@ -48,13 +48,13 @@ class StrangSplittingSolver(Solver):
 
     See Also:
         SemiLagrangianSolver: Moves transport with any step.
-        SSPRKSolver: Moves transport with shocks.
+        RungeKuttaSolver: Moves transport with shocks.
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import BGKEquationSystem
         >>> solver = BGKEquationSystem(positions=8, velocities=16).prepare().system_.solver_
         >>> type(solver).__name__, type(solver.transport).__name__, type(solver.collision).__name__
-        ('StrangSplittingSolver', 'SSPRKSolver', 'RK4Solver')
+        ('StrangSplittingSolver', 'RungeKuttaSolver', 'RungeKuttaSolver')
     """
 
     def _get_tags(self) -> Tags:
@@ -107,14 +107,14 @@ class StrangSplittingSolver(Solver):
             if held is None or (held.law_forms and 'rate' not in held.law_forms):
                 error_msg = (
                     f'The {name} of StrangSplittingSolver is {type(inner).__name__}, which does not advance '
-                    f'{RateLaw._get_name()}. Give a solver of rate laws, such as RK4Solver.'
+                    f'{RateLaw._get_name()}. Give a solver of rate laws, such as RungeKuttaSolver.'
                 )
                 raise ValidationError(error_msg)
             inner._check()
 
     def _get_inner(self, solver: Solver | None, dt: float, problem: Problem) -> Solver:
         """Return an inner solver prepared on a part of the problem."""
-        inner = RK4Solver(dt=dt) if solver is None else clone(solver)
+        inner = RungeKuttaSolver(dt=dt) if solver is None else clone(solver)
         return inner.prepare(problem)
 
     def _prepare(self, context: Problem | None) -> None:

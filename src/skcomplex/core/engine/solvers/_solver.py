@@ -7,11 +7,15 @@ import warnings
 from collections.abc import Callable
 
 import numpy as np
+from sage.all__sagemath_symbolics import Expression, diff
 
 from ...enums import NoiseKind
 from ...errors import SolverError
 from ...types import Array, VectorFunction
+from .._utils import symbols_of
+from ..compile._observables import ObservableEvaluator
 from ..problems import Problem, RunState
+from ..problems._expression_printer import ExpressionPrinter
 from ..problems._problem import _Accelerated
 from ._base import BaseSolver
 from ._event_locator import EventLocator
@@ -23,9 +27,9 @@ class Solver(BaseSolver[Problem]):
     """An abstract solver of the problems that the general compiler builds.
 
     It runs what every problem of the general compiler may hold besides its laws: events, renewals, delays, and boundary
-    laws, such as a ball that bounces when its height reaches 0. Every call of `run` reads the current parameters, so a
-    change of a parameter applies from the next call, and the boundary laws apply after every inner step. It is the base
-    of the solvers of epidemics, chemical reactions, and circuits.
+    laws, such as a ball that bounces when its height reaches 0, and it reads the objective of a static system. Every
+    call of `run` reads the current parameters, so a change of a parameter applies from the next call, and the boundary
+    laws apply after every inner step. It is the base of the solvers of epidemics, chemical reactions, and circuits.
 
     Read more in the user guide, under Solvers.
 
@@ -34,8 +38,8 @@ class Solver(BaseSolver[Problem]):
         ScipyODESolver: The default solver of continuous flows.
 
     Examples:
-        >>> from skcomplex.core.engine.solvers import RK4Solver, Solver
-        >>> isinstance(RK4Solver(), Solver)
+        >>> from skcomplex.core.engine.solvers import RungeKuttaSolver, Solver
+        >>> isinstance(RungeKuttaSolver(), Solver)
         True
     """
 
@@ -48,7 +52,7 @@ class Solver(BaseSolver[Problem]):
         tags = self.get_tags().solver_tags
         if problem.renewals and not (tags is not None and tags.renewing):
             error_msg = (
-                f'{name} does not fire renewal laws. Use RK4Solver for rate laws, EulerMaruyamaSolver for noise laws, '
+                f'{name} does not fire renewal laws. Use RungeKuttaSolver for rate laws, SDESolver for noise laws, '
                 'or RenewalSolver for renewal laws alone.'
             )
             raise SolverError(error_msg)
@@ -59,6 +63,44 @@ class Solver(BaseSolver[Problem]):
                 'fractional Euler-Maruyama stepper, FractionalEulerMaruyamaSolver.'
             )
             raise SolverError(error_msg)
+
+    def _get_objective_function(self, problem: Problem) -> Callable[[Array, Array], tuple[float, Array]]:
+        """Return the function that gives the objective of a static system and its slope over the target states.
+
+        It turns the sum of the objective laws, such as the energy `(x - 2)^2` of a ball in a well, into a function
+        that the solvers of objectives minimise, follow down, or sample by their Boltzmann weight.
+        """
+        objective = problem.objective
+        if not isinstance(objective, Expression):
+            error_msg = f'{type(self).__name__} minimises an objective, but the problem has no objective law.'
+            raise SolverError(error_msg)
+        sources = ObservableEvaluator(problem)._get_scalar_sources()
+        positions = {index: item for item, (vector, index) in sources.items() if vector == 'x'}
+        missing = [int(index) for index in problem.objective_targets if int(index) not in positions]
+        if missing:
+            error_msg = (
+                f'The objective is minimised over the state positions {missing}, which belong to group members. '
+                'Minimise over the states of single elements.'
+            )
+            raise SolverError(error_msg)
+        targets = [positions[int(index)] for index in problem.objective_targets]
+        expressions = [objective, *(diff(objective, item) for item in targets)]
+        arguments = sorted(symbols_of(expressions) - {problem.time}, key=str)
+        unknown = [item for item in arguments if item not in sources]
+        if unknown:
+            error_msg = f'The objective reads {unknown}, which are no states or parameters of single elements.'
+            raise SolverError(error_msg)
+        printed = ExpressionPrinter(time=problem.time, compiled=True).prepare(arguments).run(expressions).code_
+        if not callable(printed):
+            error_msg = f'A compiled printer returns a function, not a {type(printed).__name__}.'
+            raise SolverError(error_msg)
+        reads = [sources[item] for item in arguments]
+
+        def evaluate(x: Array, p: Array) -> tuple[float, Array]:
+            values = printed(0.0, *(x[index] if vector == 'x' else p[index] for vector, index in reads))
+            return float(np.real(values[0])), np.real(np.asarray(values[1:], dtype=complex)).astype(float)
+
+        return evaluate
 
     def _get_drift(self) -> VectorFunction:
         """Return the drift `f(t, x, p)` of the problem.
@@ -195,7 +237,7 @@ class Solver(BaseSolver[Problem]):
             warning_msg = (
                 f'{type(self).__name__} takes steps of {step}, above the stability limit {limit:.6g} of the diffusion '
                 f"of the fields. Use dt <= {limit:.6g}, ScipyODESolver(method='BDF') or ScipyODESolver(method='Radau') "
-                'for finite-difference and finite element fields, or a split stepper such as ETDRK4Solver for '
+                'for finite-difference and finite element fields, or SplitSolver for '
                 'spectral fields.'
             )
             warnings.warn(warning_msg, UserWarning, stacklevel=2)

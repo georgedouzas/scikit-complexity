@@ -13,11 +13,11 @@ from ...components.spaces import BaseNeighborhood
 from ...errors import ValidationError
 from ...types import Array
 from ..problems import Problem
-from ._monte_carlo import MonteCarloSolver
-from ._objective import BaseObjectiveSolver
+from ._lattice import LatticeSolver
+from ._solver import Solver
 
 
-class MetropolisSolver(BaseObjectiveSolver):
+class MetropolisSolver(Solver):
     """A solver that samples states by the Boltzmann weight of an objective.
 
     Every unit of time is one sweep in which each target state takes a proposal `x + step * N(0, 1)`, kept with the
@@ -95,7 +95,7 @@ class MetropolisSolver(BaseObjectiveSolver):
         self.values = values
         self.width = width
 
-    def _get_member_solver(self) -> MonteCarloSolver:
+    def _get_member_solver(self) -> LatticeSolver:
         """Return the solver of the sweeps of members, which carries the moves."""
         return _MemberMetropolisSolver(metropolis=self)
 
@@ -169,7 +169,7 @@ class MetropolisSolver(BaseObjectiveSolver):
         return state
 
 
-class _MemberMetropolisSolver(MonteCarloSolver):
+class _MemberMetropolisSolver(LatticeSolver):
     """A solver of the sweeps of members by the moves of a Metropolis solver.
 
     The compiler reads the moves of `metropolis` to turn the objective of every member into a Monte Carlo sweep.

@@ -5,6 +5,7 @@
 
 import math
 from collections.abc import Mapping
+from typing import ClassVar
 
 import numpy as np
 
@@ -29,8 +30,9 @@ class BaseSolver[P: BaseProblem](BaseConfig[P, Step]):
     end time and keeps the state there in `state_`. The last call `run(step, final=True)` frees what `prepare` took,
     such as an outside program. A subclass writes the private methods `_get_tags` and `_advance`,
     and checks its options in `_check`, which `prepare` and the `prepare` of a system that holds it call first. A
-    solver that draws random numbers whatever laws it solves, such as a Monte Carlo run of particles, sets the class
-    attribute `draws`. Solvers move the populations of an ecosystem, the spins of a magnet, and the prices of a market.
+    solver with several schemes takes the scheme as `method`, with its settings in `method_params`, as scikit-learn
+    pairs `metric` with `metric_params`, and lists them in the private class attribute `_methods`. Solvers move the
+    populations of an ecosystem, the spins of a magnet, and the prices of a market.
 
     Read more in the user guide, under Solvers.
 
@@ -84,6 +86,42 @@ class BaseSolver[P: BaseProblem](BaseConfig[P, Step]):
     agents_: Mapping[str, list[object]]
     state_: Array
     draw_recorder_: DrawRecorder | None
+    _methods: ClassVar[Mapping[str, Mapping[str, object]]] = {}
+
+    def _get_method_params(self) -> dict[str, object]:
+        """Return the settings of the method, the defaults updated by `method_params`."""
+        method = str(getattr(self, 'method', ''))
+        return {**self._methods.get(method, {}), **(getattr(self, 'method_params', None) or {})}
+
+    def _check(self) -> None:
+        """Raise an error for an unknown method or an unknown setting of the method.
+
+        A solver with several methods lists each of them in `_methods` with the defaults of its settings. A solver
+        without methods checks nothing here.
+
+        Raises:
+            ValidationError:
+                The method is unknown, `method_params` is not a dict, or it has a key the method does not take.
+        """
+        super()._check()
+        if not self._methods:
+            return
+        name, method = type(self).__name__, getattr(self, 'method', None)
+        if method not in self._methods:
+            error_msg = f'The method of {name} is {method!r}. Use one of {", ".join(map(repr, self._methods))}.'
+            raise ValidationError(error_msg)
+        params = getattr(self, 'method_params', None)
+        if params is None:
+            return
+        if not isinstance(params, Mapping):
+            error_msg = f'The method_params of {name} are {params!r}. Give a dict of the settings of the method.'
+            raise ValidationError(error_msg)
+        settings = self._methods[str(method)]
+        unknown = [key for key in params if key not in settings]
+        if unknown:
+            takes = f'takes {", ".join(settings)}' if settings else 'takes no settings'
+            error_msg = f'{name} has the unknown key {unknown[0]!r} in `method_params`. The method {method!r} {takes}.'
+            raise ValidationError(error_msg)
 
     def _get_tags(self) -> Tags:
         """Return the tags of what the solver runs and how it steps.
@@ -248,8 +286,8 @@ class BaseSolver[P: BaseProblem](BaseConfig[P, Step]):
         """
         if problem.delays or problem.events:
             error_msg = (
-                f'{solver} does not integrate delays or events. Use ScipyODESolver or RK4Solver for ODEs and '
-                'EulerMaruyamaSolver, MilsteinSolver, or HeunSolver for SDEs.'
+                f'{solver} does not integrate delays or events. Use ScipyODESolver or RungeKuttaSolver for ODEs and '
+                'SDESolver for SDEs.'
             )
             raise SolverError(error_msg)
 

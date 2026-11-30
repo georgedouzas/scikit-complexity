@@ -13,10 +13,10 @@ from ..._tags import SolverTags, Tags
 from ...errors import SolverError
 from ...types import Array
 from ..problems import Problem
-from ._objective import BaseObjectiveSolver
+from ._solver import Solver
 
 
-class MinimizeSolver(BaseObjectiveSolver):
+class MinimizeSolver(Solver):
     """A solver that finds the minimum of the objective of a static system once.
 
     It minimises the sum of the objective laws over their target states with `scipy.optimize.minimize` and the exact
@@ -36,8 +36,8 @@ class MinimizeSolver(BaseObjectiveSolver):
 
     Examples:
         >>> from skcomplex.core.engine.solvers import MinimizeSolver
-        >>> from skcomplex.core.engine.solvers._objective import BaseObjectiveSolver
-        >>> isinstance(MinimizeSolver(), BaseObjectiveSolver)
+        >>> from skcomplex.core.engine.solvers import Solver
+        >>> isinstance(MinimizeSolver(), Solver)
         True
     """
 

@@ -50,7 +50,7 @@ class FractionalEulerMaruyamaSolver(Solver):
             The Hurst index of every noise row the increments were drawn with.
 
     See Also:
-        EulerMaruyamaSolver: Steps noise without memory.
+        SDESolver: Steps noise without memory.
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import FractionalBrownianMotionSystem

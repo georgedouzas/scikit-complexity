@@ -1,4 +1,4 @@
-"""Solver of lattice dynamics that applies every lattice law once per step."""
+"""Solver of lattice dynamics and Monte Carlo sampling that applies every lattice law once per step."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
@@ -19,13 +19,16 @@ class LatticeSolver(Solver):
     neighbours. They apply in the order they are declared and read the time at the start of the step, as maps do. The
     boundary laws apply after every step at its end time, and a relaxation records the size, duration, area, and profile
     of every cascade as an event. An update law with an activity records every burst of activity connected in space and
-    time as an event, read at the start of the run and at the end of every step. It runs cellular automata, the
-    sandpiles of earthquakes, and the fires of a forest.
+    time as an event, read at the start of the run and at the end of every step. It also runs Monte Carlo sampling,
+    where every unit of time is a sweep that visits each site once and redraws its value by the sampling law of the
+    lattice, such as a spin of a magnet that flips with the Boltzmann weight of its neighbours, so a cold magnet of 64
+    spins lines up within 50 sweeps. It runs cellular automata, the sandpiles of earthquakes, the fires of a forest,
+    magnets, lattice gases, and the opinions of voters on a grid.
 
     Read more in the user guide, under Solvers.
 
     See Also:
-        MonteCarloSolver: Samples the sites of a lattice at random.
+        MetropolisSolver: Samples states by the Boltzmann weight of an objective.
         IterationSolver: Applies a map without a lattice.
 
     Examples:
@@ -34,6 +37,12 @@ class LatticeSolver(Solver):
         >>> system = ElementaryAutomatonSystem(30, size=11, solver=LatticeSolver()).prepare()
         >>> system.simulate(until=1).get_values('cells.alive')[-1].astype(int).tolist()
         [0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0]
+        >>> from skcomplex.core.engine.solvers import Step
+        >>> from skcomplex.systems.physics.statistical_mechanics import IsingSystem
+        >>> problem = IsingSystem(size=8, temperature=1.0).prepare().simulate(until=0).problem
+        >>> step = Step(0.0, problem.initial_state, problem.initial_parameters, 50.0)
+        >>> bool(abs(LatticeSolver().prepare(problem).run(step).state_.mean()) > 0.9)
+        True
     """
 
     def _get_tags(self) -> Tags:
@@ -42,9 +51,10 @@ class LatticeSolver(Solver):
             'solver',
             solver_tags=SolverTags(
                 'lattice dynamics',
+                other_forms=frozenset({'Monte Carlo sampling'}),
                 time=frozenset({'discrete'}),
                 space=frozenset({'cell complex', 'hypergraph', 'lattice', 'network', 'phase space'}),
-                law_forms=frozenset({'boundary', 'lattice', 'map'}),
+                law_forms=frozenset({'boundary', 'lattice', 'map', 'sampling'}),
                 orders=frozenset({'integer'}),
                 stepwise=True,
             ),

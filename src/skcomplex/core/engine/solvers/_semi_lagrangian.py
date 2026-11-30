@@ -88,13 +88,14 @@ class SemiLagrangianSolver(Solver):
             if volume.volumes is not None:
                 error_msg = (
                     f'SemiLagrangianSolver shifts whole slices, but {volume.owner} lives on a domain with partial '
-                    'cells, such as a simplex. Use RK4Solver or SSPRKSolver.'
+                    'cells, such as a simplex. Use RungeKuttaSolver.'
                 )
                 raise SolverError(error_msg)
             if not volume.drifts:
                 error_msg = (
                     f'SemiLagrangianSolver shifts along linear drifts, but the flux of {volume.owner} is not a linear '
-                    'drift, with a coefficient free of the state and constant along its own axis. Use SSPRKSolver.'
+                    'drift, with a coefficient free of the state and constant along its own axis. Use '
+                    "RungeKuttaSolver(method='ssprk')."
                 )
                 raise SolverError(error_msg)
 

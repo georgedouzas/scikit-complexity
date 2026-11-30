@@ -35,10 +35,10 @@ from ..problems._draw_recorder import DrawRecorder
 from ..problems._group_element import _GroupElement
 from ..solvers import (
     BaseSolver,
-    CollocationSolver,
     CoSimulationSolver,
     FractionalEulerMaruyamaSolver,
     MinimizeSolver,
+    OptimalControlSolver,
     RootSolver,
     Step,
     StructureState,
@@ -687,11 +687,12 @@ class Simulation(BaseConfig[None, float]):
         learned = Tags('system', system_tags=PassCompiler._get_learned_tags(compilation))
         supported = []
         for solver in SOLVERS:
-            try:
-                check_compatible(solver(), learned)
-            except (TagError, TypeError, NotImplementedError):
-                continue
-            supported.append(solver.__name__)
+            for method in solver._methods or (None,):
+                try:
+                    check_compatible(solver() if method is None else solver(method=method), learned)
+                except (TagError, TypeError, NotImplementedError):
+                    continue
+                supported.append(solver.__name__ if method is None else f'{solver.__name__}(method={method!r})')
         if not supported:
             return 'No solver of the library fits these laws.'
         return f'The laws fit {", ".join(supported)}.'
@@ -702,8 +703,8 @@ class Simulation(BaseConfig[None, float]):
 
         The form chooses it through `DEFAULT_SOLVERS`. A system that runs as partitions takes `CoSimulationSolver`, a
         stochastic system driven by fractional noise takes `FractionalEulerMaruyamaSolver`, which draws the correlated
-        increments that the default `EulerMaruyamaSolver` does not, a static system with objectives takes
-        `MinimizeSolver`, and a system whose objective law steers controls in continuous time takes `CollocationSolver`.
+        increments that the default `SDESolver` does not, a static system with objectives takes `MinimizeSolver`, and a
+        system whose objective law steers controls in continuous time takes `OptimalControlSolver`.
 
         Args:
             tags:
@@ -730,7 +731,7 @@ class Simulation(BaseConfig[None, float]):
         if form == FormKind.STATIC and 'objective' in laws:
             return MinimizeSolver()
         if form == FormKind.ODE and 'objective' in laws:
-            return CollocationSolver()
+            return OptimalControlSolver()
         return DEFAULT_SOLVERS[kind]()
 
     def prepare(self, context: None = None) -> Self:

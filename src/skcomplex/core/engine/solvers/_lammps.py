@@ -109,7 +109,7 @@ class LammpsSolver(ExternalSolver):
             Whether the LAMMPS instance is closed.
 
     See Also:
-        VelocityVerletSolver: Runs the same scheme in the library itself.
+        SymplecticSolver: Runs the same scheme in the library itself.
 
     Examples:
         >>> from skcomplex.core.engine.solvers import ExternalSolver, LammpsSolver

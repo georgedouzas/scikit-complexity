@@ -1,19 +1,21 @@
-"""Read optimal control problems from compiled systems."""
+"""Solve optimal control problems of compiled systems."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
 import math
-from abc import abstractmethod
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from types import SimpleNamespace
+from typing import ClassVar, cast
 
 import numpy as np
 import numpy.typing as npt
-from sage.all__sagemath_symbolics import NN, SR, Expression, oo
+from sage.all__sagemath_symbolics import NN, SR, Expression, oo, solve
 from sage.sets.real_set import RealSet
+from scipy.optimize import Bounds, minimize
 
+from ..._tags import SolverTags, Tags
 from ...enums import FormKind
 from ...errors import SolverError, ValidationError
 from ...types import Array
@@ -26,6 +28,10 @@ from ._solver import Solver
 
 TIME_TOLERANCE = 1e-9
 SENSES = ('min', 'max')
+SCHEMES = ('trapezoidal', 'hermite-simpson')
+OPTIMIZERS = ('SLSQP', 'trust-constr')
+MIN_NODES = 2
+MIN_RELAXATION = 1e-3
 NONNEGATIVE_DOMAINS = frozenset({RealSet.open(0, oo), RealSet.closed_open(0, oo), NN})
 
 
@@ -165,17 +171,57 @@ class _ControlSolution:
 
 
 class OptimalControlSolver(Solver):
-    """An abstract solver that finds the controls of a run that minimise a cost.
+    """A solver that finds the controls of a run that minimise a cost.
 
     A system states the cost with an objective law that names its controls, such as
     `ObjectiveLaw(s.plant.x**2 + s.plant.u**2, controls=[s.plant.u], terminal=...)`, whose running cost adds up over the
     run and whose terminal cost counts at the end time `until`. The bounds of a control are the allowed values of its
     element. Without such a law the solver takes the bounded adaptive parameters as controls and the costs from its
     arguments `objective` and `terminal`, minimised for `sense='min'` and maximised for `'max'`. It solves the whole run
-    from the starting values and then hands it on frame by frame. A subclass writes the private method `_solve`. It is
-    the base of the solvers of vaccination plans, harvests of a fishery, and the growth of an economy.
+    from the starting values and then hands it on frame by frame. The approach is the `method`:
+
+    - `'collocation'`, the default, is direct collocation. The states and controls at the points of a time grid become
+      the unknowns of one large optimisation. The trapezoidal scheme asks the states of neighbouring points to differ by
+      the trapezoidal integral of their rates, and the Hermite-Simpson scheme adds a midpoint to every interval. The
+      cost is the sum of the running cost over the points plus the terminal cost, the controls stay within their
+      bounds, and states that cannot be negative stay nonnegative. SciPy's `minimize` solves it with the slope of the
+      cost and of the constraints derived by Sage, such as the fishing effort of 1 that a fishery keeps at the start.
+      Its settings are `nodes`, the number of times of the grid with the default 101, `scheme`, `'trapezoidal'` or the
+      default `'hermite-simpson'`, `optimizer`, the method of `scipy.optimize.minimize`, the default `'SLSQP'` or
+      `'trust-constr'`, and `tolerance`, the tolerance of the optimiser with the default `1e-10`.
+    - `'pontryagin'` follows the maximum principle of Pontryagin. It builds the Hamiltonian `H = L + λ · f` from the
+      running cost `L` and the rates `f` of the states, and derives by Sage the costate equations `λ' = -∂H/∂x` with
+      `λ(T) = ∂φ/∂x` at the end time for the terminal cost `φ`. The controls solve `∂H/∂u = 0` within their bounds, or
+      take the bound that minimises `H` where `H` is linear in them. A forward and backward sweep steps the states
+      forward and the costates backward with Runge-Kutta steps, and moves the controls towards their update until they
+      settle, such as a vaccination rate of 0.153 at the start of an epidemic. It suits smooth problems with few
+      states. Its settings are `nodes`, with the default 201, `relaxation`, the initial weight of the update of the
+      controls at every sweep, between 0 and 1 with the default 0.5, and `tolerance`, the largest relative change of
+      the states, costates, and controls between sweeps at convergence, with the default `1e-6`.
+
+    It solves vaccination plans, the harvest of a fishery, the treatment of a tumour, and the growth of an economy.
 
     Read more in the user guide, under Solvers.
+
+    Args:
+        method:
+            The approach, `'collocation'` or `'pontryagin'`.
+
+        objective:
+            The running cost, a function of the namespace `s` of the states, parameters, and time of the system by
+            dotted name, such as `lambda s: s.plant.x**2`, or a number.
+
+        terminal:
+            The terminal cost at the horizon, a function of the same namespace or a number.
+
+        sense:
+            `'min'` to minimise the objective or `'max'` to maximise it.
+
+        max_iterations:
+            The largest number of iterations of the optimiser or of sweeps.
+
+        method_params:
+            The settings of the method, or `None` for the defaults.
 
     Attributes:
         control_problem_:
@@ -187,19 +233,70 @@ class OptimalControlSolver(Solver):
         solution_:
             The optimal solution of the run.
 
+    Raises:
+        ValidationError:
+            The method, the sense, the scheme, or the optimizer is unknown, the grid has fewer than 2 nodes, or the
+            relaxation is not in `(0, 1]`.
+
+        SolverError:
+            The solver has no objective, the optimiser or the sweep does not converge, or the stationarity condition
+            has no unique explicit solution.
+
     See Also:
-        CollocationSolver: Solves the problem as one large optimisation.
-        PontryaginSolver: Solves the problem by the maximum principle.
+        RungeKuttaSolver: Steps the rates without controls.
 
     Examples:
-        >>> from skcomplex.core.engine.solvers import OptimalControlSolver, PontryaginSolver
-        >>> isinstance(PontryaginSolver(), OptimalControlSolver)
-        True
+        >>> from skcomplex.systems.economics.resources import OptimalHarvestingSystem
+        >>> system = OptimalHarvestingSystem().prepare()
+        >>> trajectory = system.simulate(until=5.0)
+        >>> system.system_.solver_.method, float(trajectory.get_values('resource.effort')[0].round(3))
+        ('collocation', 1.0)
+        >>> from skcomplex.systems.biology.epidemiology import SIRVaccinationSystem
+        >>> system = SIRVaccinationSystem().prepare()
+        >>> trajectory = system.simulate(until=5.0)
+        >>> system.system_.solver_.method, float(trajectory.get_values('population.u')[0].round(3))
+        ('pontryagin', 0.153)
     """
 
-    objective: Cost | None
-    terminal: Cost
-    sense: str
+    _methods: ClassVar[Mapping[str, Mapping[str, object]]] = {
+        'collocation': {'nodes': 101, 'scheme': 'hermite-simpson', 'optimizer': 'SLSQP', 'tolerance': 1e-10},
+        'pontryagin': {'nodes': 201, 'relaxation': 0.5, 'tolerance': 1e-6},
+    }
+
+    def __init__(
+        self,
+        method: str = 'collocation',
+        *,
+        objective: Cost | None = None,
+        terminal: Cost = 0.0,
+        sense: str = 'min',
+        max_iterations: int = 1000,
+        method_params: Mapping[str, object] | None = None,
+    ) -> None:
+        self.method = method
+        self.objective = objective
+        self.terminal = terminal
+        self.sense = sense
+        self.max_iterations = max_iterations
+        self.method_params = method_params
+
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps.
+
+        Collocation runs systems without space, and the maximum principle runs boundary laws.
+        """
+        collocation = self.method == 'collocation'
+        law_forms = {'constraint', 'objective', 'rate'} | (set() if collocation else {'boundary'})
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'ordinary differential equations',
+                time=frozenset({'continuous'}),
+                space=frozenset({'none'}) if collocation else frozenset(),
+                law_forms=frozenset(law_forms),
+                orders=frozenset({'integer'}),
+            ),
+        )
 
     def _integrate(self, x0: Array, controls: Array, times: Array, p: Array) -> Array:
         """Return the steered states on a grid from their initial values.
@@ -255,15 +352,42 @@ class OptimalControlSolver(Solver):
         return _ControlSolution(times, full, dict(costates or {}), cost, iterations)
 
     def _check(self) -> None:
-        """Raise an error for an unknown sense of the objective.
+        """Raise an error for an unknown method, sense, scheme, or optimizer, too few nodes, or a bad relaxation.
 
         Raises:
             ValidationError:
-                The sense is neither `'min'` nor `'max'`.
+                The method, a key of `method_params`, the sense, the scheme, or the optimizer is unknown, the grid has
+                fewer than 2 nodes, or the relaxation is not in `(0, 1]`.
         """
         super()._check()
+        name = type(self).__name__
         if self.sense not in SENSES:
-            error_msg = f'The sense of {type(self).__name__} is {self.sense!r}. Use one of {", ".join(SENSES)}.'
+            error_msg = f'The sense of {name} is {self.sense!r}. Use one of {", ".join(SENSES)}.'
+            raise ValidationError(error_msg)
+        params = self._get_method_params()
+        nodes = params['nodes']
+        if not (isinstance(nodes, int) and nodes >= MIN_NODES):
+            error_msg = (
+                f'The nodes in the method_params of {name} are {nodes!r}. Give an integer of at least {MIN_NODES}.'
+            )
+            raise ValidationError(error_msg)
+        if self.method == 'collocation':
+            if params['scheme'] not in SCHEMES:
+                error_msg = (
+                    f'The scheme in the method_params of {name} is {params["scheme"]!r}. Use one of '
+                    f'{", ".join(SCHEMES)}.'
+                )
+                raise ValidationError(error_msg)
+            if params['optimizer'] not in OPTIMIZERS:
+                error_msg = (
+                    f'The optimizer in the method_params of {name} is {params["optimizer"]!r}. Use one of '
+                    f'{", ".join(OPTIMIZERS)}.'
+                )
+                raise ValidationError(error_msg)
+            return
+        relaxation = params['relaxation']
+        if not (isinstance(relaxation, int | float) and 0 < relaxation <= 1):
+            error_msg = f'The relaxation in the method_params of {name} is {relaxation!r}. Give a number in (0, 1].'
             raise ValidationError(error_msg)
 
     def _prepare(self, context: Problem | None) -> None:
@@ -291,8 +415,13 @@ class OptimalControlSolver(Solver):
         self.rates_ = self._get_function(control_problem, control_problem.rates)
         self.running_ = self._get_function(control_problem, [control_problem.running])
         self.terminal_ = self._get_function(control_problem, [control_problem.terminal])
-        self._set_up_control(control_problem)
-        self.solution_ = self._solve(self.initial_state_.copy(), problem.initial_parameters.copy(), self.horizon_)
+        if self.method == 'pontryagin':
+            self._set_up_pontryagin(control_problem)
+            find = self._solve_pontryagin
+        else:
+            self._set_up_collocation(control_problem)
+            find = self._solve_collocation
+        self.solution_ = find(self.initial_state_.copy(), problem.initial_parameters.copy(), self.horizon_)
         self.initial_state_ = self.solution_.get_state_at(0.0)
 
     def _advance(self, t: float, x: Array, p: Array, until: float) -> Array:
@@ -327,17 +456,6 @@ class OptimalControlSolver(Solver):
             )
             raise SolverError(error_msg)
         return self.solution_.get_state_at(until)
-
-    def _set_up_control(self, control_problem: _ControlProblem) -> None:
-        """Derive what the solver needs from the optimal control problem.
-
-        This happens once per compiled problem.
-
-        Args:
-            control_problem:
-                The optimal control problem.
-        """
-        del control_problem
 
     @staticmethod
     def _get_function(
@@ -550,9 +668,94 @@ class OptimalControlSolver(Solver):
             raise SolverError(error_msg)
         return tuple(controls)
 
-    @abstractmethod
-    def _solve(self, x0: Array, p: Array, horizon: float) -> _ControlSolution:
-        """Return the optimal solution from an initial state over a horizon.
+    def _unpack(self, z: Array, points: int) -> tuple[Array, Array]:
+        """Return the states and the controls of the points from the vector of variables."""
+        n, m = len(self.control_problem_.states), len(self.control_problem_.controls)
+        return z[: points * n].reshape(points, n), z[points * n :].reshape(points, m)
+
+    def _get_cost_and_gradient(self, z: Array, points: Array, weights: Array, p: Array) -> tuple[float, Array]:
+        """Return the transcribed cost and its gradient by the variables."""
+        x, u = self._unpack(z, points.size)
+        values = self.running_(points, x, u, p)[:, 0]
+        cost = float(weights @ values + self.terminal_(points[-1], x[-1], u[-1], p)[0])
+        gradient_x = weights[:, None] * self._running_states(points, x, u, p)
+        gradient_x[-1] += self._terminal_states(points[-1], x[-1], u[-1], p)
+        gradient_u = weights[:, None] * self._running_controls(points, x, u, p)
+        return cost, np.concatenate([gradient_x.ravel(), gradient_u.ravel()])
+
+    def _get_defects(self, z: Array, points: Array, coefficients: tuple[Array, Array], x0: Array, p: Array) -> Array:
+        """Return the defects of the collocation conditions and of the initial state."""
+        x, u = self._unpack(z, points.size)
+        states, rates = coefficients
+        defects = states @ x + rates @ self.rates_(points, x, u, p)
+        return np.concatenate([defects.T.ravel(), x[0] - x0])
+
+    def _get_jacobian(self, z: Array, points: Array, coefficients: tuple[Array, Array], p: Array) -> Array:
+        """Return the Jacobian of the defects by the variables.
+
+        It comes from the symbolic Jacobians of the rates.
+        """
+        x, u = self._unpack(z, points.size)
+        states, rates = coefficients
+        n, m, size = x.shape[1], u.shape[1], points.size
+        by_states = self._rates_states(points, x, u, p).reshape(size, n, n)
+        by_controls = self._rates_controls(points, x, u, p).reshape(size, n, m)
+        rows = states.shape[0]
+        jacobian = np.zeros((rows * n + n, size * (n + m)))
+        for i in range(n):
+            block = slice(i * rows, (i + 1) * rows)
+            for j in range(n):
+                jacobian[block, j : size * n : n] = rates * by_states[:, i, j] + (states if i == j else 0.0)
+            for j in range(m):
+                jacobian[block, size * n + j :: m] = rates * by_controls[:, i, j]
+            jacobian[rows * n + i, i] = 1.0
+        return jacobian
+
+    def _get_bounds(self, points: int) -> Bounds:
+        """Return the bounds of the variables.
+
+        They are the lower bounds of the states and the bounds of the controls.
+        """
+        lower, upper = self.control_problem_.bounds
+        state_lower = np.tile(self.control_problem_.lower, points)
+        state_upper = np.full(state_lower.size, np.inf)
+        return Bounds(
+            np.concatenate([state_lower, np.tile(lower, points)]),
+            np.concatenate([state_upper, np.tile(upper, points)]),
+        )
+
+    def _set_up_collocation(self, control_problem: _ControlProblem) -> None:
+        """Derive the Jacobians of the rates and the gradients of the costs symbolically.
+
+        Args:
+            control_problem:
+                The optimal control problem.
+        """
+        states, controls = control_problem.states, control_problem.control_symbols
+        rates, running = control_problem.rates, control_problem.running
+        self._rates_states: GridFunction = self._get_function(
+            control_problem,
+            [rate.diff(item) for rate in rates for item in states],
+        )
+        self._rates_controls: GridFunction = self._get_function(
+            control_problem,
+            [rate.diff(item) for rate in rates for item in controls],
+        )
+        self._running_states: GridFunction = self._get_function(
+            control_problem,
+            [running.diff(item) for item in states],
+        )
+        self._running_controls: GridFunction = self._get_function(
+            control_problem,
+            [running.diff(item) for item in controls],
+        )
+        self._terminal_states: GridFunction = self._get_function(
+            control_problem,
+            [control_problem.terminal.diff(item) for item in states],
+        )
+
+    def _solve_collocation(self, x0: Array, p: Array, horizon: float) -> _ControlSolution:
+        """Return the optimal solution of the transcribed nonlinear programme.
 
         Args:
             x0:
@@ -566,10 +769,252 @@ class OptimalControlSolver(Solver):
 
         Returns:
             solution:
-                The optimal solution.
+                The optimal solution at the points of the grid.
 
         Raises:
-            NotImplementedError:
-                The subclass does not implement the method.
+            SolverError:
+                The optimiser does not converge.
         """
-        raise NotImplementedError
+        control_problem = self.control_problem_
+        params = self._get_method_params()
+        transcribe = self._get_trapezoidal if params['scheme'] == 'trapezoidal' else self._get_hermite_simpson
+        points, states, rates, weights = transcribe(np.linspace(0.0, horizon, cast(int, params['nodes'])))
+        lower, upper = control_problem.bounds
+        initial = x0[control_problem.indices]
+        guess_controls = np.tile(np.clip(x0[control_problem.control_indices], lower, upper), (points.size, 1))
+        with np.errstate(all='ignore'):
+            guess_states = np.maximum(self._integrate(initial, guess_controls, points, p), control_problem.lower)
+        if not np.all(np.isfinite(guess_states)):
+            guess_states = np.tile(initial, (points.size, 1))
+        coefficients = (states, rates)
+        constraint: dict[str, object] = {
+            'type': 'eq',
+            'fun': lambda z: self._get_defects(z, points, coefficients, initial, p),
+            'jac': lambda z: self._get_jacobian(z, points, coefficients, p),
+        }
+        result = minimize(
+            lambda z: self._get_cost_and_gradient(z, points, weights, p),
+            np.concatenate([guess_states.ravel(), guess_controls.ravel()]),
+            jac=True,
+            bounds=self._get_bounds(points.size),
+            constraints=[constraint],
+            method=cast(str, params['optimizer']),
+            tol=cast(float, params['tolerance']),
+            options={'maxiter': self.max_iterations},
+        )
+        if not result.success:
+            error_msg = (
+                f'The collocation programme did not converge: {result.message} Raise max_iterations, change the '
+                'number of nodes, or try the other scheme or optimizer.'
+            )
+            raise SolverError(error_msg)
+        x, u = self._unpack(result.x, points.size)
+        return self._get_solution(x0, points, x, u, p, iterations=int(result.nit))
+
+    @staticmethod
+    def _get_trapezoidal(times: Array) -> tuple[Array, Array, Array, Array]:
+        """Return the points, the defect coefficients, and the weights of trapezoids.
+
+        The defect coefficients are those of states and rates, and the weights are quadrature weights.
+        """
+        steps = np.diff(times)
+        rows = np.arange(steps.size)
+        states = np.zeros((steps.size, times.size))
+        rates = np.zeros((steps.size, times.size))
+        states[rows, rows], states[rows, rows + 1] = -1.0, 1.0
+        rates[rows, rows], rates[rows, rows + 1] = -steps / 2, -steps / 2
+        weights = np.zeros(times.size)
+        np.add.at(weights, rows, steps / 2)
+        np.add.at(weights, rows + 1, steps / 2)
+        return times, states, rates, weights
+
+    @staticmethod
+    def _get_hermite_simpson(times: Array) -> tuple[Array, Array, Array, Array]:
+        """Return the points, the defect coefficients, and Simpson's weights.
+
+        The points include the midpoints.
+
+        The defect coefficients are those of states and rates.
+        """
+        steps = np.diff(times)
+        points = np.empty(2 * times.size - 1)
+        points[0::2], points[1::2] = times, times[:-1] + steps / 2
+        intervals = np.arange(steps.size)
+        first, middle, last = 2 * intervals, 2 * intervals + 1, 2 * intervals + 2
+        interpolation, quadrature = 2 * intervals, 2 * intervals + 1
+        states = np.zeros((2 * steps.size, points.size))
+        rates = np.zeros((2 * steps.size, points.size))
+        states[interpolation, middle], states[interpolation, first], states[interpolation, last] = 1.0, -0.5, -0.5
+        rates[interpolation, first], rates[interpolation, last] = -steps / 8, steps / 8
+        states[quadrature, last], states[quadrature, first] = 1.0, -1.0
+        rates[quadrature, first], rates[quadrature, middle], rates[quadrature, last] = (
+            -steps / 6,
+            -2 * steps / 3,
+            -steps / 6,
+        )
+        weights = np.zeros(points.size)
+        np.add.at(weights, first, steps / 6)
+        np.add.at(weights, middle, 2 * steps / 3)
+        np.add.at(weights, last, steps / 6)
+        return points, states, rates, weights
+
+    def _get_costates(self, times: Array, states: Array, controls: Array, p: Array) -> Array:
+        """Return the costates on a grid.
+
+        They are integrated backward from the horizon by Runge-Kutta steps.
+        """
+        costates = np.zeros_like(states)
+        costates[-1] = self._final(times[-1], states[-1], controls[-1], p)
+        for k in range(times.size - 1, 0, -1):
+            h = times[k] - times[k - 1]
+            middle_time = times[k] - h / 2
+            x_middle, u_middle = (states[k] + states[k - 1]) / 2, (controls[k] + controls[k - 1]) / 2
+            lam = costates[k]
+            k1 = self._adjoint(times[k], states[k], controls[k], p, lam)
+            k2 = self._adjoint(middle_time, x_middle, u_middle, p, lam - h / 2 * k1)
+            k3 = self._adjoint(middle_time, x_middle, u_middle, p, lam - h / 2 * k2)
+            k4 = self._adjoint(times[k - 1], states[k - 1], controls[k - 1], p, lam - h * k3)
+            costates[k - 1] = lam - h / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
+        return costates
+
+    def _update_controls(self, times: Array, states: Array, controls: Array, costates: Array, p: Array) -> Array:
+        """Return the controls that minimise the Hamiltonian on a grid.
+
+        They stay within their bounds.
+        """
+        lower, upper = self.control_problem_.bounds
+        values = self._law(times, states, controls, p, costates)
+        if self._bang_bang:
+            return np.where(values > 0, lower, upper)
+        return np.clip(values, lower, upper)
+
+    def _set_up_pontryagin(self, control_problem: _ControlProblem) -> None:
+        """Derive the costate equations, the terminal costates, and the control law.
+
+        They are derived symbolically.
+
+        Args:
+            control_problem:
+                The optimal control problem.
+
+        Raises:
+            SolverError:
+                The stationarity condition has no unique explicit solution in the controls.
+        """
+        costates = [SR.var(f'_costate_{index}') for index in range(len(control_problem.states))]
+        hamiltonian = control_problem.running + sum(
+            (lam * rate for lam, rate in zip(costates, control_problem.rates, strict=True)),
+            SR(0),
+        )
+        controls = control_problem.control_symbols
+        gradients = [hamiltonian.diff(control) for control in controls]
+        self._bang_bang = self._is_linear(gradients, controls)
+        law = gradients if self._bang_bang else self._get_stationary_controls(gradients, controls)
+        self._adjoint: GridFunction = self._get_function(
+            control_problem,
+            [-hamiltonian.diff(item) for item in control_problem.states],
+            costates,
+        )
+        self._final: GridFunction = self._get_function(
+            control_problem,
+            [control_problem.terminal.diff(item) for item in control_problem.states],
+        )
+        self._law: GridFunction = self._get_function(control_problem, law, costates)
+
+    def _solve_pontryagin(self, x0: Array, p: Array, horizon: float) -> _ControlSolution:
+        """Return the optimal solution by a forward-backward sweep.
+
+        The sweep uses relaxed control updates.
+
+        Args:
+            x0:
+                The initial state vector.
+
+            p:
+                The parameter vector.
+
+            horizon:
+                The end of the run.
+
+        Returns:
+            solution:
+                The optimal solution with its costates.
+
+        Raises:
+            SolverError:
+                The sweep diverges or does not converge within the largest number of sweeps.
+        """
+        control_problem = self.control_problem_
+        params = self._get_method_params()
+        times = np.linspace(0.0, horizon, cast(int, params['nodes']))
+        lower, upper = control_problem.bounds
+        start = np.clip(x0[control_problem.control_indices], lower, upper)
+        controls = np.tile(start, (times.size, 1))
+        initial = x0[control_problem.indices]
+        states = self._integrate(initial, controls, times, p)
+        costates = self._get_costates(times, states, controls, p)
+        weight, distance = cast(float, params['relaxation']), np.inf
+        for iteration in range(1, self.max_iterations + 1):
+            update = self._update_controls(times, states, controls, costates, p)
+            gap = float(np.abs(update - controls).sum())
+            if gap >= distance:
+                weight = max(weight / 2, MIN_RELAXATION)
+            distance = gap
+            new_controls = (1 - weight) * controls + weight * update
+            new_states = self._integrate(initial, new_controls, times, p)
+            new_costates = self._get_costates(times, new_states, new_controls, p)
+            if not (np.all(np.isfinite(new_states)) and np.all(np.isfinite(new_costates))):
+                error_msg = (
+                    f'The forward-backward sweep diverged at sweep {iteration}, as it does near unstable saddle paths. '
+                    "Lower the relaxation, shorten the horizon, or use the method 'collocation'."
+                )
+                raise SolverError(error_msg)
+            pairs = [(new_controls, controls), (new_states, states), (new_costates, costates)]
+            controls, states, costates = new_controls, new_states, new_costates
+            if self._get_converged(cast(float, params['tolerance']), pairs):
+                named = {name: costates[:, index] for index, name in enumerate(control_problem.names)}
+                return self._get_solution(x0, times, states, controls, p, iterations=iteration, costates=named)
+        error_msg = (
+            f'The forward-backward sweep did not converge in {self.max_iterations} sweeps. Lower the relaxation, raise '
+            "max_iterations, or use the method 'collocation'."
+        )
+        raise SolverError(error_msg)
+
+    @staticmethod
+    def _is_linear(gradients: list[Expression], controls: list[Expression]) -> bool:
+        """Check whether the Hamiltonian is linear in the controls.
+
+        It is when no gradient of the Hamiltonian by a control depends on any control.
+        """
+        return all(gradient.diff(control).is_trivial_zero() for gradient in gradients for control in controls)
+
+    @staticmethod
+    def _get_stationary_controls(gradients: list[Expression], controls: list[Expression]) -> list[Expression]:
+        """Return the controls that make every gradient of the Hamiltonian vanish.
+
+        They are solved symbolically.
+        """
+        solutions = solve([gradient == 0 for gradient in gradients], *controls, solution_dict=True)
+        explicit = [
+            solution
+            for solution in solutions
+            if set(solution) == set(controls)
+            and all(not set(SR(value).variables()) & set(controls) for value in solution.values())
+        ]
+        if len(explicit) != 1:
+            error_msg = (
+                'The condition that the Hamiltonian is stationary in the controls has no unique explicit solution. Use '
+                "the method 'collocation', which needs no such solution."
+            )
+            raise SolverError(error_msg)
+        return [SR(explicit[0][control]) for control in controls]
+
+    @staticmethod
+    def _get_converged(tolerance: float, pairs: list[tuple[npt.NDArray[np.float64], npt.NDArray[np.float64]]]) -> bool:
+        """Check whether every new array is close to the old one.
+
+        Close means a difference of at most a relative tolerance in the sum norm.
+        """
+        return all(
+            np.abs(new - old).sum() <= tolerance * max(np.abs(new).sum(), np.finfo(float).tiny) for new, old in pairs
+        )

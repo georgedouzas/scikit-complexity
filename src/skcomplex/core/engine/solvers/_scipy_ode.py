@@ -102,8 +102,8 @@ class ScipyODESolver(Solver):
             is passed as `jac` at every start of the integrator, with the parameters of the call.
 
     See Also:
-        RK4Solver: Steps with a fixed step.
-        IMEXEulerSolver: Steps stiff fields with an implicit linear part.
+        RungeKuttaSolver: Steps with a fixed step.
+        SplitSolver: Steps stiff fields with an implicit linear part.
 
     Examples:
         >>> from skcomplex.core.engine.solvers import ScipyODESolver
@@ -419,7 +419,7 @@ class ScipyODESolver(Solver):
                 error_msg = (
                     f'The {self.method_} integrator took {MAX_FRAME_STEPS} steps in one frame at t = {end}, as when a '
                     'state slides along a discontinuity of the drift, which no adaptive integrator crosses. Smooth the '
-                    'switch of the law, or use a fixed step with RK4Solver.'
+                    'switch of the law, or use a fixed step with RungeKuttaSolver.'
                 )
                 raise SolverError(error_msg)
             return False
