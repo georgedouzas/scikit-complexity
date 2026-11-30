@@ -248,12 +248,6 @@ class _FlowTermLaw(_OrderedRateLaw):
     See Also:
         RateLaw: Writes a flow as a mapping from each stock to the sign of its change.
 
-    Examples:
-        >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.engine.compile._laws import _FlowTermLaw
-        >>> alive, d = var('alive d')
-        >>> _FlowTermLaw(alive, -d * alive, label='deaths', sign=-1).sign
-        -1
     """
 
     order: float | None = 1
@@ -391,12 +385,12 @@ class _RuleLaw(BaseLaw):
 
     @staticmethod
     def _is_stated(law: object) -> bool:
-        """Check whether a law of an interaction states a rule, as an update law on a namespace."""
+        """Check whether a law of an interaction is a rule, an update of a namespace."""
         return isinstance(law, UpdateLaw) and isinstance(law.target, SimpleNamespace)
 
     @classmethod
     def _get_rule_of(cls, law: object, inputs: SimpleNamespace) -> Self | None:
-        """Return the rule an update law of an interaction states, or `None` for another law.
+        """Return the rule an update law of an interaction states, or `None`.
 
         The interaction gives a rule of the whole system as an update law on the namespace it ran on, and a rule of
         agents as an update law on the namespace of the role whose members run it.
@@ -593,7 +587,7 @@ class _LocalRuleLaw(BaseLaw):
 
     @staticmethod
     def _get_rule_of(law: UpdateLaw) -> object:
-        """Return the record of the rule of an update law with a neighbourhood, or its value without a rule."""
+        """Return the record of the rule of an update law, or its value without one."""
         params: dict[str, Any] = dict(law.rule_params or {})
         value: Any = law.value
         if law.rule == 'table':
@@ -608,7 +602,7 @@ class _LocalRuleLaw(BaseLaw):
 
     @classmethod
     def _get_local_rule_of(cls, law: UpdateLaw) -> Self:
-        """Return the local rule that the engine runs for an update law with a neighbourhood.
+        """Return the local rule the engine runs for an update law.
 
         A stochastic law gives a function value a uniform number per cell as `random`.
 

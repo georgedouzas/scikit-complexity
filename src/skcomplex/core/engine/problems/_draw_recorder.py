@@ -41,7 +41,7 @@ class _Draw:
 
     @classmethod
     def _get_all_in(cls, expression: object) -> list[Self]:
-        """Return every random draw of an expression, each call listed once, outer draws first."""
+        """Return every random draw of an expression, outer draws first."""
         return [cls(**vars(fields)) for fields in draws_in(expression)]
 
     @property

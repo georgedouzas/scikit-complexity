@@ -70,7 +70,7 @@ class _TopologyRequest:
 
     @classmethod
     def _get_request_of(cls, law: object) -> Self | None:
-        """Return the request of an update or jump law, with the defaults of its settings, or `None`."""
+        """Return the request of an update or jump law, or `None` for none."""
         if not isinstance(law, UpdateLaw | JumpLaw) or law.request is None:
             return None
         settings = SimpleNamespace(**{**REQUEST_PARAMS, **dict(law.request_params or {})})

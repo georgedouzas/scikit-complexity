@@ -97,7 +97,7 @@ class _Reduction:
 
     @classmethod
     def _get_all_in(cls, expression: object) -> list[Self]:
-        """Return every reduction over groups of an expression, each listed once, outermost first."""
+        """Return every reduction over groups of an expression, outermost first."""
         return [cls(**vars(fields)) for fields in reductions_in(expression)]
 
 
@@ -133,7 +133,7 @@ class _NeighborReduction:
 
     @classmethod
     def _get_all_in(cls, expression: object) -> list[Self]:
-        """Return every reduction over neighbours of an expression, each listed once, outermost first."""
+        """Return every reduction over neighbours of an expression, outermost first."""
         return [cls(**vars(fields)) for fields in neighborhoods_in(expression)]
 
 
@@ -173,7 +173,7 @@ class _HyperedgeReduction:
 
     @classmethod
     def _get_all_in(cls, expression: object) -> list[Self]:
-        """Return every reduction over hyperedges of an expression, each listed once, outermost first."""
+        """Return every reduction over hyperedges of an expression, outermost first."""
         return [cls(**vars(fields)) for fields in hyperedges_in(expression)]
 
 
