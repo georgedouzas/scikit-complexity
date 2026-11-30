@@ -445,7 +445,7 @@ def _get_data_kinds(source: DataSource | BaseProblem) -> list[DataKind]:
 
 
 def _check_data(analysis: Callable[..., object], source: object, data: str) -> None:
-    """Raise an error for an array given to a system analysis, or a source with no data."""
+    """Raise an error for an array given to a system analysis, or a source of no data."""
     systemic = (Trajectory, _CompositeSystem, BaseProblem, systems.BaseSystem)
     if data == DataKind.SYSTEM and isinstance(source, np.ndarray):
         error_msg = f'{analysis.__name__} reads a system, not an array. Pass a system, a problem, or a trajectory.'

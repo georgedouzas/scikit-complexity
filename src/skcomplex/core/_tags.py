@@ -138,11 +138,10 @@ def carry_tags[FunctionT: Callable[..., object]](tags: Tags) -> Callable[[Functi
 class SystemTags:
     """A set of tags of what a component or a system holds.
 
-    The components are elements, interactions, spaces, and times.
-
-    They are known from the declarations of a component, before it is prepared, and a prepared system adds what its
-    laws learned. An empty set means any value, and `None` means the declarations do not show it. A rate law on a
-    lattice, the noise of a market, and the jumps of a chemical reaction are all named here.
+    The components are elements, interactions, spaces, and times, and their tags are known from their declarations,
+    before they are prepared, and a prepared system adds what its laws learned. An empty set means any value, and
+    `None` means the declarations do not show it. A rate law on a lattice, the noise of a market, and the jumps of a
+    chemical reaction are all named here.
 
     Read more in the user guide, under Systems.
 
@@ -205,7 +204,7 @@ class SystemTags:
 
     @staticmethod
     def _check_values(owner: str, name: str, values: frozenset[str], known: type[StrEnum]) -> None:
-        """Raise an error for a value of a field that is none of the values of its enumeration."""
+        """Raise an error for a value of a field that is not in its enumeration."""
         unknown = sorted(set(values) - set(known))
         if unknown:
             accepted = ', '.join(repr(str(item)) for item in known)

@@ -107,7 +107,7 @@ class CoSimulationSolver(Solver):
 
     @staticmethod
     def _is_stepwise(stepper: BaseSolver) -> bool:
-        """Return whether a solver steps a partition of a form the problem does not show as stepping.
+        """Return whether a solver steps a partition of a form not shown as stepping.
 
         The forms of discrete maps and agents step through the form of the problem, and lattices and Monte Carlo
         sweeps follow the time between frames, so only the stepping solvers of other forms count, such as training.
