@@ -17,7 +17,7 @@ from ..compile import BaseCompiler
 from ..compile._pass_compiler import PassCompiler
 from ..problems import BaseProblemSpec
 from ..problems._composite_system import _CompositeSystem
-from ..solvers import BaseSolver
+from ..solvers import BaseSolver, MetropolisSolver
 from ..solvers._defaults import DEFAULT_SOLVERS
 from ._base import BaseClock, BaseObserver
 from ._simulations import Simulation
@@ -103,8 +103,9 @@ def _prepare_runners(
     """Return the composite of a system with copies of its runners.
 
     The runners are the solver, the backend, and the compiler the system needs. A solver left out comes from the
-    composite. The tags are read before any compiling, so a solver or a backend that does not support them is rejected
-    first, and without a solver the tags choose the default one, unless the compiled form chooses it.
+    composite, and a Metropolis solver with moves becomes the solver of the sweeps of members that carries them. The
+    tags are read before any compiling, so a solver or a backend that does not support them is rejected first, and
+    without a solver the tags choose the default one, unless the compiled form chooses it.
 
     Args:
         system:
@@ -134,6 +135,8 @@ def _prepare_runners(
             The components of the system disagree on a tag, or the solver or the backend does not support a tag.
     """
     stepper = _clone_setting(system.solver if solver is None else solver)
+    if isinstance(stepper, MetropolisSolver) and stepper.moves:
+        stepper = stepper._get_member_solver()
     runner = _clone_setting(backend)
     tags = PassCompiler()._get_declared_system(system).get_tags()
     if isinstance(stepper, BaseSolver):
