@@ -96,17 +96,6 @@ class _RoleBinding:
     states: tuple[str, ...] = ()
     domains: tuple[str, ...] = ()
 
-    def _check(self) -> None:
-        """Raise an error for a role that is both variadic and a noise role.
-
-        Raises:
-            ValidationError:
-                The role is both variadic and a noise role.
-        """
-        if self.variadic and self.noise:
-            error_msg = 'A role takes either variadic=True or noise=True, not both.'
-            raise ValidationError(error_msg)
-
 
 ROLE_ANNOTATIONS = {Role: Annotated[str, _RoleBinding()], WienerProcess: Annotated[tuple, _RoleBinding(noise=True)]}
 DECLARATION_CLASSES = {'state': _State, 'parameter': _Parameter, 'role': _RoleBinding}
@@ -535,13 +524,17 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
 
     @staticmethod
     def _check_declared(spec: _Declaration) -> None:
-        """Raise an error for the spec of a state, a parameter, or a role that is invalid."""
+        """Raise an error for the spec of a state, a parameter, or a role that is invalid.
+
+        A role is invalid when it is both variadic and a noise role.
+        """
         if isinstance(spec, _State):
             BaseComponent._check_declared_state(spec)
         elif isinstance(spec, _Parameter):
             BaseComponent._check_declared_parameter(spec)
-        else:
-            spec._check()
+        elif spec.variadic and spec.noise:
+            error_msg = 'A role takes either variadic=True or noise=True, not both.'
+            raise ValidationError(error_msg)
 
     @staticmethod
     def _check_declared_group(spec: _State) -> None:

@@ -128,7 +128,7 @@ def test_topology_kernel_rejects_a_mark_the_rows_do_not_hold():
 def test_request_of_a_law_reads_the_kind_and_the_settings():
     """Test that the request of a law holds its kind, its settings, and the defaults of the others."""
     request = _TopologyRequest._get_request_of(
-        UpdateLaw(None, 0.1, request='rewire', request_params={'keep': 'target'})
+        UpdateLaw(None, 0.1, request='rewire', request_params={'keep': 'target'}),
     )
     assert (request.kind, request.keep, request.edges) == ('rewire', 'target', 1)
     assert _TopologyRequest._get_request_of(UpdateLaw(var('x'), 0.1)) is None
