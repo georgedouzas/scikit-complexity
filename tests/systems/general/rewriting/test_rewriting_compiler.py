@@ -65,9 +65,9 @@ def _fibonacci():
     return _algae('word')
 
 
-def _simulate(system, until, **settings):
-    """Return the trajectory of a system prepared and simulated."""
-    return system.prepare().simulate(until, **settings)
+def _simulate(system, until, random_state=None, **settings):
+    """Return the trajectory of a system seeded, prepared and simulated."""
+    return system.set_params(random_state=random_state).prepare().simulate(until, **settings)
 
 
 def test_generations_as_steps():
