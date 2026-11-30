@@ -14,7 +14,7 @@ from ..engine.problems import Layout, Problem
 from ..engine.problems._event_kernel import EventKernel
 from ..engine.runtime._simulations import Simulation
 from ..engine.solvers import Solver
-from ..engine.solvers._event_locator import _EventRecord
+from ..engine.solvers._base import _EventRecord
 from ..enums import FormKind
 from ..errors import AnalysisError
 from ..types import Array

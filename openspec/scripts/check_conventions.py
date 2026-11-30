@@ -159,6 +159,10 @@ CONCEPT_ROOTS = {
     Path('core') / 'components' / 'spaces': ('BaseSpace', 'BaseNeighborhood'),
 }
 CONCEPT_EXCEPTIONS = (Path('core') / 'components' / 'laws' / 'utils',)
+SOLVERS = Path('core') / 'engine' / 'solvers'
+GUARDED_PACKAGES = ('skcomplex.core.components', 'skcomplex.core.engine')
+CORE_DEPTH = 3
+SOLVER_ROOTS = ('BaseSolver', 'Step', 'StructureState', 'AgentView', 'SystemView')
 COMPONENTS_ROOT = Path('core') / 'components'
 COMPONENTS_TYPES = 'types.py'
 DECLARATION_RECORDS = ('_State', '_Parameter', '_RoleBinding')
@@ -955,6 +959,41 @@ def check_core_never_imports_the_systems(root: Path) -> list[str]:
         for path in sorted((source / 'skcomplex' / 'core').rglob('*.py'))
         for line, module in _imported_modules(path, '.'.join(path.relative_to(source).parent.parts))
         if module == SYSTEMS or module.startswith(f'{SYSTEMS}.')
+    ]
+
+
+def _foreign_private_imports(source: Path, packages: tuple[str, ...]) -> list[tuple[Path, int, str]]:
+    """Return every private name a module of the packages imports from another package of the core.
+
+    A package of the core is a subpackage of `skcomplex.core` with its own subpackages, such as the engine. The root
+    modules of the core, such as its types, are shared by every package.
+    """
+    found = []
+    for package in packages:
+        for path in sorted((source / package.replace('.', '/')).rglob('*.py')):
+            parts = path.relative_to(source).parent.parts
+            own = parts[:CORE_DEPTH]
+            for line, module in _imported_modules(path, '.'.join(parts)):
+                pieces = module.split('.')
+                if (
+                    len(pieces) <= CORE_DEPTH
+                    or tuple(pieces[:CORE_DEPTH]) == own
+                    or pieces[:2] != ['skcomplex', 'core']
+                ):
+                    continue
+                if not (source / '/'.join(pieces[:CORE_DEPTH])).is_dir():
+                    continue
+                if _is_private(pieces[-1]) and not (source / '/'.join(pieces)).with_suffix('.py').is_file():
+                    found.append((path, line, module))
+    return found
+
+
+def check_no_package_imports_a_private_name_of_another(root: Path) -> list[str]:
+    """Return every private name the components or the engine import from another package of the core."""
+    source = root / 'src'
+    return [
+        f'{path.relative_to(root)}:{line}: imports the private name {module}'
+        for path, line, module in _foreign_private_imports(source, GUARDED_PACKAGES)
     ]
 
 
@@ -2185,7 +2224,8 @@ def _concept_findings(source: Path) -> list[tuple[Path, int, str]]:
 
     A concept package holds its bases and their subclasses alone, private classes included, and `laws/utils` holds the
     functions laws are written with. The root of the components holds its bases, the declaration records its base
-    module builds, and its module of types.
+    module builds, and its module of types. The solvers hold their base, its solvers, and the values a solver reads,
+    such as `Step`, with private helpers in the solver modules aside.
     """
     found = []
     for package, roots in CONCEPT_ROOTS.items():
@@ -2205,6 +2245,8 @@ def _concept_findings(source: Path) -> list[tuple[Path, int, str]]:
             and not node.name.startswith('Base')
             and not (path.name == 'base.py' and node.name in DECLARATION_RECORDS)
         ]
+    solvers = _foreign_concept_classes(sorted((source / SOLVERS).glob('*.py')), SOLVER_ROOTS)
+    found += [(path, line, name) for path, line, name in solvers if not name.startswith('_')]
     return found
 
 
@@ -2212,8 +2254,8 @@ def check_concept_packages_hold_only_their_concept(root: Path) -> list[str]:
     """Return every class of a concept package of the components that is not its concept.
 
     The laws hold `BaseLaw` and its laws, the interactions `BaseInteraction` and its interactions, the elements
-    `BaseElement` and its elements, the spaces their bases with the spaces and neighbourhoods, and the root of the
-    components its bases.
+    `BaseElement` and its elements, the spaces their bases with the spaces and neighbourhoods, the root of the
+    components its bases, and the solvers `BaseSolver`, its solvers, and the values a solver reads.
     """
     source = root / SOURCE
     return [
@@ -2499,6 +2541,26 @@ def check_concept_faults_are_named(folder: Path) -> list[str]:
     return _expected('_concept_findings', found, expected)
 
 
+def check_foreign_private_imports_are_named(folder: Path) -> list[str]:
+    """Return a finding unless a private name imported from another package is named, and one of its own package not."""
+    engine = folder / 'skcomplex' / 'core' / 'engine'
+    laws = folder / 'skcomplex' / 'core' / 'components' / 'laws'
+    engine.mkdir(parents=True)
+    laws.mkdir(parents=True)
+    _write_module(laws, '_draws', 'class _DrawFunction:\n    pass\n')
+    path = _write_module(
+        engine,
+        '_mesa',
+        """
+        from ..components.laws._draws import _DrawFunction
+        from ._utils import _helper
+        from ..types import Array
+        """,
+    )
+    expected = [(path, 2, 'skcomplex.core.components.laws._draws._DrawFunction')]
+    return _expected('_foreign_private_imports', _foreign_private_imports(folder, ('skcomplex.core.engine',)), expected)
+
+
 def check_part_names_are_named(folder: Path) -> list[str]:
     """Return a finding unless a class and a docstring that call a component a part are named, and kept meanings not."""
     path = _write_module(
@@ -2591,6 +2653,7 @@ SELF_CHECKS = (
     check_generated_classes_finds_a_planted_signature,
     check_part_names_are_named,
     check_concept_faults_are_named,
+    check_foreign_private_imports_are_named,
 )
 CHECKS = (
     check_tests_mirror_the_sources,
@@ -2603,6 +2666,7 @@ CHECKS = (
     check_troubleshooting_covers_every_error,
     check_documents_show_only_public_names,
     check_core_never_imports_the_systems,
+    check_no_package_imports_a_private_name_of_another,
     check_shared_packages_hold_only_subpackages,
     check_core_components_obey_the_placement_rule,
     check_concept_packages_hold_only_their_concept,

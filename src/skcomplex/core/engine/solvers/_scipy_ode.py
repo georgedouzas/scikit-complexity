@@ -17,8 +17,7 @@ from ..._tags import SolverTags, Tags
 from ...errors import SolverError, ValidationError
 from ...types import Array
 from ..problems import Problem, RunState
-from ._event_locator import EventLocator
-from ._history import RESTART, History
+from ._base import RESTART, _EventLocator, _History
 from ._solver import Solver
 
 METHODS = {'RK45': RK45, 'RK23': RK23, 'DOP853': DOP853, 'Radau': Radau, 'BDF': BDF, 'LSODA': LSODA}
@@ -230,7 +229,7 @@ class ScipyODESolver(Solver):
         if max(lower, upper) <= BAND_FRACTION * size:
             self.jacobian_options_ = {'lband': lower, 'uband': upper}
 
-    def _get_jacobian_options(self, history: History | None, p: Array) -> dict[str, object]:
+    def _get_jacobian_options(self, history: _History | None, p: Array) -> dict[str, object]:
         """Return the keyword arguments that pass the Jacobian structure to the integrator."""
         if not self._exact:
             return self.jacobian_options_
@@ -240,7 +239,7 @@ class ScipyODESolver(Solver):
         dense = self.method_ == 'LSODA'
 
         def exact(time: float, state: Array) -> Array | scipy.sparse.csr_array:
-            run_state = RunState(time, state, History._copy_with_delays(problem, history, time, state, p))
+            run_state = RunState(time, state, _History._copy_with_delays(problem, history, time, state, p))
             matrix = jacobian.apply(run_state).values_
             return matrix.toarray() if dense else matrix
 
@@ -316,13 +315,13 @@ class ScipyODESolver(Solver):
         if problem.breakpoints.unresolved:
             later = self._until if later is None else min(later, self._until)
         bound = min(later if later is not None else math.inf, self._get_next_discontinuity(after))
-        ceiling = EventLocator._find_left_limit(bound) if math.isfinite(bound) and later == bound else math.inf
+        ceiling = _EventLocator._find_left_limit(bound) if math.isfinite(bound) and later == bound else math.inf
 
         def field(time: float, state: Array) -> Array:
             time = min(time, ceiling)
-            return drift(time, state, History._copy_with_delays(problem, history, time, state, p))
+            return drift(time, state, _History._copy_with_delays(problem, history, time, state, p))
 
-        delay = EventLocator._find_smallest_delay(problem)
+        delay = _EventLocator._find_smallest_delay(problem)
         end = min(bound, LARGEST_TIME)
         max_step = max(delay, self._frame / STEPS_PER_FRAME)
         first_step = min(delay / 2, bound - t) if problem.delays else None
@@ -534,7 +533,7 @@ class ScipyODESolver(Solver):
         if until <= t or x.size == 0 or problem.drift is None:
             return x
         if problem.delays and self.history_ is None:
-            self.history_ = History(problem, t, x, extrapolate=True)
+            self.history_ = _History(problem, t, x, extrapolate=True)
         self._until = until
         self._frame_steps = 0
         self._choose_for_span(until - t)

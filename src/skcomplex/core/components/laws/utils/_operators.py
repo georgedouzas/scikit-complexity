@@ -48,6 +48,37 @@ CONVOLVE = _OperatorFunction('convolve', nargs=3)
 SHIFTED = _OperatorFunction('shifted')
 
 
+def is_library_operator(operator: object) -> bool:
+    """Check whether the operator of a call is one the library keeps unevaluated.
+
+    Such an operator, such as `laplacian`, `convolve`, or a draw, has no value at numbers until the compiler lowers it.
+    The compiler reads it to set such calls aside, as it sets aside an unknown function. It finds the diffusion of a
+    heat field, the kernel of a neural field, and the random step of a walker.
+
+    Read more in the user guide, under Extend the library.
+
+    Args:
+        operator:
+            The operator of a Sage call, or any other value.
+
+    Returns:
+        is_operator:
+            Whether it is an operator of the library.
+
+    See Also:
+        has_operator: Checks whether an expression holds a local operator.
+
+    Examples:
+        >>> from sage.all__sagemath_symbolics import sin, var
+        >>> from skcomplex.core.components.laws.utils import laplacian
+        >>> from skcomplex.core.components.laws.utils._operators import is_library_operator
+        >>> x = var('x')
+        >>> is_library_operator(laplacian(x).operator()), is_library_operator(sin(x).operator())
+        (True, False)
+    """
+    return isinstance(operator, _OperatorFunction)
+
+
 def gradient(expression: object, n_dim: int = 2) -> FreeModuleElement:
     """Return the gradient of a field, its derivative along every axis of a lattice.
 

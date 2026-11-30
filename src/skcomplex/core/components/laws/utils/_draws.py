@@ -28,58 +28,71 @@ DRAW_FUNCTIONS: dict[str, _OperatorFunction] = {}
 class _DrawFunction(_OperatorFunction):
     """Value drawn at every step under a label, with a derivative of 0."""
 
-    @staticmethod
-    def _get_arguments(name: str, distribution: str, parameters: Mapping[str, object]) -> dict[str, object]:
-        """Return the arguments of a draw by keyword, with their defaults.
-
-        The compiler checks the name and the keywords of any other distribution of `scipy.stats`.
-
-        Args:
-            name:
-                The name of the draw, for the messages.
-
-            distribution:
-                The name of the distribution.
-
-            parameters:
-                The parameters given by keyword.
-
-        Returns:
-            arguments:
-                The arguments by keyword, with the defaults of a distribution of `DrawKind`.
-
-        Raises:
-            ValidationError:
-                The distribution is not given by its name, or an argument of a distribution of `DrawKind` is missing
-                or unknown.
-        """
-        if not isinstance(distribution, str):
-            error_msg = (
-                f"The draw {name!r} takes the name of a distribution of scipy.stats, such as 'norm' or 'pareto', or "
-                f"'categorical', not {distribution!r}."
-            )
-            raise ValidationError(error_msg)
-        if distribution not in PARAMETERS:
-            return dict(parameters)
-        defaults = PARAMETERS[distribution]
-        unknown = sorted(set(parameters) - set(defaults))
-        if unknown:
-            error_msg = (
-                f'The {distribution} draw {name!r} takes the arguments {", ".join(defaults)}, but got '
-                f'{", ".join(unknown)}.'
-            )
-            raise ValidationError(error_msg)
-        arguments = {keyword: parameters.get(keyword, default) for keyword, default in defaults.items()}
-        missing = [keyword for keyword, value in arguments.items() if value is None]
-        if missing:
-            error_msg = f'The {distribution} draw {name!r} needs the argument {", ".join(missing)}.'
-            raise ValidationError(error_msg)
-        return arguments
-
     def _derivative_(self, *arguments: Expression, diff_param: object = None) -> Expression:
         """Return 0, since a draw does not change with what it is differentiated by."""
         del arguments, diff_param
         return SR(0)
+
+
+def get_draw_arguments(name: str, distribution: str, parameters: Mapping[str, object]) -> dict[str, object]:
+    """Return the arguments of a draw by keyword, with their defaults.
+
+    It checks the arguments of a distribution of `DrawKind`, such as the `p` of a Bernoulli draw, and fills in their
+    defaults, such as `loc=0` and `scale=1` of a normal draw. The compiler checks the name and the keywords of any other
+    distribution of `scipy.stats`. `draw` reads it, and so do solvers that draw inside agents, such as the steps of a
+    walker, the offers of a trader, and the infections of a contact.
+
+    Read more in the user guide, under Laws.
+
+    Args:
+        name:
+            The name of the draw, for the messages.
+
+        distribution:
+            The name of the distribution.
+
+        parameters:
+            The parameters given by keyword.
+
+    Returns:
+        arguments:
+            The arguments by keyword, with the defaults of a distribution of `DrawKind`.
+
+    Raises:
+        ValidationError:
+            The distribution is not given by its name, or an argument of a distribution of `DrawKind` is missing
+            or unknown.
+
+    See Also:
+        draw: Builds a draw from a distribution of `scipy.stats`.
+
+    Examples:
+        >>> from skcomplex.core.components.laws.utils._draws import get_draw_arguments
+        >>> get_draw_arguments('step', 'norm', {'scale': 2})
+        {'loc': 0, 'scale': 2}
+    """
+    if not isinstance(distribution, str):
+        error_msg = (
+            f"The draw {name!r} takes the name of a distribution of scipy.stats, such as 'norm' or 'pareto', or "
+            f"'categorical', not {distribution!r}."
+        )
+        raise ValidationError(error_msg)
+    if distribution not in PARAMETERS:
+        return dict(parameters)
+    defaults = PARAMETERS[distribution]
+    unknown = sorted(set(parameters) - set(defaults))
+    if unknown:
+        error_msg = (
+            f'The {distribution} draw {name!r} takes the arguments {", ".join(defaults)}, but got '
+            f'{", ".join(unknown)}.'
+        )
+        raise ValidationError(error_msg)
+    arguments = {keyword: parameters.get(keyword, default) for keyword, default in defaults.items()}
+    missing = [keyword for keyword, value in arguments.items() if value is None]
+    if missing:
+        error_msg = f'The {distribution} draw {name!r} needs the argument {", ".join(missing)}.'
+        raise ValidationError(error_msg)
+    return arguments
 
 
 def draw(
@@ -149,7 +162,7 @@ def draw(
     if not isinstance(name, str) or not name.isidentifier():
         error_msg = f'The name of a draw must be a valid Python name, such as `turn`, but it is {name!r}.'
         raise ValidationError(error_msg)
-    arguments = _DrawFunction._get_arguments(name, distribution, parameters)
+    arguments = get_draw_arguments(name, distribution, parameters)
     if temperature is None and hard:
         error_msg = f'The draw {name!r} takes `hard=True` only with a temperature.'
         raise ValidationError(error_msg)

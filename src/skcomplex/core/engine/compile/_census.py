@@ -19,7 +19,7 @@ from ...components.interactions import BaseInteraction
 from ...components.laws import BaseLaw, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
 from ...components.laws.utils import laplacian, shifted
 from ...components.laws.utils._history import derivative
-from ...components.laws.utils._operators import _OperatorFunction
+from ...components.laws.utils._operators import is_library_operator
 from ...components.laws.utils._relaxations import relaxation_of
 from ...components.laws.utils._tensors import distribute_operators
 from ...components.spaces import CellComplexSpace, LatticeSpace, Neighborhood
@@ -858,7 +858,7 @@ class CensusPass(BasePass):
 
         Such a call has no value at numbers.
         """
-        if isinstance(expression.operator(), SymbolicFunction | _OperatorFunction):
+        if isinstance(expression.operator(), SymbolicFunction) or is_library_operator(expression.operator()):
             return {expression: SR.symbol(f'_call_{abs(hash(str(expression)))}')}
         found: dict[Expression, Expression] = {}
         for operand in expression.operands():

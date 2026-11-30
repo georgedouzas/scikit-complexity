@@ -3,22 +3,456 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+import bisect
 import math
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from typing import ClassVar
 
 import numpy as np
+from scipy.optimize import brentq
 
 from ..._tags import SystemTags, Tags, check_compatible
 from ...base import BaseConfig
 from ...errors import ContextError, SolverError, ValidationError
-from ...types import Array
-from ..problems import BaseProblem, BaseRecord, Problem
+from ...types import Array, Indices
+from ..problems import BaseProblem, BaseRecord, Problem, RunState
 from ..problems._draw_recorder import DrawRecorder
-from ..types import BoundaryFunction, InterpolatingStepFunction
-from ._event_locator import EventLocator
-from ._history import RESTART, History
+from ..problems._event_kernel import EventKernel
+from ..types import BoundaryFunction, Interpolant, InterpolatingStepFunction
 from ._step import Step
+
+RESTART = 1e-12
+SEPARATION = 1e-10
+
+
+@dataclass(frozen=True)
+class _EventRecord(BaseRecord):
+    """The record of an event that happened during a run.
+
+    Args:
+        label:
+            The name of the event.
+
+        time:
+            The time of the crossing.
+
+        before:
+            The state vector at the crossing, before the reset.
+
+        after:
+            The state vector after the reset.
+
+        member:
+            The member of the group whose event it is, or `None` for an event of single elements.
+    """
+
+    label: str
+    time: float
+    before: Array
+    after: Array
+    member: int | None = None
+
+
+class _EventLocator:
+    """A locator of the events within a step, which applies their resets."""
+
+    def __init__(self, problem: Problem) -> None:
+        self.problem = problem
+        self.records: list[BaseRecord] = []
+        self.stopped_at: float | None = None
+        self._last: dict[tuple[str, int | None], float] = {}
+        self._tied: list[int] = []
+        self._slots = [
+            (index, member)
+            for index, event in enumerate(problem.events)
+            for member in (range(event.members) if event.members else (None,))
+        ]
+        self._slot_of = {slot: position for position, slot in enumerate(self._slots)}
+
+    @staticmethod
+    def _get_member_event(event: EventKernel, member: int) -> EventKernel:
+        """Return the event of one member of a group.
+
+        Its guard and reset are those of the member.
+        """
+        reset = event.reset
+
+        def guard(t: float, x: Array, p: Array) -> float:
+            return float(np.asarray(event.guard(t, x, p))[member])
+
+        def apply(t: float, x: Array, p: Array) -> Array:
+            return x.copy() if reset is None else reset(t, x, p, member)
+
+        return EventKernel(event.label, guard, apply, event.direction, event.terminal).prepare()
+
+    @staticmethod
+    def _get_crossed(direction: int, g0: Array, g1: Array) -> Array:
+        """Return whether guards cross zero in their direction between two values.
+
+        There is one result per member.
+        """
+        upwards = (g0 < 0) & (g1 >= 0)
+        downwards = (g0 > 0) & (g1 <= 0)
+        return np.asarray((direction >= 0) & upwards | (direction <= 0) & downwards)
+
+    def get_crossing(
+        self,
+        t0: float,
+        t1: float,
+        x0: Array,
+        x1: Array,
+        *,
+        p: Array,
+        interpolant: Interpolant,
+        include_hidden: bool = True,
+    ) -> tuple[float, int] | None:
+        """Return the earliest event crossing in a step.
+
+        It comes with its time and the index of its event. An event of the members of a group crosses once per member,
+        and each member has its own index. The events that cross with the earliest one, within the minimum separation,
+        are kept for `apply`, since their guards have changed sign by the time the run restarts.
+
+        Args:
+            t0:
+                The start of the step.
+
+            t1:
+                The end of the step.
+
+            x0:
+                The state at the start.
+
+            x1:
+                The state at the end.
+
+            p:
+                The parameter vector.
+
+            interpolant:
+                The state as a function of time within the step.
+
+            include_hidden:
+                Whether to locate hidden events, which only restart adaptive integrators at switches of the drift.
+                Fixed-step integrators step over those switches, so they leave them out.
+
+        Returns:
+            crossing:
+                The time and the event index, or `None` when no guard crosses zero in its direction.
+        """
+        found: list[tuple[float, int]] = []
+        for index, event in enumerate(self.problem.events):
+            if event.hidden and not include_hidden:
+                continue
+            g0 = np.atleast_1d(np.asarray(event.guard(t0, x0, p), dtype=float))
+            g1 = np.atleast_1d(np.asarray(event.guard(t1, x1, p), dtype=float))
+            for member in np.flatnonzero(self._get_crossed(event.direction, g0, g1)):
+                slot = int(member) if event.members else None
+                single = event if slot is None else self._get_member_event(event, slot)
+                time = (
+                    t1
+                    if g1[member] == 0
+                    else self._get_past_root(single, float(g0[member]), t0, t1, p=p, interpolant=interpolant)
+                )
+                found.append((time, self._slot_of[(index, slot)]))
+        if not found:
+            return None
+        earliest = min(found, key=lambda item: item[0])
+        reach = earliest[0] + SEPARATION * max(1.0, abs(earliest[0]))
+        self._tied = [slot for time, slot in found if time <= reach and slot != earliest[1]]
+        return earliest
+
+    @staticmethod
+    def _get_past_root(
+        event: EventKernel,
+        g0: float,
+        t0: float,
+        t1: float,
+        *,
+        p: Array,
+        interpolant: Interpolant,
+    ) -> float:
+        """Return the root of a guard in a step, moved just past it.
+
+        The guard has already changed sign there.
+        """
+
+        def guard(s: float) -> float:
+            return float(event.guard(s, interpolant(s), p))
+
+        time = brentq(guard, t0, t1, xtol=1e-13, rtol=1e-12)
+        nudge = 1e-15 * max(1.0, abs(time))
+        while time < t1 and np.sign(guard(time)) == np.sign(g0):
+            time, nudge = min(t1, time + nudge), 2 * nudge
+        return time
+
+    def _fire(self, time: float, index: int, state: Array, p: Array) -> Array:
+        """Apply the reset of one event at its time and record it.
+
+        A terminal event stops the run.
+        """
+        position, member = self._slots[index]
+        event = self.problem.events[position]
+        if event.hidden:
+            return state.copy()
+        last = self._last.get((event.label, member))
+        if last is not None and time - last < SEPARATION * max(1.0, abs(time)):
+            error_msg = (
+                f'Event {event.label} fired again at t = {time} right after its previous firing, which signals '
+                'chattering. Change the reset so that the guard leaves zero, or end the run with a terminal event.'
+            )
+            raise SolverError(error_msg)
+        self._last[(event.label, member)] = time
+        single = event if member is None else self._get_member_event(event, member)
+        after = single.apply(RunState(time, state, p)).values_
+        self.records.append(_EventRecord(event.label, time, state.copy(), after.copy(), member))
+        if event.terminal:
+            self.stopped_at = time
+        return after
+
+    def apply(self, time: float, index: int, state: Array, p: Array) -> Array:
+        """Apply the resets of an event and the events tied with it.
+
+        They apply in the order the system declares them. Every reset reads the state the one before it left. A terminal
+        event stops the run after the resets of its step.
+
+        Args:
+            time:
+                The time of the crossing.
+
+            index:
+                The index of the event, as the crossing returns it.
+
+            state:
+                The state at the crossing.
+
+            p:
+                The parameter vector.
+
+        Returns:
+            state:
+                The state after the resets.
+
+        Raises:
+            SolverError:
+                The event fires again within the minimum separation, which signals chattering.
+        """
+        after = state
+        for slot in sorted((index, *self._tied)):
+            after = self._fire(time, slot, after, p)
+        self._tied = []
+        return after
+
+    @staticmethod
+    def _find_bounds(problem: Problem, t: float, until: float) -> list[float]:
+        """Return the breakpoints between two times followed by the end time.
+
+        Args:
+            problem:
+                The compiled problem.
+
+            t:
+                The start time.
+
+            until:
+                The end time.
+
+        Returns:
+            bounds:
+                The times a step must not cross, in increasing order.
+        """
+        return [*problem.breakpoints.get_between(t, until), until]
+
+    @staticmethod
+    def _find_left_limit(bound: float) -> float:
+        """Return the last time before a bound.
+
+        Inputs that jump at the bound still take their earlier value there.
+
+        Args:
+            bound:
+                The bound.
+
+        Returns:
+            time:
+                The largest float below the bound.
+        """
+        return float(np.nextafter(bound, -math.inf))
+
+    @staticmethod
+    def _find_smallest_delay(problem: Problem) -> float:
+        """Return the smallest delay of a problem, or infinity without delays.
+
+        Args:
+            problem:
+                The compiled problem.
+
+        Returns:
+            delay:
+                The smallest delay.
+        """
+        return min((delay.minimum for delay in problem.delays), default=math.inf)
+
+
+class _History:
+    """A record of the past states of a run, and the history given before its start."""
+
+    def __init__(self, problem: Problem, start: float, state: Array, *, extrapolate: bool = False) -> None:
+        self.start = start
+        self.extrapolate = extrapolate
+        self.initial = state.copy()
+        self.declared: dict[int, tuple[Callable[[float], object], int] | float] = {}
+        for name, value in problem.history.items():
+            entry = problem.states.get_entry(name)
+            for offset in range(entry.size):
+                if callable(value):
+                    self.declared[entry.start + offset] = (value, offset)
+                    continue
+                values = np.ravel(np.asarray(value, dtype=float))
+                self.declared[entry.start + offset] = float(values[offset % values.size])
+        self.starts: list[float] = []
+        self.segments: list[tuple[float, float, Interpolant]] = []
+        self.span = max((delay.minimum for delay in problem.delays), default=0.0)
+
+    def add(self, first: float, last: float, interpolant: Interpolant) -> None:
+        """Add the states between two times.
+
+        Segments older than any delay can reach are dropped.
+
+        Args:
+            first:
+                The start of the segment.
+
+            last:
+                The end of the segment.
+
+            interpolant:
+                The function that returns the state vector at a time of the segment.
+        """
+        self.starts.append(first)
+        self.segments.append((first, last, interpolant))
+
+    def truncate(self, time: float) -> None:
+        """End the last segment at a time.
+
+        An example is the time of an event that changed the state.
+
+        Args:
+            time:
+                The new end of the last segment.
+        """
+        if self.segments:
+            first, _, interpolant = self.segments[-1]
+            self.segments[-1] = (first, time, interpolant)
+
+    def _get_declared(self, index: int, time: float) -> float:
+        """Return a component of the declared history at a time before the start."""
+        value = self.declared[index]
+        if isinstance(value, tuple):
+            function, offset = value
+            values = np.ravel(np.asarray(function(time), dtype=float))
+            return float(values[offset % values.size])
+        return float(value)
+
+    def get_value(self, time: float, indices: Indices) -> Array:
+        """Return state components at a past time.
+
+        They come from the run or from the declared history before the start.
+
+        Args:
+            time:
+                The past time.
+
+            indices:
+                The flat state indices.
+
+        Returns:
+            values:
+                The values of the components.
+
+        Raises:
+            SolverError:
+                The time is after the last recorded segment, and the history does not extrapolate.
+        """
+        if time <= self.start:
+            return np.asarray(
+                [
+                    self._get_declared(index, time) if index in self.declared else self.initial[index]
+                    for index in map(int, indices)
+                ],
+                dtype=float,
+            )
+        position = bisect.bisect_right(self.starts, time) - 1
+        if position < 0:
+            return self.initial[indices]
+        _, last, interpolant = self.segments[position]
+        if self.extrapolate:
+            return np.asarray(interpolant(time), dtype=float)[indices]
+        if time > last + 1e-9 * max(1.0, abs(last)):
+            error_msg = (
+                f'A delay reads the state at t = {time}, after the last integrated time {last}. Keep solver steps '
+                'below the smallest delay.'
+            )
+            raise SolverError(error_msg)
+        return np.asarray(interpolant(min(time, last)), dtype=float)[indices]
+
+    @staticmethod
+    def _copy_with_delays(problem: Problem, history: '_History | None', t: float, x: Array, p: Array) -> Array:
+        """Return the parameter vector with every delayed state read from the history.
+
+        Args:
+            problem:
+                The compiled problem.
+
+            history:
+                The history of the run, or `None` without delays.
+
+            t:
+                The time.
+
+            x:
+                The state vector.
+
+            p:
+                The parameter vector.
+
+        Returns:
+            parameters:
+                The parameters with the hidden parameters of delays filled.
+        """
+        if history is None or not problem.delays:
+            return p
+        filled = p.copy()
+        for delay in problem.delays:
+            filled[delay.parameters] = history.get_value(t - max(delay.tau(t, x, p), 0.0), delay.states)
+        return filled
+
+    @staticmethod
+    def _open_history(problem: Problem, history: '_History | None', t: float, x: Array) -> '_History | None':
+        """Return the history of a run.
+
+        When the problem has delays and none is kept yet, it is started at a time and state.
+
+        Args:
+            problem:
+                The compiled problem.
+
+            history:
+                The history kept so far, or `None`.
+
+            t:
+                The start time.
+
+            x:
+                The state at the start.
+
+        Returns:
+            history:
+                The history, or `None` without delays.
+        """
+        if problem.delays and history is None:
+            return _History(problem, t, x)
+        return history
 
 
 class BaseSolver[P: BaseProblem](BaseConfig[P, Step]):
@@ -301,8 +735,8 @@ class BaseSolver[P: BaseProblem](BaseConfig[P, Step]):
         until: float,
         *,
         dt: float,
-        locator: EventLocator,
-        history: History | None,
+        locator: _EventLocator,
+        history: _History | None,
         bounded: BoundaryFunction,
         take: InterpolatingStepFunction,
     ) -> Array:
@@ -348,13 +782,13 @@ class BaseSolver[P: BaseProblem](BaseConfig[P, Step]):
                 The step exceeds the smallest delay.
         """
         problem = locator.problem
-        smallest = EventLocator._find_smallest_delay(problem)
+        smallest = _EventLocator._find_smallest_delay(problem)
         if dt > smallest:
             error_msg = f'The step dt = {dt} of the solver exceeds the smallest delay {smallest}. Take a smaller step.'
             raise SolverError(error_msg)
         state, time = x.copy(), t
-        for bound in EventLocator._find_bounds(problem, t, until):
-            ceiling = EventLocator._find_left_limit(bound)
+        for bound in _EventLocator._find_bounds(problem, t, until):
+            ceiling = _EventLocator._find_left_limit(bound)
             while time < bound - RESTART * max(1.0, abs(bound)):
                 step = min(dt, bound - time)
                 following, interpolant = take(time, state, step, ceiling)

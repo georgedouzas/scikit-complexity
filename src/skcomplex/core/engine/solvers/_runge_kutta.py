@@ -14,8 +14,7 @@ from ...types import Array
 from ..problems import Problem
 from ..problems._steps import step_count
 from ..types import Interpolant
-from ._base import BaseSolver
-from ._history import History
+from ._base import BaseSolver, _History
 from ._solver import Solver
 
 SECOND_ORDER = 2
@@ -151,12 +150,12 @@ class RungeKuttaSolver(Solver):
         """
         problem = self.problem_
         drift = self._get_drift()
-        history = self.history_ = History._open_history(problem, self.history_, t, x)
+        history = self.history_ = _History._open_history(problem, self.history_, t, x)
 
         def take_euler(time: float, state: Array, step: float, ceiling: float) -> tuple[Array, Interpolant]:
             """Return the state after one step and its straight line over the step."""
             start = min(time, ceiling)
-            slope = drift(start, state, History._copy_with_delays(problem, history, start, state, p))
+            slope = drift(start, state, _History._copy_with_delays(problem, history, start, state, p))
             following = state + step * slope
 
             def interpolant(moment: float) -> Array:
@@ -170,7 +169,7 @@ class RungeKuttaSolver(Solver):
 
             def field(time: float, state: Array) -> Array:
                 time = min(time, ceiling)
-                return drift(time, state, History._copy_with_delays(problem, history, time, state, p))
+                return drift(time, state, _History._copy_with_delays(problem, history, time, state, p))
 
             following = self._get_rk4_step(field, time, state, step)
             interpolant = self._get_hermite(

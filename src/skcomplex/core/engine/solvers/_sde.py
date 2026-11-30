@@ -14,8 +14,7 @@ from ...errors import ValidationError
 from ...types import Array
 from ..problems._steps import step_count
 from ..types import Interpolant
-from ._base import BaseSolver
-from ._history import History
+from ._base import BaseSolver, _History
 from ._solver import Solver
 
 
@@ -227,10 +226,10 @@ class SDESolver(Solver):
         Delays are read and events located by linear interpolation of every step.
         """
         problem = self.problem_
-        history = self.history_ = History._open_history(problem, self.history_, t, x)
+        history = self.history_ = _History._open_history(problem, self.history_, t, x)
 
         def take(time: float, state: Array, step: float, ceiling: float) -> tuple[Array, Interpolant]:
-            parameters = History._copy_with_delays(problem, history, time, state, p)
+            parameters = _History._copy_with_delays(problem, history, time, state, p)
             noise = self._draw_increments(math.sqrt(step))
             following = self._increment(time, state, parameters, step=step, noise=noise, end=min(time + step, ceiling))
             start, end = state.copy(), following.copy()

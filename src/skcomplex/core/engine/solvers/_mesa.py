@@ -24,7 +24,7 @@ from shapely import Point, Polygon, STRtree
 from ..._tags import SolverTags, Tags
 from ...components.elements import BaseElement
 from ...components.laws import BaseLaw
-from ...components.laws.utils._draws import _DrawFunction
+from ...components.laws.utils._draws import get_draw_arguments
 from ...components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
 from ...enums import DrawKind, VariableKind
 from ...errors import ConservationError, SimulationError, SpaceError, ValidationError
@@ -223,7 +223,7 @@ class SystemView:
             ValidationError:
                 The distribution is unknown, or an argument is missing or unknown.
         """
-        named = _DrawFunction._get_arguments(name, distribution, arguments)
+        named = get_draw_arguments(name, distribution, arguments)
         if distribution not in DrawKind and not hasattr(stats, distribution):
             error_msg = (
                 f'The draw {name!r} takes the distribution {distribution!r}, which scipy.stats does not provide.'
