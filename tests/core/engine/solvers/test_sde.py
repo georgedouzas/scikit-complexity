@@ -1,4 +1,4 @@
-"""Test the `EulerMaruyamaSolver` class."""
+"""Test the solver of stochastic differential equations."""
 
 import dataclasses
 import math
@@ -12,7 +12,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import BaseLaw, NoiseLaw
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver, HeunSolver, Step
+from skcomplex.core.engine.solvers import SDESolver, Step
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role, WienerProcess
@@ -48,7 +48,7 @@ def _correlated(covariance: npt.ArrayLike, backend: object) -> System:
     return System(
         elements=[Element('a', values={'n': 0.0}), Element('b', values={'n': 0.0})],
         interactions=[DriveInteraction('drive', first='a', second='b', noise=noise)],
-        solver=EulerMaruyamaSolver(dt=1.0),
+        solver=SDESolver(dt=1.0),
         backend=backend,
     )
 
@@ -60,7 +60,7 @@ def test_euler_maruyama_without_noise_matches_ode():
         interactions=[GeometricBrownianMotionInteraction('gbm', target='s', mu=1.0, sigma=0.0)],
     )
     problem = system.prepare()._problem
-    stepper = EulerMaruyamaSolver(dt=1e-4)
+    stepper = SDESolver(dt=1e-4)
     stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     state = stepper.run(Step(0.0, problem.initial_state, problem.initial_parameters, 1.0)).state_
     assert state[0] == pytest.approx(np.e, rel=1e-3)
@@ -70,8 +70,8 @@ def test_euler_maruyama_nonpositive_dt_raises_error():
     """Test that the internal step must be positive."""
     system = System(elements=[AssetElement('s')], interactions=[GeometricBrownianMotionInteraction('gbm', target='s')])
     problem = system.prepare()._problem
-    with pytest.raises(ValidationError, match=r'dt of EulerMaruyamaSolver is 0\.0'):
-        EulerMaruyamaSolver(dt=0.0).prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
+    with pytest.raises(ValidationError, match=r'dt of SDESolver is 0\.0'):
+        SDESolver(dt=0.0).prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
 
 
 def test_euler_maruyama_same_seed_on_both_backends():
@@ -80,7 +80,7 @@ def test_euler_maruyama_same_seed_on_both_backends():
     for backend in (NumpyBackend(), NumbaBackend()):
         problem = GeometricBrownianMotionSystem(backend=backend).prepare().system_._problem
         rng = np.random.default_rng(0)
-        stepper = EulerMaruyamaSolver(dt=0.1)
+        stepper = SDESolver(dt=0.1)
         stepper.prepare(dataclasses.replace(problem, random_state=rng))
         states.append(stepper.run(Step(0.1, problem.initial_state, problem.initial_parameters, 0.4)).state_)
         three_steps = np.random.default_rng(0)
@@ -96,13 +96,13 @@ def _common_noise(s):
 
 
 @pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend], ids=['numpy', 'numba'])
-@pytest.mark.parametrize('stepper', [EulerMaruyamaSolver, HeunSolver])
-def test_shared_process_keeps_difference(backend, stepper):
+@pytest.mark.parametrize('method', ['euler-maruyama', 'heun'])
+def test_shared_process_keeps_difference(backend, method):
     """Test that one process driving two states keeps their difference at every frame, with correlation 1."""
     system = System(
         elements=[Element('pair', values={'x': 1.0, 'y': 1.0})],
         interactions=[Interaction('noise', roles={'target': 'pair'}, laws=_common_noise)],
-        solver=stepper(dt=0.01),
+        solver=SDESolver(method=method, dt=0.01),
         backend=backend(),
         random_state=0,
     )
@@ -135,7 +135,7 @@ def test_shared_stratonovich_process_has_exact_mean():
     system = System(
         elements=[Element('crosses', values={'x': np.ones(4000), 'y': np.full(4000, 0.5)}, size=4000)],
         interactions=[Interaction('noise', roles={'target': 'crosses'}, laws=cross_noise)],
-        solver=EulerMaruyamaSolver(dt=0.01),
+        solver=SDESolver(dt=0.01),
         random_state=0,
     )
     state = system.prepare().simulate(until=1, dt=1.0).states[-1]

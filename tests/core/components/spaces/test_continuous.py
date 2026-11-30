@@ -7,7 +7,7 @@ from sklearn.base import clone
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.engine.solvers import RK4Solver, ScipyODESolver
+from skcomplex.core.engine.solvers import RungeKuttaSolver, ScipyODESolver
 from skcomplex.core.errors import SpaceError, ValidationError
 from skcomplex.core.systems import System
 
@@ -125,7 +125,7 @@ def test_periodic_box_wraps_leaving_particle():
     assert trajectory.get_values("p.x'")[-1, 0, 0] == pytest.approx(1.0)
 
 
-@pytest.mark.parametrize('solver', [RK4Solver(), ScipyODESolver()], ids=['rk4', 'scipy'])
+@pytest.mark.parametrize('solver', [RungeKuttaSolver(), ScipyODESolver()], ids=['rk4', 'scipy'])
 def test_long_frame_keeps_particle_in_reflecting_box(solver):
     """Test that a frame of duration 5 reflects a particle four times and ends at 0.5 with velocity -1."""
     trajectory = _ball(0.5, 1.0, 'reflecting', solver).prepare().simulate(until=5, dt=5.0)

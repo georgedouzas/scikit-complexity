@@ -14,14 +14,12 @@ from skcomplex.core.components.laws import EventLaw, NoiseLaw, RateLaw
 from skcomplex.core.components.laws.utils import pulse_train, series, step
 from skcomplex.core.engine.runtime import BaseObserver
 from skcomplex.core.engine.solvers import (
-    EulerMaruyamaSolver,
     GillespieSolver,
-    HeunSolver,
-    MilsteinSolver,
-    RK4Solver,
+    RungeKuttaSolver,
     ScipyODESolver,
+    SDESolver,
     Step,
-    VelocityVerletSolver,
+    SymplecticSolver,
 )
 from skcomplex.core.errors import SolverError, TagError, ValidationError
 from skcomplex.core.systems import System
@@ -146,7 +144,7 @@ def test_hutchinson_settles_below_threshold():
     assert values[-1] == pytest.approx(100, abs=1e-3)
 
 
-@pytest.mark.parametrize('solver', [ScipyODESolver, RK4Solver])
+@pytest.mark.parametrize('solver', [ScipyODESolver, RungeKuttaSolver])
 def test_delayed_decay_matches_method_of_steps(solver):
     """Test that `x' = -x(t - 1)` with history 1 matches its exact solution `1 - t + (t - 1)^2 / 2` on [1, 2]."""
     trajectory = _system('d', _delayed, solver(), x=1.0).prepare().simulate(until=2, dt=0.1)
@@ -166,7 +164,7 @@ def test_history_is_keyed_by_state():
     assert _system('d', _delayed, x=1.0, **{'x[-1]': 2.0}).prepare()._problem.history == {'d.x': 2.0}
 
 
-@pytest.mark.parametrize('solver', [ScipyODESolver, RK4Solver])
+@pytest.mark.parametrize('solver', [ScipyODESolver, RungeKuttaSolver])
 def test_bouncing_ball_impact_times(solver):
     """Test that the impact times of a ball with restitution 0.8 match the analytic times within 1e-6."""
     trajectory = BouncingBallSystem(solver=solver()).prepare().simulate(until=3.3, dt=0.01)
@@ -199,7 +197,7 @@ def test_event_without_reset_fires_once():
     assert trajectory.get_values('m.x')[-1] == pytest.approx(-1.0)
 
 
-@pytest.mark.parametrize('solver', [ScipyODESolver, RK4Solver])
+@pytest.mark.parametrize('solver', [ScipyODESolver, RungeKuttaSolver])
 def test_chattering_event_raises(solver):
     """Test that an event whose reset puts the state back just before the guard, so it fires again, raises an error."""
 
@@ -212,7 +210,7 @@ def test_chattering_event_raises(solver):
         _system('c', sticky, solver(), x=1.0).prepare().simulate(until=2, dt=0.5)
 
 
-@pytest.mark.parametrize('solver', [ScipyODESolver, RK4Solver])
+@pytest.mark.parametrize('solver', [ScipyODESolver, RungeKuttaSolver])
 def test_step_response(solver):
     """Test that a first-order system is unforced before a step at 5 and follows the step response after it."""
     trajectory = _system('f', _first_order, solver(), y=0.0, k=1.0).prepare().simulate(until=10, dt=0.25)
@@ -242,13 +240,13 @@ def test_schedule_ramps_a_parameter():
     assert trajectory.parameters[:, 0].tolist() == [1.0, 2.0, 3.0, 4.0]
 
 
-@pytest.mark.parametrize('stepper', [EulerMaruyamaSolver, MilsteinSolver, HeunSolver])
-def test_stratonovich_geometric_brownian_motion(stepper):
+@pytest.mark.parametrize('method', ['euler-maruyama', 'milstein', 'heun'])
+def test_stratonovich_geometric_brownian_motion(method):
     """Test that the Stratonovich mean of geometric Brownian motion at 1 is exp(mu + sigma^2 / 2) within 3 SE."""
     system = _geometric_system('stratonovich').prepare()._problem
     values = np.asarray(
         [
-            stepper(dt=0.01)
+            SDESolver(method=method, dt=0.01)
             .prepare(dataclasses.replace(system, random_state=seed))
             .run(Step(0.0, system.initial_state, system.initial_parameters, 1.0))
             .state_[0]
@@ -282,7 +280,7 @@ def test_milstein_and_heun_converge_on_additive_noise():
         x = s.target.x
         return [RateLaw(x.diff(s.t), -x), NoiseLaw(x, 1.0)]
 
-    for stepper in (MilsteinSolver(dt=0.01), HeunSolver(dt=0.01)):
+    for stepper in (SDESolver(method='milstein', dt=0.01), SDESolver(method='heun', dt=0.01)):
         system = _system('o', ornstein, stepper, x=0.0).prepare()
         trajectory = system.set_params(random_state=0).prepare().simulate(until=1000, dt=1.0)
         assert np.var(trajectory.get_values('o.x')[100:]) == pytest.approx(0.5, rel=0.2)
@@ -292,7 +290,7 @@ def test_steppers_without_hybrid_path_reject_events():
     """Test that velocity Verlet and Gillespie name the steppers to use for events and delays."""
     problem = BouncingBallSystem().prepare().system_._problem
     with pytest.raises(SolverError, match='does not integrate delays or events'):
-        VelocityVerletSolver().prepare(dataclasses.replace(problem, random_state=0))
+        SymplecticSolver().prepare(dataclasses.replace(problem, random_state=0))
     with pytest.raises(TagError, match='GillespieSolver'):
         GillespieSolver().prepare(dataclasses.replace(problem, random_state=0))
 
@@ -300,7 +298,7 @@ def test_steppers_without_hybrid_path_reject_events():
 def test_fixed_step_longer_than_delay_is_rejected():
     """Test that a fixed step longer than the smallest delay raises an error."""
     with pytest.raises(SolverError, match='smallest delay'):
-        _system('d', _delayed, RK4Solver(dt=2.0), x=1.0).prepare().simulate(until=2, dt=2.0)
+        _system('d', _delayed, RungeKuttaSolver(dt=2.0), x=1.0).prepare().simulate(until=2, dt=2.0)
 
 
 def test_events_are_attached_to_frames():

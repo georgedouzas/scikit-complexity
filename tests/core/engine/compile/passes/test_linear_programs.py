@@ -14,7 +14,7 @@ from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.problems import RunState
-from skcomplex.core.engine.solvers import CoSimulationSolver, RK4Solver
+from skcomplex.core.engine.solvers import CoSimulationSolver, RungeKuttaSolver
 from skcomplex.core.enums import FormKind
 from skcomplex.core.errors import InfeasibleError, ValidationError
 from skcomplex.core.systems import System
@@ -543,7 +543,7 @@ def test_cosimulated_program_compiles_to_a_map_and_an_ode_partition():
 def test_cosimulated_program_matches_the_closed_form_of_raman():
     """Test one synchronisation interval against the closed form of Raman's Eqs. 9.8 and 9.9."""
     interval = 0.1
-    solver = CoSimulationSolver(sync_dt=interval, solvers={'medium': RK4Solver(dt=0.001)})
+    solver = CoSimulationSolver(sync_dt=interval, solvers={'medium': RungeKuttaSolver(dt=0.001)})
     trajectory = _culture(nested=True, solver=solver).prepare().simulate(until=interval, dt=interval)
     uptake = 10 * 10.0 / (0.015 + 10.0)
     mu = 0.1 * uptake
@@ -557,10 +557,12 @@ def test_cosimulated_program_approaches_the_direct_approach():
     """Test that the error against the direct approach falls at least linearly with the interval."""
     errors = []
     for interval in (0.1, 0.05, 0.025):
-        solver = CoSimulationSolver(sync_dt=interval, solvers={'medium': RK4Solver(dt=0.001)})
+        solver = CoSimulationSolver(sync_dt=interval, solvers={'medium': RungeKuttaSolver(dt=0.001)})
         system = _culture(nested=True, glucose=0.5, solver=solver).prepare()
         errors.append(system.simulate(until=0.5, dt=0.1).get_values('medium/culture.x')[-1])
-    direct = _culture(nested=False, glucose=0.5, solver=RK4Solver(dt=0.001)).prepare().simulate(until=0.5, dt=0.1)
+    direct = (
+        _culture(nested=False, glucose=0.5, solver=RungeKuttaSolver(dt=0.001)).prepare().simulate(until=0.5, dt=0.1)
+    )
     reference = float(direct.get_values('culture.x')[-1])
     gaps = [abs(float(item) - reference) for item in errors]
     assert gaps[1] <= gaps[0] * 0.75
@@ -599,9 +601,9 @@ def test_group_program_on_a_single_site_matches_the_well_mixed_culture():
     mixed = System(
         elements=[_cell(biomass=1.0), _medium(glucose=5.0)],
         interactions=[CellInteraction('growth'), UptakeInteraction('u')],
-        solver=RK4Solver(dt=0.01),
+        solver=RungeKuttaSolver(dt=0.01),
     )
-    single = _lattice_system(1, np.array([0]), solver=RK4Solver(dt=0.01))
+    single = _lattice_system(1, np.array([0]), solver=RungeKuttaSolver(dt=0.01))
     first = mixed.prepare().simulate(until=0.5, dt=0.1)
     second = single.prepare().simulate(until=0.5, dt=0.1)
     assert float(np.ravel(second.get_values('cells.biomass'))[-1]) == pytest.approx(
@@ -612,7 +614,7 @@ def test_group_program_on_a_single_site_matches_the_well_mixed_culture():
 
 def test_recorded_exchange_is_zero_after_depletion():
     """Test that a trajectory holds the uptake at every frame, and that it is zero once the substrate is gone."""
-    system = _culture(nested=False, biomass=1.0, glucose=0.1, solver=RK4Solver(dt=0.001))
+    system = _culture(nested=False, biomass=1.0, glucose=0.1, solver=RungeKuttaSolver(dt=0.001))
     trajectory = system.prepare().simulate(until=2.0, dt=0.1)
     uptake = trajectory.get_values('fluxes.uptake')
     assert len(uptake) == len(trajectory.times)

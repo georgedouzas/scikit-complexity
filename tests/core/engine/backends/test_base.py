@@ -27,12 +27,12 @@ from skcomplex.core.engine.backends import (
 )
 from skcomplex.core.engine.problems._lowered_kernels import LoweredKernels
 from skcomplex.core.engine.solvers import (
-    EulerMaruyamaSolver,
     GillespieSolver,
     IterationSolver,
-    RK4Solver,
+    RungeKuttaSolver,
+    SDESolver,
     Step,
-    VelocityVerletSolver,
+    SymplecticSolver,
 )
 from skcomplex.core.enums import FormKind, OrderKind
 from skcomplex.core.errors import BackendWarning, SolverError
@@ -437,7 +437,7 @@ def test_rk4_matches_exponential(backend, numba_backend):
         interactions=[GrowthInteraction('g', target='a')],
     )
     problem = _problem(system, numba_backend if backend == 'numba' else NumpyBackend())
-    stepper = RK4Solver(dt=0.001)
+    stepper = RungeKuttaSolver(dt=0.001)
     stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     state = stepper.run(Step(0.0, problem.initial_state, problem.initial_parameters, 1.0)).state_
     assert np.allclose(state, np.e, rtol=1e-10)
@@ -463,7 +463,7 @@ def test_compiled_euler_maruyama_is_reproducible(numba_backend):
         _run(
             _herds(VolatilityInteraction('vol', target='herds')),
             2,
-            EulerMaruyamaSolver(dt=1e-3),
+            SDESolver(dt=1e-3),
             numba_backend,
             dt=0.1,
             random_state=5,
@@ -492,7 +492,7 @@ def test_velocity_verlet_conserves_energy(backend, numba_backend):
         space=ContinuousSpace(n_dim=1),
     )
     runner = numba_backend if backend == 'numba' else NumpyBackend()
-    trajectory = _run(system, 1000, VelocityVerletSolver(dt=0.01), runner, dt=10.0)
+    trajectory = _run(system, 1000, SymplecticSolver(dt=0.01), runner, dt=10.0)
     energy = 0.5 * trajectory.get_values("p.x'")[:, 0, 0] ** 2 + 0.5 * trajectory.get_values('p.x')[:, 0, 0] ** 2
     assert np.allclose(energy, energy[0], rtol=1e-3)
 
@@ -500,7 +500,7 @@ def test_velocity_verlet_conserves_energy(backend, numba_backend):
 def test_velocity_verlet_needs_position_pairs():
     """Test that velocity Verlet names the states that are neither positions nor velocities."""
     with pytest.raises(SolverError, match=r'herds\.x are neither'):
-        _run(_herds(CompiledGrowthInteraction('growth', target='herds')), 1, VelocityVerletSolver())
+        _run(_herds(CompiledGrowthInteraction('growth', target='herds')), 1, SymplecticSolver())
 
 
 def test_backend_substituted_for_a_form_is_reported():

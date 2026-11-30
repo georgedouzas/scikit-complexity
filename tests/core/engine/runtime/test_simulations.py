@@ -22,7 +22,7 @@ from skcomplex.core.components.spaces import ContinuousSpace, NetworkSpace
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.runtime import BaseObserver, ConservationObserver, RealTimeClock
 from skcomplex.core.engine.runtime._simulations import Simulation
-from skcomplex.core.engine.solvers import GillespieSolver, RK4Solver, ScipyODESolver
+from skcomplex.core.engine.solvers import GillespieSolver, RungeKuttaSolver, ScipyODESolver
 from skcomplex.core.engine.solvers._defaults import DEFAULT_SOLVERS
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.core.errors import ParameterError, SimulationError, TagError, ValidationError
@@ -424,7 +424,7 @@ def test_unnamed_noise_reproduces_stored_trajectory(backend):
     np.testing.assert_array_equal(trajectory.get_values('asset.price'), STORED_GEOMETRIC_BROWNIAN_MOTION)
 
 
-class _ReleaseCountingSolver(RK4Solver):
+class _ReleaseCountingSolver(RungeKuttaSolver):
     """RK4 solver that counts the final runs that release it."""
 
     def _prepare(self, context):

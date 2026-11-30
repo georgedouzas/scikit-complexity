@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.engine.solvers import LammpsSolver, VelocityVerletSolver
+from skcomplex.core.engine.solvers import LammpsSolver, SymplecticSolver
 from skcomplex.core.systems import System
 from skcomplex.systems.physics.common.particles import (
     LAMMPS_FIXES,
@@ -17,7 +17,7 @@ from skcomplex.systems.physics.common.particles import (
 
 @pytest.mark.parametrize(
     'solver',
-    [VelocityVerletSolver(dt=0.001), LammpsSolver(dt=0.001, pairs=LAMMPS_PAIRS, fixes=LAMMPS_FIXES)],
+    [SymplecticSolver(dt=0.001), LammpsSolver(dt=0.001, pairs=LAMMPS_PAIRS, fixes=LAMMPS_FIXES)],
     ids=['native', 'lammps'],
 )
 def test_lammps_fixes_match_the_force_and_damping(solver):

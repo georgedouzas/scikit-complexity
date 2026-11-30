@@ -1,6 +1,6 @@
 """Test the `_alignment` module of `skcomplex.systems.physics.active_matter`."""
 
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver
+from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.systems.physics.active_matter import AligningActiveBrownianParticlesSystem
 
 from .conftest import _stationary_polarization
@@ -11,7 +11,7 @@ def test_aligning_active_brownian_particles_alignment_transition() -> None:
     polarizations = []
     for gamma in (0.02, 1.0):
         system = AligningActiveBrownianParticlesSystem(200, size=20.0, gamma=gamma, D_r=0.1, random_state=0)
-        prepared = system.set_params(solver=EulerMaruyamaSolver(dt=0.05)).prepare()
+        prepared = system.set_params(solver=SDESolver(dt=0.05)).prepare()
         trajectory = prepared.set_params(random_state=0).prepare().simulate(until=200, dt=1.0)
         polarizations.append(_stationary_polarization(trajectory, 100))
     low, high = polarizations

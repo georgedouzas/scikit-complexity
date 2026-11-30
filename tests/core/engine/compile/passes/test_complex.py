@@ -11,12 +11,9 @@ from skcomplex.core.components.laws.utils import laplacian, mod, reduction, wher
 from skcomplex.core.components.spaces import LatticeNeighborhood, LatticeSpace
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.solvers import (
-    CrankNicolsonSolver,
-    ETDRK4Solver,
-    IMEX2Solver,
-    IMEXEulerSolver,
-    RK4Solver,
+    RungeKuttaSolver,
     ScipyODESolver,
+    SplitSolver,
 )
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
@@ -24,7 +21,7 @@ from skcomplex.systems.physics.pattern_formation import GinzburgLandauElement, G
 
 from ..conftest import QuadraticElement, phase_system, quadratic_system
 
-STIFF = (IMEXEulerSolver(dt=0.05), IMEX2Solver(dt=0.05), CrankNicolsonSolver(dt=0.05))
+STIFF = (SplitSolver(dt=0.05), SplitSolver(method='imex2', dt=0.05), SplitSolver(method='crank-nicolson', dt=0.05))
 
 
 def _system(element, laws, **settings):
@@ -154,7 +151,7 @@ def test_backends_agree_on_complex_map():
         ScipyODESolver('Radau', rtol=1e-12, atol=1e-12),
         ScipyODESolver('BDF', rtol=1e-12, atol=1e-12),
         ScipyODESolver('LSODA', rtol=1e-12, atol=1e-12),
-        RK4Solver(dt=0.001),
+        RungeKuttaSolver(dt=0.001),
     ],
     ids=lambda solver: getattr(solver, 'method', type(solver).__name__),
 )
@@ -169,7 +166,7 @@ def test_ode_solvers_match_split_form(solver):
     ('solver', 'discretization'),
     [
         *((solver, discretization) for solver in STIFF for discretization in ('spectral', 'finite-difference')),
-        (ETDRK4Solver(dt=0.1), 'spectral'),
+        (SplitSolver(method='etdrk4', dt=0.1), 'spectral'),
     ],
 )
 def test_stiff_steppers_match_split_form(solver, discretization):
@@ -183,8 +180,8 @@ def test_stiff_steppers_match_split_form(solver, discretization):
 def test_complex_and_split_ginzburg_landau_agree():
     """Test that the complex and split Ginzburg-Landau equations agree to 1e-10 at every frame."""
     joined, split = _ginzburg_landau()
-    first = joined.set_params(solver=ETDRK4Solver(dt=0.1)).prepare().simulate(until=20, dt=1.0)
-    second = split.set_params(solver=ETDRK4Solver(dt=0.1)).prepare().simulate(until=20, dt=1.0)
+    first = joined.set_params(solver=SplitSolver(method='etdrk4', dt=0.1)).prepare().simulate(until=20, dt=1.0)
+    second = split.set_params(solver=SplitSolver(method='etdrk4', dt=0.1)).prepare().simulate(until=20, dt=1.0)
     amplitude = first.get_lattice('m.A')
     assert amplitude.shape == (21, 32, 32)
     assert amplitude.dtype == np.complex128
@@ -197,7 +194,11 @@ def test_free_schrodinger_equation_keeps_the_norm():
     packet = np.exp(-((positions - 32) ** 2) / 4 + 2j * positions)
     space = LatticeSpace((256,), spacing=0.25, discretization='spectral')
     wave = Element('wave', values={'psi': packet}, space=space)
-    system = _system(wave, lambda w, t: [RateLaw(w.psi, I / 2 * laplacian(w.psi))], solver=ETDRK4Solver(dt=0.01))
+    system = _system(
+        wave,
+        lambda w, t: [RateLaw(w.psi, I / 2 * laplacian(w.psi))],
+        solver=SplitSolver(method='etdrk4', dt=0.01),
+    )
     trajectory = system.prepare().simulate(until=5, dt=0.5)
     norms = (np.abs(trajectory.get_values('wave.psi')) ** 2).sum(axis=1)
     assert np.max(np.abs(norms / norms[0] - 1)) < 1e-8

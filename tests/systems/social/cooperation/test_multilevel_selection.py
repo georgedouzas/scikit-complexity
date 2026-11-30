@@ -14,7 +14,7 @@ from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import coordinate, divergence, moment
 from skcomplex.core.components.spaces import BaseSpace, LatticeSpace
-from skcomplex.core.engine.solvers import RK4Solver, SSPRKSolver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.systems.social.cooperation import (
@@ -108,7 +108,11 @@ def test_moment_over_a_simplex_weights_every_cell_by_its_volume() -> None:
     assert np.abs(values - 1.0).max() < 1e-12
 
 
-@pytest.mark.parametrize('solver', [RK4Solver(dt=0.01), SSPRKSolver()], ids=['rk4', 'ssprk'])
+@pytest.mark.parametrize(
+    'solver',
+    [RungeKuttaSolver(dt=0.01), RungeKuttaSolver(method='ssprk', dt=0.01)],
+    ids=['rk4', 'ssprk'],
+)
 def test_replicator_flow_on_a_simplex_conserves_the_density(solver: object) -> None:
     """Keep the total of a uniform density on the simplex within 1e-10 and the empty cells at zero."""
     space = _simplex(
@@ -131,7 +135,7 @@ def test_replicator_flow_on_a_simplex_conserves_the_density(solver: object) -> N
 
 def _final_density(system, until, dt=0.02):
     """Return the initial and final density of a system of group compositions."""
-    trajectory = system.set_params(solver=RK4Solver(dt=dt)).prepare().simulate(until=until, dt=until)
+    trajectory = system.set_params(solver=RungeKuttaSolver(dt=dt)).prepare().simulate(until=until, dt=until)
     values = trajectory.get_values('groups.x')
     return values[0], values[-1]
 

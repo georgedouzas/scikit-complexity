@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from skcomplex.core.engine.problems import Frame
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.chemistry.pattern_formation import BrusselatorSystem, GrayScottSystem, SchnakenbergSystem
 from skcomplex.systems.physics.heat import HeatDiffusionSystem
@@ -33,7 +33,10 @@ def _turing_wavelength(a, b, du, dv):
 def test_turing_spots_have_predicted_wavelength():
     """Test that the Schnakenberg system forms a stationary pattern with the wavelength of the linear prediction."""
     values = (
-        SchnakenbergSystem((256,), solver=RK4Solver(dt=0.01)).prepare().simulate(until=600, dt=50).get_values('cells.u')
+        SchnakenbergSystem((256,), solver=RungeKuttaSolver(dt=0.01))
+        .prepare()
+        .simulate(until=600, dt=50)
+        .get_values('cells.u')
     )
     wavelengths = [256 / np.argmax(np.abs(np.fft.rfft(row - row.mean()))) for row in values[-5:]]
     changes = np.abs(np.diff(values[-5:], axis=0)).max(axis=1)
@@ -56,7 +59,7 @@ def test_brusselator_and_heat_stay_bounded():
 
 def test_gray_scott_streams_images(tmp_path):
     """Test that both Gray-Scott fields are logged as images every frame."""
-    trajectory = GrayScottSystem((32, 32), solver=RK4Solver(dt=1.0)).prepare().simulate(until=40, dt=20)
+    trajectory = GrayScottSystem((32, 32), solver=RungeKuttaSolver(dt=1.0)).prepare().simulate(until=40, dt=20)
     problem, recording = trajectory.problem, Images()
     visual = RerunObserver().prepare(problem).visuals_[0].set_params(recording=recording).prepare(problem)
     for step in range(len(trajectory.times)):

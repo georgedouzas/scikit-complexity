@@ -7,7 +7,7 @@ from scipy.integrate import solve_ivp
 
 from skcomplex.core.analysis import alignment, defects
 from skcomplex.core.components.laws.utils import laplacian, partial, upwind
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.systems.physics.active_matter import (
     ActiveGelsSystem,
     DryActiveNematicsSystem,
@@ -89,7 +89,7 @@ def test_dry_active_nematics_conserves_the_density():
 def test_active_gels_passive_nematic_relaxes_to_the_scalar_order():
     """A uniform passive nematic has no flow, and its scalar order relaxes to `sqrt(-2 a / c)`."""
     a, c = -0.5, 2.0
-    system = ActiveGelsSystem((8, 8), a=a, c=c, zeta=0.0, perturbation=0.0, solver=RK4Solver(dt=0.05))
+    system = ActiveGelsSystem((8, 8), a=a, c=c, zeta=0.0, perturbation=0.0, solver=RungeKuttaSolver(dt=0.05))
     trajectory = system.prepare().simulate(until=30.0, dt=10.0, initial_state={'gel.Q': np.tile([0.2, 0.0], (64, 1))})
     assert np.abs(np.asarray(trajectory.get_values('u_x'))).max() < 1e-8
     assert np.abs(np.asarray(trajectory.get_values('u_y'))).max() < 1e-8
@@ -148,7 +148,7 @@ def _polar_film(zeta):
         film=True,
         zeta=zeta,
         perturbation=0.0,
-        solver=RK4Solver(dt=0.5),
+        solver=RungeKuttaSolver(dt=0.5),
         random_state=0,
     )
     rows = np.tile(np.arange(sites) * 2 * width / sites, 4)

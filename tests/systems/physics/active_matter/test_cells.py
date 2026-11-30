@@ -4,7 +4,7 @@ import math
 
 import numpy as np
 
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver
+from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.systems.physics.active_matter import SzaboCellsSystem
 
 
@@ -33,7 +33,7 @@ def test_szabo_cells_stay_disordered_when_dilute():
 def test_szabo_cells_repel_and_adhere():
     """Test that a pair closer than the equilibrium distance separates and a pair beyond it approaches."""
     for start, sign in ((0.7, 1), (0.95, -1)):
-        system = SzaboCellsSystem(2, density=2 / 100.0, eta=0.0, v0=0.0, solver=EulerMaruyamaSolver(dt=0.001))
+        system = SzaboCellsSystem(2, density=2 / 100.0, eta=0.0, v0=0.0, solver=SDESolver(dt=0.001))
         positions = np.array([[5.0, 5.0], [5.0 + start, 5.0]])
         trajectory = system.prepare().simulate(until=0.01, dt=0.01, initial_state={'cells.x': positions})
         gap = trajectory.get_values('cells.x')[-1]
@@ -42,7 +42,7 @@ def test_szabo_cells_repel_and_adhere():
 
 def test_szabo_cells_reads_neighbours_within_a_diameter():
     """Test that a pair beyond the diameter of a cell exerts no force."""
-    system = SzaboCellsSystem(2, density=2 / 100.0, eta=0.0, v0=0.0, solver=EulerMaruyamaSolver(dt=0.01))
+    system = SzaboCellsSystem(2, density=2 / 100.0, eta=0.0, v0=0.0, solver=SDESolver(dt=0.01))
     positions = np.array([[5.0, 5.0], [6.5, 5.0]])
     trajectory = system.prepare().simulate(until=0.1, dt=0.1, initial_state={'cells.x': positions})
     final = trajectory.get_values('cells.x')[-1]
@@ -52,7 +52,7 @@ def test_szabo_cells_reads_neighbours_within_a_diameter():
 def test_szabo_cells_uses_minimum_image_of_the_periodic_box():
     """Test that a pair across the boundary of the box adheres through it."""
     size = 10.0
-    system = SzaboCellsSystem(2, density=2 / size**2, eta=0.0, v0=0.0, solver=EulerMaruyamaSolver(dt=0.001))
+    system = SzaboCellsSystem(2, density=2 / size**2, eta=0.0, v0=0.0, solver=SDESolver(dt=0.001))
     positions = np.array([[0.2, 5.0], [9.25, 5.0]])
     trajectory = system.prepare().simulate(until=0.01, dt=0.01, initial_state={'cells.x': positions})
     final = trajectory.get_values('cells.x')[-1]

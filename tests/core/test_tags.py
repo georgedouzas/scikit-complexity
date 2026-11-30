@@ -23,9 +23,9 @@ from skcomplex.core.engine.backends import BaseBackend
 from skcomplex.core.engine.runtime._simulations import Simulation
 from skcomplex.core.engine.solvers import (
     BaseSolver,
-    EulerMaruyamaSolver,
     FractionalEulerMaruyamaSolver,
     IterationSolver,
+    SDESolver,
 )
 from skcomplex.core.engine.solvers._defaults import DEFAULT_SOLVERS
 from skcomplex.core.enums import (
@@ -129,7 +129,7 @@ def test_check_compatible_tells_fractional_noise_apart():
     """Test that fractional noise needs a solver that draws correlated increments."""
     fractional = _system(law_forms=frozenset({'noise'}), noise=frozenset({'fractional'}))
     with pytest.raises(TagError, match='noise fractional'):
-        check_compatible(EulerMaruyamaSolver(), fractional)
+        check_compatible(SDESolver(), fractional)
     check_compatible(FractionalEulerMaruyamaSolver(), fractional)
 
 
@@ -201,14 +201,25 @@ def _builds(klass):
     return True
 
 
-SOLVERS = [klass for klass in _concrete(BaseSolver) if _builds(klass)]
+def _variants(klass):
+    """Return a solver class built with its defaults, once per method of a solver with methods."""
+    return [klass(method=method) for method in klass._methods] if klass._methods else [klass()]
+
+
+def _name(solver):
+    """Return the name of a solver, with its method for a solver with methods."""
+    name = type(solver).__name__
+    return f'{name}-{solver.method}' if type(solver)._methods else name
+
+
+SOLVERS = [solver for klass in _concrete(BaseSolver) if _builds(klass) for solver in _variants(klass)]
 BACKENDS = [klass for klass in _concrete(BaseBackend) if _builds(klass)]
 
 
-@pytest.mark.parametrize('solver', SOLVERS, ids=lambda klass: klass.__name__)
+@pytest.mark.parametrize('solver', SOLVERS, ids=_name)
 def test_check_tags_of_every_solver(solver):
-    """Test that every solver states its form and what it runs as known values."""
-    tags = solver().get_tags()
+    """Test that every solver, with every method it takes, states its form and what it runs as known values."""
+    tags = solver.get_tags()
     held = tags.solver_tags
     assert (tags.kind, isinstance(held, SolverTags)) == ('solver', True)
     assert held.time <= set(TimeTag)

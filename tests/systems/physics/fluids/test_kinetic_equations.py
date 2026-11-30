@@ -10,10 +10,9 @@ from scipy.optimize import brentq
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.engine.solvers import (
-    EulerMaruyamaSolver,
-    RK4Solver,
+    RungeKuttaSolver,
     ScipyODESolver,
-    SSPRKSolver,
+    SDESolver,
     StrangSplittingSolver,
 )
 from skcomplex.core.errors import ValidationError
@@ -66,7 +65,7 @@ def test_bgk_sod_shock_tube_near_the_fluid_limit() -> None:
     """Match the exact Euler solution of the Sod shock tube within 2 percent in the L1 norm at a Knudsen of 1e-4."""
     positions, velocities = 200, 48
     system = BGKEquationSystem(positions=positions, velocities=velocities, knudsen=1e-4)
-    solver = StrangSplittingSolver(SSPRKSolver(dt=0.001), RK4Solver(dt=2e-4), dt=0.001)
+    solver = StrangSplittingSolver(RungeKuttaSolver(method='ssprk', dt=0.001), RungeKuttaSolver(dt=2e-4), dt=0.001)
     trajectory = system.set_params(solver=solver).prepare().simulate(dt=0.2)
     values = trajectory.get_values('gas.x')[-1].reshape(positions, velocities)
     width = 12.0 / velocities
@@ -129,7 +128,7 @@ def test_run_reaches_the_ornstein_uhlenbeck_variance():
     system = System(
         elements=[Element('walkers', values={'n': np.zeros(20_000)}, size=20_000)],
         interactions=[process],
-        solver=EulerMaruyamaSolver(dt=0.005),
+        solver=SDESolver(dt=0.005),
         random_state=0,
     )
     values = system.prepare().simulate(until=6, dt=0.5).get_values('walkers.n')[-4:]

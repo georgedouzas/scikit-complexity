@@ -8,7 +8,7 @@ import pytest
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.problems import RunState
 from skcomplex.core.engine.runtime import Trajectory
-from skcomplex.core.engine.solvers import IMEXEulerSolver
+from skcomplex.core.engine.solvers import SplitSolver
 from skcomplex.systems.biology.ecology import CometsSystem
 
 STEP = 0.1
@@ -50,7 +50,7 @@ def _taken_up(trajectory: Trajectory) -> float:
 def _run_small(shape: tuple[int, int], until: float, **parameters: float) -> Trajectory:
     """Return a run of the published scheme and step on another lattice."""
     system = CometsSystem(shape=shape, **parameters).prepare().system_
-    return system.set_params(solver=IMEXEulerSolver(dt=STEP)).prepare().simulate(dt=STEP, until=until)
+    return system.set_params(solver=SplitSolver(dt=STEP)).prepare().simulate(dt=STEP, until=until)
 
 
 @pytest.fixture(scope='module')

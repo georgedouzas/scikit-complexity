@@ -22,7 +22,7 @@ from skcomplex.core.components.spaces import CellComplexSpace, ContinuousSpace, 
 from skcomplex.core.engine.backends import NumpyBackend
 from skcomplex.core.engine.compile._field_lowering import FieldLowering
 from skcomplex.core.engine.problems import RunState
-from skcomplex.core.engine.solvers import IMEXEulerSolver, ScipyODESolver
+from skcomplex.core.engine.solvers import ScipyODESolver, SplitSolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.systems.chemistry.pattern_formation import GrayScottSystem
@@ -176,7 +176,7 @@ def test_mesh_pattern():
 def test_pattern_agrees_with_split_solver(system):
     """Test that the pattern holds every entry of the sparse linear part of linear lattice and mesh fields."""
     problem = _problem(system)
-    solver = IMEXEulerSolver().prepare(problem)
+    solver = SplitSolver().prepare(problem)
     solver._build_operator(problem.initial_parameters)
     operator = solver.sparse_
     pattern = problem.jacobian.get_pattern().toarray()

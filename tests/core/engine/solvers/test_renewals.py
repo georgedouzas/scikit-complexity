@@ -12,7 +12,7 @@ from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw, RateLaw
 from skcomplex.core.components.laws.utils import draw, reduction
 from skcomplex.core.engine.problems._renewal_kernel import _RenewalRecord
-from skcomplex.core.engine.solvers import RenewalSolver, RK4Solver, ScipyODESolver, Step
+from skcomplex.core.engine.solvers import RenewalSolver, RungeKuttaSolver, ScipyODESolver, Step
 from skcomplex.core.engine.solvers._defaults import DEFAULT_SOLVERS
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.core.enums import FormKind
@@ -198,7 +198,7 @@ def test_renewal_stepper_streams_renewals_to_rerun(monkeypatch, tmp_path):
 @pytest.mark.parametrize('kind', ['flier', 'following'])
 def test_rk4_renews_members_on_their_own_clocks(kind):
     """Test that members renew at their own times, with independent and interacting members."""
-    trajectory = _trajectory(_system(kind, 1000, 'f', RK4Solver(dt=0.1)), 10, 1)
+    trajectory = _trajectory(_system(kind, 1000, 'f', RungeKuttaSolver(dt=0.1)), 10, 1)
     clocks = [tuple(_member_times(trajectory, 'renewal', member)) for member in range(1000)]
     renewing = [clock for clock in clocks if clock]
     assert len(renewing) > 950
@@ -207,7 +207,7 @@ def test_rk4_renews_members_on_their_own_clocks(kind):
 
 def test_rk4_moves_ballistically_between_renewals():
     """Test that the position at every renewal is the previous one plus the velocity times the waiting time."""
-    trajectory = _trajectory(_system('flier', 50, 'f', RK4Solver(dt=0.25)), 50, 1)
+    trajectory = _trajectory(_system('flier', 50, 'f', RungeKuttaSolver(dt=0.25)), 50, 1)
     for member in range(50):
         rows = [
             (time, before, after)
@@ -227,7 +227,7 @@ def test_rk4_moves_ballistically_between_renewals():
 
 def test_renewal_records_name_their_states():
     """Test that a renewal record holds the time, the member, and the member's states before and after it."""
-    record = _trajectory(_system('flier', 3, 'f', RK4Solver(dt=0.5)), 5, 5).events[0]
+    record = _trajectory(_system('flier', 3, 'f', RungeKuttaSolver(dt=0.5)), 5, 5).events[0]
     assert isinstance(record, _RenewalRecord)
     assert record.states == ('f.x', 'f.v')
     assert record.before.shape == record.after.shape == (record.members.size, 2)
@@ -235,8 +235,8 @@ def test_renewal_records_name_their_states():
 
 def test_stepper_rejects_renewals_it_does_not_fire():
     """Test that a stepper without renewals names the steppers that fire them."""
-    problem = _system('flier', label='f', solver=RK4Solver()).prepare()._problem
-    with pytest.raises(SolverError, match=r'ScipyODESolver does not fire renewal laws. Use RK4Solver'):
+    problem = _system('flier', label='f', solver=RungeKuttaSolver()).prepare()._problem
+    with pytest.raises(SolverError, match=r'ScipyODESolver does not fire renewal laws. Use RungeKuttaSolver'):
         ScipyODESolver().prepare(dataclasses.replace(problem, random_state=0))
 
 

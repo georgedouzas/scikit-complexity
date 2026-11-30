@@ -15,19 +15,20 @@ from skcomplex.core.engine.problems import BaseProblem, Layout
 from skcomplex.core.engine.solvers import (
     AgentView,
     BaseSolver,
-    FractionalABMSolver,
+    FractionalSolver,
     GillespieSolver,
-    GrunwaldLetnikovSolver,
-    L1Solver,
     LatticeSolver,
-    MonteCarloSolver,
+    OptimalControlSolver,
+    RungeKuttaSolver,
     ScipyODESolver,
+    SDESolver,
     Solver,
+    SplitSolver,
     Step,
     SystemView,
 )
 from skcomplex.core.enums import FormKind, OrderKind
-from skcomplex.core.errors import SkcomplexError
+from skcomplex.core.errors import SkcomplexError, ValidationError
 
 SOLVERS = [
     item
@@ -130,7 +131,7 @@ def test_solvers_state_the_times_spaces_and_law_forms_they_run():
     assert ode.space == frozenset()
     assert GillespieSolver().get_tags().solver_tags.law_forms == {'jump', 'boundary'}
     assert 'none' not in LatticeSolver().get_tags().solver_tags.space
-    assert MonteCarloSolver().get_tags().solver_tags.law_forms == {'sampling'}
+    assert LatticeSolver().get_tags().solver_tags.law_forms == {'boundary', 'lattice', 'map', 'sampling'}
 
 
 @pytest.mark.parametrize('solver', SOLVERS, ids=lambda solver: solver.__name__)
@@ -139,10 +140,10 @@ def test_every_solver_declares_orders(solver):
     assert solver().get_tags().solver_tags.orders
 
 
-@pytest.mark.parametrize('solver', [GrunwaldLetnikovSolver, L1Solver, FractionalABMSolver])
-def test_fractional_solvers_support_every_order(solver):
-    """Test that the fractional solvers integrate integer and fractional orders."""
-    assert solver().get_tags().solver_tags.orders == set(OrderKind)
+@pytest.mark.parametrize('method', ['grunwald-letnikov', 'l1', 'abm'])
+def test_fractional_solvers_support_every_order(method):
+    """Test that every method of the fractional solver integrates integer and fractional orders."""
+    assert FractionalSolver(method).get_tags().solver_tags.orders == set(OrderKind)
 
 
 def test_public_names_are_classes_under_the_bases():
@@ -174,3 +175,35 @@ def test_concrete_solvers_answer_their_hooks():
         except (NotImplementedError, TypeError):
             continue
         assert not {'random_state', 'until'} & set(item().get_params()), name
+
+
+@pytest.mark.parametrize(
+    'solver',
+    [SDESolver, SplitSolver, FractionalSolver, RungeKuttaSolver, OptimalControlSolver],
+    ids=lambda klass: klass.__name__,
+)
+def test_solver_with_methods_rejects_an_unknown_method(solver):
+    """Test that a solver with several methods names itself, the parameter, and its methods for an unknown method."""
+    with pytest.raises(ValidationError, match=rf"The method of {solver.__name__} is 'unknown'. Use one of '"):
+        solver(method='unknown').prepare(None)
+
+
+def test_solver_with_methods_rejects_an_unknown_setting_of_the_method():
+    """Test that a key of `method_params` the method does not take is refused with the settings it takes."""
+    with pytest.raises(ValidationError, match=r"unknown key 'order' in `method_params`. The method 'rk4' takes no"):
+        RungeKuttaSolver(method_params={'order': 2}).prepare(None)
+    with pytest.raises(ValidationError, match=r"unknown key 'memory' in `method_params`. The method 'ssprk' takes order"):
+        RungeKuttaSolver('ssprk', method_params={'memory': 2}).prepare(None)
+
+
+def test_solver_with_methods_rejects_method_params_that_are_no_dict():
+    """Test that `method_params` must be a dict of settings."""
+    with pytest.raises(ValidationError, match='The method_params of RungeKuttaSolver are 2'):
+        RungeKuttaSolver('ssprk', method_params=2).prepare(None)
+
+
+def test_solver_with_methods_fills_the_defaults_of_the_method():
+    """Test that the settings of a method are its defaults updated by `method_params`."""
+    assert RungeKuttaSolver('ssprk', method_params={'order': 2})._get_method_params() == {'order': 2, 'cfl': 0.4}
+    assert RungeKuttaSolver('ssprk')._get_method_params() == {'order': 3, 'cfl': 0.4}
+    assert SDESolver('heun')._get_method_params() == {}

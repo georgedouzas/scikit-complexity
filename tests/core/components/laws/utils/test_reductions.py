@@ -43,7 +43,7 @@ from skcomplex.core.components.spaces import (
 from skcomplex.core.engine.backends import JaxBackend, NumbaBackend, NumpyBackend
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.problems._reduction_kernel import ReductionKernel
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.experiments import sweep
 from skcomplex.core.systems import System
@@ -440,7 +440,7 @@ def _kuramoto(coupling, backend, size=1000):
     theta = np.random.default_rng(1).uniform(0, 2 * math.pi, size)
     values = {'theta': theta, 'omega': omega, 'K': coupling}
     oscillators = Element('oscillators', values=values, space=NetworkSpace(nx.complete_graph(size)))
-    return _one_off(oscillators, _oscillate, solver=RK4Solver(dt=0.1), backend=backend)
+    return _one_off(oscillators, _oscillate, solver=RungeKuttaSolver(dt=0.1), backend=backend)
 
 
 def _order(phases):

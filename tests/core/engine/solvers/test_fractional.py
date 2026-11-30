@@ -1,4 +1,4 @@
-"""Test the `GrunwaldLetnikovSolver` class."""
+"""Test the solver of Caputo fractional differential equations."""
 
 import dataclasses
 import math
@@ -15,10 +15,8 @@ from skcomplex.core.components.laws.utils import fractional
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.solvers import (
     CoSimulationSolver,
-    FractionalABMSolver,
-    GrunwaldLetnikovSolver,
-    L1Solver,
-    RK4Solver,
+    FractionalSolver,
+    RungeKuttaSolver,
     Step,
 )
 from skcomplex.core.engine.solvers._defaults import DEFAULT_SOLVERS
@@ -26,7 +24,7 @@ from skcomplex.core.enums import FormKind
 from skcomplex.core.errors import SolverError, TagError, ValidationError
 from skcomplex.core.systems import System
 
-SCHEMES = [GrunwaldLetnikovSolver, L1Solver, FractionalABMSolver]
+SCHEMES = ['grunwald-letnikov', 'l1', 'abm']
 
 
 def _relaxation(s, alpha):
@@ -95,17 +93,17 @@ def test_scheme_converges_to_mittag_leffler_relaxation(scheme, backend):
     """Test that a scheme matches E_0.6(-t^0.6) at time 5, with a smaller error for the smaller step."""
     problem = _relaxing().set_params(backend=backend()).prepare()._problem
     exact = float(_MittagLefflerFunction._get_mittag_leffler(0.6, 1.0, -(5.0**0.6)))
-    errors = [abs(_advance(scheme(dt=dt), problem, 5.0)[0] - exact) for dt in (0.01, 0.005)]
+    errors = [abs(_advance(FractionalSolver(scheme, dt=dt), problem, 5.0)[0] - exact) for dt in (0.01, 0.005)]
     assert errors[0] < 1e-3
     assert errors[1] < errors[0]
 
 
-@pytest.mark.parametrize('scheme', [GrunwaldLetnikovSolver, L1Solver])
+@pytest.mark.parametrize('scheme', ['grunwald-letnikov', 'l1'])
 def test_scheme_short_memory_matches_full_memory(scheme):
     """Test that a memory window of 10 time units stays within 1e-3 of the whole history at time 20."""
     problem = _relaxing().prepare()._problem
-    full = _advance(scheme(dt=0.01), problem, 20.0)
-    short = _advance(scheme(dt=0.01, memory=10.0), problem, 20.0, frames=20)
+    full = _advance(FractionalSolver(scheme, dt=0.01), problem, 20.0)
+    short = _advance(FractionalSolver(scheme, dt=0.01, method_params={'memory': 10.0}), problem, 20.0, frames=20)
     assert abs(short[0] - full[0]) < 1e-3
 
 
@@ -113,15 +111,15 @@ def test_scheme_short_memory_matches_full_memory(scheme):
 def test_scheme_of_order_one_matches_exponential_decay(scheme):
     """Test that a scheme on a state of order 1 follows the exponential decay."""
     problem = _decaying().prepare()._problem
-    assert _advance(scheme(dt=0.001), problem, 1.0)[0] == pytest.approx(math.exp(-1.0), abs=1e-3)
+    assert _advance(FractionalSolver(scheme, dt=0.001), problem, 1.0)[0] == pytest.approx(math.exp(-1.0), abs=1e-3)
 
 
 @pytest.mark.parametrize('scheme', SCHEMES)
 def test_scheme_frames_continue_the_history(scheme):
     """Test that advancing in several frames gives the run of one frame, with ordinary states along."""
     problem = _mixed().prepare()._problem
-    whole = _advance(scheme(dt=0.01), problem, 2.0)
-    framed = _advance(scheme(dt=0.01), problem, 2.0, frames=8)
+    whole = _advance(FractionalSolver(scheme, dt=0.01), problem, 2.0)
+    framed = _advance(FractionalSolver(scheme, dt=0.01), problem, 2.0, frames=8)
     assert framed == pytest.approx(whole, abs=1e-12)
     assert framed[1] == pytest.approx(math.exp(-2.0), abs=1e-2)
 
@@ -129,19 +127,19 @@ def test_scheme_frames_continue_the_history(scheme):
 def test_scheme_restarts_after_a_change_of_a_fractional_state():
     """Test that a change of a fractional state between frames starts a new history from the changed state."""
     problem = _relaxing().prepare()._problem
-    stepper = GrunwaldLetnikovSolver(dt=0.01)
+    stepper = FractionalSolver(method='grunwald-letnikov', dt=0.01)
     stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     p = problem.initial_parameters
     stepper.run(Step(0.0, problem.initial_state, p, 1.0))
     restarted = stepper.run(Step(1.0, np.array([1.0]), p, 2.0)).state_
-    fresh = _advance(GrunwaldLetnikovSolver(dt=0.01), problem, 1.0)
+    fresh = _advance(FractionalSolver(method='grunwald-letnikov', dt=0.01), problem, 1.0)
     assert restarted == pytest.approx(fresh, abs=1e-12)
 
 
 def test_scheme_rejects_times_off_the_grid():
     """Test that a frame that does not fall on the grid of the run is rejected."""
     problem = _relaxing().prepare()._problem
-    stepper = L1Solver(dt=0.1)
+    stepper = FractionalSolver(method='l1', dt=0.1)
     stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     with pytest.raises(SolverError, match='multiple of dt'):
         stepper.run(Step(0.0, problem.initial_state, problem.initial_parameters, 0.25))
@@ -149,7 +147,10 @@ def test_scheme_rejects_times_off_the_grid():
 
 @pytest.mark.parametrize(
     ('stepper', 'match'),
-    [(L1Solver(dt=0.0), 'dt of L1Solver'), (L1Solver(memory=-1.0), 'memory')],
+    [
+        (FractionalSolver(method='l1', dt=0.0), 'dt of FractionalSolver'),
+        (FractionalSolver(method='l1', method_params={'memory': -1.0}), 'memory'),
+    ],
 )
 def test_scheme_rejects_invalid_settings(stepper, match):
     """Test that a step or a memory window that is not positive is rejected when the solver is prepared."""
@@ -162,13 +163,13 @@ def test_ordinary_stepper_rejects_fractional_form():
     """Test that an ODE stepper rejects a problem of the fractional form."""
     problem = _relaxing().prepare()._problem
     with pytest.raises(TagError, match='fractional differential equations'):
-        check_compatible(RK4Solver(), Tags('system', system_tags=SystemTags(form=problem.form)))
+        check_compatible(RungeKuttaSolver(), Tags('system', system_tags=SystemTags(form=problem.form)))
 
 
 def test_simulation_runs_fractional_system_with_default_solver():
     """Test that a simulation runs a fractional system with the fractional predictor-corrector by default."""
     trajectory = _relaxing().prepare().simulate(until=5.0, dt=0.5)
-    assert DEFAULT_SOLVERS[trajectory.problem.form] is FractionalABMSolver
+    assert DEFAULT_SOLVERS[trajectory.problem.form] is FractionalSolver
     exact = float(_MittagLefflerFunction._get_mittag_leffler(0.6, 1.0, -(5.0**0.6)))
     assert trajectory.get_values('a.x')[-1] == pytest.approx(exact, abs=1e-4)
 

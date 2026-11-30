@@ -16,7 +16,7 @@ from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import coordinate, divergence
 from skcomplex.core.components.spaces import BaseSpace, LatticeNeighborhood, LatticeSpace, PhaseSpace
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import SpaceTooLargeError, ValidationError
 from skcomplex.core.systems import System
 
@@ -38,7 +38,7 @@ class AmountElement(Element):
 def _transport(gas, flux, until, dt):
     """Return the run of a field whose amount `x` changes by minus the divergence of a flux of its namespace."""
     drift = Interaction('drift', roles={'target': 'gas'}, laws=lambda s: [RateLaw(s.target.x, -divergence(flux(s)))])
-    system = System(elements=[gas], interactions=[drift], solver=RK4Solver(dt=dt))
+    system = System(elements=[gas], interactions=[drift], solver=RungeKuttaSolver(dt=dt))
     return system.prepare().simulate(until=until)
 
 

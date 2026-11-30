@@ -65,9 +65,9 @@ from skcomplex.core.engine.solvers import (
     GillespieSolver,
     LammpsSolver,
     MetropolisSolver,
-    MilsteinSolver,
-    PontryaginSolver,
-    RK4Solver,
+    OptimalControlSolver,
+    RungeKuttaSolver,
+    SDESolver,
 )
 from skcomplex.core.engine.solvers._defaults import DEFAULT_SOLVERS
 from skcomplex.core.enums import FormKind, NoiseKind
@@ -1522,9 +1522,9 @@ def test_unsupported_solver_lists_capable_solvers():
     """Test that agents validated with RK4 report the unsupported components and capable solvers."""
     ants = Element('ants', values={'steps': np.zeros(3)}, size=3)
     walk = _rule('walk', 'ants', lambda s: [UpdateLaw(s.target, _count_steps)])
-    report = PassCompiler(solver=RK4Solver()).prepare(System(elements=[ants], interactions=[walk])).report_
+    report = PassCompiler(solver=RungeKuttaSolver()).prepare(System(elements=[ants], interactions=[walk])).report_
     issue = next(issue for issue in report.errors if issue.code == 'solver-unsupported')
-    assert 'RK4Solver' in issue.message
+    assert 'RungeKuttaSolver' in issue.message
     assert 'Pass a solver whose tags fit' in issue.fix
 
 
@@ -1572,7 +1572,7 @@ def test_mixed_laws_in_nested_systems_are_valid():
 def test_validate_control_outside_bounds():
     """Test that a control starting outside its bounds is one error at the control, naming its bounds."""
     system = System(elements=[PlantElement('plant', u=2.0)], interactions=[_plant()])
-    (issue,) = PassCompiler(solver=PontryaginSolver()).prepare(system).report_.errors
+    (issue,) = PassCompiler(solver=OptimalControlSolver(method='pontryagin')).prepare(system).report_.errors
     assert issue.path == 'plant.u'
     assert issue.code == 'parameter-bounds'
     assert re.search(r'\(0(\.0)?, 1(\.0)?\)', issue.fix)
@@ -1581,15 +1581,15 @@ def test_validate_control_outside_bounds():
 def test_validate_controls_with_an_optimal_control_solver():
     """Test that a system with bounded controls is valid for an optimal control solver."""
     system = System(elements=[PlantElement('plant')], interactions=[_plant()])
-    assert PassCompiler(solver=PontryaginSolver()).prepare(system).report_.ok
+    assert PassCompiler(solver=OptimalControlSolver(method='pontryagin')).prepare(system).report_.ok
 
 
 def test_validate_noise_with_an_optimal_control_solver():
     """Test that a system with a noise law validated with Pontryagin reports that the solver lacks noise laws."""
     system = System(elements=[PlantElement('plant')], interactions=[_plant(noisy=True)])
-    issues = PassCompiler(solver=PontryaginSolver()).prepare(system).report_.errors
+    issues = PassCompiler(solver=OptimalControlSolver(method='pontryagin')).prepare(system).report_.errors
     issue = next(issue for issue in issues if issue.code == 'solver-unsupported')
-    assert 'PontryaginSolver does not fit the law forms noise' in issue.message
+    assert 'OptimalControlSolver does not fit the law forms noise' in issue.message
 
 
 class SpinElement(Element):
@@ -1743,11 +1743,11 @@ def test_validate_reports_handle_as_value():
 
 def test_validate_reports_milstein_with_shared_process():
     """Test that Milstein with a shared process gives one error that names the law and suggests other solvers."""
-    report = PassCompiler(solver=MilsteinSolver()).prepare(pair_system()).report_
+    report = PassCompiler(solver=SDESolver(method='milstein')).prepare(pair_system()).report_
     (issue,) = report.issues
     assert issue.code == 'solver-unsupported'
     assert 'noise shared' in issue.message
-    assert 'MilsteinSolver' in issue.message
+    assert "SDESolver(method='milstein')" in issue.message
 
 
 def test_validate_reports_lammps_with_shared_process():

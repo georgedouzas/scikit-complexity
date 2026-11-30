@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver
+from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.systems.physics.soft_matter import (
     BrownianMotionSystem,
     DiffusionInASpeckleFieldSystem,
@@ -16,14 +16,14 @@ from skcomplex.systems.physics.soft_matter import (
 
 def test_brownian_motion_is_ballistic_then_diffusive():
     """Test that inertial Brownian motion is ballistic below `m / gamma` and diffusive above, and overdamped is not."""
-    system = BrownianMotionSystem(4000, solver=EulerMaruyamaSolver(dt=0.001), random_state=0).prepare()
+    system = BrownianMotionSystem(4000, solver=SDESolver(dt=0.001), random_state=0).prepare()
     trajectory = system.simulate(until=1, dt=0.05)
     positions = trajectory.get_values('beads.x')[..., 0]
     assert (positions[2] ** 2).mean() == pytest.approx(2 * (0.1 - 1 + np.exp(-0.1)), rel=0.1)
     overdamped = BrownianMotionSystem(
         4000,
         inertial=False,
-        solver=EulerMaruyamaSolver(dt=0.01),
+        solver=SDESolver(dt=0.01),
         random_state=0,
     ).prepare()
     trajectory = overdamped.simulate(dt=0.5)
@@ -32,7 +32,7 @@ def test_brownian_motion_is_ballistic_then_diffusive():
 
 def test_optical_trap_holds_particles_with_the_thermal_variance():
     """Test that trapped particles have the variance `kT / k` along each axis, and that moving traps run."""
-    system = OpticalTrapSystem(1000).set_params(solver=EulerMaruyamaSolver(dt=0.01), random_state=0).prepare()
+    system = OpticalTrapSystem(1000).set_params(solver=SDESolver(dt=0.01), random_state=0).prepare()
     trajectory = system.simulate(until=30, dt=1)
     positions = trajectory.get_values('beads.x')[10:]
     assert positions[..., 0].var() == pytest.approx(1.0, rel=0.1)
@@ -45,7 +45,7 @@ def test_optical_trap_holds_particles_with_the_thermal_variance():
 def test_kramers_escape_rate():
     """Test that particles hop between the wells at the Kramers rate within 25%."""
     D, size, until = 0.1, 200, 400
-    solver = EulerMaruyamaSolver(dt=0.01)
+    solver = SDESolver(dt=0.01)
     system = KramersEscapeSystem(size, D=D).set_params(solver=solver, random_state=0).prepare()
     trajectory = system.simulate(until=until, dt=0.1)
     positions = trajectory.get_values('particles.x')
@@ -71,9 +71,7 @@ def test_multiplicative_noise_conventions_give_their_stationary_densities(noise,
 def test_scaled_brownian_motion_has_the_anomalous_exponent():
     """Test that the mean squared displacement of scaled Brownian motion grows as `t^alpha`."""
     system = (
-        ScaledBrownianMotionSystem(4000, alpha=0.5)
-        .set_params(solver=EulerMaruyamaSolver(dt=0.001), random_state=0)
-        .prepare()
+        ScaledBrownianMotionSystem(4000, alpha=0.5).set_params(solver=SDESolver(dt=0.001), random_state=0).prepare()
     )
     trajectory = system.simulate(until=10, dt=0.1)
     squared = (trajectory.get_values('walkers.x') ** 2).mean(axis=1)
@@ -88,7 +86,7 @@ def test_speckle_field_traps_particles():
         system = DiffusionInASpeckleFieldSystem(
             200,
             strength=strength,
-            solver=EulerMaruyamaSolver(dt=0.01),
+            solver=SDESolver(dt=0.01),
             random_state=0,
         )
         trajectory = system.prepare().simulate(until=50, dt=1)
@@ -100,7 +98,7 @@ def test_speckle_field_traps_particles():
 
 def test_speckle_field_defaults_give_anomalous_diffusion():
     """Test that the default field draws the particles in over several frames and lets them escape slowly."""
-    system = DiffusionInASpeckleFieldSystem(solver=EulerMaruyamaSolver(dt=0.01), random_state=0)
+    system = DiffusionInASpeckleFieldSystem(solver=SDESolver(dt=0.01), random_state=0)
     trajectory = system.prepare().simulate()
     positions = np.asarray(trajectory.get_values('beads.x'))
     times = trajectory.times[21:] - trajectory.times[20]

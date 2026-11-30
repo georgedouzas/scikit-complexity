@@ -42,11 +42,16 @@ TAGS_ATTRIBUTE = '_tags'
 
 
 def _get_name(side: object) -> str:
-    """Return how an error names one side of a check, such as `RungeKuttaSolver`."""
+    """Return how an error names one side of a check, such as `RungeKuttaSolver(method='euler')`.
+
+    A solver with several methods is named with its method.
+    """
     if isinstance(side, Tags):
         return f'the {side.kind} tags'
     label = getattr(side, 'label', None)
     name = getattr(side, '__name__', None) or type(side).__name__
+    if getattr(type(side), '_methods', None):
+        name = f'{name}(method={getattr(side, "method", None)!r})'
     return f'{name} {label!r}' if isinstance(label, str) else name
 
 

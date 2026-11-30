@@ -5,7 +5,7 @@ import pytest
 
 from skcomplex.core.analysis import spectrum
 from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine.solvers import ETDRK4Solver, EulerMaruyamaSolver
+from skcomplex.core.engine.solvers import SDESolver, SplitSolver
 from skcomplex.core.systems import System
 from skcomplex.systems.physics.pattern_formation import AllenCahnSystem, CahnHilliardSystem
 from skcomplex.systems.physics.pattern_formation._ordering import LandauEnergyInteraction, PhaseFieldElement
@@ -47,7 +47,7 @@ def _mean_domain_size(field):
 
 def test_allen_cahn_does_not_conserve_the_order_parameter():
     """Test that System A from an off-critical mean relaxes to the uniform phase of its sign."""
-    system = AllenCahnSystem((32, 32), length=32.0, mean=0.1, solver=ETDRK4Solver(dt=0.2))
+    system = AllenCahnSystem((32, 32), length=32.0, mean=0.1, solver=SplitSolver(method='etdrk4', dt=0.2))
     phi = system.prepare().simulate(until=100, dt=20.0).get_lattice('mixture.phi')
     np.testing.assert_allclose(phi[-1], 1.0, atol=1e-3)
 
@@ -71,7 +71,7 @@ def test_cahn_hilliard_with_temperature_keeps_the_mean_under_conserved_noise():
         length=16.0,
         mean=0.2,
         temperature=0.05,
-        solver=EulerMaruyamaSolver(dt=0.02),
+        solver=SDESolver(dt=0.02),
         random_state=0,
     )
     trajectory = system.prepare().simulate(until=20, dt=5.0)

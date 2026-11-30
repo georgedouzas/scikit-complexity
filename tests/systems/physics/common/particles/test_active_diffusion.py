@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver
+from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.core.systems import System
 from skcomplex.systems.physics.common.particles import ActiveDiffusionInteraction, ActiveParticleElement
 
@@ -16,7 +16,7 @@ def test_position_and_orientation_diffuse_and_the_orientation_turns():
     system = System(
         elements=[swimmers],
         interactions=[diffusion],
-        solver=EulerMaruyamaSolver(dt=0.1),
+        solver=SDESolver(dt=0.1),
         random_state=0,
     ).prepare()
     trajectory = system.simulate(until=2.0, dt=2.0)

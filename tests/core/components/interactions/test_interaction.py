@@ -18,7 +18,7 @@ from skcomplex.core.components.laws import NoiseLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import neighbors, reduction
 from skcomplex.core.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, NetworkSpace, RadiusNeighborhood
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver
+from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.core.errors import LabelError, RoleError, ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role, WienerProcess
@@ -254,7 +254,7 @@ def test_interaction_reading_groups_of_different_sizes_raises_error():
 def test_correlated_noise():
     """Test that two noise laws drawing the processes of a set bound to a role have the increments `h C`."""
     covariance = [[1.0, 0.6], [0.6, 2.0]]
-    system = _correlated(covariance).set_params(solver=EulerMaruyamaSolver(dt=0.5)).prepare()
+    system = _correlated(covariance).set_params(solver=SDESolver(dt=0.5)).prepare()
     trajectory = system.set_params(random_state=0).prepare().simulate(until=5_000, dt=0.5)
     increments = np.diff(np.stack([trajectory.get_values('a.n'), trajectory.get_values('b.n')]), axis=1)
     np.testing.assert_allclose(np.cov(increments), 0.5 * np.asarray(covariance), atol=0.05)

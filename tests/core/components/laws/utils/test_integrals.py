@@ -24,7 +24,7 @@ from skcomplex.core.components.laws.utils import (
     integration_variable,
 )
 from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, PhaseSpace
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 
@@ -109,7 +109,7 @@ def test_integral_transform_with_an_antisymmetric_kernel_conserves_the_total() -
     system = System(
         elements=[AmountElement('g', x=start, space=space)],
         interactions=[transform],
-        solver=RK4Solver(dt=0.05),
+        solver=RungeKuttaSolver(dt=0.05),
     )
     final = system.prepare().simulate(until=5.0, dt=1.0)
     values = final.get_values('g.x')

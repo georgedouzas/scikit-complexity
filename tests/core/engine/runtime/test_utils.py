@@ -17,7 +17,7 @@ from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine.backends import JaxBackend
 from skcomplex.core.engine.runtime import RecorderObserver, Trajectory
 from skcomplex.core.engine.runtime._simulations import Simulation
-from skcomplex.core.engine.solvers import FractionalEulerMaruyamaSolver, GillespieSolver, MonteCarloSolver, RootSolver
+from skcomplex.core.engine.solvers import FractionalEulerMaruyamaSolver, GillespieSolver, LatticeSolver, RootSolver
 from skcomplex.core.errors import ConservationError, TagError, ValidationError
 from skcomplex.core.systems import BaseSystem, System
 
@@ -138,7 +138,7 @@ def test_tags_choose_the_default_solver_by_their_form():
         system_tags=SystemTags(form='stochastic differential equations', noise=frozenset({'fractional'})),
     )
     assert isinstance(Simulation._get_default_solver(static), RootSolver)
-    assert isinstance(Simulation._get_default_solver(sampling), MonteCarloSolver)
+    assert isinstance(Simulation._get_default_solver(sampling), LatticeSolver)
     assert isinstance(Simulation._get_default_solver(fractional), FractionalEulerMaruyamaSolver)
 
 

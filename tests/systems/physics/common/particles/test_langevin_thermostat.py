@@ -2,7 +2,7 @@
 
 import pytest
 
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver, LammpsSolver
+from skcomplex.core.engine.solvers import LammpsSolver, SDESolver
 from skcomplex.core.systems import System
 from skcomplex.systems.physics.common.particles import LAMMPS_FIXES, LAMMPS_PAIRS, LangevinThermostatInteraction
 from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
@@ -10,7 +10,7 @@ from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
 
 @pytest.mark.parametrize(
     'solver',
-    [EulerMaruyamaSolver(dt=0.005), LammpsSolver(dt=0.01, pairs=LAMMPS_PAIRS, fixes=LAMMPS_FIXES)],
+    [SDESolver(dt=0.005), LammpsSolver(dt=0.01, pairs=LAMMPS_PAIRS, fixes=LAMMPS_FIXES)],
     ids=['native', 'lammps'],
 )
 def test_langevin_thermostat_reaches_its_temperature(solver):

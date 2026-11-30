@@ -15,7 +15,7 @@ from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine._utils import symbol
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.compile._members import MemberLowering
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
@@ -105,7 +105,7 @@ def test_shift_member_runs_the_same_on_both_backends():
         system = System(
             elements=[Element('cars', values={'x': x}, size=1000)],
             interactions=[RingInteraction('ring', cars='cars')],
-            solver=RK4Solver(dt=0.01),
+            solver=RungeKuttaSolver(dt=0.01),
             backend=backend,
         )
         trajectory = system.prepare().simulate(until=2.0, dt=0.5)

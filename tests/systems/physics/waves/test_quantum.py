@@ -6,7 +6,7 @@ import pytest
 
 from skcomplex.core.components.spaces import LatticeSpace, NetworkSpace
 from skcomplex.core.engine.compile.passes._operator_compiler import OperatorCompiler
-from skcomplex.core.engine.solvers import ETDRK4Solver
+from skcomplex.core.engine.solvers import SplitSolver
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.core.errors import ValidationError
 from skcomplex.systems.physics.common.quantum import operator_measures
@@ -30,7 +30,12 @@ def test_schrodinger_packet_moves_at_the_group_velocity_and_keeps_its_norm():
 def test_schrodinger_formulations_agree():
     """Test that the field and operator formulations give the same probability of every site."""
     spacing = 40.0 / 128
-    fields = SchrodingerSystem(n_sites=128).set_params(solver=ETDRK4Solver(dt=0.01)).prepare().simulate(dt=0.5)
+    fields = (
+        SchrodingerSystem(n_sites=128)
+        .set_params(solver=SplitSolver(method='etdrk4', dt=0.01))
+        .prepare()
+        .simulate(dt=0.5)
+    )
     operators = SchrodingerSystem(n_sites=128, formulation='operators').prepare().simulate(dt=0.5)
     density = fields.get_values('packet.u') ** 2 + fields.get_values('packet.w') ** 2
     probability = np.abs(operators.get_values('system.state')) ** 2

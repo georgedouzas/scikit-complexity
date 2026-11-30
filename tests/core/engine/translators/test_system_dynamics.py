@@ -11,7 +11,7 @@ import pytest
 from skcomplex.core.analysis import loops
 from skcomplex.core.components import Observable
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.engine.solvers import EulerSolver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.engine.translators import SystemDynamicsTranslator
 from skcomplex.core.errors import ConservationError, IncompatibleLawsError, ValidationError
 from skcomplex.core.systems import BaseSystem
@@ -78,7 +78,7 @@ def _composite_of(module):
 
 def _simulate(module):
     """Return the trajectory of a translated module with the integration and the time step of its file."""
-    return _run(_create(module), solver=EulerSolver(dt=module.DT), dt=module.DT)
+    return _run(_create(module), solver=RungeKuttaSolver(method='euler', dt=module.DT), dt=module.DT)
 
 
 def _at_saved_times(trajectory, values, module, reference):
@@ -212,7 +212,7 @@ def test_run_sir_flows_are_named_flows(translate):
     total = Observable('people', _total, element='sir')
     trajectory = _run(
         system,
-        solver=EulerSolver(dt=module.DT),
+        solver=RungeKuttaSolver(method='euler', dt=module.DT),
         dt=module.DT,
         observables=[total],
         invariants={'sir.people': 1e-6},
@@ -226,7 +226,7 @@ def test_run_invariant_catches_a_total_that_changes(translate):
     with pytest.raises(ConservationError, match=r'population\.people'):
         _run(
             _create(module),
-            solver=EulerSolver(dt=module.DT),
+            solver=RungeKuttaSolver(method='euler', dt=module.DT),
             dt=module.DT,
             observables=[Observable('people', _growing_total, element='population')],
             invariants={'population.people': 1e-6},

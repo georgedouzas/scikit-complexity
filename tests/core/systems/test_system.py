@@ -24,14 +24,14 @@ from skcomplex.core.components.laws.utils import neighbors, reduction, series
 from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, NetworkSpace, RadiusNeighborhood
 from skcomplex.core.engine.backends import NumbaBackend
 from skcomplex.core.engine.solvers import (
-    EulerMaruyamaSolver,
     GillespieSolver,
     GradientFlowSolver,
     IterationSolver,
     MetropolisSolver,
     MinimizeSolver,
-    RK4Solver,
+    RungeKuttaSolver,
     ScipyODESolver,
+    SDESolver,
 )
 from skcomplex.core.errors import LabelError, TagError, ValidationError
 from skcomplex.core.systems import System
@@ -40,7 +40,7 @@ from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 from skcomplex.systems.general.reactions import ReactionInteraction
 
 
-def meadow_system(solver: RK4Solver | str = 'auto') -> System:
+def meadow_system(solver: RungeKuttaSolver | str = 'auto') -> System:
     """Return a system of one nested Lotka-Volterra meadow."""
     return System('ecology', systems=[LotkaVolterraSystem(label='meadow')], solver=solver)
 
@@ -106,9 +106,9 @@ def test_set_params_unknown_own_parameter_raises() -> None:
 
 def test_clone_keeps_components() -> None:
     """Cloning a system keeps its label, components, and settings."""
-    copy = clone(meadow_system(solver=RK4Solver()))
+    copy = clone(meadow_system(solver=RungeKuttaSolver()))
     assert copy.label == 'ecology'
-    assert isinstance(copy.solver, RK4Solver)
+    assert isinstance(copy.solver, RungeKuttaSolver)
     assert copy.get_params()['meadow__prey'] == pytest.approx(40.0)
 
 
@@ -140,8 +140,8 @@ def test_prepare_names_nested_states_by_path() -> None:
 
 def test_prepare_uses_named_solver() -> None:
     """A solver given to the system runs the problem."""
-    system = meadow_system(solver=RK4Solver()).prepare()
-    assert isinstance(system.solver_, RK4Solver)
+    system = meadow_system(solver=RungeKuttaSolver()).prepare()
+    assert isinstance(system.solver_, RungeKuttaSolver)
     assert system.simulate(until=1.0, dt=0.01).times[-1] == pytest.approx(1.0)
 
 
@@ -272,7 +272,7 @@ def _process(kind: str, solver: object = 'auto') -> System:
     ('kind', 'solver', 'form', 'default'),
     [
         ('ode', 'auto', 'ordinary differential equations', ScipyODESolver),
-        ('sde', 'auto', 'stochastic differential equations', EulerMaruyamaSolver),
+        ('sde', 'auto', 'stochastic differential equations', SDESolver),
         ('jump', 'auto', 'jump process', GillespieSolver),
         ('dae', 'auto', 'differential-algebraic equations', ScipyODESolver),
         ('map', 'auto', 'discrete map', IterationSolver),
@@ -296,9 +296,9 @@ def test_prepare_names_the_solvers_of_a_map_given_an_ode_solver():
     """Test that a map prepared with an ODE solver raises an error naming the map and the solvers that run it."""
     with pytest.raises(
         TagError,
-        match=r'RK4Solver does not fit the time discrete.*The laws fit .*IterationSolver',
+        match=r'RungeKuttaSolver does not fit the time discrete.*The laws fit .*IterationSolver',
     ):
-        _process('map', RK4Solver()).prepare()
+        _process('map', RungeKuttaSolver()).prepare()
 
 
 class _Conversion(Interaction):

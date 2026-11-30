@@ -11,7 +11,7 @@ from skcomplex.core.components.laws import NoiseLaw, RateLaw
 from skcomplex.core.components.laws.utils import fractional
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.solvers import GrunwaldLetnikovSolver, L1Solver, RK4Solver
+from skcomplex.core.engine.solvers import FractionalSolver, RungeKuttaSolver
 from skcomplex.core.enums import FormKind, OrderKind
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
@@ -31,10 +31,10 @@ def _relaxing(**settings):
 
 def test_validate_fractional_state_with_rk4_names_fractional_solvers():
     """Test that a fractional state with the solver rk4 gives one error naming the state and the fractional solvers."""
-    report = PassCompiler(solver=RK4Solver()).prepare(_relaxing()).report_
+    report = PassCompiler(solver=RungeKuttaSolver()).prepare(_relaxing()).report_
     assert [issue.code for issue in report.errors] == ['order-unsupported']
     assert 'r.x' in report.errors[0].message
-    assert 'FractionalABMSolver' in report.errors[0].fix
+    assert 'FractionalSolver' in report.errors[0].fix
 
 
 def test_validate_order_out_of_range_names_interval():
@@ -74,8 +74,8 @@ def test_validate_noise_on_fractional_state_is_unsupported():
 def test_validate_fractional_state_with_fractional_solver():
     """Test that a fractional state with a fractional solver and default settings is valid."""
     assert PassCompiler().prepare(_relaxing()).report_.ok
-    assert PassCompiler(solver=L1Solver()).prepare(_relaxing()).report_.ok
-    assert PassCompiler(solver=GrunwaldLetnikovSolver()).prepare(_relaxing()).report_.ok
+    assert PassCompiler(solver=FractionalSolver(method='l1')).prepare(_relaxing()).report_.ok
+    assert PassCompiler(solver=FractionalSolver(method='grunwald-letnikov')).prepare(_relaxing()).report_.ok
 
 
 def test_compiler_rejects_a_hurst_index_out_of_range():

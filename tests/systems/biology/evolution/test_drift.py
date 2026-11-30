@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver
+from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.systems.biology.evolution import KimuraDiffusionSystem
 
 
@@ -14,7 +14,7 @@ def test_alleles_fix_with_kimuras_probability(Ns):
         0.2,
         Ns=Ns,
         replicates=2000,
-        solver=EulerMaruyamaSolver(dt=0.002),
+        solver=SDESolver(dt=0.002),
         random_state=0,
     ).prepare()
     final = system.simulate(dt=1.0, until=12)

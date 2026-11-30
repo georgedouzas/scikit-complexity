@@ -3,7 +3,7 @@
 import numpy as np
 
 from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine.solvers import ETDRK4Solver
+from skcomplex.core.engine.solvers import SplitSolver
 from skcomplex.core.systems import System
 from skcomplex.systems.physics.pattern_formation import (
     ComplexGinzburgLandauSystem,
@@ -21,7 +21,7 @@ def _amplitude(r):
     space = LatticeSpace((sites,), spacing=16 * np.pi / sites, discretization='spectral')
     field = PhaseFieldElement('cells', phi=phi, space=space)
     energy = SwiftHohenbergEnergyInteraction('energy', target='cells', state='phi', r=r)
-    system = System(elements=[field], interactions=[energy], solver=ETDRK4Solver(dt=0.1))
+    system = System(elements=[field], interactions=[energy], solver=SplitSolver(method='etdrk4', dt=0.1))
     trajectory = system.prepare().simulate(until=60.0, dt=1.0)
     return np.abs(trajectory.get_values('cells.phi')[-1]).max()
 
@@ -48,7 +48,7 @@ def test_uniform_amplitude_turns_on_the_limit_cycle():
     space = LatticeSpace((4, 4), discretization='spectral')
     medium = GinzburgLandauElement('medium', u=np.ones(16), v=np.zeros(16), space=space)
     dynamics = GinzburgLandauInteraction('dynamics', target='medium', c=-1.5)
-    system = System(elements=[medium], interactions=[dynamics], solver=ETDRK4Solver(dt=0.01))
+    system = System(elements=[medium], interactions=[dynamics], solver=SplitSolver(method='etdrk4', dt=0.01))
     trajectory = system.prepare().simulate(until=1.0, dt=1.0)
     u, v = trajectory.get_values('medium.u')[-1], trajectory.get_values('medium.v')[-1]
     np.testing.assert_allclose(u**2 + v**2, 1.0, atol=1e-8)

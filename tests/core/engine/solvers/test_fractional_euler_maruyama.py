@@ -9,7 +9,7 @@ import pytest
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import BaseLaw, NoiseLaw
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver, FractionalEulerMaruyamaSolver
+from skcomplex.core.engine.solvers import FractionalEulerMaruyamaSolver, SDESolver
 from skcomplex.core.errors import SolverError, TagError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
@@ -74,7 +74,7 @@ def test_fractional_euler_maruyama_matches_noise_at_one_half():
     """Test that a Hurst index of 1/2 gives the variance of an ordinary noise law within 2 standard errors."""
     variances = []
     for fractional in (True, False):
-        solver = FractionalEulerMaruyamaSolver(dt=0.01) if fractional else EulerMaruyamaSolver(dt=0.01)
+        solver = FractionalEulerMaruyamaSolver(dt=0.01) if fractional else SDESolver(dt=0.01)
         system = _walkers(0.5, members=4000, fractional=fractional, solver=solver).prepare()
         final = system.set_params(random_state=1).prepare().simulate(until=1, dt=0.5).get_values('w.x')[-1]
         variances.append((final.var(), final.var() * np.sqrt(2 / final.size)))
@@ -105,20 +105,20 @@ def test_euler_maruyama_rejects_fractional_noise():
     """Test that the Euler-Maruyama stepper names the fractional Euler-Maruyama stepper for fractional noise."""
     problem = _walkers(0.7, members=2).prepare()._problem
     with pytest.raises(SolverError, match=r'FractionalEulerMaruyamaSolver'):
-        EulerMaruyamaSolver().prepare(dataclasses.replace(problem, random_state=0))
+        SDESolver().prepare(dataclasses.replace(problem, random_state=0))
 
 
 def test_a_simulation_with_the_euler_maruyama_stepper_rejects_fractional_noise():
     """Test that a run with the Euler-Maruyama stepper names the fractional stepper for a Hurst index of 0.7."""
     with pytest.raises(TagError, match=r'FractionalEulerMaruyamaSolver'):
-        _walkers(0.7, members=2, solver=EulerMaruyamaSolver(dt=0.1)).set_params(random_state=0).prepare().simulate(
+        _walkers(0.7, members=2, solver=SDESolver(dt=0.1)).set_params(random_state=0).prepare().simulate(
             until=1,
         )
 
 
 def test_a_hurst_index_of_one_half_runs_with_the_euler_maruyama_stepper():
     """Test that a noise law with a Hurst index of 1/2 runs with the Euler-Maruyama stepper."""
-    system = _walkers(0.5, members=2, solver=EulerMaruyamaSolver(dt=0.1)).prepare()
+    system = _walkers(0.5, members=2, solver=SDESolver(dt=0.1)).prepare()
     trajectory = system.set_params(random_state=0).prepare().simulate(until=1)
     assert trajectory.get_values('w.x').shape[1] == 2
 

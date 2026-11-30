@@ -18,7 +18,7 @@ from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import coordinate, divergence, maximum_entropy
 from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, PhaseSpace
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver, RK4Solver, SemiLagrangianSolver, StrangSplittingSolver
+from skcomplex.core.engine.solvers import RungeKuttaSolver, SDESolver, SemiLagrangianSolver, StrangSplittingSolver
 from skcomplex.core.errors import SolverError, TagError
 from skcomplex.core.systems import System
 
@@ -76,7 +76,7 @@ def bgk_final(step: float) -> npt.NDArray[np.float64]:
         np.exp(-((v - 1) ** 2)),
     )
     gas = AmountElement('gas', x=start, space=space)
-    solver = StrangSplittingSolver(SemiLagrangianSolver(dt=step), RK4Solver(dt=step), dt=step)
+    solver = StrangSplittingSolver(SemiLagrangianSolver(dt=step), RungeKuttaSolver(dt=step), dt=step)
     system = System(elements=[gas], interactions=[_streaming(), _relaxation()], solver=solver)
     return system.prepare().simulate(until=1.0, dt=1.0).get_values('gas.x')[-1]
 
@@ -103,7 +103,7 @@ def test_prepare_rejects_an_inner_solver_that_lacks_its_part() -> None:
     """Raise a named error for a transport solver that does not advance flux laws."""
     space = PhaseSpace(LatticeSpace((2,), discretization='finite-volume'), [('v', 4, -1.0, 1.0, False)])
     gas = AmountElement('gas', x=1.0, space=space)
-    solver = StrangSplittingSolver(EulerMaruyamaSolver(dt=0.1), RK4Solver(dt=0.1), dt=0.1)
+    solver = StrangSplittingSolver(SDESolver(dt=0.1), RungeKuttaSolver(dt=0.1), dt=0.1)
     system = System(elements=[gas], interactions=[_streaming()], solver=solver)
-    with pytest.raises(TagError, match='EulerMaruyamaSolver'):
+    with pytest.raises(TagError, match='SDESolver'):
         system.prepare().simulate(until=0.1)

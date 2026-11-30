@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver
+from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.systems.chemistry.kinetics import (
@@ -58,7 +58,7 @@ def test_langevin_binding_conserves_difference():
             ReactionInteraction('binding', reactants=reactants, products=products, k=0.001, mode='langevin'),
         ],
     )
-    trajectory = _run(system, 5.0, 0.05, solver=EulerMaruyamaSolver(dt=1e-3))
+    trajectory = _run(system, 5.0, 0.05, solver=SDESolver(dt=1e-3))
     difference = trajectory.get_values('A.x') - trajectory.get_values('B.x')
     np.testing.assert_allclose(difference, 50.0, rtol=1e-9)
     deterministic = _run(

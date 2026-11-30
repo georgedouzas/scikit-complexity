@@ -27,7 +27,7 @@ from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.problems import RunState
 from skcomplex.core.engine.problems._collision_kernel import CollisionKernel
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 
@@ -51,7 +51,7 @@ def _heat_kernel(backend):
     positions = np.arange(n) * spacing
     initial = np.zeros(n)
     initial[n // 2] = 1 / spacing
-    rod = _heat('rod', LatticeSpace(n, spacing=spacing), u=initial, solver=RK4Solver(dt=0.001), backend=backend)
+    rod = _heat('rod', LatticeSpace(n, spacing=spacing), u=initial, solver=RungeKuttaSolver(dt=0.001), backend=backend)
     values = rod.prepare().simulate(until=0.5, dt=0.5).states[-1]
     kernel = np.exp(-((positions - positions[n // 2]) ** 2) / 2) / np.sqrt(2 * np.pi)
     return values, kernel
@@ -144,10 +144,10 @@ def test_too_large_step_warns():
     system = _heat('plate', LatticeSpace((20, 20)))
     assert system.prepare()._problem.stable_step == pytest.approx(0.25)
     with pytest.warns(UserWarning, match='stability limit 0.25'):
-        system.set_params(solver=RK4Solver(dt=1.0)).prepare().simulate(until=0, dt=1.0)
+        system.set_params(solver=RungeKuttaSolver(dt=1.0)).prepare().simulate(until=0, dt=1.0)
     with warnings.catch_warnings():
         warnings.simplefilter('error')
-        system.set_params(solver=RK4Solver(dt=0.2)).prepare().simulate(until=1, dt=1.0)
+        system.set_params(solver=RungeKuttaSolver(dt=0.2)).prepare().simulate(until=1, dt=1.0)
 
 
 def _mark(agent, system):

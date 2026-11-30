@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from scipy.integrate import solve_ivp
 
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.systems.biology.neuroscience import (
     MutualInhibitionInteraction,
     PolyhomeostaticNeuronSystem,
@@ -59,7 +59,7 @@ def test_theta_neurons_follow_the_ott_antonsen_reduction():
     A fixed RK4 step wraps the phases once per step, whereas an adaptive integrator restarts at every wrap.
     """
     system = ThetaNeuronsSystem(2000).prepare().system_
-    trajectory = system.set_params(solver=RK4Solver(dt=0.02)).prepare().simulate(dt=1.0, until=40)
+    trajectory = system.set_params(solver=RungeKuttaSolver(dt=0.02)).prepare().simulate(dt=1.0, until=40)
     assert trajectory.problem.states.names == ['neurons.theta']
     order = np.exp(1j * trajectory.get_values('neurons.theta')).mean(axis=1)
     reduced = _ott_antonsen(order[0], trajectory.times)

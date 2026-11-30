@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.engine.solvers import LammpsSolver, VelocityVerletSolver
+from skcomplex.core.engine.solvers import LammpsSolver, SymplecticSolver
 from skcomplex.core.systems import System
 from skcomplex.systems.general.elements import PointElement
 from skcomplex.systems.physics.common.particles import LAMMPS_FIXES, LAMMPS_PAIRS, LennardJonesInteraction
@@ -22,7 +22,7 @@ def _pair(distance, solver='auto'):
 
 @pytest.mark.parametrize(
     'solver',
-    [VelocityVerletSolver(dt=0.01), LammpsSolver(dt=0.01, pairs=LAMMPS_PAIRS, fixes=LAMMPS_FIXES)],
+    [SymplecticSolver(dt=0.01), LammpsSolver(dt=0.01, pairs=LAMMPS_PAIRS, fixes=LAMMPS_FIXES)],
     ids=['native', 'lammps'],
 )
 def test_lennard_jones_force_vanishes_at_minimum(solver):

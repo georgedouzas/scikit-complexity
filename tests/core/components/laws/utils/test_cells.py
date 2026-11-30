@@ -13,7 +13,7 @@ from skcomplex.core.components.laws.utils._cells import cell_operations_in
 from skcomplex.core.components.spaces import CellComplexSpace, CofaceNeighborhood, LatticeSpace, NetworkSpace
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.solvers import RK4Solver, VelocityVerletSolver
+from skcomplex.core.engine.solvers import RungeKuttaSolver, SymplecticSolver
 from skcomplex.core.systems import System
 
 BACKENDS = [NumpyBackend, NumbaBackend]
@@ -326,7 +326,7 @@ def test_gauss_law_holds_for_rate_laws_of_a_first_order_pair():
             lambda n: codifferential(exterior_derivative(n.target.a)),
         ),
     ]
-    system = System(elements=[links], interactions=interactions, solver=RK4Solver(dt=0.02))
+    system = System(elements=[links], interactions=interactions, solver=RungeKuttaSolver(dt=0.02))
     trajectory = system.prepare().simulate(until=2.0)
     residual = -space.incidences_[0].T @ trajectory.get_values('links.e').T - density[:, None]
     assert np.abs(residual).max() < GAUSS_LIMIT
@@ -337,7 +337,7 @@ def test_gauss_law_holds_for_velocity_verlet():
     space, field, density = _maxwell(32, {0: 1.0, 500: -1.0})
     links = Element('links', values={'a': 0.0, "a'": -field}, space=space, on='edges')
     rate = Interaction('field', roles={'target': 'links'}, laws=_wave)
-    system = System(elements=[links], interactions=[rate], solver=VelocityVerletSolver(dt=0.05))
+    system = System(elements=[links], interactions=[rate], solver=SymplecticSolver(dt=0.05))
     trajectory = system.prepare().simulate(until=50.0)
     electric = -trajectory.get_values("links.a'")
     residual = -space.incidences_[0].T @ electric.T - density[:, None]
@@ -360,7 +360,7 @@ def test_lattice_dispersion_follows_the_lattice_laplacian(spacing):
     period = 2 * np.pi / expected
     until = 4 * period
     step = period / 200
-    system = System(elements=[links], interactions=[rate], solver=VelocityVerletSolver(dt=step / 4))
+    system = System(elements=[links], interactions=[rate], solver=SymplecticSolver(dt=step / 4))
     trajectory = system.prepare().simulate(until=until, dt=step)
     series = trajectory.get_values('links.a')[:, size * size]
     crossings = np.flatnonzero(np.diff(np.sign(series)) != 0)

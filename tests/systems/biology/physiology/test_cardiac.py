@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.systems.biology.physiology import AlievPanfilovSystem, BarkleySystem
 
 
@@ -11,7 +11,7 @@ def test_aliev_panfilov_sustains_a_spiral():
     trajectory = (
         AlievPanfilovSystem((50, 50))
         .prepare()
-        .system_.set_params(solver=RK4Solver(dt=0.05))
+        .system_.set_params(solver=RungeKuttaSolver(dt=0.05))
         .prepare()
         .simulate(until=400, dt=50.0)
     )
@@ -21,7 +21,7 @@ def test_aliev_panfilov_sustains_a_spiral():
 
 def test_barkley_sustains_its_spiral_and_breaks_up_in_the_chaotic_regime():
     """Test that the stripes of Barkley's medium keep it active, as a rotating spiral or as spatiotemporal chaos."""
-    solver = RK4Solver(dt=0.2)
+    solver = RungeKuttaSolver(dt=0.2)
     spiral = BarkleySystem(solver=solver).prepare().simulate(dt=20.0, until=500)
     chaos = BarkleySystem(a=0.7, epsilon=0.08, gamma=3.0, solver=solver).prepare().simulate(until=500, dt=20.0)
     assert np.all((spiral.get_values('medium.u') > 0.5).mean(axis=1) > 0.01)

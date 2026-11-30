@@ -11,7 +11,7 @@ from skcomplex.core.components.laws import Call, JumpLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import divergence, draw, reduction, where
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.engine.solvers import RK4Solver, SSPRKSolver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import BackendWarning, ValidationError
 from skcomplex.core.systems import System
 
@@ -219,7 +219,7 @@ def _waiting_sampler(rng, size, t, n, r):
 @pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend])
 def test_renewal_sampler_counts_like_its_constant_waiting_time(backend):
     """Test that a waiting time given as a function renews like the constant it returns."""
-    system = _system('a', _renewals(_waiting_sampler), n=0.0, solver=RK4Solver(dt=0.01), backend=backend())
+    system = _system('a', _renewals(_waiting_sampler), n=0.0, solver=RungeKuttaSolver(dt=0.01), backend=backend())
     with_backend = system.set_params(random_state=0).prepare().simulate(until=10.2)
     assert with_backend.get_values('a.n')[-1] == pytest.approx(20.0)
 
@@ -296,7 +296,7 @@ def _burgers(scheme, scheme_params=None):
         roles={'target': 'line'},
         laws=lambda s: [RateLaw(s.target.u, -divergence([s.target.u**2 / 2]))],
     )
-    system = System(elements=[field], interactions=[flux], solver=SSPRKSolver())
+    system = System(elements=[field], interactions=[flux], solver=RungeKuttaSolver(method='ssprk', dt=0.01))
     return np.asarray(system.prepare().simulate(until=0.5, dt=0.5).get_values('line.u'))[-1]
 
 

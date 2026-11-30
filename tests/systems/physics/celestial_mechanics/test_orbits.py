@@ -7,7 +7,7 @@ import pytest
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.engine.solvers import ScipyODESolver, Yoshida4Solver
+from skcomplex.core.engine.solvers import ScipyODESolver, SymplecticSolver
 from skcomplex.core.errors import SolverError
 from skcomplex.core.systems import System
 from skcomplex.systems.physics.celestial_mechanics import (
@@ -43,7 +43,7 @@ def test_kepler_orbit_conserves_energy_and_momentum_and_follows_the_third_law():
     axis = radius / (1 - eccentricity)
     period = 2 * math.pi * math.sqrt(axis**3 / (G_ * mass))
     system = TwoBodyOrbitSystem(eccentricity, G=G_, mass=mass, radius=radius)
-    trajectory = _run(system, 10 * period, period / 100, solver=Yoshida4Solver(dt=period / 4000))
+    trajectory = _run(system, 10 * period, period / 100, solver=SymplecticSolver(order=4, dt=period / 4000))
     x, y, px, py = _series(trajectory, 'planet.x', 'planet.y', 'planet.px', 'planet.py')
     energy = (px**2 + py**2) / 2 - G_ * mass / np.hypot(x, y)
     momentum = x * py - y * px
@@ -97,9 +97,9 @@ def test_restricted_three_body_records_its_hamiltonian_within_its_invariant_tole
 
 
 def test_restricted_three_body_admits_no_split_of_the_yoshida_solver():
-    """Test that the Coriolis terms of the rotating frame make the Yoshida solver name a momentum and RK4Solver."""
-    with pytest.raises(SolverError, match=r'rate of body\.p[xy] reads .*body\.p[xy].*RK4Solver'):
-        RestrictedThreeBodySystem(solver=Yoshida4Solver()).prepare().simulate(until=0.1)
+    """Test that the Coriolis terms of the rotating frame make the Yoshida solver name a momentum and the fallback."""
+    with pytest.raises(SolverError, match=r'rate of body\.p[xy] reads .*body\.p[xy].*RungeKuttaSolver'):
+        RestrictedThreeBodySystem(solver=SymplecticSolver(order=4)).prepare().simulate(until=0.1)
 
 
 def test_restricted_three_body_defaults_are_chaotic():

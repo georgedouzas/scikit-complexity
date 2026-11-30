@@ -20,7 +20,7 @@ from skcomplex.core.components.laws.utils import laplacian, reduction, step, whe
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine.backends import NumpyBackend
 from skcomplex.core.engine.problems import RunState
-from skcomplex.core.engine.solvers import CrankNicolsonSolver, RK4Solver, ScipyODESolver, Step, _scipy_ode
+from skcomplex.core.engine.solvers import RungeKuttaSolver, ScipyODESolver, SplitSolver, Step, _scipy_ode
 from skcomplex.core.errors import SolverError, ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
@@ -422,7 +422,7 @@ def test_sparse_jacobians_speed_up_stiff_fields(record_property):
     dense, dense_state, _, _ = _timed_scipy(problem, 'BDF', 'dense')
     radau, radau_state, _, _ = _timed_scipy(problem, 'Radau', 'auto')
     exact, exact_state, exact_calls, exact_stepper = _timed_scipy(problem, 'BDF', 'exact')
-    split = CrankNicolsonSolver(dt=0.01).prepare(dataclasses.replace(problem, until=10.0))
+    split = SplitSolver(method='crank-nicolson', dt=0.01).prepare(dataclasses.replace(problem, until=10.0))
     start = time.perf_counter()
     split.run(Step(0.0, problem.initial_state, problem.initial_parameters, 10.0), final=True)
     crank_nicolson = time.perf_counter() - start
@@ -604,7 +604,7 @@ def test_stability_warning_names_the_stiff_path():
     """Test that the stability warning of a fixed-step explicit stepper names BDF and Radau."""
     problem = _stiff_fisher(50)
     with pytest.warns(UserWarning, match=r"method='BDF'.*method='Radau'"):
-        RK4Solver(dt=0.01).prepare(dataclasses.replace(problem, random_state=0))
+        RungeKuttaSolver(dt=0.01).prepare(dataclasses.replace(problem, random_state=0))
 
 
 def test_adaptive_explicit_method_warns_once_on_stiff_field():

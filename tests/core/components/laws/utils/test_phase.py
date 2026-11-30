@@ -29,7 +29,7 @@ from skcomplex.core.components.laws.utils._phase import coordinates_of
 from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, PhaseSpace
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 
@@ -109,7 +109,7 @@ def test_coordinate_lowers_on_numpy_and_numba(backend: object) -> None:
         laws=lambda s: [RateLaw(s.target.x, -divergence([coordinate('v') * s.target.x, 0]))],
     )
     grow = _rate('g', 'gas', lambda s: coordinate('v') * s.target.x)
-    system = System(elements=[gas], interactions=[stream, grow], solver=RK4Solver(dt=0.01), backend=backend)
+    system = System(elements=[gas], interactions=[stream, grow], solver=RungeKuttaSolver(dt=0.01), backend=backend)
     trajectory = system.prepare().simulate(until=0.1)
     final = trajectory.get_values('gas.x')[-1].reshape(8, 4)
     grown = np.exp(0.1 * space.coordinates_['v'])
@@ -194,7 +194,7 @@ def test_rate_over_position_reads_moment_of_phase_field_through_operators() -> N
     start = np.outer(1.0 + 0.01 * np.cos(0.5 * x), np.exp(-(v**2) / 2) / np.sqrt(2 * np.pi))
     field = AmountElement('gas', x=start, space=space)
     drift = Interaction('vlasov', roles={'target': 'gas'}, laws=_vlasov)
-    system = System(elements=[field], interactions=[drift], solver=RK4Solver(dt=0.05))
+    system = System(elements=[field], interactions=[drift], solver=RungeKuttaSolver(dt=0.05))
     final = system.prepare().simulate(until=0.5).get_values('gas.x')[-1]
     assert abs(final.sum() / start.sum() - 1.0) < 1e-12
 
@@ -211,7 +211,7 @@ def test_drift_reads_field_over_position_through_a_second_role() -> None:
         roles={'target': 'gas', 'force': 'force'},
         laws=lambda s: [RateLaw(s.target.x, -divergence([0, s.force.x * s.target.x]))],
     )
-    system = System(elements=[gas, force], interactions=[drift], space=space, solver=RK4Solver(dt=0.01))
+    system = System(elements=[gas, force], interactions=[drift], space=space, solver=RungeKuttaSolver(dt=0.01))
     final = system.prepare().simulate(until=0.5)
     values = final.get_values('gas.x')[-1].reshape(2, 32)
     assert np.array_equal(values[1], start[1])
@@ -230,7 +230,7 @@ def test_rate_over_position_reads_moment_through_a_second_role() -> None:
         roles={'target': 'level', 'gas': 'gas'},
         laws=lambda s: [RateLaw(s.target.x, moment(s.gas.x, 0, axes=('v',)))],
     )
-    system = System(elements=[gas, level], interactions=[rate], space=space, solver=RK4Solver(dt=0.1))
+    system = System(elements=[gas, level], interactions=[rate], space=space, solver=RungeKuttaSolver(dt=0.1))
     final = system.prepare().simulate(until=1.0)
     assert final.get_values('level.x')[-1] == pytest.approx([2.0, 4.0, 6.0])
 
@@ -249,7 +249,7 @@ def test_relaxation_to_maximum_entropy_conserves_moments_and_raises_entropy() ->
     start = np.exp(-((v - 2.0) ** 2) / 2) + 0.5 * np.exp(-((v + 2.0) ** 2) / 2)
     gas = AmountElement('gas', x=start, space=space)
     relax = _rate('bgk', 'gas', lambda s: maximum_entropy(s.target.x, axes=('v',)) - s.target.x)
-    system = System(elements=[gas], interactions=[relax], solver=RK4Solver(dt=0.1))
+    system = System(elements=[gas], interactions=[relax], solver=RungeKuttaSolver(dt=0.1))
     trajectory = system.prepare().simulate(until=50.0, dt=1.0)
     values = np.asarray(trajectory.get_values('gas.x'))
     moments = values @ np.stack([np.ones(v.size), v, v**2], axis=1) * width
@@ -271,7 +271,7 @@ def test_maximum_entropy_of_two_axes_keeps_every_moment_at_every_position() -> N
     start = np.stack([first, 2.0 * first[::-1]])
     gas = AmountElement('gas', x=start, space=space)
     relax = _rate('bgk', 'gas', lambda s: maximum_entropy(s.target.x, axes=('a', 'b')) - s.target.x)
-    system = System(elements=[gas], interactions=[relax], solver=RK4Solver(dt=0.2))
+    system = System(elements=[gas], interactions=[relax], solver=RungeKuttaSolver(dt=0.2))
     trajectory = system.prepare().simulate(until=1.0)
     final = trajectory.get_values('gas.x')[-1].reshape(start.shape)
     for basis in (np.ones(a.shape), a, b, a**2 + b**2):
@@ -290,7 +290,7 @@ def test_landau_damping_decays_at_the_linear_rate() -> None:
     field = AmountElement('gas', x=start, space=space)
     drift = Interaction('vlasov', roles={'target': 'gas'}, laws=_vlasov)
     observables = [Observable('energy', electric_energy, group='gas')]
-    system = System(elements=[field], interactions=[drift], solver=RK4Solver(dt=0.05))
+    system = System(elements=[field], interactions=[drift], solver=RungeKuttaSolver(dt=0.05))
     trajectory = system.set_params(observables=observables).prepare().simulate(until=30.0, dt=0.1)
     energy = np.asarray(trajectory.get_values('energy'), dtype=float)
     times = np.asarray(trajectory.times)

@@ -16,7 +16,7 @@ from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.compile.passes._compile_encounters import CompileEncountersPass
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
@@ -167,7 +167,7 @@ def test_conserved_bilinear_law_without_a_second_density_redistributes_linearly(
         elements=[AmountElement('mass', x=[1.0, 0.0], space=space)],
         interactions=[RedistributionInteraction('move', population='mass')],
         space=space,
-        solver=RK4Solver(dt=1e-3),
+        solver=RungeKuttaSolver(dt=1e-3),
     )
     trajectory = system.prepare().simulate(until=3, dt=0.5)
     values = np.asarray(trajectory.get_values('mass.x'))
@@ -288,7 +288,7 @@ def test_invalid_transition_is_reported_before_compilation():
 def test_rk4_runs_encounters():
     """Test that a fixed-step Runge-Kutta solver runs encounters like the default solver."""
     first = _wealth_system().prepare().simulate(until=5, dt=1.0).get_values('wealth.x')[-1]
-    second = _wealth_system().set_params(solver=RK4Solver(dt=0.01)).prepare().simulate(until=5, dt=1.0)
+    second = _wealth_system().set_params(solver=RungeKuttaSolver(dt=0.01)).prepare().simulate(until=5, dt=1.0)
     second = second.get_values('wealth.x')[-1]
     np.testing.assert_allclose(first, second, atol=1e-5)
 

@@ -1,27 +1,31 @@
 """Test the `Solver` class."""
 
 import dataclasses
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import NoiseLaw, RateLaw
+from skcomplex.core.components.laws import BaseLaw, NoiseLaw, ObjectiveLaw, RateLaw
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.problems._steps import step_count
 from skcomplex.core.engine.solvers import (
-    EulerMaruyamaSolver,
     GillespieSolver,
-    HeunSolver,
+    GradientFlowSolver,
     IterationSolver,
-    MilsteinSolver,
-    RK4Solver,
+    MetropolisSolver,
+    MinimizeSolver,
+    RungeKuttaSolver,
+    SDESolver,
+    Solver,
     Step,
-    VelocityVerletSolver,
+    SymplecticSolver,
 )
 from skcomplex.core.errors import TagError
 from skcomplex.core.systems import System
+from skcomplex.core.types import Role
 from skcomplex.systems.biology.common.populations import ExponentialGrowthInteraction, PopulationElement
 from skcomplex.systems.economics.markets import CobwebInteraction, MarketElement
 
@@ -83,11 +87,11 @@ def _system(kind, backend):
 @pytest.mark.parametrize(
     ('stepper', 'kind'),
     [
-        (RK4Solver(dt=0.1), 'ode'),
-        (VelocityVerletSolver(dt=0.1), 'ode'),
-        (EulerMaruyamaSolver(dt=0.1), 'sde'),
-        (MilsteinSolver(dt=0.1), 'sde'),
-        (HeunSolver(dt=0.1), 'sde'),
+        (RungeKuttaSolver(dt=0.1), 'ode'),
+        (SymplecticSolver(dt=0.1), 'ode'),
+        (SDESolver(dt=0.1), 'sde'),
+        (SDESolver(method='milstein', dt=0.1), 'sde'),
+        (SDESolver(method='heun', dt=0.1), 'sde'),
         (IterationSolver(), 'map'),
     ],
 )
@@ -102,3 +106,32 @@ def test_fixed_step_steppers_agree_on_both_backends(stepper, kind):
         generators.append(rng.bit_generator.state)
     np.testing.assert_allclose(states[0], states[1], rtol=1e-12)
     assert generators[0] == generators[1]
+
+
+class Well(Interaction):
+    """Interaction whose objective is a quadratic well around a centre."""
+
+    def __init__(self, label: str, *, target: Role = 'ball', centre: float = 2.0) -> None:
+        super().__init__(label)
+        self.target = target
+        self.centre = centre
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the well as the objective."""
+        super()._prepare(context)
+        x = context.target.x
+        self.laws_: list[BaseLaw] = [ObjectiveLaw((x - context.centre) ** 2, x)]
+
+
+@pytest.mark.parametrize('solver', [MinimizeSolver, GradientFlowSolver, MetropolisSolver])
+def test_objective_solvers_read_the_objective_and_its_gradient(solver):
+    """Test that every objective solver gives the value and the gradient of the objective at a state."""
+    assert issubclass(solver, Solver)
+    system = System(elements=[Element('ball', values={'x': 0.0})], interactions=[Well('well')], solver=solver())
+    prepared = system.prepare().solver_
+    prepared.prepare(system._problem)
+    value, gradient = prepared._get_objective_function(system._problem)(
+        np.array([0.0]),
+        system._problem.initial_parameters,
+    )
+    assert (value, gradient.tolist()) == (pytest.approx(4.0), [pytest.approx(-4.0)])

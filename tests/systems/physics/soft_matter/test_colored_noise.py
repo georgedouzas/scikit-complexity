@@ -5,14 +5,14 @@ import math
 import numpy as np
 import pytest
 
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver
+from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.systems.physics.soft_matter import ColoredNoiseLangevinSystem
 
 
 @pytest.mark.parametrize('tau', [0.1, 2.0])
 def test_colored_noise_langevin_velocity_variance(tau):
     """Test that the stationary velocity variance is D / (gamma (1 + gamma tau)) and the noise decays in tau."""
-    solver = EulerMaruyamaSolver(dt=min(0.01, tau / 50))
+    solver = SDESolver(dt=min(0.01, tau / 50))
     system = ColoredNoiseLangevinSystem(500, gamma=1.0, D=1.0, tau=tau, solver=solver, random_state=0)
     trajectory = system.prepare().simulate(until=40, dt=0.5)
     velocities, noise = trajectory.get_values('particles.v')[20:], trajectory.get_values('particles.xi')[20:]
@@ -30,7 +30,7 @@ def test_colored_noise_langevin_white_noise_limit():
         gamma=1.0,
         D=1.0,
         tau=0.02,
-        solver=EulerMaruyamaSolver(dt=0.002),
+        solver=SDESolver(dt=0.002),
         random_state=0,
     )
     trajectory = system.prepare().simulate(until=15, dt=0.5)

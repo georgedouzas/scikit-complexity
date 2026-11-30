@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from skcomplex.core.analysis import scaling
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver, FractionalEulerMaruyamaSolver, RK4Solver
+from skcomplex.core.engine.solvers import FractionalEulerMaruyamaSolver, RungeKuttaSolver, SDESolver
 from skcomplex.systems.physics.soft_matter import (
     AnnealedTransientTimeMotionSystem,
     ContinuousTimeRandomWalkSystem,
@@ -31,7 +31,7 @@ def test_continuous_time_random_walk_subdiffuses():
 
 def test_levy_walk_superdiffuses():
     """Test that 2000 walkers with flight-time exponent 1.5 run to time 2000 spread as t^(3 - sigma)."""
-    system = LevyWalkSystem(2000, sigma=1.5, n_dim=1, solver=RK4Solver(dt=1.0), random_state=0).prepare()
+    system = LevyWalkSystem(2000, sigma=1.5, n_dim=1, solver=RungeKuttaSolver(dt=1.0), random_state=0).prepare()
     trajectory = system.simulate(until=2000, dt=20)
     assert _exponent(trajectory, 'walkers.x', 100) == pytest.approx(1.5, abs=0.1)
 
@@ -39,7 +39,7 @@ def test_levy_walk_superdiffuses():
 def test_annealed_transient_time_motion_subdiffuses():
     """Test that 10000 walkers with sigma 0.5 and gamma 1 spread as t^(sigma / gamma) at long times."""
     system = AnnealedTransientTimeMotionSystem(10000, sigma=0.5, gamma=1.0, n_dim=1, random_state=0)
-    system.set_params(solver=EulerMaruyamaSolver(dt=1.0))
+    system.set_params(solver=SDESolver(dt=1.0))
     trajectory = system.prepare().simulate(until=2000, dt=20)
     assert _exponent(trajectory, 'walkers.x', 100) == pytest.approx(0.5, abs=0.1)
 

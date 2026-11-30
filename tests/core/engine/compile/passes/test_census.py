@@ -14,7 +14,7 @@ from skcomplex.core.components.laws.utils import laplacian, logistic, neighbors
 from skcomplex.core.components.spaces import CellComplexSpace, LatticeSpace, NetworkSpace, RadiusNeighborhood
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.solvers import MetropolisSolver, RK4Solver
+from skcomplex.core.engine.solvers import MetropolisSolver, RungeKuttaSolver
 from skcomplex.core.errors import IncompatibleLawsError, ValidationError
 from skcomplex.core.systems import System
 
@@ -302,6 +302,6 @@ def test_census_corrects_after_each_step_an_input_of_an_element_that_equations_m
         roles={'target': 'mass'},
         laws=lambda s: [UpdateLaw(s.target.force, -s.target.x)],
     )
-    system = System(elements=[mass], interactions=[motion, feedback], solver=RK4Solver(dt=0.01))
+    system = System(elements=[mass], interactions=[motion, feedback], solver=RungeKuttaSolver(dt=0.01))
     trajectory = system.prepare().simulate(until=1.0)
     assert abs(trajectory.get_values('mass.x')[-1] - np.cos(1.0)) < 1e-2

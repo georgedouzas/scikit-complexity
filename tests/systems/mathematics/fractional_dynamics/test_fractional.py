@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from skcomplex.core.engine.solvers import FractionalABMSolver
+from skcomplex.core.engine.solvers import FractionalSolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.systems.mathematics.fractional_dynamics import (
     FractionalLorenzSystem,
@@ -28,7 +28,7 @@ def test_fractional_relaxation_order_one_is_ordinary():
     fractional = FractionalRelaxationSystem(order=0.5).prepare()
     assert ordinary.form_ == 'ordinary differential equations'
     assert fractional.form_ == 'fractional differential equations'
-    assert isinstance(fractional.solver_, FractionalABMSolver)
+    assert isinstance(fractional.solver_, FractionalSolver)
 
 
 def test_fractional_relaxation_rejects_an_order_above_one():

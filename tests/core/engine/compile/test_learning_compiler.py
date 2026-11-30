@@ -8,7 +8,7 @@ from skcomplex.core.components.interactions import TrainingInteraction
 from skcomplex.core.engine.backends import JaxBackend
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.problems._learning_problem import LearningProblem
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.systems import System
 from skcomplex.systems.computer_science.neural_networks import ElmanNetworkSystem
 from skcomplex.systems.computer_science.neural_networks._elman import TRAINED
@@ -105,7 +105,7 @@ def test_not_differentiable():
 
 def test_unsupported_solver():
     """Test that a solver other than the learning solver gives one error that names `GradientDescentSolver`."""
-    issues = [issue for issue in _issues(_elman(), solver=RK4Solver()) if issue.severity == 'error']
+    issues = [issue for issue in _issues(_elman(), solver=RungeKuttaSolver()) if issue.severity == 'error']
     assert [issue.code for issue in issues] == ['solver-unsupported']
     assert 'GradientDescentSolver' in issues[0].message
 

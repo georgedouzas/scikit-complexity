@@ -10,7 +10,7 @@ from skcomplex.core.components.laws import NoiseLaw
 from skcomplex.core.components.spaces import LatticeSpace, NetworkSpace
 from skcomplex.core.engine._utils import symbol
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver, HeunSolver, MilsteinSolver
+from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.core.enums import NoiseKind
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
@@ -93,10 +93,10 @@ def test_validate_reports_conserved_noise_on_network():
 
 def test_validate_reports_milstein_with_conserved_noise():
     """Test that Milstein with conserved noise is reported with the solvers that draw link processes."""
-    (issue,) = PassCompiler(solver=MilsteinSolver()).prepare(_field((4,))).report_.issues
+    (issue,) = PassCompiler(solver=SDESolver(method='milstein')).prepare(_field((4,))).report_.issues
     assert issue.code == 'solver-unsupported'
     assert 'noise conserved' in issue.message
-    assert 'MilsteinSolver' in issue.message
+    assert "SDESolver(method='milstein')" in issue.message
 
 
 def test_validate_accepts_conserved_noise_on_lattice():
@@ -106,6 +106,6 @@ def test_validate_accepts_conserved_noise_on_lattice():
 
 def test_declared_conserved_support():
     """Test that Euler-Maruyama and Heun declare conserved noise and Milstein does not."""
-    assert NoiseKind.CONSERVED in EulerMaruyamaSolver().get_tags().solver_tags.noise
-    assert NoiseKind.CONSERVED in HeunSolver().get_tags().solver_tags.noise
-    assert NoiseKind.CONSERVED not in MilsteinSolver().get_tags().solver_tags.noise
+    assert NoiseKind.CONSERVED in SDESolver().get_tags().solver_tags.noise
+    assert NoiseKind.CONSERVED in SDESolver(method='heun').get_tags().solver_tags.noise
+    assert NoiseKind.CONSERVED not in SDESolver(method='milstein').get_tags().solver_tags.noise

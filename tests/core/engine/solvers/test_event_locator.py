@@ -6,7 +6,7 @@ import pytest
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import EventLaw
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.systems import System
 
 
@@ -29,7 +29,7 @@ def _adding() -> Interaction:
     return _crossing('adding', lambda n: n.t - 0.5, lambda n: n.target.tally + 10)
 
 
-@pytest.mark.parametrize('solver', ['auto', RK4Solver(dt=0.01)])
+@pytest.mark.parametrize('solver', ['auto', RungeKuttaSolver(dt=0.01)])
 def test_apply_runs_tied_crossings_in_declaration_order(solver):
     """Test that crossings at one time all fire, each reading the state the crossing before it left."""
     for crossings, expected, order in (

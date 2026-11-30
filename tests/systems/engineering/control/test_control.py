@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from skcomplex.core.components.elements import Element
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.systems import System
 from skcomplex.systems.engineering.control import (
     ConvectionInteraction,
@@ -33,7 +33,7 @@ def test_pid_loop_integral_action(Ki, final):
 
 def test_pendulum_swing_up_reaches_the_top():
     """Test that the energy control brings the pendulum to its inverted position."""
-    trajectory = PendulumSwingUpSystem(solver=RK4Solver(dt=0.01)).prepare().simulate(until=100, dt=0.1)
+    trajectory = PendulumSwingUpSystem(solver=RungeKuttaSolver(dt=0.01)).prepare().simulate(until=100, dt=0.1)
     theta, omega = trajectory.get_values('pendulum.theta')[-100:], trajectory.get_values("pendulum.theta'")[-100:]
     assert np.cos(theta) == pytest.approx(np.full(100, -1.0), abs=0.01)
     assert np.abs(omega[-10:]).max() < 0.01
@@ -41,7 +41,7 @@ def test_pendulum_swing_up_reaches_the_top():
 
 def test_satellite_transfer_time():
     """Test that the transfer from the periapsis reaches the final energy after about 9.81."""
-    trajectory = SatelliteTransferSystem(solver=RK4Solver(dt=0.005)).prepare().simulate(until=15, dt=0.05)
+    trajectory = SatelliteTransferSystem(solver=RungeKuttaSolver(dt=0.005)).prepare().simulate(until=15, dt=0.05)
     energy = trajectory.get_values('energy')
     assert energy[0] == pytest.approx(-0.7, abs=1e-3)
     assert trajectory.times[np.argmax(energy >= -0.2)] == pytest.approx(9.81, abs=0.1)

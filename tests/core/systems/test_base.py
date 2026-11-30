@@ -12,7 +12,7 @@ from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import BaseLaw, ObjectiveLaw, UpdateLaw
 from skcomplex.core.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
 from skcomplex.core.engine.runtime import Trajectory
-from skcomplex.core.engine.solvers import BaseSolver, RK4Solver
+from skcomplex.core.engine.solvers import BaseSolver, RungeKuttaSolver
 from skcomplex.core.errors import NotPreparedError
 from skcomplex.core.systems import BaseSystem, System
 from skcomplex.core.types import Role
@@ -89,21 +89,21 @@ def test_clone_keeps_model_parameters() -> None:
 
 def test_get_params_lists_the_solver_and_the_backend() -> None:
     """A ready-made system lists the solver and the backend among its parameters, and a clone keeps them."""
-    system = MeadowSystem(r=0.7, solver=RK4Solver(dt=0.01), backend=NumbaBackend())
+    system = MeadowSystem(r=0.7, solver=RungeKuttaSolver(dt=0.01), backend=NumbaBackend())
     params = system.get_params(deep=False)
-    assert isinstance(params['solver'], RK4Solver)
+    assert isinstance(params['solver'], RungeKuttaSolver)
     assert isinstance(params['backend'], NumbaBackend)
     assert isinstance(clone(system).get_params()['backend'], NumbaBackend)
 
 
 def test_prepare_passes_the_solver_and_the_backend_to_the_built_system() -> None:
     """The solver and the backend of a ready-made system reach the system it builds and the run."""
-    system = MeadowSystem(solver=RK4Solver(dt=0.01), backend=NumbaBackend()).prepare()
-    assert isinstance(system.solver_, RK4Solver)
+    system = MeadowSystem(solver=RungeKuttaSolver(dt=0.01), backend=NumbaBackend()).prepare()
+    assert isinstance(system.solver_, RungeKuttaSolver)
     assert isinstance(system.backend_, NumbaBackend)
     assert isinstance(system.system_.backend, NumbaBackend)
     numba = system.simulate(until=1.0).get_values('meadow/prey.x')
-    numpy = MeadowSystem(solver=RK4Solver(dt=0.01), backend=NumpyBackend()).prepare().simulate(until=1.0)
+    numpy = MeadowSystem(solver=RungeKuttaSolver(dt=0.01), backend=NumpyBackend()).prepare().simulate(until=1.0)
     assert numba == pytest.approx(numpy.get_values('meadow/prey.x'), rel=1e-9)
 
 
@@ -116,14 +116,14 @@ class TunedMeadowSystem(MeadowSystem):
         self.system_ = System(
             self.label,
             systems=[LotkaVolterraSystem(label='meadow', r=self.r)],
-            solver=RK4Solver(dt=0.01),
+            solver=RungeKuttaSolver(dt=0.01),
         )
 
 
 def test_prepare_keeps_the_solver_of_the_built_system_for_auto() -> None:
     """A ready-made system left at `'auto'` keeps the solver its built system chooses, and a given one wins."""
-    assert isinstance(TunedMeadowSystem().prepare().solver_, RK4Solver)
-    assert TunedMeadowSystem(solver=RK4Solver(dt=0.02)).prepare().solver_.dt == 0.02
+    assert isinstance(TunedMeadowSystem().prepare().solver_, RungeKuttaSolver)
+    assert TunedMeadowSystem(solver=RungeKuttaSolver(dt=0.02)).prepare().solver_.dt == 0.02
 
 
 def test_set_params_changes_the_backend() -> None:

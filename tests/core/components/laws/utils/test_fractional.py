@@ -13,7 +13,7 @@ from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import BaseLaw, NoiseLaw, RateLaw
 from skcomplex.core.components.laws.utils import fractional
 from skcomplex.core.components.laws.utils._fractional import fractional_of
-from skcomplex.core.engine.solvers import FractionalABMSolver, L1Solver
+from skcomplex.core.engine.solvers import FractionalSolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
@@ -93,7 +93,7 @@ def test_relaxation_follows_the_mittag_leffler_solution_of_order_one_half():
 def test_relaxation_follows_the_mittag_leffler_series():
     """Test that `D^0.7 x = -x` follows `E_0.7(-t^0.7)`, also with the L1 solver."""
     exact = mittag_leffler(0.7, -np.linspace(0.0, 3.0, 7) ** 0.7)
-    for solver in ('auto', L1Solver(dt=0.001)):
+    for solver in ('auto', FractionalSolver(method='l1', dt=0.001)):
         system = System(
             elements=[Element('cell', values={'x': 1.0})],
             interactions=[AnomalousRelaxation('relax', k=1.0, alpha=0.7)],
@@ -107,7 +107,7 @@ def test_prepare_picks_the_caputo_solver():
     """Test that a fractional target makes fractional equations solved by the predictor-corrector."""
     system = relaxation(alpha=0.5).prepare()
     assert system.form_ == 'fractional differential equations'
-    assert isinstance(system.solver_, FractionalABMSolver)
+    assert isinstance(system.solver_, FractionalSolver)
     assert system.states_ == ('cell.x',)
 
 

@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver
+from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.systems.engineering.robotics import LightSeekingRobotsSystem, SwarmtaxisSystem
 
 
@@ -10,7 +10,7 @@ def test_light_seeking_robots_avoid_light_with_delay():
     """Test that robots with a positive sensory delay spend less time in the light than robots without one."""
     intensities = []
     for delay in (0.0, 5.0):
-        system = LightSeekingRobotsSystem(40, delay=delay, solver=EulerMaruyamaSolver(dt=0.01), random_state=1)
+        system = LightSeekingRobotsSystem(40, delay=delay, solver=SDESolver(dt=0.01), random_state=1)
         trajectory = system.prepare().simulate(until=150, dt=0.5)
         x, y = trajectory.get_values('robots.x'), trajectory.get_values('robots.y')
         intensities.append(np.exp(-(x**2 + y**2))[trajectory.times > 50].mean())

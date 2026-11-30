@@ -46,7 +46,7 @@ from skcomplex.core.components.spaces import (
 from skcomplex.core.components.types import AgentViewProtocol
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.runtime import ConservationObserver
-from skcomplex.core.engine.solvers import AgentView, BaseSolver, ETDRK4Solver, IMEXEulerSolver, RK4Solver, SSPRKSolver
+from skcomplex.core.engine.solvers import AgentView, BaseSolver, RungeKuttaSolver, SplitSolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
@@ -57,16 +57,20 @@ from ....conftest import _queue_run
 SITES = 16
 WAVE = 1.0 + 0.5 * np.sin(2 * np.pi * np.arange(SITES) / SITES) + np.eye(SITES)[3]
 FIELDS: dict[str, tuple[dict[str, Any], bool, BaseSolver]] = {
-    'zero-flux': ({'boundary': {'u': 'zero-flux'}}, False, RK4Solver(dt=0.01)),
-    'fixed': ({'boundary': {'u': ('fixed', 2.0)}}, False, RK4Solver(dt=0.01)),
-    'periodic': ({'boundary': {'u': 'periodic'}}, False, RK4Solver(dt=0.01)),
-    'spectral': ({'discretization': 'spectral'}, False, ETDRK4Solver(dt=0.01)),
-    'symmetry': ({'discretization': 'spectral', 'symmetry': {'u': ('odd',)}}, False, ETDRK4Solver(dt=0.01)),
-    'finite-volume': ({'discretization': 'finite-volume'}, True, SSPRKSolver()),
+    'zero-flux': ({'boundary': {'u': 'zero-flux'}}, False, RungeKuttaSolver(dt=0.01)),
+    'fixed': ({'boundary': {'u': ('fixed', 2.0)}}, False, RungeKuttaSolver(dt=0.01)),
+    'periodic': ({'boundary': {'u': 'periodic'}}, False, RungeKuttaSolver(dt=0.01)),
+    'spectral': ({'discretization': 'spectral'}, False, SplitSolver(method='etdrk4', dt=0.01)),
+    'symmetry': (
+        {'discretization': 'spectral', 'symmetry': {'u': ('odd',)}},
+        False,
+        SplitSolver(method='etdrk4', dt=0.01),
+    ),
+    'finite-volume': ({'discretization': 'finite-volume'}, True, RungeKuttaSolver(method='ssprk', dt=0.01)),
     'godunov': (
         {'discretization': 'finite-volume', 'scheme': 'godunov', 'scheme_params': {'limiter': 'van-leer'}},
         True,
-        SSPRKSolver(),
+        RungeKuttaSolver(method='ssprk', dt=0.01),
     ),
 }
 
@@ -1044,7 +1048,7 @@ def test_field_on_a_mesh_holds_its_fixed_edges():
     grid = skfem.MeshTri.init_lshaped().refined(1)
     edge = ('fixed', lambda x, y: x + y)
     rod = Element('rod', values={'u': 0.0}, space=CellComplexSpace(points=grid.p, cells=grid.t, boundary={'u': edge}))
-    system = System(elements=[rod], interactions=[Transport('transport')], solver=IMEXEulerSolver(dt=0.05)).prepare()
+    system = System(elements=[rod], interactions=[Transport('transport')], solver=SplitSolver(dt=0.05)).prepare()
     values = system.simulate(until=0.5, dt=0.25).get_values('rod.u')
     plane = grid.p[0] + grid.p[1]
     boundary = grid.boundary_nodes()
@@ -1536,7 +1540,7 @@ def test_the_past_value_of_a_delayed_value_is_its_history_before_the_start(histo
         roles={'target': 'flu'},
         laws=lambda s: [RateLaw(s.target.I.diff(s.t), -s.target.I + s.target.I(t=s.t - 1.0))],
     )
-    system = System(elements=[Element('flu', values=values)], interactions=[spread], solver=RK4Solver(dt=0.01))
+    system = System(elements=[Element('flu', values=values)], interactions=[spread], solver=RungeKuttaSolver(dt=0.01))
     assert system.prepare().simulate(until=1.0).get_values('flu.I')[-1] == pytest.approx(expected, rel=1e-6)
 
 
@@ -1548,7 +1552,7 @@ def test_the_history_of_a_delayed_value_may_be_a_function_of_time():
         roles={'target': 'flu'},
         laws=lambda s: [RateLaw(s.target.I.diff(s.t), s.target.I(t=s.t - 1.0))],
     )
-    system = System(elements=[Element('flu', values=values)], interactions=[spread], solver=RK4Solver(dt=0.01))
+    system = System(elements=[Element('flu', values=values)], interactions=[spread], solver=RungeKuttaSolver(dt=0.01))
     assert system.prepare().simulate(until=1.0).get_values('flu.I')[-1] == pytest.approx(0.015, rel=1e-6)
 
 
@@ -1597,7 +1601,7 @@ def test_an_element_on_the_edges_of_a_layer_holds_one_member_per_edge_of_that_la
         along_params={'layer': 'immune'},
         laws=lambda s: [RateLaw(s.target.x.diff(s.t), s.edge.w * s.source.x)],
     )
-    system = System(elements=[cells, links], interactions=[flow], solver=RK4Solver(dt=0.001)).prepare()
+    system = System(elements=[cells, links], interactions=[flow], solver=RungeKuttaSolver(dt=0.001)).prepare()
     assert 'links.w[i]' in system.parameters_
     last = system.simulate(until=0.1).get_values('cells.x')[-1]
     exact = expm(np.array([[0.0, 0.0, 3.0], [0.0, 0.0, 0.0], [2.0, 0.0, 0.0]]) * 0.1) @ [1.0, 0.0, 0.0]
@@ -1615,7 +1619,11 @@ class _ProbeElement(Element):
 def test_a_single_element_keeps_its_vector_value_over_the_default_of_its_class():
     """Test that one element with a vector value starts at that value, not at the default of its class."""
     drift = Interaction('drift', roles={'target': 'probe'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t), [1.0, 1.0])])
-    system = System(elements=[_ProbeElement('probe', x=[3.0, 4.0])], interactions=[drift], solver=RK4Solver(dt=0.5))
+    system = System(
+        elements=[_ProbeElement('probe', x=[3.0, 4.0])],
+        interactions=[drift],
+        solver=RungeKuttaSolver(dt=0.5),
+    )
     assert system.prepare().simulate(until=1.0).get_values('probe.x')[0].tolist() == [3.0, 4.0]
 
 

@@ -5,7 +5,7 @@ import math
 import numpy as np
 import pytest
 
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver
+from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.systems.physics.soft_matter import FlashingRatchetSystem, TiltedPeriodicPotentialSystem
 
 STANDARD_ERRORS = 3
@@ -32,7 +32,7 @@ def test_tilted_periodic_potential_current(f):
         U0=0.5,
         L=1.0,
         kT=0.5,
-        solver=EulerMaruyamaSolver(dt=0.005),
+        solver=SDESolver(dt=0.005),
         random_state=0,
     )
     trajectory = system.prepare().simulate(until=30, dt=1.0)
@@ -48,7 +48,7 @@ def test_flashing_ratchet_current():
     currents = []
     for asymmetry in (0.1, 0.5):
         system = FlashingRatchetSystem(300, asymmetry=asymmetry, rate=1.0, duration=40.0, random_state=1)
-        system.set_params(solver=EulerMaruyamaSolver(dt=0.004))
+        system.set_params(solver=SDESolver(dt=0.004))
         trajectory = system.set_params(random_state=0).prepare().simulate(until=40, dt=1.0)
         velocities = trajectory.get_values('particles.x')[-1, :, 0] / 40
         currents.append((velocities.mean(), velocities.std() / math.sqrt(velocities.size)))

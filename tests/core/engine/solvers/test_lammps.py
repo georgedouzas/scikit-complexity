@@ -19,7 +19,7 @@ from skcomplex.core.components.laws.utils import where
 from skcomplex.core.components.spaces import ContinuousSpace, RadiusNeighborhood
 from skcomplex.core.engine._utils import symbol
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.solvers import BaseSolver, ExternalSolver, LammpsSolver, Step, VelocityVerletSolver
+from skcomplex.core.engine.solvers import BaseSolver, ExternalSolver, LammpsSolver, Step, SymplecticSolver
 from skcomplex.core.errors import BackendError, SolverError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
@@ -132,7 +132,7 @@ def test_lammps_loads():
 
 def test_lammps_trajectory_has_native_names_and_shapes():
     """Test that a LAMMPS run returns the same state names and shapes as a native run."""
-    native = _run(_lennard_jones_gas(), VelocityVerletSolver(dt=0.005), 0.2)
+    native = _run(_lennard_jones_gas(), SymplecticSolver(dt=0.005), 0.2)
     external = _run(_lennard_jones_gas(), LammpsSolver(dt=0.005), 0.2)
     for name in ('gas.x', "gas.x'"):
         assert external.get_values(name).shape == native.get_values(name).shape
@@ -192,7 +192,7 @@ def test_lammps_custom_pair_energy_matches_native_forces():
         ],
         space=ContinuousSpace(n_dim=2),
     )
-    native = _run(system, VelocityVerletSolver(dt=1e-4), 1e-4, dt=1e-4).get_values("gas.x'")[-1]
+    native = _run(system, SymplecticSolver(dt=1e-4), 1e-4, dt=1e-4).get_values("gas.x'")[-1]
     external = _run(system, LammpsSolver(dt=1e-4), 1e-4, dt=1e-4).get_values("gas.x'")[-1]
     assert np.allclose(external, native, rtol=1e-8, atol=1e-8 * np.abs(native).max())
 
@@ -210,7 +210,7 @@ def test_lammps_conditional_pair_energy_matches_native_forces():
         interactions=[Interaction('contact', among='gas', within=RadiusNeighborhood(CUTOFF), laws=_stepwise())],
         space=ContinuousSpace(n_dim=2),
     )
-    native = _run(system, VelocityVerletSolver(dt=1e-4), 1e-4, dt=1e-4).get_values("gas.x'")[-1]
+    native = _run(system, SymplecticSolver(dt=1e-4), 1e-4, dt=1e-4).get_values("gas.x'")[-1]
     external = _run(system, LammpsSolver(dt=1e-4), 1e-4, dt=1e-4).get_values("gas.x'")[-1]
     assert np.abs(native).max() > 0
     assert np.allclose(external, native, rtol=1e-10, atol=1e-10 * np.abs(native).max())
@@ -218,7 +218,7 @@ def test_lammps_conditional_pair_energy_matches_native_forces():
 
 def test_lammps_short_run_matches_native():
     """Test that 100 Lennard-Jones atoms agree with the native velocity Verlet run within 1e-6 after 0.1."""
-    native = _run(_lennard_jones_gas(), VelocityVerletSolver(dt=0.005), 0.1).get_values('gas.x')
+    native = _run(_lennard_jones_gas(), SymplecticSolver(dt=0.005), 0.1).get_values('gas.x')
     external = _run(_lennard_jones_gas(), LammpsSolver(dt=0.005), 0.1).get_values('gas.x')
     assert np.allclose(external, native, atol=1e-6)
 
@@ -227,7 +227,7 @@ def test_lammps_periodic_box_matches_native():
     """Test that a periodic Lennard-Jones gas agrees with the native run and stays in the box."""
     size = 12.0
     system = _lennard_jones_gas(space=ContinuousSpace(extent=(size, size), boundary='periodic'))
-    native = _run(system, VelocityVerletSolver(dt=0.002), 0.2).get_values('gas.x')
+    native = _run(system, SymplecticSolver(dt=0.002), 0.2).get_values('gas.x')
     external = _run(system, LammpsSolver(dt=0.002), 0.2).get_values('gas.x')
     assert np.allclose(external, native, atol=1e-6)
     assert np.all((external >= 0) & (external < size))
@@ -259,7 +259,7 @@ def test_lammps_walls_confine_atoms_on_their_own():
 def test_lammps_forces_match_native(interaction):
     """Test that external forces, constant forces, and drag agree with the native run."""
     system = _lennard_jones_gas(interactions=[interaction])
-    native = _run(system, VelocityVerletSolver(dt=0.005), 0.2).get_values('gas.x')
+    native = _run(system, SymplecticSolver(dt=0.005), 0.2).get_values('gas.x')
     external = _run(system, LammpsSolver(dt=0.005), 0.2).get_values('gas.x')
     assert np.allclose(external, native, atol=1e-6)
 
@@ -297,7 +297,7 @@ def test_lammps_calls_a_fix_with_keyword_arguments():
         return f'fix {kwargs["name"]} {kwargs["group"]} viscous {float(kwargs["value"]("gamma")[0])}'
 
     system = _lennard_jones_gas(interactions=[DampingInteraction('air', target='gas', gamma=0.3)])
-    native = _run(system, VelocityVerletSolver(dt=0.005), 0.2).get_values('gas.x')
+    native = _run(system, SymplecticSolver(dt=0.005), 0.2).get_values('gas.x')
     external = _run(system, LammpsSolver(dt=0.005, fixes={DampingInteraction: command}), 0.2).get_values('gas.x')
     assert np.allclose(external, native, atol=1e-6)
     assert set(calls[0]) == {'name', 'group', 'value', 'mass', 'seed'}
@@ -399,7 +399,7 @@ def _crowds(solver):
 def test_lammps_runs_a_pair_force_within_a_radius_as_its_native_pair_style():
     """Test that a force on the pairs of two crowds within a radius runs as `lj/cut` and agrees with the native run."""
     pairs = {CrowdsLennardJonesInteraction: ('lj/cut', _lennard_jones_coefficients)}
-    native = _crowds(VelocityVerletSolver(dt=0.005))
+    native = _crowds(SymplecticSolver(dt=0.005))
     external = _crowds(LammpsSolver(dt=0.005, pairs=pairs))
     assert np.abs(native[-1] - native[0]).max() > 1e-4
     assert np.allclose(external, native, atol=1e-6)

@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver
+from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.systems.physics.active_matter import ActivePassiveFlockingSystem
 
@@ -56,7 +56,7 @@ def test_active_passive_flocking_slows_passive_agents():
         eta=0.0,
         size=100.0,
         initial_speed=0.1,
-        solver=EulerMaruyamaSolver(),
+        solver=SDESolver(),
         random_state=0,
     )
     trajectory = system.prepare().simulate(until=0.2, dt=0.05)

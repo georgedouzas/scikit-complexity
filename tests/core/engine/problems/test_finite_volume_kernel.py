@@ -15,7 +15,7 @@ from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import divergence
 from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, PhaseSpace
-from skcomplex.core.engine.solvers import SSPRKSolver, Step
+from skcomplex.core.engine.solvers import RungeKuttaSolver, Step
 from skcomplex.core.errors import SolverError
 from skcomplex.core.systems import System
 from skcomplex.systems.physics.fluids import BurgersSystem, ShallowWaterSystem
@@ -71,10 +71,10 @@ def test_max_speed_matches_numerical_eigenvalues():
 
 def _timed_dam_break(closed):
     """Return the time and the final state of the dam break on 1600 cells, with closed-form or numerical speeds."""
-    problem = ShallowWaterSystem(1600, solver=SSPRKSolver()).prepare().system_._problem
+    problem = ShallowWaterSystem(1600, solver=RungeKuttaSolver(method='ssprk', dt=0.01)).prepare().system_._problem
     if not closed:
         problem.volumes[0].set_params(speeds=())
-    solver = SSPRKSolver().prepare(dataclasses.replace(problem, until=0.5))
+    solver = RungeKuttaSolver(method='ssprk', dt=0.01).prepare(dataclasses.replace(problem, until=0.5))
     step = Step(0.0, solver.initial_state_.copy(), problem.initial_parameters.copy(), 0.5)
     start = time.perf_counter()
     state = solver.run(step, final=True).state_
@@ -110,7 +110,7 @@ def test_run_falls_back_to_numerical_eigenvalues_without_closed_form():
     space = LatticeSpace(n, spacing=2 * math.pi / n, discretization='finite-volume')
     field = Element('line', values=values, space=space)
     flux = Interaction('flux', roles={'target': 'line'}, laws=_cyclic_laws)
-    system = System(elements=[field], interactions=[flux], solver=SSPRKSolver())
+    system = System(elements=[field], interactions=[flux], solver=RungeKuttaSolver(method='ssprk', dt=0.01))
     _, volume = _volume(system)
     trajectory = system.simulate(until=0.5, dt=0.5)
     assert volume.closed_form is False

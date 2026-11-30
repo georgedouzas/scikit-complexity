@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver
+from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.core.systems import System
 from skcomplex.systems.physics.common.particles import DoubleWellElement, DoubleWellInteraction
 
@@ -23,7 +23,7 @@ def test_double_well_noise_moves_particles_between_wells():
     system = System(
         elements=[particles],
         interactions=[well],
-        solver=EulerMaruyamaSolver(dt=0.01),
+        solver=SDESolver(dt=0.01),
         random_state=0,
     ).prepare()
     positions = system.simulate(until=50.0, dt=50.0).get_values('particles.x')[-1]
