@@ -135,8 +135,18 @@ class VaccinatedSIRSystem(SIRSystem):
         nu=0.02,
         stochastic=False,
         label='system',
+        random_state=None,
     ):
-        super().__init__(susceptible, infected, recovered, beta=beta, gamma=gamma, stochastic=stochastic, label=label)
+        super().__init__(
+            susceptible,
+            infected,
+            recovered,
+            beta=beta,
+            gamma=gamma,
+            stochastic=stochastic,
+            label=label,
+            random_state=random_state,
+        )
         self.nu = nu
 
     def _get_interactions(self):
