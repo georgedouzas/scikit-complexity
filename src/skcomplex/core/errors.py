@@ -87,7 +87,7 @@ class ContextError(ValidationError):
         >>> RK4Solver().prepare()
         Traceback (most recent call last):
             ...
-        skcomplex.core.errors.ContextError: A solver prepares on a compiled problem...
+        skcomplex.core.errors.ContextError: RK4Solver prepares on a compiled problem...
     """
 
 
@@ -325,7 +325,7 @@ class SpaceError(ValidationError):
         >>> CellComplexSpace(LatticeSpace((3, 3), geometry='triangular')).prepare()
         Traceback (most recent call last):
             ...
-        skcomplex.core.errors.SpaceError: A cell complex of a lattice takes a square lattice...
+        skcomplex.core.errors.SpaceError: The space of CellComplexSpace 'space' is a lattice, so it must be square...
     """
 
 
@@ -366,7 +366,7 @@ class PhaseSpaceTooLargeError(SpaceTooLargeError):
         >>> PhaseSpace(LatticeSpace(100), [('v', 100, 0.0, 1.0, False)], limit=10).prepare()
         Traceback (most recent call last):
             ...
-        skcomplex.core.errors.PhaseSpaceTooLargeError: The phase space would take 10000 sites, above its limit of 10.
+        skcomplex.core.errors.PhaseSpaceTooLargeError: PhaseSpace 'space' would take 10000 sites, above its limit of 10.
     """
 
 
