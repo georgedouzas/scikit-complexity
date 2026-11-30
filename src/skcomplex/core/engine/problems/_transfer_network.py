@@ -1,14 +1,14 @@
-"""Define the transfer network."""
+"""Define the transfer network and the terms of its feedback loops."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
 from collections.abc import Mapping
-from dataclasses import dataclass
-from sage.all__sagemath_symbolics import Expression
-from ._reference import Reference
 from dataclasses import dataclass, field
 
+from sage.all__sagemath_symbolics import Expression
+
+from ._reference import Reference
 
 
 @dataclass(frozen=True)

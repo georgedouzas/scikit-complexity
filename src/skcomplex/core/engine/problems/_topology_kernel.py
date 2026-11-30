@@ -15,8 +15,8 @@ from ...components.laws._topology_request import _TopologyRequest
 from ...errors import CapacityError, ValidationError
 from ...types import Array, Indices, Pair
 from ._base import BaseKernel
-from ._edge_row_search import ACTIVE_THRESHOLD
 from ._law_kernel import LawKernel
+from ._neighbor_search import ACTIVE_THRESHOLD
 from ._neighborhood_kernel import _ReductionSchedule
 from ._network_snapshot_result import NetworkSnapshotResult
 from ._run_state import RunState

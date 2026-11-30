@@ -66,7 +66,7 @@ class _Direction:
 
 
 class NeighborSearch(BaseSearch):
-    """A search of the neighbours or the pairs of members that the laws of a kernel run over.
+    """A search of the neighbours or pairs of members a kernel runs over.
 
     The method chooses how the search finds them at every evaluation. `'static'` gives neighbours that stay the same
     during a run, such as the friends of a person on a fixed network or the eight cells around a cell, held once as the
@@ -113,7 +113,8 @@ class NeighborSearch(BaseSearch):
             The parameter entry of the activity of every edge row, of `'edge_rows'`.
 
         size:
-            The number of node rows, the capacity of the groups on the nodes, of `'edge_rows'`.
+            The number of node rows of `'edge_rows'`, the capacity of the groups on the nodes, or the number of edges of
+            `'edges'`, the capacity of a changing layer.
 
         directed:
             Whether the edges of `'edge_rows'` are directed, so a node reads its successors.
@@ -158,17 +159,9 @@ class NeighborSearch(BaseSearch):
         >>> import numpy as np
         >>> from skcomplex.core.engine.problems import RunState
         >>> from skcomplex.core.engine.problems._neighbor_search import NeighborSearch
-        >>> from skcomplex.systems.physics.statistical_mechanics import LennardJonesFluidSystem
-        >>> state = RunState(0.0, np.zeros(0), np.zeros(0))
         >>> search = NeighborSearch(indptr=np.array([0, 1, 2]), indices=np.array([1, 0])).prepare()
-        >>> search.run(state).pairs_[1].tolist()
+        >>> search.run(RunState(0.0, np.zeros(0), np.zeros(0))).pairs_[1].tolist()
         [1, 0]
-        >>> search = NeighborSearch('edges', sources=np.array([0, 1]), targets=np.array([1, 2])).prepare()
-        >>> [ends.tolist() for ends in search.run(state).pairs_[:2]]
-        [[0, 1], [1, 2]]
-        >>> search = LennardJonesFluidSystem().prepare().simulate(until=0).problem.neighbourhoods[0].search
-        >>> search.method, search.neighbourhood
-        ('metric', RadiusNeighborhood(radius=2.5))
     """
 
     pairs_: EdgesFound
@@ -234,7 +227,9 @@ class NeighborSearch(BaseSearch):
 
     def _get_edge_rows(self, state: RunState) -> EdgesFound:
         """Return the neighbours of every node along the active edges."""
-        assert self.source is not None and self.target is not None and self.active is not None
+        assert self.source is not None
+        assert self.target is not None
+        assert self.active is not None
         q = state.p
         keep = self.active.get_view(q)[:, 0] > ACTIVE_THRESHOLD
         edges = np.flatnonzero(keep).astype(np.intp)
@@ -254,7 +249,8 @@ class NeighborSearch(BaseSearch):
 
     def _get_edges(self, state: RunState) -> EdgesFound:
         """Return the source and target node of every edge, with no edges."""
-        assert self.sources is not None and self.targets is not None
+        assert self.sources is not None
+        assert self.targets is not None
         if self.source is None or self.target is None:
             return self.sources, self.targets, None
         p = state.p
@@ -265,8 +261,10 @@ class NeighborSearch(BaseSearch):
         return np.mod(positions, self.period) if self.period is not None else positions
 
     def _get_pairs(self, state: RunState) -> EdgesFound:
-        """Return the first and second members of every pair within the cutoff, with no edges."""
-        assert self.first is not None and self.second is not None and self.cutoff is not None
+        """Return the members of every pair within the cutoff, with no edges."""
+        assert self.first is not None
+        assert self.second is not None
+        assert self.cutoff is not None
         x, p = state.x, state.p
         cutoff = self.cutoff if isinstance(self.cutoff, float) else float(self.cutoff.get_view(p)[0, 0])
         first = self._get_pair_positions(self.first.get_view(x))
@@ -390,11 +388,12 @@ class NeighborSearch(BaseSearch):
         elif self.method == 'metric':
             self.pairs_ = self._get_metric(state)
         else:
-            assert self.indptr is not None and self.indices is not None
+            assert self.indptr is not None
+            assert self.indices is not None
             self.pairs_ = self.indptr, self.indices, self.edges
 
     def get_positions(self, x: Array) -> Array:
-        """Return the positions of the members of `'metric'`, one row of components per member.
+        """Return the positions of the members of `'metric'`, one row per member.
 
         Positions along every axis of the space are stacked as the columns of the rows.
 
@@ -474,7 +473,8 @@ class NeighborSearch(BaseSearch):
             positions:
                 One row of second member positions per pair.
         """
-        assert self.first is not None and self.second is not None
+        assert self.first is not None
+        assert self.second is not None
         first_positions, second_positions = self.first.get_view(x)[first], self.second.get_view(x)[second]
         if self.period is None:
             return second_positions

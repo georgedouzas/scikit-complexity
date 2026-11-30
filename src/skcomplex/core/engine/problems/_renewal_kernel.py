@@ -14,8 +14,7 @@ from ...errors import SolverError, ValidationError
 from ...types import Array, Indices
 from ..enums import ReadKind
 from ..types import Drawn
-from ._base import BaseKernel
-from ._base_record import BaseRecord
+from ._base import BaseKernel, BaseRecord
 from ._draw_kernel import DrawKernel
 from ._expression_printer import ExpressionPrinter
 from ._reference import Reference

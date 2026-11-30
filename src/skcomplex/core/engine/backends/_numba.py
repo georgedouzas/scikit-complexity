@@ -25,12 +25,10 @@ from ...errors import BackendWarning, ValidationError
 from ...types import Array, VectorFunction
 from ..enums import ReadKind
 from ..problems._draw_kernel import DrawKernel
-from ..problems._edge_row_search import EdgeRowSearch
-from ..problems._edge_search import EdgeSearch
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._law_kernel import LawKernel
 from ..problems._lowered_kernels import LoweredKernels
-from ..problems._metric_search import MetricSearch
+from ..problems._neighbor_search import NeighborSearch
 from ..problems._neighborhood_kernel import _ReductionSchedule
 from ..problems._problem import _Accelerated
 from ..problems._reference import Reference, _NeighborRead
@@ -382,15 +380,19 @@ class NumbaBackend(BaseBackend):
         return _Accelerated(iterate=lambda t, x, p, until: function(t, x, p, layout, until))
 
     @staticmethod
-    def _search_entries(search: object) -> dict[str, Entry]:
+    def _search_entries(search: NeighborSearch) -> dict[str, Entry]:
         """Return the entries a neighbourhood search reads.
 
         They are a changing layer's edges, or positions and directions.
         """
-        if isinstance(search, EdgeRowSearch):
+        if search.method == 'edge_rows':
+            assert search.source is not None
+            assert search.target is not None
+            assert search.active is not None
             return {entry.name: entry for entry in (search.source, search.target, search.active)}
-        if not isinstance(search, MetricSearch):
+        if search.method != 'metric':
             return {}
+        assert search.positions is not None
         placed = search.positions if isinstance(search.positions, tuple) else (search.positions,)
         found = {entry.name: entry for entry in placed}
         if search.direction is not None:
@@ -412,7 +414,12 @@ class NumbaBackend(BaseBackend):
         for items in used.values():
             for kernel in items:
                 search = kernel.pairs
-                if isinstance(search, EdgeSearch) and search.source is not None and search.target is not None:
+                if (
+                    search is not None
+                    and search.method == 'edges'
+                    and search.source is not None
+                    and search.target is not None
+                ):
                     entries[search.source.name] = search.source
                     entries[search.target.name] = search.target
                 for reference in kernel.references.values():

@@ -23,6 +23,7 @@ from ._base_problem import BaseProblem
 from ._compiled_element import _Variable
 from ._diffusive_limit import DiffusiveLimit
 from ._draw_kernel import DrawKernel
+from ._encounter_kernel import EncounterKernel
 from ._event_kernel import EventKernel
 from ._finite_volume_kernel import FiniteVolumeKernel
 from ._jacobian_kernel import JacobianKernel
@@ -335,6 +336,10 @@ class Problem(BaseProblem):
         programs:
             The linear programs that the functions of the problem solve, with those of its partitions.
 
+        encounters:
+            The encounter laws of a system of densities of classes, whose gain and loss rates the drift holds and
+            particle solvers sample, empty for other systems.
+
         algebraic:
             The function `A(t, x, p)` that returns the state with its algebraic states set, or `None` for a system
             without them. The solvers integrate none of these states, and a frame records the state it returns.
@@ -424,6 +429,7 @@ class Problem(BaseProblem):
     boundary: VectorFunction | None = field(default=None, repr=False)
     algebraic: VectorFunction | None = field(default=None, repr=False)
     programs: tuple[LinearProgramKernel, ...] = field(default=(), repr=False)
+    encounters: tuple[EncounterKernel, ...] = field(default=(), repr=False)
     draws: DrawKernel | None = field(default=None, repr=False)
     fractional: tuple[_FractionalRows, ...] = field(default=(), repr=False)
     orders: Array = field(default_factory=lambda: np.zeros(0), repr=False)
@@ -534,7 +540,7 @@ class Problem(BaseProblem):
                 The components, two in a row for a complex component.
         """
         components: list[object] = []
-        for item in (list(value) if isinstance(value, FreeModuleElement) else [value]):
+        for item in list(value) if isinstance(value, FreeModuleElement) else [value]:
             if isinstance(item, Expression) and item.has(I):
                 components += [item.real_part(), item.imag_part()]
             else:

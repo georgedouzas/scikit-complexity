@@ -15,9 +15,7 @@ from ...components import Entry
 from ...errors import ValidationError
 from ...types import Array, Indices, IntTuple
 from ..enums import ReadKind
-from ._edge_search import EdgeSearch
 from ._field_operator_kernel import FieldOperatorKernel
-from ._pair_search import PairSearch
 
 
 @dataclass(frozen=True, eq=False)
@@ -200,6 +198,3 @@ class Reference:
     def flat_indices(self) -> Indices:
         """Indices of the component of every member in the flat vector."""
         return self.entry.start + np.arange(self.entry.rows) * self.entry.columns + self.column
-
-
-type PairsSearch = PairSearch | EdgeSearch

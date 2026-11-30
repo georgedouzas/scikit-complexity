@@ -11,8 +11,7 @@ import numpy.typing as npt
 
 from ...errors import SolverError
 from ...types import Array
-from ._base import BaseKernel
-from ._base_record import BaseRecord
+from ._base import BaseKernel, BaseRecord
 from ._drive_kernel import DriveKernel
 from ._rule_kernel import RuleKernel, _LatticeState
 from ._run_state import RunState

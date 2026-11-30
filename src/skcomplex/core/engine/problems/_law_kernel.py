@@ -17,12 +17,11 @@ from ...types import Array, Indices
 from ..enums import ReadKind
 from ..types import NumericFunction, OptionalPairs, ReadFunction
 from ._base import BaseKernel
-from ._edge_search import EdgeSearch
 from ._expression_printer import ExpressionPrinter
 from ._layout import Layout
-from ._pair_search import PairSearch
+from ._neighbor_search import NeighborSearch
 from ._random_stream import RandomStream
-from ._reference import PairsSearch, Reference
+from ._reference import Reference
 from ._run_state import RunState
 
 MODES = {'periodic': 0, 'zero-flux': 1, 'fixed': 2}
@@ -261,7 +260,7 @@ class LawKernel(BaseKernel):
         layout_states: Layout,
         *,
         layout_parameters: Layout,
-        pairs: PairsSearch | None = None,
+        pairs: NeighborSearch | None = None,
         outputs: Sequence[_Output] = (),
         names: Mapping[str, str] | None = None,
         stream: RandomStream | None = None,
@@ -515,7 +514,7 @@ class LawKernel(BaseKernel):
         It is indexed by the pairs of a pair kernel.
         """
         is_state, members, source = reference.is_state, reference.members, reference.source
-        search = self.pairs if isinstance(self.pairs, PairSearch) else None
+        search = self.pairs if self.pairs is not None and self.pairs.method == 'pairs' else None
         images = search is not None and reference.entry == search.second and is_state
         column = reference.column
 
@@ -578,7 +577,7 @@ class LawKernel(BaseKernel):
         self._applied.clear()
         self._source_values.clear()
         self._source_values.update(state.source or {})
-        pairs = self.pairs.run(state).pairs_ if self.pairs is not None else None
+        pairs = self.pairs.run(state).pairs_[:2] if self.pairs is not None else None
         size = len(pairs[0]) if pairs is not None else self.rows
         computed: list[npt.ArrayLike] = []
         if self._function is not None:
@@ -826,7 +825,7 @@ class LawKernel(BaseKernel):
         return tuple(channels)
 
     @staticmethod
-    def _get_member_indices(reference: Reference, rows: int, pairs: PairsSearch | None = None) -> Indices:
+    def _get_member_indices(reference: Reference, rows: int, pairs: NeighborSearch | None = None) -> Indices:
         """Return the flat index of a target component for every evaluation index.
 
         The kernel is a member or edge kernel.
@@ -851,7 +850,7 @@ class LawKernel(BaseKernel):
         """
         if reference.source is ReadKind.MEMBER:
             return reference.flat_indices
-        if reference.source in {ReadKind.FIRST, ReadKind.SECOND} and isinstance(pairs, EdgeSearch):
+        if reference.source in {ReadKind.FIRST, ReadKind.SECOND} and pairs is not None and pairs.method == 'edges':
             if pairs.source is not None:
                 error_msg = (
                     f'A law targets {reference.entry.name} at an end of the edges of a network whose edges change, '
@@ -860,6 +859,7 @@ class LawKernel(BaseKernel):
                 )
                 raise ValidationError(error_msg)
             ends = pairs.sources if reference.source is ReadKind.FIRST else pairs.targets
+            assert ends is not None
             return (reference.entry.start + ends * reference.entry.columns + reference.column).astype(np.intp)
         if reference.source is ReadKind.NEIGHBOR:
             if reference.shifted.entry is not None:

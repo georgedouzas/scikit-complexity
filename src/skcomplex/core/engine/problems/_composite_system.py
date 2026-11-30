@@ -13,8 +13,7 @@ from dataclasses import replace
 from ..._tags import SystemTags, Tags, check_compatible
 from ...base import BaseConfig
 from ...components import Observable
-from ...components._parameter import _Parameter
-from ...components._state import _State
+from ...components._declared_variable import _Parameter, _State
 from ...components.base import BaseComponent
 from ...components.elements import BaseElement
 from ...components.interactions import BaseInteraction

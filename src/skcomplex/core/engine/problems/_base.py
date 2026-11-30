@@ -3,12 +3,13 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from dataclasses import dataclass
+
 import numpy as np
+
 from ...base import BaseConfig
 from ...errors import ValidationError
 from ._run_state import RunState
-from dataclasses import dataclass
-
 
 
 class BaseKernel(BaseConfig[object, RunState]):

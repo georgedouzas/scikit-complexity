@@ -41,7 +41,7 @@ from ..problems._declared_element import _DeclaredElement
 from ..problems._draw_kernel import DrawKernel
 from ..problems._group_element import _GroupElement
 from ..problems._layout import Layout
-from ..problems._metric_search import MetricSearch
+from ..problems._neighbor_search import NeighborSearch
 from ..types import MesaSpace
 from ._external import ExternalSolver
 
@@ -1745,7 +1745,7 @@ class MesaSolver(ExternalSolver):
         if self.triangulation_[0] != key:
             positions = np.asarray([MesaSolver._get_location_of(item) for item in members], dtype=float)
             periods = tuple(float(side) for side in space.size) if space.torus else None
-            readers, others = MetricSearch._get_delaunay(positions.reshape(len(members), -1), periods)
+            readers, others = NeighborSearch._get_delaunay(positions.reshape(len(members), -1), periods)
             table: dict[int, list[mesa.Agent]] = {item.unique_id: [] for item in members}
             for reader, other in zip(readers.tolist(), others.tolist(), strict=True):
                 table[members[reader].unique_id].append(members[other])

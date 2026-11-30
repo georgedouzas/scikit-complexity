@@ -11,8 +11,8 @@ import numpy.typing as npt
 
 from ...types import AnyArray, Array
 from ._agent_snapshot_result import AgentSnapshotResult
+from ._base import BaseRecord
 from ._base_problem import BaseProblem
-from ._base_record import BaseRecord
 
 
 @dataclass(frozen=True)
