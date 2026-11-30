@@ -19,8 +19,8 @@ from ...components.base import BaseComponent
 from ...components.elements import BaseElement
 from ...components.interactions import BaseInteraction
 from ...components.spaces import BaseSpace
-from ...components.spaces._base import _BaseTime
-from ...errors import RoleElementError, TagError
+from ...enums import TimeTag
+from ...errors import RoleElementError, TagError, ValidationError
 
 
 class _CompositeSystem(BaseComponent[BaseSpace]):
@@ -52,7 +52,7 @@ class _CompositeSystem(BaseComponent[BaseSpace]):
         interactions: Sequence[BaseInteraction] = (),
         systems: Sequence[_CompositeSystem] = (),
         space: BaseSpace | None = None,
-        time: _BaseTime | None = None,
+        time: str | None = None,
         solver: BaseConfig | None = None,
     ) -> None:
         """Store the label and the components of the system.
@@ -75,8 +75,8 @@ class _CompositeSystem(BaseComponent[BaseSpace]):
                 The space the elements live on, which gives vector states their dimension, or `None` for none.
 
             time:
-                The time the system evolves in, `_ContinuousTime`, `_DiscreteTime` with its schedule, or
-                `_StaticTime`, or `None` to infer it from the laws.
+                The time the system evolves in, `'continuous'`, `'discrete'`, or `'static'`, or `None` to infer it
+                from the laws.
 
             solver:
                 The solver of the laws of the system, which a nested system keeps as it keeps its time, or `None` for
@@ -93,15 +93,27 @@ class _CompositeSystem(BaseComponent[BaseSpace]):
     def _get_components(self) -> list[BaseComponent]:
         """Return the components of the system.
 
-        They are its space, its time, its elements, its interactions, and its systems.
+        They are its space, its elements, its interactions, and its systems.
         """
-        around = [component for component in (self.space, self.time) if component is not None]
+        around = [self.space] if self.space is not None else []
         return [*around, *self.elements, *self.interactions, *self.systems]
 
-    def _prepare(self, context: BaseSpace | None = None) -> None:
-        """Prepare the space, the time, the elements, the nested systems, and interactions.
+    def _check(self) -> None:
+        """Raise an error for an unknown time.
 
-        The space and the time come first, then the elements and the nested systems on the space, then the interactions.
+        Raises:
+            ValidationError:
+                The time is neither `None` nor a known time.
+        """
+        super()._check()
+        if self.time is not None and self.time not in tuple(TimeTag):
+            error_msg = f'The time of {self._get_owner()} is {self.time!r}. Use one of {", ".join(TimeTag)}, or None.'
+            raise ValidationError(error_msg)
+
+    def _prepare(self, context: BaseSpace | None = None) -> None:
+        """Prepare the space, the elements, the nested systems, and interactions.
+
+        The space comes first, then the elements and the nested systems on the space, then the interactions.
 
         Args:
             context:
@@ -117,9 +129,8 @@ class _CompositeSystem(BaseComponent[BaseSpace]):
         """
         self._check_specs()
         space = self.space if self.space is not None else context
-        for component in (self.space, self.time):
-            if component is not None:
-                component.prepare()
+        if self.space is not None:
+            self.space.prepare()
         for component in (*self.elements, *self.systems):
             component.prepare(space)
         for component in self.interactions:
@@ -280,10 +291,10 @@ class _CompositeSystem(BaseComponent[BaseSpace]):
         raise TagError(error_msg)
 
     @staticmethod
-    def _get_own_tag(own: BaseComponent | None, name: str) -> frozenset[str]:
-        """Return the time or the space a system has of its own, empty without one."""
+    def _get_own_space(own: BaseSpace | None) -> frozenset[str]:
+        """Return the space a system has of its own, empty without one."""
         held = own.get_tags().system_tags if own is not None else None
-        return frozenset() if held is None else frozenset(getattr(held, name))
+        return frozenset() if held is None else frozenset(held.space)
 
     def _get_tags(self) -> Tags:
         """Return the tags derived from the components.
@@ -322,8 +333,9 @@ class _CompositeSystem(BaseComponent[BaseSpace]):
             nested.append(replace(tags, randomness='stochastic') if system._get_draws() else tags)
         nested_time = frozenset[str]().union(*(item.time for item in nested))
         nested_space = frozenset[str]().union(*(item.space for item in nested))
-        time = self._get_own_tag(self.time, 'time') or self._join_tag('time', parts, nested_time)
-        space = self._get_own_tag(self.space, 'space') or self._join_tag('space', parts, nested_space)
+        own_time = frozenset({self.time}) if self.time is not None else frozenset[str]()
+        time = own_time or self._join_tag('time', parts, nested_time)
+        space = self._get_own_space(self.space) or self._join_tag('space', parts, nested_space)
         every = [*components.values(), *nested]
         laws = [item.laws for item in every]
         forms = [item.law_forms for item in every]

@@ -7,7 +7,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ....components.spaces._continuous_time import _ContinuousTime
 from ....enums import FormKind, OrderKind, VariableKind
 from ....errors import BackendError, SolverError
 from ..._utils import declarations_of
@@ -77,8 +76,8 @@ class FractionalFormPass(BasePass):
     def _get_declared_times(
         system: _CompositeSystem,
         scope: str = '',
-        inherited: type | None = None,
-    ) -> dict[str, type | None]:
+        inherited: str | None = None,
+    ) -> dict[str, str | None]:
         """Return the class of the declared time of every system of a tree by path.
 
         A nested system without a time of its own inherits the time of its parent.
@@ -97,7 +96,7 @@ class FractionalFormPass(BasePass):
             times:
                 The time class of every system by path, such as continuous time, or `None` for a system without one.
         """
-        time = type(system.time) if system.time is not None else inherited
+        time = system.time if system.time is not None else inherited
         times = {scope: time}
         for child in system.systems:
             path = f'{scope}/{child.label}' if scope else child.label
@@ -214,7 +213,7 @@ class FractionalFormPass(BasePass):
                 fix = 'Declare a fractional order in the interval (0, 1), or an integer order of at least 1.'
                 issues.append(Issue('fractional-order', item.path, message, fix))
             time = times.get(item.path.rpartition('/')[0])
-            if time is not None and time is not _ContinuousTime:
+            if time is not None and time != 'continuous':
                 message = (
                     f'The state {item.name} has the fractional order {item.order}, but the system declares {time} time.'
                 )

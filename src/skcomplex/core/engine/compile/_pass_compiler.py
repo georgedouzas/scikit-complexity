@@ -56,8 +56,6 @@ from ...components.spaces import (
     PhaseSpace,
     RadiusNeighborhood,
 )
-from ...components.spaces._base import _BaseTime
-from ...components.spaces._continuous_time import _ContinuousTime
 from ...enums import DomainKind, ElementKind, FormKind, NoiseKind, SeverityKind, VariableKind
 from ...errors import (
     AlgebraicStateError,
@@ -1086,14 +1084,6 @@ class PassCompiler(BaseCompiler):
         return held.space
 
     @staticmethod
-    def _get_time_tag(time: type | None) -> str | None:
-        """Return the time tag of a time class, or `None` for an unknown time."""
-        if time is None or not issubclass(time, _BaseTime):
-            return None
-        held = time(label='time').get_tags().system_tags
-        return next(iter(held.time), None) if held is not None else None
-
-    @staticmethod
     def _get_layer_issues(node: _Node, space: BaseSpace | None) -> list[Issue]:
         """Return the issue of an interaction over neighbours with an unknown layer.
 
@@ -1379,11 +1369,11 @@ class PassCompiler(BaseCompiler):
         return issues
 
     @staticmethod
-    def _get_law_issues(records: list[_CensusRecord], times: dict[str, type | None]) -> list[Issue]:
+    def _get_law_issues(records: list[_CensusRecord], times: dict[str, str | None]) -> list[Issue]:
         """Return the laws whose space or time their tags do not accept."""
         issues = []
         for record in records:
-            time = PassCompiler._get_time_tag(times.get(record.path.rpartition('/')[0]))
+            time = times.get(record.path.rpartition('/')[0])
             tags = record.law._get_law_tags()
             name = PassCompiler._get_law_name(record)
             sites = tags.sites and isinstance(record.space, BaseSpace) and record.space._has_sites()
@@ -2034,7 +2024,7 @@ class PassCompiler(BaseCompiler):
         kinds = [KernelsPass._get_kind_of(record.law) for record in records]
         laws = [tags for kind in kinds if (tags := kind.get_tags().law_tags) is not None]
         times = FractionalFormPass._get_declared_times(compilation.system).values()
-        held = {tag for time in times if (tag := PassCompiler._get_time_tag(time)) is not None}
+        held = {time for time in times if time is not None}
         spaces = frozenset().union(*(PassCompiler._get_space_tags(record.space) for record in records))
         noise: frozenset[str] = frozenset()
         if compilation.nodes is not None:
@@ -2120,7 +2110,7 @@ class PassCompiler(BaseCompiler):
         issues = []
         for path, wiener in LayoutPass._get_noise_processes(nodes).items():
             time = times.get(path.rpartition('/')[0])
-            if time is not None and not issubclass(time, _ContinuousTime):
+            if time is not None and time != 'continuous':
                 message = f'The Wiener processes {path} exist only in continuous time.'
                 issues.append(Issue('wiener-time', path, message, 'Declare continuous time for its system.'))
             problem = PassCompiler._get_covariance_problem(wiener)

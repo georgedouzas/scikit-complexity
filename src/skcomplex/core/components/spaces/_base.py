@@ -1,4 +1,4 @@
-"""Define the abstract bases of spaces, neighbourhoods, and times."""
+"""Define the abstract bases of spaces and neighbourhoods."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
@@ -354,27 +354,3 @@ class BaseSpace(BaseComponent[None]):
         row = self._get_index_table(reads)[site]
         return row[row < self.size_]
 
-
-class _BaseTime(BaseComponent[None]):
-    """An abstract time, which decides the kind of laws a system may hold.
-
-    A time stores its arguments in its `__init__`, and `prepare` checks them and sets its schedule.
-
-    Unlike `BaseSpace`, which says where members are, it says how the states advance. Choose it when a system advances
-    in a new way, and choose `_ContinuousTime`, `_DiscreteTime`, or `_StaticTime` otherwise.
-
-    It appears in every field through its subclasses, such as the flow of an epidemic in continuous time, the
-    generations of a population in discrete time, and the static balance of an economy.
-
-    Args:
-        label:
-            The label of the time in its system.
-
-    Attributes:
-        schedule_:
-            The schedule of a discrete time, or `None`.
-    """
-
-    def _get_tags(self) -> Tags:
-        """Return the tags of a time of any kind, which holds no laws."""
-        return Tags('time', system_tags=SystemTags())

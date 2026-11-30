@@ -17,7 +17,6 @@ from ...components.laws._boundary import _BoundaryLaw
 from ...components.laws._flow_term import FlowTermLaw
 from ...components.laws.utils._delays import delay_parts
 from ...components.laws.utils._draws import draws_in
-from ...components.spaces._discrete_time import _DiscreteTime
 from ...enums import VariableKind
 from ...errors import ConservationError, LabelError, ValidationError
 from ...types import Array
@@ -547,7 +546,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
         for spec, laws in specs:
             for law in laws:
                 self._check_conserved(spec, law)
-        declared = isinstance(self.compilation_.system.time, _DiscreteTime)
+        declared = self.compilation_.system.time == 'discrete'
         discrete = declared or any(
             (isinstance(law, UpdateLaw) and id(law) not in self.born_)
             or (isinstance(law, FlowTermLaw) and law.increment)
