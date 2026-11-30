@@ -416,7 +416,7 @@ class AnalysisTags:
 
     It names the kind of data the analysis reads, the kind of data each of its kinds reads where it differs, and the
     times, spaces, and randomness the system needs, where an empty set or `None` needs nothing. It keeps a stability
-    analysis off a random epidemic and a network measure off a price series.
+    analysis off a random epidemic and a network measure off a system with no network.
 
     Read more in the user guide, under Analyse.
 
