@@ -34,9 +34,10 @@ def test_hypergraph_exposure_sis_infects_with_the_probability_of_the_doses(backe
     expected = np.where(infected == 1, 0.95, 1 - np.exp(-doses))
     runs = 200
     hits = np.zeros(60)
+    built = system.system_
     for seed in range(runs):
         hits += (
-            system.set_params(random_state=seed)
+            built.set_params(random_state=seed)
             .prepare()
             .simulate(until=1, dt=1)
             .get_values('participants.infected')[1]
