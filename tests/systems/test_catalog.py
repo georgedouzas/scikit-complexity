@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from sklearn.base import clone
 
-from skcomplex.core.components import Tags
+from skcomplex.core import Tags
 from skcomplex.core.engine.problems import Problem
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.core.errors import RegistryError, ValidationError
