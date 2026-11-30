@@ -14,8 +14,8 @@ from ...components.spaces._continuous_time import _ContinuousTime
 from ...enums import FormKind, OrderKind
 from ...errors import SolverError
 from ...types import Array
-from ..backends import SupportSpec
-from ..problems import ProblemSpec
+from ..backends import Support
+from ..problems import Problem
 from ..problems._finite_volume_kernel import FiniteVolumeKernel
 from ..problems._steps import step_count
 from ._solver import Solver
@@ -53,9 +53,9 @@ class SemiLagrangianSolver(Solver):
     """
 
     @classmethod
-    def _get_support(cls) -> SupportSpec:
+    def _get_support(cls) -> Support:
         """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return SupportSpec(
+        return Support(
             time={_ContinuousTime},
             space={PhaseSpace, LatticeSpace},
             laws={RateLaw},
@@ -81,7 +81,7 @@ class SemiLagrangianSolver(Solver):
     ) -> None:
         self.dt = dt
 
-    def _prepare(self, context: ProblemSpec | None) -> None:
+    def _prepare(self, context: Problem | None) -> None:
         """Prepare the solver, raising a named error for a flux that is not a linear drift.
 
         Args:

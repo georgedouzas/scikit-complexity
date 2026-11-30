@@ -303,7 +303,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import reduction
-from skcomplex.core.engine.problems import RunStateSpec
+from skcomplex.core.engine.problems import RunState
 from skcomplex.core.systems import System
 
 
@@ -315,7 +315,7 @@ def relax(s):
 units = Element('units', values={'x': np.linspace(-1, 1, 50)}, size=50)
 system = System(elements=[units], interactions=[Interaction('relax', roles={'target': 'units'}, laws=relax)]).prepare()
 problem = system.simulate(until=1).problem
-state = RunStateSpec(0.0, problem.initial_state, problem.initial_parameters)
+state = RunState(0.0, problem.initial_state, problem.initial_parameters)
 jacobian = problem.jacobian.prepare(problem).run(state).values_
 jacobian.shape, problem.jacobian.get_pattern().nnz
 ```
@@ -324,7 +324,7 @@ The Jacobian is a 50 by 50 matrix, and all of its 2500 entries can be nonzero. A
 depend on every reduced member. The Jacobian of a drift with reductions therefore has the rank-one block
 `dF_i/dR dR/dx_j` of every reduction `R`.
 
-- `problem.jacobian` of an ODE problem is a kernel. Prepared with the problem and run at a `RunStateSpec`, it sets in
+- `problem.jacobian` of an ODE problem is a kernel. Prepared with the problem and run at a `RunState`, it sets in
   `values_` the exact Jacobian, by the chain rule through every reduction, as a SciPy sparse matrix.
 - `problem.jacobian.get_pattern()` states its structure, which the implicit methods of `ScipyODESolver` receive (see
   [Discretizations and stiff solvers](fields.md#discretizations-and-stiff-solvers)).

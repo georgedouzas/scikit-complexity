@@ -4,15 +4,15 @@ import numpy as np
 import pytest
 from scipy import sparse
 
-from skcomplex.core.components import EntrySpec
+from skcomplex.core.components import Entry
 from skcomplex.core.engine.enums import LinearProgramBound
-from skcomplex.core.engine.problems import RunStateSpec
+from skcomplex.core.engine.problems import RunState
 from skcomplex.core.engine.problems._linear_program_kernel import (
     LinearProgramKernel,
     _LinearProgram,
     _LinearProgramSide,
 )
-from skcomplex.core.engine.problems._reference_spec import ReferenceSpec
+from skcomplex.core.engine.problems._reference import Reference
 from skcomplex.core.errors import SolverError
 
 
@@ -39,7 +39,7 @@ def _program(**settings):
 
 def _state(t=0.0):
     """Return a state of the program."""
-    return RunStateSpec(t, np.zeros(2), np.zeros(1))
+    return RunState(t, np.zeros(2), np.zeros(1))
 
 
 def test_run_keeps_one_solve_for_one_time_and_one_set_of_values():
@@ -61,13 +61,13 @@ def test_run_raises_for_an_unbounded_program():
 
 def test_prepare_evaluates_the_bounds_at_a_state_without_solving():
     """Test that the bounds that compiled values give are set at a state, with no solve."""
-    entry = EntrySpec('flows.limit', 0, (), None, None)
-    reference = ReferenceSpec(entry, False, 0)
+    entry = Entry('flows.limit', 0, (), None, None)
+    reference = Reference(entry, False, 0)
     program = _program(
         sides=(_LinearProgramSide(LinearProgramBound.COLUMN_UPPER, 0, 0),),
         function=lambda t, limit: [limit],
         arguments=(reference,),
     )
-    kernel = LinearProgramKernel(program).prepare(RunStateSpec(0.0, np.zeros(2), np.array([2.0])))
+    kernel = LinearProgramKernel(program).prepare(RunState(0.0, np.zeros(2), np.array([2.0])))
     assert kernel.upper_.tolist() == [[2.0]]
     assert kernel.solves_ == 0

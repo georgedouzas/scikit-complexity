@@ -14,12 +14,12 @@ from sage.modules.free_module_element import FreeModuleElement
 from sage.structure.element import Matrix
 from sage.symbolic.function import SymbolicFunction
 
-from ....components import EntrySpec, TensorSpec
+from ....components import Entry, TensorEntries
 from ....components.base import BaseComponent
 from ....components.interactions import BaseInteraction
 from ....components.laws import (
     BaseLaw,
-    CallSpec,
+    Call,
     ConstraintLaw,
     EventLaw,
     JumpLaw,
@@ -52,9 +52,9 @@ from ...problems._composite_system import _CompositeSystem
 from ...problems._edge_search import EdgeSearch
 from ...problems._field_element import _FieldElement
 from ...problems._group_element import _GroupElement
-from ...problems._kernel_spec import KernelSpec
+from ...problems._kernel_scope import KernelScope
 from ...problems._pair_search import PairSearch
-from ...problems._problem_spec import ProblemSpec
+from ...problems._problem import Problem
 from ...problems._topology_kernel import TopologyKernel
 from .._array_update_law import ArrayUpdateLaw
 from .._base import BasePass
@@ -70,7 +70,7 @@ from ._kernels import KernelsPass
 from ._layout import LayoutPass
 from ._noise import NoisePass
 from ._rows import RowsPass
-from ._specs import SpecsPass
+from ._scopes import ScopesPass
 
 EDGE_REQUESTS = ('remove-edge', 'rewire')
 SHIFT = 'shift_member'
@@ -118,7 +118,7 @@ class CensusPass(BasePass):
         )
 
     @staticmethod
-    def _get_state_reads(spec: KernelSpec, value: object) -> frozenset[tuple[str, int]]:
+    def _get_state_reads(spec: KernelScope, value: object) -> frozenset[tuple[str, int]]:
         """Return the state components that a law value depends on."""
         if not isinstance(value, Expression):
             return frozenset()
@@ -130,7 +130,7 @@ class CensusPass(BasePass):
 
     @staticmethod
     def _get_noise_census(
-        spec: KernelSpec,
+        spec: KernelScope,
         law: object,
         declarations: _Declarations,
     ) -> tuple[tuple[ProcessKey | None, ...], tuple[tuple[str, int], ...], tuple[frozenset[tuple[str, int]], ...]]:
@@ -154,7 +154,7 @@ class CensusPass(BasePass):
         )
 
     @staticmethod
-    def _is_vector(entry: EntrySpec, elements: dict[str, _Block]) -> bool:
+    def _is_vector(entry: Entry, elements: dict[str, _Block]) -> bool:
         """Check whether the state of a layout entry is a vector of the space dimension."""
         path, _, name = entry.name.rpartition('.')
         block = elements.get(path)
@@ -185,7 +185,7 @@ class CensusPass(BasePass):
         return ElementKind.ELEMENT
 
     @staticmethod
-    def _get_equation_targets(spec: KernelSpec, law: BaseLaw) -> tuple[EntrySpec, ...]:
+    def _get_equation_targets(spec: KernelScope, law: BaseLaw) -> tuple[Entry, ...]:
         """Return the entry of the state an equation names as its target.
 
         It is none for any other law or target.
@@ -195,7 +195,7 @@ class CensusPass(BasePass):
         return (reference.entry,) if reference is not None and reference.is_state else ()
 
     @staticmethod
-    def _get_cell_degrees(spec: KernelSpec, declarations: _Declarations) -> dict[str, int]:
+    def _get_cell_degrees(spec: KernelScope, declarations: _Declarations) -> dict[str, int]:
         """Return the cell degree of every symbol of a spec reading a cell complex group.
 
         The spec reads the group by member. A law that runs once per edge reads both ends and the edge, so it holds no
@@ -228,14 +228,14 @@ class CensusPass(BasePass):
         row by row. The moves of the solver name states relative to `scope`, the path of the system that holds it.
         """
         records = []
-        specs, _ = SpecsPass._get_specs_of(block, elements, declarations, observer)
+        specs, _ = ScopesPass._get_specs_of(block, elements, declarations, observer)
         for spec in specs:
             component = CensusPass._get_component_of(block.node)
             laws = CensusPass._get_declared_laws(spec, component, solver, scope)
             programs = any(isinstance(law, _LinearProgramLaw) for law in laws)
             rows = RowsPass._get_settled(spec, list(laws)).rows if programs else spec.rows
             for law in laws:
-                items = [item for target in law._get_targets() for item in ProblemSpec._get_real_components_of(target)]
+                items = [item for target in law._get_targets() for item in Problem._get_real_components_of(target)]
                 references = [spec.references.get(item) for item in items if isinstance(item, Expression)]
                 targets = tuple(dict.fromkeys(item.entry for item in references if item is not None))
                 targets = targets or CensusPass._get_equation_targets(spec, law)
@@ -251,7 +251,7 @@ class CensusPass(BasePass):
                         targets,
                         vectors,
                         kind,
-                        SpecsPass._get_group_space(elements.get(owner, block)),
+                        ScopesPass._get_group_space(elements.get(owner, block)),
                         members=rows if isinstance(law, _LinearProgramLaw) else spec.rows,
                         handles=CensusPass._handle_uses(law, declarations.handles),
                         degrees=CensusPass._get_cell_degrees(spec, declarations),
@@ -264,7 +264,7 @@ class CensusPass(BasePass):
         return records
 
     @staticmethod
-    def _get_differentiated(spec: KernelSpec, law: BaseLaw) -> frozenset[str]:
+    def _get_differentiated(spec: KernelScope, law: BaseLaw) -> frozenset[str]:
         """Return the elements and groups whose states an equation differentiates.
 
         It is empty for any other law.
@@ -410,7 +410,7 @@ class CensusPass(BasePass):
         return BasePass._get_checked_law(_BoundaryLaw(law.target, law.value, label=law.label))
 
     @staticmethod
-    def _get_renewal_group(spec: KernelSpec, law: RenewalLaw) -> str:
+    def _get_renewal_group(spec: KernelScope, law: RenewalLaw) -> str:
         """Return the path of the element or group whose states a renewal law resets.
 
         Without one, it is the component of the law.
@@ -420,7 +420,7 @@ class CensusPass(BasePass):
         return spec.owner if reference is None else reference.entry.name.rpartition('.')[0]
 
     @staticmethod
-    def _get_special_owner(spec: KernelSpec, law: BaseLaw, agents: set[str]) -> str | None:
+    def _get_special_owner(spec: KernelScope, law: BaseLaw, agents: set[str]) -> str | None:
         """Return the owner of a renewal, a rule, a matching, or a topology request.
 
         It is `None` for another law.
@@ -443,7 +443,7 @@ class CensusPass(BasePass):
         return getattr(operator, 'name', lambda: '')() == SHIFT
 
     @staticmethod
-    def _get_changed_target(spec: KernelSpec, law: BaseLaw) -> object:
+    def _get_changed_target(spec: KernelScope, law: BaseLaw) -> object:
         """Return the target of a law, or the first state a jump changes.
 
         A jump changes the state of a member it reads at an offset, such as `shift_member(n, 1)`, of the group of its
@@ -459,7 +459,7 @@ class CensusPass(BasePass):
         return law._get_targets()[0]
 
     @staticmethod
-    def _get_law_owner(spec: KernelSpec, law: BaseLaw, agents: set[str]) -> str:
+    def _get_law_owner(spec: KernelScope, law: BaseLaw, agents: set[str]) -> str:
         """Return the path of the element or group a law belongs to.
 
         A renewal belongs to the group whose states it resets, a rule or a matching to the first agent group among its
@@ -522,7 +522,7 @@ class CensusPass(BasePass):
         return SR(expression).subs(dict.fromkeys(calls, placeholder))
 
     @staticmethod
-    def _get_end_of(edges: KernelSpec, law: BaseLaw) -> str | None:
+    def _get_end_of(edges: KernelScope, law: BaseLaw) -> str | None:
         """Return the end of an edge whose member alone a law reads.
 
         It is `None` for a law of the edge. A law of one end reads no member of the edge group and, outside its
@@ -563,7 +563,7 @@ class CensusPass(BasePass):
 
     @staticmethod
     def _get_substituted_items(
-        value: Mapping[object, object] | list[object] | tuple[object, ...] | CallSpec,
+        value: Mapping[object, object] | list[object] | tuple[object, ...] | Call,
         mapping: Mapping[Expression, Expression],
     ) -> object:
         """Return a mapping, sequence, or call of a law with its item symbols replaced."""
@@ -572,7 +572,7 @@ class CensusPass(BasePass):
                 CensusPass._get_substituted(key, mapping): CensusPass._get_substituted(item, mapping)
                 for key, item in value.items()
             }
-        if isinstance(value, CallSpec):
+        if isinstance(value, Call):
             if value.arguments is None:
                 return value
             return replace(
@@ -597,12 +597,12 @@ class CensusPass(BasePass):
             return vector(SR(item).subs(mapping) for item in value)
         if isinstance(value, Expression):
             return value.subs(mapping)
-        if isinstance(value, Mapping | list | tuple | CallSpec):
+        if isinstance(value, Mapping | list | tuple | Call):
             return CensusPass._get_substituted_items(value, mapping)
         return value
 
     @staticmethod
-    def _get_end_law(edges: KernelSpec, law: BaseLaw, end: str) -> BaseLaw:
+    def _get_end_law(edges: KernelScope, law: BaseLaw, end: str) -> BaseLaw:
         """Return a law of one end of an edge written for the member.
 
         The other end stands for other members.
@@ -625,7 +625,7 @@ class CensusPass(BasePass):
         mapping = {}
         for item, reference in edges.references.items():
             if reference.source in {ReadKind.FIRST, ReadKind.SECOND}:
-                member, other = SpecsPass._get_end_symbols(item)
+                member, other = ScopesPass._get_end_symbols(item)
                 mapping[item] = member if reference.source is own else other
         substituted = CensusPass._get_substituted(law, mapping)
         if not isinstance(substituted, BaseLaw):
@@ -634,7 +634,7 @@ class CensusPass(BasePass):
         return BasePass._get_checked_law(substituted)
 
     @staticmethod
-    def _get_own_end(edges: KernelSpec, law: BaseLaw) -> str | None:
+    def _get_own_end(edges: KernelScope, law: BaseLaw) -> str | None:
         """Return the end of an edge whose state a rate law per edge targets.
 
         It is `None` for another law.
@@ -648,7 +648,7 @@ class CensusPass(BasePass):
         return {ReadKind.FIRST: 'source', ReadKind.SECOND: 'target'}.get(reference.source)
 
     @staticmethod
-    def _get_ends_of(edges: KernelSpec) -> dict[Expression, tuple[Expression, bool]]:
+    def _get_ends_of(edges: KernelScope) -> dict[Expression, tuple[Expression, bool]]:
         """Return the symbol of the member and whether it is a state.
 
         They are given by the symbol of the other member.
@@ -656,12 +656,12 @@ class CensusPass(BasePass):
         found = {}
         for item, reference in edges.references.items():
             if reference.source in {ReadKind.FIRST, ReadKind.SECOND}:
-                member, other = SpecsPass._get_end_symbols(item)
+                member, other = ScopesPass._get_end_symbols(item)
                 found[other] = (member, reference.is_state)
         return found
 
     @staticmethod
-    def _get_difference(edges: KernelSpec, value: Expression) -> tuple[Expression, Expression] | None:
+    def _get_difference(edges: KernelScope, value: Expression) -> tuple[Expression, Expression] | None:
         """Return the coefficient and state of a rate that scales the ends' difference.
 
         The rate is a constant times the difference. The coefficient reads no state and nothing of the other member.
@@ -704,7 +704,7 @@ class CensusPass(BasePass):
         return spacings.pop() ** 2 if len(spacings) == 1 else None
 
     @staticmethod
-    def _get_shifted_law(edges: KernelSpec, law: RateLaw, end: str, space: LatticeSpace) -> RateLaw:
+    def _get_shifted_law(edges: KernelScope, law: RateLaw, end: str, space: LatticeSpace) -> RateLaw:
         """Return a rate per edge of a lattice field as a sum of shifted reads.
 
         The sum runs over the axes, and the reads are of the other end. The target of an edge is one site ahead of its
@@ -741,7 +741,7 @@ class CensusPass(BasePass):
         return BasePass._get_checked_law(BasePass._get_replaced(law, value=total))
 
     @staticmethod
-    def _get_field_laws(edges: KernelSpec, laws: list[BaseLaw]) -> tuple[list[BaseLaw], list[BaseLaw]]:
+    def _get_field_laws(edges: KernelScope, laws: list[BaseLaw]) -> tuple[list[BaseLaw], list[BaseLaw]]:
         """Return the rates per edge of a field lowered to member laws, and the rest.
 
         The rest are the laws that stay per edge. Two rates of both ends that are the same constant times the difference
@@ -801,7 +801,7 @@ class CensusPass(BasePass):
         return lowered, [law for index, law in enumerate(laws) if index not in taken]
 
     @staticmethod
-    def _get_targets_second(spec: KernelSpec, law: BaseLaw) -> bool:
+    def _get_targets_second(spec: KernelScope, law: BaseLaw) -> bool:
         """Check whether a hyperedge interaction law targets the member of its group.
 
         The group is on hyperedges or edges.
@@ -815,7 +815,7 @@ class CensusPass(BasePass):
         )
 
     @staticmethod
-    def _get_hyperedge_laws(spec: KernelSpec, laws: list[BaseLaw]) -> list[BaseLaw]:
+    def _get_hyperedge_laws(spec: KernelScope, laws: list[BaseLaw]) -> list[BaseLaw]:
         """Return the laws of one kind of a hyperedge interaction.
 
         Their reductions over the members are written out. The spec of the focal member keeps the laws of the nodes, and
@@ -878,7 +878,7 @@ class CensusPass(BasePass):
         return False
 
     @staticmethod
-    def _check_tensor_rate(law: RateLaw, name: str, tensor: TensorSpec, value: Matrix) -> None:
+    def _check_tensor_rate(law: RateLaw, name: str, tensor: TensorEntries, value: Matrix) -> None:
         """Raise an error for a matrix rate with inconsistent dependent entries.
 
         Its dependent entries are not the ones its independent entries give.
@@ -940,7 +940,7 @@ class CensusPass(BasePass):
         )
 
     @staticmethod
-    def _get_component_rates(spec: KernelSpec, law: BaseLaw) -> list[BaseLaw]:
+    def _get_component_rates(spec: KernelScope, law: BaseLaw) -> list[BaseLaw]:
         """Return a rate law on a tensor or vector state as one rate per component.
 
         The vector rate is a field operator rate.
@@ -1009,7 +1009,7 @@ class CensusPass(BasePass):
         return None
 
     @staticmethod
-    def _get_returned_laws(spec: KernelSpec, component: BaseComponent) -> Sequence[BaseLaw]:
+    def _get_returned_laws(spec: KernelScope, component: BaseComponent) -> Sequence[BaseLaw]:
         """Return the laws a component returns.
 
         A read of a state a role does not have raises an error of the role.
@@ -1048,7 +1048,7 @@ class CensusPass(BasePass):
 
     @staticmethod
     def _get_declared_laws(
-        spec: KernelSpec,
+        spec: KernelScope,
         component: BaseComponent,
         solver: object = None,
         scope: str = '',
@@ -1246,7 +1246,7 @@ class CensusPass(BasePass):
         return True
 
     @staticmethod
-    def _get_sampled(spec: KernelSpec, law: BaseLaw, solver: object, scope: str = '') -> BaseLaw:
+    def _get_sampled(spec: KernelScope, law: BaseLaw, solver: object, scope: str = '') -> BaseLaw:
         """Return the objective of members a Metropolis solver moves, as a sweep.
 
         The objective is the local objective of a member, such as its energy over the temperature, and the moves, the

@@ -8,9 +8,9 @@ from dataclasses import dataclass
 
 from sage.all__sagemath_symbolics import RR
 
-from ._entry_spec import EntrySpec
-from ._matrix_group_spec import MatrixGroupSpec
-from ._power_series_spec import PowerSeriesSpec
+from ._entry import Entry
+from ._matrix_group import MatrixGroup
+from ._power_series import PowerSeries
 
 
 @dataclass(frozen=True)
@@ -27,7 +27,7 @@ class _State:
     Args:
         domain:
             The Sage set of the values of the state, such as `RR`, `ZZ`, `RealSet.closed_open(0, oo)`, or
-            `FiniteEnumeratedSet(['S', 'I', 'R'])`, a `SubshiftSpec` for the configurations a state of a lattice may
+            `FiniteEnumeratedSet(['S', 'I', 'R'])`, a `Subshift` for the configurations a state of a lattice may
             take, or `None` for a structure rewritten as a whole, such as a word,
             whose element checks it. A state of an agent with the domain `None` or `object` holds any hashable value,
             such as a tuple, a string, or a frozen set.
@@ -105,7 +105,7 @@ class _State:
     role: str | None = None
     tensor: str | None = None
     algebraic: bool = False
-    group: MatrixGroupSpec | None = None
+    group: MatrixGroup | None = None
     n_dim: int | None = None
 
     def _get_domain_tag(self) -> str | None:
@@ -117,8 +117,8 @@ class _State:
             return 'matrix group'
         if self.vector or self.tensor is not None:
             return 'vector'
-        if isinstance(self.domain, PowerSeriesSpec):
+        if isinstance(self.domain, PowerSeries):
             return 'power series'
         if self.domain is None or self.domain is object:
             return None
-        return str(EntrySpec._get_domain_kind(self.domain))
+        return str(Entry._get_domain_kind(self.domain))

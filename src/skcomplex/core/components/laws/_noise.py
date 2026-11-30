@@ -39,7 +39,7 @@ class NoiseLaw(BaseLaw):
             value.
 
         value:
-            The size of the random change, a symbolic expression, a `CallSpec`, or a function `f(t, values)`. A vector
+            The size of the random change, a symbolic expression, a `Call`, or a function `f(t, values)`. A vector
             target draws one process per entry.
 
         convention:

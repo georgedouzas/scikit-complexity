@@ -15,7 +15,7 @@ from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
 from ....components.interactions._wiener_process import _WienerProcess
-from ....components.laws import BaseLaw, CallSpec, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from ....components.laws import BaseLaw, Call, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ....components.laws._boundary import _BoundaryLaw
 from ....components.laws._flow_term import FlowTermLaw
 from ....components.laws._ordered_rate import _OrderedRateLaw
@@ -23,12 +23,12 @@ from ....errors import PipelineError, ValidationError
 from ....types import ProcessKey
 from ..._utils import components_of, symbols_of
 from ...enums import ReadKind
-from ...problems import LayoutSpec
-from ...problems._kernel_spec import KernelSpec
+from ...problems import Layout
+from ...problems._kernel_scope import KernelScope
 from ...problems._law_kernel import LawKernel, _NoiseProcess, _Output
-from ...problems._lowered_kernels_spec import LoweredKernelsSpec
+from ...problems._lowered_kernels import LoweredKernels
 from ...problems._random_stream import RandomStream
-from ...problems._reference_spec import ReferenceSpec
+from ...problems._reference import Reference
 from .._base import BasePass
 from .._compilation import Compilation, Laws, _Declarations
 from .._laws import KERNEL_FREE_LAWS
@@ -77,7 +77,7 @@ class KernelsPass(BasePass):
         )
 
     @staticmethod
-    def _call_outputs(value: CallSpec, targets: Sequence[ReferenceSpec | None], owner: str) -> list[_Output]:
+    def _call_outputs(value: Call, targets: Sequence[Reference | None], owner: str) -> list[_Output]:
         """Return the outputs of a call for its target components, one call per law."""
         named = value.arguments is None or value.relative
         given = () if named else value.arguments or ()
@@ -108,12 +108,12 @@ class KernelsPass(BasePass):
         ]
 
     @staticmethod
-    def _get_outputs_of(value: object, targets: Sequence[ReferenceSpec | None], owner: str) -> list[_Output]:
+    def _get_outputs_of(value: object, targets: Sequence[Reference | None], owner: str) -> list[_Output]:
         """Return the outputs of one law value for its target components.
 
         The law and component are the owner.
         """
-        if isinstance(value, CallSpec):
+        if isinstance(value, Call):
             value._check()
             return KernelsPass._call_outputs(value, targets, owner)
         expressions = KernelsPass._get_symbolic_components(value, len(targets), owner)
@@ -143,9 +143,9 @@ class KernelsPass(BasePass):
 
     @staticmethod
     def _check_assignments(
-        spec: KernelSpec,
+        spec: KernelScope,
         law: BaseLaw,
-        targets: list[ReferenceSpec],
+        targets: list[Reference],
         assigned: dict[tuple[object, ...], list[BaseLaw]],
         *,
         once: bool,
@@ -183,7 +183,7 @@ class KernelsPass(BasePass):
         return combined
 
     @staticmethod
-    def _get_assignment_keys(target: ReferenceSpec) -> tuple[tuple[object, ...], ...]:
+    def _get_assignment_keys(target: Reference) -> tuple[tuple[object, ...], ...]:
         """Return the keys of the laws an assignment of a target meets and holds.
 
         It meets the first two and holds all but the first. The laws of every member of a group are held under the
@@ -197,7 +197,7 @@ class KernelsPass(BasePass):
         return ((name, column), (name, column, member), (name, column, 'one'))
 
     @staticmethod
-    def _is_once(spec: KernelSpec, law: BaseLaw) -> bool:
+    def _is_once(spec: KernelScope, law: BaseLaw) -> bool:
         """Check whether a group interaction law sets single elements once.
 
         It sets them from reductions alone, so it runs once.
@@ -217,7 +217,7 @@ class KernelsPass(BasePass):
         return ReadKind.REDUCED in sources and ReadKind.MEMBER not in sources
 
     @staticmethod
-    def _get_single_references(spec: KernelSpec) -> dict[Expression, ReferenceSpec]:
+    def _get_single_references(spec: KernelScope) -> dict[Expression, Reference]:
         """Return the references of a spec without its group members.
 
         They serve laws that run once.
@@ -230,9 +230,9 @@ class KernelsPass(BasePass):
 
     @staticmethod
     def _get_law_outputs(
-        spec: KernelSpec,
+        spec: KernelScope,
         law: RateLaw | NoiseLaw | UpdateLaw | _BoundaryLaw,
-        targets: list[ReferenceSpec],
+        targets: list[Reference],
         declarations: _Declarations,
         lowered: dict[int, list[_Output]],
     ) -> list[_Output]:
@@ -263,17 +263,17 @@ class KernelsPass(BasePass):
         specs: Laws,
         declarations: _Declarations,
         lowered_outputs: dict[int, list[_Output]],
-    ) -> LoweredKernelsSpec:
+    ) -> LoweredKernels:
         """Return the kernels of every law kind, with the law of every output.
 
         The update laws of each phase are kept apart.
         """
-        states, parameters = LayoutSpec(tuple(declarations.states)), LayoutSpec(tuple(declarations.parameters))
+        states, parameters = Layout(tuple(declarations.states)), Layout(tuple(declarations.parameters))
         kernels: defaultdict[type, list[LawKernel]] = defaultdict(list)
-        jump_changes: dict[int, list[tuple[ReferenceSpec, object]]] = {}
+        jump_changes: dict[int, list[tuple[Reference, object]]] = {}
         stream = RandomStream()
         names = (*states.names, *parameters.names)
-        laws_of: dict[int, tuple[KernelSpec, BaseLaw]] = {}
+        laws_of: dict[int, tuple[KernelScope, BaseLaw]] = {}
         assigned: dict[tuple[type, str | None], defaultdict[tuple[object, ...], list[BaseLaw]]] = defaultdict(
             lambda: defaultdict(list),
         )
@@ -336,7 +336,7 @@ class KernelsPass(BasePass):
                         stream=stream,
                     ).prepare(),
                 )
-        return LoweredKernelsSpec(kernels, jump_changes, laws_of, stream=stream)
+        return LoweredKernels(kernels, jump_changes, laws_of, stream=stream)
 
     @staticmethod
     def _get_covariance_factor(covariance: object) -> npt.NDArray[np.float64]:

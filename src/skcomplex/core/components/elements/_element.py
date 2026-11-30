@@ -16,11 +16,11 @@ from sage.all__sagemath_symbolics import CC, RR, ZZ
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 
 from ...errors import ValidationError
-from .._matrix_group_spec import MatrixGroupSpec
+from .._matrix_group import MatrixGroup
 from .._parameter import _Parameter
-from .._power_series_spec import PowerSeriesSpec
+from .._power_series import PowerSeries
 from .._state import _State
-from .._subshift_spec import SubshiftSpec
+from .._subshift import Subshift
 from .._tags import Tags
 from ..spaces import BaseSpace, NetworkSpace
 from ._base import BaseElement
@@ -242,15 +242,15 @@ class Element(BaseElement):
         integer and `0.5 + 1j` is complex. The annotation `object` says nothing of the kind, so a value annotated so,
         such as a point that may be one number or an array of complex numbers, also takes the domain of its type, and
         so does a value of one of several types, such as `float | Sequence[float]`. A subshift, such as
-        `Annotated[int, SubshiftSpec(LatticeNeighborhood(((0,), (1,))), ((1, 1),))]`, is the domain of the cells of a
+        `Annotated[int, Subshift(LatticeNeighborhood(((0,), (1,))), ((1, 1),))]`, is the domain of the cells of a
         lattice whose configurations hold no forbidden word.
         """
         if get_origin(annotation) is Annotated:
             for item in get_args(annotation)[1:]:
                 if isinstance(item, set | frozenset):
                     return FiniteEnumeratedSet(sorted(item, key=str))
-                allowed = hasattr(item, '__contains__') and not isinstance(item, str | MatrixGroupSpec)
-                if allowed or isinstance(item, SubshiftSpec | PowerSeriesSpec):
+                allowed = hasattr(item, '__contains__') and not isinstance(item, str | MatrixGroup)
+                if allowed or isinstance(item, Subshift | PowerSeries):
                     return item
             annotation = get_args(annotation)[0]
         annotated = isinstance(annotation, type) and annotation not in {inspect.Parameter.empty, object}

@@ -35,10 +35,10 @@ from ..components.laws.utils._operators import _OperatorFunction
 from ..engine._utils import components_of, domain_of
 from ..engine.compile import BaseCompiler
 from ..engine.compile._pass_compiler import PassCompiler
-from ..engine.problems import BaseProblemSpec, ProblemSpec
+from ..engine.problems import BaseProblem, Problem
 from ..engine.problems._composite_system import _CompositeSystem
-from ..engine.problems._operator_problem_spec import OperatorProblemSpec
-from ..engine.problems._transfer_network_spec import TransferNetworkSpec
+from ..engine.problems._operator_problem import OperatorProblem
+from ..engine.problems._transfer_network import TransferNetwork
 from ..engine.runtime._simulations import Simulation
 from ..enums import DataKind, FormKind
 from ..errors import AnalysisError, ConservationError
@@ -286,7 +286,7 @@ class SymbolicResult:
         x_population(t) == 10*e^(r_growth*t)
     """
 
-    problem: ProblemSpec | OperatorProblemSpec
+    problem: Problem | OperatorProblem
     equations: dict[str, Expression] | None = None
     solutions: dict[str, Expression] | None = None
     hamiltonian: Expression | None = None
@@ -356,10 +356,8 @@ def symbolic(source: DataSource, *, kind: str = 'equations', use_initial_state: 
     _check_choice('symbolic', 'kind', kind, KINDS)
     _check_settings(symbolic, 'kind', SETTINGS[kind], kind=kind, use_initial_state=use_initial_state)
     system = _read_system(source)
-    compiled = (
-        system if isinstance(system, BaseProblemSpec) else _get_compiler_of(system).prepare(system).run().problem_
-    )
-    if not isinstance(compiled, ProblemSpec | OperatorProblemSpec):
+    compiled = system if isinstance(system, BaseProblem) else _get_compiler_of(system).prepare(system).run().problem_
+    if not isinstance(compiled, Problem | OperatorProblem):
         error_msg = (
             f'The system compiles to the {compiled.form} form, which has no equations. Simulate it and analyse its '
             'trajectory instead.'
@@ -388,12 +386,12 @@ def _get_compiler_of(system: _CompositeSystem) -> BaseCompiler:
     return named if isinstance(named, BaseCompiler) else PassCompiler()
 
 
-def _operator_problem(problem: BaseProblemSpec) -> OperatorProblemSpec:
+def _operator_problem(problem: BaseProblem) -> OperatorProblem:
     """Return the operator problem of a compiled problem.
 
     A problem of another form raises an error.
     """
-    if not isinstance(problem, OperatorProblemSpec):
+    if not isinstance(problem, OperatorProblem):
         error_msg = f'The system compiles to the {problem.form} form, but the analysis needs operator elements.'
         raise AnalysisError(error_msg)
     return problem
@@ -444,7 +442,7 @@ def _exact(value: float) -> Expression:
     return SR(fraction.numerator) / fraction.denominator
 
 
-def _components(problem: ProblemSpec) -> dict[str, tuple[str, int, int]]:
+def _components(problem: Problem) -> dict[str, tuple[str, int, int]]:
     """Return every equation name with its entry name, column, and flat index."""
     found = {}
     for entry in problem.states.entries:
@@ -454,7 +452,7 @@ def _components(problem: ProblemSpec) -> dict[str, tuple[str, int, int]]:
 
 
 def _delayed_functions(
-    problem: ProblemSpec,
+    problem: Problem,
     substitution: dict[Expression, Expression],
 ) -> dict[Expression, Expression]:
     """Return the substitution of every delayed state by its unknown function.
@@ -468,7 +466,7 @@ def _delayed_functions(
     return delayed
 
 
-def _left_side(problem: ProblemSpec, unknown: _Unknown) -> Expression:
+def _left_side(problem: Problem, unknown: _Unknown) -> Expression:
     """Return the left side of the equation of an unknown.
 
     It is its next value, highest derivative, or Caputo one.
@@ -482,7 +480,7 @@ def _left_side(problem: ProblemSpec, unknown: _Unknown) -> Expression:
 
 
 def _written(
-    problem: ProblemSpec,
+    problem: Problem,
 ) -> tuple[dict[str, Expression], list[_Unknown], dict[Expression, Expression]]:
     """Return the equations in their written order, the unknown functions, and symbols.
 
@@ -523,7 +521,7 @@ def _written(
     return equations, unknowns, substitution
 
 
-def _equations_of_problem(problem: ProblemSpec) -> dict[str, Expression]:
+def _equations_of_problem(problem: Problem) -> dict[str, Expression]:
     """Return the equations of a compiled problem as relations of functions of time.
 
     They come in their written order.
@@ -534,7 +532,7 @@ def _equations_of_problem(problem: ProblemSpec) -> dict[str, Expression]:
     return _written(problem)[0]
 
 
-def _first_order(problem: ProblemSpec) -> tuple[list[Expression], list[Expression]]:
+def _first_order(problem: Problem) -> tuple[list[Expression], list[Expression]]:
     """Return the first-order equations of every state component and their functions.
 
     Companions are included.
@@ -576,7 +574,7 @@ def _is_closed(expression: Expression, functions: list[Expression], time: Expres
     return True
 
 
-def _parameter_values(problem: ProblemSpec) -> dict[Expression, float]:
+def _parameter_values(problem: Problem) -> dict[Expression, float]:
     """Return the current value of every parameter component by symbol.
 
     The parameters are those of single elements and interactions.
@@ -605,7 +603,7 @@ def _sign_error(error: Exception) -> AnalysisError:
     return AnalysisError(error_msg)
 
 
-def _check_solvable(problem: ProblemSpec) -> None:
+def _check_solvable(problem: Problem) -> None:
     """Raise an error for a problem an exact solution cannot take.
 
     Such a problem is not of the ODE or fractional form, or has callable laws or groups.
@@ -621,7 +619,7 @@ def _check_solvable(problem: ProblemSpec) -> None:
         raise AnalysisError(error_msg)
 
 
-def _fractional_solution(problem: ProblemSpec, *, use_initial_state: bool) -> dict[str, Expression]:
+def _fractional_solution(problem: Problem, *, use_initial_state: bool) -> dict[str, Expression]:
     """Return the solution `x(t) = x(0) E_alpha(c t^alpha)` of a fractional relaxation.
 
     The relaxation is the linear `D^alpha x = c x`.
@@ -646,7 +644,7 @@ def _fractional_solution(problem: ProblemSpec, *, use_initial_state: bool) -> di
     return {unknown.name: unknown.function == start * MITTAG_LEFFLER(order, 1, rate * problem.time**order)}
 
 
-def _solve(problem: ProblemSpec, *, use_initial_state: bool) -> dict[str, Expression]:
+def _solve(problem: Problem, *, use_initial_state: bool) -> dict[str, Expression]:
     """Return the exact solution of the equations of a problem as functions of time.
 
     It is found with Maxima through Sage.
@@ -708,7 +706,7 @@ def _solve(problem: ProblemSpec, *, use_initial_state: bool) -> dict[str, Expres
     return solutions
 
 
-def _transfer_network(problem: ProblemSpec) -> TransferNetworkSpec:
+def _transfer_network(problem: Problem) -> TransferNetwork:
     """Return the transfer network of a problem.
 
     An error is raised for problems without one.
@@ -719,7 +717,7 @@ def _transfer_network(problem: ProblemSpec) -> TransferNetworkSpec:
     return problem.transfer_network
 
 
-def _conservation(problem: ProblemSpec) -> dict[str, Expression]:
+def _conservation(problem: Problem) -> dict[str, Expression]:
     """Return the net inflow from the environment of every quantity.
 
     The internal flows are checked to cancel.

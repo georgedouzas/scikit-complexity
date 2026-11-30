@@ -13,11 +13,11 @@ from ...components.spaces._continuous_time import _ContinuousTime
 from ...enums import FormKind, OrderKind
 from ...errors import SolverError
 from ...types import Array, Indices, IntArray
-from ..backends import SupportSpec
-from ..problems import ProblemSpec
+from ..backends import Support
+from ..problems import Problem
 from ..problems._bilinear_law import BilinearLaw
 from ..problems._encounter_kernel import EncounterKernel
-from ..problems._kinetic_problem_spec import KineticProblemSpec
+from ..problems._kinetic_problem import KineticProblem
 from ._solver import Solver
 
 
@@ -52,9 +52,9 @@ class KineticSolver(Solver):
     draws = True
 
     @classmethod
-    def _get_support(cls) -> SupportSpec:
+    def _get_support(cls) -> Support:
         """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return SupportSpec(
+        return Support(
             time={_ContinuousTime},
             space={LatticeSpace},
             laws={BilinearLaw},
@@ -74,12 +74,12 @@ class KineticSolver(Solver):
         self.n = n
         self.dt = dt
 
-    def _check_problem(self, problem: ProblemSpec) -> KineticProblemSpec:
+    def _check_problem(self, problem: Problem) -> KineticProblem:
         """Return a problem of encounter laws.
 
         An error is raised for laws other than encounters, or no encounter.
         """
-        if not isinstance(problem, KineticProblemSpec) or not problem.encounters:
+        if not isinstance(problem, KineticProblem) or not problem.encounters:
             error_msg = 'KineticSolver samples encounter laws, but the problem has none. Use an ODE solver.'
             raise SolverError(error_msg)
         if any(encounter.positions > 1 or not encounter.field.size for encounter in problem.encounters):
@@ -103,7 +103,7 @@ class KineticSolver(Solver):
             raise SolverError(error_msg)
         return problem
 
-    def _prepare(self, context: ProblemSpec | None) -> None:
+    def _prepare(self, context: Problem | None) -> None:
         """Prepare the stepper for a problem and draw the particles of the initial state.
 
         Args:

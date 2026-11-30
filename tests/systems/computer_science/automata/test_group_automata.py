@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from skcomplex.core.analysis import automaton
-from skcomplex.core.engine.problems import FrameSpec
+from skcomplex.core.engine.problems import Frame
 from skcomplex.systems.computer_science.automata import (
     BaumslagSolitarAutomatonSystem,
     FreeGroupAutomatonSystem,
@@ -62,7 +62,7 @@ def test_grigorchuk_automaton_in_the_viewer():
 
     visual = CayleyVisual(low=0, high=1, path=problem.elements[0].path, recording=Recording()).prepare(problem)
     for index in (0, len(trajectory.times) - 1):
-        frame = FrameSpec(index, trajectory.times[index], trajectory.states[index], trajectory.parameters[-1], problem)
+        frame = Frame(index, trajectory.times[index], trajectory.states[index], trajectory.parameters[-1], problem)
         visual.run(frame)
     nodes = [archetype for static, archetype in logged if not static]
     positions = np.asarray(nodes[0].positions.as_arrow_array().to_pylist())

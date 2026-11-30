@@ -12,7 +12,7 @@ from sage.all__sagemath_symbolics import SR, Expression
 
 from ..components import Observable
 from ..engine.compile._observables import ObservableEvaluator
-from ..engine.problems import ProblemSpec
+from ..engine.problems import Problem
 from ..engine.problems._composite_system import _CompositeSystem
 from ..enums import DataKind
 from ..errors import AnalysisError
@@ -72,7 +72,7 @@ class InvariantsResult:
         x_d1_mass
     """
 
-    problem: ProblemSpec
+    problem: Problem
     system: System
     dynamics: _Dynamics
     namespace: SimpleNamespace

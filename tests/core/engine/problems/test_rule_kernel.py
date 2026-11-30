@@ -8,7 +8,7 @@ import pytest
 from sage.all__sagemath_gap import PermutationGroup, libgap
 from sage.all__sagemath_symbolics import ZZ
 
-from skcomplex.core.components import PowerSeriesSpec
+from skcomplex.core.components import PowerSeries
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
@@ -121,7 +121,7 @@ def test_translated_memory_rejects_colorings_and_lookups_of_series():
 
 def test_function_rule_updates_a_power_series_state():
     """Test that `x(n) - t x(n + 1)` acts on rows of coefficients, as the binomial coefficients of `(1 - t sigma)^s`."""
-    ring = PowerSeriesSpec(4)
+    ring = PowerSeries(4)
     values = np.zeros((6, 4))
     values[3, 0] = 1.0
 

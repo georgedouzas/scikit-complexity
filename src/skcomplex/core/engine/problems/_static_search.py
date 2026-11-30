@@ -7,7 +7,7 @@
 from ...types import Indices
 from ..types import EdgesFound
 from ._base import BaseSearch
-from ._run_state_spec import RunStateSpec
+from ._run_state import RunState
 
 
 class StaticSearch(BaseSearch):
@@ -40,10 +40,10 @@ class StaticSearch(BaseSearch):
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.engine.problems import RunStateSpec
+        >>> from skcomplex.core.engine.problems import RunState
         >>> from skcomplex.core.engine.problems._static_search import StaticSearch
         >>> search = StaticSearch(np.array([0, 1, 2]), np.array([1, 0])).prepare()
-        >>> search.run(RunStateSpec(0.0, np.zeros(0), np.zeros(0))).pairs_[1].tolist()
+        >>> search.run(RunState(0.0, np.zeros(0), np.zeros(0))).pairs_[1].tolist()
         [1, 0]
     """
 
@@ -54,7 +54,7 @@ class StaticSearch(BaseSearch):
         self.indices = indices
         self.edges = edges
 
-    def _run(self, inputs: RunStateSpec | None) -> None:
+    def _run(self, inputs: RunState | None) -> None:
         """Set the neighbours of every member."""
         state = self._get_state_of(inputs)
         del state

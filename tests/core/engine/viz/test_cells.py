@@ -10,7 +10,7 @@ from skcomplex.core.components.elements import Element, Period
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.spaces import BaseSpace, CellComplexSpace, LatticeSpace, NetworkSpace
-from skcomplex.core.engine.problems import FrameSpec
+from skcomplex.core.engine.problems import Frame
 from skcomplex.core.engine.viz import CellVisual, RerunObserver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
@@ -70,7 +70,7 @@ def _logged(system, visual, until=2.0):
     problem = trajectory.problem
     visual.set_params(path='cells', recording=recording).prepare(problem)
     for step, time in enumerate(trajectory.times):
-        frame = FrameSpec(step, float(time), trajectory.states[step], trajectory.parameters[-1], problem)
+        frame = Frame(step, float(time), trajectory.states[step], trajectory.parameters[-1], problem)
         visual.run(frame)
     return recording.logged
 

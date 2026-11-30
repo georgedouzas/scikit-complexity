@@ -3,7 +3,7 @@
 import numpy as np
 
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.problems import FrameSpec
+from skcomplex.core.engine.problems import Frame
 from skcomplex.core.engine.viz import PhaseRingVisual, RerunObserver
 from skcomplex.systems.physics.synchronization import NonlocalRingChimeraSystem
 
@@ -27,7 +27,7 @@ def test_phase_ring_visual_logs_wrapped_phases_against_index():
     """Test that every oscillator of a chimera ring is a point at its index and its phase in (-π, π], drawn upward."""
     trajectory = NonlocalRingChimeraSystem(n_oscillators=20, R=3).prepare().simulate(until=0.0)
     problem = trajectory.problem
-    frame = FrameSpec(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem)
+    frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem)
     logs = Logs()
     (PhaseRingVisual('theta', position='x', path=problem.elements[0].path, recording=logs).prepare(problem).run(frame))
     points = np.asarray(logs.of('ring/phases')[0].positions.as_arrow_array().to_pylist())

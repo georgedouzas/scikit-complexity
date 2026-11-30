@@ -14,8 +14,8 @@ from ...components.spaces._continuous_time import _ContinuousTime
 from ...enums import FormKind, OrderKind
 from ...errors import SolverError, ValidationError
 from ...types import Array
-from ..backends import SupportSpec
-from ..problems import ProblemSpec, RunStateSpec
+from ..backends import Support
+from ..problems import Problem, RunState
 from ..problems._bilinear_law import BilinearLaw
 from ..problems._steps import step_count
 from ._rk4 import RK4Solver
@@ -62,9 +62,9 @@ class StrangSplittingSolver(Solver):
     """
 
     @classmethod
-    def _get_support(cls) -> SupportSpec:
+    def _get_support(cls) -> Support:
         """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return SupportSpec(
+        return Support(
             time={_ContinuousTime},
             space={PhaseSpace, LatticeSpace},
             laws={RateLaw, BilinearLaw},
@@ -101,7 +101,7 @@ class StrangSplittingSolver(Solver):
         """
         rates = np.zeros(x.size)
         for volume in self.problem_.volumes:
-            rates = rates + np.asarray(volume.run(RunStateSpec(t, x, p)).values_, dtype=float)
+            rates = rates + np.asarray(volume.run(RunState(t, x, p)).values_, dtype=float)
         return rates
 
     def _check(self) -> None:
@@ -124,12 +124,12 @@ class StrangSplittingSolver(Solver):
                 raise ValidationError(error_msg)
             inner._check()
 
-    def _get_inner(self, solver: Solver | None, dt: float, problem: ProblemSpec) -> Solver:
+    def _get_inner(self, solver: Solver | None, dt: float, problem: Problem) -> Solver:
         """Return an inner solver prepared on a part of the problem."""
         inner = RK4Solver(dt=dt) if solver is None else clone(solver)
         return inner.prepare(problem)
 
-    def _prepare(self, context: ProblemSpec | None) -> None:
+    def _prepare(self, context: Problem | None) -> None:
         """Prepare the two inner solvers on the transport and the collision parts.
 
         These are the parts of the problem.

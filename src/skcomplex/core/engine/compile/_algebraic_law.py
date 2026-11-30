@@ -24,7 +24,7 @@ class AlgebraicLaw(_BoundaryLaw):
             The symbol of the algebraic state.
 
         value:
-            A symbolic expression or a `CallSpec` that gives the value.
+            A symbolic expression or a `Call` that gives the value.
 
         label:
             The name of the law, or the empty string for a law without one.

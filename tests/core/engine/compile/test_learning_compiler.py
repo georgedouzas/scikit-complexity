@@ -7,7 +7,7 @@ from skcomplex.core.components import Observable
 from skcomplex.core.components.interactions import TrainingInteraction
 from skcomplex.core.engine.backends import JaxBackend
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.problems._learning_problem_spec import LearningProblemSpec
+from skcomplex.core.engine.problems._learning_problem import LearningProblem
 from skcomplex.core.engine.solvers import RK4Solver
 from skcomplex.core.systems import System
 from skcomplex.systems.computer_science.neural_networks import ElmanNetworkSystem
@@ -41,7 +41,7 @@ def _squared(member):
 def test_compile_a_system_that_trains_into_a_learning_problem():
     """Test that a system that trains compiles into a learning problem of its trained parameters and hyperparameters."""
     problem = PassCompiler().prepare(_elman()).run().problem_
-    assert isinstance(problem, LearningProblemSpec)
+    assert isinstance(problem, LearningProblem)
     assert problem.states.get_entry('net/readout.W').shape == (1, 4)
     assert problem.parameters.has('training.learning_rate')
     assert problem.inner is not None

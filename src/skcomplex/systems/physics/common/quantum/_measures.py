@@ -19,7 +19,7 @@ import scipy.sparse as sp
 
 from .....core import systems
 from .....core.analysis.types import DataSource
-from .....core.engine.problems import BaseProblemSpec, OperatorProblemSpec, RunStateSpec
+from .....core.engine.problems import BaseProblem, OperatorProblem, RunState
 from .....core.engine.runtime import Trajectory
 from .....core.errors import AnalysisError, ParameterError
 from .....core.types import Array
@@ -69,7 +69,7 @@ class OperatorMeasuresResult:
             The entanglement entropy at every frame, set for `'entanglement'`.
     """
 
-    problem: OperatorProblemSpec
+    problem: OperatorProblem
     trajectory: Trajectory | None = None
     energies: Array | None = None
     states: npt.NDArray[np.complex128] | None = None
@@ -259,11 +259,11 @@ def _is_changed(value: object, default: object) -> bool:
         return value is not default
 
 
-def _read_system(source: object) -> systems.BaseSystem | BaseProblemSpec:
+def _read_system(source: object) -> systems.BaseSystem | BaseProblem:
     """Return the problem of a trajectory, or a system or a problem as it is."""
     if isinstance(source, Trajectory):
         return source.problem
-    if isinstance(source, systems.BaseSystem | BaseProblemSpec):
+    if isinstance(source, systems.BaseSystem | BaseProblem):
         return source
     error_msg = (
         f'The analysis reads a system, a problem, or a trajectory, not {type(source).__name__}. Pass one of them.'
@@ -271,16 +271,16 @@ def _read_system(source: object) -> systems.BaseSystem | BaseProblemSpec:
     raise AnalysisError(error_msg)
 
 
-def _operator_problem(system: systems.BaseSystem | BaseProblemSpec) -> OperatorProblemSpec:
+def _operator_problem(system: systems.BaseSystem | BaseProblem) -> OperatorProblem:
     """Return the operator problem of a system, compiling the composite of its components when needed."""
-    problem = system if isinstance(system, BaseProblemSpec) else QuantumCompiler().prepare(system).run().problem_
-    if not isinstance(problem, OperatorProblemSpec):
+    problem = system if isinstance(system, BaseProblem) else QuantumCompiler().prepare(system).run().problem_
+    if not isinstance(problem, OperatorProblem):
         error_msg = f'The system compiles to the {problem.form} form, but the analysis needs operator elements.'
         raise AnalysisError(error_msg)
     return problem
 
 
-def _parameters_of(problem: OperatorProblemSpec, values: Mapping[str, object] | None) -> Array:
+def _parameters_of(problem: OperatorProblem, values: Mapping[str, object] | None) -> Array:
     """Return the initial parameter vector with some values replaced by dotted name."""
     p = problem.initial_parameters.copy()
     for name, value in (values or {}).items():
@@ -294,7 +294,7 @@ def _parameters_of(problem: OperatorProblemSpec, values: Mapping[str, object] | 
 
 
 def _sector_basis(
-    problem: OperatorProblemSpec,
+    problem: OperatorProblem,
     sector: tuple[Callable[[SimpleNamespace], object], float],
     p: Array,
 ) -> npt.NDArray[np.intp]:
@@ -310,7 +310,7 @@ def _sector_basis(
     if not terms:
         error_msg = 'The operator of a sector lowers to no term.'
         raise AnalysisError(error_msg)
-    state = RunStateSpec(0.0, np.zeros(0), p)
+    state = RunState(0.0, np.zeros(0), p)
     matrix = terms[0].matrix * terms[0].run(state).values_
     for term in terms[1:]:
         matrix = matrix + term.matrix * term.run(state).values_
@@ -325,17 +325,17 @@ def _sector_basis(
     return basis
 
 
-def _states_of(trajectory: Trajectory) -> tuple[OperatorProblemSpec, npt.NDArray[np.complex128]]:
+def _states_of(trajectory: Trajectory) -> tuple[OperatorProblem, npt.NDArray[np.complex128]]:
     """Return the operator problem of a trajectory and its states, one per frame."""
     problem = trajectory.problem
-    if not isinstance(problem, OperatorProblemSpec):
+    if not isinstance(problem, OperatorProblem):
         error_msg = 'The trajectory is not the trajectory of an operator system.'
         raise AnalysisError(error_msg)
     return problem, np.asarray(trajectory.get_values(problem.states.names[0]))
 
 
 def _lowest_states(
-    problem: OperatorProblemSpec,
+    problem: OperatorProblem,
     p: Array,
     k: int,
     basis: npt.NDArray[np.intp] | None,
@@ -358,7 +358,7 @@ def _lowest_states(
 
 
 def _entanglement(
-    problem: OperatorProblemSpec,
+    problem: OperatorProblem,
     states: npt.NDArray[np.complex128],
     subsystems: Sequence[str],
 ) -> Array:

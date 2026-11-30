@@ -11,7 +11,7 @@ from scipy.optimize import brentq
 
 from ...errors import SolverError
 from ...types import Array
-from ..problems import BaseRecordSpec, ProblemSpec, RunStateSpec
+from ..problems import BaseRecord, Problem, RunState
 from ..problems._event_kernel import EventKernel
 from ..types import Interpolant
 
@@ -19,8 +19,8 @@ SEPARATION = 1e-10
 
 
 @dataclass(frozen=True)
-class _EventRecordSpec(BaseRecordSpec):
-    """A spec of the record of an event that happened during a run.
+class _EventRecord(BaseRecord):
+    """The record of an event that happened during a run.
 
     Args:
         label:
@@ -70,9 +70,9 @@ class EventLocator:
         []
     """
 
-    def __init__(self, problem: ProblemSpec) -> None:
+    def __init__(self, problem: Problem) -> None:
         self.problem = problem
-        self.records: list[BaseRecordSpec] = []
+        self.records: list[BaseRecord] = []
         self.stopped_at: float | None = None
         self._last: dict[tuple[str, int | None], float] = {}
         self._tied: list[int] = []
@@ -217,8 +217,8 @@ class EventLocator:
             raise SolverError(error_msg)
         self._last[(event.label, member)] = time
         single = event if member is None else self._get_member_event(event, member)
-        after = single.run(RunStateSpec(time, state, p)).values_
-        self.records.append(_EventRecordSpec(event.label, time, state.copy(), after.copy(), member))
+        after = single.run(RunState(time, state, p)).values_
+        self.records.append(_EventRecord(event.label, time, state.copy(), after.copy(), member))
         if event.terminal:
             self.stopped_at = time
         return after
@@ -257,7 +257,7 @@ class EventLocator:
         return after
 
     @staticmethod
-    def _find_bounds(problem: ProblemSpec, t: float, until: float) -> list[float]:
+    def _find_bounds(problem: Problem, t: float, until: float) -> list[float]:
         """Return the breakpoints between two times followed by the end time.
 
         Args:
@@ -293,7 +293,7 @@ class EventLocator:
         return float(np.nextafter(bound, -math.inf))
 
     @staticmethod
-    def _find_smallest_delay(problem: ProblemSpec) -> float:
+    def _find_smallest_delay(problem: Problem) -> float:
         """Return the smallest delay of a problem, or infinity without delays.
 
         Args:

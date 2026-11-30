@@ -14,7 +14,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.spaces import BaseSpace, LatticeNeighborhood, LatticeSpace
-from skcomplex.core.engine.problems import FrameSpec
+from skcomplex.core.engine.problems import Frame
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.core.errors import SpaceError, SpaceTooLargeError, ValidationError
 from skcomplex.core.systems import System
@@ -317,7 +317,7 @@ def test_cayley_visual_logs_nodes_on_rings_and_edges_once():
     logs = Logs()
     visual = CayleyVisual(path=problem.elements[0].path, recording=logs).prepare(problem)
     for _ in range(2):
-        visual.run(FrameSpec(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem))
+        visual.run(Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem))
     nodes = [archetype for path, archetype, static in logs.logs if not static]
     edges = [archetype for path, archetype, static in logs.logs if static]
     assert len(nodes) == 2

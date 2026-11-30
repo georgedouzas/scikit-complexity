@@ -12,8 +12,8 @@ import rerun as rr
 import rerun.blueprint as rrb
 
 from ...errors import ValidationError
-from ..problems import BaseProblemSpec, CompiledElementSpec, FrameSpec, ProblemSpec
-from ..problems._base_problem_spec import _CompiledAgents
+from ..problems import BaseProblem, CompiledElement, Frame, Problem
+from ..problems._base_problem import _CompiledAgents
 from ..problems._linear_program_kernel import LinearProgramKernel
 from ._base import GRID_RADIUS, NODE_SPACING, SERIES_COLORS, BaseVisual
 
@@ -86,9 +86,9 @@ class LinearProgramVisual(BaseVisual):
         self.path = path
         self.recording = recording
 
-    def _get_kernel_of(self, problem: BaseProblemSpec | None) -> LinearProgramKernel:
+    def _get_kernel_of(self, problem: BaseProblem | None) -> LinearProgramKernel:
         """Return the kernel of the linear program of the element at the visual's path."""
-        kernels = problem.programs if isinstance(problem, ProblemSpec) else ()
+        kernels = problem.programs if isinstance(problem, Problem) else ()
         prefix = f'{self.path}.'
         for kernel in kernels:
             if any(name.startswith(prefix) for name in kernel.program.names):
@@ -96,7 +96,7 @@ class LinearProgramVisual(BaseVisual):
         error_msg = f'{type(self).__name__} draws a linear program, but no program sets a state of {self.path}.'
         raise ValidationError(error_msg)
 
-    def _prepare(self, context: BaseProblemSpec | None) -> None:
+    def _prepare(self, context: BaseProblem | None) -> None:
         """Keep the element and its program, lay out the graph, and set the views.
 
         Args:
@@ -192,7 +192,7 @@ class LinearProgramVisual(BaseVisual):
         strips = [np.stack([self.positions_[row], self.positions_[name]]) for row, name, _ in edges]
         recording.log(f'{path}/flows', rr.LineStrips2D(strips, radii=np.maximum(widths, MINIMUM_WIDTH)))
 
-    def _log(self, recording: rr.RecordingStream, element: CompiledElementSpec, frame: FrameSpec) -> None:
+    def _log(self, recording: rr.RecordingStream, element: CompiledElement, frame: Frame) -> None:
         """Log the bars, the objective values, and the graph of the program.
 
         Args:
@@ -223,8 +223,8 @@ class LinearProgramVisual(BaseVisual):
 
     def _get_views(
         self,
-        element: CompiledElementSpec | _CompiledAgents,
-        problem: BaseProblemSpec,
+        element: CompiledElement | _CompiledAgents,
+        problem: BaseProblem,
     ) -> list[rrb.View]:
         """Return the bar chart, the series of the objective values, and the graph views.
 

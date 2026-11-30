@@ -7,7 +7,7 @@ import pytest
 import rerun as rr
 
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.problems import FrameSpec
+from skcomplex.core.engine.problems import Frame
 from skcomplex.core.engine.viz import LinearProgramVisual, RerunObserver
 from skcomplex.core.errors import ValidationError
 from skcomplex.systems.biology.ecology import CometsSystem, LotkaVolterraSystem
@@ -35,7 +35,7 @@ def _logged(monkeypatch, visual, problem):
 
     monkeypatch.setattr(rr.RecordingStream, 'log', log)
     solved = problem.algebraic(0.0, problem.initial_state, problem.initial_parameters)
-    visual.run(FrameSpec(0, 0.0, solved, problem.initial_parameters, problem))
+    visual.run(Frame(0, 0.0, solved, problem.initial_parameters, problem))
     return logged
 
 

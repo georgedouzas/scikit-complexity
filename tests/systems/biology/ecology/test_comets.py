@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.problems import RunStateSpec
+from skcomplex.core.engine.problems import RunState
 from skcomplex.core.engine.runtime import Trajectory
 from skcomplex.core.engine.solvers import IMEXEulerSolver
 from skcomplex.systems.biology.ecology import CometsSystem
@@ -153,7 +153,7 @@ def test_comets_program_solves_only_the_sites_with_biomass():
     """Test that one evaluation solves the one inoculated site."""
     problem = PassCompiler().prepare(CometsSystem(shape=(5, 5)).prepare().system_).run().problem_
     kernel = problem.programs[0]
-    kernel.run(RunStateSpec(0.0, problem.initial_state, problem.initial_parameters))
+    kernel.run(RunState(0.0, problem.initial_state, problem.initial_parameters))
     assert kernel.solves_ == 1
 
 

@@ -113,8 +113,9 @@ conventions are the taste it cannot check.
 - Inheritance MUST mean *is* and membership *has*: a class MUST derive only from a class it is, and MUST hold what it
   merely has. A class MUST be named after what it is, so its name ends with the concept of the base it derives from,
   such as `RateLaw` of `BaseLaw`, and no base MUST derive from another base, except that the bases of the components of a
-  domain model MAY derive from one base of components that defines what every component does, and a base of values,
-  such as `BaseLaw`, MAY derive from `BaseSpec`.
+  domain model MAY derive from one base of components that defines what every component does. A value MUST be a plain
+  frozen class named for what it is, with no base but the base of values of its kind, and no class MUST carry a suffix,
+  such as `Spec`, that names no concept of its own.
 - One module MUST be one concern, a file that grows two MUST be split, and small general helpers MUST share a
   `_utils` module. A base package MUST import no other package of the project, and its modules MUST import one
   another downward.
@@ -287,9 +288,13 @@ to fill in as the project takes shape.
   and `values_` for kernels. The verbs call the private hooks `_check`, `_prepare`, and `_run`, which `BaseConfig`
   declares abstract and every class MUST implement, returning `None`; `_release` is optional and does nothing by
   default. No family MUST add a verb of its own. Domains, problems, terms, laws, law operands, which stand in a field
-  of a law where a symbol or an expression goes, such as `CallSpec`, and the values with behaviour of their own, such
-  as a matrix group, are values: frozen specs named with the suffix `Spec` and deriving from `BaseSpec`, the only base
-  whose hooks have defaults, whose only hook they usually implement is `_check`.
+  of a law where a symbol or an expression goes, such as `Call`, and the values with behaviour of their own, such as
+  a matrix group, are values: plain frozen dataclasses named for what they are, such as `RoleBinding`,
+  `MatrixGroup`, and `Problem`, which derive from no base, or only from a base of values of their kind, such as
+  `BaseLaw` or `BaseProblem`, itself a frozen dataclass with no base. The library MUST have no spec: no `BaseSpec`,
+  and no class or type alias whose name ends in `Spec`, as scikit-learn has estimators, plain values, and a few plainly
+  named helpers such as `Tags` and `Interval`, never specs. The owner that reads a value MUST check it, calling the
+  private method `_check` of the value when the value has one, from its own validation hook.
   Any other value a user passes MUST NOT be a class of its own, in the way of scikit-learn. A variant MUST be a string
   option of its owner, named after what it chooses, such as `rule='stable'`, with the settings of the variant in a
   dict named after the option, such as `rule_params`, as scikit-learn pairs `metric` with `metric_params`. A group of values MUST be plain keywords of its owner, or a list of tuples or a dict
@@ -297,7 +302,7 @@ to fill in as the project takes shape.
   `_check` when it is prepared, with an error that names the owner and the parameter. A function the user passes MUST
   receive plain arguments, not a record, and a value a public function or method returns to users MUST be a frozen
   dataclass named with the suffix `Result` whose docstring lists its fields.
-  A record that only the library builds and reads is no spec but a private frozen dataclass with no base and no
+  A record that only the library builds and reads is a private frozen dataclass with no base and no
   `_check`, defined in the module that builds or reads it, and a record of three fields or fewer with no methods and
   one reader MUST be plain arguments or a tuple. Only the problem forms a solver receives, what a solver, a backend,
   or an observer is run with or hands back, and the records they hold as fields are public. A system is
@@ -371,7 +376,7 @@ to fill in as the project takes shape.
   `skcomplex.core.analysis` builds on the systems, and `skcomplex.core.experiments` on the analysis. What every package
   shares lives in the root modules `skcomplex.core.base` (`BaseConfig`, the root of every configurable class),
   `skcomplex.core.types`, `skcomplex.core.enums`, and `skcomplex.core.errors`, which import no package. A public value
-  lives beside the classes that read it, such as `RoleSpec` in the interactions package, and engine records are
+  lives beside the classes that read it, such as `RoleBinding` in the components package, and engine records are
   private. Within `components` and within `engine`, a package imports only the packages listed before it. Every kind
   of dynamics, such as agents, lattices, fields, kinetics, operators, or particles, is no package of its own: its
   elements and spaces are components of the core, its laws are values of the core, and its passes, solvers, and
@@ -411,4 +416,4 @@ to fill in as the project takes shape.
   `BaseObserver`, and `BaseVisual`. Forms, space kinds, and traits are open vocabularies, and the law kinds are the
   seven above.
 
-**Version**: 1.16.0 | **Ratified**: 2023-01-01 | **Last Amended**: 2026-11-29
+**Version**: 1.17.0 | **Ratified**: 2023-01-01 | **Last Amended**: 2026-11-30

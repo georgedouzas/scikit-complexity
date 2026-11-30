@@ -5,13 +5,12 @@
 
 from dataclasses import dataclass
 
-from ...base import BaseSpec
 from ...errors import ValidationError
 
 
 @dataclass(frozen=True)
-class Member(BaseSpec):
-    """A spec of a value that names a member of another group, such as a parent.
+class Member:
+    """A value that names a member of another group, such as a parent.
 
     It is written in `Annotated` beside the allowed values, such as `employer: Annotated[int, Member('firms')] =
     -1`. The value is the index of a member of that group, and -1 names none. When a member of the group is removed,

@@ -16,8 +16,8 @@ from ...components.laws.utils import reduction
 from ...errors import ValidationError
 from .._utils import vector
 from ..enums import ReadKind
-from ..problems import ProblemSpec
-from ..problems._reference_spec import ReferenceSpec
+from ..problems import Problem
+from ..problems._reference import Reference
 from ._compilation import _Block, _Declarations, _Node
 from ._observables import Declared, ObservableEvaluator
 
@@ -59,8 +59,8 @@ class Observer(BaseConfig[None, tuple[_Node, object]]):
         {}
     """
 
-    values_: dict[str, tuple[object, dict[Expression, ReferenceSpec]]]
-    observed_: tuple[SimpleNamespace, dict[Expression, ReferenceSpec]] | None
+    values_: dict[str, tuple[object, dict[Expression, Reference]]]
+    observed_: tuple[SimpleNamespace, dict[Expression, Reference]] | None
 
     def __init__(self, declarations: _Declarations, live: Declared) -> None:
         self.declarations = declarations
@@ -105,14 +105,14 @@ class Observer(BaseConfig[None, tuple[_Node, object]]):
         path: str,
         scope: str,
         observable: Observable,
-    ) -> tuple[object, dict[Expression, ReferenceSpec]]:
+    ) -> tuple[object, dict[Expression, Reference]]:
         """Return an expression of the symbols of a system's elements.
 
         Earlier observables are read by label.
         """
         prefix = f'{scope}/' if scope else ''
         items: dict[str, object] = {}
-        references: dict[Expression, ReferenceSpec] = {}
+        references: dict[Expression, Reference] = {}
         for block in self.declarations.blocks.values():
             for variable, entry in block.entries.items():
                 if entry.members is None and entry.name.startswith(prefix):
@@ -120,7 +120,7 @@ class Observer(BaseConfig[None, tuple[_Node, object]]):
                     references.update(
                         {
                             item: block.references[item]
-                            for item in ProblemSpec._get_real_components_of(block.symbols[variable])
+                            for item in Problem._get_real_components_of(block.symbols[variable])
                         },
                     )
         namespace = ObservableEvaluator._get_tree(items, t=self.declarations.time)
@@ -138,7 +138,7 @@ class Observer(BaseConfig[None, tuple[_Node, object]]):
         path: str,
         scope: str,
         observable: Observable,
-    ) -> tuple[object, dict[Expression, ReferenceSpec]]:
+    ) -> tuple[object, dict[Expression, Reference]]:
         """Return the value of an observable with the references of the symbols it reads."""
         if path in self.values_:
             return self.values_[path]

@@ -7,15 +7,15 @@ import numpy as np
 
 from ...base import BaseConfig
 from ...errors import ValidationError
-from ._run_state_spec import RunStateSpec
+from ._run_state import RunState
 
 
-class BaseKernel(BaseConfig[object, RunStateSpec]):
+class BaseKernel(BaseConfig[object, RunState]):
     """An abstract kernel, a compiled piece of a problem that a solver evaluates.
 
     A kernel is a law turned into numbers, such as the matrix of a coupling between two qubits that a solver multiplies
     by the state. It stores what the compiler built in its constructor, such as compiled functions and the indices they
-    read. `prepare(problem)` checks them and sets what a run needs, and `run(state)` acts at a `RunStateSpec`, the time,
+    read. `prepare(problem)` checks them and sets what a run needs, and `run(state)` acts at a `RunState`, the time,
     the state, the parameters, and the random generator, and keeps what it computes, such as the next state, in
     `values_`. A new kind of law comes with a subclass, the pass that builds it, and a solver that runs it, as for the
     jumps of molecules, the moves of spins, and the trades of agents.
@@ -27,7 +27,7 @@ class BaseKernel(BaseConfig[object, RunStateSpec]):
             What the last run computed. Each kernel narrows its type.
 
     See Also:
-        RunStateSpec: The state of a run a kernel acts at.
+        RunState: The state of a run a kernel acts at.
         OperatorKernel: A kernel of a matrix on a Hilbert space.
 
     Examples:
@@ -48,7 +48,7 @@ class BaseKernel(BaseConfig[object, RunStateSpec]):
         """
 
     @staticmethod
-    def _get_state_of(inputs: RunStateSpec | None) -> RunStateSpec:
+    def _get_state_of(inputs: RunState | None) -> RunState:
         """Return the state a kernel runs at, raising an error when none is passed.
 
         Args:
@@ -64,12 +64,12 @@ class BaseKernel(BaseConfig[object, RunStateSpec]):
                 No state is passed.
         """
         if inputs is None:
-            error_msg = 'A kernel runs at a state. Pass a `RunStateSpec` to `run`.'
+            error_msg = 'A kernel runs at a state. Pass a `RunState` to `run`.'
             raise ValidationError(error_msg)
         return inputs
 
     @staticmethod
-    def _get_generator_of(state: RunStateSpec) -> np.random.Generator:
+    def _get_generator_of(state: RunState) -> np.random.Generator:
         """Return the random number generator of a state.
 
         An error is raised when the state has none.
@@ -92,12 +92,12 @@ class BaseKernel(BaseConfig[object, RunStateSpec]):
         return state.rng
 
 
-class BaseSearch(BaseConfig[None, RunStateSpec]):
+class BaseSearch(BaseConfig[None, RunState]):
     """An abstract search of the neighbours of members at a state.
 
     A search finds the neighbours a kernel reads at a state, such as the atoms of a gas within a radius of each atom. It
     stores the entries and the neighbourhood it reads in its constructor, and `run(state)` keeps the neighbours at a
-    `RunStateSpec` in `pairs_`, as the row starts and the neighbours of every member, or the members of every pair. It
+    `RunState` in `pairs_`, as the row starts and the neighbours of every member, or the members of every pair. It
     finds the atoms near an atom, the birds a bird sees, and the people a walker meets.
 
     Read more in the user guide, under Extend the library.
@@ -125,7 +125,7 @@ class BaseSearch(BaseConfig[None, RunStateSpec]):
         """
 
     @staticmethod
-    def _get_state_of(inputs: RunStateSpec | None) -> RunStateSpec:
+    def _get_state_of(inputs: RunState | None) -> RunState:
         """Return the state a search runs at, raising an error when none is passed.
 
         Args:
@@ -141,7 +141,7 @@ class BaseSearch(BaseConfig[None, RunStateSpec]):
                 No state is passed.
         """
         if inputs is None:
-            error_msg = 'A search runs at a state. Pass a `RunStateSpec` to `run`.'
+            error_msg = 'A search runs at a state. Pass a `RunState` to `run`.'
             raise ValidationError(error_msg)
         return inputs
 

@@ -8,7 +8,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.laws.utils import where
-from skcomplex.core.engine.solvers import IterationSolver, StepSpec
+from skcomplex.core.engine.solvers import IterationSolver, Step
 from skcomplex.core.systems import System
 from skcomplex.systems.economics.markets import CobwebInteraction, MarketElement
 
@@ -22,7 +22,7 @@ def test_iteration_applies_one_step_per_unit_time():
     problem = system.prepare()._problem
     stepper = IterationSolver()
     stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
-    assert stepper.run(StepSpec(0.0, problem.initial_state, problem.initial_parameters, 2.0)).state_.tolist() == [2.5]
+    assert stepper.run(Step(0.0, problem.initial_state, problem.initial_parameters, 2.0)).state_.tolist() == [2.5]
 
 
 def _runs(activity):

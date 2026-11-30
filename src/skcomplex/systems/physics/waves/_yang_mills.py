@@ -15,7 +15,7 @@ from typing import Annotated, cast
 import numpy as np
 import numpy.typing as npt
 
-from ....core.components import MatrixGroupSpec, Observable
+from ....core.components import MatrixGroup, Observable
 from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace, CellComplexSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
@@ -26,8 +26,8 @@ from ....core.systems import BaseSystem, System
 from ....core.types import Array, Indices
 from ..common.fields import WilsonSamplingInteraction
 
-COLOR = MatrixGroupSpec('SU', 3)
-ISOSPIN = MatrixGroupSpec('SU', 2)
+COLOR = MatrixGroup('SU', 3)
+ISOSPIN = MatrixGroup('SU', 2)
 KINDS = ('wilson', 'polyakov', 'charge', 'gauss')
 MATRIX_KINDS = ('wilson', 'polyakov')
 CHARGE_DIMENSIONS = 2
@@ -133,7 +133,7 @@ def gauge_observables(
     variables: str | None = None,
     extents: tuple[int, int] = (1, 1),
     charges: Sequence[float] | None = None,
-    group: MatrixGroupSpec | None = None,
+    group: MatrixGroup | None = None,
 ) -> GaugeObservablesResult:
     """Return a gauge observable of a link state on a periodic lattice's cell complex.
 
@@ -191,8 +191,8 @@ def gauge_observables(
         >>> space = CellComplexSpace(LatticeSpace((4, 4))).prepare()
         >>> gauge_observables(np.zeros(32), kind='wilson', space=space).value.tolist()
         [1.0]
-        >>> from skcomplex.core.components import MatrixGroupSpec
-        >>> group = MatrixGroupSpec('SU', 2)
+        >>> from skcomplex.core.components import MatrixGroup
+        >>> group = MatrixGroup('SU', 2)
         >>> identity = np.tile(group.identity, (32, 1))
         >>> gauge_observables(identity, kind='polyakov', space=space, group=group).value.tolist()
         [1.0]
@@ -283,7 +283,7 @@ def _get_paths(space: CellComplexSpace, moves: Sequence[tuple[int, int]]) -> tup
     return np.stack(edges, axis=1), np.stack(signs, axis=1)
 
 
-def _get_traces(values: Array, group: MatrixGroupSpec, edges: Indices, signs: Array) -> Array:
+def _get_traces(values: Array, group: MatrixGroup, edges: Indices, signs: Array) -> Array:
     """Return the trace over `N` of the path-ordered product along every path.
 
     There is one row per frame.
@@ -297,7 +297,7 @@ def _get_traces(values: Array, group: MatrixGroupSpec, edges: Indices, signs: Ar
     )
 
 
-def _matrix_wilson(space: CellComplexSpace, values: Array, group: MatrixGroupSpec, extents: tuple[int, int]) -> Array:
+def _matrix_wilson(space: CellComplexSpace, values: Array, group: MatrixGroup, extents: tuple[int, int]) -> Array:
     """Return the mean of `Re tr W / N` over the rectangles of every plane."""
     rows, columns = extents
     planes = np.unique(space.face_planes_, axis=0).reshape(-1, LOOP_AXES)
@@ -308,7 +308,7 @@ def _matrix_wilson(space: CellComplexSpace, values: Array, group: MatrixGroupSpe
     return np.concatenate(loops, axis=1).mean(axis=1)
 
 
-def _matrix_polyakov(space: CellComplexSpace, values: Array, group: MatrixGroupSpec) -> Array:
+def _matrix_polyakov(space: CellComplexSpace, values: Array, group: MatrixGroup) -> Array:
     """Return the modulus of the mean of `tr P / N` over the loops along the last axis.
 
     The loops wind along the last axis.
@@ -410,7 +410,7 @@ class LatticeYangMillsSystem(BaseSystem):
     @staticmethod
     def _get_mean_plaquette(
         space: CellComplexSpace,
-        group: MatrixGroupSpec,
+        group: MatrixGroup,
         t: float,
         values: Mapping[str, object],
     ) -> float:
@@ -423,7 +423,7 @@ class LatticeYangMillsSystem(BaseSystem):
     @staticmethod
     def _get_polyakov_loop(
         space: CellComplexSpace,
-        group: MatrixGroupSpec,
+        group: MatrixGroup,
         t: float,
         values: Mapping[str, object],
     ) -> float:
@@ -463,7 +463,7 @@ class LatticeYangMillsSystem(BaseSystem):
         self.random_state = random_state
 
     @staticmethod
-    def _get_yang_mills_observables(space: CellComplexSpace, group: MatrixGroupSpec) -> list[Observable]:
+    def _get_yang_mills_observables(space: CellComplexSpace, group: MatrixGroup) -> list[Observable]:
         """Return the mean plaquette and the Polyakov loop of the links."""
         return [
             Observable(

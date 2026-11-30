@@ -12,9 +12,9 @@ from ...components.spaces import LatticeSpace, NetworkSpace
 from ...components.spaces._discrete_time import _DiscreteTime
 from ...enums import FormKind, OrderKind
 from ...types import Array
-from ..backends import SupportSpec
-from ..problems import RunStateSpec
-from ..problems._cascade_kernel import _CascadeRecordSpec
+from ..backends import Support
+from ..problems import RunState
+from ..problems._cascade_kernel import _CascadeRecord
 from ._solver import Solver
 
 
@@ -43,9 +43,9 @@ class LatticeSolver(Solver):
     """
 
     @classmethod
-    def _get_support(cls) -> SupportSpec:
+    def _get_support(cls) -> Support:
         """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return SupportSpec(
+        return Support(
             time={_DiscreteTime},
             space={LatticeSpace, NetworkSpace},
             laws={_LocalRuleLaw, UpdateLaw, _BoundaryLaw},
@@ -80,10 +80,10 @@ class LatticeSolver(Solver):
         state = x.copy()
         self._record_activity(t, state, p, first=True)
         for step in range(round(t), math.floor(until + 1e-9)):
-            current = RunStateSpec(float(step), state, p, self.rng_)
+            current = RunState(float(step), state, p, self.rng_)
             for item in self.problem_.lattice:
                 result = item.run(current).values_
-                if isinstance(result, _CascadeRecordSpec):
+                if isinstance(result, _CascadeRecord):
                     self.locator_.records.append(result)
             state = self._get_bounded(float(step + 1), state, p)
             self._record_activity(float(step + 1), state, p)

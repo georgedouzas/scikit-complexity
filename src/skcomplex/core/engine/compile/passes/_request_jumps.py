@@ -6,7 +6,7 @@
 
 from ....components.laws import BaseLaw, JumpLaw
 from ....components.laws._topology_request import _TopologyRequest
-from ...problems._kernel_spec import KernelSpec
+from ...problems._kernel_scope import KernelScope
 from ...problems._topology_kernel import TopologyKernel
 from .._base import BasePass
 from .._compilation import Compilation, Laws
@@ -49,12 +49,12 @@ class RequestJumpsPass(BasePass):
     @staticmethod
     def _set_request_jumps_apart(
         specs: Laws,
-    ) -> tuple[Laws, dict[int, tuple[KernelSpec, _TopologyRequest]]]:
+    ) -> tuple[Laws, dict[int, tuple[KernelScope, _TopologyRequest]]]:
         """Return laws whose topology request jumps change no state, with the requests.
 
         Each such jump requests topology changes, and its request is returned.
         """
-        requests: dict[int, tuple[KernelSpec, _TopologyRequest]] = {}
+        requests: dict[int, tuple[KernelScope, _TopologyRequest]] = {}
         result: Laws = []
         for spec, laws in specs:
             kept: list[BaseLaw] = []

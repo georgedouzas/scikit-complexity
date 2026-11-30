@@ -15,7 +15,7 @@ from sage.all__sagemath_symbolics import SR, Expression, dirac_delta, sgn
 
 from ..engine.backends import JaxBackend
 from ..engine.compile._pass_compiler import PassCompiler
-from ..engine.problems import BaseProblemSpec, ProblemSpec
+from ..engine.problems import BaseProblem, Problem
 from ..engine.problems._composite_system import _CompositeSystem
 from ..engine.problems._expression_printer import ExpressionPrinter
 from ..engine.problems._source_loader import SourceLoader
@@ -149,7 +149,7 @@ class LyapunovResult:
         2.06
     """
 
-    problem: ProblemSpec | None = None
+    problem: Problem | None = None
     exponents: Array | None = None
     kaplan_yorke_dimension: float | None = None
     kolmogorov_sinai_entropy: float | None = None
@@ -302,7 +302,7 @@ def lyapunov(
         )
         return LyapunovResult(values=series.values, labels=series.labels, largest_exponent=largest)
     problem = None
-    if isinstance(source, _CompositeSystem | BaseProblemSpec | Trajectory):
+    if isinstance(source, _CompositeSystem | BaseProblem | Trajectory):
         problem, values = StabilityResult._get_problem_of(_read_system(source), parameters)
         settings = (n_exponents, until, dt, transient)
         if StabilityResult._is_expandable(problem):
@@ -323,7 +323,7 @@ def lyapunov(
 
 
 def _compute_spectrum(
-    problem: ProblemSpec,
+    problem: Problem,
     f: VectorFunction,
     tangent: TangentFunction,
     start: Array,
@@ -376,7 +376,7 @@ def _get_symbolic_functions(dynamics: _Dynamics) -> tuple[VectorFunction, Tangen
     return f, tangent, start, values
 
 
-def _get_numeric_functions(problem: ProblemSpec) -> tuple[VectorFunction, TangentFunction]:
+def _get_numeric_functions(problem: Problem) -> tuple[VectorFunction, TangentFunction]:
     """Return the compiled drift or update of a problem and its tangent dynamics.
 
     The tangent is the derivative along each tangent vector that JAX gives when the system has a JAX form, and else
@@ -398,7 +398,7 @@ def _get_numeric_functions(problem: ProblemSpec) -> tuple[VectorFunction, Tangen
     return f, tangent
 
 
-def _get_traced(problem: ProblemSpec) -> TracedFunction | None:
+def _get_traced(problem: Problem) -> TracedFunction | None:
     """Return the pure JAX function of the drift or the update of a problem.
 
     It is `None` when the system has no JAX form.

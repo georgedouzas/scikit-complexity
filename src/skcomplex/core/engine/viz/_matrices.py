@@ -8,8 +8,8 @@ import rerun as rr
 import rerun.blueprint as rrb
 
 from ...errors import ValidationError
-from ..problems import BaseProblemSpec, CompiledElementSpec, FrameSpec
-from ..problems._base_problem_spec import _CompiledAgents
+from ..problems import BaseProblem, CompiledElement, Frame
+from ..problems._base_problem import _CompiledAgents
 from ._base import BaseVisual
 
 MATRIX_RANK = 2
@@ -77,7 +77,7 @@ class MatrixVisual(BaseVisual):
         self.variable = variable
         self.color_range = color_range
 
-    def _prepare(self, context: BaseProblemSpec | None) -> None:
+    def _prepare(self, context: BaseProblem | None) -> None:
         """Find the matrix the visual draws, and the view.
 
         The matrix is that of the element at the path, or the one named by the path and the variable. It first raises
@@ -115,14 +115,14 @@ class MatrixVisual(BaseVisual):
 
     def _get_views(
         self,
-        element: CompiledElementSpec | _CompiledAgents,
-        problem: BaseProblemSpec,
+        element: CompiledElement | _CompiledAgents,
+        problem: BaseProblem,
     ) -> list[rrb.View]:
         """Return the 2D spatial view of the matrix."""
         del problem
         return [rrb.Spatial2DView(origin=f'{element.path}/{self.variable}', name=f'{element.path}.{self.variable}')]
 
-    def _log_matrix(self, recording: rr.RecordingStream, frame: FrameSpec) -> None:
+    def _log_matrix(self, recording: rr.RecordingStream, frame: Frame) -> None:
         """Log the matrix at a frame as an image colored by value."""
         values = np.reshape(np.asarray(frame.get_value(self.name_), dtype=float), self.shape_)
         low, high = self.color_range if self.color_range is not None else (float(values.min()), float(values.max()))
@@ -131,7 +131,7 @@ class MatrixVisual(BaseVisual):
         image = rr.Image(bytes=colors.tobytes(), width=width, height=height, color_model='RGB', datatype='U8')
         recording.log(f'{self.path}/{self.variable}', image)
 
-    def _run(self, inputs: FrameSpec | None) -> None:
+    def _run(self, inputs: Frame | None) -> None:
         """Log the matrix at a frame.
 
         Args:

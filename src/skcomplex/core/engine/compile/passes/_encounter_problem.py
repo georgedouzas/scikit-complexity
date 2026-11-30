@@ -5,7 +5,7 @@
 
 from dataclasses import fields
 
-from ...problems._kinetic_problem_spec import KineticProblemSpec
+from ...problems._kinetic_problem import KineticProblem
 from .._base import BasePass
 from .._compilation import Compilation
 
@@ -25,7 +25,7 @@ class EncounterProblemPass(BasePass):
         >>> from skcomplex.systems.social.opinion_dynamics import KineticOpinionSystem
         >>> compilation = PassCompiler().prepare(KineticOpinionSystem()).run().compilation_
         >>> type(compilation.problem).__name__
-        'KineticProblemSpec'
+        'KineticProblem'
     """
 
     def _get_reads(self) -> tuple[str, ...]:
@@ -44,4 +44,4 @@ class EncounterProblemPass(BasePass):
             return
         problem = Compilation._get_required(compilation.problem, 'problem')
         values = {item.name: getattr(problem, item.name) for item in fields(problem)}
-        compilation.problem = KineticProblemSpec(**values, encounters=encounters)
+        compilation.problem = KineticProblem(**values, encounters=encounters)

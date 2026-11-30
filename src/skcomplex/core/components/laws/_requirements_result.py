@@ -6,7 +6,7 @@
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
-from .._role_spec import RoleSpec
+from .._role_binding import RoleBinding
 
 
 @dataclass(frozen=True)
@@ -56,5 +56,5 @@ class RequirementsResult:
     time: tuple[type, ...] = ()
     space: tuple[type, ...] = ()
     sites: bool = False
-    roles: Mapping[str, RoleSpec] = field(default_factory=dict)
+    roles: Mapping[str, RoleBinding] = field(default_factory=dict)
     laws: tuple[type, ...] = ()

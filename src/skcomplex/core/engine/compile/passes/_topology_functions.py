@@ -8,7 +8,7 @@ from dataclasses import replace
 
 from sage.all__sagemath_symbolics import SR
 
-from ....components import EntrySpec
+from ....components import Entry
 from ....components.laws import BaseLaw, JumpLaw, UpdateLaw
 from ....components.laws._topology_request import _TopologyRequest
 from ....components.spaces import NetworkSpace
@@ -16,17 +16,17 @@ from ....enums import VariableKind
 from ....errors import PipelineError, ValidationError
 from ....types import Array
 from ..._utils import declarations_of, declared_variables, default_of
-from ...problems import LayoutSpec
+from ...problems import Layout
 from ...problems._edge_search import EdgeSearch
-from ...problems._kernel_spec import KernelSpec
+from ...problems._kernel_scope import KernelScope
 from ...problems._law_kernel import LawKernel, _Output
-from ...problems._lowered_kernels_spec import LoweredKernelsSpec
+from ...problems._lowered_kernels import LoweredKernels
 from ...problems._neighborhood_kernel import _ReductionSchedule
 from ...problems._topology_kernel import TopologyKernel, _CapacityRows, _CompiledRequest, _NetworkRows
 from .._base import BasePass
 from .._compilation import ACTIVE, ENDS, MEMBERS, Compilation, Laws, _Block, _Declarations
 from ._layout import LayoutPass
-from ._specs import SpecsPass
+from ._scopes import ScopesPass
 
 
 @dataclasses.dataclass(frozen=True, eq=False)
@@ -88,12 +88,12 @@ class TopologyFunctionsPass(BasePass):
         compilation.topology = topology
 
     @staticmethod
-    def _request_kernel(spec: KernelSpec, value: object, declarations: _Declarations) -> LawKernel:
+    def _request_kernel(spec: KernelScope, value: object, declarations: _Declarations) -> LawKernel:
         """Return the kernel of the probability or the weight of a request.
 
         It is evaluated for every row of its spec.
         """
-        states, parameters = LayoutSpec(tuple(declarations.states)), LayoutSpec(tuple(declarations.parameters))
+        states, parameters = Layout(tuple(declarations.states)), Layout(tuple(declarations.parameters))
         expression = SR(value)
         return LawKernel(
             spec.owner,
@@ -108,7 +108,7 @@ class TopologyFunctionsPass(BasePass):
 
     @staticmethod
     def _get_compiled_request(
-        spec: KernelSpec,
+        spec: KernelScope,
         request: _TopologyRequest,
         networks: dict[int, _NetworkRows],
         weights: dict[tuple[int, bool, int], LawKernel],
@@ -167,7 +167,7 @@ class TopologyFunctionsPass(BasePass):
 
     @staticmethod
     def _check_hyperedge_size(
-        spec: KernelSpec,
+        spec: KernelScope,
         request: _TopologyRequest,
         hyperedges: _CapacityRows,
         declarations: _Declarations,
@@ -214,11 +214,11 @@ class TopologyFunctionsPass(BasePass):
 
     @staticmethod
     def _get_topology(
-        lowered: LoweredKernelsSpec,
+        lowered: LoweredKernels,
         apart: Laws,
         declarations: _Declarations,
         reductions: _ReductionSchedule,
-        jumps: dict[int, tuple[KernelSpec, _TopologyRequest]],
+        jumps: dict[int, tuple[KernelScope, _TopologyRequest]],
     ) -> TopologyKernel | None:
         """Return the topology pass of the network groups and law requests, or `None`.
 
@@ -289,7 +289,7 @@ class TopologyFunctionsPass(BasePass):
         node = block.node
         element = node.component_type
         states = declarations_of(element, VariableKind.STATE)
-        variables: dict[str, tuple[EntrySpec, bool]] = {}
+        variables: dict[str, tuple[Entry, bool]] = {}
         defaults: dict[str, Array] = {}
         for name, entry in block.entries.items():
             if name in {ACTIVE, *ENDS, MEMBERS}:
@@ -344,7 +344,7 @@ class TopologyFunctionsPass(BasePass):
         return networks
 
     @staticmethod
-    def _request_network(spec: KernelSpec, declarations: _Declarations) -> tuple[object, str]:
+    def _request_network(spec: KernelScope, declarations: _Declarations) -> tuple[object, str]:
         """Return the network a request of a spec changes and the rows the spec runs on."""
         if isinstance(spec.pairs, EdgeSearch):
             source = spec.roles[declarations.blocks[spec.owner].node.as_interaction._get_role('source')]
@@ -352,11 +352,11 @@ class TopologyFunctionsPass(BasePass):
                 error_msg = f'The source role of {spec.owner} binds several groups, not the nodes of one network.'
                 raise ValidationError(error_msg)
             nodes = declarations.blocks[source]
-            return SpecsPass._get_group_space(nodes), 'edge'
+            return ScopesPass._get_group_space(nodes), 'edge'
         if spec.group in declarations.capacity:
             block = declarations.capacity[spec.group]
             on = getattr(block.node.component, 'on', None)
-            return SpecsPass._get_group_space(block), 'hyperedge' if on == 'hyperedges' else 'node'
+            return ScopesPass._get_group_space(block), 'hyperedge' if on == 'hyperedges' else 'node'
         if spec.rows == 1:
             spaces = {id(block.node.space): block.node.space for block in declarations.capacity.values()}
             if len(spaces) == 1:

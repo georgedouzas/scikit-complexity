@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from skcomplex.core.engine.problems import FrameSpec
+from skcomplex.core.engine.problems import Frame
 from skcomplex.core.engine.solvers import RK4Solver
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.chemistry.pattern_formation import BrusselatorSystem, GrayScottSystem, SchnakenbergSystem
@@ -60,7 +60,7 @@ def test_gray_scott_streams_images(tmp_path):
     problem, recording = trajectory.problem, Images()
     visual = RerunObserver().prepare(problem).visuals_[0].set_params(recording=recording).prepare(problem)
     for step in range(len(trajectory.times)):
-        visual.run(FrameSpec(step, 0.0, trajectory.states[step], trajectory.parameters[-1], problem))
+        visual.run(Frame(step, 0.0, trajectory.states[step], trajectory.parameters[-1], problem))
     assert recording.images == [('cells/u', 'Image'), ('cells/v', 'Image')] * 3
     observer = RerunObserver('gray-scott', save_path=tmp_path / 'gray-scott.rrd')
     GrayScottSystem((32, 32)).prepare().simulate(until=40, observers=[observer])

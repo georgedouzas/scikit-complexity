@@ -20,7 +20,7 @@ from skcomplex.core.engine.solvers import (
     MilsteinSolver,
     RK4Solver,
     ScipyODESolver,
-    StepSpec,
+    Step,
     VelocityVerletSolver,
 )
 from skcomplex.core.errors import SolverError, ValidationError
@@ -250,7 +250,7 @@ def test_stratonovich_geometric_brownian_motion(stepper):
         [
             stepper(dt=0.01)
             .prepare(dataclasses.replace(system, random_state=seed))
-            .run(StepSpec(0.0, system.initial_state, system.initial_parameters, 1.0))
+            .run(Step(0.0, system.initial_state, system.initial_parameters, 1.0))
             .state_[0]
             for seed in range(1000)
         ],

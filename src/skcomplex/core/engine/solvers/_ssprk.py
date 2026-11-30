@@ -11,8 +11,8 @@ from ...components.spaces._continuous_time import _ContinuousTime
 from ...enums import FormKind, OrderKind
 from ...errors import ValidationError
 from ...types import Array
-from ..backends import SupportSpec
-from ..problems import ProblemSpec
+from ..backends import Support
+from ..problems import Problem
 from ._solver import Solver
 
 SECOND_ORDER = 2
@@ -50,9 +50,9 @@ class SSPRKSolver(Solver):
     """
 
     @classmethod
-    def _get_support(cls) -> SupportSpec:
+    def _get_support(cls) -> Support:
         """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return SupportSpec(
+        return Support(
             time={_ContinuousTime},
             space={None, BaseSpace},
             laws={RateLaw, _BoundaryLaw},
@@ -86,7 +86,7 @@ class SSPRKSolver(Solver):
             error_msg = f'The order of SSPRKSolver is {self.order!r}. Give 2 or 3.'
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: ProblemSpec | None) -> None:
+    def _prepare(self, context: Problem | None) -> None:
         """Prepare the stepper and the smallest spacing of its fields.
 
         Args:

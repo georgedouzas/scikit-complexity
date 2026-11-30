@@ -13,7 +13,7 @@ from ....components.laws import BaseLaw, NoiseLaw
 from ....components.laws._ordered_noise import _OrderedNoiseLaw
 from ....errors import ValidationError
 from ..._utils import components_of, symbols_of
-from ...problems._kernel_spec import KernelSpec
+from ...problems._kernel_scope import KernelScope
 from .._base import BasePass
 from .._compilation import Compilation, _Declarations
 
@@ -59,7 +59,7 @@ class CheckFractionalNoisePass(BasePass):
 
     @staticmethod
     def _get_checked_hurst(
-        spec: KernelSpec,
+        spec: KernelScope,
         law: NoiseLaw,
         declarations: _Declarations,
         description: str,
@@ -88,7 +88,7 @@ class CheckFractionalNoisePass(BasePass):
             raise ValidationError(error_msg)
 
     @staticmethod
-    def _get_checked_fractional(spec: KernelSpec, laws: list[BaseLaw], declarations: _Declarations) -> list[BaseLaw]:
+    def _get_checked_fractional(spec: KernelScope, laws: list[BaseLaw], declarations: _Declarations) -> list[BaseLaw]:
         """Return laws with every noise law of Hurst index 1/2 as a noise law without one.
 
         The others are checked first.
@@ -127,7 +127,7 @@ class CheckFractionalNoisePass(BasePass):
         return result
 
     @staticmethod
-    def _get_fractional_description(spec: KernelSpec, law: NoiseLaw) -> str:
+    def _get_fractional_description(spec: KernelScope, law: NoiseLaw) -> str:
         """Describe a noise law with a Hurst index by the states it drives."""
         states = dict.fromkeys(spec._get_state_name(item) for item in components_of(law._get_targets()[0]))
         return f'fractional noise law of {", ".join(states)}'

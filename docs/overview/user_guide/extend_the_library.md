@@ -46,8 +46,8 @@ catalog renames nothing: it keeps the arguments of its parent and adds its own.
 
 ### Variants
 
-This section chooses the variant of a general binding or law. A variant is given as a named value, a spec, or a
-function, and each argument takes some of these.
+This section chooses the variant of a general binding or law. A variant is given as a named value, a frozen
+dataclass, or a function, and each argument takes some of these.
 
 - The binding `along` takes `'edges'`, `'hyperedges'`, `'partition'`, or `'neighborhoods'`, with its settings, the layer
   of the edges and the size of the hyperedges or groups, in `along_params`.
@@ -232,8 +232,8 @@ message, hasattr(tank, 'free_'), TankElement('tank').prepare().free_
 The message reads "The capacity of TankElement 'tank' is -1.0. Give a positive capacity." The failed tank sets no `free_`, and a
 tank with the default capacity of 10 and level of 1 has 9.0 free. The fix is a positive capacity.
 
-A spec, such as `RoleSpec`, is a frozen value, not an estimator, so it has neither `prepare` nor `run`. The component
-that holds a spec checks it through the private hook `_check` of the spec when it reads it.
+A value such as `RoleBinding` is a plain frozen dataclass, not an estimator, so it has neither `prepare` nor `run`. The
+component that reads it checks it, through the private method `_check` of the value when it has one.
 
 ## Package layout
 
@@ -270,8 +270,8 @@ so that each imports only the packages below it. From top to bottom:
 1. `skcomplex.core.experiments` runs many simulations.
 2. `skcomplex.core.analysis` measures systems, trajectories, and data.
 3. `skcomplex.core.engine` runs systems.
-4. `skcomplex.core.components` defines what a system is, with the specs its classes read.
-5. `skcomplex.core.base` holds `BaseConfig` and `BaseSpec`.
+4. `skcomplex.core.components` defines what a system is, with the frozen values its classes read.
+5. `skcomplex.core.base` holds `BaseConfig`.
 6. `skcomplex.core.types`, `skcomplex.core.enums`, and `skcomplex.core.errors` hold the types, the kinds, and the errors.
 
 No part of the core imports `skcomplex.systems`, and the systems import only the public modules of the core. Tests of
@@ -331,8 +331,9 @@ This section lists the modules that every package of the core shares.
   `RewritingError`.
 - `skcomplex.core.types` holds the types that every layer reads, such as arrays, functions, and keys.
 - `skcomplex.core.enums` holds the kinds that every layer reads, such as `DataKind`, `FormKind`, and `ElementKind`.
-- `skcomplex.core.base` holds `BaseSpec`, the base of the specs, frozen values that declare, record, or hold what the
-  classes read. Each spec lives beside the class that reads it, such as `RoleSpec` beside the components.
+- `skcomplex.core.base` holds `BaseConfig`, the base of the engine classes. The frozen values that declare, record, or
+  hold what the classes read derive from no base, and each lives beside the class that reads it, such as `RoleBinding`
+  beside the components.
 
 ### The core
 
@@ -351,7 +352,6 @@ runs. They are listed in their import order, so a module imports only the module
 
 `skcomplex.core.systems` holds `BaseSystem`, the base of the ready-made systems, and `System`, the composite of
 elements, interactions, and nested systems.
-- `specs`: the specs that name classes of the components, as a compilation reads them, such as `RoleSpec`.
 
 ### The engine
 
@@ -373,8 +373,8 @@ too.
 This section names the two packages that study runs. `skcomplex.core.analysis` holds the analysis functions of
 systems, trajectories, and data, their frozen results, and `bind_analysis`, with the types that only they read in
 `skcomplex.core.analysis.types`. `skcomplex.core.experiments` holds the experiment functions over designs of
-parameters, scenarios, and replicates, sensitivity, basin stability, orbit diagrams, and calibration. Its `types` and
-`specs` hold the rows of a design and the runs of an experiment.
+parameters, scenarios, and replicates, sensitivity, basin stability, orbit diagrams, and calibration. Its `types` hold
+the rows of a design and the runs of an experiment.
 
 ### The systems
 

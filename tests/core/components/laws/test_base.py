@@ -10,7 +10,7 @@ from sage.all__sagemath_symbolics import var, vector
 from skcomplex.core.components import laws
 from skcomplex.core.components.laws import (
     BaseLaw,
-    CallSpec,
+    Call,
     ConstraintLaw,
     EventLaw,
     JumpLaw,
@@ -45,6 +45,7 @@ def _get_methods(klass):
 def test_law_base_lists_its_methods():
     """Test that the law base gives its targets, requirements, reads, value, and name, and has no `prepare`."""
     assert _get_methods(BaseLaw) == {
+        '_check',
         '_get_targets',
         '_get_requirements',
         '_get_name',
@@ -133,7 +134,7 @@ def _double(t, value):
 def test_values_flatten_calls_vectors_and_mappings():
     """Test that the values of a law give the arguments of calls, the components of vectors, and keys and values."""
     x, y, k = var('x y k')
-    assert RateLaw(x, CallSpec(_double, (k * x,)))._get_values() == [x, k * x]
+    assert RateLaw(x, Call(_double, (k * x,)))._get_values() == [x, k * x]
     assert RateLaw(vector([x, y]), vector([y, -x]))._get_values() == [x, y, y, -x]
     assert JumpLaw(k * x, {x: -1, y: 1})._get_values() == [k * x, x, -1, y, 1, None, None, None, None]
 
@@ -160,3 +161,11 @@ def test_every_core_law_names_a_known_kind():
     for law in [item for item in vars(laws).values() if inspect.isclass(item) and issubclass(item, BaseLaw)]:
         if law is not BaseLaw:
             assert law.law_tag in set(LawTag), law.__name__
+
+
+def test_check_checks_the_calls_a_law_holds():
+    """Test that checking a law checks a call it holds as a field, such as a relative call with arguments."""
+    n = var('n')
+    RateLaw(n, Call(lambda t, n: n, (n,)))._check()
+    with pytest.raises(ValidationError, match='relative'):
+        RateLaw(n, Call(lambda t, values: 1.0, (n,), relative=True))._check()

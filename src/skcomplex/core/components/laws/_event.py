@@ -33,7 +33,7 @@ class EventLaw(BaseLaw):
         guard:
             A symbolic expression of values and time whose crossing of zero sets off the event, a function
             `f(t, values)` of time and the mapping from the dotted name of every value and parameter to its value, or
-            `CallSpec(f, relative=True)` to read the names of the component. Over a group it returns one value per
+            `Call(f, relative=True)` to read the names of the component. Over a group it returns one value per
             member. It runs in Python, and a function reads no derivatives or past values.
 
         reset:

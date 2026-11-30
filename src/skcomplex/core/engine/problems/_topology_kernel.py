@@ -9,7 +9,7 @@ from dataclasses import dataclass
 import numpy as np
 import numpy.typing as npt
 
-from ...components import EntrySpec
+from ...components import Entry
 from ...components.laws import JumpLaw, UpdateLaw
 from ...components.laws._topology_request import _TopologyRequest
 from ...errors import CapacityError, ValidationError
@@ -19,7 +19,7 @@ from ._edge_row_search import ACTIVE_THRESHOLD
 from ._law_kernel import LawKernel
 from ._neighborhood_kernel import _ReductionSchedule
 from ._network_snapshot_result import NetworkSnapshotResult
-from ._run_state_spec import RunStateSpec
+from ._run_state import RunState
 
 NO_REDUCTIONS = _ReductionSchedule()
 MIN_EDGE_HYPEREDGE = 2
@@ -59,12 +59,12 @@ class _CapacityRows:
     """
 
     path: str
-    variables: Mapping[str, tuple[EntrySpec, bool]]
+    variables: Mapping[str, tuple[Entry, bool]]
     defaults: Mapping[str, Array]
-    active: EntrySpec
-    source: EntrySpec | None = None
-    target: EntrySpec | None = None
-    members: EntrySpec | None = None
+    active: Entry
+    source: Entry | None = None
+    target: Entry | None = None
+    members: Entry | None = None
 
     def get_present(self, p: Array) -> npt.NDArray[np.bool_]:
         """Return whether every row holds a member.
@@ -414,7 +414,7 @@ class TopologyKernel(BaseKernel):
             item = self.requests[index]
             drawn = self._get_initial_values(item.request, rng) if condition.reads_source else None
             source = None if drawn is None else self._get_new_values(item.network.nodes[0], drawn)
-            _, _, values = condition.run(RunStateSpec(t, x, q, source=source)).values_
+            _, _, values = condition.run(RunState(t, x, q, source=source)).values_
             chances = np.clip(np.asarray(values[0], dtype=float), 0.0, 1.0)
             if item.request.one:
                 fired.append((index, -1, drawn, chances))
@@ -463,7 +463,7 @@ class TopologyKernel(BaseKernel):
         chance = chances[row] if chances.size > 1 else chances.reshape(-1)[0]
         return [row] if rng.random() < chance else []
 
-    def _run(self, inputs: RunStateSpec | None) -> None:
+    def _run(self, inputs: RunState | None) -> None:
         """Fire the requests of update laws at the state and apply them.
 
         The state after them is set. The requests decide at the state which rows fire, and the fired requests change a
@@ -589,7 +589,7 @@ class TopologyKernel(BaseKernel):
         if item.toward is None:
             return np.ones(size)
         source = self._get_row_values(nodes, end, x, p)
-        _, _, values = item.toward.run(RunStateSpec(t, x, self.reductions.extend(t, x, p), source=source)).values_
+        _, _, values = item.toward.run(RunState(t, x, self.reductions.extend(t, x, p), source=source)).values_
         weights = np.broadcast_to(np.asarray(values[0], dtype=float), (size,))
         return np.where(np.isfinite(weights) & (weights > 0), weights, 0.0)
 
@@ -603,7 +603,7 @@ class TopologyKernel(BaseKernel):
         if item.score is None:
             return np.zeros(size)
         source = self._get_row_values(nodes, end, x, p)
-        _, _, values = item.score.run(RunStateSpec(t, x, self.reductions.extend(t, x, p), source=source)).values_
+        _, _, values = item.score.run(RunState(t, x, self.reductions.extend(t, x, p), source=source)).values_
         return np.broadcast_to(np.asarray(values[0], dtype=float), (size,))
 
     @staticmethod
@@ -1077,7 +1077,7 @@ class TopologyKernel(BaseKernel):
             self._join(item, copy, t, x, p, rng=rng, excluded=(node, *(int(row) for row in parents)))
 
     @staticmethod
-    def _get_row_slice(entry: EntrySpec, row: int, vector: Array) -> Array:
+    def _get_row_slice(entry: Entry, row: int, vector: Array) -> Array:
         """Return a copy of the values of a variable in a row of its group."""
         start = entry.start + row * entry.columns
         return vector[start : start + entry.columns].copy()

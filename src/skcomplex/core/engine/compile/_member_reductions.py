@@ -10,7 +10,7 @@ import scipy.sparse
 from sage.all__sagemath_symbolics import RR, SR, Expression, I
 
 from ...base import BaseConfig
-from ...components import EntrySpec
+from ...components import Entry
 from ...components.laws._reduction import _Reduction
 from ...components.laws.utils._reductions import reductions_in
 from ...errors import RoleError, ValidationError
@@ -181,7 +181,7 @@ class _MemberReductions(BaseConfig[None, object]):
         index = len(self.found_)
         shape = (self.size,) if weights is not None else ()
         members = self.size if weights is not None else None
-        entry = EntrySpec(f'__observed_{index}', self.extent, shape, RR, members)
+        entry = Entry(f'__observed_{index}', self.extent, shape, RR, members)
         placeholder = symbol(f'_observed_{index}')
         reads = {item: self._read(item) for item in sorted(symbols, key=str)}
         self.found_[key] = ReductionKernel(

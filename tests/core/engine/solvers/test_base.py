@@ -7,11 +7,10 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import RR
 
-from skcomplex.core.base import BaseSpec
-from skcomplex.core.components import EntrySpec
+from skcomplex.core.components import Entry
 from skcomplex.core.engine import solvers
 from skcomplex.core.engine._utils import symbol
-from skcomplex.core.engine.problems import BaseProblemSpec, LayoutSpec
+from skcomplex.core.engine.problems import BaseProblem, Layout
 from skcomplex.core.engine.solvers import (
     AgentView,
     BaseSolver,
@@ -23,7 +22,7 @@ from skcomplex.core.engine.solvers import (
     MonteCarloSolver,
     ScipyODESolver,
     Solver,
-    StepSpec,
+    Step,
     SystemView,
 )
 from skcomplex.core.enums import FormKind, OrderKind
@@ -43,19 +42,19 @@ VIEWS = {AgentView, SystemView}
 def test_solver_rejects_a_problem_of_another_form():
     """Test that a solver rejects a problem whose form it does not solve, naming both forms."""
 
-    class OdeSolver(BaseSolver[BaseProblemSpec]):
+    class OdeSolver(BaseSolver[BaseProblem]):
         """Solver of ordinary differential equations."""
 
         @classmethod
         def _get_form(cls):
             return FormKind.ODE
 
-    problem = BaseProblemSpec(FormKind.DISCRETE, LayoutSpec(()), LayoutSpec(()), None, None, symbol('t'))
+    problem = BaseProblem(FormKind.DISCRETE, Layout(()), Layout(()), None, None, symbol('t'))
     with pytest.raises(SolverError, match='discrete map'):
         OdeSolver().prepare(problem)
 
 
-class _DoublingSolver(BaseSolver[BaseProblemSpec]):
+class _DoublingSolver(BaseSolver[BaseProblem]):
     """Solver that doubles the state once per unit of time and counts its releases."""
 
     @classmethod
@@ -79,10 +78,10 @@ class _DoublingSolver(BaseSolver[BaseProblemSpec]):
 
 def _discrete_problem():
     """Return a discrete problem of one state with the initial value 1."""
-    return BaseProblemSpec(
+    return BaseProblem(
         FormKind.DISCRETE,
-        LayoutSpec((EntrySpec('a.x', 0, (), RR),)),
-        LayoutSpec(()),
+        Layout((Entry('a.x', 0, (), RR),)),
+        Layout(()),
         np.array([1.0]),
         np.zeros(0),
         symbol('t'),
@@ -105,10 +104,10 @@ def test_solver_run_advances_and_releases_on_the_final_run():
     """Test that `run` keeps the advanced state in `state_` and releases only on the final run."""
     problem = _discrete_problem()
     solver = _DoublingSolver().prepare(dataclasses.replace(problem, random_state=0))
-    state = solver.run(StepSpec(0.0, problem.initial_state, problem.initial_parameters, 2.0)).state_
+    state = solver.run(Step(0.0, problem.initial_state, problem.initial_parameters, 2.0)).state_
     assert state.tolist() == [4.0]
     assert solver.releases_ == 0
-    state = solver.run(StepSpec(2.0, state, problem.initial_parameters, 3.0), final=True).state_
+    state = solver.run(Step(2.0, state, problem.initial_parameters, 3.0), final=True).state_
     assert state.tolist() == [8.0]
     assert solver.releases_ == 1
 
@@ -118,7 +117,7 @@ def test_solver_run_of_no_length_returns_the_state():
     problem = _discrete_problem()
     solver = _DoublingSolver().prepare(dataclasses.replace(problem, random_state=0))
     state = np.array([5.0])
-    assert solver.run(StepSpec(1.0, state, problem.initial_parameters, 1.0), final=True).state_ is state
+    assert solver.run(Step(1.0, state, problem.initial_parameters, 1.0), final=True).state_ is state
     assert solver.releases_ == 1
 
 
@@ -156,7 +155,8 @@ def test_public_names_are_classes_under_the_bases():
     for name in solvers.__all__:
         item = getattr(solvers, name)
         assert inspect.isclass(item), name
-        assert issubclass(item, BaseSolver | BaseSpec | SkcomplexError) or item in VIEWS, name
+        frozen = dataclasses.is_dataclass(item) and item.__dataclass_params__.frozen
+        assert issubclass(item, BaseSolver | SkcomplexError) or frozen or item in VIEWS, name
 
 
 def test_public_records_are_the_solver_contract():
@@ -164,7 +164,7 @@ def test_public_records_are_the_solver_contract():
 
     The states are what users get back.
     """
-    expected = {'StepSpec', 'StructureStateSpec'}
+    expected = {'Step', 'StructureState'}
     assert {name for name in solvers.__all__ if dataclasses.is_dataclass(getattr(solvers, name))} == expected
 
 

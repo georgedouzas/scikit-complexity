@@ -12,15 +12,15 @@ import numpy.typing as npt
 from ...errors import SolverError
 from ...types import Array
 from ._base import BaseKernel
-from ._base_record_spec import BaseRecordSpec
+from ._base_record import BaseRecord
 from ._drive_kernel import DriveKernel
 from ._rule_kernel import RuleKernel, _LatticeState
-from ._run_state_spec import RunStateSpec
+from ._run_state import RunState
 
 
 @dataclass(frozen=True)
-class _CascadeRecordSpec(BaseRecordSpec):
-    """A spec of the record of a cascade of a lattice within one step.
+class _CascadeRecord(BaseRecord):
+    """The record of a cascade of a lattice within one step.
 
     Args:
         label:
@@ -99,7 +99,7 @@ class CascadeKernel(BaseKernel):
         ('CascadeKernel', 'avalanche')
     """
 
-    values_: _CascadeRecordSpec | None
+    values_: _CascadeRecord | None
 
     def __init__(
         self,
@@ -128,7 +128,7 @@ class CascadeKernel(BaseKernel):
         """Check the stability condition on the current state."""
         return bool(self.stable(*self._get_arrays(x)))
 
-    def _run(self, inputs: RunStateSpec | None) -> None:
+    def _run(self, inputs: RunState | None) -> None:
         """Apply the drive, then relax until stable, and set the record of a cascade.
 
         A record is set only for a cascade that changed the lattice. The state vector of the state is updated in place,
@@ -140,7 +140,7 @@ class CascadeKernel(BaseKernel):
         """
         self.values_ = self._relax(self._get_state_of(inputs))
 
-    def _relax(self, state: RunStateSpec) -> _CascadeRecordSpec | None:
+    def _relax(self, state: RunState) -> _CascadeRecord | None:
         """Apply the drive, then relax until stable, and return the record of a cascade.
 
         A record is returned only for a cascade that changed the lattice.
@@ -187,4 +187,4 @@ class CascadeKernel(BaseKernel):
         if not profile:
             return None
         area = int(changed.sum()) if changed is not None else 0
-        return _CascadeRecordSpec(self.label, time, sum(profile), len(profile), area, tuple(profile))
+        return _CascadeRecord(self.label, time, sum(profile), len(profile), area, tuple(profile))

@@ -5,13 +5,12 @@
 
 from dataclasses import dataclass
 
-from ...base import BaseSpec
 from ...errors import ValidationError
 
 
 @dataclass(frozen=True)
-class Quantity(BaseSpec):
-    """A spec of a value that holds a conserved quantity, such as money.
+class Quantity:
+    """A value that holds a conserved quantity, such as money.
 
     It is written in `Annotated` beside the allowed values, such as `stock: Annotated[float, Quantity('money')] =
     100.0`. The total of a quantity changes only by its flows to and from the outside, so the conservation observer

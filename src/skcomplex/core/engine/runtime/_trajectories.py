@@ -15,11 +15,11 @@ from ...components.spaces import LatticeSpace, RadiusNeighborhood
 from ...types import AnyArray, Indices
 from ..problems import (
     AgentSnapshotResult,
-    BaseProblemSpec,
-    BaseRecordSpec,
-    LayoutSpec,
+    BaseProblem,
+    BaseRecord,
+    Layout,
     NetworkSnapshotResult,
-    ProblemSpec,
+    Problem,
 )
 from ..problems._draw_recorder import _DrawLog
 from ..problems._metric_search import MetricSearch
@@ -88,7 +88,7 @@ class Trajectory:
 
     def __init__(
         self,
-        problem: BaseProblemSpec,
+        problem: BaseProblem,
         times: npt.NDArray[np.float64],
         states: npt.NDArray[np.float64],
         parameters: npt.NDArray[np.float64],
@@ -96,7 +96,7 @@ class Trajectory:
         agents: Sequence[Mapping[str, AgentSnapshotResult]] = (),
         reporters: Sequence[Mapping[str, float]] = (),
         observables: Sequence[Mapping[str, object]] = (),
-        events: Sequence[BaseRecordSpec] = (),
+        events: Sequence[BaseRecord] = (),
         structures: Sequence[Mapping[str, object]] = (),
         draws: _DrawLog | None = None,
         log_probability: float | None = None,
@@ -170,7 +170,7 @@ class Trajectory:
         """
         if name in self._get_agent_names():
             return self._get_agent_values(name)
-        name = LayoutSpec._get_internal_name(name)
+        name = Layout._get_internal_name(name)
         if self.problem.states.has(name):
             entry = self.problem.states.get_entry(name)
             return self._get_present(name, entry.read(np.asarray(self.problem.states.read(self.states, name))))
@@ -188,7 +188,7 @@ class Trajectory:
         reporter_names = list(self.reporters[0]) if self.reporters else []
         observable_names = list(self.observables[0]) if self.observables else []
         names = [
-            LayoutSpec._get_display_name(item)
+            Layout._get_display_name(item)
             for item in [*self.problem.states.names, *self.problem.parameters.names, *reporter_names, *observable_names]
         ]
         names = list(dict.fromkeys([*names, *self._get_agent_names()]))
@@ -257,7 +257,7 @@ class Trajectory:
         reporters = list(self.reporters[0]) if self.reporters else []
         observables = list(self.observables[0]) if self.observables else []
         names = [*self.problem.states.names, *self.problem.parameters.names, *reporters, *observables]
-        return list(dict.fromkeys([*(LayoutSpec._get_display_name(name) for name in names), *self._get_agent_names()]))
+        return list(dict.fromkeys([*(Layout._get_display_name(name) for name in names), *self._get_agent_names()]))
 
     def get_agent_locations(self, group: str) -> list[AnyArray]:
         """Return the locations of the agents of a group.
@@ -339,7 +339,7 @@ class Trajectory:
         They come from the neighbour tables of the lattice steps and the neighbourhood reductions, or `None` without
         them.
         """
-        if not isinstance(self.problem, ProblemSpec):
+        if not isinstance(self.problem, Problem):
             return None
         for step in self.problem.lattice:
             if isinstance(step, MonteCarloKernel):
@@ -369,7 +369,7 @@ class Trajectory:
         The members live in a continuous space, whose periodic edges the distances cross. It is `None` without a
         reduction over a radius.
         """
-        if not isinstance(self.problem, ProblemSpec):
+        if not isinstance(self.problem, Problem):
             return None
         for kernel in self.problem.neighbourhoods:
             search = kernel.search

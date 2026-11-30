@@ -19,7 +19,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, cos, oo
 from sage.sets.real_set import RealSet
 
-from .....core.components import MatrixGroupSpec
+from .....core.components import MatrixGroup
 from .....core.components.interactions import Interaction
 from .....core.components.laws import BaseLaw, ObjectiveLaw, UpdateLaw
 from .....core.components.laws.utils import exterior_derivative, neighbors
@@ -43,7 +43,7 @@ class _HolonomyScore:
     """
 
     function: Callable[..., object]
-    group: MatrixGroupSpec
+    group: MatrixGroup
     hits: int = 1
 
 
@@ -94,8 +94,8 @@ class WilsonSamplingInteraction(Interaction):
         >>> from skcomplex.systems.physics.common.fields import WilsonSamplingInteraction
         >>> WilsonSamplingInteraction('wilson', target='links', beta=2.0).beta
         2.0
-        >>> from skcomplex.core.components import MatrixGroupSpec
-        >>> color = WilsonSamplingInteraction('wilson', target='links', state='U', group=MatrixGroupSpec('SU', 3))
+        >>> from skcomplex.core.components import MatrixGroup
+        >>> color = WilsonSamplingInteraction('wilson', target='links', state='U', group=MatrixGroup('SU', 3))
         >>> color.group.degree
         3
     """
@@ -107,7 +107,7 @@ class WilsonSamplingInteraction(Interaction):
         target: Role,
         beta: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
         state: str = 'theta',
-        group: MatrixGroupSpec | None = None,
+        group: MatrixGroup | None = None,
         move: str | Callable[..., object] = 'rotate',
         width: float = 1.5,
         rule: str = 'metropolis',
@@ -180,8 +180,8 @@ class WilsonSamplingInteraction(Interaction):
 
         The options are a move, a rule, or a schedule.
         """
-        if not isinstance(score.group, MatrixGroupSpec):
-            error_msg = f'The group of sampling {self.label!r} is a MatrixGroupSpec, but it is {score.group!r}.'
+        if not isinstance(score.group, MatrixGroup):
+            error_msg = f'The group of sampling {self.label!r} is a MatrixGroup, but it is {score.group!r}.'
             raise ValidationError(error_msg)
         score.group._check()
         if not isinstance(score.hits, int) or score.hits < 1:
@@ -275,7 +275,7 @@ class WilsonSamplingInteraction(Interaction):
     def _propose_matrices(
         self,
         matrices: ComplexArray,
-        group: MatrixGroupSpec,
+        group: MatrixGroup,
         rng: np.random.Generator,
     ) -> ComplexArray:
         """Return the proposed matrices of some edges by the move."""

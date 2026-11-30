@@ -22,7 +22,7 @@ from .....core.analysis.types import DataSource
 from .....core.components.elements import Element
 from .....core.components.interactions import Interaction
 from .....core.components.laws import BaseLaw, ConstraintLaw, ObjectiveLaw
-from .....core.engine.problems import ProblemSpec, RunStateSpec
+from .....core.engine.problems import Problem, RunState
 from .....core.errors import AnalysisError
 from .....core.systems import BaseSystem, System
 from ...._extras import import_extra
@@ -227,7 +227,7 @@ def _community_laws(
     return [*laws, ObjectiveLaw([-total], variables)]
 
 
-def _community_problem(members: list[Member], medium: Mapping[str, float] | None) -> ProblemSpec:
+def _community_problem(members: list[Member], medium: Mapping[str, float] | None) -> Problem:
     """Return the compiled problem of the community.
 
     Its program sets the abundances and the scaled fluxes at the common rate `rate`.
@@ -245,7 +245,7 @@ def _community_problem(members: list[Member], medium: Mapping[str, float] | None
         laws=partial(_community_laws, members, medium),
     )
     problem = System(elements=[community], interactions=[program]).prepare().simulate(until=0.0).problem
-    if not isinstance(problem, ProblemSpec):
+    if not isinstance(problem, Problem):
         error_msg = f'The community compiles to a {type(problem).__name__}, not a linear program.'
         raise AnalysisError(error_msg)
     return problem
@@ -253,7 +253,7 @@ def _community_problem(members: list[Member], medium: Mapping[str, float] | None
 
 def _abundances_at(
     members: list[Member],
-    problem: ProblemSpec,
+    problem: Problem,
     rate: float,
 ) -> dict[str, float] | None:
     """Return the abundances at a common rate.
@@ -262,7 +262,7 @@ def _abundances_at(
     """
     parameters = problem.initial_parameters.copy()
     parameters[problem.parameters.names.index(f'{ELEMENT_LABEL}.rate')] = rate
-    solved = problem.programs[0].run(RunStateSpec(rate, problem.initial_state, parameters)).values_
+    solved = problem.programs[0].run(RunState(rate, problem.initial_state, parameters)).values_
     found = {
         member[1].label: float(np.real(np.ravel(problem.states.read(solved, f'{ELEMENT_LABEL}.x_{position}'))[0]))
         for position, member in enumerate(members)

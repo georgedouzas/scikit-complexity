@@ -19,8 +19,8 @@ from skcomplex.core.components.laws import BaseLaw, EventLaw, RateLaw
 from skcomplex.core.components.laws.utils import laplacian, reduction, step, where
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine.backends import NumpyBackend
-from skcomplex.core.engine.problems import RunStateSpec
-from skcomplex.core.engine.solvers import CrankNicolsonSolver, RK4Solver, ScipyODESolver, StepSpec, _scipy_ode
+from skcomplex.core.engine.problems import RunState
+from skcomplex.core.engine.solvers import CrankNicolsonSolver, RK4Solver, ScipyODESolver, Step, _scipy_ode
 from skcomplex.core.errors import SolverError, ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
@@ -74,7 +74,7 @@ def test_scipy_ode_matches_exponential(method):
     problem = _growth_problem()
     stepper = ScipyODESolver(method=method, rtol=1e-9, atol=1e-12)
     stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
-    state = stepper.run(StepSpec(0.0, problem.initial_state, problem.initial_parameters, 2.0)).state_
+    state = stepper.run(Step(0.0, problem.initial_state, problem.initial_parameters, 2.0)).state_
     assert state[0] == pytest.approx(np.exp(2.0), rel=1e-6)
 
 
@@ -104,7 +104,7 @@ def test_scipy_ode_failure_raises_error():
     stepper = ScipyODESolver()
     stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     with pytest.raises(SolverError, match='failed'):
-        stepper.run(StepSpec(0.0, problem.initial_state, problem.initial_parameters, 2.0))
+        stepper.run(Step(0.0, problem.initial_state, problem.initial_parameters, 2.0))
 
 
 def test_simulation_runs_stiff_system_with_default_solver():
@@ -139,7 +139,7 @@ def _stepped_solver(problem, until, dt):
     solver = ScipyODESolver().prepare(dataclasses.replace(problem, until=until))
     state, frames = solver.initial_state_, round(until / dt)
     for frame in range(frames):
-        step = StepSpec(frame * dt, state, problem.initial_parameters, (frame + 1) * dt)
+        step = Step(frame * dt, state, problem.initial_parameters, (frame + 1) * dt)
         state = solver.run(step, final=frame + 1 == frames).state_
     return solver
 
@@ -224,7 +224,7 @@ def test_scipy_ode_keeps_integrator_across_frames():
     solver = ScipyODESolver().prepare(dataclasses.replace(dataclasses.replace(problem, drift=counted), until=10.0))
     state = solver.initial_state_
     for frame in range(1000):
-        state = solver.run(StepSpec(frame * 0.01, state, p, (frame + 1) * 0.01), final=frame == 999).state_
+        state = solver.run(Step(frame * 0.01, state, p, (frame + 1) * 0.01), final=frame == 999).state_
     frames = len(calls)
     calls.clear()
     solve_ivp(lambda t, x: counted(t, x, p), (0.0, 10.0), problem.initial_state, rtol=1e-6, atol=1e-9)
@@ -294,7 +294,7 @@ def _timed_scipy(problem, method, jacobian, until=10.0):
     stepper = ScipyODESolver(method=method, rtol=1e-6, jacobian=jacobian)
     stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     start = time.perf_counter()
-    state = stepper.run(StepSpec(0.0, problem.initial_state, problem.initial_parameters, until)).state_
+    state = stepper.run(Step(0.0, problem.initial_state, problem.initial_parameters, until)).state_
     return time.perf_counter() - start, state, calls[0], stepper
 
 
@@ -365,7 +365,7 @@ def _advance(problem, until=1.0, p=None, **options):
     stepper = ScipyODESolver(**options)
     stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     parameters = problem.initial_parameters if p is None else p
-    return stepper.run(StepSpec(0.0, problem.initial_state, parameters, until)).state_, stepper
+    return stepper.run(Step(0.0, problem.initial_state, parameters, until)).state_, stepper
 
 
 def _relative(first, second):
@@ -424,7 +424,7 @@ def test_sparse_jacobians_speed_up_stiff_fields(record_property):
     exact, exact_state, exact_calls, exact_stepper = _timed_scipy(problem, 'BDF', 'exact')
     split = CrankNicolsonSolver(dt=0.01).prepare(dataclasses.replace(problem, until=10.0))
     start = time.perf_counter()
-    split.run(StepSpec(0.0, problem.initial_state, problem.initial_parameters, 10.0), final=True)
+    split.run(Step(0.0, problem.initial_state, problem.initial_parameters, 10.0), final=True)
     crank_nicolson = time.perf_counter() - start
     for name, value in [('pattern', pattern), ('radau', radau), ('exact', exact), ('crank_nicolson', crank_nicolson)]:
         record_property(f'dense_over_{name}', dense / value)
@@ -575,13 +575,13 @@ def test_exact_jacobian_follows_parameter_changes():
     for option in ['exact', 'dense']:
         stepper = ScipyODESolver(method='BDF', rtol=1e-8, jacobian=option)
         stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
-        x = stepper.run(StepSpec(0.0, problem.initial_state, p, 0.5)).state_
+        x = stepper.run(Step(0.0, problem.initial_state, p, 0.5)).state_
         changed = p.copy()
         changed[problem.parameters.get_entry('line.D').indices] = 3.0
-        states[option] = stepper.run(StepSpec(0.5, x, changed, 1.0)).state_
+        states[option] = stepper.run(Step(0.5, x, changed, 1.0)).state_
         if option == 'exact':
             jacobian = stepper._solver.jac(0.5, x).toarray()
-            exact = problem.jacobian.prepare(problem).run(RunStateSpec(0.5, x, changed)).values_.toarray()
+            exact = problem.jacobian.prepare(problem).run(RunState(0.5, x, changed)).values_.toarray()
             np.testing.assert_allclose(jacobian, exact)
     assert _relative(states['exact'], states['dense']) < 1e-5
 
@@ -614,7 +614,7 @@ def test_adaptive_explicit_method_warns_once_on_stiff_field():
     stepper = ScipyODESolver(method='RK45')
     stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     with pytest.warns(UserWarning, match=r"method='BDF'.*method='Radau'"):
-        x = stepper.run(StepSpec(0.0, problem.initial_state, problem.initial_parameters, 2.0)).state_
+        x = stepper.run(Step(0.0, problem.initial_state, problem.initial_parameters, 2.0)).state_
     with warnings.catch_warnings():
         warnings.simplefilter('error')
-        stepper.run(StepSpec(2.0, x, problem.initial_parameters, 4.0))
+        stepper.run(Step(2.0, x, problem.initial_parameters, 4.0))

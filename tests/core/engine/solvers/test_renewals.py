@@ -11,8 +11,8 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw, RateLaw
 from skcomplex.core.components.laws.utils import draw, reduction
-from skcomplex.core.engine.problems._renewal_kernel import _RenewalRecordSpec
-from skcomplex.core.engine.solvers import RenewalSolver, RK4Solver, ScipyODESolver, StepSpec
+from skcomplex.core.engine.problems._renewal_kernel import _RenewalRecord
+from skcomplex.core.engine.solvers import RenewalSolver, RK4Solver, ScipyODESolver, Step
 from skcomplex.core.engine.solvers._defaults import DEFAULT_SOLVERS
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.core.enums import FormKind
@@ -137,7 +137,7 @@ def test_renewal_stepper_reproduces_runs_with_one_seed():
 def test_renewal_stepper_counts_exponential_renewals():
     """Test that exponential waits of mean 1 give 1000 renewals by time 1000 within 2 standard errors over 100 runs."""
     problem = _system('c').prepare()._problem
-    step = StepSpec(0.0, problem.initial_state, problem.initial_parameters, 1000.0)
+    step = Step(0.0, problem.initial_state, problem.initial_parameters, 1000.0)
     counts = [
         float(
             problem.states.read(
@@ -228,7 +228,7 @@ def test_rk4_moves_ballistically_between_renewals():
 def test_renewal_records_name_their_states():
     """Test that a renewal record holds the time, the member, and the member's states before and after it."""
     record = _trajectory(_system('flier', 3, 'f', RK4Solver(dt=0.5)), 5, 5).events[0]
-    assert isinstance(record, _RenewalRecordSpec)
+    assert isinstance(record, _RenewalRecord)
     assert record.states == ('f.x', 'f.v')
     assert record.before.shape == record.after.shape == (record.members.size, 2)
 

@@ -11,7 +11,7 @@ import numpy as np
 import numpy.typing as npt
 from scipy import linalg, special
 
-from ..engine.problems import ProblemSpec
+from ..engine.problems import Problem
 from ..engine.problems._composite_system import _CompositeSystem
 from ..engine.runtime import Trajectory
 from ..engine.runtime._simulations import Simulation
@@ -105,7 +105,7 @@ class LargeDeviationsResult:
 
     rates: Array | None = None
     increments: Array | None = None
-    system: System | ProblemSpec | None = None
+    system: System | Problem | None = None
     samples: dict[int, Array] | None = None
     observations: Array | None = None
     tilts: Array | None = None
@@ -119,7 +119,7 @@ class LargeDeviationsResult:
 
 
 def large_deviations(
-    source: DataSource | ProblemSpec | Mapping[int, npt.ArrayLike],
+    source: DataSource | Problem | Mapping[int, npt.ArrayLike],
     *,
     kind: str = 'tilted',
     variables: Sequence[str] | None = None,
@@ -286,7 +286,7 @@ def large_deviations(
     grid = np.atleast_1d(np.asarray(tilts, dtype=float))
     rates: Array | None = None
     increments: Array | None = None
-    system: System | ProblemSpec | None = None
+    system: System | Problem | None = None
     effective_population: Array | None = None
     if kind == 'tilted':
         rates = np.asarray(source, dtype=float)
@@ -297,7 +297,7 @@ def large_deviations(
         increments = _read_series(source, variables).values[:, 0].astype(float)
         scgf = _block_scgf(increments, grid, block, dt)
     else:
-        if not isinstance(source, _CompositeSystem | ProblemSpec):
+        if not isinstance(source, _CompositeSystem | Problem):
             error_msg = f'large_deviations of kind cloning reads a system or its problem, not {type(source).__name__}.'
             raise AnalysisError(error_msg)
         estimates = [
@@ -344,7 +344,7 @@ def _block_scgf(array: Array, tilts: Array, block: int, dt: float) -> Array:
 
 
 def _clone(
-    system: _CompositeSystem | ProblemSpec,
+    system: _CompositeSystem | Problem,
     tilt: float,
     *,
     observable: str | Callable[[Trajectory], float] | None,
@@ -364,7 +364,7 @@ def _clone(
     steps = round(until / interval)
     rng = np.random.default_rng(random_state)
     settings = {'dt': interval, **(simulation or {})}
-    compiled = system if isinstance(system, ProblemSpec) else compile_problem(system)[0]
+    compiled = system if isinstance(system, Problem) else compile_problem(system)[0]
     first = Simulation(compiled).set_params(**settings).prepare().run(until=interval)
     problem = first.problem_
     states = np.tile(problem.initial_state, (population, 1))

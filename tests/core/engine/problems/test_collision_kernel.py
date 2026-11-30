@@ -10,7 +10,7 @@ import numpy.typing as npt
 import pytest
 from scipy.interpolate import RegularGridInterpolator
 
-from skcomplex.core.engine.problems import RunStateSpec
+from skcomplex.core.engine.problems import RunState
 from skcomplex.core.engine.problems._collision_kernel import CollisionKernel
 from skcomplex.core.errors import ValidationError
 
@@ -53,7 +53,7 @@ def test_run_agrees_with_direct_quadrature_on_a_coarse_grid(cross_section: Cross
     vx, vy = np.meshgrid(centres, centres, indexing='ij')
     values = np.exp(-((vx - 1.0) ** 2) - vy**2) + np.exp(-((vx + 1.0) ** 2) - vy**2)
     kernel = CollisionKernel((size, size), (step, step), cross_section).prepare()
-    rates = kernel.run(RunStateSpec(0.0, values.ravel(), np.zeros(0))).values_.reshape(size, size)
+    rates = kernel.run(RunState(0.0, values.ravel(), np.zeros(0))).values_.reshape(size, size)
     density = RegularGridInterpolator((centres, centres), values, method='cubic', bounds_error=False, fill_value=0.0)
     probes = [(12, 12), (15, 12), (12, 15), (9, 13)]
     direct = np.array(
@@ -78,5 +78,5 @@ def test_run_conserves_the_density() -> None:
     """Test that the collision rates of a Maxwellian sum to zero, so the total density stays the same."""
     kernel = CollisionKernel((8, 8), (1.0, 1.0), lambda _speed, _cosine: 1 / (2 * np.pi)).prepare()
     density = np.exp(-((np.indices((8, 8)) - 3.5) ** 2)).prod(axis=0)
-    rates = kernel.run(RunStateSpec(0.0, density.ravel(), np.zeros(0))).values_
+    rates = kernel.run(RunState(0.0, density.ravel(), np.zeros(0))).values_
     assert abs(float(rates.sum())) < 1e-12

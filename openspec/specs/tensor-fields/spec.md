@@ -10,7 +10,7 @@ objective time derivatives to them, and project vector fields onto divergence-fr
 `StateSpec` SHALL take a rank-2 tensor symmetry, `'full'`, `'symmetric'`, `'antisymmetric'`, or `'traceless'`
 (symmetric and traceless). The element SHALL store only the independent components as real component states, and the
 namespace SHALL give the laws the full Sage matrix, with every dependent entry written in terms of the independent ones.
-`EntrySpec` SHALL report the kind `DomainKind.TENSOR` for the components.
+`Entry` SHALL report the kind `DomainKind.TENSOR` for the components.
 
 #### Scenario: Symmetric traceless tensor in two dimensions
 - **WHEN** a user declares a state `Q` with `StateSpec(tensor='traceless')` in a `FieldElement` on a 32 × 32 lattice

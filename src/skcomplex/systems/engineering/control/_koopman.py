@@ -24,7 +24,7 @@ from ....core.analysis import ModeDecompositionResult, mode_decomposition
 from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
-from ....core.components.laws import BaseLaw, CallSpec, RateLaw, UpdateLaw
+from ....core.components.laws import BaseLaw, Call, RateLaw, UpdateLaw
 from ....core.engine.backends import BaseBackend
 from ....core.engine.runtime import Trajectory
 from ....core.engine.solvers import BaseSolver
@@ -367,7 +367,7 @@ class PredictiveControlInteraction(Interaction):
         """
         super()._prepare(context)
         plant = context.plant
-        value = 0.0 if self.policy is None else CallSpec(self.policy, (plant.x, plant.y))
+        value = 0.0 if self.policy is None else Call(self.policy, (plant.x, plant.y))
         self.laws_: list[BaseLaw] = [UpdateLaw(context.control.u, value)]
 
 

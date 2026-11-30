@@ -12,7 +12,7 @@ import scipy.fft
 from ...errors import ValidationError
 from ...types import Array
 from ._base import BaseKernel
-from ._run_state_spec import RunStateSpec
+from ._run_state import RunState
 
 PADDING = (3 + math.sqrt(2)) / 2
 RANK_TOLERANCE = 1e-10
@@ -133,7 +133,7 @@ class CollisionKernel(BaseKernel):
         self.gains_ = (terms_x * repeated, terms_y)
         self.loss_ = np.sum(terms_x * terms_y * repeated, axis=0)
 
-    def _run(self, inputs: RunStateSpec | None) -> None:
+    def _run(self, inputs: RunState | None) -> None:
         """Set the collision integral at every site from the density at every site.
 
         The density is the `x` of `inputs`.

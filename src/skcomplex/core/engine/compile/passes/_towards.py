@@ -9,11 +9,11 @@ from sage.all__sagemath_symbolics import SR
 
 from ....components.laws import BaseLaw, UpdateLaw
 from ....errors import ValidationError
-from ...problems._kernel_spec import KernelSpec
+from ...problems._kernel_scope import KernelScope
 from ...problems._topology_kernel import TopologyKernel
 from .._base import BasePass
 from .._compilation import Compilation, _Block, _Declarations
-from ._specs import SpecsPass
+from ._scopes import ScopesPass
 from ._topology_functions import TopologyFunctionsPass, _Weight
 
 
@@ -65,14 +65,14 @@ class TowardsPass(BasePass):
 
     @staticmethod
     def _get_toward_specs(
-        specs: list[tuple[KernelSpec, list[BaseLaw]]],
+        specs: list[tuple[KernelScope, list[BaseLaw]]],
         declarations: _Declarations,
-    ) -> list[tuple[KernelSpec, list[BaseLaw]]]:
+    ) -> list[tuple[KernelScope, list[BaseLaw]]]:
         """Return the specs of the nodes of every request with a weight or a score.
 
         Each comes with the law to lower.
         """
-        towards: list[tuple[KernelSpec, list[BaseLaw]]] = []
+        towards: list[tuple[KernelScope, list[BaseLaw]]] = []
         for spec, laws in specs:
             for law in laws:
                 request = TopologyKernel._request_of(law)
@@ -80,9 +80,9 @@ class TowardsPass(BasePass):
                     continue
                 space, _ = TopologyFunctionsPass._request_network(spec, declarations)
                 nodes = TowardsPass._get_node_block(space, declarations)
-                node_spec = SpecsPass._get_member_spec(nodes, declarations.time)
+                node_spec = ScopesPass._get_member_spec(nodes, declarations.time)
                 references = dict(node_spec.references)
-                namespace = SpecsPass._copy_with_source(nodes, node_spec.namespace, references)
+                namespace = ScopesPass._copy_with_source(nodes, node_spec.namespace, references)
                 weights: list[BaseLaw] = [
                     UpdateLaw(_Weight(request, score=part == 'score', network=id(space)), SR(function(namespace)))
                     for part, function in (('toward', request.toward), ('score', request.score))

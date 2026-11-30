@@ -7,7 +7,7 @@ from sage.all__sagemath_symbolics import SR
 from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import CallSpec, JumpLaw, RateLaw, UpdateLaw
+from skcomplex.core.components.laws import Call, JumpLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import divergence, draw, reduction, where
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
@@ -37,7 +37,7 @@ def _system(label, laws, *, n=1.0, r=0.5, size=None, **settings):
 
 def _relative(s):
     """Return the growth, whose rate reads the values of its role by name, under any label."""
-    return [RateLaw(s.target.n, CallSpec(lambda t, values: values['target.r'] * values['target.n'], relative=True))]
+    return [RateLaw(s.target.n, Call(lambda t, values: values['target.r'] * values['target.n'], relative=True))]
 
 
 def _symbolic(s):
@@ -47,7 +47,7 @@ def _symbolic(s):
 
 def _policy(s):
     """Return the random walk, whose update draws from the stream of the simulation."""
-    return [UpdateLaw(s.target.n, CallSpec(lambda t, n, rng: n + rng.normal(), (s.target.n,), random=True))]
+    return [UpdateLaw(s.target.n, Call(lambda t, n, rng: n + rng.normal(), (s.target.n,), random=True))]
 
 
 def _batch(s):
@@ -57,13 +57,13 @@ def _batch(s):
         BATCH_SHAPES.append(np.shape(n))
         return r * n
 
-    return [RateLaw(s.target.n, CallSpec(rate, (s.target.n, s.target.r), vectorized=True))]
+    return [RateLaw(s.target.n, Call(rate, (s.target.n, s.target.r), vectorized=True))]
 
 
 def test_call_rejects_relative_names_next_to_arguments():
     """Test that a relative call takes no arguments."""
     with pytest.raises(ValidationError, match='remove the arguments'):
-        CallSpec(lambda t, n: n, (SR(1),), relative=True)._check()
+        Call(lambda t, n: n, (SR(1),), relative=True)._check()
 
 
 def test_relative_call_reads_its_own_values_under_every_label():
@@ -102,7 +102,7 @@ def test_vectorized_call_runs_once_over_the_group():
 def _mean_field(s):
     """Return the relaxation towards the mean, a rate that runs once over a whole group for every member."""
     n = s.target.n
-    return [RateLaw(n, CallSpec(lambda t, n: np.full(n.size, n.mean()) - n, (n,), vectorized=True))]
+    return [RateLaw(n, Call(lambda t, n: np.full(n.size, n.mean()) - n, (n,), vectorized=True))]
 
 
 def test_vectorized_call_reads_every_member_in_the_jacobian_pattern():
@@ -113,7 +113,7 @@ def test_vectorized_call_reads_every_member_in_the_jacobian_pattern():
 
 @pytest.mark.parametrize(
     'value',
-    [CallSpec(lambda t, values: values['target.r'] * values['target.n'], relative=True)],
+    [Call(lambda t, values: values['target.r'] * values['target.n'], relative=True)],
 )
 def test_call_options_on_numba_run_in_python(value):
     """Test that a call with an option runs on the Numba backend with the warning of the fallback."""
@@ -137,7 +137,7 @@ def test_jump_change_function_equals_the_number_on_numpy():
 
 def test_jump_change_function_reads_the_state_at_each_firing():
     """Test that each firing applies the change the function returns at the state of that firing."""
-    change = CallSpec(lambda t, values: values['target.n'], relative=True)
+    change = Call(lambda t, values: values['target.n'], relative=True)
     trajectory = _jumps(change, NumpyBackend()).set_params(random_state=0).prepare().simulate(until=20.0)
     counts = np.unique(trajectory.get_values('a.n'))
     assert set(np.log2(counts)) <= set(range(64))

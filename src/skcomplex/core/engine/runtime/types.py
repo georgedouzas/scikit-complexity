@@ -5,7 +5,7 @@
 
 from typing import Protocol
 
-from ..problems import BaseProblemSpec
+from ..problems import BaseProblem
 
 
 class ProblemRecordProtocol(Protocol):
@@ -28,7 +28,7 @@ class ProblemRecordProtocol(Protocol):
     """
 
     @property
-    def problem(self) -> BaseProblemSpec:
+    def problem(self) -> BaseProblem:
         """The compiled problem of the run."""
         ...
 

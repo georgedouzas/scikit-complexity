@@ -20,7 +20,7 @@ from ..engine.backends import BaseBackend
 from ..engine.compile import OperatorCompiler
 from ..engine.compile._learning_compiler import _LearningCompiler
 from ..engine.compile._pass_compiler import PassCompiler
-from ..engine.problems import BaseProblemSpec
+from ..engine.problems import BaseProblem
 from ..engine.problems._composite_system import _CompositeSystem
 from ..engine.runtime import BaseClock, BaseObserver, Trajectory
 from ..engine.runtime._utils import run_problem
@@ -87,7 +87,7 @@ class BaseSystem(BaseComponent[None]):
     solver_: BaseSolver
     backend_: BaseBackend
     _composite: _CompositeSystem
-    _problem: BaseProblemSpec
+    _problem: BaseProblem
     _backend: BaseBackend | None
 
     def __init__(

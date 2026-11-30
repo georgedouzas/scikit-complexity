@@ -18,7 +18,7 @@ from sage.all__sagemath_gap import libgap
 from sage.libs.gap.element import GapElement
 
 from .....core.components.spaces import BaseNeighborhood, BaseSpace
-from .....core.engine.problems import BaseProblemSpec, CompiledElementSpec, FrameSpec
+from .....core.engine.problems import BaseProblem, CompiledElement, Frame
 from .....core.engine.viz import BaseVisual
 from .....core.errors import SpaceError, SpaceTooLargeError, ValidationError
 
@@ -219,7 +219,7 @@ class CayleyVisual(BaseVisual):
         self.path = path
         self.recording = recording
 
-    def _prepare(self, context: BaseProblemSpec | None) -> None:
+    def _prepare(self, context: BaseProblem | None) -> None:
         """Keep the group, forget the edges logged in earlier runs, and set the views."""
         self.edges_: set[str] = set()
         super()._prepare(context)
@@ -230,7 +230,7 @@ class CayleyVisual(BaseVisual):
         recording.log(path, rr.GraphEdges(edges), static=True)
         self.edges_.add(path)
 
-    def _log(self, recording: rr.RecordingStream, element: CompiledElementSpec, frame: FrameSpec) -> None:
+    def _log(self, recording: rr.RecordingStream, element: CompiledElement, frame: Frame) -> None:
         """Log every chosen state of a lattice group on a group space as graph nodes.
 
         The nodes are colored.
@@ -266,7 +266,7 @@ class CayleyVisual(BaseVisual):
             )
             recording.log(path, drawn)
 
-    def _get_views(self, element: object, problem: BaseProblemSpec) -> list[rrb.View]:
+    def _get_views(self, element: object, problem: BaseProblem) -> list[rrb.View]:
         """Return one graph view per chosen state, bounded by the outer ring.
 
         Args:
@@ -281,7 +281,7 @@ class CayleyVisual(BaseVisual):
                 One graph view per chosen state, with `<path>/<state>` as origin.
         """
         space = getattr(getattr(element, 'element', None), 'space', None)
-        if not isinstance(element, CompiledElementSpec) or not isinstance(space, CayleySpace):
+        if not isinstance(element, CompiledElement) or not isinstance(space, CayleySpace):
             return []
         extent = (float(space.lengths_.max(initial=0)) + 1.0) * NODE_SPACING
         bounds = rrb.VisualBounds2D(x_range=(-extent, extent), y_range=(-extent, extent))

@@ -16,7 +16,7 @@ import numba
 import numpy as np
 from numba.core.dispatcher import Dispatcher
 
-from ...components import EntrySpec
+from ...components import Entry
 from ...components.laws import BaseLaw, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...components.laws._boundary import _BoundaryLaw
 from ...components.laws._local_rule import _LocalRuleLaw
@@ -36,18 +36,18 @@ from ..problems._edge_row_search import EdgeRowSearch
 from ..problems._edge_search import EdgeSearch
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._law_kernel import LawKernel
-from ..problems._lowered_kernels_spec import LoweredKernelsSpec
+from ..problems._lowered_kernels import LoweredKernels
 from ..problems._metric_search import MetricSearch
 from ..problems._neighborhood_kernel import _ReductionSchedule
-from ..problems._problem_spec import _Accelerated
-from ..problems._reference_spec import ReferenceSpec, _NeighborRead
+from ..problems._problem import _Accelerated
+from ..problems._reference import Reference, _NeighborRead
 from ..problems._source_loader import SourceLoader
 from ..problems._steps import step_count
 from . import _numba_components, _numba_neighbours, _numba_stencils
 from ._base import BaseBackend, _LoweredFunctions
 from ._numba_loops import LOOPS, NO_BOUNDARY
 from ._numba_printer import NumbaPrinter
-from ._support_spec import SupportSpec
+from ._support import Support
 
 FORM_KINDS: dict[FormKind, list[type]] = {
     FormKind.ODE: [RateLaw],
@@ -111,12 +111,12 @@ class NumbaBackend(BaseBackend):
     """
 
     @classmethod
-    def _get_support(cls) -> SupportSpec:
+    def _get_support(cls) -> Support:
         """Return what the backend writes functions of.
 
         It is the times, spaces, laws, noise, and orders.
         """
-        return SupportSpec(
+        return Support(
             time={_ContinuousTime, _DiscreteTime, _StaticTime},
             space={None, BaseSpace},
             laws={
@@ -160,7 +160,7 @@ class NumbaBackend(BaseBackend):
             error_msg = f'The parallel of NumbaBackend is {self.parallel!r}. Give True or False.'
             raise ValidationError(error_msg)
 
-    def _run(self, inputs: LoweredKernelsSpec | None) -> None:
+    def _run(self, inputs: LoweredKernels | None) -> None:
         """Set the numeric functions of the form of the kernels.
 
         They are compiled with Numba where every law compiles.
@@ -174,9 +174,7 @@ class NumbaBackend(BaseBackend):
                 No kernels are passed, or they have no form.
         """
         if inputs is None or inputs.form is None:
-            error_msg = (
-                'NumbaBackend runs on the kernels of a problem of one form. Pass a `LoweredKernelsSpec` to `run`.'
-            )
+            error_msg = 'NumbaBackend runs on the kernels of a problem of one form. Pass a `LoweredKernels` to `run`.'
             raise ValidationError(error_msg)
         form, size, kernels, draws = inputs.form, inputs.size, inputs.kernels, inputs.draws
         used: dict[type[BaseLaw], list[LawKernel]] = {
@@ -258,7 +256,7 @@ class NumbaBackend(BaseBackend):
         *,
         used: Mapping[type[BaseLaw], list[LawKernel]],
         compiled: Mapping[type[BaseLaw], bool],
-        changes: Mapping[int, list[tuple[ReferenceSpec, object]]],
+        changes: Mapping[int, list[tuple[Reference, object]]],
         size: int,
         module: ModuleType,
         layout: tuple[np.ndarray, list[tuple[int, np.ndarray]]],
@@ -384,7 +382,7 @@ class NumbaBackend(BaseBackend):
         return _Accelerated(iterate=lambda t, x, p, until: function(t, x, p, layout, until))
 
     @staticmethod
-    def _search_entries(search: object) -> dict[str, EntrySpec]:
+    def _search_entries(search: object) -> dict[str, Entry]:
         """Return the entries a neighbourhood search reads.
 
         They are a changing layer's edges, or positions and directions.
@@ -403,7 +401,7 @@ class NumbaBackend(BaseBackend):
     def _get_layout_entries(
         used: Mapping[type[BaseLaw], list[LawKernel]],
         reductions: _ReductionSchedule,
-    ) -> dict[str, EntrySpec]:
+    ) -> dict[str, Entry]:
         """Return every entry the kernels and the reductions of a problem read, by name."""
         entries = {
             reference.entry.name: reference.entry

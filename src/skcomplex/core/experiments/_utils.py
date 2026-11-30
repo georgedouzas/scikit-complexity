@@ -8,7 +8,7 @@ from collections.abc import Mapping
 import numpy as np
 from sklearn.base import clone
 
-from ..engine.problems import BaseProblemSpec
+from ..engine.problems import BaseProblem
 from ..engine.runtime import Trajectory
 from ..engine.solvers import BaseSolver
 from ..errors import ExperimentError, ValidationError
@@ -75,7 +75,7 @@ def build_system(source: SystemSource, arguments: Mapping[str, object], solver: 
     return system
 
 
-def get_problem(system: BaseSystem) -> BaseProblemSpec:
+def get_problem(system: BaseSystem) -> BaseProblem:
     """Return the compiled problem of a system.
 
     It prepares the system when it is not prepared yet and returns the problem `prepare` compiled, whose layouts name

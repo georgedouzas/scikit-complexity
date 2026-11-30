@@ -11,8 +11,8 @@ import rerun.blueprint as rrb
 from ...components.spaces import CellComplexSpace, LatticeSpace
 from ...errors import ValidationError
 from ...types import Array, Indices
-from ..problems import BaseProblemSpec, CompiledElementSpec, FrameSpec
-from ..problems._base_problem_spec import _CompiledAgents
+from ..problems import BaseProblem, CompiledElement, Frame
+from ..problems._base_problem import _CompiledAgents
 from ._base import BaseVisual
 
 FACES = 'faces'
@@ -76,7 +76,7 @@ class CellVisual(BaseVisual):
         self.path = path
         self.recording = recording
 
-    def _get_complex_of(self, element: CompiledElementSpec) -> CellComplexSpace:
+    def _get_complex_of(self, element: CompiledElement) -> CellComplexSpace:
         """Return the cell complex of a group.
 
         It raises an error for a group on another space or part.
@@ -221,7 +221,7 @@ class CellVisual(BaseVisual):
             return
         self._log_polygons(recording, path, space, (values, period))
 
-    def _log(self, recording: rr.RecordingStream, element: CompiledElementSpec, frame: FrameSpec) -> None:
+    def _log(self, recording: rr.RecordingStream, element: CompiledElement, frame: Frame) -> None:
         """Log the state of the group, and the face sums of a state on edges.
 
         The face sums are the oriented sums around the faces.
@@ -251,8 +251,8 @@ class CellVisual(BaseVisual):
 
     def _get_views(
         self,
-        element: CompiledElementSpec | _CompiledAgents,
-        problem: BaseProblemSpec,
+        element: CompiledElement | _CompiledAgents,
+        problem: BaseProblem,
     ) -> list[rrb.View]:
         """Return one 2D spatial view of the state of the group.
 
@@ -267,7 +267,7 @@ class CellVisual(BaseVisual):
             views:
                 The view, with `<path>/<state>` as origin.
         """
-        if not isinstance(element, CompiledElementSpec):
+        if not isinstance(element, CompiledElement):
             return []
         self._get_complex_of(element)
         state = self.state if self.state is not None else next(iter(element.states))

@@ -16,7 +16,7 @@ from sage.all__sagemath_symbolics import CC, RR, ZZ, Expression, I, oo
 from sage.modules.free_module_element import FreeModuleElement
 from sage.sets.real_set import RealSet
 
-from ....components import EntrySpec, PowerSeriesSpec, TensorSpec
+from ....components import Entry, PowerSeries, TensorEntries
 from ....components.interactions import BaseInteraction
 from ....components.interactions._wiener_process import _WienerProcess
 from ....components.laws._linear_program import _LinearProgramLaw
@@ -28,10 +28,10 @@ from ....errors import LabelError, SpaceError, ValidationError
 from ....types import Array
 from ..._utils import binding_of, components_of, declarations_of, default_of, symbol, vector
 from ...enums import ReadKind
-from ...problems._compiled_element_spec import _Variable
+from ...problems._compiled_element import _Variable
 from ...problems._field_element import _FieldElement
 from ...problems._group_element import _GroupElement
-from ...problems._reference_spec import ReferenceSpec
+from ...problems._reference import Reference
 from .._base import BasePass
 from .._compilation import ACTIVE, ENDS, MEMBERS, Compilation, _Block, _CensusRecord, _Declarations, _Node
 
@@ -50,7 +50,7 @@ class LayoutPass(BasePass):
     Read more in the user guide, under Extend the library.
 
     See Also:
-        SpecsPass: Ties the symbols of the laws to these places.
+        ScopesPass: Ties the symbols of the laws to these places.
         Compilation: Holds the layout in `layout`.
 
     Examples:
@@ -118,7 +118,7 @@ class LayoutPass(BasePass):
                     rows = record.members
                     shape, members = ((rows,), rows) if rows > 1 else ((), None)
                     name = f'{record.owner}.{kind}_{position}'
-                    entry = EntrySpec(name, declarations.ends[True], shape, RR, members)
+                    entry = Entry(name, declarations.ends[True], shape, RR, members)
                     declarations = LayoutPass._copy_with_entry(declarations, entry, np.zeros(rows), is_state=True)
         return declarations
 
@@ -253,7 +253,7 @@ class LayoutPass(BasePass):
     @staticmethod
     def _copy_with_entry(
         declarations: _Declarations,
-        entry: EntrySpec,
+        entry: Entry,
         value: Array,
         is_state: bool,
     ) -> _Declarations:
@@ -303,7 +303,7 @@ class LayoutPass(BasePass):
         is_complex = declaration.domain is CC
         start = declarations.ends[is_state]
         tensor = LayoutPass._get_tensor_of(declaration, node.space)
-        entry = EntrySpec(name, start, shape, declaration.domain, members, is_complex, declaration.period, tensor)
+        entry = Entry(name, start, shape, declaration.domain, members, is_complex, declaration.period, tensor)
         base = f'{variable}_{re.sub(r"[^0-9A-Za-z]", "_", node.path)}'
         suffixes = tensor.names if tensor is not None else range(member_shape[0] if member_shape else 0)
         names = [f'{base}_{suffix}' for suffix in suffixes] if member_shape else [base]
@@ -319,7 +319,7 @@ class LayoutPass(BasePass):
             entries={**block.entries, variable: entry},
             references={
                 **block.references,
-                **{item: ReferenceSpec(entry, is_state, column) for column, item in enumerate(components)},
+                **{item: Reference(entry, is_state, column) for column, item in enumerate(components)},
             },
             per=per,
         )
@@ -429,13 +429,13 @@ class LayoutPass(BasePass):
             given = entries.astype(float).reshape(shape)
         value = LayoutPass._coerce_value(name, given, shape, declaration.domain)
         is_state = declaration.adaptive
-        entry = EntrySpec(name, declarations.ends[is_state], shape, declaration.domain)
+        entry = Entry(name, declarations.ends[is_state], shape, declaration.domain)
         handle = symbol(f'{variable}_{re.sub(r"[^0-9A-Za-z]", "_", node.path)}', declaration.domain)
         block = replace(
             block,
             symbols={**block.symbols, variable: handle},
             entries={**block.entries, variable: entry},
-            references={**block.references, handle: ReferenceSpec(entry, is_state, 0)},
+            references={**block.references, handle: Reference(entry, is_state, 0)},
         )
         return LayoutPass._copy_with_entry(declarations, entry, value, is_state), block
 
@@ -459,13 +459,13 @@ class LayoutPass(BasePass):
             shape[axis] = -1
             values = np.broadcast_to(np.reshape(space.coordinates_[name], shape), space.shape_).ravel().copy()
             variable = f'{COORDINATE_PREFIX}{name}'
-            entry = EntrySpec(f'{block.node.path}.{variable}', declarations.ends[False], (rows,), RR, rows)
+            entry = Entry(f'{block.node.path}.{variable}', declarations.ends[False], (rows,), RR, rows)
             declarations = LayoutPass._copy_with_entry(declarations, entry, values, is_state=False)
             block = replace(
                 block,
                 symbols={**block.symbols, variable: coordinate(name)},
                 entries={**block.entries, variable: entry},
-                references={**block.references, coordinate(name): ReferenceSpec(entry, False, 0, ReadKind.MEMBER)},
+                references={**block.references, coordinate(name): Reference(entry, False, 0, ReadKind.MEMBER)},
             )
         return declarations, block
 
@@ -509,7 +509,7 @@ class LayoutPass(BasePass):
         node = block.node
         rows = node.members or 1
         shape = (rows, *np.shape(values)[1:])
-        entry = EntrySpec(f'{node.path}.{variable}', declarations.ends[False], shape, RR, rows)
+        entry = Entry(f'{node.path}.{variable}', declarations.ends[False], shape, RR, rows)
         base = f'{variable.strip("_")}_{re.sub(r"[^0-9A-Za-z]", "_", node.path)}_topology'
         items = [symbol(f'{base}_{column}', RR) for column in range(shape[1])] if len(shape) > 1 else [symbol(base, RR)]
         block = replace(
@@ -518,7 +518,7 @@ class LayoutPass(BasePass):
             entries={**block.entries, variable: entry},
             references={
                 **block.references,
-                **{item: ReferenceSpec(entry, False, column) for column, item in enumerate(items)},
+                **{item: Reference(entry, False, column) for column, item in enumerate(items)},
             },
         )
         return (
@@ -681,7 +681,7 @@ class LayoutPass(BasePass):
         return (entries,)
 
     @staticmethod
-    def _get_tensor_of(declaration: _Variable, space: BaseSpace | None) -> TensorSpec | None:
+    def _get_tensor_of(declaration: _Variable, space: BaseSpace | None) -> TensorEntries | None:
         """Return the independent components of a declared tensor state in its space.
 
         It is `None` for any other state. A tensor of a given number of rows, such as a matrix value, needs no space.
@@ -689,9 +689,9 @@ class LayoutPass(BasePass):
         if declaration.tensor is None:
             return None
         if declaration.n_dim is not None:
-            tensor = TensorSpec(declaration.tensor, declaration.n_dim)
+            tensor = TensorEntries(declaration.tensor, declaration.n_dim)
         elif space is not None:
-            tensor = TensorSpec(declaration.tensor, int(space.n_dim_))
+            tensor = TensorEntries(declaration.tensor, int(space.n_dim_))
         else:
             return None
         tensor._check()
@@ -726,7 +726,7 @@ class LayoutPass(BasePass):
         """
         if declaration.group is not None:
             return (declaration.group.size,)
-        if isinstance(declaration.domain, PowerSeriesSpec):
+        if isinstance(declaration.domain, PowerSeries):
             return (declaration.domain.order,)
         if not declaration.vector and declaration.tensor is None:
             return ()
@@ -739,7 +739,7 @@ class LayoutPass(BasePass):
                 f'{name} is a vector or a tensor, so the system that holds it or one of its parents must have a space.'
             )
             raise SpaceError(error_msg)
-        if not EntrySpec._contains(RealSet.open(0, oo), space.n_dim_) or not EntrySpec._contains(ZZ, space.n_dim_):
+        if not Entry._contains(RealSet.open(0, oo), space.n_dim_) or not Entry._contains(ZZ, space.n_dim_):
             error_msg = f'The space of {name} has n_dim = {space.n_dim_!r}, which is not a positive integer.'
             raise ValidationError(error_msg)
         tensor = LayoutPass._get_tensor_of(declaration, space)
@@ -860,15 +860,15 @@ class LayoutPass(BasePass):
             ValidationError:
                 The value is not numeric, has the wrong shape, or is outside the domain.
         """
-        if not EntrySpec._contains(domain, value):
+        if not Entry._contains(domain, value):
             error_msg = f'{name} = {LayoutPass._describe(value)} is not in its domain {domain}.'
-            if EntrySpec._contains(CC, value) and not EntrySpec._contains(RR, value):
+            if Entry._contains(CC, value) and not Entry._contains(RR, value):
                 error_msg = (
                     f'{name} = {LayoutPass._describe(value)} has a nonzero imaginary part, which its domain {domain} '
                     f'does not hold. Give {name.rpartition(".")[2]} a complex starting value to give it complex values.'
                 )
             raise ValidationError(error_msg)
-        flat = LayoutPass._get_flat_value(name, value, EntrySpec._encode(domain, value, period), shape, members)
+        flat = LayoutPass._get_flat_value(name, value, Entry._encode(domain, value, period), shape, members)
         return np.ascontiguousarray(flat).view(float) if domain is CC else np.asarray(flat, dtype=float)
 
     @staticmethod

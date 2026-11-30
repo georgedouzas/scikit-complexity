@@ -12,8 +12,8 @@ import rerun as rr
 import rerun.blueprint as rrb
 
 from ...components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, NetworkSpace
-from ..problems import AgentSnapshotResult, BaseProblemSpec, CompiledElementSpec
-from ..problems._base_problem_spec import _CompiledAgents
+from ..problems import AgentSnapshotResult, BaseProblem, CompiledElement
+from ..problems._base_problem import _CompiledAgents
 from ._base import GRID_RADIUS, NODE_SPACING, UPWARD, BaseVisual
 
 PATH_COLOR = (86, 180, 233)
@@ -89,7 +89,7 @@ class AgentsVisual(BaseVisual):
         self.path = path
         self.recording = recording
 
-    def _prepare(self, context: BaseProblemSpec | None) -> None:
+    def _prepare(self, context: BaseProblem | None) -> None:
         """Keep the agents, forget what earlier runs left, and set the views.
 
         What earlier runs left is the styled series and the color range.
@@ -225,8 +225,8 @@ class AgentsVisual(BaseVisual):
 
     def _get_views(
         self,
-        element: CompiledElementSpec | _CompiledAgents,
-        problem: BaseProblemSpec,
+        element: CompiledElement | _CompiledAgents,
+        problem: BaseProblem,
     ) -> list[rrb.View]:
         """Return the view of the agents.
 

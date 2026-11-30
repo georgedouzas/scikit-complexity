@@ -15,8 +15,8 @@ from ...components.spaces._continuous_time import _ContinuousTime
 from ...enums import FormKind, OrderKind
 from ...errors import SolverError, ValidationError
 from ...types import Array
-from ..backends import SupportSpec
-from ..problems import ProblemSpec
+from ..backends import Support
+from ..problems import Problem
 from ._solver import Solver
 
 GRID_TOLERANCE = 1e-9
@@ -46,9 +46,9 @@ class CaputoSolver(Solver):
     """
 
     @classmethod
-    def _get_support(cls) -> SupportSpec:
+    def _get_support(cls) -> Support:
         """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return SupportSpec(
+        return Support(
             time={_ContinuousTime},
             space={None, BaseSpace},
             laws={RateLaw, ConstraintLaw, _BoundaryLaw},
@@ -65,7 +65,7 @@ class CaputoSolver(Solver):
         """Return the other forms the solver also solves."""
         return frozenset({FormKind.ODE})
 
-    def _prepare(self, context: ProblemSpec | None) -> None:
+    def _prepare(self, context: Problem | None) -> None:
         """Prepare the stepper for a problem.
 
         Args:

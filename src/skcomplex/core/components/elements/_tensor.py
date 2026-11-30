@@ -5,14 +5,13 @@
 
 from dataclasses import dataclass
 
-from ...base import BaseSpec
 from ...enums import SymmetryKind
 from ...errors import ValidationError
 
 
 @dataclass(frozen=True)
-class Tensor(BaseSpec):
-    """A spec of a value that holds a square matrix of a symmetry, such as a stress.
+class Tensor:
+    """A value that holds a square matrix of a symmetry, such as a stress.
 
     It is written in `Annotated` beside the allowed values, such as `Q: Annotated[object, Tensor('traceless')] =
     0.0`. The value holds the independent entries of the matrix, row after row, such as `Q_xx` and `Q_xy` of a traceless

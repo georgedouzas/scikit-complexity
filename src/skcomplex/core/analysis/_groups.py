@@ -10,15 +10,15 @@ import scipy.sparse
 from sage.all__sagemath_symbolics import SR, Expression, max_symbolic, min_symbolic
 
 from ..base import BaseConfig
-from ..components import EntrySpec
+from ..components import Entry
 from ..components.laws.utils import where
 from ..engine._utils import components_of, domain_of, symbol
-from ..engine.problems import ProblemSpec
+from ..engine.problems import Problem
 from ..engine.problems._reduction_kernel import ReductionKernel, _Read
 from ..errors import ValidationError
 
 
-class _Expansion(BaseConfig[ProblemSpec, tuple[set[str], int]]):
+class _Expansion(BaseConfig[Problem, tuple[set[str], int]]):
     """Symbols of every group member and the explicit value of every reduction.
 
     They are those of one problem. It prepares on a compiled problem and runs on the names of the groups of one owner
@@ -38,7 +38,7 @@ class _Expansion(BaseConfig[ProblemSpec, tuple[set[str], int]]):
     def __init__(self, parameter_values: npt.NDArray[np.float64] | None = None) -> None:
         self.parameter_values = parameter_values
 
-    def _prepare(self, context: ProblemSpec | None) -> None:
+    def _prepare(self, context: Problem | None) -> None:
         """Keep the problem, start the symbols and values of its members, find components.
 
         The components found are the symbols of single components.
@@ -96,7 +96,7 @@ class _Expansion(BaseConfig[ProblemSpec, tuple[set[str], int]]):
         )
         self.expansion_ = mapping
 
-    def _get_member_symbol(self, entry: EntrySpec, column: int, member: int) -> Expression:
+    def _get_member_symbol(self, entry: Entry, column: int, member: int) -> Expression:
         """Return the symbol of one component of one member of a group."""
         key = (entry.name, column, member)
         if key not in self.symbols_:

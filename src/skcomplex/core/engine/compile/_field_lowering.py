@@ -38,15 +38,15 @@ from ...errors import ValidationError
 from ...types import Array, Indices, IntTuple
 from .._utils import domain_of, symbol
 from ..enums import ReadKind
-from ..problems import RunStateSpec
+from ..problems import RunState
 from ..problems._collision_kernel import CollisionKernel
-from ..problems._diffusive_limit_spec import DiffusiveLimitSpec
+from ..problems._diffusive_limit import DiffusiveLimit
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._field_element import _FieldElement
 from ..problems._field_operator_kernel import FieldOperatorKernel
-from ..problems._kernel_spec import KernelSpec
+from ..problems._kernel_scope import KernelScope
 from ..problems._law_kernel import LATTICE_BOUNDARIES, MODES
-from ..problems._reference_spec import ReferenceSpec, _NeighborRead
+from ..problems._reference import Reference, _NeighborRead
 from ._base import BaseLowering, BasePass
 from ._compilation import Compilation, _Declarations
 from ._flux_law import _FluxLaw
@@ -142,13 +142,13 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
     shifted_: dict[Expression, tuple[Expression, IntTuple | int]]
     derived_: dict[Expression, tuple[_FieldElement, FieldOperatorKernel]]
     limits_: list[float]
-    volume_limits_: list[DiffusiveLimitSpec]
+    volume_limits_: list[DiffusiveLimit]
     written_: dict[tuple[str, int], list[tuple[Expression, Expression]]]
     tables_: dict[tuple[object, ...], tuple[Indices, float | None]]
     solution_boundaries_: dict[Expression, tuple[str, object]]
     applied_: dict[tuple[object, ...], Expression]
 
-    def __init__(self, spec: KernelSpec) -> None:
+    def __init__(self, spec: KernelScope) -> None:
         self.spec = spec
 
     def _prepare(self, context: Compilation | None) -> None:
@@ -212,7 +212,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         }
 
     @staticmethod
-    def _get_initial_values(spec: KernelSpec, declarations: _Declarations) -> dict[Expression, float]:
+    def _get_initial_values(spec: KernelScope, declarations: _Declarations) -> dict[Expression, float]:
         """Return the initial value of every symbol of a component.
 
         For groups, it is the value of the first member.
@@ -225,7 +225,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
             if reference.entry.start + reference.column < (states if reference.is_state else parameters).size
         }
 
-    def _get_known_reference(self, item: Expression) -> ReferenceSpec:
+    def _get_known_reference(self, item: Expression) -> Reference:
         """Return the reference of a symbol of the spec.
 
         A symbol the spec does not read raises an error.
@@ -356,7 +356,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
                 self._add_reference(
                     self.spec,
                     target,
-                    ReferenceSpec(reference.entry, reference.is_state, reference.column, ReadKind.NEIGHBOR, read),
+                    Reference(reference.entry, reference.is_state, reference.column, ReadKind.NEIGHBOR, read),
                 )
                 self.shifted_[target] = (base, total)
             replacements[item] = target
@@ -762,7 +762,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         empty = np.zeros(0)
 
         def apply(values: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
-            return kernel.run(RunStateSpec(0.0, values, empty)).values_
+            return kernel.run(RunState(0.0, values, empty)).values_
 
         read = FieldOperatorKernel(operand=operand, symbols=self._get_symbols(operand), apply=apply)
         return self._get_derived(place, read.prepare())
@@ -816,7 +816,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
             for reference in references
             if reference.source in {ReadKind.MEMBER, ReadKind.NEIGHBOR, ReadKind.DERIVED}
         )
-        self._add_reference(self.spec, target, ReferenceSpec(entry, True, 0, ReadKind.DERIVED, read))
+        self._add_reference(self.spec, target, Reference(entry, True, 0, ReadKind.DERIVED, read))
         self.derived_[target] = (place, read)
         return target
 
@@ -1239,7 +1239,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         if not callable(function):
             error_msg = f'A compiled printer returns a function, not a {type(function).__name__}.'
             raise TypeError(error_msg)
-        self.volume_limits_.append(DiffusiveLimitSpec(function, tuple(references), stiffness))
+        self.volume_limits_.append(DiffusiveLimit(function, tuple(references), stiffness))
 
     def _note_limit(self, value: object) -> None:
         """Record the diffusive step limit of the Laplacians in a law value.

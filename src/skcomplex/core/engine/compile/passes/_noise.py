@@ -20,7 +20,7 @@ from ....components.laws._noise import NOISE_CONVENTIONS
 from ....errors import ValidationError
 from ....types import ProcessKey
 from ..._utils import components_of
-from ...problems._kernel_spec import KernelSpec
+from ...problems._kernel_scope import KernelScope
 from .._base import BasePass
 from .._compilation import Compilation, _Declarations
 
@@ -29,7 +29,7 @@ from .._compilation import Compilation, _Declarations
 class _NoiseTerm:
     """Amplitude of a noise law on one state component, with the process it draws."""
 
-    spec: KernelSpec
+    spec: KernelScope
     law: NoiseLaw
     target: Expression
     state: tuple[str, int]
@@ -136,9 +136,9 @@ class NoisePass(BasePass):
 
     @staticmethod
     def _copy_with_noise_corrections(
-        specs: list[tuple[KernelSpec, list[BaseLaw]]],
+        specs: list[tuple[KernelScope, list[BaseLaw]]],
         declarations: _Declarations,
-    ) -> list[tuple[KernelSpec, list[BaseLaw]]]:
+    ) -> list[tuple[KernelScope, list[BaseLaw]]]:
         """Return laws with the drift correction of every noise law of a convention.
 
         The correction follows the law, in the Itô form.
@@ -161,7 +161,7 @@ class NoisePass(BasePass):
 
     @staticmethod
     def _get_noise_terms(
-        specs: list[tuple[KernelSpec, list[BaseLaw]]],
+        specs: list[tuple[KernelScope, list[BaseLaw]]],
         declarations: _Declarations,
     ) -> list[_NoiseTerm]:
         """Return every component of every noise law.
@@ -189,7 +189,7 @@ class NoisePass(BasePass):
         return terms
 
     @staticmethod
-    def _get_process_key(spec: KernelSpec, item: object, declarations: _Declarations) -> ProcessKey:
+    def _get_process_key(spec: KernelScope, item: object, declarations: _Declarations) -> ProcessKey:
         """Return the process a label or a handle of a noise law names.
 
         It is a local label or a Wiener process.
@@ -206,7 +206,7 @@ class NoisePass(BasePass):
         return ('wiener', *found)
 
     @staticmethod
-    def _get_process_keys(spec: KernelSpec, law: NoiseLaw, declarations: _Declarations) -> list[ProcessKey | None]:
+    def _get_process_keys(spec: KernelScope, law: NoiseLaw, declarations: _Declarations) -> list[ProcessKey | None]:
         """Return the process of every component of the target of a noise law.
 
         It is `None` for an independent process.

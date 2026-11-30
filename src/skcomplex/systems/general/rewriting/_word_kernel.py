@@ -14,11 +14,11 @@ import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression
 
-from ....core.engine.problems import BaseKernel, BaseProblemSpec, ExpressionPrinter, RunStateSpec
+from ....core.engine.problems import BaseKernel, BaseProblem, ExpressionPrinter, RunState
 from ....core.engine.types import Arrays
 from ....core.errors import RewritingError
 from . import _word
-from ._base_structure_spec import BaseStructureSpec
+from ._base_structure import BaseStructure
 from ._production import ProductionLaw
 from ._rewriting_loops import (
     ACTION_CODES,
@@ -36,7 +36,7 @@ from ._rewriting_loops import (
     _neighbors,
     _walk_word,
 )
-from ._word_structure_spec import WordStructureSpec
+from ._word_structure import WordStructure
 from .types import Letters, Module
 
 IDENTIFIER = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*$')
@@ -125,7 +125,7 @@ class WordKernel(BaseKernel):
             The current word with its geometry, set by `prepare` and rewritten by `run`.
     """
 
-    values_: WordStructureSpec
+    values_: WordStructure
 
     def __init__(
         self,
@@ -343,12 +343,12 @@ class WordKernel(BaseKernel):
                 The problem whose initial parameters the run starts from.
         """
         self._compile()
-        if not isinstance(context, BaseProblemSpec):
+        if not isinstance(context, BaseProblem):
             error_msg = f'Word {self.path!r} starts from the initial parameters of a problem, but got none.'
             raise RewritingError(error_msg)
         self.values_ = self._get_initial(context.initial_parameters)
 
-    def _run(self, inputs: RunStateSpec | None) -> None:
+    def _run(self, inputs: RunState | None) -> None:
         """Rewrite the current word once, every module in parallel.
 
         The rewrite reads the parameters and the random stream.
@@ -358,12 +358,12 @@ class WordKernel(BaseKernel):
             raise RewritingError(error_msg)
         self.values_ = self._rewrite(self.values_, inputs.p, inputs.rng)
 
-    def _get_initial(self, values: npt.NDArray[np.float64]) -> WordStructureSpec:
+    def _get_initial(self, values: npt.NDArray[np.float64]) -> WordStructure:
         """Return the word at generation 0, the axiom with its geometry."""
         del values
         return self._get_structure(self.codes, self.table, 0)
 
-    def get_counts(self, word: WordStructureSpec) -> list[float]:
+    def get_counts(self, word: WordStructure) -> list[float]:
         """Return the count of every counted symbol and the size of a word.
 
         Args:
@@ -397,7 +397,7 @@ class WordKernel(BaseKernel):
 
     def _choose(
         self,
-        word: WordStructureSpec,
+        word: WordStructure,
         values: npt.NDArray[np.float64],
         rng: np.random.Generator,
     ) -> npt.NDArray[np.int64]:
@@ -432,10 +432,10 @@ class WordKernel(BaseKernel):
 
     def _rewrite(
         self,
-        word: WordStructureSpec,
+        word: WordStructure,
         values: npt.NDArray[np.float64],
         rng: np.random.Generator,
-    ) -> WordStructureSpec:
+    ) -> WordStructure:
         """Return the word of the next generation, every module rewritten in parallel.
 
         Args:
@@ -492,16 +492,16 @@ class WordKernel(BaseKernel):
         codes: npt.NDArray[np.int64],
         table: npt.NDArray[np.float64],
         generation: int,
-    ) -> WordStructureSpec:
+    ) -> WordStructure:
         """Return a word with the segments its geometry draws."""
-        frozen_codes = BaseStructureSpec._get_frozen(codes, np.int64)
-        frozen_table = BaseStructureSpec._get_frozen(table, np.float64)
+        frozen_codes = BaseStructure._get_frozen(codes, np.int64)
+        frozen_table = BaseStructure._get_frozen(table, np.float64)
         if self.word.angle is None:
-            return WordStructureSpec(self.names, frozen_codes, frozen_table, generation)
+            return WordStructure(self.names, frozen_codes, frozen_table, generation)
         segments, depths = self._interpret(self.word, self.actions[codes], table, generation)
-        strokes = BaseStructureSpec._get_frozen(segments, np.float64)
-        frozen_depths = BaseStructureSpec._get_frozen(depths, np.int64)
-        return WordStructureSpec(
+        strokes = BaseStructure._get_frozen(segments, np.float64)
+        frozen_depths = BaseStructure._get_frozen(depths, np.int64)
+        return WordStructure(
             self.names,
             frozen_codes,
             frozen_table,

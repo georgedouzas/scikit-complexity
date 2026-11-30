@@ -9,7 +9,7 @@ from typing import cast
 import numpy as np
 from sage.structure.element import Matrix
 
-from ...components import TensorSpec
+from ...components import TensorEntries
 from ...components._state import _State
 from ...components.elements import BaseElement
 from ...components.spaces import BaseSpace, CellComplexSpace, LatticeSpace, NetworkSpace
@@ -115,7 +115,7 @@ class _FieldElement(_GroupElement):
         """Return the scheme of a finite-volume field, the default one without a scheme."""
         return _FiniteVolumeScheme() if self.scheme is None else self.scheme
 
-    def _get_tensor_of(self, state: str) -> TensorSpec | None:
+    def _get_tensor_of(self, state: str) -> TensorEntries | None:
         """Return the independent components of a tensor state of the element.
 
         The result is `None` for any other state.
@@ -123,7 +123,7 @@ class _FieldElement(_GroupElement):
         spec = self._get_member_specs().get(state)
         if not isinstance(spec, _State) or spec.tensor is None:
             return None
-        tensor = TensorSpec(spec.tensor, int(cast(BaseSpace, self.space).prepare().n_dim_))
+        tensor = TensorEntries(spec.tensor, int(cast(BaseSpace, self.space).prepare().n_dim_))
         tensor._check()
         return tensor
 

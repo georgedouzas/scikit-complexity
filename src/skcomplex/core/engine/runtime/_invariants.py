@@ -8,7 +8,7 @@ from collections.abc import Mapping
 import numpy as np
 
 from ...errors import ConservationError, ValidationError
-from ..problems import BaseProblemSpec, FrameSpec
+from ..problems import BaseProblem, Frame
 from ._base import BaseObserver
 
 
@@ -75,7 +75,7 @@ class InvariantObserver(BaseObserver):
                 )
                 raise ValidationError(error_msg)
 
-    def _prepare(self, context: BaseProblemSpec | None) -> None:
+    def _prepare(self, context: BaseProblem | None) -> None:
         """Forget the values of the invariants of an earlier run.
 
         Args:
@@ -85,7 +85,7 @@ class InvariantObserver(BaseObserver):
         del context
         self.initial_: dict[str, float] = {}
 
-    def _run(self, frame: FrameSpec | None = None) -> None:
+    def _run(self, frame: Frame | None = None) -> None:
         """Check the invariants of a frame against the first frame.
 
         Args:

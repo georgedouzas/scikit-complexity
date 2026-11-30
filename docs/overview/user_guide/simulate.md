@@ -356,7 +356,7 @@ The positions of the molecules form an array of 51 frames, 50,000 molecules, and
 
 ### Compiled functions in laws
 
-A law can call a fast function of its own, once per member, with `CallSpec(function, arguments)`. Here a herd of 2000
+A law can call a fast function of its own, once per member, with `Call(function, arguments)`. Here a herd of 2000
 groups grows at a rate that saturates with its size.
 
 ```python
@@ -364,7 +364,7 @@ import numba
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import CallSpec, RateLaw
+from skcomplex.core.components.laws import Call, RateLaw
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 
@@ -382,7 +382,7 @@ class Saturation(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [RateLaw(s.target.n, CallSpec(saturating, (s.target.n, s.r)))]
+        self.laws_ = [RateLaw(s.target.n, Call(saturating, (s.target.n, s.r)))]
 
 
 herds = Element('herds', values={'n': 1.0}, size=2000)

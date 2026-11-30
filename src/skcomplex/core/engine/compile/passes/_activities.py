@@ -24,7 +24,7 @@ from ....types import Indices
 from ...enums import ReadKind
 from ...problems._activity_recorder import _ActivityRecorder
 from ...problems._expression_printer import ExpressionPrinter
-from ...problems._kernel_spec import KernelSpec
+from ...problems._kernel_scope import KernelScope
 from .._base import BasePass
 from .._compilation import Compilation, _Declarations
 
@@ -95,7 +95,7 @@ class ActivitiesPass(BasePass):
 
     @staticmethod
     def _get_recorder(
-        spec: KernelSpec,
+        spec: KernelScope,
         law: UpdateLaw | _LocalRuleLaw,
         declarations: _Declarations,
     ) -> _ActivityRecorder:

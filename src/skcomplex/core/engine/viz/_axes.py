@@ -9,8 +9,8 @@ import rerun.blueprint as rrb
 
 from ...errors import ValidationError
 from ...types import Array
-from ..problems import BaseProblemSpec, CompiledElementSpec, FrameSpec
-from ..problems._base_problem_spec import _CompiledAgents
+from ..problems import BaseProblem, CompiledElement, Frame
+from ..problems._base_problem import _CompiledAgents
 from ._base import BaseVisual
 
 IMAGE_RANK = 2
@@ -76,7 +76,7 @@ class AxisVisual(BaseVisual):
         self.scalar = scalar
         self.every = every
 
-    def _prepare(self, context: BaseProblemSpec | None) -> None:
+    def _prepare(self, context: BaseProblem | None) -> None:
         """Raise an error for a spacing of sites that is not positive.
 
         Args:
@@ -90,8 +90,8 @@ class AxisVisual(BaseVisual):
 
     def _get_views(
         self,
-        element: CompiledElementSpec | _CompiledAgents,
-        problem: BaseProblemSpec,
+        element: CompiledElement | _CompiledAgents,
+        problem: BaseProblem,
     ) -> list[rrb.View]:
         """Return the 2D spatial view of the axes and the image.
 
@@ -134,7 +134,7 @@ class AxisVisual(BaseVisual):
         centres = self.sites_[:, ::-1].astype(float)
         return list(np.stack([centres - reach, centres + reach], axis=1))
 
-    def _log(self, recording: rr.RecordingStream, element: CompiledElementSpec, frame: FrameSpec) -> None:
+    def _log(self, recording: rr.RecordingStream, element: CompiledElement, frame: Frame) -> None:
         """Log the axes or the arrows at the sampled sites, and the image of the scalar.
 
         Args:

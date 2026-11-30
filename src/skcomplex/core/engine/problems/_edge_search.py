@@ -6,10 +6,10 @@
 
 import numpy as np
 
-from ...components import EntrySpec
+from ...components import Entry
 from ...types import Indices
 from ._base import BaseSearch
-from ._run_state_spec import RunStateSpec
+from ._run_state import RunState
 
 
 class EdgeSearch(BaseSearch):
@@ -44,9 +44,9 @@ class EdgeSearch(BaseSearch):
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.engine.problems import RunStateSpec
+        >>> from skcomplex.core.engine.problems import RunState
         >>> from skcomplex.core.engine.problems._edge_search import EdgeSearch
-        >>> state = RunStateSpec(0.0, np.zeros(0), np.zeros(0))
+        >>> state = RunState(0.0, np.zeros(0), np.zeros(0))
         >>> [ends.tolist() for ends in EdgeSearch(np.array([0, 1]), np.array([1, 2])).prepare().run(state).pairs_]
         [[0, 1], [1, 2]]
     """
@@ -57,8 +57,8 @@ class EdgeSearch(BaseSearch):
         self,
         sources: Indices,
         targets: Indices,
-        source: EntrySpec | None = None,
-        target: EntrySpec | None = None,
+        source: Entry | None = None,
+        target: Entry | None = None,
     ) -> None:
         self.sources = sources
         self.targets = targets
@@ -70,7 +70,7 @@ class EdgeSearch(BaseSearch):
         """Number of edges, the capacity of a changing layer."""
         return int(self.sources.size if self.source is None else self.source.rows)
 
-    def _run(self, inputs: RunStateSpec | None) -> None:
+    def _run(self, inputs: RunState | None) -> None:
         """Set the source and target node of every edge."""
         state = self._get_state_of(inputs)
         p = state.p

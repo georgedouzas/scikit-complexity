@@ -7,7 +7,7 @@
 import qutip
 from qutip.solver import solver_base
 
-from .....core.engine.problems import OperatorProblemSpec
+from .....core.engine.problems import OperatorProblem
 from .....core.types import Array
 from ._operator import OperatorSolver
 
@@ -53,7 +53,7 @@ class UnitarySolver(OperatorSolver):
         -1.0
     """
 
-    def _get_unsupported(self, problem: OperatorProblemSpec) -> list[str]:
+    def _get_unsupported(self, problem: OperatorProblem) -> list[str]:
         """Return the dissipators or the density matrix of a problem.
 
         Unitary evolution does not run them.

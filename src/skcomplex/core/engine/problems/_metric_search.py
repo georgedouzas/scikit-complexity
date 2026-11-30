@@ -11,12 +11,12 @@ import numpy as np
 import numpy.typing as npt
 from scipy.spatial import Delaunay, QhullError, cKDTree
 
-from ...components import EntrySpec
+from ...components import Entry
 from ...components.spaces import DelaunayNeighborhood, NearestNeighborhood, RadiusNeighborhood
 from ...types import Array, Indices
 from ..types import EdgesFound, Pairs
 from ._base import BaseSearch
-from ._run_state_spec import RunStateSpec
+from ._run_state import RunState
 
 
 @dataclass(frozen=True)
@@ -37,7 +37,7 @@ class _Direction:
             Whether the value is a state, read from the state vector, or a parameter, read from the parameters.
     """
 
-    entry: EntrySpec
+    entry: Entry
     angle: bool
     is_state: bool = True
 
@@ -105,7 +105,7 @@ class MetricSearch(BaseSearch):
     def __init__(
         self,
         neighbourhood: RadiusNeighborhood | NearestNeighborhood | DelaunayNeighborhood,
-        positions: EntrySpec | tuple[EntrySpec, ...],
+        positions: Entry | tuple[Entry, ...],
         periods: tuple[float, ...] | None = None,
         direction: _Direction | None = None,
     ) -> None:
@@ -175,7 +175,7 @@ class MetricSearch(BaseSearch):
         periods = np.asarray(self.periods)
         return difference - periods * np.rint(difference / periods)
 
-    def _run(self, inputs: RunStateSpec | None) -> None:
+    def _run(self, inputs: RunState | None) -> None:
         """Set the neighbours of every member at the current positions."""
         state = self._get_state_of(inputs)
         x, q = state.x, state.p

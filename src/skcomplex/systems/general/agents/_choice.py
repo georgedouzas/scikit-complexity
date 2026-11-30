@@ -13,7 +13,6 @@ from sage.all__sagemath_symbolics import SR, Expression, exp, oo
 from sage.sets.real_set import RealSet
 from scipy.special import expit, softmax
 
-from ....core.base import BaseSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import draw, where
@@ -166,7 +165,7 @@ class ChoiceInteraction(Interaction):
 
     def _check_variants(self) -> None:
         """Raise an error for an unknown variant."""
-        self._check_variant('rule', self.rule, RULES, (BaseSpec,))
+        self._check_variant('rule', self.rule, RULES, custom=True)
         for name, value, variants in (
             ('schedule', self.schedule, SCHEDULES),
             ('proposal', self.proposal, PROPOSALS),

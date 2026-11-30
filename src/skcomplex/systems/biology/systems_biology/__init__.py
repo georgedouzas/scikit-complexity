@@ -92,7 +92,7 @@ from ._probabilistic import (
     ProbabilisticNodeElement,
 )
 from ._regulatory_fba import GlucoseSensorInteraction, RegulatoryFBASystem
-from ._structure_spec import StructureSpec
+from ._structure import Structure
 from ._structures import read_biopython_structure, read_structure, read_trajectory, write_structure
 
 __all__: list[str] = [
@@ -158,7 +158,7 @@ __all__: list[str] = [
     'RepressionInteraction',
     'SSystemInteraction',
     'SpeciesElement',
-    'StructureSpec',
+    'Structure',
     'TcaFluxBalanceInteraction',
     'ThreeGeneBooleanNetworkSystem',
     'ThreeWayFateDecisionSystem',

@@ -10,15 +10,15 @@ import numpy as np
 from sage.all__sagemath_symbolics import RR, SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from ....components import EntrySpec
+from ....components import Entry
 from ....components.laws import BaseLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ....components.laws._boundary import _BoundaryLaw
 from ....errors import PipelineError, ValidationError
 from ..._utils import symbol, vector
 from ...enums import ReadKind
 from ...problems._expression_printer import ExpressionPrinter
-from ...problems._kernel_spec import KernelSpec
-from ...problems._reference_spec import ReferenceSpec
+from ...problems._kernel_scope import KernelScope
+from ...problems._reference import Reference
 from .._base import BasePass
 from .._compilation import Compilation, _Declarations, _DelayedState
 from ._layout import LayoutPass
@@ -62,14 +62,14 @@ class DelaysPass(BasePass):
         compilation.delays, compilation.placeholders, compilation.events = [], {}, []
         compilation.delayed = []
         for spec, laws in Compilation._get_required(compilation.ordered, 'ordered'):
-            references: dict[Expression, ReferenceSpec] = {}
+            references: dict[Expression, Reference] = {}
             compilation.delayed.append((spec, self._copy_with_delays(spec, laws, compilation, references)))
             if references:
                 compilation._replace_specs({id(spec): replace(spec, references={**spec.references, **references})})
 
     @staticmethod
     def _get_delay_minimum(
-        spec: KernelSpec,
+        spec: KernelScope,
         tau: Expression,
         minimum: Expression | None,
         declarations: _Declarations,
@@ -105,9 +105,9 @@ class DelaysPass(BasePass):
     @staticmethod
     def _substitute_delays(
         value: object,
-        spec: KernelSpec,
+        spec: KernelScope,
         compilation: Compilation,
-        references: dict[Expression, ReferenceSpec],
+        references: dict[Expression, Reference],
     ) -> object:
         """Return a law value with every delayed state replaced by a hidden parameter.
 
@@ -138,7 +138,7 @@ class DelaysPass(BasePass):
             if key in placeholders:
                 placeholder = placeholders[key]
                 hidden = next(delay.entry for delay in delays if delay.symbol is placeholder)
-                references[placeholder] = ReferenceSpec(hidden, False, 0, reference.source)
+                references[placeholder] = Reference(hidden, False, 0, reference.source)
                 replacements[call] = placeholder
                 continue
             declarations = Compilation._get_required(compilation.layout, 'layout')
@@ -151,7 +151,7 @@ class DelaysPass(BasePass):
             )
             initial = np.concatenate([np.zeros(0), *declarations.initial_states])[indices]
             index = len(delays)
-            hidden = EntrySpec(
+            hidden = Entry(
                 f'__delayed_{index}',
                 declarations.ends[False],
                 (members,) if members is not None else (),
@@ -162,7 +162,7 @@ class DelaysPass(BasePass):
             declarations = LayoutPass._copy_with_entry(declarations, hidden, values, is_state=False)
             compilation.layout = declarations
             placeholder = symbol(f'_delayed_{index}')
-            references[placeholder] = ReferenceSpec(hidden, False, 0, reference.source)
+            references[placeholder] = Reference(hidden, False, 0, reference.source)
             delays.append(
                 _DelayedState(
                     entry=hidden,
@@ -180,10 +180,10 @@ class DelaysPass(BasePass):
 
     @staticmethod
     def _copy_with_delays(
-        spec: KernelSpec,
+        spec: KernelScope,
         laws: list[BaseLaw],
         compilation: Compilation,
-        references: dict[Expression, ReferenceSpec],
+        references: dict[Expression, Reference],
     ) -> list[BaseLaw]:
         """Return laws with delayed states read through hidden parameters.
 

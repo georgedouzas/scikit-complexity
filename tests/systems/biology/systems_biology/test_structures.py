@@ -11,7 +11,7 @@ from skcomplex.core.analysis import chain_shape
 from skcomplex.core.errors import AnalysisError, ValidationError
 from skcomplex.systems.biology.systems_biology import (
     BackboneGeometry,
-    StructureSpec,
+    Structure,
     fuzzy_oil_drop_measures,
     read_kyte_doolittle_scale,
     read_structure,
@@ -99,9 +99,9 @@ def test_read_structure_rejects_an_unknown_source():
 def test_structure_spec_rejects_wrong_shapes():
     """Test that coordinates of another shape, and names of another length, raise errors."""
     with pytest.raises(ValidationError, match='systems by atoms'):
-        StructureSpec(np.zeros((2, 3)), (), (), (), ())._check()
+        Structure(np.zeros((2, 3)), (), (), (), ())._check()
     with pytest.raises(ValidationError, match='one entry'):
-        StructureSpec(np.zeros((1, 2, 3)), ('N',), ('GLY',), (1,), ('A',))._check()
+        Structure(np.zeros((1, 2, 3)), ('N',), ('GLY',), (1,), ('A',))._check()
 
 
 def test_read_trajectory_reads_a_dcd_file(tmp_path):
@@ -137,7 +137,7 @@ def test_backbone_rejects_angles_of_another_length():
 
 def test_backbone_rejects_two_chains():
     """Test that a structure of two chains raises an error."""
-    structure = StructureSpec(np.zeros((1, 2, 3)), ('N', 'N'), ('GLY', 'GLY'), (1, 1), ('A', 'B'))
+    structure = Structure(np.zeros((1, 2, 3)), ('N', 'N'), ('GLY', 'GLY'), (1, 1), ('A', 'B'))
     with pytest.raises(ValidationError, match='one chain'):
         BackboneGeometry(structure).prepare()
 
@@ -205,7 +205,7 @@ def test_curves_of_fig_1_41_give_the_values_the_book_prints_for_them(monkeypatch
 
     count = len(FIGURE_THEORETICAL)
     numbers = tuple(range(count))
-    structure = StructureSpec(np.zeros((1, count, 3)), ('CA',) * count, ('GLY',) * count, numbers, ('A',) * count)
+    structure = Structure(np.zeros((1, count, 3)), ('CA',) * count, ('GLY',) * count, numbers, ('A',) * count)
     observed = FIGURE_OBSERVED / FIGURE_OBSERVED.sum()
     factor = fuzzy_oil_drop_measures(structure=structure, kind='environment-factor', observed=observed).values[0]
     assert factor == pytest.approx(0.5, abs=0.02)

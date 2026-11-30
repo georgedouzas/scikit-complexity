@@ -19,14 +19,14 @@ from ...enums import FormKind, OrderKind
 from ...errors import SolverError
 from ...types import Array, ComplexArray
 from .._utils import symbol
-from ..backends import SupportSpec
+from ..backends import Support
 from ..compile._field_lowering import FieldLowering
-from ..problems import ProblemSpec
+from ..problems import Problem
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._field_element import _FieldElement
 from ..problems._law_kernel import LATTICE_BOUNDARIES
-from ..problems._linear_term_spec import LinearTermSpec
-from ..problems._reference_spec import ReferenceSpec
+from ..problems._linear_term import LinearTerm
+from ..problems._reference import Reference
 from ..problems._steps import step_count
 from ..types import SpectralBlock
 from ._solver import Solver
@@ -67,9 +67,9 @@ class SplitSolver(Solver):
     """
 
     @classmethod
-    def _get_support(cls) -> SupportSpec:
+    def _get_support(cls) -> Support:
         """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return SupportSpec(
+        return Support(
             time={_ContinuousTime},
             space={None, BaseSpace},
             laws={_LinearProgramLaw, RateLaw, _BoundaryLaw},
@@ -95,7 +95,7 @@ class SplitSolver(Solver):
     ) -> None:
         self.dt = dt
 
-    def _prepare(self, context: ProblemSpec | None) -> None:
+    def _prepare(self, context: Problem | None) -> None:
         """Prepare the stepper and check that the problem has linear terms to treat apart.
 
         Args:
@@ -137,8 +137,8 @@ class SplitSolver(Solver):
     def _build_operator(self, p: Array) -> None:
         """Build the linear part for parameter values when they change."""
         if self._parameters is None or not np.array_equal(p, self._parameters):
-            groups: dict[int, list[tuple[LinearTermSpec, complex]]] = {}
-            triplets: list[tuple[ReferenceSpec, ReferenceSpec, csr_matrix]] = []
+            groups: dict[int, list[tuple[LinearTerm, complex]]] = {}
+            triplets: list[tuple[Reference, Reference, csr_matrix]] = []
             for term in self.problem_.linear:
                 coefficient = self._get_coefficient(term, p)
                 if term.place.discretization != 'spectral':
@@ -272,7 +272,7 @@ class SplitSolver(Solver):
         return state
 
     @staticmethod
-    def _get_lattice_operator(name: str, axis: int, place: _FieldElement, reference: ReferenceSpec) -> csr_matrix:
+    def _get_lattice_operator(name: str, axis: int, place: _FieldElement, reference: Reference) -> csr_matrix:
         """Return the stencil matrix of a finite-difference operator on a field state.
 
         Its boundary values are left out.
@@ -311,7 +311,7 @@ class SplitSolver(Solver):
         raise SolverError(error_msg)
 
     @staticmethod
-    def _get_term_matrix(term: LinearTermSpec, coefficient: float | Array) -> csr_matrix:
+    def _get_term_matrix(term: LinearTerm, coefficient: float | Array) -> csr_matrix:
         """Return the sparse matrix of a linear term of a field.
 
         The field is a finite-difference or finite element field.
@@ -329,8 +329,8 @@ class SplitSolver(Solver):
 
     @staticmethod
     def _get_sparse(
-        triplets: list[tuple[ReferenceSpec, ReferenceSpec, csr_matrix]],
-        problem: ProblemSpec,
+        triplets: list[tuple[Reference, Reference, csr_matrix]],
+        problem: Problem,
     ) -> csr_matrix | None:
         """Return the sparse matrix of linear terms over the whole state vector.
 
@@ -356,13 +356,13 @@ class SplitSolver(Solver):
         return sparse
 
     @staticmethod
-    def _get_spectral_block(terms: list[tuple[LinearTermSpec, complex]]) -> SpectralBlock:
+    def _get_spectral_block(terms: list[tuple[LinearTerm, complex]]) -> SpectralBlock:
         """Return the Fourier block of the linear terms of one spectral field.
 
         The terms are those of the states of the field.
         """
         place = terms[0][0].place
-        states: dict[tuple[str, int], ReferenceSpec] = {}
+        states: dict[tuple[str, int], Reference] = {}
         for term, _ in terms:
             for reference in (term.target, term.source):
                 states.setdefault((reference.entry.name, reference.column), reference)
@@ -391,7 +391,7 @@ class SplitSolver(Solver):
         return FieldLowering._get_mesh_laplacian(space)
 
     @staticmethod
-    def _get_coefficient(term: LinearTermSpec, p: Array) -> float | Array:
+    def _get_coefficient(term: LinearTerm, p: Array) -> float | Array:
         """Return the value of a linear term's coefficient.
 
         It is a number or one value per member.
@@ -414,6 +414,6 @@ class SplitSolver(Solver):
         return float(coefficient) if coefficient.ndim == 0 else coefficient
 
     @staticmethod
-    def _get_rows(reference: ReferenceSpec) -> npt.NDArray[np.intp]:
+    def _get_rows(reference: Reference) -> npt.NDArray[np.intp]:
         """Return the flat state index of a component for every member."""
         return reference.flat_indices

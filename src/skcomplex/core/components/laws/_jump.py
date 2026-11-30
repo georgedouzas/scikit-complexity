@@ -12,7 +12,7 @@ from sage.all__sagemath_symbolics import SR, Expression
 from ...errors import ValidationError
 from ..spaces._continuous_time import _ContinuousTime
 from ._base import BaseLaw
-from ._call_spec import CallSpec
+from ._call import Call
 from ._requirements_result import RequirementsResult
 from ._topology_request import _TopologyRequest
 
@@ -35,7 +35,7 @@ class JumpLaw(BaseLaw):
 
     Args:
         rate:
-            How often the event fires per unit of time, a symbolic expression, a `CallSpec`, or a function
+            How often the event fires per unit of time, a symbolic expression, a `Call`, or a function
             `f(t, values)`, or `None` with a waiting time.
 
         changes:
@@ -133,9 +133,9 @@ class JumpLaw(BaseLaw):
         raise ValidationError(error_msg)
 
     def _check_reset(self) -> None:
-        """Raise an error for a `CallSpec` as the waiting time or a function in the reset."""
-        if isinstance(self.waiting, CallSpec):
-            error_msg = 'The waiting time of a jump takes a function `f(rng, size=, t=, **values)`, not a `CallSpec`.'
+        """Raise an error for a `Call` as the waiting time or a function in the reset."""
+        if isinstance(self.waiting, Call):
+            error_msg = 'The waiting time of a jump takes a function `f(rng, size=, t=, **values)`, not a `Call`.'
             raise ValidationError(error_msg)
         if any(self._is_function(value) for value in (self.reset or {}).values()):
             error_msg = (

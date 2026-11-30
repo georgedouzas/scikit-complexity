@@ -78,7 +78,7 @@ and the functions you pass.
 - Functions are callables of the namespace `s` that return symbolic expressions, such as
   `rate=lambda s: -s.k * s.target.x`. Where an argument allows it, a number stands for a constant function.
 - A variant is a string checked against the constants of its module, such as `mode='increment'`. A variant that
-  carries an algorithm of its own is a frozen spec instead, such as the totalistic rule of a cellular automaton.
+  carries an algorithm of its own is a frozen dataclass instead, such as the totalistic rule of a cellular automaton.
 
 ## What enters the core
 

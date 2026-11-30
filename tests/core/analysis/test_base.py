@@ -313,7 +313,7 @@ def test_surface_holds_analysis_functions_and_results():
     """Test that the public names of the analysis package are functions, frozen results, and frozen values."""
     for name in skcomplex.core.analysis.__all__:
         item = getattr(skcomplex.core.analysis, name)
-        if name.endswith(('Result', 'Spec', 'Tags')):
+        if inspect.isclass(item):
             assert dataclasses.is_dataclass(item)
             assert item.__dataclass_params__.frozen
         else:

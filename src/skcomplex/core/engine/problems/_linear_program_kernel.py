@@ -15,8 +15,8 @@ from ...errors import InfeasibleError, SolverError
 from ...types import Array, Indices
 from ..enums import LinearProgramBound
 from ._base import BaseKernel
-from ._reference_spec import ReferenceSpec
-from ._run_state_spec import RunStateSpec
+from ._reference import Reference
+from ._run_state import RunState
 
 INFINITY = highspy.kHighsInf
 OBJECTIVE_TOLERANCE = 5e-10
@@ -213,7 +213,7 @@ class _LinearProgram:
     sides: tuple[_LinearProgramSide, ...] = field(default=(), repr=False)
     entries: Indices = field(default_factory=lambda: np.zeros((0, 3), dtype=np.intp), repr=False)
     function: Callable[..., list[npt.ArrayLike]] | None = field(default=None, repr=False)
-    arguments: tuple[ReferenceSpec, ...] = field(default=(), repr=False)
+    arguments: tuple[Reference, ...] = field(default=(), repr=False)
     members: int = 1
     activity: tuple[int, ...] = ()
     costs: Array = field(default_factory=lambda: np.zeros((0, 0)), repr=False)
@@ -293,7 +293,7 @@ class LinearProgramKernel(BaseKernel):
 
         Args:
             context:
-                The state to evaluate at, a `RunStateSpec`, or `None`.
+                The state to evaluate at, a `RunState`, or `None`.
         """
         program = self.program
         places = [*program.variables, *program.objectives, *(item.indices for item in program.duals)]
@@ -305,10 +305,10 @@ class LinearProgramKernel(BaseKernel):
         self._key: tuple[float, bytes] | None = None
         self._last: Array | None = None
         self._first_solution: highspy.HighsSolution | None = None
-        if isinstance(context, RunStateSpec):
+        if isinstance(context, RunState):
             self._set_sides(self._get_compiled_values(context))
 
-    def _get_compiled_values(self, state: RunStateSpec) -> list[Array]:
+    def _get_compiled_values(self, state: RunState) -> list[Array]:
         """Return the compiled values at a state, one array with a value per member each."""
         program = self.program
         if program.function is None:
@@ -583,7 +583,7 @@ class LinearProgramKernel(BaseKernel):
             holds &= values[position] > ACTIVE_THRESHOLD
         return np.flatnonzero(holds)
 
-    def _get_solved_values(self, state: RunStateSpec, last: Array) -> Array:
+    def _get_solved_values(self, state: RunState, last: Array) -> Array:
         """Return the values of every member at a state, one row per member."""
         values = self._get_compiled_values(state)
         self._set_sides(values)
@@ -596,7 +596,7 @@ class LinearProgramKernel(BaseKernel):
                 following[member] = last[member]
         return following
 
-    def _get_key_of(self, state: RunStateSpec) -> tuple[float, bytes]:
+    def _get_key_of(self, state: RunState) -> tuple[float, bytes]:
         """Return what decides a solve.
 
         It is the time and the values the program reads.
@@ -604,7 +604,7 @@ class LinearProgramKernel(BaseKernel):
         columns = [reference.get_column_of(state.x, state.p) for reference in self.program.arguments]
         return state.t, b''.join(item.tobytes() for item in columns)
 
-    def _run(self, inputs: RunStateSpec | None) -> None:
+    def _run(self, inputs: RunState | None) -> None:
         """Solve the program at a state and set `values_`.
 
         The solve is skipped when the last solve read the same values.

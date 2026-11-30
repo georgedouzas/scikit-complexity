@@ -12,7 +12,7 @@ import numpy as np
 import scipy.sparse
 from sage.all__sagemath_symbolics import Expression
 
-from ...components import EntrySpec
+from ...components import Entry
 from ...components.spaces import DelaunayNeighborhood, NearestNeighborhood, RadiusNeighborhood
 from ...errors import BackendError, ValidationError
 from .._utils import symbols_of
@@ -26,7 +26,7 @@ from ..problems._metric_search import MetricSearch
 from ..problems._neighborhood_kernel import NeighborhoodKernel, _ReductionSchedule
 from ..problems._pair_search import PairSearch
 from ..problems._reduction_kernel import ReductionKernel, _Read
-from ..problems._reference_spec import ReferenceSpec
+from ..problems._reference import Reference
 from ..problems._static_search import StaticSearch
 from ._base import AUTO_MEMBERS
 from ._numba_components import GIANT, LABEL, LARGEST, SIZE
@@ -146,7 +146,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         ]
         return max(rows, default=0) >= members
 
-    def _get_slot(self, entry: EntrySpec) -> int:
+    def _get_slot(self, entry: Entry) -> int:
         """Return the layout slot of an entry.
 
         Its start is `L[2 * slot]` and its rows `L[2 * slot + 1]`.
@@ -180,7 +180,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         self.data_[name] = np.asarray(values, dtype=np.int64)
         return self.slots_.setdefault(name, len(self.slots_))
 
-    def get_layout(self, entries: Mapping[str, EntrySpec]) -> np.ndarray:
+    def get_layout(self, entries: Mapping[str, Entry]) -> np.ndarray:
         """Return the layout array of starts and rows of every slot.
 
         The data of the data slots follows them.
@@ -222,12 +222,12 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         return name
 
     @staticmethod
-    def _get_vector(reference: ReferenceSpec) -> str:
+    def _get_vector(reference: Reference) -> str:
         """Return the name of the vector that holds a reference."""
         return 'x' if reference.is_state else 'p'
 
     @staticmethod
-    def _is_shared(reference: ReferenceSpec) -> bool:
+    def _is_shared(reference: Reference) -> bool:
         """Check whether a reference holds one value for every evaluation index.
 
         Such a reference is a single element or a reduction.
@@ -246,7 +246,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         reads = [f'{INDENT}_L{index}_ = L[{index}]' for index in used]
         return [*lines[:2], *reads, *lines[2:]]
 
-    def _get_index(self, reference: ReferenceSpec, member: str | None) -> str:
+    def _get_index(self, reference: Reference, member: str | None) -> str:
         """Return the flat index of a reference.
 
         The reference is to a member variable or to a single element.
@@ -288,7 +288,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         return assignments, codes
 
     @staticmethod
-    def _get_target_of(output: _Output) -> ReferenceSpec:
+    def _get_target_of(output: _Output) -> Reference:
         """Return the target of an output a kernel writes.
 
         Args:
@@ -413,7 +413,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         return f'_L{2 * first + 1}_', [f'{pad}_a_ = L[_L{2 * first}_ + _m_]', f'{pad}_b_ = L[_L{2 * second}_ + _m_]']
 
     @staticmethod
-    def _is_gathered(reference: ReferenceSpec) -> bool:
+    def _is_gathered(reference: Reference) -> bool:
         """Check whether a reference reads a group through a gather table of members.
 
         Such a reference reads no value outside the table.
@@ -424,7 +424,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
             and reference.shifted.ghost is None
         )
 
-    def _get_gathered_member(self, reference: ReferenceSpec) -> str:
+    def _get_gathered_member(self, reference: Reference) -> str:
         """Return the code of the member a gathered reference reads at the row `_m_`.
 
         It reads it from its table in the layout. A table whose members change during a run holds positions in a
@@ -685,7 +685,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         if isinstance(pairs.cutoff, float):
             read = repr(pairs.cutoff)
         else:
-            read = f'p[{self._get_index(ReferenceSpec(pairs.cutoff, is_state=False, column=0), None)}]'
+            read = f'p[{self._get_index(Reference(pairs.cutoff, is_state=False, column=0), None)}]'
         lines = [
             f'@njit(cache=CACHE, parallel={parallel})',
             f'def {name}(t, x, p, L, out, offset):',

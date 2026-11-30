@@ -42,7 +42,7 @@ class ReadKind(StrEnum):
     Read more in the user guide, under Extend the library.
 
     See Also:
-        ReferenceSpec: Says which value a symbol stands for and how it is read.
+        Reference: Says which value a symbol stands for and how it is read.
 
     Examples:
         >>> from skcomplex.core.engine.enums import ReadKind
@@ -72,7 +72,7 @@ class LinearOperatorKind(StrEnum):
     Read more in the user guide, under Solvers.
 
     See Also:
-        LinearTermSpec: A term of the rate of a field built from these operators.
+        LinearTerm: A term of the rate of a field built from these operators.
 
     Examples:
         >>> from skcomplex.core.engine.enums import LinearOperatorKind

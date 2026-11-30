@@ -217,7 +217,7 @@ The herd falls from 60 to 50 and stays there, since the cull stops at 50.
 ## Functions as laws
 
 This section writes laws as Python functions, for rules that have no symbolic form. Every law whose value the engine
-evaluates numerically takes a function, and `CallSpec` sets how the function is called. Here a tank fills at a rate
+evaluates numerically takes a function, and `Call` sets how the function is called. Here a tank fills at a rate
 proportional to its level, and an [`EventLaw`](../core_components/laws.md#eventlaw) resets the level to 1.0 when it
 crosses 2.0 upward. One tank sits at the top of the system and one inside a nested system `plant`.
 
@@ -227,7 +227,7 @@ import numpy as np
 from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import CallSpec, EventLaw, JumpLaw, RateLaw, UpdateLaw
+from skcomplex.core.components.laws import Call, EventLaw, JumpLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import reduction
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
@@ -241,8 +241,8 @@ class Fill(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        grow = CallSpec(lambda t, values: values['rate'] * values['target.level'], relative=True)
-        full = CallSpec(lambda t, values: values['target.level'] - 2.0, relative=True)
+        grow = Call(lambda t, values: values['rate'] * values['target.level'], relative=True)
+        full = Call(lambda t, values: values['target.level'] - 2.0, relative=True)
         level = s.target.level
         self.laws_ = [RateLaw(level.diff(s.t), grow), EventLaw(full, {level: lambda t, values: 1.0}, direction=1)]
 
@@ -260,15 +260,15 @@ takes.
 
 | Law | Argument | Function |
 | --- | --- | --- |
-| `RateLaw`, `NoiseLaw`, `UpdateLaw` | `value` | `f(t, values)` or `CallSpec` |
-| `JumpLaw` | `rate`, and each value of `changes` | `f(t, values)` or `CallSpec` |
+| `RateLaw`, `NoiseLaw`, `UpdateLaw` | `value` | `f(t, values)` or `Call` |
+| `JumpLaw` | `rate`, and each value of `changes` | `f(t, values)` or `Call` |
 | `JumpLaw` on a clock of waiting times | `waiting` | `f(rng, size=, t=, **values)` |
-| `EventLaw` | `guard`, and each value of `reset` | `f(t, values)` or `CallSpec(f, relative=True)` |
+| `EventLaw` | `guard`, and each value of `reset` | `f(t, values)` or `Call(f, relative=True)` |
 | `LatticeSpace` | `scheme_params['speed']` | `f(t, values)`, which gives the wave speed of the Rusanov flux |
 | `reduction(expression, kind=function)` | `function` | `f(array)` of the values of the members |
 | `Observable` | `function` | `f(t, values)` |
 
-`CallSpec(f, (s.x, s.k))` calls `f(t, x, k)` once per member of a group. Three options change that.
+`Call(f, (s.x, s.k))` calls `f(t, x, k)` once per member of a group. Three options change that.
 
 - `relative=True` calls `f(t, values)` with the names of the interaction of the law, such as `rate` for its own
   parameter and `target.level` for a value of the element bound to the role `target`. One interaction class then works
@@ -291,7 +291,7 @@ class Walk(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         level = s.target.level
-        self.laws_ = [UpdateLaw(level, CallSpec(lambda t, level, rng: level + rng.normal(), (level,), random=True))]
+        self.laws_ = [UpdateLaw(level, Call(lambda t, level, rng: level + rng.normal(), (level,), random=True))]
 
 
 def walk(seed):
@@ -320,7 +320,7 @@ class Herd(Interaction):
         if self.median:
             value = reduction(level, kind=np.median) - level
         else:
-            value = CallSpec(lambda t, level, rate: rate * level, (level, s.rate), vectorized=True)
+            value = Call(lambda t, level, rate: rate * level, (level, s.rate), vectorized=True)
         self.laws_ = [RateLaw(level.diff(s.t), value)]
 
 
@@ -344,7 +344,7 @@ class Double(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        doubled = CallSpec(lambda t, values: values['target.level'], relative=True)
+        doubled = Call(lambda t, values: values['target.level'], relative=True)
         self.laws_ = [JumpLaw(s.rate, {s.target.level: doubled})]
 
 

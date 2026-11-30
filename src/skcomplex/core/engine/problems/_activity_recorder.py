@@ -13,8 +13,8 @@ from scipy.sparse import csgraph
 
 from ...base import BaseConfig
 from ...types import Array, Indices
-from ._cascade_kernel import _CascadeRecordSpec
-from ._run_state_spec import RunStateSpec
+from ._cascade_kernel import _CascadeRecord
+from ._run_state import RunState
 
 
 @dataclass(frozen=True)
@@ -27,7 +27,7 @@ class _OpenEvent:
     members: list[Indices]
 
 
-class _ActivityRecorder(BaseConfig[None, RunStateSpec]):
+class _ActivityRecorder(BaseConfig[None, RunState]):
     """A recorder of the events of activity of the members of an update law.
 
     Every run reads the activity of every member at one step, joins the active members that are nearest neighbours of
@@ -55,7 +55,7 @@ class _ActivityRecorder(BaseConfig[None, RunStateSpec]):
             for members of no space, which connect only to themselves.
     """
 
-    values_: list[_CascadeRecordSpec]
+    values_: list[_CascadeRecord]
     steps_: int
 
     def __init__(
@@ -79,7 +79,7 @@ class _ActivityRecorder(BaseConfig[None, RunStateSpec]):
         self._events: Indices | None = None
         self.steps_ = 0
 
-    def _read(self, state: RunStateSpec) -> Array:
+    def _read(self, state: RunState) -> Array:
         """Return the activity of every member at a state."""
         values = self.function(
             state.t,
@@ -117,11 +117,11 @@ class _ActivityRecorder(BaseConfig[None, RunStateSpec]):
         graph = scipy.sparse.coo_array((np.ones(edges[0].size), edges), shape=(n_active + n_open,) * 2)
         return csgraph.connected_components(graph, directed=False)[1]
 
-    def _get_closed(self, event: _OpenEvent) -> _CascadeRecordSpec:
+    def _get_closed(self, event: _OpenEvent) -> _CascadeRecord:
         """Return the record of an event that no member continues."""
         profile = tuple(int(value) if float(value).is_integer() else float(value) for value in event.profile)
         area = int(np.unique(np.concatenate(event.members)).size)
-        return _CascadeRecordSpec(self.label, event.time, sum(profile), len(profile), area, profile)
+        return _CascadeRecord(self.label, event.time, sum(profile), len(profile), area, profile)
 
     @staticmethod
     def _merge(events: list[_OpenEvent], step: int, time: float) -> _OpenEvent:
@@ -137,7 +137,7 @@ class _ActivityRecorder(BaseConfig[None, RunStateSpec]):
                 profile[event.start - first.start + index] += value
         return _OpenEvent(first.start, first.time, profile, [rows for event in events for rows in event.members])
 
-    def _run(self, inputs: RunStateSpec | None) -> None:
+    def _run(self, inputs: RunState | None) -> None:
         """Read the activity of one step and set the events it closes.
 
         Args:

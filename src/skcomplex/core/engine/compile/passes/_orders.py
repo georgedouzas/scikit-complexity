@@ -15,17 +15,17 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression, matrix, solve
 from sage.modules.free_module_element import FreeModuleElement
 
-from ....components.laws import BaseLaw, CallSpec, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from ....components.laws import BaseLaw, Call, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ....components.laws._boundary import _BoundaryLaw
 from ....components.laws.utils._reductions import reductions_in
 from ....enums import VariableKind
 from ....errors import ValidationError
 from ....types import Array
 from ..._utils import components_of, declarations_of, symbol, vector
-from ...problems._kernel_spec import KernelSpec
+from ...problems._kernel_scope import KernelScope
 from .._base import BasePass
 from .._compilation import Compilation, _Block
-from .._issue_spec import IssueSpec
+from .._issue import Issue
 from .._laws import KERNEL_FREE_LAWS
 from .._renewal_law import RenewalLaw
 from ._complex import LowerComplexPass
@@ -95,7 +95,7 @@ class OrdersPass(BasePass):
     def _get_specs_of(
         compilation: Compilation,
         orders: _Orders,
-    ) -> list[tuple[KernelSpec, list[BaseLaw | _Relation]]]:
+    ) -> list[tuple[KernelScope, list[BaseLaw | _Relation]]]:
         """Return the laws of every spec with orders and lags read.
 
         Equations become relations.
@@ -143,7 +143,7 @@ class OrdersPass(BasePass):
 
     @staticmethod
     def _get_unknowns_of(
-        specs: list[tuple[KernelSpec, list[BaseLaw | _Relation]]],
+        specs: list[tuple[KernelScope, list[BaseLaw | _Relation]]],
         blocks: list[_Block],
         orders: _Orders,
     ) -> tuple[list[_Relation], dict[Expression, Expression]]:
@@ -160,7 +160,7 @@ class OrdersPass(BasePass):
         return relations, unknowns
 
     @staticmethod
-    def _get_structure_issues(compilation: Compilation) -> list[IssueSpec]:
+    def _get_structure_issues(compilation: Compilation) -> list[Issue]:
         """Return the issue of a system with unmatched algebraic equations.
 
         Its equations of algebraic states cannot be matched to their unknowns.
@@ -206,7 +206,7 @@ class OrdersPass(BasePass):
         return _Orders(orders, lags, frozenset(algebraic), fractional)
 
     @staticmethod
-    def _get_companion_symbol(spec: KernelSpec, item: Expression, suffix: str) -> Expression:
+    def _get_companion_symbol(spec: KernelScope, item: Expression, suffix: str) -> Expression:
         """Return the symbol of a companion state of the state a symbol reads.
 
         It is in the same namespace and column, and read under the same alias, such as the neighbour `other` or the
@@ -229,7 +229,7 @@ class OrdersPass(BasePass):
     @staticmethod
     def _substitute(
         value: object,
-        spec: KernelSpec,
+        spec: KernelScope,
         orders: _Orders,
         owner: str,
         highest: dict[Expression, Expression] | None = None,
@@ -280,14 +280,14 @@ class OrdersPass(BasePass):
         return value.subs(replacements) if replacements else value
 
     @staticmethod
-    def _get_state_order(law: RateLaw | NoiseLaw, spec: KernelSpec, orders: _Orders) -> int:
+    def _get_state_order(law: RateLaw | NoiseLaw, spec: KernelScope, orders: _Orders) -> int:
         """Return the declared order of the state of a rate or noise law."""
         references = [spec.references.get(item) for item in components_of(law._get_targets()[0])]
         declared = {orders.orders.get(reference.entry.name, 1) for reference in references if reference is not None}
         return max(declared, default=1)
 
     @staticmethod
-    def _check_order(law: RateLaw | NoiseLaw, spec: KernelSpec, orders: _Orders) -> None:
+    def _check_order(law: RateLaw | NoiseLaw, spec: KernelScope, orders: _Orders) -> None:
         """Raise an error for a rate or noise law of another order than its state.
 
         Args:
@@ -322,7 +322,7 @@ class OrdersPass(BasePass):
             raise ValidationError(error_msg)
 
     @staticmethod
-    def _retarget(law: RateLaw | NoiseLaw, spec: KernelSpec, orders: _Orders) -> RateLaw | NoiseLaw:
+    def _retarget(law: RateLaw | NoiseLaw, spec: KernelScope, orders: _Orders) -> RateLaw | NoiseLaw:
         """Return a rate or noise law that targets the highest derivative of its state."""
         items = components_of(law._get_targets()[0])
         order = OrdersPass._get_state_order(law, spec, orders)
@@ -333,7 +333,7 @@ class OrdersPass(BasePass):
         return BasePass._get_replaced(law, target=target)
 
     @staticmethod
-    def _get_intrinsic_laws(spec: KernelSpec, block: _Block, orders: _Orders) -> list[BaseLaw]:
+    def _get_intrinsic_laws(spec: KernelScope, block: _Block, orders: _Orders) -> list[BaseLaw]:
         """Return the chains of higher-order states and the shifts of lagged states.
 
         The chain of every higher-order state is `x' = x_d1, ...`.
@@ -353,7 +353,7 @@ class OrdersPass(BasePass):
         return laws
 
     @staticmethod
-    def _get_relation(spec: KernelSpec, law: ConstraintLaw, orders: _Orders) -> _Relation:
+    def _get_relation(spec: KernelScope, law: ConstraintLaw, orders: _Orders) -> _Relation:
         """Return an equation law as a relation in highest derivative placeholders.
 
         The placeholders stand for the highest derivatives it contains.
@@ -401,7 +401,7 @@ class OrdersPass(BasePass):
             if len(group) > 1:
                 references = {key: value for item in group for key, value in item.spec.references.items()}
                 owner = ', '.join(dict.fromkeys(item.spec.owner for item in group))
-                spec = KernelSpec(owner, SimpleNamespace(), references, max(item.spec.rows for item in group))
+                spec = KernelScope(owner, SimpleNamespace(), references, max(item.spec.rows for item in group))
                 first = _Relation(
                     spec,
                     sum((item.expression for item in group), SR(0)),
@@ -414,7 +414,7 @@ class OrdersPass(BasePass):
         return summed
 
     @staticmethod
-    def _get_ordered_law(spec: KernelSpec, law: BaseLaw, orders: _Orders) -> BaseLaw:
+    def _get_ordered_law(spec: KernelScope, law: BaseLaw, orders: _Orders) -> BaseLaw:
         """Return a jump, event, renewal, or assignment law with orders lowered.
 
         Derivatives and lags are replaced and rates retargeted.
@@ -471,7 +471,7 @@ class OrdersPass(BasePass):
 
     @staticmethod
     def _copy_with_orders(
-        spec: KernelSpec,
+        spec: KernelScope,
         laws: list[BaseLaw],
         block: _Block,
         orders: _Orders,
@@ -523,7 +523,7 @@ class OrdersPass(BasePass):
         return solve
 
     @staticmethod
-    def _get_checked_relations(specs: list[tuple[KernelSpec, list[BaseLaw | _Relation]]]) -> list[_Relation]:
+    def _get_checked_relations(specs: list[tuple[KernelScope, list[BaseLaw | _Relation]]]) -> list[_Relation]:
         """Return the relations of specs with those of one target added.
 
         Each is checked for a highest derivative.
@@ -537,8 +537,8 @@ class OrdersPass(BasePass):
 
     @staticmethod
     def _solve_equations(
-        specs: list[tuple[KernelSpec, list[BaseLaw | _Relation]]],
-    ) -> list[tuple[KernelSpec, list[BaseLaw]]]:
+        specs: list[tuple[KernelScope, list[BaseLaw | _Relation]]],
+    ) -> list[tuple[KernelScope, list[BaseLaw]]]:
         """Return specs whose equations are replaced by rate laws on highest derivatives.
 
         They are the highest derivatives the equations solve for jointly.
@@ -575,7 +575,7 @@ class OrdersPass(BasePass):
         references = {key: value for relation in relations for key, value in relation.spec.references.items()}
         rows = max(relation.spec.rows for relation in relations)
         owner = ', '.join(dict.fromkeys(relation.spec.owner for relation in relations))
-        merged = KernelSpec(owner, SimpleNamespace(), references, rows)
+        merged = KernelScope(owner, SimpleNamespace(), references, rows)
         laws: list[BaseLaw]
         if len(unknowns) <= EQUATION_UNKNOWNS:
             system = matrix(SR, coefficients)
@@ -589,7 +589,7 @@ class OrdersPass(BasePass):
             laws = [
                 RateLaw(
                     highest[item],
-                    CallSpec(OrdersPass._get_numeric_solution(rows, len(unknowns), index), tuple(entries)),
+                    Call(OrdersPass._get_numeric_solution(rows, len(unknowns), index), tuple(entries)),
                 )
                 for index, item in enumerate(unknowns)
             ]
@@ -620,8 +620,8 @@ class OrdersPass(BasePass):
 
     @staticmethod
     def _solve_static(
-        specs: list[tuple[KernelSpec, list[BaseLaw | _Relation]]],
-    ) -> list[tuple[KernelSpec, list[BaseLaw]]]:
+        specs: list[tuple[KernelScope, list[BaseLaw | _Relation]]],
+    ) -> list[tuple[KernelScope, list[BaseLaw]]]:
         """Return specs whose equations are replaced by updates or residual rates.
 
         The updates are those of an exact solution, and else the rates are those of their residuals. An equation without
@@ -633,7 +633,7 @@ class OrdersPass(BasePass):
         if not relations:
             return kept
         values = OrdersPass._get_exact_solution(relations)
-        solved: list[tuple[KernelSpec, list[BaseLaw]]]
+        solved: list[tuple[KernelScope, list[BaseLaw]]]
         if values is None:
             solved = [(item.spec, [RateLaw(item.target, item.expression)]) for item in relations]
         else:

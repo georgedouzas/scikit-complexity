@@ -20,7 +20,7 @@ from ..components.laws import RateLaw
 from ..components.spaces import LatticeSpace
 from ..engine._utils import binding_of, bound_labels, components_of, declarations_of, default_of, symbol
 from ..engine.compile._pass_compiler import PassCompiler
-from ..engine.problems import BaseProblemSpec, ProblemSpec
+from ..engine.problems import BaseProblem, Problem
 from ..engine.problems._composite_system import _CompositeSystem
 from ..engine.problems._field_element import _FieldElement
 from ..enums import DataKind, FormKind, VariableKind
@@ -54,7 +54,7 @@ class _Dynamics:
     They hold its state symbols, their right sides, and its parameter values.
     """
 
-    problem: ProblemSpec
+    problem: Problem
     names: list[str]
     symbols: list[Expression]
     rates: list[Expression]
@@ -138,7 +138,7 @@ class StabilityResult:
         ['stable node']
     """
 
-    problem: ProblemSpec | None = None
+    problem: Problem | None = None
     names: list[str] | None = None
     jacobian: Matrix | None = None
     divergence: Expression | None = None
@@ -155,7 +155,7 @@ class StabilityResult:
     band: Array | None = None
 
     @staticmethod
-    def _check_groups(problem: ProblemSpec) -> None:
+    def _check_groups(problem: Problem) -> None:
         """Raise an error for a group above the member limit or a weighted reduction.
 
         The weighted reduction is one read by an element set.
@@ -177,7 +177,7 @@ class StabilityResult:
 
     @staticmethod
     def _expand_groups(
-        problem: ProblemSpec,
+        problem: Problem,
         parameter_values: npt.NDArray[np.float64],
     ) -> tuple[list[str], list[Expression], list[Expression], dict[Expression, float]]:
         """Return the equations of a problem with group members and reductions expanded.
@@ -231,9 +231,9 @@ class StabilityResult:
 
     @staticmethod
     def _get_problem_of(
-        system: _CompositeSystem | BaseProblemSpec,
+        system: _CompositeSystem | BaseProblem,
         parameters: Mapping[str, float] | None = None,
-    ) -> tuple[ProblemSpec, npt.NDArray[np.float64]]:
+    ) -> tuple[Problem, npt.NDArray[np.float64]]:
         """Return the compiled problem of an ODE system or a map, and its parameters.
 
         Args:
@@ -272,7 +272,7 @@ class StabilityResult:
         return problem, values
 
     @staticmethod
-    def _is_expandable(problem: ProblemSpec) -> bool:
+    def _is_expandable(problem: Problem) -> bool:
         """Check whether symbolic analysis can write out every equation of a problem.
 
         It cannot for a group above the member limit, or for laws that apply the operators of fields.
@@ -284,7 +284,7 @@ class StabilityResult:
 
     @staticmethod
     def _get_dynamics_of(
-        system: _CompositeSystem | BaseProblemSpec,
+        system: _CompositeSystem | BaseProblem,
         parameters: Mapping[str, float] | None = None,
     ) -> _Dynamics:
         """Return the first-order equations of a system.

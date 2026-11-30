@@ -8,7 +8,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.engine.problems import FrameSpec
+from skcomplex.core.engine.problems import Frame
 from skcomplex.core.engine.viz import PointsVisual
 from skcomplex.core.systems import System
 from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
@@ -173,7 +173,7 @@ def test_points_visual_draws_positions_and_colors_that_no_law_changes():
     sites = Element('sites', values={'x': [[0.0, 0.0], [1.0, 0.0]], 'n': [1.0, 2.0]}, size=2)
     trajectory = System(elements=[sites]).prepare().simulate(until=0.0)
     problem = trajectory.problem
-    frame = FrameSpec(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem)
+    frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem)
     logs = Logs()
     visual = PointsVisual(position='x', color_by='n', states=(), path=problem.elements[0].path, recording=logs)
     visual.prepare(problem).run(frame)

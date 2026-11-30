@@ -7,22 +7,22 @@ import numpy as np
 
 from ....core.components.laws import UpdateLaw
 from ....core.components.spaces import BaseSpace
-from ....core.engine.backends import SupportSpec
-from ....core.engine.problems import RunStateSpec
-from ....core.engine.solvers import BaseSolver, StructureStateSpec
+from ....core.engine.backends import Support
+from ....core.engine.problems import RunState
+from ....core.engine.solvers import BaseSolver, StructureState
 from ....core.enums import FormKind, OrderKind
 from ....core.errors import SolverError
 from ....core.types import Array
 from ._patch_kernel import PatchKernel
-from ._patch_structure_spec import PatchStructureSpec
+from ._patch_structure import PatchStructure
 from ._production import ProductionLaw
-from ._rewriting_problem_spec import RewritingProblemSpec
+from ._rewriting_problem import RewritingProblem
 from ._substitution import SubstitutionLaw
 from ._word_kernel import WordKernel
-from ._word_structure_spec import WordStructureSpec
+from ._word_structure import WordStructure
 
 
-class RewritingSolver(BaseSolver[RewritingProblemSpec]):
+class RewritingSolver(BaseSolver[RewritingProblem]):
     """A solver of rewriting systems, one generation per unit of time.
 
     It rewrites every structure in parallel once per generation. The structures live next to the state vector, whose
@@ -49,9 +49,9 @@ class RewritingSolver(BaseSolver[RewritingProblemSpec]):
     """
 
     @classmethod
-    def _get_support(cls) -> SupportSpec:
+    def _get_support(cls) -> Support:
         """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return SupportSpec(
+        return Support(
             time=frozenset(UpdateLaw.get_requirements().time),
             space={None, BaseSpace},
             laws={ProductionLaw, SubstitutionLaw},
@@ -68,7 +68,7 @@ class RewritingSolver(BaseSolver[RewritingProblemSpec]):
         """Return that the solver rewrites once per whole generation."""
         return True
 
-    def _prepare(self, problem: RewritingProblemSpec | None) -> None:
+    def _prepare(self, problem: RewritingProblem | None) -> None:
         """Prepare the structures at generation 0.
 
         Args:
@@ -84,7 +84,7 @@ class RewritingSolver(BaseSolver[RewritingProblemSpec]):
             raise SolverError(error_msg)
         super()._prepare(problem)
         self.systems_ = problem.rewriting
-        self.structures_: dict[str, WordStructureSpec | PatchStructureSpec] = {
+        self.structures_: dict[str, WordStructure | PatchStructure] = {
             item.path: item.prepare(problem).values_ for item in self.systems_
         }
         self._collect()
@@ -94,9 +94,9 @@ class RewritingSolver(BaseSolver[RewritingProblemSpec]):
         counts: list[float] = []
         for item in self.systems_:
             structure = self.structures_[item.path]
-            if isinstance(item, WordKernel) and isinstance(structure, WordStructureSpec):
+            if isinstance(item, WordKernel) and isinstance(structure, WordStructure):
                 counts += item.get_counts(structure)
-            if isinstance(item, PatchKernel) and isinstance(structure, PatchStructureSpec):
+            if isinstance(item, PatchKernel) and isinstance(structure, PatchStructure):
                 counts += item.get_counts(structure)
         return np.asarray(counts, dtype=float)
 
@@ -121,7 +121,7 @@ class RewritingSolver(BaseSolver[RewritingProblemSpec]):
                 The counts and sizes at generation `until`.
         """
         for generation in range(round(until - t)):
-            state = RunStateSpec(t + generation, x, p, self.rng_)
+            state = RunState(t + generation, x, p, self.rng_)
             self.structures_ = {item.path: item.run(state).values_ for item in self.systems_}
         return self._get_state()
 
@@ -136,4 +136,4 @@ class RewritingSolver(BaseSolver[RewritingProblemSpec]):
                 reporters[f'{path}.length'] = structure.get_length()
                 reporters[f'{path}.area'] = structure.get_area()
         self.events_ = []
-        self.snapshot_ = StructureStateSpec(dict(self.structures_), reporters)
+        self.snapshot_ = StructureState(dict(self.structures_), reporters)

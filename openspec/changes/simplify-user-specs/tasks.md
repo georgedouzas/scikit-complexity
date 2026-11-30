@@ -92,7 +92,7 @@
 - [ ] 7.3 Apply the accepted proposals, with their tests and docs, in the waves of design.md
   - [x] 7.3.1 Wave 1, core rules: validation hook, errors, solver cloning, core vocabularies, results, compile and run,
         and the core of one seed and run settings
-  - [ ] 7.3.5 Remove the spec concept: no `BaseSpec` base and no `Spec` suffix anywhere, every former spec a plain
+  - [x] 7.3.5 Remove the spec concept: no `BaseSpec` base and no `Spec` suffix anywhere, every former spec a plain
         frozen class named for what it is and checked by its owner, and the constitution rules to match
   - [ ] 7.3.2 Wave 2, analysis and experiments
   - [ ] 7.3.3 Wave 3, systems by field

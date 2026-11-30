@@ -4,10 +4,10 @@ import pytest
 from sage.all__sagemath_symbolics import CC, ZZ
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 
-from skcomplex.core.components import MatrixGroupSpec
+from skcomplex.core.components import MatrixGroup
 from skcomplex.core.components._state import _State
 
-COLOR = MatrixGroupSpec('SU', 3)
+COLOR = MatrixGroup('SU', 3)
 
 
 @pytest.mark.parametrize(

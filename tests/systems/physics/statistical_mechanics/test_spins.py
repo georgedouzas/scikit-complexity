@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from skcomplex.core.engine.problems import FrameSpec
+from skcomplex.core.engine.problems import Frame
 from skcomplex.core.engine.solvers import MetropolisSolver
 from skcomplex.core.engine.viz import ImageVisual, RerunObserver
 from skcomplex.core.errors import ValidationError
@@ -87,7 +87,7 @@ def test_lattices_log_images():
     """Test that a lattice state is logged as an image of the lattice shape."""
     recording = Images()
     trajectory = IsingSystem(8, initial='up').prepare().simulate(until=1, dt=1)
-    frame = FrameSpec(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], trajectory.problem)
+    frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], trajectory.problem)
     (
         ImageVisual(low=-1, high=1, path=trajectory.problem.elements[0].path, recording=recording)
         .prepare(trajectory.problem)

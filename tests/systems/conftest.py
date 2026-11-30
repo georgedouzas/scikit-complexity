@@ -5,7 +5,7 @@ from collections.abc import Callable, Sequence
 import numpy as np
 
 from skcomplex.core.components import Observable
-from skcomplex.core.engine.problems import BaseProblemSpec, FrameSpec
+from skcomplex.core.engine.problems import BaseProblem, Frame
 from skcomplex.core.engine.runtime import BaseObserver, ConservationObserver, Trajectory
 from skcomplex.core.systems import BaseSystem
 
@@ -78,15 +78,15 @@ def _run_seeded(system: BaseSystem, until: float, dt: float, observed: BaseSyste
 class EventsObserver(BaseObserver):
     """Observer that keeps the events of every frame and checks a condition on the frames."""
 
-    def __init__(self, condition: Callable[[FrameSpec], object] | None = None) -> None:
+    def __init__(self, condition: Callable[[Frame], object] | None = None) -> None:
         self.condition = condition
 
-    def _prepare(self, problem: BaseProblemSpec) -> None:
+    def _prepare(self, problem: BaseProblem) -> None:
         """Start with no events."""
         self.events_: list[object] = []
         self.passed_ = True
 
-    def _run(self, frame: FrameSpec | None = None) -> None:
+    def _run(self, frame: Frame | None = None) -> None:
         """Keep the frame's events and check the condition."""
         if frame is None:
             return

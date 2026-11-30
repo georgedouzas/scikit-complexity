@@ -5,7 +5,7 @@ import dataclasses
 import numpy as np
 
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.solvers import IMEX2Solver, StepSpec
+from skcomplex.core.engine.solvers import IMEX2Solver, Step
 from skcomplex.systems.physics.fluids import KuramotoSivashinskySystem
 
 
@@ -16,7 +16,7 @@ def test_imex2_second_call_restarts_history():
     stepper, fresh = IMEX2Solver(dt=0.01), IMEX2Solver(dt=0.01)
     stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     fresh.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
-    first = stepper.run(StepSpec(0.0, x, p, 0.1)).state_
-    second = stepper.run(StepSpec(0.0, x, p, 0.1)).state_
+    first = stepper.run(Step(0.0, x, p, 0.1)).state_
+    second = stepper.run(Step(0.0, x, p, 0.1)).state_
     assert np.array_equal(first, second)
-    assert np.array_equal(second, fresh.run(StepSpec(0.0, x, p, 0.1)).state_)
+    assert np.array_equal(second, fresh.run(Step(0.0, x, p, 0.1)).state_)

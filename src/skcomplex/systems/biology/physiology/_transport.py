@@ -15,7 +15,7 @@ from sage.sets.real_set import RealSet
 
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
-from ....core.components.laws import BaseLaw, CallSpec, RateLaw
+from ....core.components.laws import BaseLaw, Call, RateLaw
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -129,7 +129,7 @@ class FlowAdaptationInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        rate = CallSpec(self._get_adaptation, (s.vessels.C, s.alpha1, s.alpha2, s.gamma), vectorized=True)
+        rate = Call(self._get_adaptation, (s.vessels.C, s.alpha1, s.alpha2, s.gamma), vectorized=True)
         self.laws_: list[BaseLaw] = [RateLaw(s.vessels.C, rate)]
 
     def _get_adaptation(

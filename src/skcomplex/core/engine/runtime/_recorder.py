@@ -9,7 +9,7 @@ import numpy as np
 import numpy.typing as npt
 
 from ...errors import SimulationError, ValidationError
-from ..problems import BaseProblemSpec, FrameSpec
+from ..problems import BaseProblem, Frame
 from ._base import BaseObserver
 from ._trajectories import Trajectory
 
@@ -46,7 +46,7 @@ class RecorderObserver(BaseObserver):
         [0.0, 1.0, 2.0]
     """
 
-    def _prepare(self, context: BaseProblemSpec | None) -> None:
+    def _prepare(self, context: BaseProblem | None) -> None:
         """Keep the problem and forget earlier frames.
 
         Args:
@@ -61,14 +61,14 @@ class RecorderObserver(BaseObserver):
             error_msg = 'A recorder prepares on a compiled problem. Pass the problem to `prepare`.'
             raise ValidationError(error_msg)
         self.problem_ = context
-        self.frames_: list[FrameSpec] = []
+        self.frames_: list[Frame] = []
 
-    def _run(self, frame: FrameSpec | None = None) -> None:
+    def _run(self, frame: Frame | None = None) -> None:
         """Keep a frame."""
         if frame is not None:
             self.frames_.append(frame)
 
-    def _get_relaid(self, frame: FrameSpec) -> FrameSpec:
+    def _get_relaid(self, frame: Frame) -> Frame:
         """Return a frame laid out like the last frame.
 
         A frame from before a group grew holds fewer rows, and the rows it lacks are free, as unused rows are.
@@ -84,7 +84,7 @@ class RecorderObserver(BaseObserver):
         )
         return replace(frame, state=state, parameters=parameters, problem=problem)
 
-    def _get_parameters(self, frames: list[FrameSpec], problem: BaseProblemSpec) -> npt.NDArray[np.float64]:
+    def _get_parameters(self, frames: list[Frame], problem: BaseProblem) -> npt.NDArray[np.float64]:
         """Return the parameters of the frames.
 
         They are a read-only view of one row when every frame shares the same array.

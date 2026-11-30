@@ -16,7 +16,7 @@ from ...errors import ValidationError
 from ...types import Array, Indices
 from ._base import BaseKernel
 from ._draw_recorder import DrawRecorder
-from ._run_state_spec import RunStateSpec
+from ._run_state import RunState
 
 
 @dataclass(frozen=True)
@@ -126,7 +126,7 @@ class DrawKernel(BaseKernel):
         extended[: self.offset] = p[: self.offset]
         return extended
 
-    def _run(self, inputs: RunStateSpec | None) -> None:
+    def _run(self, inputs: RunState | None) -> None:
         """Draw fresh values into the extended parameter vector of the state.
 
         Uniform and normal runs are drawn as they come. The arguments of draws from `scipy.stats` distributions read the
@@ -147,7 +147,7 @@ class DrawKernel(BaseKernel):
         for order in self.orders:
             order[:] = rng.permutation(order.size)
 
-    def record(self, state: RunStateSpec, recorder: DrawRecorder) -> None:
+    def record(self, state: RunState, recorder: DrawRecorder) -> None:
         """Draw values into the extended parameter vector through a recorder.
 
         Every named draw samples from the distribution its arguments give at the state, and the recorder keeps the

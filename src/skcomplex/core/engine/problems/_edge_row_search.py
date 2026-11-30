@@ -5,10 +5,10 @@
 
 import numpy as np
 
-from ...components import EntrySpec
+from ...components import Entry
 from ..types import EdgesFound
 from ._base import BaseSearch
-from ._run_state_spec import RunStateSpec
+from ._run_state import RunState
 
 ACTIVE_THRESHOLD = 0.5
 
@@ -62,9 +62,9 @@ class EdgeRowSearch(BaseSearch):
 
     def __init__(
         self,
-        source: EntrySpec,
-        target: EntrySpec,
-        active: EntrySpec,
+        source: Entry,
+        target: Entry,
+        active: Entry,
         size: int,
         directed: bool = False,
         *,
@@ -77,7 +77,7 @@ class EdgeRowSearch(BaseSearch):
         self.directed = directed
         self.center = center
 
-    def _run(self, inputs: RunStateSpec | None) -> None:
+    def _run(self, inputs: RunState | None) -> None:
         """Set the neighbours of every node along the active edges."""
         state = self._get_state_of(inputs)
         q = state.p

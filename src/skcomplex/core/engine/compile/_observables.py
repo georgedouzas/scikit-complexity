@@ -14,7 +14,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression, I, function
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components import EntrySpec, Observable
+from ...components import Entry, Observable
 from ...components._state import _State
 from ...components.elements import Element
 from ...components.interactions import BaseInteraction
@@ -26,19 +26,19 @@ from ...errors import ValidationError
 from ...types import AnyArray, Array, Indices
 from .._utils import binding_of, bound_labels, declarations_of, symbol, symbols_of, vector
 from ..enums import ReadKind
-from ..problems import BaseProblemSpec, ProblemSpec, RunStateSpec
+from ..problems import BaseProblem, Problem, RunState
 from ..problems._composite_system import _CompositeSystem
 from ..problems._drive_kernel import DriveKernel
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._law_kernel import LawKernel
-from ..problems._layout_spec import LayoutSpec
+from ..problems._layout import Layout
 from ..problems._neighborhood_kernel import _ReductionSchedule
 from ..problems._operator_kernel import OperatorKernel
 from ..problems._operator_lowering import OperatorLowering
-from ..problems._operator_problem_spec import OperatorProblemSpec
+from ..problems._operator_problem import OperatorProblem
 from ..problems._reduction_kernel import ReductionKernel, _Read
-from ..problems._reference_spec import ReferenceSpec, _NeighborRead
-from ..problems._transfer_network_spec import _Recorded
+from ..problems._reference import Reference, _NeighborRead
+from ..problems._transfer_network import _Recorded
 from ..types import AgentsFunction, Declared, ObservableFunction
 from ._base import BaseCompiler, BasePass
 from ._compilation import ACTIVE, _Node
@@ -124,7 +124,7 @@ class ObservableEvaluator:
         return paths
 
     @staticmethod
-    def _get_readers_of(problem: ProblemSpec, path: str) -> set[str]:
+    def _get_readers_of(problem: Problem, path: str) -> set[str]:
         """Return the paths that interactions reading an observable bind other roles to.
 
         The paths are those of elements and groups.
@@ -272,7 +272,7 @@ class ObservableEvaluator:
         return (ObservableEvaluator._get_role_paths(system) & declared) - set(lowerable)
 
     @staticmethod
-    def _check_held_reads(problem: ProblemSpec, held: list[str]) -> None:
+    def _check_held_reads(problem: Problem, held: list[str]) -> None:
         """Raise an error for a law that reads an observable that cannot be lowered.
 
         The observable cannot be lowered from the partition that computes it.
@@ -285,7 +285,7 @@ class ObservableEvaluator:
         }
         for path in held:
             readers = ObservableEvaluator._get_readers_of(problem, path)
-            partitions = problem.partitions if isinstance(problem, ProblemSpec) else ()
+            partitions = problem.partitions if isinstance(problem, Problem) else ()
             shared = [item.name for item in partitions if groups[path] in item.owners and readers & item.owners]
             if problem.form != FormKind.COUPLED or shared:
                 error_msg = (
@@ -298,7 +298,7 @@ class ObservableEvaluator:
                 )
                 raise ValidationError(error_msg)
 
-    def __init__(self, problem: BaseProblemSpec) -> None:
+    def __init__(self, problem: BaseProblem) -> None:
         self.problem = problem
 
     def prepare(self) -> Self:
@@ -314,7 +314,7 @@ class ObservableEvaluator:
                 reads a symbol it cannot.
         """
         self.getters_: dict[str, ObservableFunction] = {}
-        if isinstance(self.problem, OperatorProblemSpec):
+        if isinstance(self.problem, OperatorProblem):
             self._scalars = {}
             self.getters_ = self._get_operator_getters(self.problem)
             return self
@@ -330,7 +330,7 @@ class ObservableEvaluator:
             if observable.group is None and observable.expression is None:
                 error_msg = f'Observable {path} has neither an expression, a function, nor a group. Give one of them.'
                 raise ValidationError(error_msg)
-            observed = self.problem.observed if isinstance(self.problem, ProblemSpec) else {}
+            observed = self.problem.observed if isinstance(self.problem, Problem) else {}
             if observable.group is None:
                 self.getters_[path] = self._get_expression_getter(scope, path, observable)
             elif path in observed:
@@ -352,7 +352,7 @@ class ObservableEvaluator:
         for recorded in transfer_network.recorded if transfer_network is not None else ():
             self.getters_[recorded.path] = self._get_recorded_getter(recorded)
         for problem in problems:
-            for step in problem.lattice if isinstance(problem, ProblemSpec) else ():
+            for step in problem.lattice if isinstance(problem, Problem) else ():
                 if isinstance(step, DriveKernel) and step.score is not None:
                     self.getters_[f'{step.owner}.score'] = self._score_getter(step)
 
@@ -376,7 +376,7 @@ class ObservableEvaluator:
         The values are those of the states and parameters of its system, by the names users read, such as `x'`.
         """
         problem = self.problem
-        if not isinstance(problem, ProblemSpec) or problem.agents:
+        if not isinstance(problem, Problem) or problem.agents:
             error_msg = (
                 f'Observable {path} is a function of the values of a system, which a system with agents or an '
                 'operator system does not hold as a vector. Give an expression, or an expression of each agent.'
@@ -389,7 +389,7 @@ class ObservableEvaluator:
             del done
             values = {**states.get_values(x), **parameters.get_values(p)}
             local = {
-                LayoutSpec._get_display_name(name.removeprefix(prefix)): item
+                Layout._get_display_name(name.removeprefix(prefix)): item
                 for name, item in values.items()
                 if name.startswith(prefix)
             }
@@ -405,7 +405,7 @@ class ObservableEvaluator:
             for entry in layout.entries:
                 if entry.members is not None or entry.name not in self.problem.symbols:
                     continue
-                for column, item in enumerate(ProblemSpec._get_real_components_of(self.problem.symbols[entry.name])):
+                for column, item in enumerate(Problem._get_real_components_of(self.problem.symbols[entry.name])):
                     sources[item] = (name, entry.start + column)
         return sources
 
@@ -579,7 +579,7 @@ class ObservableEvaluator:
         """
         if not callable(expression):
             return expression
-        if not isinstance(self.problem, ProblemSpec):
+        if not isinstance(self.problem, Problem):
             return expression(namespace)
         components = self._get_state_components()
         functions: dict[str, Expression] = {}
@@ -646,7 +646,7 @@ class ObservableEvaluator:
         transfer_network = self.problem.transfer_network
         if transfer_network is None or not isinstance(expression, Expression):
             return expression, {}
-        references: dict[Expression, ReferenceSpec] = {}
+        references: dict[Expression, Reference] = {}
         for delay in transfer_network.delays:
             expression = SR(expression).subs({delay.call: delay.output})
             references.update(delay.references)
@@ -664,7 +664,7 @@ class ObservableEvaluator:
         }
         return expression, stages
 
-    def _get_entry(self, name: str) -> EntrySpec:
+    def _get_entry(self, name: str) -> Entry:
         """Return the entry of a state or parameter by name.
 
         Args:
@@ -732,7 +732,7 @@ class ObservableEvaluator:
         for name in names.values():
             entry = self._get_entry(name)
             is_state = self.problem.states.has(name)
-            for column, item in enumerate(ProblemSpec._get_real_components_of(self.problem.symbols[name])):
+            for column, item in enumerate(Problem._get_real_components_of(self.problem.symbols[name])):
                 indices = (entry.start + np.arange(size) * entry.columns + column).astype(np.intp)
                 members[item] = _Read(is_state, indices, entry, column, entry.columns)
         namespace = SimpleNamespace(
@@ -770,7 +770,7 @@ class ObservableEvaluator:
 
         def read_field(t: float, x: Array, p: Array, done: Mapping[str, object]) -> object:
             del done
-            _, _, values = kernel.run(RunStateSpec(t, x, p)).values_
+            _, _, values = kernel.run(RunState(t, x, p)).values_
             return ReductionKernel._reduce_values(values[0], observable.kind)
 
         return read_field
@@ -810,7 +810,7 @@ class ObservableEvaluator:
         return read_agents
 
     @staticmethod
-    def _get_operator_getters(problem: OperatorProblemSpec) -> dict[str, ObservableFunction]:
+    def _get_operator_getters(problem: OperatorProblem) -> dict[str, ObservableFunction]:
         """Return the getters of the observables of an operator problem.
 
         The energy is included, and the purity when the problem is open. An observable gives an operator, a Sage
@@ -857,7 +857,7 @@ class ObservableEvaluator:
         return getters
 
     @staticmethod
-    def _get_local_terms(problem: OperatorProblemSpec, path: str, name: str) -> list[tuple[OperatorKernel, ...]]:
+    def _get_local_terms(problem: OperatorProblem, path: str, name: str) -> list[tuple[OperatorKernel, ...]]:
         """Return the terms of the local operator of a name of every member.
 
         The members are those of an operator element or group.
@@ -873,7 +873,7 @@ class ObservableEvaluator:
         ]
 
     @staticmethod
-    def _get_lowering_of(problem: OperatorProblemSpec) -> OperatorLowering:
+    def _get_lowering_of(problem: OperatorProblem) -> OperatorLowering:
         """Return the lowering of the operators of an operator problem.
 
         A problem without one raises an error.
@@ -896,7 +896,7 @@ class ObservableEvaluator:
         return problem.lowering
 
     @staticmethod
-    def _get_terms_of(problem: OperatorProblemSpec, operator: Expression, path: str) -> tuple[OperatorKernel, ...]:
+    def _get_terms_of(problem: OperatorProblem, operator: Expression, path: str) -> tuple[OperatorKernel, ...]:
         """Return the terms of an operator of an operator problem, lowered by its lowering.
 
         Args:
@@ -917,7 +917,7 @@ class ObservableEvaluator:
 
     @staticmethod
     def _get_operator_member_getter(
-        problem: OperatorProblemSpec,
+        problem: OperatorProblem,
         path: str,
         observable: Observable,
         group: str,
@@ -965,7 +965,7 @@ class ObservableEvaluator:
         return value
 
     @staticmethod
-    def _get_expectation_getter(problem: OperatorProblemSpec, terms: Sequence[OperatorKernel]) -> ObservableFunction:
+    def _get_expectation_getter(problem: OperatorProblem, terms: Sequence[OperatorKernel]) -> ObservableFunction:
         """Return the getter of the expectation value of an operator.
 
         It is taken at the state of an operator problem.
@@ -978,7 +978,7 @@ class ObservableEvaluator:
         return get
 
     @staticmethod
-    def _get_purity_getter(problem: OperatorProblemSpec) -> ObservableFunction:
+    def _get_purity_getter(problem: OperatorProblem) -> ObservableFunction:
         """Return the getter of the purity `Tr(rho^2)` of the state of an operator problem."""
 
         def get(t: float, x: Array, p: Array, done: Mapping[str, object]) -> object:
@@ -1085,7 +1085,7 @@ class ObservableEvaluator:
         return real if LowerComplexPass._is_zero(imaginary) else real + I * imaginary
 
     @staticmethod
-    def _get_entry_of(problem: BaseProblemSpec, name: str) -> EntrySpec | None:
+    def _get_entry_of(problem: BaseProblem, name: str) -> Entry | None:
         """Return the entry of a state or parameter of a problem by name, or `None`."""
         for layout in (problem.states, problem.parameters):
             if layout.has(name):
@@ -1123,7 +1123,7 @@ class ObservableEvaluator:
         return SimpleNamespace(**namespaces, **root)
 
     @staticmethod
-    def _get_namespace_of(problem: BaseProblemSpec, scope: str = '') -> SimpleNamespace:
+    def _get_namespace_of(problem: BaseProblem, scope: str = '') -> SimpleNamespace:
         """Return the namespace of the states and parameters of a system.
 
         They are those of its single elements and interactions. The namespace nests the symbols by their dotted names,
@@ -1185,7 +1185,7 @@ class ObservableEvaluator:
         return lowerable
 
     @staticmethod
-    def _get_held_reductions_of(problem: BaseProblemSpec) -> list[tuple[str, _HeldReduction]]:
+    def _get_held_reductions_of(problem: BaseProblem) -> list[tuple[str, _HeldReduction]]:
         """Return the reductions a co-simulation computes at synchronisation points.
 
         They come with where it holds them, and they are computed at every such point. A law of one partition reads a

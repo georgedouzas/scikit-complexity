@@ -9,7 +9,7 @@ import numpy as np
 
 from ....errors import PipelineError
 from ....types import Array, VectorFunction
-from ...problems import RunStateSpec
+from ...problems import RunState
 from ...problems._encounter_kernel import EncounterKernel
 from .._base import BasePass
 from .._compilation import Compilation, _ProblemFunctions
@@ -69,7 +69,7 @@ class EncounterFunctionsPass(BasePass):
             def encountered(t: float, x: Array, p: Array) -> Array:
                 rates = np.zeros(size) if base is None else np.array(base(t, x, p), dtype=float)
                 for encounter in encounters:
-                    rates += np.asarray(encounter.run(RunStateSpec(t, x, p)).values_, dtype=float)
+                    rates += np.asarray(encounter.run(RunState(t, x, p)).values_, dtype=float)
                 return rates
 
             return encountered

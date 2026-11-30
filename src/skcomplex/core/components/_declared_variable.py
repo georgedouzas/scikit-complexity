@@ -6,7 +6,7 @@
 from dataclasses import dataclass
 
 from ._parameter import _Parameter
-from ._role_spec import RoleSpec
+from ._role_binding import RoleBinding
 from ._state import _State
 
 
@@ -25,4 +25,4 @@ class _DeclaredVariable:
     """
 
     value: object
-    spec: _State | _Parameter | RoleSpec
+    spec: _State | _Parameter | RoleBinding

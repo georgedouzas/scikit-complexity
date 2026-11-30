@@ -10,15 +10,15 @@ import numpy as np
 
 from ...errors import SolverError
 from ...types import Array, VectorFunction
-from ..problems import ProblemSpec, RunStateSpec
-from ..problems._problem_spec import _Accelerated
+from ..problems import Problem, RunState
+from ..problems._problem import _Accelerated
 from ._base import BaseSolver
 from ._event_locator import EventLocator
 from ._history import RESTART, History
 from ._renewals import RenewalClock
 
 
-class Solver(BaseSolver[ProblemSpec]):
+class Solver(BaseSolver[Problem]):
     """An abstract solver of the problems that the general compiler builds.
 
     It runs what every problem of the general compiler may hold besides its laws: events, renewals, delays, and boundary
@@ -38,7 +38,7 @@ class Solver(BaseSolver[ProblemSpec]):
         True
     """
 
-    def _check_capabilities(self, problem: ProblemSpec) -> None:
+    def _check_capabilities(self, problem: Problem) -> None:
         """Raise an error for features of a problem that the stepper lacks.
 
         The features are renewal laws or fractional noise.
@@ -125,7 +125,7 @@ class Solver(BaseSolver[ProblemSpec]):
         for recorder in self.problem_.activities:
             if first and recorder.steps_:
                 continue
-            self.locator_.records.extend(recorder.run(RunStateSpec(t, x, p, self.rng_)).values_)
+            self.locator_.records.extend(recorder.run(RunState(t, x, p, self.rng_)).values_)
 
     @staticmethod
     def _warm_loops(accelerated: _Accelerated, x: Array, p: Array, drawn: tuple[np.random.Generator, ...]) -> None:
@@ -148,7 +148,7 @@ class Solver(BaseSolver[ProblemSpec]):
         if accelerated.iterate is not None:
             accelerated.iterate(0.0, x, p, 0.0, *drawn)
 
-    def _warm(self, problem: ProblemSpec) -> None:
+    def _warm(self, problem: Problem) -> None:
         """Call every numeric function of the problem once.
 
         Compiled backends thus finish compiling before a run.
@@ -163,7 +163,7 @@ class Solver(BaseSolver[ProblemSpec]):
         if problem.accelerated is not None:
             self._warm_loops(problem.accelerated, x, p, drawn)
 
-    def _prepare(self, context: ProblemSpec | None) -> None:
+    def _prepare(self, context: Problem | None) -> None:
         """Prepare the stepper for a problem and call its numeric functions once.
 
         Compiled backends thus compile.

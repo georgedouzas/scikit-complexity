@@ -23,9 +23,9 @@ from skcomplex.systems.general.rewriting import (
     SubstitutionLaw,
     WordElement,
 )
-from skcomplex.systems.general.rewriting._patch_structure_spec import PatchStructureSpec
+from skcomplex.systems.general.rewriting._patch_structure import PatchStructure
 from skcomplex.systems.general.rewriting._rewriting_compiler import RewritingCompiler
-from skcomplex.systems.general.rewriting._word_structure_spec import WordStructureSpec
+from skcomplex.systems.general.rewriting._word_structure import WordStructure
 
 X = symbol('x')
 
@@ -179,7 +179,7 @@ def test_benchmark_of_a_large_word():
     system = _rewritten(WordElement('koch', axiom='F', alphabet='F+-'), [ProductionLaw('F', 'F+F--F+F')])
     problem = RewritingCompiler().prepare(system).run().problem_
     compiled = problem.rewriting[0]
-    word = WordStructureSpec(tuple(compiled.names), np.zeros(10**6, dtype=np.int64), np.zeros((10**6, 0)), 0)
+    word = WordStructure(tuple(compiled.names), np.zeros(10**6, dtype=np.int64), np.zeros((10**6, 0)), 0)
     start = time.perf_counter()
     rewritten = compiled._rewrite(word, problem.initial_parameters, np.random.default_rng(0))
     assert time.perf_counter() - start < 0.1
@@ -307,7 +307,7 @@ def test_structure_of_a_generation():
     """Test that a recorded structure is a copy that later generations do not change."""
     trajectory = _cantor(4)
     patch = trajectory.get_structure('cantor', 2)
-    assert isinstance(patch, PatchStructureSpec)
+    assert isinstance(patch, PatchStructure)
     assert patch.parts == 4
     assert not patch.matrices.flags.writeable
     assert patch.get_length() == pytest.approx(4 / 9)

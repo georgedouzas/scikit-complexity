@@ -10,7 +10,7 @@ from sage.all__sagemath_symbolics import var
 from sklearn.base import clone
 
 from skcomplex.core.base import BaseConfig
-from skcomplex.core.components import MatrixGroupSpec, RoleSpec
+from skcomplex.core.components import MatrixGroup, RoleBinding
 from skcomplex.core.components._declared_variable import _DeclaredVariable
 from skcomplex.core.components._parameter import _Parameter
 from skcomplex.core.components._state import _State
@@ -85,15 +85,15 @@ def test_get_specs_returns_the_annotated_arguments_in_constructor_order():
     """Test that the specs of a component are the annotated arguments of its constructor, in order, and no others."""
     specs = SpecifiedComponent._get_specs()
     assert list(specs) == ['target', 'source']
-    assert specs['target'] == RoleSpec()
-    assert specs['source'] == RoleSpec(optional=True)
+    assert specs['target'] == RoleBinding()
+    assert specs['source'] == RoleBinding(optional=True)
 
 
 def test_get_specs_keeps_the_specs_of_the_bases():
     """Test that a subclass keeps the spec of an argument of its base that it takes again without annotating it."""
     specs = ExtendedComponent._get_specs()
     assert list(specs) == ['other', 'target']
-    assert specs['target'] == RoleSpec()
+    assert specs['target'] == RoleBinding()
 
 
 def test_constructor_only_stores_its_arguments():
@@ -156,8 +156,8 @@ class VoteInteraction(Interaction):
 def test_get_specs_reads_the_domains_written_after_a_role():
     """Test that `Annotated[Role, 'boolean']` is a role that accepts Boolean values, and a plain `Role` any value."""
     specs = VoteInteraction._get_specs()
-    assert specs['voters'] == RoleSpec(domains=('boolean',))
-    assert specs['other'] == RoleSpec()
+    assert specs['voters'] == RoleBinding(domains=('boolean',))
+    assert specs['other'] == RoleBinding()
 
 
 class ReactionInteraction(Interaction):
@@ -184,9 +184,9 @@ class ReactionInteraction(Interaction):
 def test_get_specs_reads_roles_from_type_hints():
     """Test that `tuple[Role, ...]` and a mapping keyed by roles bind several elements and `Role | None` is optional."""
     specs = ReactionInteraction._get_specs()
-    assert specs['reactants'] == RoleSpec(variadic=True)
-    assert specs['amounts'] == RoleSpec(variadic=True, optional=True)
-    assert specs['catalyst'] == RoleSpec(optional=True)
+    assert specs['reactants'] == RoleBinding(variadic=True)
+    assert specs['amounts'] == RoleBinding(variadic=True, optional=True)
+    assert specs['catalyst'] == RoleBinding(optional=True)
     assert 'states' not in specs
     assert list(ReactionInteraction('reaction')._get_declared()) == ['k']
 
@@ -210,7 +210,7 @@ class FeedInteraction(Interaction):
 @pytest.mark.parametrize(('source', 'expected'), [(None, '-feed.k*a.x'), ('b', '-feed.k*a.x + b.x')])
 def test_a_role_typed_role_or_none_is_optional(source, expected):
     """Test that `Role | None` is an optional role, which binds an element or nothing."""
-    assert FeedInteraction._get_specs()['source'] == RoleSpec(optional=True)
+    assert FeedInteraction._get_specs()['source'] == RoleBinding(optional=True)
     elements = [Element('a', values={'x': 1.0}), Element('b', values={'x': 2.0})]
     system = System(elements=elements, interactions=[FeedInteraction('feed', target='a', source=source)]).prepare()
     assert system.equations_['a.x'] == expected
@@ -241,10 +241,10 @@ def test_prepare_rejects_a_declared_variable_of_no_kind():
         (_State(tensor='skew'), 'tensor symmetry'),
         (_State(algebraic=True, order=2), 'An algebraic state has order 1 and no lags'),
         (_State(algebraic=True, lags=1), 'An algebraic state has order 1 and no lags'),
-        (_State(group=MatrixGroupSpec('SU', 3), vector=True), 'holds its matrices alone'),
-        (_State(group=MatrixGroupSpec('SU', 3), tensor='full'), 'holds its matrices alone'),
-        (_State(group=MatrixGroupSpec('SU', 3), order=2), 'holds its matrices alone'),
-        (_State(group=MatrixGroupSpec('SU', 3), lags=1), 'holds its matrices alone'),
+        (_State(group=MatrixGroup('SU', 3), vector=True), 'holds its matrices alone'),
+        (_State(group=MatrixGroup('SU', 3), tensor='full'), 'holds its matrices alone'),
+        (_State(group=MatrixGroup('SU', 3), order=2), 'holds its matrices alone'),
+        (_State(group=MatrixGroup('SU', 3), lags=1), 'holds its matrices alone'),
         (_State(order=0), 'order'),
         (_State(order=-0.5), 'order'),
         (_State(order=float('nan')), 'order'),

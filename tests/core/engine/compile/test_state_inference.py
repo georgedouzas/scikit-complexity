@@ -16,7 +16,6 @@ from scipy.special import ive
 from shapely import box
 
 from skcomplex.core.analysis import alignment, displacement
-from skcomplex.core.base import BaseSpec
 from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element, Member, Period, Quantity
 from skcomplex.core.components.interactions import Interaction
@@ -682,8 +681,8 @@ def test_get_declared_gives_new_members_the_default_of_their_class():
 
 
 @dataclass(frozen=True)
-class OutlineSpec(BaseSpec):
-    """Spec of the outline a cell is drawn with."""
+class Outline:
+    """Outline a cell is drawn with."""
 
     sides: int = 6
 
@@ -691,7 +690,7 @@ class OutlineSpec(BaseSpec):
 class OutlinedCellElement(Element):
     """Cell with a size and the outline it is drawn with."""
 
-    def __init__(self, label: str, *, size_: float = 1.0, outline: OutlineSpec | None = None) -> None:
+    def __init__(self, label: str, *, size_: float = 1.0, outline: Outline | None = None) -> None:
         super().__init__(label)
         self.size_ = size_
         self.outline = outline
@@ -699,7 +698,7 @@ class OutlinedCellElement(Element):
 
 def test_get_declared_reads_a_spec_argument_as_a_setting():
     """Test that an argument that holds a spec, such as the outline a cell is drawn with, is no value of the element."""
-    system = System(elements=[OutlinedCellElement('cell', outline=OutlineSpec())]).prepare()
+    system = System(elements=[OutlinedCellElement('cell', outline=Outline())]).prepare()
     assert system.parameters_ == ('cell.size_',)
 
 

@@ -14,8 +14,8 @@ from ...components.spaces._static_time import _StaticTime
 from ...enums import FormKind, OrderKind
 from ...errors import ValidationError
 from ...types import Array
-from ..backends import SupportSpec
-from ..problems import ProblemSpec
+from ..backends import Support
+from ..problems import Problem
 from ._monte_carlo import MonteCarloSolver
 from ._objective import BaseObjectiveSolver
 
@@ -103,9 +103,9 @@ class MetropolisSolver(BaseObjectiveSolver):
         return _MemberMetropolisSolver(metropolis=self)
 
     @classmethod
-    def _get_support(cls) -> SupportSpec:
+    def _get_support(cls) -> Support:
         """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return SupportSpec(
+        return Support(
             time={_StaticTime},
             space={None, LatticeSpace, NetworkSpace, ContinuousSpace},
             laws={ObjectiveLaw},
@@ -130,7 +130,7 @@ class MetropolisSolver(BaseObjectiveSolver):
                 error_msg = f'The {name} of MetropolisSolver must be positive, but it is {getattr(self, name)!r}.'
                 raise ValidationError(error_msg)
 
-    def _prepare(self, context: ProblemSpec | None) -> None:
+    def _prepare(self, context: Problem | None) -> None:
         """Prepare the solver for a problem, reading the objective.
 
         Args:

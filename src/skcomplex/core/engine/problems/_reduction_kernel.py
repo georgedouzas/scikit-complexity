@@ -13,12 +13,12 @@ import scipy.sparse
 from sage.all__sagemath_symbolics import Expression
 from scipy.special import logsumexp
 
-from ...components import EntrySpec
+from ...components import Entry
 from ...errors import ValidationError
 from ...types import AnyArray, Array, Indices
 from ._base import BaseKernel
 from ._expression_printer import ExpressionPrinter
-from ._run_state_spec import RunStateSpec
+from ._run_state import RunState
 
 REDUCTIONS: dict[str, Callable[[AnyArray], npt.ArrayLike]] = {
     'count': lambda array: np.full(array.shape[1:], float(array.shape[0])),
@@ -56,7 +56,7 @@ class _Read:
 
     is_state: bool
     index: int | Indices
-    entry: EntrySpec | None = None
+    entry: Entry | None = None
     column: int = 0
     stride: int = 1
 
@@ -140,12 +140,12 @@ class ReductionKernel(BaseKernel):
         condition: Expression | None,
         weights: scipy.sparse.csr_array | _Read | None,
         *,
-        entry: EntrySpec,
+        entry: Entry,
         size: int,
         group: str | None,
         reads: dict[Expression, _Read],
         time: Expression,
-        members: EntrySpec | None = None,
+        members: Entry | None = None,
         function: Callable[[AnyArray], object] | None = None,
     ) -> None:
         self.symbol = symbol
@@ -253,7 +253,7 @@ class ReductionKernel(BaseKernel):
             np.broadcast_to(np.asarray(condition, dtype=bool), (self.size,)),
         )
 
-    def _run(self, inputs: RunStateSpec | None) -> None:
+    def _run(self, inputs: RunState | None) -> None:
         """Write the value of the reduction into the extended parameter vector.
 
         The vector is the `p` of `inputs`.

@@ -17,7 +17,7 @@ from ..spaces import BaseNeighborhood
 from ..spaces._discrete_time import _DiscreteTime
 from ..types import Target
 from ._base import BaseLaw
-from ._call_spec import CallSpec
+from ._call import Call
 from ._local_rule import SCHEDULES, _LinearRule, _LocalRuleLaw, _OuterTotalisticRule, _TableRule, _TotalisticRule
 from ._requirements_result import RequirementsResult
 from ._topology_request import _TopologyRequest
@@ -57,7 +57,7 @@ class UpdateLaw(BaseLaw):
             run a rule, a tuple of values that a local rule sets together, or `None` for a law with a `request`.
 
         value:
-            A symbolic expression, a `CallSpec`, or a function `f(t, values)` that gives the next value, the rule
+            A symbolic expression, a `Call`, or a function `f(t, values)` that gives the next value, the rule
             `rule(agent, system)` of the members of a group, the rule of the cells of a local rule, with `arrays`
             a NumPy function `f(values, **kwargs)` of the whole array of the value, or with `request` the chance that
             the request fires at every step for the member or edge the law runs for. The function of a local rule or
@@ -473,7 +473,7 @@ class UpdateLaw(BaseLaw):
 
     def _check_arrays(self) -> None:
         """Raise an error for a score, `arrays`, or `stochastic` on a law of one value."""
-        function = callable(self.value) and not isinstance(self.value, Expression | CallSpec)
+        function = callable(self.value) and not isinstance(self.value, Expression | Call)
         if self.stochastic and (not function or (not self.arrays and self.neighborhood is None)):
             error_msg = (
                 f'The update law {self.label!r} is stochastic, which only a function of a local rule or of a whole '

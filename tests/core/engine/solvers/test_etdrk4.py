@@ -10,7 +10,7 @@ from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import laplacian
 from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine.problems import FrameSpec
+from skcomplex.core.engine.problems import Frame
 from skcomplex.core.engine.solvers import (
     CrankNicolsonSolver,
     ETDRK4Solver,
@@ -144,7 +144,7 @@ def test_mesh_fields_stream_as_meshes(tmp_path):
     trajectory = HeatLShapeSystem(1).prepare().simulate(until=0.1, dt=0.1)
     problem, recording = trajectory.problem, Meshes()
     visual = RerunObserver().prepare(problem).visuals_[0].set_params(recording=recording).prepare(problem)
-    visual.run(FrameSpec(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem))
+    visual.run(Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem))
     assert recording.logged == [('plate/u', 'Mesh3D')]
     observer = RerunObserver('mesh', save_path=tmp_path / 'mesh.rrd')
     HeatLShapeSystem(1).prepare().simulate(until=0.2, dt=0.1, observers=[observer])

@@ -55,12 +55,12 @@ from skcomplex.core.components.spaces import (
 )
 from skcomplex.core.engine._utils import domain_of, symbol
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.engine.compile import BasePass, IssueSpec
+from skcomplex.core.engine.compile import BasePass, Issue
 from skcomplex.core.engine.compile._base import _ValidationReport
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.compile.passes._flatten import FlattenPass
 from skcomplex.core.engine.compile.passes._operator_compiler import OperatorCompiler
-from skcomplex.core.engine.problems import ProblemSpec
+from skcomplex.core.engine.problems import Problem
 from skcomplex.core.engine.solvers import (
     GillespieSolver,
     LammpsSolver,
@@ -344,7 +344,7 @@ class TankElement(Element):
         self.level = level
 
 
-def _role_issues(system: System) -> list[IssueSpec]:
+def _role_issues(system: System) -> list[Issue]:
     """Return the `role-element` issues of a system."""
     return [issue for issue in PassCompiler().prepare(system).report_.issues if issue.code == 'role-element']
 
@@ -355,7 +355,7 @@ def test_compiler_prepares_its_report_and_runs_to_the_problem():
     assert isinstance(compiler.report_, _ValidationReport)
     assert compiler.report_.ok
     problem = compiler.run({'rabbits.x': 20}).problem_
-    assert isinstance(problem, ProblemSpec)
+    assert isinstance(problem, Problem)
     assert problem.initial_state.tolist() == [20.0]
 
 

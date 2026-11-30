@@ -15,8 +15,8 @@ from ...components.spaces._static_time import _StaticTime
 from ...enums import FormKind, OrderKind
 from ...errors import SolverError
 from ...types import Array
-from ..backends import SupportSpec
-from ..problems import ProblemSpec, RunStateSpec
+from ..backends import Support
+from ..problems import Problem, RunState
 from ..problems._jacobian_kernel import JacobianKernel
 from ._solver import Solver
 
@@ -68,9 +68,9 @@ class RootSolver(Solver):
         self.tolerance = tolerance
 
     @classmethod
-    def _get_support(cls) -> SupportSpec:
+    def _get_support(cls) -> Support:
         """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return SupportSpec(
+        return Support(
             time={_StaticTime},
             space={None, BaseSpace},
             laws={_LinearProgramLaw, ConstraintLaw},
@@ -104,7 +104,7 @@ class RootSolver(Solver):
         indices = self.problem_.unknowns
         state = x.copy()
         state[indices] = unknowns
-        matrix = self._get_kernel().run(RunStateSpec(0.0, state, p)).values_
+        matrix = self._get_kernel().run(RunState(0.0, state, p)).values_
         return csc_matrix(csc_matrix(matrix)[indices][:, indices], dtype=float)
 
     def _get_jacobian(self, unknowns: Array, x: Array, p: Array) -> Array:
@@ -166,7 +166,7 @@ class RootSolver(Solver):
         solution[indices] = result.x
         return solution
 
-    def _prepare(self, context: ProblemSpec | None) -> None:
+    def _prepare(self, context: Problem | None) -> None:
         """Prepare the solver for a problem and solve its equations.
 
         Args:

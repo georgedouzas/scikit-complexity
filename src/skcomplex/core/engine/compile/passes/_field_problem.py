@@ -9,9 +9,9 @@ from sage.all__sagemath_symbolics import SR, Expression
 
 from ....components import Observable
 from ....errors import PipelineError
-from ...problems import LayoutSpec
+from ...problems import Layout
 from ...problems._field_element import _FieldElement
-from ...problems._kernel_spec import KernelSpec
+from ...problems._kernel_scope import KernelScope
 from ...problems._law_kernel import LawKernel, _Output
 from .._base import BaseCompiler, BasePass
 from .._compilation import Compilation
@@ -93,7 +93,7 @@ class FieldProblemPass(BasePass):
     @staticmethod
     def _get_observed_kernel(
         compilation: Compilation,
-        spec: KernelSpec,
+        spec: KernelScope,
         path: str,
         observable: Observable,
     ) -> LawKernel | None:
@@ -114,7 +114,7 @@ class FieldProblemPass(BasePass):
             declarations.time,
             {**observed.references, **added},
             spec.rows,
-            LayoutSpec(tuple(declarations.states)),
-            layout_parameters=LayoutSpec(tuple(declarations.parameters)),
+            Layout(tuple(declarations.states)),
+            layout_parameters=Layout(tuple(declarations.parameters)),
             outputs=[_Output(None, SR(lowered))],
         ).prepare()

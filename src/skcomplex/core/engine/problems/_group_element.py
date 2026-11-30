@@ -9,8 +9,8 @@ from dataclasses import replace
 import numpy as np
 from sage.all__sagemath_symbolics import ZZ
 
-from ...components import RoleSpec, Tags
-from ...components._role_spec import _Spec
+from ...components import RoleBinding, Tags
+from ...components._role_binding import _Declaration
 from ...components._state import _State
 from ...components.elements import BaseElement
 from ...components.spaces import BaseSpace, NetworkSpace
@@ -157,7 +157,7 @@ class _GroupElement(BaseElement):
             return None
         return self._get_member()._get_compiler()
 
-    def _get_member_specs(self) -> dict[str, _Spec]:
+    def _get_member_specs(self) -> dict[str, _Declaration]:
         """Return the specs of a member.
 
         They are read from a member only when it declares variables from data.
@@ -255,7 +255,7 @@ class _GroupElement(BaseElement):
         specs = self._get_member_specs()
         for name, value in self.values_.items():
             spec = specs.get(name)
-            if spec is None or isinstance(spec, RoleSpec):
+            if spec is None or isinstance(spec, RoleBinding):
                 continue
             try:
                 shape = np.asarray(value).shape

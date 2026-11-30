@@ -9,11 +9,11 @@ import numpy.typing as npt
 import rerun as rr
 import rerun.blueprint as rrb
 
-from ....core.engine.problems import BaseProblemSpec, CompiledElementSpec, FrameSpec
+from ....core.engine.problems import BaseProblem, CompiledElement, Frame
 from ....core.engine.viz import BaseVisual
-from ._base_structure_spec import BaseStructureSpec
-from ._patch_structure_spec import PatchStructureSpec
-from ._word_structure_spec import WordStructureSpec
+from ._base_structure import BaseStructure
+from ._patch_structure import PatchStructure
+from ._word_structure import WordStructure
 
 MARGIN = 0.03
 SPACE_DIMENSION = 3
@@ -69,11 +69,11 @@ class GeometryVisual(BaseVisual):
         self.path = path
         self.recording = recording
 
-    def _is_filled(self, element: CompiledElementSpec) -> bool:
+    def _is_filled(self, element: CompiledElement) -> bool:
         """Check whether an element is drawn as a filled image."""
         return bool(getattr(element.element, 'filled', False) if self.filled is None else self.filled)
 
-    def _log(self, recording: rr.RecordingStream, element: CompiledElementSpec, frame: FrameSpec) -> None:
+    def _log(self, recording: rr.RecordingStream, element: CompiledElement, frame: Frame) -> None:
         """Log the structure of the element at one frame and its counts.
 
         Args:
@@ -89,9 +89,9 @@ class GeometryVisual(BaseVisual):
         for state, name in element.states.items():
             BaseVisual._log_scalars(recording, f'{element.path}/counts/{state}', frame.get_value(name))
         structure = frame.structures.get(element.path)
-        if not isinstance(structure, BaseStructureSpec):
+        if not isinstance(structure, BaseStructure):
             return
-        if isinstance(structure, PatchStructureSpec) and self._is_filled(element):
+        if isinstance(structure, PatchStructure) and self._is_filled(element):
             grid = structure.get_raster(self.resolution, self._get_bounds_of(element))
             pixels = np.where(grid[..., None], FILL, BACKGROUND).astype(np.uint8)
             recording.log(element.path, rr.Image(pixels))
@@ -105,7 +105,7 @@ class GeometryVisual(BaseVisual):
     def _get_views(
         self,
         element: object,
-        problem: BaseProblemSpec,
+        problem: BaseProblem,
     ) -> list[rrb.View]:
         """Return the view of the geometry and a time series view of the counts.
 
@@ -136,7 +136,7 @@ class GeometryVisual(BaseVisual):
             ['Spatial2DView', 'TimeSeriesView']
         """
         del problem
-        if not isinstance(element, CompiledElementSpec):
+        if not isinstance(element, CompiledElement):
             return []
         path = element.path
         series = rrb.TimeSeriesView(origin=f'{path}/counts', name=f'{path} counts')
@@ -151,7 +151,7 @@ class GeometryVisual(BaseVisual):
         return [rrb.Spatial2DView(origin=path, name=path, visual_bounds=visual_bounds), series]
 
     @staticmethod
-    def _get_bounds_of(element: CompiledElementSpec) -> tuple[float, float, float, float] | None:
+    def _get_bounds_of(element: CompiledElement) -> tuple[float, float, float, float] | None:
         """Return the box an element's geometry is drawn in.
 
         It is its declared bounds or the box of a patch's first tiles.
@@ -167,31 +167,31 @@ class GeometryVisual(BaseVisual):
         tiles = component.tiles if component.tiles is not None else [(names[0], None)]
         try:
             matrices = [
-                np.eye(3) if placement is None else PatchStructureSpec._get_matrix_at(placement, {})
+                np.eye(3) if placement is None else PatchStructure._get_matrix_at(placement, {})
                 for _, placement in tiles
             ]
             codes = [names.index(name) for name, _ in tiles]
         except (TypeError, ValueError):
             return None
-        xmin, ymin, xmax, ymax = PatchStructureSpec(
+        xmin, ymin, xmax, ymax = PatchStructure(
             tuple(component.prototiles.items()),
-            BaseStructureSpec._get_frozen(codes, np.int64),
-            BaseStructureSpec._get_frozen(np.reshape(matrices, (-1, 3, 3)), np.float64),
+            BaseStructure._get_frozen(codes, np.int64),
+            BaseStructure._get_frozen(np.reshape(matrices, (-1, 3, 3)), np.float64),
             0,
         ).get_bounds()
         pad = MARGIN * max(xmax - xmin, ymax - ymin, 1e-12)
         return (xmin - pad, ymin - pad, xmax + pad, ymax + pad)
 
     @staticmethod
-    def _strips(structure: BaseStructureSpec) -> tuple[list[npt.NDArray[np.float64]], npt.NDArray[np.float64]]:
+    def _strips(structure: BaseStructure) -> tuple[list[npt.NDArray[np.float64]], npt.NDArray[np.float64]]:
         """Return the line strips of a structure and a value per strip.
 
         The y axis is flipped for Rerun's downward axis.
         """
         segments = structure.get_segments()
-        if isinstance(structure, WordStructureSpec):
+        if isinstance(structure, WordStructure):
             values = np.zeros(len(segments)) if structure.depths is None else structure.depths.astype(float)
-        elif isinstance(structure, PatchStructureSpec):
+        elif isinstance(structure, PatchStructure):
             codes = structure._get_segment_codes()
             values = np.concatenate(
                 [np.zeros(0), *(np.full(np.count_nonzero(structure.codes == code), float(code)) for code in codes)],

@@ -21,12 +21,12 @@ from sage.all__sagemath_symbolics import SR
 from ...components.spaces import NetworkSpace
 from ...errors import ValidationError
 from ...types import Visual
-from ..problems import BaseProblemSpec, CompiledElementSpec, FrameSpec
-from ..problems._base_problem_spec import _CompiledAgents
+from ..problems import BaseProblem, CompiledElement, Frame
+from ..problems._base_problem import _CompiledAgents
 from ..problems._declared_element import _DeclaredElement
 from ..problems._group_element import _GroupElement
-from ..problems._learning_problem_spec import LearningProblemSpec
-from ..problems._renewal_kernel import _RenewalRecordSpec
+from ..problems._learning_problem import LearningProblem
+from ..problems._renewal_kernel import _RenewalRecord
 from ..runtime import BaseObserver
 from ._agents import AgentsVisual
 from ._axes import AxisVisual
@@ -192,7 +192,7 @@ class RerunObserver(BaseObserver):
             error_msg = f'interval = {self.interval!r} must be a positive integer.'
             raise ValidationError(error_msg)
 
-    def _check_visuals(self, problem: BaseProblemSpec) -> None:
+    def _check_visuals(self, problem: BaseProblem) -> None:
         """Raise an error for a drawing whose path names no element of the problem."""
         paths = [element.path for element in problem.elements] + [group.path for group in problem.agents]
         unknown = sorted(set(self.visuals or {}) - set(paths))
@@ -203,7 +203,7 @@ class RerunObserver(BaseObserver):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: BaseProblemSpec | None) -> None:
+    def _prepare(self, context: BaseProblem | None) -> None:
         """Create the recording, build the visuals, and send the recording to its sinks.
 
         It first raises an error for an unknown blueprint or an unused setting. There is one visual for every element
@@ -270,8 +270,8 @@ class RerunObserver(BaseObserver):
 
     def _get_visual_of(
         self,
-        element: CompiledElementSpec | _CompiledAgents,
-        problem: BaseProblemSpec,
+        element: CompiledElement | _CompiledAgents,
+        problem: BaseProblem,
     ) -> BaseVisual:
         """Return the visual the spec of an element names.
 
@@ -289,8 +289,8 @@ class RerunObserver(BaseObserver):
     @staticmethod
     def _get_option_value(
         value: object,
-        element: CompiledElementSpec | _CompiledAgents,
-        problem: BaseProblemSpec,
+        element: CompiledElement | _CompiledAgents,
+        problem: BaseProblem,
     ) -> object:
         """Return an option, with an expression of parameters replaced by its value."""
         names: Mapping[str, str] = getattr(element, 'parameters', {})
@@ -309,7 +309,7 @@ class RerunObserver(BaseObserver):
         }
         return float(expression.subs(values))
 
-    def _get_agents_visual_of(self, agents: _CompiledAgents, problem: BaseProblemSpec) -> AgentsVisual:
+    def _get_agents_visual_of(self, agents: _CompiledAgents, problem: BaseProblem) -> AgentsVisual:
         """Return the visual of an agent group.
 
         It is its declared agents visual, or the histogram visual without a space.
@@ -326,14 +326,14 @@ class RerunObserver(BaseObserver):
             )
         return visual
 
-    def _get_scalar_views(self, problem: BaseProblemSpec) -> list[rrb.View]:
+    def _get_scalar_views(self, problem: BaseProblem) -> list[rrb.View]:
         """Return the time series views of the scalar elements.
 
         There is one per element type with at most six series each.
         """
-        groups: dict[str, list[tuple[CompiledElementSpec, rrb.View]]] = {}
+        groups: dict[str, list[tuple[CompiledElement, rrb.View]]] = {}
         for visual in self.visuals_:
-            if isinstance(visual, ScalarsVisual) and isinstance(visual.element_, CompiledElementSpec):
+            if isinstance(visual, ScalarsVisual) and isinstance(visual.element_, CompiledElement):
                 element = visual.element_
                 groups.setdefault(self._get_type_name(element), []).extend((element, view) for view in visual.views_)
         views: list[rrb.View] = []
@@ -364,7 +364,7 @@ class RerunObserver(BaseObserver):
                     spatial.append(view)
         return [*spatial, *(self._get_merged(views, 'points') for views in points.values())], series
 
-    def _get_agent_views(self, problem: BaseProblemSpec) -> list[rrb.View]:
+    def _get_agent_views(self, problem: BaseProblem) -> list[rrb.View]:
         """Return the views of the agents.
 
         They are merged into one per view class when the groups share a space.
@@ -378,7 +378,7 @@ class RerunObserver(BaseObserver):
             by_class.setdefault(type(view), []).append(view)
         return [self._get_merged(group, 'agents') for group in by_class.values()]
 
-    def _get_summary_views(self, problem: BaseProblemSpec) -> list[rrb.View]:
+    def _get_summary_views(self, problem: BaseProblem) -> list[rrb.View]:
         """Return the time series views of the observables and the agent reporters.
 
         Optionally, the parameters get views too.
@@ -397,12 +397,12 @@ class RerunObserver(BaseObserver):
             views.append(self._get_series_view([rrb.TimeSeriesView(origin='/parameters')], 'parameters'))
         return views
 
-    def _get_matrix_visuals(self, problem: BaseProblemSpec) -> list[BaseVisual]:
+    def _get_matrix_visuals(self, problem: BaseProblem) -> list[BaseVisual]:
         """Return the heat maps of the trained matrices of a system that trains.
 
         Other problems get none.
         """
-        if not isinstance(problem, LearningProblemSpec):
+        if not isinstance(problem, LearningProblem):
             return []
         matrices = [entry.name for entry in problem.states.entries if len(entry.shape) == MATRIX_RANK]
         return [
@@ -412,7 +412,7 @@ class RerunObserver(BaseObserver):
             for name in matrices
         ]
 
-    def _get_learning_views(self, problem: LearningProblemSpec) -> list[rrb.View]:
+    def _get_learning_views(self, problem: LearningProblem) -> list[rrb.View]:
         """Return the time series view of the loss and the metrics over epochs.
 
         The heat maps of the matrices follow it.
@@ -420,13 +420,13 @@ class RerunObserver(BaseObserver):
         loss = rrb.TimeSeriesView(origin=f'/reporters/{problem.training}', name='loss')
         return [loss, *(view for visual in self.visuals_ for view in visual.views_)]
 
-    def _get_ordered_views(self, problem: BaseProblemSpec) -> tuple[list[rrb.View], list[rrb.View]]:
+    def _get_ordered_views(self, problem: BaseProblem) -> tuple[list[rrb.View], list[rrb.View]]:
         """Return the spatial views and the time series views of a problem.
 
         Each comes in order of importance. A system that trains has no spatial view of its own, and its loss leads the
         heat maps of its matrices.
         """
-        if isinstance(problem, LearningProblemSpec):
+        if isinstance(problem, LearningProblem):
             return [], [self._get_whole_run(view) for view in self._get_learning_views(problem)]
         spatial, series = self._get_element_views()
         spatial = [*spatial, *self._get_agent_views(problem)]
@@ -451,7 +451,7 @@ class RerunObserver(BaseObserver):
             collapse_panels=True,
         )
 
-    def _run(self, frame: FrameSpec | None = None) -> None:
+    def _run(self, frame: Frame | None = None) -> None:
         """Log a frame when its step is a multiple of the interval.
 
         It logs nothing for the call that ends the run.
@@ -473,7 +473,7 @@ class RerunObserver(BaseObserver):
             if np.ndim(parameter) <= MATRIX_RANK:
                 BaseVisual._log_scalars(self.recording_, f'parameters/{name}', parameter)
         for record in frame.events:
-            if isinstance(record, _RenewalRecordSpec):
+            if isinstance(record, _RenewalRecord):
                 self.recording_.log(f'renewals/{record.label}', rr.TextLog(self._get_renewal_text(record)))
         self.logged_frames_ += 1
 
@@ -541,7 +541,7 @@ class RerunObserver(BaseObserver):
         return RerunObserver._get_sanitised(f'{owner}/{leaf}' if owner in owners else name)
 
     @staticmethod
-    def _get_renewal_text(record: _RenewalRecordSpec) -> str:
+    def _get_renewal_text(record: _RenewalRecord) -> str:
         """Return the text log entry of the renewals of one pass.
 
         It names the members that renewed.
@@ -616,7 +616,7 @@ class RerunObserver(BaseObserver):
         )
 
     @staticmethod
-    def _get_type_name(element: CompiledElementSpec) -> str:
+    def _get_type_name(element: CompiledElement) -> str:
         """Return the name of the element type of an element or of the members of a group.
 
         An element declared from a plain element is named after the class of that element, such as `PopulationElement`.
@@ -628,14 +628,14 @@ class RerunObserver(BaseObserver):
 
     @staticmethod
     def _get_chunks(
-        elements: list[tuple[CompiledElementSpec, rrb.View]],
-        problem: BaseProblemSpec,
-    ) -> Iterator[list[tuple[CompiledElementSpec, rrb.View]]]:
+        elements: list[tuple[CompiledElement, rrb.View]],
+        problem: BaseProblem,
+    ) -> Iterator[list[tuple[CompiledElement, rrb.View]]]:
         """Yield consecutive runs of elements whose series fit in one view.
 
         Lag states are left out.
         """
-        chunk: list[tuple[CompiledElementSpec, rrb.View]] = []
+        chunk: list[tuple[CompiledElement, rrb.View]] = []
         count = 0
         for element, view in elements:
             shown = [name for name in element.states.values() if problem.companions.get(name, ('',))[0] != 'lag']

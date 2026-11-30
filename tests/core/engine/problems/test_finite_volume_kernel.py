@@ -15,7 +15,7 @@ from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import divergence
 from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, PhaseSpace
-from skcomplex.core.engine.solvers import SSPRKSolver, StepSpec
+from skcomplex.core.engine.solvers import SSPRKSolver, Step
 from skcomplex.core.errors import SolverError
 from skcomplex.core.systems import System
 from skcomplex.systems.physics.fluids import BurgersSystem, ShallowWaterSystem
@@ -75,7 +75,7 @@ def _timed_dam_break(closed):
     if not closed:
         problem.volumes[0].set_params(speeds=())
     solver = SSPRKSolver().prepare(dataclasses.replace(problem, until=0.5))
-    step = StepSpec(0.0, solver.initial_state_.copy(), problem.initial_parameters.copy(), 0.5)
+    step = Step(0.0, solver.initial_state_.copy(), problem.initial_parameters.copy(), 0.5)
     start = time.perf_counter()
     state = solver.run(step, final=True).state_
     return time.perf_counter() - start, state

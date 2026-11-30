@@ -17,19 +17,19 @@ from ....components.laws._linear_program import _LinearObjective, _LinearProgram
 from ....types import Array, Indices
 from ..._utils import symbol, symbols_of
 from ...enums import LinearProgramBound
-from ...problems import LayoutSpec, ProblemSpec, RunStateSpec
+from ...problems import Layout, Problem, RunState
 from ...problems._expression_printer import ExpressionPrinter
-from ...problems._kernel_spec import KernelSpec
+from ...problems._kernel_scope import KernelScope
 from ...problems._linear_program_kernel import (
     LinearProgramKernel,
     _LinearProgram,
     _LinearProgramDual,
     _LinearProgramSide,
 )
-from ...problems._reference_spec import ReferenceSpec
+from ...problems._reference import Reference
 from .._base import BasePass
 from .._compilation import Compilation, Laws
-from .._issue_spec import IssueSpec
+from .._issue import Issue
 from ._census import CensusPass
 
 ABSOLUTE = 'abs'
@@ -45,7 +45,7 @@ class _BoundLaw:
     The kernel spec is that of the component that returns the law.
     """
 
-    spec: KernelSpec
+    spec: KernelScope
     law: _LinearProgramLaw
     owner: str
 
@@ -93,7 +93,7 @@ class LinearProgramsPass(BasePass):
         problem = Compilation._get_required(compilation.problem, 'problem')
         if not groups:
             return
-        states = LayoutSpec(tuple(Compilation._get_required(compilation.layout, 'layout').states))
+        states = Layout(tuple(Compilation._get_required(compilation.layout, 'layout').states))
         time = Compilation._get_required(compilation.layout, 'layout').time
         offsets = self._get_value_offsets(compilation)
         kernels = tuple(
@@ -138,7 +138,7 @@ class LinearProgramsPass(BasePass):
         return [item for item in found if not owned or owners is None or item.owner in owners]
 
     @staticmethod
-    def _get_key_of(spec: KernelSpec, item: Expression) -> _Key | None:
+    def _get_key_of(spec: KernelScope, item: Expression) -> _Key | None:
         """Return what a symbol reads.
 
         It is the name of its state and its column, or `None` for no state.
@@ -177,7 +177,11 @@ class LinearProgramsPass(BasePass):
         return {key: position for position, key in enumerate(dict.fromkeys(keys))}
 
     @staticmethod
-    def _get_symbols_in(spec: KernelSpec, expression: Expression, columns: Mapping[_Key, int]) -> dict[Expression, int]:
+    def _get_symbols_in(
+        spec: KernelScope,
+        expression: Expression,
+        columns: Mapping[_Key, int],
+    ) -> dict[Expression, int]:
         """Return the column of every symbol of an expression that reads a variable.
 
         The variables are those of a program.
@@ -190,7 +194,7 @@ class LinearProgramsPass(BasePass):
         return found
 
     @staticmethod
-    def _get_linear_parts(spec: KernelSpec, expression: Expression, columns: Mapping[_Key, int]) -> _LinearSplit:
+    def _get_linear_parts(spec: KernelScope, expression: Expression, columns: Mapping[_Key, int]) -> _LinearSplit:
         """Return the coefficients of an expression and what is left at zero variables.
 
         There is a coefficient for every column. The coefficients come from substitutions, since a condition in a bound
@@ -203,7 +207,7 @@ class LinearProgramsPass(BasePass):
         return _LinearSplit(coefficients, rest)
 
     @staticmethod
-    def _get_form_problem(spec: KernelSpec, expression: Expression, columns: Mapping[_Key, int]) -> str | None:
+    def _get_form_problem(spec: KernelScope, expression: Expression, columns: Mapping[_Key, int]) -> str | None:
         """Return what makes an expression not linear in the variables, or `None`.
 
         The coefficients must be free of states.
@@ -223,7 +227,7 @@ class LinearProgramsPass(BasePass):
         return None
 
     @staticmethod
-    def _get_variable_issues(bound: _BoundLaw, algebraic: set[str]) -> list[IssueSpec]:
+    def _get_variable_issues(bound: _BoundLaw, algebraic: set[str]) -> list[Issue]:
         """Return the variables of a law that are not algebraic states."""
         issues = []
         for item in bound.law._get_targets():
@@ -232,11 +236,11 @@ class LinearProgramsPass(BasePass):
             if reference is None or name not in algebraic:
                 message = f'The linear program law of {bound.spec.owner} sets {name}, which is not an algebraic state.'
                 fix = f'Set {name} by an algebraic equation of the linear program, not by a rate or an update.'
-                issues.append(IssueSpec('linear-program-variable', bound.spec.owner, message, fix))
+                issues.append(Issue('linear-program-variable', bound.spec.owner, message, fix))
         return issues
 
     @staticmethod
-    def _get_form_issues(group: Sequence[_BoundLaw]) -> list[IssueSpec]:
+    def _get_form_issues(group: Sequence[_BoundLaw]) -> list[Issue]:
         """Return the relations and objectives of a program not linear in its variables."""
         columns = LinearProgramsPass._get_columns_of(group)
         fix = 'Move the term to the right side or to a bound, and keep every coefficient of a variable free of states.'
@@ -247,7 +251,7 @@ class LinearProgramsPass(BasePass):
                 problem = LinearProgramsPass._get_form_problem(spec, constraint.lhs() - constraint.rhs(), columns)
                 if problem is not None:
                     message = f'The relation {constraint} of {spec.owner} cannot enter a linear program: {problem}.'
-                    issues.append(IssueSpec('linear-program-form', spec.owner, message, fix))
+                    issues.append(Issue('linear-program-form', spec.owner, message, fix))
             for objective in bound.law.objectives:
                 linear = LinearProgramsPass._copy_without_absolutes(objective)
                 problem = LinearProgramsPass._get_form_problem(spec, linear, columns)
@@ -255,11 +259,11 @@ class LinearProgramsPass(BasePass):
                     problem = LinearProgramsPass._get_absolute_problem(spec, objective, columns)
                 if problem is not None:
                     message = f'The objective {objective.expression} of {spec.owner} is not usable: {problem}.'
-                    issues.append(IssueSpec('linear-program-form', spec.owner, message, fix))
+                    issues.append(Issue('linear-program-form', spec.owner, message, fix))
         return issues
 
     @staticmethod
-    def _get_unbounded_issues(group: Sequence[_BoundLaw]) -> list[IssueSpec]:
+    def _get_unbounded_issues(group: Sequence[_BoundLaw]) -> list[Issue]:
         """Return the variables of a program that no constraint bounds."""
         columns = LinearProgramsPass._get_columns_of(group)
         bounded = {
@@ -278,21 +282,21 @@ class LinearProgramsPass(BasePass):
             if column not in bounded:
                 message = f'The linear program of {owner} sets {name}, which no constraint bounds.'
                 fix = f'Add a `ConstraintLaw` that bounds {name}, such as `ConstraintLaw(v >= 0, target=v)`.'
-                issues.append(IssueSpec('linear-program-variable', owner, message, fix))
+                issues.append(Issue('linear-program-variable', owner, message, fix))
         return issues
 
     @staticmethod
-    def _get_objective_issues(group: Sequence[_BoundLaw]) -> list[IssueSpec]:
+    def _get_objective_issues(group: Sequence[_BoundLaw]) -> list[Issue]:
         """Return the issue of a program with two laws that hold objectives."""
         holders = [bound.spec.owner for bound in group if bound.law.objectives]
         if len(holders) <= 1:
             return []
         message = f'The merged linear program laws of {" and ".join(holders)} both hold objectives.'
         fix = 'Keep the objectives of one program in one law.'
-        return [IssueSpec('linear-program-objectives', holders[0], message, fix)]
+        return [Issue('linear-program-objectives', holders[0], message, fix)]
 
     @staticmethod
-    def _get_issues_of(compilation: Compilation, algebraic: set[str]) -> list[IssueSpec]:
+    def _get_issues_of(compilation: Compilation, algebraic: set[str]) -> list[Issue]:
         """Return the issues of the linear program laws of a system.
 
         Args:
@@ -329,7 +333,7 @@ class LinearProgramsPass(BasePass):
 
     @staticmethod
     def _get_absolute_problem(
-        spec: KernelSpec,
+        spec: KernelScope,
         objective: _LinearObjective,
         columns: Mapping[_Key, int],
     ) -> str | None:
@@ -354,9 +358,9 @@ class LinearProgramsPass(BasePass):
     @staticmethod
     def _get_printed_values(
         expressions: Sequence[Expression],
-        references: Mapping[Expression, ReferenceSpec],
+        references: Mapping[Expression, Reference],
         time: Expression,
-    ) -> tuple[Callable[..., list[npt.ArrayLike]] | None, tuple[ReferenceSpec, ...]]:
+    ) -> tuple[Callable[..., list[npt.ArrayLike]] | None, tuple[Reference, ...]]:
         """Return the compiled function of the values of a program and its references.
 
         They are the references it reads.
@@ -373,7 +377,7 @@ class LinearProgramsPass(BasePass):
     @staticmethod
     def _get_lowered(
         group: Sequence[_BoundLaw],
-        states: LayoutSpec,
+        states: Layout,
         time: Expression,
         offsets: Mapping[int, tuple[int, int]],
     ) -> _LinearProgram:
@@ -384,7 +388,7 @@ class LinearProgramsPass(BasePass):
         return _Lowering(group, states, time, offsets).get_lowered_program()
 
     @staticmethod
-    def _get_solving_problem(problem: ProblemSpec, kernels: tuple[LinearProgramKernel, ...]) -> ProblemSpec:
+    def _get_solving_problem(problem: Problem, kernels: tuple[LinearProgramKernel, ...]) -> Problem:
         """Return a problem whose functions solve the programs first.
 
         There is no compiled shortcut around them.
@@ -393,7 +397,7 @@ class LinearProgramsPass(BasePass):
         def solved(t: float, x: Array, p: Array) -> Array:
             state = x
             for kernel in kernels:
-                state = kernel.run(RunStateSpec(t, state, p)).values_
+                state = kernel.run(RunState(t, state, p)).values_
             return state
 
         drift, update, algebraic = problem.drift, problem.update, problem.algebraic
@@ -432,7 +436,7 @@ class _Lowering:
     def __init__(
         self,
         group: Sequence[_BoundLaw],
-        states: LayoutSpec,
+        states: Layout,
         time: Expression,
         offsets: Mapping[int, tuple[int, int]],
     ) -> None:

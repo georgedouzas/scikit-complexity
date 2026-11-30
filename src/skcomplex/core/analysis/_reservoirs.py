@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import numpy as np
 import numpy.typing as npt
 
-from ..components.laws import BaseLaw, CallSpec, UpdateLaw
+from ..components.laws import BaseLaw, Call, UpdateLaw
 from ..engine._utils import vector
 from ..enums import DataKind
 from ..errors import AnalysisError
@@ -449,6 +449,6 @@ def _reservoir_laws(names: Sequence[str], step: _ReservoirStep) -> Callable[[Sim
     def laws(s: SimpleNamespace) -> list[BaseLaw]:
         """Return the update law."""
         symbols = _symbols_of(s.target, names)
-        return [UpdateLaw(vector(symbols), CallSpec(step.evaluate, tuple(symbols)))]
+        return [UpdateLaw(vector(symbols), Call(step.evaluate, tuple(symbols)))]
 
     return laws

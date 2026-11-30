@@ -20,10 +20,10 @@ from ...errors import ValidationError
 from ...types import VectorFunction
 from ..problems._bilinear_law import BilinearLaw
 from ..problems._law_kernel import LawKernel
-from ..problems._lowered_kernels_spec import LoweredKernelsSpec
+from ..problems._lowered_kernels import LoweredKernels
 from ..problems._neighborhood_kernel import _ReductionSchedule
 from ._base import BaseBackend, _LoweredFunctions
-from ._support_spec import SupportSpec
+from ._support import Support
 
 
 class NumpyBackend(BaseBackend):
@@ -50,12 +50,12 @@ class NumpyBackend(BaseBackend):
     """
 
     @classmethod
-    def _get_support(cls) -> SupportSpec:
+    def _get_support(cls) -> Support:
         """Return what the backend writes functions of.
 
         It is the times, spaces, laws, noise, and orders.
         """
-        return SupportSpec(
+        return Support(
             time={_ContinuousTime, _DiscreteTime, _StaticTime},
             space={None, BaseSpace},
             laws={
@@ -80,7 +80,7 @@ class NumpyBackend(BaseBackend):
         """Return the name of the backend that problems record."""
         return 'numpy'
 
-    def _run(self, inputs: LoweredKernelsSpec | None) -> None:
+    def _run(self, inputs: LoweredKernels | None) -> None:
         """Set the numeric functions of the form of the kernels, evaluated with NumPy.
 
         Args:
@@ -92,7 +92,7 @@ class NumpyBackend(BaseBackend):
                 No kernels are passed.
         """
         if inputs is None:
-            error_msg = f'{type(self).__name__} runs on the kernels of a problem. Pass a `LoweredKernelsSpec` to `run`.'
+            error_msg = f'{type(self).__name__} runs on the kernels of a problem. Pass a `LoweredKernels` to `run`.'
             raise ValidationError(error_msg)
         form, size, kernels = inputs.form, inputs.size, inputs.kernels
         boundary = kernels.get(_BoundaryLaw)

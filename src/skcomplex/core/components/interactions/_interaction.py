@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 from ...errors import ValidationError
 from .._declared_variable import _DeclaredVariable
-from .._role_spec import RoleSpec
+from .._role_binding import RoleBinding
 from ..laws import BaseLaw
 from ..spaces import RadiusNeighborhood
 from ._base import BaseInteraction
@@ -110,16 +110,16 @@ class Interaction(BaseInteraction):
         """
         declared = dict(super()._get_declared())
         for name, binding in (self.roles or {}).items():
-            declared[name] = _DeclaredVariable(binding, RoleSpec())
+            declared[name] = _DeclaredVariable(binding, RoleBinding())
         if self.among is not None and self.within is not None:
             for name in PAIR_ROLES:
-                declared.setdefault(name, _DeclaredVariable(self.among, RoleSpec()))
+                declared.setdefault(name, _DeclaredVariable(self.among, RoleBinding()))
         elif self.among is not None and 'among' not in declared and 'among' not in self._get_specs():
-            declared['among'] = _DeclaredVariable(self.among, RoleSpec())
+            declared['among'] = _DeclaredVariable(self.among, RoleBinding())
         return declared
 
     @classmethod
-    def _get_state_arguments(cls, role: RoleSpec) -> tuple[str, ...]:
+    def _get_state_arguments(cls, role: RoleBinding) -> tuple[str, ...]:
         """Return the arguments that name the states a role reads.
 
         The mapping `roles` of bindings names none.

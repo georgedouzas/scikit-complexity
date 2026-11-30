@@ -9,8 +9,8 @@ import numpy as np
 import rerun as rr
 import rerun.blueprint as rrb
 
-from ..problems import BaseProblemSpec, CompiledElementSpec, FrameSpec
-from ..problems._base_problem_spec import _CompiledAgents
+from ..problems import BaseProblem, CompiledElement, Frame
+from ..problems._base_problem import _CompiledAgents
 from ._base import PARTS, SERIES_COLORS, BaseVisual
 
 
@@ -60,7 +60,7 @@ class ScalarsVisual(BaseVisual):
         self.path = path
         self.recording = recording
 
-    def _prepare(self, context: BaseProblemSpec | None) -> None:
+    def _prepare(self, context: BaseProblem | None) -> None:
         """Keep the element, forget the styled series of earlier runs, and set the views."""
         self.styled_: set[str] = set()
         super()._prepare(context)
@@ -72,7 +72,7 @@ class ScalarsVisual(BaseVisual):
             return value
         return array[[index for index in self.components if index < array.size]]
 
-    def _log(self, recording: rr.RecordingStream, element: CompiledElementSpec, frame: FrameSpec) -> None:
+    def _log(self, recording: rr.RecordingStream, element: CompiledElement, frame: Frame) -> None:
         """Log every state of the element under `<path>/<state>`.
 
         A complex state is logged under `real` and `imag` below it.
@@ -103,8 +103,8 @@ class ScalarsVisual(BaseVisual):
 
     def _get_views(
         self,
-        element: CompiledElementSpec | _CompiledAgents,
-        problem: BaseProblemSpec,
+        element: CompiledElement | _CompiledAgents,
+        problem: BaseProblem,
     ) -> list[rrb.View]:
         """Return one time series view of the states of the element.
 
@@ -132,7 +132,7 @@ class ScalarsVisual(BaseVisual):
         return [rrb.TimeSeriesView(origin=element.path, name=element.path)]
 
     @staticmethod
-    def _get_series_index(problem: BaseProblemSpec, path: str, state: str) -> int:
+    def _get_series_index(problem: BaseProblem, path: str, state: str) -> int:
         """Return the position of a state among the states of every element of a problem.
 
         The states are in declaration order.

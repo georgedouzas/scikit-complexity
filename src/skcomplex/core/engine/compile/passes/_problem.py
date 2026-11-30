@@ -11,22 +11,22 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from ....components.laws import BaseLaw, CallSpec, EventLaw, JumpLaw, ObjectiveLaw, RateLaw
+from ....components.laws import BaseLaw, Call, EventLaw, JumpLaw, ObjectiveLaw, RateLaw
 from ....components.spaces import LatticeSpace
 from ....enums import FormKind, VariableKind
 from ....errors import PipelineError, ValidationError
 from ....types import Array, Indices, Visual
 from ..._utils import components_of, declarations_of, symbols_of
 from ...enums import ReadKind
-from ...problems import CompiledElementSpec, LayoutSpec, ProblemSpec
-from ...problems._base_problem_spec import _CompiledInteraction
+from ...problems import CompiledElement, Layout, Problem
+from ...problems._base_problem import _CompiledInteraction
 from ...problems._event_kernel import EventKernel
 from ...problems._expression_printer import ExpressionPrinter
-from ...problems._kernel_spec import KernelSpec
+from ...problems._kernel_scope import KernelScope
 from ...problems._neighborhood_kernel import _ReductionSchedule
-from ...problems._problem_spec import _Breakpoints, _Delay
+from ...problems._problem import _Breakpoints, _Delay
 from ...problems._random_stream import RandomStream
-from ...problems._reference_spec import ReferenceSpec
+from ...problems._reference import Reference
 from ...types import ScalarsFunction
 from .._base import BasePass
 from .._compilation import Compilation, _Block, _Declarations, _DelayedState, _Node
@@ -99,13 +99,13 @@ class ProblemPass(BasePass):
         return companions
 
     @staticmethod
-    def _get_compiled_elements(blocks: list[_Block]) -> tuple[CompiledElementSpec, ...]:
+    def _get_compiled_elements(blocks: list[_Block]) -> tuple[CompiledElement, ...]:
         """Return the elements and groups that are not agents with their names.
 
         The names are the dotted names of their states and parameters.
         """
         return tuple(
-            CompiledElementSpec(
+            CompiledElement(
                 path=block.node.path,
                 element=block.node.as_element,
                 states={
@@ -146,7 +146,7 @@ class ProblemPass(BasePass):
     @staticmethod
     def _get_compiled_interactions(
         blocks: list[_Block],
-        specs: list[tuple[KernelSpec, _Block]],
+        specs: list[tuple[KernelScope, _Block]],
     ) -> tuple[_CompiledInteraction, ...]:
         """Return the interactions with the paths their roles bind to."""
         return tuple(
@@ -213,7 +213,7 @@ class ProblemPass(BasePass):
         return np.unique(np.concatenate([np.zeros(0, dtype=np.intp), *positions]))
 
     @staticmethod
-    def _get_problem_of(compilation: Compilation) -> ProblemSpec:
+    def _get_problem_of(compilation: Compilation) -> Problem:
         """Return the problem of the general parts of a compilation.
 
         Passes of formalisms add to it.
@@ -228,10 +228,10 @@ class ProblemPass(BasePass):
         if functions is None or delays is None or events is None:
             error_msg = 'ProblemPass reads the numeric functions, the delays, and the events, which no pass wrote.'
             raise PipelineError(error_msg)
-        return ProblemSpec(
+        return Problem(
             form=form,
-            states=LayoutSpec(tuple(declarations.states)),
-            parameters=LayoutSpec(tuple(declarations.parameters)),
+            states=Layout(tuple(declarations.states)),
+            parameters=Layout(tuple(declarations.parameters)),
             initial_state=np.concatenate([np.zeros(0), *declarations.initial_states]),
             initial_parameters=np.concatenate([np.zeros(0), *declarations.initial_parameters]),
             time=time,
@@ -333,7 +333,7 @@ class ProblemPass(BasePass):
 
     @staticmethod
     def _get_flat_sources(
-        references: Mapping[Expression, ReferenceSpec],
+        references: Mapping[Expression, Reference],
         owner: str,
     ) -> dict[Expression, tuple[bool, int]]:
         """Return the vector and flat index of every single component symbol.
@@ -348,7 +348,7 @@ class ProblemPass(BasePass):
         }
 
     @staticmethod
-    def _reset_indices(reference: ReferenceSpec) -> npt.NDArray[np.intp]:
+    def _reset_indices(reference: Reference) -> npt.NDArray[np.intp]:
         """Return the flat indices a reset writes.
 
         The reset is of the state of a single element or of every group member.
@@ -393,7 +393,7 @@ class ProblemPass(BasePass):
         return evaluate
 
     @staticmethod
-    def _reset_places(spec: KernelSpec, targets: Sequence[Expression]) -> list[npt.NDArray[np.intp]]:
+    def _reset_places(spec: KernelScope, targets: Sequence[Expression]) -> list[npt.NDArray[np.intp]]:
         """Return the flat indices every target of a reset writes.
 
         It first checks that each target is a state.
@@ -415,7 +415,7 @@ class ProblemPass(BasePass):
 
     @staticmethod
     def _reset_function(
-        spec: KernelSpec,
+        spec: KernelScope,
         event: EventLaw,
         time: Expression,
         reductions: _ReductionSchedule,
@@ -479,7 +479,7 @@ class ProblemPass(BasePass):
 
     @staticmethod
     def _get_member_guard(
-        spec: KernelSpec,
+        spec: KernelScope,
         guard: Expression,
         time: Expression,
         reductions: _ReductionSchedule,
@@ -512,7 +512,7 @@ class ProblemPass(BasePass):
         return evaluate
 
     @staticmethod
-    def _reads_members(spec: KernelSpec, guard: Expression) -> bool:
+    def _reads_members(spec: KernelScope, guard: Expression) -> bool:
         """Check whether a guard reads the states or parameters of the members of a group."""
         return any(
             reference is not None and reference.source is ReadKind.MEMBER
@@ -587,8 +587,8 @@ class ProblemPass(BasePass):
 
     @staticmethod
     def _get_breakpoints_in(
-        specs: list[tuple[KernelSpec, list[BaseLaw]]],
-        events: list[tuple[KernelSpec, EventLaw]],
+        specs: list[tuple[KernelScope, list[BaseLaw]]],
+        events: list[tuple[KernelScope, EventLaw]],
         time: Expression,
     ) -> _Breakpoints:
         """Return the breakpoints of time-dependent inputs in every law and event guard.
@@ -656,7 +656,7 @@ class ProblemPass(BasePass):
 
     @staticmethod
     def _get_symbolic_value(
-        spec: KernelSpec,
+        spec: KernelScope,
         value: object,
         reductions: _ReductionSchedule,
         time: Expression,
@@ -687,7 +687,7 @@ class ProblemPass(BasePass):
 
     @staticmethod
     def _get_value_function(
-        spec: KernelSpec,
+        spec: KernelScope,
         value: object,
         reductions: _ReductionSchedule,
         declarations: _Declarations,
@@ -698,15 +698,15 @@ class ProblemPass(BasePass):
         """
         if not BaseLaw._is_function(value):
             return ProblemPass._get_symbolic_value(spec, value, reductions, declarations.time)
-        if isinstance(value, CallSpec) and (value.arguments or value.random or value.vectorized):
+        if isinstance(value, Call) and (value.arguments or value.random or value.vectorized):
             error_msg = (
                 f'An event of {spec.owner} has the guard or reset {value!r}. An event takes `f(t, values)` or '
-                '`CallSpec(f, relative=True)`, because it reads its values by name and draws nothing.'
+                '`Call(f, relative=True)`, because it reads its values by name and draws nothing.'
             )
             raise ValidationError(error_msg)
-        states, parameters = LayoutSpec(tuple(declarations.states)), LayoutSpec(tuple(declarations.parameters))
-        relative = isinstance(value, CallSpec) and value.relative
-        function = value.function if isinstance(value, CallSpec) else value
+        states, parameters = Layout(tuple(declarations.states)), Layout(tuple(declarations.parameters))
+        relative = isinstance(value, Call) and value.relative
+        function = value.function if isinstance(value, Call) else value
         if not callable(function):
             error_msg = f'An event of {spec.owner} calls {function!r}, which is not a function.'
             raise ValidationError(error_msg)
@@ -720,7 +720,7 @@ class ProblemPass(BasePass):
 
     @staticmethod
     def _get_function_event(
-        spec: KernelSpec,
+        spec: KernelScope,
         event: EventLaw,
         label: str,
         reductions: _ReductionSchedule,
@@ -762,7 +762,7 @@ class ProblemPass(BasePass):
 
     @staticmethod
     def _compile_events(
-        events: list[tuple[KernelSpec, EventLaw]],
+        events: list[tuple[KernelScope, EventLaw]],
         time: Expression,
         reductions: _ReductionSchedule,
         declarations: _Declarations,
@@ -825,7 +825,7 @@ class ProblemPass(BasePass):
 
     @staticmethod
     def _get_hidden_events(
-        specs: list[tuple[KernelSpec, list[BaseLaw]]],
+        specs: list[tuple[KernelScope, list[BaseLaw]]],
         time: Expression,
         reductions: _ReductionSchedule,
     ) -> tuple[EventKernel, ...]:

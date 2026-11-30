@@ -350,12 +350,6 @@ Gillespie algorithm for jumps. The tags of a system choose the default solver. S
 A space places the members of a group and says who neighbours whom, such as a lattice, a network, or continuous space.
 See [Spaces and neighbourhoods](core_components/spaces.md).
 
-## Spec
-
-A spec is a small frozen record that describes a value, such as a `RoleSpec` that says what a role of an interaction binds.
-Components read specs for their settings. See
-[How the components fit](core_components/index.md#the-elements).
-
 ## State
 
 A state is a value that some law changes as a system runs, such as the height of a falling ball. A value that no law

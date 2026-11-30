@@ -71,7 +71,7 @@ or `reservoir`, which takes its settings as keyword arguments and returns a froz
 
 ### Requirement: The runtime reads problems through their base
 The runtime, the visuals, and the analyses SHALL read a problem only through the fields and readers of
-`BaseProblemSpec`, without `getattr` fallbacks, and the engine SHALL call no method of a problem subclass.
+`BaseProblem`, without `getattr` fallbacks, and the engine SHALL call no method of a problem subclass.
 
 #### Scenario: Quantum run through the base
 - **WHEN** a quantum system is simulated, recorded, and shown in Rerun
@@ -242,11 +242,11 @@ SHALL exist.
 
 ### Requirement: Values live beside the classes that use them
 No specs package SHALL exist. A value that users build or read SHALL live in the package of the class that uses it, the
-only declaration SHALL be `RoleSpec` with the alias `Role`, in the interactions package, and no `StateSpec` or
+only declaration SHALL be `RoleBinding` with the alias `Role`, in the interactions package, and no `StateSpec` or
 `ParameterSpec` SHALL exist. Engine records SHALL be private dataclasses beside the code that uses them.
 
 #### Scenario: The declarations
-- **WHEN** a user imports `RoleSpec` and `Role` from `skcomplex.core.components.interactions`
+- **WHEN** a user imports `RoleBinding` and `Role` from `skcomplex.core.components.interactions`
 - **THEN** both imports succeed, and importing `skcomplex.core.specs` fails
 
 #### Scenario: No engine record in the public API
@@ -282,13 +282,13 @@ be plain arguments or a tuple instead.
 - **THEN** none derives from `BaseSpec` or defines `_check`
 
 ### Requirement: Engine records are private except the solver contract
-The public names of `skcomplex.core.engine` SHALL include no record except `BaseProblemSpec`, the problem forms that
+The public names of `skcomplex.core.engine` SHALL include no record except `BaseProblem`, the problem forms that
 solvers receive and the records those forms expose as fields. The `problems` package SHALL hold one module per
 problem kind.
 
 #### Scenario: Public names of the engine
 - **WHEN** a test lists the public names of every package of `skcomplex.core.engine` that end with `Spec`
-- **THEN** each is `BaseProblemSpec`, a problem form a solver receives, or a record such a form holds as a field
+- **THEN** each is `BaseProblem`, a problem form a solver receives, or a record such a form holds as a field
 
 #### Scenario: A solver written outside the library
 - **WHEN** a solver written against `BaseSolver` and the public problem forms alone is prepared and run

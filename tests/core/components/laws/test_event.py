@@ -8,7 +8,7 @@ import pytest
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import CallSpec, EventLaw, RateLaw
+from skcomplex.core.components.laws import Call, EventLaw, RateLaw
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.errors import BackendWarning, ValidationError
 from skcomplex.core.systems import System
@@ -36,12 +36,12 @@ class BounceInteraction(Interaction):
                 -1,
             ),
             'relative': lambda: EventLaw(
-                CallSpec(lambda t, values: values['target.y'], relative=True),
-                {s.v: CallSpec(lambda t, values: -0.5 * values['target.v'], relative=True)},
+                Call(lambda t, values: values['target.y'], relative=True),
+                {s.v: Call(lambda t, values: -0.5 * values['target.v'], relative=True)},
                 -1,
             ),
             'mixed': lambda: EventLaw(lambda t, values: values[name], {s.v: -0.5 * s.v}, -1),
-            'arguments': lambda: EventLaw(CallSpec(lambda t, y: y, (s.y,)), direction=-1),
+            'arguments': lambda: EventLaw(Call(lambda t, y: y, (s.y,)), direction=-1),
         }
         self.laws_ = [RateLaw(s.y, s.v), RateLaw(s.v, -9.81), crossings[self.law]()]
 
@@ -81,7 +81,7 @@ def test_crossing_with_a_function_reads_every_member_of_a_group():
 
     def laws(s):
         """Return the fall and the reset of one member."""
-        guard = CallSpec(lambda t, values: values['target.y'], relative=True)
+        guard = Call(lambda t, values: values['target.y'], relative=True)
         return [RateLaw(s.target.y, -1.0), EventLaw(guard, {s.target.y: lambda t, values: 5.0}, -1)]
 
     herd = Element('herd', values={'y': [1.0, 2.0]}, size=2)

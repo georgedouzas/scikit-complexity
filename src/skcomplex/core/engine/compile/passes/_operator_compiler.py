@@ -17,7 +17,7 @@ from sage.all__sagemath_symbolics import CC, SR, Expression
 from sage.modules.free_module import FreeModule_generic
 from sklearn.base import clone
 
-from ....components import EntrySpec, Observable
+from ....components import Entry, Observable
 from ....components.elements import BaseElement, Element
 from ....components.elements._element import RESERVED
 from ....components.interactions import BaseInteraction
@@ -27,18 +27,18 @@ from ....errors import IncompatibleLawsError, SkcomplexError, ValidationError
 from ....types import Array
 from ..._utils import declarations_of, symbol, vector
 from ...backends import BaseBackend
-from ...problems import BaseProblemSpec, CompiledElementSpec, LayoutSpec
-from ...problems._base_problem_spec import _CompiledInteraction
+from ...problems import BaseProblem, CompiledElement, Layout
+from ...problems._base_problem import _CompiledInteraction
 from ...problems._composite_system import _CompositeSystem
 from ...problems._declared_element import _DeclaredElement
 from ...problems._group_element import _GroupElement
 from ...problems._operator_kernel import OperatorKernel
 from ...problems._operator_lowering import OperatorLowering, _OperatorView, _Subsystem
-from ...problems._operator_problem_spec import REAL_TOLERANCE, OperatorProblemSpec
+from ...problems._operator_problem import REAL_TOLERANCE, OperatorProblem
 from ...types import Dissipators, Generators, HilbertSpaceProtocol
 from .._base import BaseCompiler
 from .._compilation import _Node
-from .._issue_spec import IssueSpec
+from .._issue import Issue
 from .._state_inference import _StateInference
 from ._flatten import FlattenPass
 from ._hilbert_space_error import HilbertSpaceError
@@ -114,7 +114,7 @@ class OperatorCompiler(BaseCompiler):
             raise ValidationError(error_msg)
         super()._prepare(context)
 
-    def _get_issues(self, system: _CompositeSystem) -> list[IssueSpec]:
+    def _get_issues(self, system: _CompositeSystem) -> list[Issue]:
         """Return the issue of a system the compiler cannot compile or flatten.
 
         The tree of the system cannot be flattened, or the compiler does not compile it.
@@ -130,7 +130,7 @@ class OperatorCompiler(BaseCompiler):
         if not self._contains_operator(system):
             message = f'The system {system.label} holds no operator element or group for OperatorCompiler to compile.'
             fix = 'Pass the compiler of the system, or none for PassCompiler.'
-            return [IssueSpec('compiler', system.label, message, fix)]
+            return [Issue('compiler', system.label, message, fix)]
         try:
             FlattenPass._flatten_system(system)
         except SkcomplexError as error:
@@ -138,7 +138,7 @@ class OperatorCompiler(BaseCompiler):
             return [self._get_issue_of(error, system.label, 'structure', fix)]
         return []
 
-    def _compile(self, initial_state: Mapping[str, object]) -> BaseProblemSpec:
+    def _compile(self, initial_state: Mapping[str, object]) -> BaseProblem:
         """Compile the prepared operator system into a problem of the operator form.
 
         Args:
@@ -687,7 +687,7 @@ class OperatorCompiler(BaseCompiler):
         sample = p * (1 + 0.1 * rng.random(p.size)) + 0.01 * rng.random(p.size)
 
         def asymmetry(terms: Iterable[OperatorKernel]) -> float:
-            matrix = OperatorProblemSpec._get_matrix_at(terms, SAMPLE_TIME, sample, size)
+            matrix = OperatorProblem._get_matrix_at(terms, SAMPLE_TIME, sample, size)
             difference = matrix - matrix.conj().T
             return float(abs(difference).max()) if difference.nnz else 0.0
 
@@ -803,7 +803,7 @@ class OperatorCompiler(BaseCompiler):
         return subsystems
 
     @staticmethod
-    def _get_arguments_of(entries: list[EntrySpec], symbols: Mapping[str, Expression]) -> dict[Expression, int]:
+    def _get_arguments_of(entries: list[Entry], symbols: Mapping[str, Expression]) -> dict[Expression, int]:
         """Return the index in the parameter vector of every parameter symbol."""
         arguments = {}
         for entry in entries:
@@ -854,14 +854,14 @@ class OperatorCompiler(BaseCompiler):
         size = product.size
 
         def ground() -> npt.NDArray[np.complex128]:
-            matrix = OperatorProblemSpec._get_matrix_at(generator, 0.0, p, size)
+            matrix = OperatorProblem._get_matrix_at(generator, 0.0, p, size)
             return np.asarray(qutip.Qobj(matrix).groundstate(sparse=size > DENSE_LIMIT)[1].full().ravel())
 
         state = OperatorCompiler._get_system_initial(system, initial, product, ground)
         return np.outer(state, state.conj()) if is_open and state.ndim == 1 else state
 
     @staticmethod
-    def _get_compiled_element(node: _Node) -> CompiledElementSpec:
+    def _get_compiled_element(node: _Node) -> CompiledElement:
         """Return the compiled element of an operator element or group.
 
         It has no states in the state vector.
@@ -871,7 +871,7 @@ class OperatorCompiler(BaseCompiler):
         parameters = {
             name: f'{node.path}.{name}' for name in declarations_of(node.component_type, VariableKind.PARAMETER)
         }
-        return CompiledElementSpec(node.path, component, {}, parameters, visual, node.members)
+        return CompiledElement(node.path, component, {}, parameters, visual, node.members)
 
     @staticmethod
     def _get_compiled_interaction(node: _Node) -> _CompiledInteraction:
@@ -892,7 +892,7 @@ class OperatorCompiler(BaseCompiler):
         *,
         initial: object = None,
         max_dimension: int = DEFAULT_MAX_DIMENSION,
-    ) -> OperatorProblemSpec:
+    ) -> OperatorProblem:
         """Compile a system of operator elements into a problem of the operator form.
 
         Args:
@@ -961,17 +961,17 @@ class OperatorCompiler(BaseCompiler):
             is_open=bool(collapses),
         )
         pure = state.ndim == 1
-        state_entry = EntrySpec(f'{system.label}.state', 0, state.shape, CC, None, is_complex=True)
+        state_entry = Entry(f'{system.label}.state', 0, state.shape, CC, None, is_complex=True)
         elements = tuple(OperatorCompiler._get_compiled_element(node) for node in operator_nodes)
         interactions = tuple(
             OperatorCompiler._get_compiled_interaction(node)
             for node in nodes
             if isinstance(node.component, BaseInteraction)
         )
-        return OperatorProblemSpec(
+        return OperatorProblem(
             form=FormKind.OPERATOR,
-            states=LayoutSpec((state_entry,)),
-            parameters=LayoutSpec(tuple(entries)),
+            states=Layout((state_entry,)),
+            parameters=Layout(tuple(entries)),
             initial_state=state_entry.encode(state),
             initial_parameters=p,
             time=time,
@@ -999,12 +999,12 @@ class OperatorCompiler(BaseCompiler):
         return '_'.join(part for part in re.split(r'\W+', path) if part)
 
     @staticmethod
-    def _get_parameters(nodes: list[_Node]) -> tuple[list[EntrySpec], list[Array], dict[str, Expression]]:
+    def _get_parameters(nodes: list[_Node]) -> tuple[list[Entry], list[Array], dict[str, Expression]]:
         """Return the parameter entries, initial values, and symbols of every component.
 
         For groups, they are given per member.
         """
-        entries: list[EntrySpec] = []
+        entries: list[Entry] = []
         values: list[Array] = []
         symbols: dict[str, Expression] = {}
         for node in nodes:
@@ -1026,7 +1026,7 @@ class OperatorCompiler(BaseCompiler):
                         members,
                     ),
                 )
-                entries.append(EntrySpec(name, sum(item.size for item in entries), shape, declaration.domain, members))
+                entries.append(Entry(name, sum(item.size for item in entries), shape, declaration.domain, members))
                 base = f'{variable}_{OperatorCompiler._get_name_of(node.path)}'
                 if members is None:
                     symbols[name] = symbol(base, declaration.domain)

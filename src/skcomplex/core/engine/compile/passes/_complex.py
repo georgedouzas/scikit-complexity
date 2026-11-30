@@ -10,7 +10,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, I, arctan2, sqrt
 from sage.modules.free_module_element import FreeModuleElement
 
-from ....components.laws import BaseLaw, CallSpec, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from ....components.laws import BaseLaw, Call, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ....components.laws._boundary import _BoundaryLaw
 from ....errors import ValidationError
 from ..._utils import components_of
@@ -349,7 +349,7 @@ class LowerComplexPass(BasePass):
         targets = components_of(law._get_targets()[0])
         values = (
             None
-            if isinstance(law.value, CallSpec)
+            if isinstance(law.value, Call)
             else KernelsPass._get_symbolic_components(law.value, len(targets), description)
         )
         if values is None:
