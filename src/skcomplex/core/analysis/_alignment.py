@@ -9,7 +9,7 @@ from dataclasses import dataclass
 import numpy as np
 import numpy.typing as npt
 
-from ..components import TensorSpec
+from ..components import TensorEntries
 from ..engine.runtime import Trajectory
 from ..enums import DataKind
 from ..errors import AnalysisError
@@ -38,10 +38,10 @@ SETTINGS = {
 READ_KINDS = (DataKind.AGENTS, DataKind.FIELD, DataKind.SERIES)
 VECTOR_DIMENSIONS = 2
 SYMMETRIC_TENSORS = {
-    2: TensorSpec('traceless', 2),
-    3: TensorSpec('symmetric', 2),
-    5: TensorSpec('traceless', 3),
-    6: TensorSpec('symmetric', 3),
+    2: TensorEntries('traceless', 2),
+    3: TensorEntries('symmetric', 2),
+    5: TensorEntries('traceless', 3),
+    6: TensorEntries('symmetric', 3),
 }
 TAGS = AnalysisTags(DataKind.AGENTS)
 

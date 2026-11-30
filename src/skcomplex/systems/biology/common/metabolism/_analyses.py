@@ -15,7 +15,7 @@ from sklearn.base import clone
 
 from .....core.analysis.types import DataSource
 from .....core.components.elements import BaseElement, Element
-from .....core.engine.problems import ProblemSpec, RunStateSpec
+from .....core.engine.problems import Problem, RunState
 from .....core.errors import AnalysisError
 from .....core.systems import BaseSystem, System
 from .....core.types import Array
@@ -535,7 +535,7 @@ def _compiled_network(
     *,
     parsimonious: bool = False,
     floor: float | None = None,
-) -> ProblemSpec:
+) -> Problem:
     """Return the network compiled alone.
 
     Its objective is kept above a floor if one is given.
@@ -547,14 +547,14 @@ def _compiled_network(
         else [ObjectiveFloorInteraction('kept', cell=cell.label, weights=network.objective, floor=floor)]
     )
     problem = System(elements=[cell], interactions=[interaction, *kept]).prepare().simulate(until=0.0).problem
-    if not isinstance(problem, ProblemSpec):
+    if not isinstance(problem, Problem):
         error_msg = f'The network compiles to a {type(problem).__name__}, not a linear program.'
         raise AnalysisError(error_msg)
     return problem
 
 
 def _parameter_values(
-    problem: ProblemSpec,
+    problem: Problem,
     network: FluxBalanceInteraction,
     cell: Element,
     bounds: Mapping[str, tuple[float, float]],
@@ -570,7 +570,7 @@ def _parameter_values(
 
 
 def _solved(
-    problem: ProblemSpec,
+    problem: Problem,
     network: FluxBalanceInteraction,
     cell: Element,
     weights: Mapping[str, float] | None = None,
@@ -617,7 +617,7 @@ def _solved(
         costs[0, column] = sense * float(weight)
     kernel = clone(kernel).set_params(program=replace(program, costs=costs, signs=(sense, *program.signs[1:])))
     kernel.prepare()
-    state = RunStateSpec(0.0, problem.initial_state, _parameter_values(problem, network, cell, bounds or {}))
+    state = RunState(0.0, problem.initial_state, _parameter_values(problem, network, cell, bounds or {}))
     solved = kernel.run(state).values_
     fluxes = np.asarray([solved[item[0]] for item in program.variables], dtype=float)
     return float(solved[program.objectives[0][0]]), fluxes

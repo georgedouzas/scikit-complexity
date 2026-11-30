@@ -14,7 +14,7 @@ from sage.all__sagemath_symbolics import Expression
 from .._utils import symbol
 from ._base import BaseKernel
 from ._expression_printer import ExpressionPrinter
-from ._run_state_spec import RunStateSpec
+from ._run_state import RunState
 
 
 class FieldOperatorKernel(BaseKernel):
@@ -56,7 +56,7 @@ class FieldOperatorKernel(BaseKernel):
             The operator applied to the operand values at every site of the last run.
 
     See Also:
-        LinearTermSpec: A fixed linear operator in the rate of a field.
+        LinearTerm: A fixed linear operator in the rate of a field.
 
     Examples:
         >>> from skcomplex.core.engine.problems import BaseKernel
@@ -117,7 +117,7 @@ class FieldOperatorKernel(BaseKernel):
         ]
         return computed[0] if self.displacement is None else np.stack(computed)
 
-    def _run(self, inputs: RunStateSpec | None) -> None:
+    def _run(self, inputs: RunState | None) -> None:
         """Set the operator applied to the operand values at every site.
 
         The operand values are the `x` of `inputs`.

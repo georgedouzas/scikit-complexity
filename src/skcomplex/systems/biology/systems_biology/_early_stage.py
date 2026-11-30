@@ -22,7 +22,7 @@ from ....core.types import Array
 from ..._extras import import_extra
 from ..common.sequences import SequenceSamplingInteraction
 from ._backbone_geometry import BackboneGeometry
-from ._structure_spec import StructureSpec
+from ._structure import Structure
 from ._structures import BUNDLED, read_structure
 
 LONG_DIAGONAL = np.radians(83.0)
@@ -227,7 +227,7 @@ class EllipsePath(BaseConfig[None, Array]):
         self.cells_ = np.minimum((self.parameters_ / TURN * self.cells).astype(int), self.cells - 1)
 
 
-def read_native_pairs(structure: StructureSpec) -> tuple[list[str], Array]:
+def read_native_pairs(structure: Structure) -> tuple[list[str], Array]:
     """Return the residues with both a `phi` and a `psi`, and these angles.
 
     The residues are those of the first system of a structure.

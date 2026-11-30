@@ -12,7 +12,6 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, exp, oo
 from sage.sets.real_set import RealSet
 
-from ....core.base import BaseSpec
 from ....core.components import Tags
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, JumpLaw, UpdateLaw
@@ -193,7 +192,7 @@ class ImitationInteraction(Interaction):
                 given without a schedule, or the options are not distinct.
         """
         super()._check()
-        self._check_variant('rule', self.rule, RULES, (BaseSpec,))
+        self._check_variant('rule', self.rule, RULES, custom=True)
         if self.rule == 'better' and self.schedule is None:
             error_msg = f'The rule of imitation {self.rule!r} runs with a schedule only, such as `"synchronous"`.'
             raise ValidationError(error_msg)

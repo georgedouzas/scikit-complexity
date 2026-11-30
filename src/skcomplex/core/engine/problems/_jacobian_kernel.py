@@ -24,8 +24,8 @@ from ._finite_volume_kernel import FiniteVolumeKernel
 from ._law_kernel import LawKernel, _Output
 from ._neighborhood_kernel import NeighborhoodKernel, _ReductionSchedule
 from ._reduction_kernel import ReductionKernel, _Read
-from ._reference_spec import ReferenceSpec
-from ._run_state_spec import RunStateSpec
+from ._reference import Reference
+from ._run_state import RunState
 from ._too_dense import _TooDenseError
 
 PATTERN_LIMIT = 4_000_000
@@ -292,7 +292,7 @@ class JacobianKernel(BaseKernel):
             factors = mask / selected if reduction.kind == 'mean' else mask
         return scipy.sparse.csr_array(factors[np.newaxis, :] @ members)
 
-    def _get_reduced_rows(self, kernel: LawKernel, reference: ReferenceSpec, rows: Sparse) -> Sparse:
+    def _get_reduced_rows(self, kernel: LawKernel, reference: Reference, rows: Sparse) -> Sparse:
         """Return the rows of a reduction's gradient or support for every evaluation index.
 
         They are the rows read by every evaluation index of a kernel.
@@ -346,7 +346,7 @@ class JacobianKernel(BaseKernel):
             height=kernel.rows,
         )
 
-    def _run(self, inputs: RunStateSpec | None) -> None:
+    def _run(self, inputs: RunState | None) -> None:
         """Set the Jacobian of the drift at the state as the sparse matrix of `dF_i/dx_j`."""
         state = self._get_state_of(inputs)
         t, x, p = state.t, state.x, state.p
@@ -494,7 +494,7 @@ class JacobianKernel(BaseKernel):
                 operand = operand + scipy.sparse.csr_array(block, dtype=float)
         return self._get_product(self._get_boolean(read.matrix), operand)
 
-    def _get_state_support(self, kernel: LawKernel, reference: ReferenceSpec) -> Sparse:
+    def _get_state_support(self, kernel: LawKernel, reference: Reference) -> Sparse:
         """Return the states a state symbol reads at every evaluation index."""
         rows = kernel.rows
         if reference.source is ReadKind.NEIGHBOR:
@@ -625,7 +625,7 @@ class JacobianKernel(BaseKernel):
         )
 
     @staticmethod
-    def _get_target_of(output: _Output) -> ReferenceSpec:
+    def _get_target_of(output: _Output) -> Reference:
         """Return the target component of a rate output.
 
         An error is raised for an output without one.
@@ -660,7 +660,7 @@ class JacobianKernel(BaseKernel):
         return None
 
     @staticmethod
-    def _get_neighbor_columns(reference: ReferenceSpec) -> tuple[Indices, Indices]:
+    def _get_neighbor_columns(reference: Reference) -> tuple[Indices, Indices]:
         """Return the members that read a neighbour.
 
         Each comes with the flat index of the neighbour it reads.
@@ -694,7 +694,7 @@ class JacobianKernel(BaseKernel):
         return projections
 
     @staticmethod
-    def _is_variable(reference: ReferenceSpec) -> bool:
+    def _is_variable(reference: Reference) -> bool:
         """Check whether a reference is a state, a reduction, or a derived read.
 
         Derivatives reach the state through these.

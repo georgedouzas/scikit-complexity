@@ -30,10 +30,10 @@ from ...enums import FormKind, NoiseKind, OrderKind, VariableKind
 from ...errors import BackendError, SolverError
 from ...types import Array
 from .._utils import declarations_of, symbol, symbols_of
-from ..backends import NumpyBackend, SupportSpec
+from ..backends import NumpyBackend, Support
 from ..compile._pass_compiler import PassCompiler
-from ..problems import CompiledElementSpec, ProblemSpec
-from ..problems._base_problem_spec import _CompiledInteraction
+from ..problems import CompiledElement, Problem
+from ..problems._base_problem import _CompiledInteraction
 from ..problems._composite_system import _CompositeSystem
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._group_element import _GroupElement
@@ -120,9 +120,9 @@ class LammpsSolver(ExternalSolver):
     """
 
     @classmethod
-    def _get_support(cls) -> SupportSpec:
+    def _get_support(cls) -> Support:
         """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return SupportSpec(
+        return Support(
             time={_ContinuousTime},
             space={None, BaseSpace},
             laws={RateLaw, NoiseLaw, ConstraintLaw, _BoundaryLaw},
@@ -155,7 +155,7 @@ class LammpsSolver(ExternalSolver):
         self.pairs = pairs
         self.fixes = fixes
 
-    def _get_unsupported(self, problem: ProblemSpec) -> list[str]:
+    def _get_unsupported(self, problem: Problem) -> list[str]:
         """Return the elements and interactions of a problem that LAMMPS cannot run.
 
         Args:
@@ -177,7 +177,7 @@ class LammpsSolver(ExternalSolver):
             unsupported += self._check_external(problem, external)
         return unsupported
 
-    def _check_pair(self, problem: ProblemSpec, item: _CompiledInteraction) -> list[str]:
+    def _check_pair(self, problem: Problem, item: _CompiledInteraction) -> list[str]:
         """Return a description of a pair interaction whose energy has no Lepton form."""
         if self._get_native(self.pairs or {}, item.interaction) is not None:
             return []
@@ -187,7 +187,7 @@ class LammpsSolver(ExternalSolver):
             return [f'pair interaction {item.path}, because {error}']
         return []
 
-    def _get_external_paths(self, problem: ProblemSpec) -> set[str]:
+    def _get_external_paths(self, problem: Problem) -> set[str]:
         """Return the paths of the interactions that run through `fix external`."""
         return {
             item.path
@@ -195,7 +195,7 @@ class LammpsSolver(ExternalSolver):
             if not self._is_potential(problem, item) and self._get_native(self.fixes or {}, item.interaction) is None
         }
 
-    def _check_external(self, problem: ProblemSpec, external: set[str]) -> list[str]:
+    def _check_external(self, problem: Problem, external: set[str]) -> list[str]:
         """Return the external interactions whose laws do more than move positions.
 
         Moving positions means changing the derivatives of the positions.
@@ -215,7 +215,7 @@ class LammpsSolver(ExternalSolver):
             return []
         return [f'interactions {", ".join(sorted(external))}, which have {", ".join(sorted(set(reasons)))}']
 
-    def _get_pair_expression(self, problem: ProblemSpec, p: Array, item: _CompiledInteraction) -> str:
+    def _get_pair_expression(self, problem: Problem, p: Array, item: _CompiledInteraction) -> str:
         """Return the Lepton expression of a pair energy.
 
         Its parameters take their current values.
@@ -227,7 +227,7 @@ class LammpsSolver(ExternalSolver):
 
     def _get_pair_energy(
         self,
-        problem: ProblemSpec,
+        problem: Problem,
         p: Array,
         item: _CompiledInteraction,
         distance: Expression,
@@ -259,7 +259,7 @@ class LammpsSolver(ExternalSolver):
         energies = [SR(law.value) for law in prepared.laws_ if isinstance(law, ObjectiveLaw)]
         return SR(sum(energies)) if energies else None
 
-    def _get_role_parameters(self, problem: ProblemSpec, p: Array, path: str) -> SimpleNamespace:
+    def _get_role_parameters(self, problem: Problem, p: Array, path: str) -> SimpleNamespace:
         """Return the namespace of the parameter values of the members.
 
         The members are those of an element or group.
@@ -269,7 +269,7 @@ class LammpsSolver(ExternalSolver):
             **{name: float(self._get_parameter(problem, p, path, name)[0]) for name in element.parameters},
         )
 
-    def _get_box_commands(self, problem: ProblemSpec, x: Array) -> list[str]:
+    def _get_box_commands(self, problem: Problem, x: Array) -> list[str]:
         """Return the commands that create the simulation box."""
         box = self._get_box(problem)
         positions = x[self.position_indices_]
@@ -299,7 +299,7 @@ class LammpsSolver(ExternalSolver):
             f'create_box {len(self.atom_elements_)} box',
         ]
 
-    def _get_pair_commands(self, problem: ProblemSpec, p: Array) -> list[str]:
+    def _get_pair_commands(self, problem: Problem, p: Array) -> list[str]:
         """Return the commands of the pair style and of the pair coefficients.
 
         There are coefficients for every pair interaction.
@@ -329,7 +329,7 @@ class LammpsSolver(ExternalSolver):
             commands.append(f'pair_coeff {first} {second} {label} {arguments}')
         return commands
 
-    def _fix_commands(self, problem: ProblemSpec, p: Array) -> list[str]:
+    def _fix_commands(self, problem: Problem, p: Array) -> list[str]:
         """Return the commands of the integrator and of every fix.
 
         The fixes are box, force, drag, and thermostat fixes.
@@ -362,7 +362,7 @@ class LammpsSolver(ExternalSolver):
             commands.append('fix external all external pf/callback 1 1')
         return commands
 
-    def _get_target_mass(self, problem: ProblemSpec, p: Array, target: str | None) -> float:
+    def _get_target_mass(self, problem: Problem, p: Array, target: str | None) -> float:
         """Return the mass of the atoms of the element or group an interaction targets."""
         element = next(element for element in self.atom_elements_ if element.path == target)
         return self._get_mass(problem, p, element)
@@ -431,7 +431,7 @@ class LammpsSolver(ExternalSolver):
             parameters[entry.indices] = self.parameters_[self.problem_.parameters.get_entry(entry.name).indices]
         return parameters
 
-    def _build(self, problem: ProblemSpec) -> None:
+    def _build(self, problem: Problem) -> None:
         """Create the LAMMPS instance, the box, the atoms, and every pair style and fix.
 
         Args:
@@ -560,12 +560,12 @@ class LammpsSolver(ExternalSolver):
         return next((table[cls] for cls in type(interaction).__mro__ if cls in table), None)
 
     @staticmethod
-    def _get_state_indices(problem: ProblemSpec, name: str) -> npt.NDArray[np.intp]:
+    def _get_state_indices(problem: Problem, name: str) -> npt.NDArray[np.intp]:
         """Return the flat indices of a vector state as one row per member."""
         entry = problem.states.get_entry(name)
         return (entry.start + np.arange(entry.size)).reshape(entry.rows, entry.columns)
 
-    def _set_atoms(self, problem: ProblemSpec) -> None:
+    def _set_atoms(self, problem: Problem) -> None:
         """Set the atom types and state indices of the points of a problem.
 
         The points are the elements and groups of points.
@@ -596,12 +596,12 @@ class LammpsSolver(ExternalSolver):
         return path
 
     @staticmethod
-    def _get_parameter(problem: ProblemSpec, p: Array, path: str, name: str) -> Array:
+    def _get_parameter(problem: Problem, p: Array, path: str, name: str) -> Array:
         """Return the value of a parameter of an element, group, or interaction."""
         return np.atleast_1d(np.asarray(problem.parameters.read(p, f'{path}.{name}'), dtype=float))
 
     @staticmethod
-    def _get_mass(problem: ProblemSpec, p: Array, element: CompiledElementSpec) -> float:
+    def _get_mass(problem: Problem, p: Array, element: CompiledElement) -> float:
         """Return the mass of the members of an element or group.
 
         It is their value `m`, or 1.
@@ -610,7 +610,7 @@ class LammpsSolver(ExternalSolver):
             return float(LammpsSolver._get_parameter(problem, p, element.path, 'm')[0])
         return 1.0
 
-    def _is_potential(self, problem: ProblemSpec, item: _CompiledInteraction) -> bool:
+    def _is_potential(self, problem: Problem, item: _CompiledInteraction) -> bool:
         """Return whether an interaction is a pair coupling through a pair potential.
 
         It is an interaction of a class `pairs` gives a native pair style, such as a Lennard-Jones force written as a
@@ -623,7 +623,7 @@ class LammpsSolver(ExternalSolver):
         return self._get_pair_energy(problem, problem.initial_parameters, item, distance) is not None
 
     @staticmethod
-    def _get_cutoff(problem: ProblemSpec, p: Array, item: _CompiledInteraction) -> float:
+    def _get_cutoff(problem: Problem, p: Array, item: _CompiledInteraction) -> float:
         """Return the distance beyond which a pair interaction acts on no pair.
 
         It is the radius of the pairs it binds with `within=RadiusNeighborhood(r)`, or else its parameter `cutoff`.
@@ -648,7 +648,7 @@ class LammpsSolver(ExternalSolver):
         return first, second
 
     @staticmethod
-    def _find_position(element: CompiledElementSpec) -> str | None:
+    def _find_position(element: CompiledElement) -> str | None:
         """Return the name of the order 2 vector position state of the members.
 
         The members are those of an element, and `None` is returned without such a state. A plain element has it when
@@ -672,7 +672,7 @@ class LammpsSolver(ExternalSolver):
         )
 
     @staticmethod
-    def _get_position_name(element: CompiledElementSpec) -> str:
+    def _get_position_name(element: CompiledElement) -> str:
         """Return the name of the order 2 vector position state of the members.
 
         The members are those of an element.
@@ -700,7 +700,7 @@ class LammpsSolver(ExternalSolver):
         system: _CompositeSystem | None,
         keep: set[str],
         backend: NumpyBackend | None = None,
-    ) -> ProblemSpec:
+    ) -> Problem:
         """Return the problem of the interactions of a system that LAMMPS calls back.
 
         The problem only evaluates forces.
@@ -727,8 +727,8 @@ class LammpsSolver(ExternalSolver):
             error_msg = 'LammpsSolver evaluates external interactions of a system, but the problem has none.'
             raise SolverError(error_msg)
         problem = PassCompiler(backend=backend).prepare(LammpsSolver._filter_system(system, keep)).run().problem_
-        if not isinstance(problem, ProblemSpec):
-            error_msg = f'The external interactions compile to a {type(problem).__name__}, not a ProblemSpec.'
+        if not isinstance(problem, Problem):
+            error_msg = f'The external interactions compile to a {type(problem).__name__}, not a Problem.'
             raise SolverError(error_msg)
         return problem
 
@@ -765,7 +765,7 @@ class LammpsSolver(ExternalSolver):
         return space
 
     @staticmethod
-    def _check_masses(problem: ProblemSpec, element: CompiledElementSpec) -> list[str]:
+    def _check_masses(problem: Problem, element: CompiledElement) -> list[str]:
         """Return the problems of the mass of an element or group.
 
         They are several values of the mass `m`.
@@ -778,7 +778,7 @@ class LammpsSolver(ExternalSolver):
         return []
 
     @staticmethod
-    def _check_elements(problem: ProblemSpec) -> list[str]:
+    def _check_elements(problem: Problem) -> list[str]:
         """Return the elements that are not valid points.
 
         Valid points live in two or three dimensions with one mass per group.
@@ -796,7 +796,7 @@ class LammpsSolver(ExternalSolver):
         return unsupported
 
     @staticmethod
-    def _get_box(problem: ProblemSpec) -> ContinuousSpace | None:
+    def _get_box(problem: Problem) -> ContinuousSpace | None:
         """Return the continuous space of a problem when it is a box.
 
         The box has walls or joined sides, else `None` is returned.

@@ -16,7 +16,7 @@ from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import neighbors
 from skcomplex.core.components.spaces import ContinuousSpace, RadiusNeighborhood
 from skcomplex.core.engine.solvers import (
-    StepSpec,
+    Step,
     VelocityVerletSolver,
 )
 from skcomplex.core.systems import System
@@ -57,7 +57,7 @@ def test_a_free_ball_moves_at_its_constant_speed():
     ball = Element('ball', values={'x': [0.0], "x'": [2.0]}, space=ContinuousSpace(n_dim=1))
     problem = System(elements=[ball]).prepare().simulate(until=0).problem
     stepper = VelocityVerletSolver(dt=0.1).prepare(dataclasses.replace(problem, random_state=0))
-    step = StepSpec(0.0, problem.initial_state, problem.initial_parameters, 1.0)
+    step = Step(0.0, problem.initial_state, problem.initial_parameters, 1.0)
     assert stepper.run(step).state_.round(10).tolist() == [2.0, 2.0]
 
 
@@ -79,7 +79,7 @@ def test_interacting_gas_of_100000_runs_in_real_time():
     state, lags = solver.initial_state_, []
     start = time.perf_counter()
     for frame in range(200):
-        step = StepSpec(frame * 0.01, state, problem.initial_parameters, (frame + 1) * 0.01)
+        step = Step(frame * 0.01, state, problem.initial_parameters, (frame + 1) * 0.01)
         state = solver.run(step, final=frame == 199).state_
         lags.append(time.perf_counter() - start - (frame + 1) * 0.01)
     assert max(lags) <= 0.2

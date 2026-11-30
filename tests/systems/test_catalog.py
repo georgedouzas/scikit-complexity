@@ -8,7 +8,7 @@ import pytest
 from sklearn.base import clone
 
 from skcomplex.core.components import Tags
-from skcomplex.core.engine.problems import ProblemSpec
+from skcomplex.core.engine.problems import Problem
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.core.errors import RegistryError, ValidationError
 from skcomplex.core.systems import BaseSystem, System
@@ -232,7 +232,7 @@ def test_jacobian_pattern_holds_finite_differences(system: type[BaseSystem]):
     """Test that the Jacobian pattern of every system with an ODE form holds its finite differences at random states."""
     built = system()
     problem = built.prepare().system_._problem
-    if not isinstance(problem, ProblemSpec) or problem.jacobian is None or problem.delays or problem.drift is None:
+    if not isinstance(problem, Problem) or problem.jacobian is None or problem.delays or problem.drift is None:
         pytest.skip('The system has no ODE form without delays.')
     rng = np.random.default_rng(0)
     for _ in range(3):

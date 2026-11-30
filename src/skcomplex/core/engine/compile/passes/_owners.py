@@ -12,7 +12,7 @@ from ....components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ....components.laws._linear_program import _LinearProgramLaw
 from ....components.spaces._discrete_time import _DiscreteTime
 from ..._utils import vector
-from ...problems._kernel_spec import KernelSpec
+from ...problems._kernel_scope import KernelScope
 from .._base import BasePass
 from .._compilation import Compilation, Laws, _Declarations
 from ._census import CensusPass
@@ -82,7 +82,7 @@ class OwnersPass(BasePass):
         return BasePass._get_replaced(law, value=SR(value) + SR(kept))
 
     @staticmethod
-    def _get_masked(spec: KernelSpec, laws: list[BaseLaw], declarations: _Declarations) -> list[BaseLaw]:
+    def _get_masked(spec: KernelScope, laws: list[BaseLaw], declarations: _Declarations) -> list[BaseLaw]:
         """Return laws that leave the free rows of a capacity layout unchanged.
 
         They fire no event for those rows.
@@ -147,7 +147,7 @@ class OwnersPass(BasePass):
 
     @staticmethod
     def _get_law_kinds(
-        specs: list[tuple[KernelSpec, list[BaseLaw]]],
+        specs: list[tuple[KernelScope, list[BaseLaw]]],
         agents: set[str],
     ) -> dict[str, set[type[BaseLaw]]]:
         """Return the kinds of the laws of every component."""

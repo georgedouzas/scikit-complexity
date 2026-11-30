@@ -11,7 +11,7 @@ from ....components.laws import BaseLaw, UpdateLaw
 from ..._utils import vector
 from ...enums import ReadKind
 from ...problems._edge_search import EdgeSearch
-from ...problems._kernel_spec import KernelSpec
+from ...problems._kernel_scope import KernelScope
 from .._base import BasePass
 from .._compilation import ACTIVE, Compilation, _Declarations
 
@@ -53,7 +53,7 @@ class MaskRequestsPass(BasePass):
         ]
 
     @staticmethod
-    def _get_masked_requests(spec: KernelSpec, laws: list[BaseLaw], declarations: _Declarations) -> list[BaseLaw]:
+    def _get_masked_requests(spec: KernelScope, laws: list[BaseLaw], declarations: _Declarations) -> list[BaseLaw]:
         """Return update laws that request topology changes, masked on free rows.
 
         Their probabilities vanish on free rows.
@@ -76,7 +76,7 @@ class MaskRequestsPass(BasePass):
         ]
 
     @staticmethod
-    def _get_activity_symbol(spec: KernelSpec, group: str | None) -> Expression | None:
+    def _get_activity_symbol(spec: KernelScope, group: str | None) -> Expression | None:
         """Return the symbol of the activity of the rows of a capacity group.
 
         The spec reads it per member, and it is `None` otherwise.
@@ -103,7 +103,7 @@ class MaskRequestsPass(BasePass):
         )
 
     @staticmethod
-    def _mask_of(spec: KernelSpec, declarations: _Declarations) -> Expression | None:
+    def _mask_of(spec: KernelScope, declarations: _Declarations) -> Expression | None:
         """Return the activity of the rows a spec runs on.
 
         The rows are the edges of a changing layer or the members of a capacity group.

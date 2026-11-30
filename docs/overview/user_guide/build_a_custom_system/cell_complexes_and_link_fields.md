@@ -151,8 +151,8 @@ The mean plaquette over the last 50 sweeps, the average cosine of the oriented s
 ## Matrix links
 
 This section holds a matrix of a compact group on every link, as the SU(2) and SU(3) gauge fields of the weak and
-strong forces do. A `MatrixGroupSpec` names `SU(n)` or `U(n)`, and a value typed `Annotated[object, group]` stores
-the `2 n^2` real components of every matrix. The spec turns components into matrices and back, draws matrices from the
+strong forces do. A `MatrixGroup` names `SU(n)` or `U(n)`, and a value typed `Annotated[object, group]` stores
+the `2 n^2` real components of every matrix. The group turns components into matrices and back, draws matrices from the
 Haar measure, the uniform distribution on the group, or near the identity, projects rounded products back onto the
 group, and multiplies matrices along paths. Here 32 random SU(3) matrices sit on the links of a torus of 4 by 4 sites.
 
@@ -160,9 +160,9 @@ group, and multiplies matrices along paths. Here 32 random SU(3) matrices sit on
 import numpy as np
 
 from skcomplex.core.components.spaces import CellComplexSpace, LatticeSpace
-from skcomplex.core.components import MatrixGroupSpec
+from skcomplex.core.components import MatrixGroup
 
-group = MatrixGroupSpec('SU', 3)
+group = MatrixGroup('SU', 3)
 space = CellComplexSpace(LatticeSpace((4, 4))).prepare()
 links = group.get_uniform_of(np.random.default_rng(0), 32)
 plaquettes = group.get_holonomy_of(links, space.boundaries_, space.boundary_signs_)

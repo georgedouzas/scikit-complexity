@@ -11,7 +11,7 @@ from dataclasses import replace
 import numpy as np
 from sage.all__sagemath_symbolics import RR, SR, Expression
 
-from ...components import EntrySpec
+from ...components import Entry
 from ...components.laws import BaseLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...components.laws._boundary import _BoundaryLaw
 from ...components.laws._flow_term import FlowTermLaw
@@ -23,10 +23,10 @@ from ...errors import ConservationError, LabelError, ValidationError
 from ...types import Array
 from .._utils import declarations_of, symbol, symbols_of
 from ..enums import ReadKind
-from ..problems._kernel_spec import KernelSpec
-from ..problems._loop_term_spec import LoopTermSpec
-from ..problems._reference_spec import ReferenceSpec
-from ..problems._transfer_network_spec import TransferNetworkSpec, _CompiledDelay, _CompiledFlow, _Recorded
+from ..problems._kernel_scope import KernelScope
+from ..problems._loop_term import LoopTerm
+from ..problems._reference import Reference
+from ..problems._transfer_network import TransferNetwork, _CompiledDelay, _CompiledFlow, _Recorded
 from ._base import BaseLowering, BasePass
 from ._compilation import Compilation, _Block, _Born, _Declarations, _FlowTerm, _Record, _TransferState
 
@@ -35,7 +35,7 @@ ENVIRONMENT = 'environment'
 FLOW_TERMS = 2
 
 
-class TransferLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tuple[KernelSpec, list[BaseLaw]]]]):
+class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tuple[KernelScope, list[BaseLaw]]]]):
     """A lowering that turns flows and delays into laws and checks what is conserved.
 
     A flow moves an amount from one stock to another, such as water from a faucet into a tub. This lowering turns every
@@ -108,7 +108,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list
         self.flows_, self.records_, self.delays_ = list(state.flows), list(state.records), list(state.delays)
         self.terms_ = list(state.terms)
 
-    def _run(self, inputs: list[tuple[KernelSpec, list[BaseLaw]]] | None) -> None:
+    def _run(self, inputs: list[tuple[KernelScope, list[BaseLaw]]] | None) -> None:
         """Set the laws of every kernel spec with flows expanded into other laws.
 
         The flows are expanded into laws of the other kinds.
@@ -160,7 +160,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list
             tuple(self.terms_),
         )
 
-    def _replace_specs(self, specs: Mapping[int, KernelSpec]) -> None:
+    def _replace_specs(self, specs: Mapping[int, KernelScope]) -> None:
         """Replace the kernel specs the lowering holds by new ones.
 
         An example is specs whose rows are settled.
@@ -185,7 +185,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list
                     quantities[block.entries[variable].name] = declaration.quantity
         return quantities
 
-    def _get_quantity_of(self, target: object, spec: KernelSpec) -> tuple[str, str | None]:
+    def _get_quantity_of(self, target: object, spec: KernelScope) -> tuple[str, str | None]:
         """Return the state name and the quantity of a law target."""
         reference = spec.references.get(target)
         name = reference.entry.name if reference is not None else str(target)
@@ -226,7 +226,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list
             found = draws_in(amount)
         return amount
 
-    def _expand(self, spec: KernelSpec, laws: list[BaseLaw]) -> list[BaseLaw]:
+    def _expand(self, spec: KernelScope, laws: list[BaseLaw]) -> list[BaseLaw]:
         """Return the laws of a component with flows expanded into laws of the other kinds.
 
         Args:
@@ -266,7 +266,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list
         return expanded
 
     @staticmethod
-    def _check_flow_term(law: FlowTermLaw, spec: KernelSpec) -> None:
+    def _check_flow_term(law: FlowTermLaw, spec: KernelScope) -> None:
         """Raise an error for a flow whose stock is no real scalar state.
 
         A stock is a real scalar state of one element or of every member of a group, and the amount of its flow is a
@@ -297,7 +297,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list
             )
             raise ValidationError(error_msg)
 
-    def _record_flow(self, spec: KernelSpec, label: str, terms: list[FlowTermLaw]) -> None:
+    def _record_flow(self, spec: KernelScope, label: str, terms: list[FlowTermLaw]) -> None:
         """Record the terms of the flows of a spec that share a label as one flow.
 
         The term with the sign `-1` is on the stock the flow leaves and the term with the sign `+1` on the stock it
@@ -366,7 +366,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list
         self.records_.append(_Record(path, self._get_expected(amount), spec))
         self.terms_.append(_FlowTerm(spec, 'flow', path, amount, source, sink))
 
-    def _check_conserved(self, spec: KernelSpec, law: BaseLaw) -> None:
+    def _check_conserved(self, spec: KernelScope, law: BaseLaw) -> None:
         """Raise an error for a law outside flows that changes a quantity-tagged state."""
         if id(law) in self.born_:
             return
@@ -390,12 +390,12 @@ class TransferLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list
                 )
                 raise ConservationError(error_msg)
 
-    def _rewrite_to_updates(self, specs: list[tuple[KernelSpec, list[BaseLaw]]]) -> None:
+    def _rewrite_to_updates(self, specs: list[tuple[KernelScope, list[BaseLaw]]]) -> None:
         """Rewrite the rate laws of flows of a discrete system as update increments.
 
         The increments are those of the update laws of their states.
         """
-        increments: dict[tuple[object, ...], list[tuple[KernelSpec, Expression, Expression]]] = defaultdict(list)
+        increments: dict[tuple[object, ...], list[tuple[KernelScope, Expression, Expression]]] = defaultdict(list)
         for spec, laws in specs:
             born = [law for law in laws if id(law) in self.born_ and isinstance(law, RateLaw)]
             laws[:] = [law for law in laws if all(law is not item for item in born)]
@@ -429,7 +429,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list
 
     def _accumulate(
         self,
-        specs: list[tuple[KernelSpec, list[BaseLaw]]],
+        specs: list[tuple[KernelScope, list[BaseLaw]]],
         declarations: _Declarations,
         discrete: bool,
     ) -> tuple[_Declarations, dict[str, str]]:
@@ -452,7 +452,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list
             accumulator = symbol(f'_boundary_{re.sub(r"[^0-9A-Za-z]", "_", quantity)}')
             names[quantity] = name
             for born in items:
-                self._add_reference(born.spec, accumulator, ReferenceSpec(entry, True, 0, ReadKind.SINGLE))
+                self._add_reference(born.spec, accumulator, Reference(entry, True, 0, ReadKind.SINGLE))
             if discrete:
                 total = sum((born.sign * born.amount for born in items), SR(0))
                 for born in items[1:]:
@@ -469,7 +469,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list
 
     def _expand_delays(
         self,
-        spec: KernelSpec,
+        spec: KernelScope,
         laws: list[BaseLaw],
         declarations: _Declarations,
         discrete: bool,
@@ -506,9 +506,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list
                 np.full(order, start * each),
                 (order,),
             )
-            references = {
-                stage: ReferenceSpec(entry, True, column, ReadKind.SINGLE) for column, stage in enumerate(stages)
-            }
+            references = {stage: Reference(entry, True, column, ReadKind.SINGLE) for column, stage in enumerate(stages)}
             for stage, reference in references.items():
                 self._add_reference(spec, stage, reference)
             output = stages[-1] / (time / order) if material else stages[-1]
@@ -523,7 +521,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list
             records = [record for record in self.records_ if record.spec is spec]
             counter += 1
 
-    def _lower_flows(self, specs: list[tuple[KernelSpec, list[BaseLaw]]]) -> TransferNetworkSpec:
+    def _lower_flows(self, specs: list[tuple[KernelScope, list[BaseLaw]]]) -> TransferNetwork:
         """Check the conserved quantities and lower flows and delays in place.
 
         The flows and delays are lowered into the laws of every spec. Every spec that reads a hidden state, or a symbol
@@ -566,7 +564,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list
         quantities: dict[str, list[str]] = defaultdict(list)
         for name, quantity in self.quantities_.items():
             quantities[quantity].append(name)
-        return TransferNetworkSpec(
+        return TransferNetwork(
             quantities={quantity: tuple(names) for quantity, names in quantities.items()},
             flows=tuple(born.flow for born in self.flows_),
             recorded=tuple(
@@ -574,7 +572,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list
             ),
             boundary=boundary,
             terms=tuple(
-                LoopTermSpec(term.kind, term.path, term.expression, dict(term.spec.references), term.source, term.sink)
+                LoopTerm(term.kind, term.path, term.expression, dict(term.spec.references), term.source, term.sink)
                 for term in self.terms_
             ),
             discrete=discrete,
@@ -587,12 +585,12 @@ class TransferLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list
         name: str,
         initial: Array,
         shape: tuple[int, ...],
-    ) -> tuple[_Declarations, EntrySpec]:
+    ) -> tuple[_Declarations, Entry]:
         """Return the declarations with a real hidden state added, and its entry.
 
         The state is added after every state declared so far.
         """
-        entry = EntrySpec(name, declarations.ends[True], shape, RR)
+        entry = Entry(name, declarations.ends[True], shape, RR)
         states, initial_states = (*declarations.states, entry), (*declarations.initial_states, initial)
         return replace(declarations, states=states, initial_states=initial_states), entry
 
@@ -654,7 +652,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list
     @staticmethod
     def _update_of(
         key: tuple[object, ...],
-        specs: list[tuple[KernelSpec, list[BaseLaw]]],
+        specs: list[tuple[KernelScope, list[BaseLaw]]],
     ) -> tuple[list[BaseLaw] | None, int]:
         """Return the laws holding the update law of a state component, and its index.
 
@@ -674,7 +672,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list
                     return laws, index
         return None, 0
 
-    def _merge_references(self, host: KernelSpec, spec: KernelSpec, value: Expression) -> None:
+    def _merge_references(self, host: KernelScope, spec: KernelScope, value: Expression) -> None:
         """Add the references of an expression's symbols from one spec to another.
 
         The other spec lowers the expression.
@@ -702,7 +700,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list
             raise LabelError(error_msg)
         self.claimed_.add((f'{owner}.{label}', set_index))
 
-    def _get_initial(self, item: Expression, spec: KernelSpec, declarations: _Declarations) -> float:
+    def _get_initial(self, item: Expression, spec: KernelScope, declarations: _Declarations) -> float:
         """Return the value of an expression of a spec's single symbols initially.
 
         The value is taken at the initial state and time zero.

@@ -13,7 +13,7 @@ import numpy as np
 from ....core.base import BaseConfig
 from ....core.errors import ValidationError
 from ....core.types import Array
-from ._structure_spec import StructureSpec
+from ._structure import Structure
 from ._structures import read_biopython_structure
 
 VECTOR_WARNING = "'where' used without 'out'"
@@ -58,7 +58,7 @@ class BackboneGeometry(BaseConfig[None, Array]):
         (304, 3)
     """
 
-    def __init__(self, structure: StructureSpec, system: int = 0) -> None:
+    def __init__(self, structure: Structure, system: int = 0) -> None:
         self.structure = structure
         self.system = system
 
@@ -117,7 +117,7 @@ class BackboneGeometry(BaseConfig[None, Array]):
             (20, 3)
         """
         names = self.structure
-        return StructureSpec(
+        return Structure(
             self.positions_[None],
             names.atom_names,
             names.residue_names,

@@ -9,14 +9,14 @@ import numpy as np
 from sage.all__sagemath_symbolics import RR, SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from ....components import EntrySpec
+from ....components import Entry
 from ....components.laws import BaseLaw, UpdateLaw
 from ....components.laws.utils import where
 from ....errors import ValidationError
 from ..._utils import components_of, symbol, vector
 from ...enums import ReadKind
-from ...problems._kernel_spec import KernelSpec
-from ...problems._reference_spec import ReferenceSpec
+from ...problems._kernel_scope import KernelScope
+from ...problems._reference import Reference
 from .._base import BasePass
 from .._compilation import Compilation
 from ._layout import LayoutPass
@@ -60,11 +60,11 @@ class ResidencesPass(BasePass):
         """
         compilation = self.compilation_
         lowered = Compilation._get_required(compilation.lowered, 'lowered')
-        replaced: dict[int, KernelSpec] = {}
+        replaced: dict[int, KernelScope] = {}
         for index, (spec, laws, block) in enumerate(lowered):
             if not any(self._get_calls_in(law) for law in laws):
                 continue
-            references: dict[Expression, ReferenceSpec] = {}
+            references: dict[Expression, Reference] = {}
             found = self._copy_with_residences(spec, laws, compilation, references)
             lowered[index] = (spec, found, block)
             replaced[id(spec)] = replace(spec, references={**spec.references, **references})
@@ -84,9 +84,9 @@ class ResidencesPass(BasePass):
 
     @staticmethod
     def _declare(
-        reference: ReferenceSpec,
+        reference: Reference,
         compilation: Compilation,
-        references: dict[Expression, ReferenceSpec],
+        references: dict[Expression, Reference],
     ) -> tuple[Expression, Expression]:
         """Return the symbols of the hidden previous value and count of a state.
 
@@ -101,7 +101,7 @@ class ResidencesPass(BasePass):
         shape = (members,) if members is not None else ()
         found = []
         for name, value in (('previous', initial), ('count', np.full(initial.shape, -1.0))):
-            hidden = EntrySpec(f'{RESIDENCE_PREFIX}_{position}.{name}', declarations.ends[True], shape, RR, members)
+            hidden = Entry(f'{RESIDENCE_PREFIX}_{position}.{name}', declarations.ends[True], shape, RR, members)
             declarations = LayoutPass._copy_with_entry(
                 declarations,
                 hidden,
@@ -109,17 +109,17 @@ class ResidencesPass(BasePass):
                 is_state=True,
             )
             item = symbol(f'_residence_{position}_{name}')
-            references[item] = ReferenceSpec(hidden, True, 0, reference.source)
+            references[item] = Reference(hidden, True, 0, reference.source)
             found.append(item)
         compilation.layout = declarations
         return found[0], found[1]
 
     @staticmethod
     def _copy_with_residences(
-        spec: KernelSpec,
+        spec: KernelScope,
         laws: list[BaseLaw],
         compilation: Compilation,
-        references: dict[Expression, ReferenceSpec],
+        references: dict[Expression, Reference],
     ) -> list[BaseLaw]:
         """Return update laws with every residence replaced by its count.
 

@@ -118,7 +118,7 @@ surjectivity `automaton` decides algebraically, with its matrix and its Laurent 
 - **THEN** the answer matches the invertibility of the corresponding circulant matrix
 
 ### Requirement: Subshifts constrain configurations
-A subshift of finite type SHALL be a `SubshiftSpec`, the domain of a state. The kinds `'admissible'`, `'violations'`, `'count'`,
+A subshift of finite type SHALL be a `Subshift`, the domain of a state. The kinds `'admissible'`, `'violations'`, `'count'`,
 and `'sample'` of `automaton` SHALL check configurations against forbidden patterns, count admissible patterns, and
 sample admissible configurations. A run SHALL check that every cell holds a value of the alphabet, and SHALL NOT enforce
 admissibility.

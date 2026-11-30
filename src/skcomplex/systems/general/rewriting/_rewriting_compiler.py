@@ -11,19 +11,19 @@ import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN, SR, Expression
 
-from ....core.components import EntrySpec
+from ....core.components import Entry
 from ....core.components.elements import Element
 from ....core.components.interactions import BaseInteraction
 from ....core.components.spaces import BaseSpace
-from ....core.engine.compile import BaseCompiler, FlattenPass, IssueSpec, _Composite
-from ....core.engine.problems import BaseProblemSpec, CompiledElementSpec, LayoutSpec
+from ....core.engine.compile import BaseCompiler, FlattenPass, Issue, _Composite
+from ....core.engine.problems import BaseProblem, CompiledElement, Layout
 from ....core.enums import FormKind
 from ....core.errors import IncompatibleLawsError, RewritingError, SkcomplexError, ValidationError
 from ....core.types import Visual
 from . import _patch, _word
 from ._patch_kernel import PatchKernel
 from ._production import ProductionLaw
-from ._rewriting_problem_spec import RewritingProblemSpec
+from ._rewriting_problem import RewritingProblem
 from ._rewriting_solver import RewritingSolver
 from ._substitution import SubstitutionLaw
 from ._word_kernel import WordKernel, _Parameters
@@ -55,7 +55,7 @@ class RewritingCompiler(BaseCompiler):
         False
     """
 
-    def _get_issues(self, system: _Composite) -> list[IssueSpec]:
+    def _get_issues(self, system: _Composite) -> list[Issue]:
         """Return the issue of a system the compiler cannot compile or flatten.
 
         The tree of the system cannot be flattened, or the compiler does not compile it.
@@ -71,7 +71,7 @@ class RewritingCompiler(BaseCompiler):
         if not self._is_rewriting(system):
             message = f'The system {system.label} holds no word or patch, so RewritingCompiler does not compile it.'
             fix = 'Prepare the system, which compiles it with PassCompiler.'
-            return [IssueSpec('compiler', system.label, message, fix)]
+            return [Issue('compiler', system.label, message, fix)]
         try:
             FlattenPass._flatten_system(system)
         except SkcomplexError as error:
@@ -79,7 +79,7 @@ class RewritingCompiler(BaseCompiler):
             return [self._get_issue_of(error, system.label, 'structure', fix)]
         return []
 
-    def _compile(self, initial_state: Mapping[str, object]) -> BaseProblemSpec:
+    def _compile(self, initial_state: Mapping[str, object]) -> BaseProblem:
         """Compile the prepared rewriting system into a problem of the rewriting form.
 
         Args:
@@ -93,7 +93,7 @@ class RewritingCompiler(BaseCompiler):
         del initial_state
         return self._compile_rewriting(self.system_)
 
-    def _get_solver(self, problem: BaseProblemSpec) -> RewritingSolver:
+    def _get_solver(self, problem: BaseProblem) -> RewritingSolver:
         """Return the rewriting solver, which rewrites one generation per step.
 
         Args:
@@ -189,13 +189,13 @@ class RewritingCompiler(BaseCompiler):
     @staticmethod
     def _get_parameters(
         interactions: Mapping[str, BaseInteraction],
-    ) -> tuple[list[EntrySpec], list[float], dict[str, SimpleNamespace], dict[str, Expression]]:
+    ) -> tuple[list[Entry], list[float], dict[str, SimpleNamespace], dict[str, Expression]]:
         """Return the parameter entries and values of the interactions.
 
         Their namespaces and symbols are also returned. The parameters of an interaction are its numeric arguments, in
         the order of its constructor, with the allowed values `Annotated` gives them.
         """
-        entries: list[EntrySpec] = []
+        entries: list[Entry] = []
         values: list[float] = []
         namespaces: dict[str, SimpleNamespace] = {}
         symbols: dict[str, Expression] = {}
@@ -203,13 +203,13 @@ class RewritingCompiler(BaseCompiler):
             names = {}
             for name, (domain, value) in RewritingCompiler._get_arguments_of(interaction).items():
                 number = np.asarray(value)
-                if number.ndim or not EntrySpec._contains(domain, value):
+                if number.ndim or not Entry._contains(domain, value):
                     error_msg = f'{path}.{name} = {value!r} is not a number in the {domain} domain.'
                     raise ValidationError(error_msg)
                 dotted = f'{path}.{name}'
                 names[name] = RewritingCompiler._get_symbol(f'{name}_{path}'.replace('/', '_').replace('-', '_'))
                 symbols[dotted] = names[name]
-                entries.append(EntrySpec(dotted, len(entries), (), domain))
+                entries.append(Entry(dotted, len(entries), (), domain))
                 values.append(float(number))
             namespaces[path] = SimpleNamespace(**names, t=RewritingCompiler._get_symbol('t'))
         return entries, values, namespaces, symbols
@@ -299,7 +299,7 @@ class RewritingCompiler(BaseCompiler):
         return next((kind for base, kind in structures.items() if issubclass(element_type, base)), None)
 
     @staticmethod
-    def _compile_rewriting(system: _Composite) -> 'RewritingProblemSpec':
+    def _compile_rewriting(system: _Composite) -> 'RewritingProblem':
         """Compile a system of words or patches.
 
         Each is rewritten by the productions or substitutions of the interactions that bind it.
@@ -366,14 +366,14 @@ class RewritingCompiler(BaseCompiler):
             RewritingCompiler._get_compiled(path, element, productions[path], parameters, initial_parameters)
             for path, element in elements.items()
         )
-        states: list[EntrySpec] = []
+        states: list[Entry] = []
         initial: list[float] = []
         compiled_elements = []
         for item in compiled:
             names = [*item.counted, 'size']
             component = item.word if isinstance(item, WordKernel) else item.patch
             compiled_elements.append(
-                CompiledElementSpec(
+                CompiledElement(
                     path=item.path,
                     element=component,
                     states={name: f'{item.path}.{name}' for name in names},
@@ -382,15 +382,15 @@ class RewritingCompiler(BaseCompiler):
                 ),
             )
             for name in names:
-                states.append(EntrySpec(f'{item.path}.{name}', len(states), (), NN))
+                states.append(Entry(f'{item.path}.{name}', len(states), (), NN))
             if isinstance(item, WordKernel):
                 initial += item.get_counts(item._get_initial(initial_parameters))
             else:
                 initial += item.get_counts(item._get_initial(initial_parameters))
-        return RewritingProblemSpec(
+        return RewritingProblem(
             form=FormKind.REWRITING,
-            states=LayoutSpec(tuple(states)),
-            parameters=LayoutSpec(tuple(entries)),
+            states=Layout(tuple(states)),
+            parameters=Layout(tuple(entries)),
             initial_state=np.asarray(initial, dtype=float),
             initial_parameters=initial_parameters,
             time=RewritingCompiler._get_symbol('t'),

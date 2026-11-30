@@ -21,7 +21,7 @@ from ....errors import RoleError, ValidationError
 from ....types import Indices
 from ..._utils import vector
 from ...enums import ReadKind
-from ...problems._kernel_spec import KernelSpec
+from ...problems._kernel_scope import KernelScope
 from .._base import BasePass
 from .._compilation import ACTIVE, MEMBERS, _Block, _Node
 
@@ -342,7 +342,7 @@ class HyperedgeTables:
         return found
 
     @staticmethod
-    def _get_activity(spec: KernelSpec) -> Expression | None:
+    def _get_activity(spec: KernelScope) -> Expression | None:
         """Return the symbol of the hyperedge activity of every row, or `None`.
 
         The hyperedges are those of a growing hypergraph.
@@ -358,7 +358,7 @@ class HyperedgeTables:
 
     @staticmethod
     def _get_scaled(
-        spec: KernelSpec,
+        spec: KernelScope,
         law: BaseLaw,
         value: object,
         activity: Expression,
@@ -379,7 +379,7 @@ class HyperedgeTables:
         return SR(value) * activity
 
     @staticmethod
-    def _get_masked(spec: KernelSpec, law: BaseLaw) -> BaseLaw:
+    def _get_masked(spec: KernelScope, law: BaseLaw) -> BaseLaw:
         """Return a law of a spec on a growing hypergraph that vanishes on free rows.
 
         The free rows are those of the group on hyperedges. A rate, a noise, or a jump is multiplied by the activity of
@@ -508,7 +508,7 @@ class HyperedgeTables:
         return [SR(value)]
 
     @staticmethod
-    def _get_slots(spec: KernelSpec) -> dict[Expression, list[Expression]]:
+    def _get_slots(spec: KernelScope) -> dict[Expression, list[Expression]]:
         """Return the focal and other member symbols that every member symbol stands for."""
         namespace = spec.namespace
         slots: dict[Expression, list[Expression]] = {}
@@ -521,7 +521,7 @@ class HyperedgeTables:
 
     @staticmethod
     def _get_around(
-        spec: KernelSpec,
+        spec: KernelScope,
         kind: ReadKind,
     ) -> tuple[dict[Expression, list[Expression]], dict[Expression, int]]:
         """Return the slots of a hyperedge around a member, by member symbol.
@@ -608,7 +608,7 @@ class HyperedgeTables:
         return summed if reduction.kind == 'sum' else summed / counted
 
     @staticmethod
-    def _get_expansions(spec: KernelSpec, expressions: list[Expression]) -> dict[Expression, Expression]:
+    def _get_expansions(spec: KernelScope, expressions: list[Expression]) -> dict[Expression, Expression]:
         """Return every hyperedge member reduction in expressions with its expansion.
 
         The expansion is over the slots.

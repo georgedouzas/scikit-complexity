@@ -15,7 +15,7 @@ from sage.modules.free_module_element import FreeModuleElement
 from sage.symbolic.function import SymbolicFunction
 from sage.symbolic.operators import FDerivativeOperator
 
-from ...components import EntrySpec
+from ...components import Entry
 from ...components.base import BaseComponent
 from ...components.elements import Element
 from ...components.interactions import BaseInteraction
@@ -32,24 +32,24 @@ from ...types import Array, ProcessKey, VectorFunction
 from .._utils import declarations_of
 from ..backends import BaseBackend
 from ..enums import ReadKind
-from ..problems import ProblemSpec
+from ..problems import Problem
 from ..problems._composite_system import _CompositeSystem
-from ..problems._diffusive_limit_spec import DiffusiveLimitSpec
+from ..problems._diffusive_limit import DiffusiveLimit
 from ..problems._draw_kernel import DrawKernel
 from ..problems._encounter_kernel import EncounterKernel
 from ..problems._finite_volume_kernel import FiniteVolumeKernel
 from ..problems._group_element import _GroupElement
 from ..problems._jacobian_kernel import JacobianKernel, _Symmetry
-from ..problems._kernel_spec import KernelSpec
+from ..problems._kernel_scope import KernelScope
 from ..problems._law_kernel import _JumpChannels, _Output, _WienerBlock
-from ..problems._linear_term_spec import LinearTermSpec
-from ..problems._lowered_kernels_spec import LoweredKernelsSpec
+from ..problems._linear_term import LinearTerm
+from ..problems._lowered_kernels import LoweredKernels
 from ..problems._neighborhood_kernel import _ReductionSchedule
-from ..problems._problem_spec import _Accelerated
-from ..problems._reference_spec import ReferenceSpec
+from ..problems._problem import _Accelerated
+from ..problems._reference import Reference
 from ..problems._topology_kernel import TopologyKernel
-from ..problems._transfer_network_spec import TransferNetworkSpec, _CompiledDelay, _CompiledFlow
-from ._issue_spec import IssueSpec
+from ..problems._transfer_network import TransferNetwork, _CompiledDelay, _CompiledFlow
+from ._issue import Issue
 from ._renewal_law import RenewalLaw
 
 TIME_FUNCTIONS = ('derivative', 'lag', 'delayed')
@@ -57,8 +57,8 @@ ACTIVE = '_active'
 ENDS = ('_source', '_target')
 MEMBERS = '_members'
 
-type Laws = list[tuple[KernelSpec, list[BaseLaw]]]
-type BlockLaws = list[tuple[KernelSpec, list[BaseLaw], _Block]]
+type Laws = list[tuple[KernelScope, list[BaseLaw]]]
+type BlockLaws = list[tuple[KernelScope, list[BaseLaw], _Block]]
 
 
 @dataclass(frozen=True)
@@ -184,7 +184,7 @@ class _Block:
 
     See Also:
         _Declarations: Holds the block of every component.
-        ReferenceSpec: Says which value a symbol stands for.
+        Reference: Says which value a symbol stands for.
 
     Examples:
         >>> from dataclasses import fields
@@ -195,8 +195,8 @@ class _Block:
 
     node: _Node
     symbols: Mapping[str, Expression | FreeModuleElement] = field(default_factory=dict)
-    entries: Mapping[str, EntrySpec] = field(default_factory=dict)
-    references: Mapping[Expression, ReferenceSpec] = field(default_factory=dict)
+    entries: Mapping[str, Entry] = field(default_factory=dict)
+    references: Mapping[Expression, Reference] = field(default_factory=dict)
     per: frozenset[str] = frozenset()
 
     @property
@@ -246,12 +246,12 @@ class _Declarations:
 
     See Also:
         _Block: The values and symbols of one component.
-        EntrySpec: Where one value sits in a vector.
+        Entry: Where one value sits in a vector.
     """
 
     time: Expression
-    states: tuple[EntrySpec, ...] = ()
-    parameters: tuple[EntrySpec, ...] = ()
+    states: tuple[Entry, ...] = ()
+    parameters: tuple[Entry, ...] = ()
     initial_states: tuple[Array, ...] = ()
     initial_parameters: tuple[Array, ...] = ()
     blocks: Mapping[str, _Block] = field(default_factory=dict)
@@ -311,7 +311,7 @@ class _Declarations:
             if getattr(block.node.component, 'on', None) == 'edges' and block.node.space is space
         }
 
-    def get_changing_entries(self, space: object) -> dict[str | None, tuple[EntrySpec, EntrySpec, EntrySpec]]:
+    def get_changing_entries(self, space: object) -> dict[str | None, tuple[Entry, Entry, Entry]]:
         """Return the source, target, and activity entries of every changing layer.
 
         The entries are those of the variable edge group of the layer.
@@ -359,11 +359,11 @@ class _DelayedState:
             The symbol of the delayed state.
     """
 
-    entry: EntrySpec
+    entry: Entry
     states: npt.NDArray[np.intp]
     tau: Expression
     minimum: float
-    spec: KernelSpec
+    spec: KernelScope
     symbol: Expression
     state: Expression
 
@@ -535,7 +535,7 @@ class _CensusRecord:
     path: str
     owner: str
     law: BaseLaw
-    targets: tuple[EntrySpec, ...]
+    targets: tuple[Entry, ...]
     vectors: frozenset[str]
     component: ElementKind
     space: BaseSpace | None
@@ -599,11 +599,11 @@ class _BoundRenewal:
             The symbol of the count.
     """
 
-    spec: KernelSpec
+    spec: KernelScope
     law: RenewalLaw
     label: str
     group: str
-    entry: EntrySpec
+    entry: Entry
     symbol: Expression
 
 
@@ -611,7 +611,7 @@ class _BoundRenewal:
 class _Born:
     """Transfer of a spec with the amount it moves and its compiled holders."""
 
-    spec: KernelSpec
+    spec: KernelScope
     flow: _CompiledFlow
     amount: Expression
     sign: int
@@ -643,7 +643,7 @@ class _FlowTerm:
             The state a flow fills, or `None`.
     """
 
-    spec: KernelSpec
+    spec: KernelScope
     kind: str
     path: str
     expression: Expression
@@ -660,7 +660,7 @@ class _Record:
 
     path: str
     expression: Expression
-    spec: KernelSpec
+    spec: KernelScope
 
 
 @dataclass(frozen=True)
@@ -695,7 +695,7 @@ class _TransferState:
             The flows and rates of every spec, with their sources and sinks, for the loop terms.
 
     See Also:
-        TransferNetworkSpec: What the lowering of flows gives.
+        TransferNetwork: What the lowering of flows gives.
     """
 
     quantities: Mapping[str, str]
@@ -705,7 +705,7 @@ class _TransferState:
     delays: tuple[_CompiledDelay, ...]
     terms: tuple[_FlowTerm, ...]
 
-    def get_replaced(self, specs: Mapping[int, KernelSpec]) -> Self:
+    def get_replaced(self, specs: Mapping[int, KernelScope]) -> Self:
         """Return the state with replaced kernel specs.
 
         An example is specs whose rows are settled.
@@ -907,9 +907,9 @@ class Compilation:
 
     nodes: list[_Node] | None = None
     census: _Census | None = None
-    plan: tuple[tuple[_PlannedPartition, ...], tuple[IssueSpec, ...]] | None = None
+    plan: tuple[tuple[_PlannedPartition, ...], tuple[Issue, ...]] | None = None
     layout: _Declarations | None = None
-    specs: list[tuple[KernelSpec, _Block]] | None = None
+    specs: list[tuple[KernelScope, _Block]] | None = None
     collected: BlockLaws | None = None
     apart: Laws | None = None
     programs: Laws | None = None
@@ -926,27 +926,27 @@ class Compilation:
     reduced: Laws | None = None
     reduced_apart: Laws | None = None
     reductions: _ReductionSchedule | None = None
-    kernels: LoweredKernelsSpec | None = None
+    kernels: LoweredKernels | None = None
     functions: _ProblemFunctions | None = None
     jacobian: JacobianKernel | None = None
-    problem: ProblemSpec | None = None
+    problem: Problem | None = None
     delays: list[_DelayedState] | None = None
     placeholders: dict[tuple[str, int, str, int, str, ReadKind], Expression] | None = None
-    events: list[tuple[KernelSpec, EventLaw]] | None = None
+    events: list[tuple[KernelScope, EventLaw]] | None = None
     renewals: list[_BoundRenewal] | None = None
     outputs: dict[int, list[_Output]] | None = None
     written: dict[tuple[str, int], list[tuple[Expression, Expression]]] | None = None
     limits: list[float] | None = None
-    volume_limits: list[DiffusiveLimitSpec] | None = None
-    linear: list[LinearTermSpec] | None = None
+    volume_limits: list[DiffusiveLimit] | None = None
+    linear: list[LinearTerm] | None = None
     volumes: tuple[FiniteVolumeKernel, ...] | None = None
     symmetries: tuple[_Symmetry, ...] | None = None
     constrained: tuple[npt.NDArray[np.intp], npt.NDArray[np.float64]] | None = None
     encounters: tuple[EncounterKernel, ...] | None = None
     transfer: _TransferState | None = None
-    transfer_network: TransferNetworkSpec | None = None
-    rules: list[tuple[KernelSpec, tuple[_RuleLaw, ...]]] | None = None
-    request_jumps: dict[int, tuple[KernelSpec, _TopologyRequest]] | None = None
+    transfer_network: TransferNetwork | None = None
+    rules: list[tuple[KernelScope, tuple[_RuleLaw, ...]]] | None = None
+    request_jumps: dict[int, tuple[KernelScope, _TopologyRequest]] | None = None
     topology: TopologyKernel | None = None
     done: set[object] | None = None
 
@@ -967,7 +967,7 @@ class Compilation:
         self.held = held
         self.trained = trained
 
-    def _replace_specs(self, replaced: Mapping[int, KernelSpec]) -> None:
+    def _replace_specs(self, replaced: Mapping[int, KernelScope]) -> None:
         """Replace kernel specs by their copies in every field that holds them.
 
         The fields keep their lists, so a pass that loops over a field reads the copies.
@@ -1010,7 +1010,7 @@ class Compilation:
             self.transfer = self.transfer.get_replaced(replaced)
 
     @staticmethod
-    def _replace_in[*Rest](items: list[tuple[KernelSpec, *Rest]], replaced: Mapping[int, KernelSpec]) -> None:
+    def _replace_in[*Rest](items: list[tuple[KernelScope, *Rest]], replaced: Mapping[int, KernelScope]) -> None:
         """Replace the kernel spec that leads every item of a field by its copy, in place.
 
         Args:

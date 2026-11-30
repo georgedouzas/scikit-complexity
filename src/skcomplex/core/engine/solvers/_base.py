@@ -14,21 +14,21 @@ from ...components import Tags
 from ...enums import FormKind
 from ...errors import ContextError, SolverError, ValidationError
 from ...types import Array
-from ..backends import SupportSpec
-from ..problems import BaseProblemSpec, BaseRecordSpec, ProblemSpec
+from ..backends import Support
+from ..problems import BaseProblem, BaseRecord, Problem
 from ..problems._draw_recorder import DrawRecorder
 from ..types import BoundaryFunction, InterpolatingStepFunction
 from ._event_locator import EventLocator
 from ._history import RESTART, History
-from ._step_spec import StepSpec
+from ._step import Step
 
 
-class BaseSolver[P: BaseProblemSpec](BaseConfig[P, StepSpec]):
+class BaseSolver[P: BaseProblem](BaseConfig[P, Step]):
     """An abstract solver, which moves a compiled problem forward in time.
 
     A system turns its laws into a problem of one form, such as ordinary differential equations, and a solver moves that
     problem from one time to the next, such as the `ScipyODESolver` that `LogisticGrowthSystem` picks.
-    `prepare(problem)` readies it for a problem, and `run(step)` moves the state of a `StepSpec` from its time to its
+    `prepare(problem)` readies it for a problem, and `run(step)` moves the state of a `Step` from its time to its
     end time and keeps the state there in `state_`. The last call `run(step, final=True)` frees what `prepare` took,
     such as an outside program. A subclass writes the private methods `_get_form`, `_get_support`, and `_advance`,
     and checks its options in `_check`, which `prepare` and the `prepare` of a system that holds it call first. A
@@ -68,7 +68,7 @@ class BaseSolver[P: BaseProblemSpec](BaseConfig[P, StepSpec]):
 
     See Also:
         Solver: The base of the solvers of the general compiler.
-        StepSpec: The step a solver moves.
+        Step: The step a solver moves.
 
     Examples:
         >>> from skcomplex.core.engine.solvers import BaseSolver
@@ -84,7 +84,7 @@ class BaseSolver[P: BaseProblemSpec](BaseConfig[P, StepSpec]):
     problem_: P
     rng_: np.random.Generator
     initial_state_: Array
-    events_: list[BaseRecordSpec]
+    events_: list[BaseRecord]
     stopped_at_: float | None
     snapshot_: object | None
     agents_: Mapping[str, list[object]]
@@ -111,7 +111,7 @@ class BaseSolver[P: BaseProblemSpec](BaseConfig[P, StepSpec]):
         return frozenset()
 
     @classmethod
-    def _get_support(cls) -> SupportSpec:
+    def _get_support(cls) -> Support:
         """Return the times, spaces, laws, noise, and orders the solver solves.
 
         Returns:
@@ -200,7 +200,7 @@ class BaseSolver[P: BaseProblemSpec](BaseConfig[P, StepSpec]):
             raise SolverError(error_msg)
         self.problem_ = problem
         self.rng_ = self._get_generator(problem)
-        if isinstance(problem, ProblemSpec):
+        if isinstance(problem, Problem):
             problem.stream.bind(self.rng_)
         self.initial_state_ = problem.initial_state.copy()
         self.events_ = []
@@ -218,7 +218,7 @@ class BaseSolver[P: BaseProblemSpec](BaseConfig[P, StepSpec]):
         return False
 
     @staticmethod
-    def _get_generator(problem: BaseProblemSpec) -> np.random.Generator:
+    def _get_generator(problem: BaseProblem) -> np.random.Generator:
         """Return the generator of the random state of the run of a problem.
 
         For a seed, it is spawned from its seed sequence.
@@ -260,7 +260,7 @@ class BaseSolver[P: BaseProblemSpec](BaseConfig[P, StepSpec]):
         """
         self.events_ = []
 
-    def _run(self, inputs: StepSpec | None) -> None:
+    def _run(self, inputs: Step | None) -> None:
         """Advance the state of the step to its end time and keep it in `state_`.
 
         What the run produced is collected too. A step that does not go forward in time keeps its state unchanged, so a
@@ -282,7 +282,7 @@ class BaseSolver[P: BaseProblemSpec](BaseConfig[P, StepSpec]):
         self._collect()
 
     @staticmethod
-    def _is_hybrid(problem: ProblemSpec, t: float, until: float) -> bool:
+    def _is_hybrid(problem: Problem, t: float, until: float) -> bool:
         """Check whether a problem needs the hybrid path between two times.
 
         It needs it for delays, events, or breakpoints.
@@ -305,7 +305,7 @@ class BaseSolver[P: BaseProblemSpec](BaseConfig[P, StepSpec]):
         return bool(problem.delays or problem.events or breaks)
 
     @staticmethod
-    def _reject_hybrid(problem: ProblemSpec, solver: str) -> None:
+    def _reject_hybrid(problem: Problem, solver: str) -> None:
         """Raise an error when a solver without a hybrid path receives delays or events.
 
         Args:

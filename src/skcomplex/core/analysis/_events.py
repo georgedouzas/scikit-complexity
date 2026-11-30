@@ -14,7 +14,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..engine.problems._cascade_kernel import _CascadeRecordSpec
+from ..engine.problems._cascade_kernel import _CascadeRecord
 from ..engine.runtime import Trajectory
 from ..enums import DataKind
 from ..errors import AnalysisError
@@ -301,18 +301,18 @@ def _laminar_durations(values: Array, clock: Array, threshold: float) -> Array:
     return clock[ends[complete] - 1] - clock[starts[complete]] + step
 
 
-def _records(source: object) -> list[_CascadeRecordSpec]:
+def _records(source: object) -> list[_CascadeRecord]:
     """Return the records of excursions of a source.
 
     Each record has a size and a duration, and values give nothing.
     """
     if isinstance(source, np.ndarray | Trajectory) or not isinstance(source, Sequence):
         return []
-    records = [item for item in source if isinstance(item, _CascadeRecordSpec)]
+    records = [item for item in source if isinstance(item, _CascadeRecord)]
     return records if records and len(records) == len(source) else []
 
 
-def _record_events(records: Sequence[_CascadeRecordSpec], kind: str) -> EventsResult:
+def _record_events(records: Sequence[_CascadeRecord], kind: str) -> EventsResult:
     """Return the excursions or the fast-time activity of the records of cascades.
 
     The activity holds every round of every cascade, each after a quiet round of its drive.

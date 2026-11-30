@@ -111,13 +111,13 @@ The package SHALL expose exactly two subpackages, `skcomplex.core` and `skcomple
 - **THEN** the import fails, since the old paths keep no alias
 
 ### Requirement: The engine problems package holds what a system compiles to
-`skcomplex.core.engine.problems` SHALL hold `BaseProblemSpec`, the compiler's `ProblemSpec`, and the kernels, printers,
+`skcomplex.core.engine.problems` SHALL hold `BaseProblem`, the compiler's `Problem`, and the kernels, printers,
 and searches that a problem's numeric functions are written from. It SHALL import no other package of
 `skcomplex.core.engine` than `types`. A backend SHALL be passed to compilation as an instance, and without one the
 compiler SHALL choose `NumbaBackend` for large systems and `NumpyBackend` for the others.
 
 #### Scenario: Problem bases
-- **WHEN** a user imports `BaseProblemSpec`, `ProblemSpec`, and `BaseKernel` from `skcomplex.core.engine.problems`
+- **WHEN** a user imports `BaseProblem`, `Problem`, and `BaseKernel` from `skcomplex.core.engine.problems`
 - **THEN** every import succeeds
 
 #### Scenario: Backend chosen by size
@@ -125,13 +125,13 @@ compiler SHALL choose `NumbaBackend` for large systems and `NumpyBackend` for th
 - **THEN** the compiled problem runs on `NumpyBackend`
 
 ### Requirement: The runtime reads the base problem
-The runtime SHALL run any problem through what `BaseProblemSpec` holds, and SHALL read the compiler's fields only of
-a `ProblemSpec`. The operator and rewriting problems SHALL derive from `BaseProblemSpec` alone, with the fields they
+The runtime SHALL run any problem through what `BaseProblem` holds, and SHALL read the compiler's fields only of
+a `Problem`. The operator and rewriting problems SHALL derive from `BaseProblem` alone, with the fields they
 use.
 
 #### Scenario: Problems beyond the compiler's
 - **WHEN** a quantum system and a rewriting system are simulated and recorded
-- **THEN** both runs succeed, and neither problem is a subclass of `skcomplex.core.engine.problems.ProblemSpec`
+- **THEN** both runs succeed, and neither problem is a subclass of `skcomplex.core.engine.problems.Problem`
 
 ### Requirement: A system compiler is not a pass
 `BaseCompiler` of `skcomplex.core.engine.compile` SHALL be the public base of the compilers that compile a whole system
@@ -144,7 +144,7 @@ whose subclasses are steps of one compilation.
 
 ### Requirement: Every class derives from the base it is
 Every element and group SHALL derive from `BaseElement`, every interaction from `BaseInteraction`, every space from
-`BaseSpace`, every law from `BaseLaw`, every problem from `BaseProblemSpec`, every solver from `BaseSolver`, every backend
+`BaseSpace`, every law from `BaseLaw`, every problem from `BaseProblem`, every solver from `BaseSolver`, every backend
 from `BaseBackend`, and every spec from `BaseSpec`, and every one of these bases
 SHALL derive from `BaseConfig`. Validation SHALL read a domain's kind from the domain.
 
@@ -158,7 +158,7 @@ SHALL derive from `BaseConfig`. Validation SHALL read a domain's kind from the d
 - **THEN** validation reads its kind from the domain
 
 #### Scenario: Solver over a base problem
-- **WHEN** a solver is written against `BaseSolver` alone and prepared with a `BaseProblemSpec` of its form
+- **WHEN** a solver is written against `BaseSolver` alone and prepared with a `BaseProblem` of its form
 - **THEN** it advances the problem through `run`
 
 ### Requirement: Bases are unrelated

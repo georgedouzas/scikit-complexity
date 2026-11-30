@@ -17,9 +17,9 @@ from ...components.spaces._lattice import BOUNDARIES
 from ...errors import ValidationError
 from .._utils import domain_of, symbol, vector
 from ..enums import ReadKind
-from ..problems._kernel_spec import KernelSpec
+from ..problems._kernel_scope import KernelScope
 from ..problems._law_kernel import LATTICE_BOUNDARIES, MODES
-from ..problems._reference_spec import ReferenceSpec, _NeighborRead
+from ..problems._reference import Reference, _NeighborRead
 from ._base import BaseLowering, BasePass
 from ._compilation import Compilation
 
@@ -63,7 +63,7 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
     time_: Expression
     shifted_: dict[Expression, tuple[Expression, int, str, float]]
 
-    def __init__(self, spec: KernelSpec) -> None:
+    def __init__(self, spec: KernelScope) -> None:
         self.spec = spec
 
     def _prepare(self, context: Compilation | None) -> None:
@@ -172,7 +172,7 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         self._add_reference(
             self.spec,
             target,
-            ReferenceSpec(reference.entry, reference.is_state, reference.column, ReadKind.NEIGHBOR, read),
+            Reference(reference.entry, reference.is_state, reference.column, ReadKind.NEIGHBOR, read),
         )
         self.shifted_[target] = key
         return target

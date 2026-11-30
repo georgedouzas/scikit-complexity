@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.core.components import MatrixGroupSpec
+from skcomplex.core.components import MatrixGroup
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
@@ -17,7 +17,7 @@ from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 
-U1 = MatrixGroupSpec('U', 1)
+U1 = MatrixGroup('U', 1)
 
 
 def test_drive_targets_its_lattice_state():

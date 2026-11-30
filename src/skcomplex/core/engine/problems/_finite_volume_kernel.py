@@ -13,8 +13,8 @@ from ...types import Array
 from .._utils import symbol
 from ._base import BaseKernel
 from ._expression_printer import ExpressionPrinter
-from ._reference_spec import ReferenceSpec
-from ._run_state_spec import RunStateSpec
+from ._reference import Reference
+from ._run_state import RunState
 
 TIME = symbol('t')
 STENCIL = 2
@@ -95,7 +95,7 @@ class FiniteVolumeKernel(BaseKernel):
             The rates of the conserved states of the last run, as a full vector.
 
     See Also:
-        LinearTermSpec: A fixed linear operator in the rate of a field.
+        LinearTerm: A fixed linear operator in the rate of a field.
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import BurgersSystem
@@ -116,7 +116,7 @@ class FiniteVolumeKernel(BaseKernel):
         *,
         fluxes: tuple[Callable[..., object], ...],
         jacobians: tuple[Callable[..., object], ...],
-        parameters: tuple[ReferenceSpec, ...],
+        parameters: tuple[Reference, ...],
         limiter: str | None,
         riemann: str,
         reads: tuple[Callable[[float, Array, Array], object] | None, ...] = (),
@@ -332,7 +332,7 @@ class FiniteVolumeKernel(BaseKernel):
                 padded.append(np.pad(values, width, mode='constant', constant_values=value))
         return padded
 
-    def _run(self, inputs: RunStateSpec | None) -> None:
+    def _run(self, inputs: RunState | None) -> None:
         """Set the rates of the conserved states as a full vector.
 
         The rates are minus the divergence of the numerical fluxes.

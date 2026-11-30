@@ -12,10 +12,9 @@ import pytest
 from sage.all__sagemath_symbolics import SR, oo, sqrt
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.base import BaseSpec
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import CallSpec, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.core.components.laws import Call, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.spaces import ContinuousSpace, RadiusNeighborhood
 from skcomplex.core.engine import backends as package
 from skcomplex.core.engine._utils import vector
@@ -26,13 +25,13 @@ from skcomplex.core.engine.backends import (
     NumpyBackend,
     _numba,
 )
-from skcomplex.core.engine.problems._lowered_kernels_spec import LoweredKernelsSpec
+from skcomplex.core.engine.problems._lowered_kernels import LoweredKernels
 from skcomplex.core.engine.solvers import (
     EulerMaruyamaSolver,
     GillespieSolver,
     IterationSolver,
     RK4Solver,
-    StepSpec,
+    Step,
     VelocityVerletSolver,
 )
 from skcomplex.core.enums import FormKind, OrderKind
@@ -144,7 +143,7 @@ class CompiledGrowthInteraction(Interaction):
         """Set the compiled rate."""
         super()._prepare(context)
         s = context
-        self.laws_ = [RateLaw(s.target.x, CallSpec(_logistic, (s.target.x, s.r)))]
+        self.laws_ = [RateLaw(s.target.x, Call(_logistic, (s.target.x, s.r)))]
 
 
 class PythonGrowthInteraction(Interaction):
@@ -266,7 +265,7 @@ def _epidemic():
 @pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend])
 def test_backend_runs_the_kernels_of_a_form(backend):
     """Test that a checked and prepared backend returns the functions of the form of the kernels it runs."""
-    kernels = LoweredKernelsSpec(defaultdict(list), {}, {}, form=FormKind.ODE, size=2)
+    kernels = LoweredKernels(defaultdict(list), {}, {}, form=FormKind.ODE, size=2)
     lowering = backend().prepare().run(kernels).functions_
     assert callable(lowering.drift)
     assert np.array_equal(lowering.drift(0.0, np.ones(2), np.zeros(0)), np.zeros(2))
@@ -382,7 +381,7 @@ def test_numpy_backend_calls_vector_call_once_per_step():
     def laws(s):
         """Return the rotation of the pair by a call."""
         x, y = s.target.x, s.target.y
-        return [UpdateLaw(vector([x, y]), CallSpec(rotate, (x, y)))]
+        return [UpdateLaw(vector([x, y]), Call(rotate, (x, y)))]
 
     system = System(
         elements=[PairElement('pair')],
@@ -440,7 +439,7 @@ def test_rk4_matches_exponential(backend, numba_backend):
     problem = _problem(system, numba_backend if backend == 'numba' else NumpyBackend())
     stepper = RK4Solver(dt=0.001)
     stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
-    state = stepper.run(StepSpec(0.0, problem.initial_state, problem.initial_parameters, 1.0)).state_
+    state = stepper.run(Step(0.0, problem.initial_state, problem.initial_parameters, 1.0)).state_
     assert np.allclose(state, np.e, rtol=1e-10)
 
 
@@ -544,12 +543,13 @@ def test_public_names_are_classes_under_the_bases():
     for name in package.__all__:
         item = getattr(package, name)
         assert inspect.isclass(item), name
-        assert issubclass(item, BaseBackend | BaseSpec), name
+        frozen = dataclasses.is_dataclass(item) and item.__dataclass_params__.frozen
+        assert issubclass(item, BaseBackend) or frozen, name
 
 
 def test_public_records_are_the_backend_contract():
     """The only public record is the support a backend declares."""
-    assert {name for name in package.__all__ if dataclasses.is_dataclass(getattr(package, name))} == {'SupportSpec'}
+    assert {name for name in package.__all__ if dataclasses.is_dataclass(getattr(package, name))} == {'Support'}
 
 
 def test_backends_name_themselves_and_their_support():

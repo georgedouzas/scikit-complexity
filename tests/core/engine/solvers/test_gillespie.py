@@ -11,7 +11,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.engine.backends import NumbaBackend
-from skcomplex.core.engine.solvers import GillespieSolver, StepSpec
+from skcomplex.core.engine.solvers import GillespieSolver, Step
 from skcomplex.core.systems import System
 from skcomplex.systems.biology.epidemiology import InfectionInteraction, RecoveryInteraction, SIRSystem
 
@@ -33,7 +33,7 @@ def test_gillespie_conserves_individuals():
     problem = system.prepare()._problem
     stepper = GillespieSolver()
     stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(1)))
-    state = stepper.run(StepSpec(0.0, problem.initial_state, problem.initial_parameters, 1.0)).state_
+    state = stepper.run(Step(0.0, problem.initial_state, problem.initial_parameters, 1.0)).state_
     assert state.sum() == 50
     assert 0 < state[0] < 50
     assert np.all(state == np.round(state))

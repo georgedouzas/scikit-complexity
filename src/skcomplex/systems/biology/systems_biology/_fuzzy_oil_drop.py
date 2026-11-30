@@ -23,7 +23,7 @@ from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.problems import BaseProblemSpec, CompiledElementSpec, FrameSpec
+from ....core.engine.problems import BaseProblem, CompiledElement, Frame
 from ....core.engine.runtime import Trajectory
 from ....core.engine.solvers import BaseSolver
 from ....core.engine.viz import PointsVisual
@@ -33,7 +33,7 @@ from ....core.types import Array, Role, Visual
 from ..._extras import import_extra
 from ..common.sequences import SequenceSamplingInteraction
 from ._backbone_geometry import BackboneGeometry
-from ._structure_spec import StructureSpec
+from ._structure import Structure
 from ._structures import read_structure
 
 CHAIN_DIMENSIONS = 3
@@ -101,7 +101,7 @@ class BackboneVisual(PointsVisual):
     def __init__(
         self,
         position: str,
-        structure: StructureSpec | None = None,
+        structure: Structure | None = None,
         radius: float | None = None,
         states: Sequence[str] | None = (),
         *,
@@ -113,12 +113,12 @@ class BackboneVisual(PointsVisual):
         super().__init__(position, radius, states=states, trail=trail, strip=strip, path=path, recording=recording)
         self.structure = structure
 
-    def _prepare(self, context: BaseProblemSpec | None) -> None:
+    def _prepare(self, context: BaseProblem | None) -> None:
         """Keep the chain that the angles rebuild, and prepare the visual."""
         self.geometry_ = None if self.structure is None else BackboneGeometry(self.structure).prepare()
         super()._prepare(context)
 
-    def _read_points(self, element: CompiledElementSpec, frame: FrameSpec) -> npt.NDArray[np.float64]:
+    def _read_points(self, element: CompiledElement, frame: Frame) -> npt.NDArray[np.float64]:
         """Return the effective atoms at a frame.
 
         They are rebuilt from the angles when the visual holds a structure.
@@ -128,7 +128,7 @@ class BackboneVisual(PointsVisual):
             return values.reshape(-1, CHAIN_DIMENSIONS)
         return self.geometry_.run(values.ravel()).read_effective_atoms()
 
-    def _get_dimension(self, element: CompiledElementSpec, problem: BaseProblemSpec) -> tuple[int, ...]:
+    def _get_dimension(self, element: CompiledElement, problem: BaseProblem) -> tuple[int, ...]:
         """Return the three coordinates of a point."""
         return (CHAIN_DIMENSIONS,)
 
@@ -188,7 +188,7 @@ class DihedralAngleElement(Element):
         self,
         label: str,
         angle: float | Array = 0.0,
-        structure: StructureSpec | None = None,
+        structure: Structure | None = None,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
@@ -299,7 +299,7 @@ class FuzzyOilDropMeasuresResult:
 def fuzzy_oil_drop_measures(
     source: object = None,
     *,
-    structure: StructureSpec,
+    structure: Structure,
     kind: str = 'relative-distance',
     scale: Mapping[str, float] | None = None,
     cutoff: float = CUTOFF,
@@ -402,7 +402,7 @@ def fuzzy_oil_drop_measures(
     return FuzzyOilDropMeasuresResult(hydrophobicity, positions, theoretical, found, uniform, divergences, values)
 
 
-def _read_hydrophobicity(structure: StructureSpec, scale: Mapping[str, float] | None) -> Array:
+def _read_hydrophobicity(structure: Structure, scale: Mapping[str, float] | None) -> Array:
     """Return the hydrophobicity of every residue.
 
     It raises an error that names a residue the scale does not cover.
@@ -419,7 +419,7 @@ def _read_hydrophobicity(structure: StructureSpec, scale: Mapping[str, float] | 
     return np.array([chosen[residue] for _, _, residue in structure.residues], dtype=float)
 
 
-def _read_positions(source: object, structure: StructureSpec, state: str | None) -> Array:
+def _read_positions(source: object, structure: Structure, state: str | None) -> Array:
     """Return the effective atoms of the systems.
 
     They come from the systems, from a lattice state of a trajectory, or from an array.
@@ -556,7 +556,7 @@ class FuzzyOilDropSystem(BaseSystem):
 
     @staticmethod
     @lru_cache(maxsize=4)
-    def _read_chain(entry: str) -> tuple[StructureSpec, BackboneGeometry]:
+    def _read_chain(entry: str) -> tuple[Structure, BackboneGeometry]:
         """Return a bundled entry and its chain.
 
         The chain rebuilds from angles.
@@ -565,7 +565,7 @@ class FuzzyOilDropSystem(BaseSystem):
         return structure, BackboneGeometry(structure).prepare()
 
     @staticmethod
-    def _read_value(structure: StructureSpec, kind: str, positions: Array) -> float:
+    def _read_value(structure: Structure, kind: str, positions: Array) -> float:
         """Return a value of the fuzzy oil drop of the effective atoms of a chain."""
         values = fuzzy_oil_drop_measures(positions[None], structure=structure, kind=kind).values
         if values is None:

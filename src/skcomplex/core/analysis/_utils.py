@@ -7,7 +7,7 @@ from functools import cache
 from importlib import import_module
 from types import ModuleType
 
-from ..engine.problems import BaseProblemSpec, ProblemSpec
+from ..engine.problems import BaseProblem, Problem
 from ..engine.problems._composite_system import _CompositeSystem
 from ..engine.runtime._utils import compile_problem
 from ..errors import AnalysisError
@@ -42,7 +42,7 @@ def load_module(name: str) -> ModuleType:
     return import_module(name)
 
 
-def get_general_problem(system: _CompositeSystem | BaseProblemSpec, purpose: str) -> ProblemSpec:
+def get_general_problem(system: _CompositeSystem | BaseProblem, purpose: str) -> Problem:
     """Return the problem of the general compiler of a system, or the problem itself.
 
     The analyses that read the states, the parameters, and the laws of a system, such as `stability` or `loops`, call
@@ -76,8 +76,8 @@ def get_general_problem(system: _CompositeSystem | BaseProblemSpec, purpose: str
         >>> get_general_problem(trajectory.problem, 'Linear stability').states.names
         ['mass.x', 'mass.x_d1']
     """
-    problem = system if isinstance(system, BaseProblemSpec) else compile_problem(system)[0]
-    if isinstance(problem, ProblemSpec):
+    problem = system if isinstance(system, BaseProblem) else compile_problem(system)[0]
+    if isinstance(problem, Problem):
         return problem
     error_msg = (
         f'{purpose} reads the problem of the general compiler, but the system compiles to a '

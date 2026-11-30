@@ -13,7 +13,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw, UpdateLaw
 from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, NetworkSpace
-from skcomplex.core.engine.problems import FrameSpec
+from skcomplex.core.engine.problems import Frame
 from skcomplex.core.engine.viz import (
     AgentsVisual,
     BaseVisual,
@@ -119,7 +119,7 @@ def test_scalars_visual_logs_nested_paths():
     system = System(systems=[meadow])
     trajectory = system.prepare().simulate(until=0.0)
     element = trajectory.problem.elements[0]
-    frame = FrameSpec(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], trajectory.problem)
+    frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], trajectory.problem)
     ScalarsVisual(path=element.path, recording=recording).prepare(frame.problem).run(frame)
     assert recording.logs == [('meadow/rabbits/x', 'Scalars')]
 
@@ -134,7 +134,7 @@ def test_points_visual_logs_positions(n_dim, archetype):
     )
     trajectory = system.prepare().simulate(until=0.0)
     recording = LoggedPaths()
-    frame = FrameSpec(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], trajectory.problem)
+    frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], trajectory.problem)
     (
         PointsVisual(position='x', path=trajectory.problem.elements[0].path, recording=recording)
         .prepare(trajectory.problem)
@@ -293,7 +293,7 @@ def test_visual_base_log_is_abstract():
     """Test that the base visual must be subclassed."""
     trajectory = LotkaVolterraSystem().prepare().simulate(until=0.0)
     problem = trajectory.problem
-    frame = FrameSpec(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem)
+    frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem)
     recording = rr.RecordingStream('test_visual_base_log_is_abstract')
     with pytest.raises(NotImplementedError):
         BaseVisual(path=problem.elements[0].path, recording=recording).prepare(problem).run(frame)
@@ -323,7 +323,7 @@ def test_points_colored_by_speed_follow_the_color_scale():
     inertia = Interaction('inertia', roles={'target': 'gas'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), 0)])
     system = System(elements=[gas], interactions=[inertia], space=ContinuousSpace(n_dim=2))
     trajectory = system.prepare().simulate(until=0.0)
-    frame = FrameSpec(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], trajectory.problem)
+    frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], trajectory.problem)
     recording = LoggedPaths()
     visual = PointsVisual(
         position='x',
@@ -514,7 +514,7 @@ def test_changing_network_logs_present_nodes_and_changed_edges(on_system):
     recording = _AllLogs()
     visual = SiteVisual(path=element.path, recording=recording).prepare(problem)
     for index in range(len(trajectory.times)):
-        frame = FrameSpec(
+        frame = Frame(
             index,
             trajectory.times[index],
             trajectory.states[index],

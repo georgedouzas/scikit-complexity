@@ -13,7 +13,7 @@ from sage.all__sagemath_symbolics import CC, RR, SR, ZZ, Expression, var
 from sage.all__sagemath_symbolics import vector as sage_vector
 from sage.modules.free_module_element import FreeModuleElement
 
-from ..components import EntrySpec, RoleSpec
+from ..components import Entry, RoleBinding
 from ..components._declared_variable import _DeclaredVariable
 from ..components._parameter import _Parameter
 from ..components._state import _State
@@ -23,7 +23,7 @@ from ..components.interactions import BaseInteraction
 from ..components.interactions._wiener_process import _WienerProcess
 from ..enums import VariableKind
 from ..errors import SkcomplexError
-from .problems._compiled_element_spec import _Variable
+from .problems._compiled_element import _Variable
 
 WIENER_SIZE = 3
 INSTANCE_VARIABLES: weakref.WeakKeyDictionary[
@@ -65,7 +65,7 @@ def symbol(name: str, domain: object = RR) -> Expression:
     item = SR.symbol(name)
     for previous in ('integer', 'real'):
         item.decl_forget(previous)
-    assumption = EntrySpec._get_sage_assumption(domain)
+    assumption = Entry._get_sage_assumption(domain)
     if assumption != 'complex':
         item.decl_assume('integer' if assumption == 'integer' else 'real')
     return item
@@ -259,9 +259,9 @@ def binding_of(component: object, role: str) -> object:
     return binding
 
 
-def _variable_of(spec: _State | _Parameter | RoleSpec) -> _Variable:
+def _variable_of(spec: _State | _Parameter | RoleBinding) -> _Variable:
     """Return the declaration of a spec."""
-    if isinstance(spec, RoleSpec):
+    if isinstance(spec, RoleBinding):
         return _Variable(VariableKind.ROLE, variadic=spec.variadic, noise=spec.noise, optional=spec.optional)
     if isinstance(spec, _Parameter):
         return _Variable(
@@ -483,9 +483,11 @@ def _probe_namespace(component: BaseElement | BaseInteraction) -> SimpleNamespac
     before compiling. Both give the time `t`.
     """
     specs = component._get_component_specs()
-    names = {name: var(name) for name, spec in specs.items() if not isinstance(spec, RoleSpec)}
+    names = {name: var(name) for name, spec in specs.items() if not isinstance(spec, RoleBinding)}
     roles = {
-        name: () if spec.variadic else SimpleNamespace() for name, spec in specs.items() if isinstance(spec, RoleSpec)
+        name: () if spec.variadic else SimpleNamespace()
+        for name, spec in specs.items()
+        if isinstance(spec, RoleBinding)
     }
     other = {} if roles else {'other': SimpleNamespace(**names)}
     return SimpleNamespace(**names, **roles, **other, t=var('t'))

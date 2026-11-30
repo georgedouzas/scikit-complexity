@@ -15,18 +15,18 @@ from sage.all__sagemath_symbolics import SR, Expression, matrix
 from sage.modules.free_module_element import FreeModuleElement
 from scipy.optimize import root
 
-from ....components.laws import BaseLaw, CallSpec, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from ....components.laws import BaseLaw, Call, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ....components.laws._boundary import _BoundaryLaw
 from ....errors import SolverError, ValidationError
 from ....types import Array
 from ..._utils import symbols_of, vector
 from ...problems._expression_printer import ExpressionPrinter
-from ...problems._kernel_spec import KernelSpec
-from ...problems._reference_spec import ReferenceSpec
+from ...problems._kernel_scope import KernelScope
+from ...problems._reference import Reference
 from .._algebraic_law import AlgebraicLaw
 from .._base import BaseLowering, BasePass
 from .._compilation import Compilation, Laws
-from .._issue_spec import IssueSpec
+from .._issue import Issue
 from .._laws import KERNEL_FREE_LAWS
 from .._renewal_law import RenewalLaw
 
@@ -50,7 +50,7 @@ class _Relation:
     `None` for a relation of its own. The target is the symbol of that state.
     """
 
-    spec: KernelSpec
+    spec: KernelScope
     expression: Expression
     highest: dict[Expression, Expression]
     description: str
@@ -70,7 +70,7 @@ class _NumericBlock:
     linear: bool
 
 
-class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelSpec, list[BaseLaw | _Relation]]]]):
+class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list[BaseLaw | _Relation]]]]):
     """A lowering that solves the equations of a system for its algebraic states.
 
     An algebraic state is fixed at every moment by equations, such as the currents of a circuit that Kirchhoff's laws
@@ -184,9 +184,9 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelSpec, list[
     def _get_structure_issues(
         relations: Sequence[_Relation],
         unknowns: Mapping[Expression, Expression],
-        references: Mapping[Expression, ReferenceSpec],
+        references: Mapping[Expression, Reference],
         label: str,
-    ) -> list[IssueSpec]:
+    ) -> list[Issue]:
         """Return the issue of relations and unknowns that no matching pairs.
 
         The issue names the states they constrain.
@@ -235,7 +235,7 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelSpec, list[
             'equation.'
         )
         path = constraining[0].spec.owner if constraining else label
-        return [IssueSpec('structural-singularity', path, message, fix)]
+        return [Issue('structural-singularity', path, message, fix)]
 
     @staticmethod
     def _get_blocks(
@@ -271,7 +271,7 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelSpec, list[
 
     def _get_guesses_of(
         self,
-        specs: Sequence[tuple[KernelSpec, list[BaseLaw | _Relation]]],
+        specs: Sequence[tuple[KernelScope, list[BaseLaw | _Relation]]],
     ) -> dict[Expression, float]:
         """Return the initial value of every algebraic unknown.
 
@@ -417,7 +417,7 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelSpec, list[
 
         self.solve_ = solve
 
-    def _get_numeric_value(self, expressions: Sequence[Expression], time: Expression) -> CallSpec:
+    def _get_numeric_value(self, expressions: Sequence[Expression], time: Expression) -> Call:
         """Return the call that evaluates expressions at the numeric block unknowns."""
         chained = list(self.arguments_)
         own = sorted(symbols_of(expressions) - set(self.numeric_) - set(chained) - {time}, key=str)
@@ -427,9 +427,9 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelSpec, list[
         def evaluate(t: float, *values: float) -> list[npt.ArrayLike]:
             return function(t, *values, *solve(t, *values[:count]))
 
-        return CallSpec(evaluate, (*chained, *own))
+        return Call(evaluate, (*chained, *own))
 
-    def _get_value_of(self, value: Expression, time: Expression) -> Expression | CallSpec:
+    def _get_value_of(self, value: Expression, time: Expression) -> Expression | Call:
         """Return a value that reads the numeric unknowns as a call.
 
         Any other value is returned as it is.
@@ -456,7 +456,7 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelSpec, list[
         """
         if isinstance(value, FreeModuleElement):
             return self._get_substituted_vector(value, time)
-        if isinstance(value, CallSpec) and value.arguments:
+        if isinstance(value, Call) and value.arguments:
             return replace(value, arguments=tuple(self._get_symbolic_only(SR(item), owner) for item in value.arguments))
         if isinstance(value, Expression) and set(self.algebraic_) & set(value.variables()):
             return self._get_value_of(value.subs(self.algebraic_), time)
@@ -513,11 +513,11 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelSpec, list[
 
     def _get_kept_spec(
         self,
-        spec: KernelSpec,
+        spec: KernelScope,
         laws: Sequence[BaseLaw],
-        references: Mapping[Expression, ReferenceSpec],
+        references: Mapping[Expression, Reference],
         time: Expression,
-    ) -> tuple[KernelSpec, list[BaseLaw]]:
+    ) -> tuple[KernelScope, list[BaseLaw]]:
         """Return a spec and its laws read through the solutions.
 
         The spec has the references of the symbols they now read.
@@ -564,7 +564,7 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelSpec, list[
             return None, ()
         return groups[0], tuple(dict.fromkeys([*groups[1:], *aligned]))
 
-    def _run(self, inputs: Sequence[tuple[KernelSpec, list[BaseLaw | _Relation]]] | None) -> None:
+    def _run(self, inputs: Sequence[tuple[KernelScope, list[BaseLaw | _Relation]]] | None) -> None:
         """Set `lowered_`, the specs without their relations and a spec of unknowns.
 
         The last spec holds the laws of the unknowns.
@@ -592,7 +592,7 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelSpec, list[
         owner = ', '.join(dict.fromkeys(relation.spec.owner for relation in relations))
         rows = max((relation.spec.rows for relation in relations), default=1)
         group, aligned = self._get_member_groups(relations)
-        merged = KernelSpec(owner, SimpleNamespace(), references, rows, group=group, aligned=aligned)
+        merged = KernelScope(owner, SimpleNamespace(), references, rows, group=group, aligned=aligned)
         laws: list[BaseLaw] = []
         for item, state in self.unknowns.items():
             value = self._get_value_of(SR(solutions.get(item, item)), time)

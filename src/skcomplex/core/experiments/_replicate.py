@@ -13,7 +13,7 @@ from ..components._parameter import _Parameter
 from ..components._state import _State
 from ..components.elements import BaseElement, Element
 from ..engine._utils import declared_variables
-from ..engine.problems._compiled_element_spec import _Variable
+from ..engine.problems._compiled_element import _Variable
 from ..engine.problems._declared_element import _DeclaredElement
 from ..engine.problems._group_element import _GroupElement
 from ..engine.runtime import Trajectory

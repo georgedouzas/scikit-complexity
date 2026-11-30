@@ -10,7 +10,7 @@ from sage.sets.real_set import RealSet
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import ObjectiveLaw, RateLaw
-from skcomplex.core.engine.solvers import CollocationSolver, PontryaginSolver, StepSpec
+from skcomplex.core.engine.solvers import CollocationSolver, PontryaginSolver, Step
 from skcomplex.core.errors import SolverError, ValidationError
 from skcomplex.core.systems import System
 
@@ -32,9 +32,9 @@ def test_optimal_control_stops_at_the_horizon(linear_quadratic):
     """Test that a run solved until a horizon cannot be extended beyond it."""
     problem = linear_quadratic().simulate(until=0).problem
     solver = CollocationSolver(nodes=11).prepare(dataclasses.replace(problem, until=1.0))
-    state = solver.run(StepSpec(0.0, solver.initial_state_, problem.initial_parameters, 1.0)).state_
+    state = solver.run(Step(0.0, solver.initial_state_, problem.initial_parameters, 1.0)).state_
     with pytest.raises(SolverError, match='horizon'):
-        solver.run(StepSpec(1.0, state, problem.initial_parameters, 2.0))
+        solver.run(Step(1.0, state, problem.initial_parameters, 2.0))
 
 
 def test_optimal_control_needs_a_finite_horizon(linear_quadratic):

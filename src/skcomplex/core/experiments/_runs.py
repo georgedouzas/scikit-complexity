@@ -15,7 +15,7 @@ import numpy as np
 import numpy.typing as npt
 
 from ..components import Observable
-from ..engine.problems import BaseProblemSpec
+from ..engine.problems import BaseProblem
 from ..engine.runtime import Trajectory
 from ..engine.solvers import BaseSolver
 from ..enums import ExecutorKind
@@ -29,7 +29,7 @@ TIME_TOLERANCE = 1e-12
 SCENARIO_SETTINGS = ('overrides', 'schedule', 'system')
 
 
-type Problems = MutableMapping[Hashable, tuple[BaseProblemSpec, BaseSolver] | BaseSystem]
+type Problems = MutableMapping[Hashable, tuple[BaseProblem, BaseSolver] | BaseSystem]
 
 
 @dataclass(frozen=True)
@@ -230,7 +230,7 @@ def _name_analyses(
     return tuple(zip(prefixes, analyses or (), strict=True))
 
 
-def _split_paths(problem: BaseProblemSpec, paths: Mapping[str, object]) -> tuple[Row, Row]:
+def _split_paths(problem: BaseProblem, paths: Mapping[str, object]) -> tuple[Row, Row]:
     """Return the values of dotted paths split into initial states and parameters.
 
     They are checked against their domains.
@@ -296,7 +296,7 @@ def _step_function(
 
 
 def _schedule(
-    problem: BaseProblemSpec,
+    problem: BaseProblem,
     scenario: _Scenario,
     parameters: Mapping[str, object],
 ) -> dict[str, Callable[[float], npt.ArrayLike]]:

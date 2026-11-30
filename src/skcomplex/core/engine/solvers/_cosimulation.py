@@ -10,7 +10,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, ZZ, Expression
 from sklearn.base import clone
 
-from ...components import EntrySpec
+from ...components import Entry
 from ...components.laws import ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...components.laws._boundary import _BoundaryLaw
 from ...components.laws._linear_program import _LinearProgramLaw
@@ -23,19 +23,19 @@ from ...components.spaces._discrete_time import _DiscreteTime
 from ...enums import FormKind, NoiseKind, OrderKind
 from ...errors import ContextError, SolverError, ValidationError
 from ...types import Array
-from ..backends import NumbaBackend, NumpyBackend, SupportSpec
+from ..backends import NumbaBackend, NumpyBackend, Support
 from ..compile._observables import ObservableEvaluator, _HeldReduction
 from ..compile._pass_compiler import PassCompiler
-from ..problems import AgentSnapshotResult, ProblemSpec
+from ..problems import AgentSnapshotResult, Problem
 from ..problems._expression_printer import ExpressionPrinter
-from ..problems._partition_spec import PartitionSpec
+from ..problems._partition import Partition
 from ..problems._reduction_kernel import ReductionKernel
 from ._base import BaseSolver
 from ._defaults import DEFAULT_SOLVERS
 from ._mesa import _AgentState
 from ._metropolis import MetropolisSolver
 from ._solver import Solver
-from ._step_spec import StepSpec
+from ._step import Step
 
 STEPWISE_FORMS = (FormKind.DISCRETE, FormKind.AGENT)
 TOLERANCE = 1e-9
@@ -86,9 +86,9 @@ class CoSimulationSolver(Solver):
     """
 
     @classmethod
-    def _get_support(cls) -> SupportSpec:
+    def _get_support(cls) -> Support:
         """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return SupportSpec(
+        return Support(
             time={_ContinuousTime, _DiscreteTime},
             space={None, BaseSpace},
             laws={
@@ -139,7 +139,7 @@ class CoSimulationSolver(Solver):
         for solver in (self.solvers or {}).values():
             solver._check()
 
-    def _prepare(self, context: ProblemSpec | None) -> None:
+    def _prepare(self, context: Problem | None) -> None:
         """Partition the problem when asked, and build and seed the partition steppers.
 
         There is one stepper per partition.
@@ -173,8 +173,8 @@ class CoSimulationSolver(Solver):
             backend = NumbaBackend() if problem.backend == NumbaBackend._get_name() else NumpyBackend()
             compiler = PassCompiler(backend=backend, partition='subsystems')
             partitioned = compiler.prepare(problem.system).run().problem_
-            if not isinstance(partitioned, ProblemSpec):
-                error_msg = f'The compiler returned a {type(partitioned).__name__}, not a ProblemSpec.'
+            if not isinstance(partitioned, Problem):
+                error_msg = f'The compiler returned a {type(partitioned).__name__}, not a Problem.'
                 raise TypeError(error_msg)
             problem = partitioned
         self.problem_, self.rng_ = problem, self._get_generator(context)
@@ -263,7 +263,7 @@ class CoSimulationSolver(Solver):
         stepwise = any(
             (
                 partition.problem.form in STEPWISE_FORMS
-                and not (isinstance(partition.problem, ProblemSpec) and partition.problem.programs)
+                and not (isinstance(partition.problem, Problem) and partition.problem.programs)
             )
             or self.steppers_[partition.name]._is_stepwise()
             for partition in self.problem_.partitions
@@ -274,7 +274,7 @@ class CoSimulationSolver(Solver):
                 f'{duration!r}.'
             )
             raise ValidationError(error_msg)
-        if stepwise and not EntrySpec._contains(ZZ, round(interval, 9)):
+        if stepwise and not Entry._contains(ZZ, round(interval, 9)):
             error_msg = (
                 f'The sync_dt of CoSimulationSolver is {interval!r}. Give a whole number of steps for discrete and '
                 'agent partitions.'
@@ -313,14 +313,14 @@ class CoSimulationSolver(Solver):
                 return agents
         return None
 
-    def _advance_partition(self, partition: PartitionSpec, source: Array, p: Array, start: float, end: float) -> Array:
+    def _advance_partition(self, partition: Partition, source: Array, p: Array, start: float, end: float) -> Array:
         """Advance one partition and return its new state vector.
 
         It starts from the values of a source state vector. A partition whose problem has a layout of its own
         advances only the entries of the vectors it owns.
         """
         if partition.states is not None and partition.parameters is not None:
-            own = PartitionSpec(partition.name, partition.problem, partition.owned, partition.owners, partition.solver)
+            own = Partition(partition.name, partition.problem, partition.owned, partition.owners, partition.solver)
             state = source.copy()
             state[partition.states] = self._advance_partition(
                 own,
@@ -332,9 +332,9 @@ class CoSimulationSolver(Solver):
             return state
         stepper = self.steppers_[partition.name]
         problem = partition.problem
-        boundary = problem.boundary if isinstance(problem, ProblemSpec) else None
+        boundary = problem.boundary if isinstance(problem, Problem) else None
         if (
-            isinstance(problem, ProblemSpec)
+            isinstance(problem, Problem)
             and problem.programs
             and problem.form in STEPWISE_FORMS
             and problem.update is not None
@@ -344,12 +344,12 @@ class CoSimulationSolver(Solver):
             return state if boundary is None else boundary(end, state, p)
         if stepper._reads_inputs():
             stepper.inputs_ = problem.states.get_values(source)
-        state = stepper.run(StepSpec(start, source.copy(), p, end)).state_
+        state = stepper.run(Step(start, source.copy(), p, end)).state_
         if boundary is not None:
             state = boundary(end, state, p)
         return state
 
-    def _add_deposits(self, partition: PartitionSpec, state: Array) -> None:
+    def _add_deposits(self, partition: Partition, state: Array) -> None:
         """Add the amounts that the agents of a partition deposited into fields.
 
         They are the amounts since the last synchronisation.
@@ -423,5 +423,5 @@ class CoSimulationSolver(Solver):
         """Release what the stepper of every partition acquired."""
         for partition in self.problem_.partitions:
             problem = partition.problem
-            step = StepSpec(0.0, problem.initial_state, problem.initial_parameters, 0.0)
+            step = Step(0.0, problem.initial_state, problem.initial_parameters, 0.0)
             self.steppers_[partition.name].run(step, final=True)

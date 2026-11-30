@@ -12,7 +12,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import BaseLaw, NoiseLaw
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver, HeunSolver, StepSpec
+from skcomplex.core.engine.solvers import EulerMaruyamaSolver, HeunSolver, Step
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role, WienerProcess
@@ -62,7 +62,7 @@ def test_euler_maruyama_without_noise_matches_ode():
     problem = system.prepare()._problem
     stepper = EulerMaruyamaSolver(dt=1e-4)
     stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
-    state = stepper.run(StepSpec(0.0, problem.initial_state, problem.initial_parameters, 1.0)).state_
+    state = stepper.run(Step(0.0, problem.initial_state, problem.initial_parameters, 1.0)).state_
     assert state[0] == pytest.approx(np.e, rel=1e-3)
 
 
@@ -82,7 +82,7 @@ def test_euler_maruyama_same_seed_on_both_backends():
         rng = np.random.default_rng(0)
         stepper = EulerMaruyamaSolver(dt=0.1)
         stepper.prepare(dataclasses.replace(problem, random_state=rng))
-        states.append(stepper.run(StepSpec(0.1, problem.initial_state, problem.initial_parameters, 0.4)).state_)
+        states.append(stepper.run(Step(0.1, problem.initial_state, problem.initial_parameters, 0.4)).state_)
         three_steps = np.random.default_rng(0)
         for _ in range(3):
             three_steps.normal(0.0, 0.1, size=1)

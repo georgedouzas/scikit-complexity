@@ -17,8 +17,8 @@ from ...enums import FormKind, OrderKind
 from ...errors import SolverError, ValidationError
 from ...types import Array
 from .._utils import components_of
-from ..backends import SupportSpec
-from ..problems import ProblemSpec
+from ..backends import Support
+from ..problems import Problem
 from ..problems._steps import step_count
 from ._base import BaseSolver
 from ._solver import Solver
@@ -65,9 +65,9 @@ class Yoshida4Solver(Solver):
     """
 
     @classmethod
-    def _get_support(cls) -> SupportSpec:
+    def _get_support(cls) -> Support:
         """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return SupportSpec(
+        return Support(
             time={_ContinuousTime},
             space={None, BaseSpace},
             laws={RateLaw, ConstraintLaw, _BoundaryLaw},
@@ -85,7 +85,7 @@ class Yoshida4Solver(Solver):
     ) -> None:
         self.dt = dt
 
-    def _prepare(self, context: ProblemSpec | None) -> None:
+    def _prepare(self, context: Problem | None) -> None:
         """Prepare the stepper and split the states of the problem into two blocks.
 
         One block drifts and the other kicks.
@@ -103,7 +103,7 @@ class Yoshida4Solver(Solver):
         BaseSolver._reject_hybrid(problem, type(self).__name__)
         self.first_, self.second_ = self._split(problem)
 
-    def _get_reads(self, problem: ProblemSpec) -> list[set[int]]:
+    def _get_reads(self, problem: Problem) -> list[set[int]]:
         """Return the state components the rate of every component reads.
 
         They come from the Jacobian and the own equations.
@@ -133,7 +133,7 @@ class Yoshida4Solver(Solver):
                     reads[index].add(index)
         return reads
 
-    def _get_names(self, problem: ProblemSpec) -> list[str]:
+    def _get_names(self, problem: Problem) -> list[str]:
         """Return the name of every state component by its flat index."""
         names = [''] * problem.initial_state.size
         for entry in problem.states.entries:
@@ -163,7 +163,7 @@ class Yoshida4Solver(Solver):
                         queue.append(item)
         return colors
 
-    def _split(self, problem: ProblemSpec) -> tuple[npt.NDArray[np.int64], npt.NDArray[np.int64]]:
+    def _split(self, problem: Problem) -> tuple[npt.NDArray[np.int64], npt.NDArray[np.int64]]:
         """Return the flat indices of the block that drifts and of the block that kicks.
 
         An error is raised when the states cannot be split.

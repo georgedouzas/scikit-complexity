@@ -10,7 +10,7 @@ from ...components.spaces import BaseSpace
 from ...components.spaces._continuous_time import _ContinuousTime
 from ...enums import FormKind, NoiseKind, OrderKind
 from ...types import Array
-from ..backends import SupportSpec
+from ..backends import Support
 from ._solver import Solver
 
 
@@ -35,9 +35,9 @@ class RenewalSolver(Solver):
     """
 
     @classmethod
-    def _get_support(cls) -> SupportSpec:
+    def _get_support(cls) -> Support:
         """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return SupportSpec(
+        return Support(
             time={_ContinuousTime},
             space={None, BaseSpace},
             laws={JumpLaw, RateLaw, NoiseLaw, ConstraintLaw, _BoundaryLaw},

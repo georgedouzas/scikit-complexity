@@ -9,8 +9,8 @@ from sage.all__sagemath_symbolics import function, var
 from sklearn.base import clone
 
 from skcomplex.core import errors
-from skcomplex.core.base import BaseConfig, BaseSpec
-from skcomplex.core.components import Observable, RoleSpec
+from skcomplex.core.base import BaseConfig
+from skcomplex.core.components import Observable, RoleBinding
 from skcomplex.core.components.base import BaseComponent
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
@@ -66,15 +66,13 @@ def test_prepare_validates_a_setting_changed_after_preparing():
 
 def test_no_public_check_remains():
     """Test that the bases have no public `check`, no `_validated`, and the error for an unchecked object is gone."""
-    assert not any(hasattr(base, 'check') for base in (BaseConfig, BaseSpec, BaseComponent))
-    assert not any(hasattr(base, '_validated') for base in (BaseConfig, BaseSpec, BaseComponent))
-    assert not hasattr(BaseSpec, 'prepare')
-    assert not hasattr(BaseSpec, 'run')
+    assert not any(hasattr(base, 'check') for base in (BaseConfig, BaseComponent))
+    assert not any(hasattr(base, '_validated') for base in (BaseConfig, BaseComponent))
     assert not hasattr(errors, 'NotCheckedError')
 
 
 def test_bases_list_their_methods():
-    """Test that an engine class prepares and runs, a component only prepares, and a spec has no public method."""
+    """Test that an engine class prepares and runs, and a component only prepares."""
 
     def get_public_methods(klass):
         return {name for name, value in inspect.getmembers(klass) if not name.startswith('_') and callable(value)}
@@ -82,7 +80,6 @@ def test_bases_list_their_methods():
     params = {'get_params', 'set_params', 'get_metadata_routing'}
     assert get_public_methods(BaseConfig) == params | {'prepare', 'run'}
     assert get_public_methods(BaseComponent) == params | {'get_tags', 'prepare'}
-    assert get_public_methods(BaseSpec) == set()
     assert not issubclass(BaseComponent, BaseConfig)
 
 
@@ -130,21 +127,6 @@ def test_a_class_without_a_hook_cannot_be_created():
         IdleConfig()
 
 
-def test_a_spec_without_hooks_is_a_value():
-    """Test that a spec without hooks has neither `prepare` nor `run`, and its owner checks it through `_check`."""
-
-    @dataclass(frozen=True)
-    class SpanSpec(BaseSpec):
-        start: float
-        end: float
-
-    span = SpanSpec(0.0, 1.0)
-    assert not isinstance(span, BaseConfig)
-    assert not hasattr(span, 'prepare')
-    assert not hasattr(span, 'run')
-    assert span._check() is None
-
-
 def test_clone_shares_the_symbolic_values_of_sage():
     """Test that a clone keeps the conditions of a lookup table and the symbolic functions of a setting as they are."""
     x = var('x')
@@ -160,10 +142,10 @@ def test_clone_shares_the_symbolic_values_of_sage():
 
 
 def test_clone_copies_mutable_settings():
-    """Test that a clone copies a mutable setting, such as a list, and shares a frozen spec."""
+    """Test that a clone copies a mutable setting, such as a list, and shares a frozen dataclass."""
 
     @dataclass(frozen=True)
-    class WindowSpec(BaseSpec):
+    class Window:
         width: float = 1.0
 
     class WindowConfig(BaseConfig):
@@ -177,20 +159,19 @@ def test_clone_copies_mutable_settings():
         def _run(self, inputs):
             pass
 
-    config = WindowConfig(sizes=[1, 2], window=WindowSpec())
+    config = WindowConfig(sizes=[1, 2], window=Window())
     cloned = clone(config)
     assert cloned.sizes == [1, 2]
     assert cloned.sizes is not config.sizes
     assert cloned.window is config.window
 
 
-def test_specs_are_frozen_records():
-    """Test that the specs are frozen dataclasses that derive from the spec base, which is not an estimator."""
-    assert not issubclass(BaseSpec, BaseConfig)
-    assert not hasattr(BaseSpec, 'prepare')
-    assert not hasattr(BaseSpec, 'run')
-    for spec in (RoleSpec, Observable):
-        assert spec.__bases__ == (BaseSpec,)
-        assert spec.__dataclass_params__.frozen
+def test_values_are_plain_frozen_dataclasses():
+    """Test that a role and an observable are frozen dataclasses with no base and neither `prepare` nor `run`."""
+    for value in (RoleBinding, Observable):
+        assert value.__bases__ == (object,)
+        assert value.__dataclass_params__.frozen
+        assert not hasattr(value, 'prepare')
+        assert not hasattr(value, 'run')
     with pytest.raises(dataclasses.FrozenInstanceError):
-        RoleSpec().variadic = True
+        RoleBinding().variadic = True

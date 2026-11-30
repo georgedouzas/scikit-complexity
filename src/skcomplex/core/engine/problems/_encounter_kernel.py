@@ -14,7 +14,7 @@ from sage.all__sagemath_symbolics import Expression
 from ...types import AnyArray, Array, Indices
 from ._base import BaseKernel
 from ._expression_printer import ExpressionPrinter
-from ._run_state_spec import RunStateSpec
+from ._run_state import RunState
 
 
 @dataclass(frozen=True)
@@ -103,7 +103,7 @@ class EncounterKernel(BaseKernel):
 
     See Also:
         BilinearLaw: The law an encounter comes from.
-        KineticProblemSpec: A problem that holds encounters.
+        KineticProblem: A problem that holds encounters.
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import KineticOpinionSystem
@@ -251,7 +251,7 @@ class EncounterKernel(BaseKernel):
         f, g = self._get_densities(x)
         return (f * (g @ self.get_rate_matrix(p).T)).ravel()
 
-    def _run(self, inputs: RunStateSpec | None) -> None:
+    def _run(self, inputs: RunState | None) -> None:
         """Set the contribution of the encounter to the rate of every state.
 
         It is zero outside its densities.

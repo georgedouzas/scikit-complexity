@@ -10,13 +10,12 @@ import pytest
 from sage.all__sagemath_symbolics import I, function, oo, sqrt, var
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.base import BaseSpec
-from skcomplex.core.components import RoleSpec, interactions
+from skcomplex.core.components import RoleBinding, interactions
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import BaseInteraction, Interaction, TrainingInteraction
 from skcomplex.core.components.laws import (
     BaseLaw,
-    CallSpec,
+    Call,
     NoiseLaw,
     ObjectiveLaw,
     RateLaw,
@@ -83,7 +82,7 @@ GRID_ONLY = {
         'candidates',
     ),
 }
-SPEC_VARIANTS = {
+CUSTOM_VARIANTS = {
     'choice rule': lambda spec: ChoiceInteraction(
         'choice',
         target='members',
@@ -286,28 +285,27 @@ def test_prepare_rejects_grid_variants_in_a_continuous_space(case):
 
 
 @dataclass(frozen=True)
-class FixedSpec(BaseSpec):
+class FixedVariant:
     """Variant a subclass defines, holding the value its dispatch method returns."""
 
     value: float = 1.0
 
 
-@pytest.mark.parametrize('case', list(SPEC_VARIANTS))
-def test_check_accepts_a_spec_for_a_variant_and_rejects_an_unknown_name(case):
-    """Test that a variant argument takes a spec a subclass defines, and an unknown name lists the named values."""
-    assert SPEC_VARIANTS[case](FixedSpec()).prepare() is not None
-    match = r'Unknown .* Use one of .*, or a spec that the component handles\.'
-    with pytest.raises(ValidationError, match=match) as error:
-        SPEC_VARIANTS[case]('unknown').prepare()
-    assert 'BaseSpec' not in str(error.value)
+@pytest.mark.parametrize('case', list(CUSTOM_VARIANTS))
+def test_check_accepts_a_dataclass_for_a_variant_and_rejects_an_unknown_name(case):
+    """Test that a variant takes a frozen dataclass a subclass defines, and an unknown name lists the named values."""
+    assert CUSTOM_VARIANTS[case](FixedVariant()).prepare() is not None
+    match = r'Unknown .* Use one of .*, or a frozen dataclass that a subclass handles\.'
+    with pytest.raises(ValidationError, match=match):
+        CUSTOM_VARIANTS[case]('unknown').prepare()
 
 
 class FixedChoiceInteraction(ChoiceInteraction):
-    """Choice that takes the value of a `FixedSpec` rule, a variant its dispatch method adds."""
+    """Choice that takes the value of a `FixedVariant` rule, a variant its dispatch method adds."""
 
     def _draw_agent(self, agent, system, intensity):
-        """Return the value of a `FixedSpec` rule, or the option the parent draws by its named rule."""
-        if isinstance(self.rule, FixedSpec):
+        """Return the value of a `FixedVariant` rule, or the option the parent draws by its named rule."""
+        if isinstance(self.rule, FixedVariant):
             return self.rule.value
         return super()._draw_agent(agent, system, intensity)
 
@@ -321,7 +319,7 @@ def test_dispatch_method_of_a_subclass_runs_its_spec_variant():
         state='s',
         options=(0, 1, 2),
         utility=print,
-        rule=FixedSpec(2.0),
+        rule=FixedVariant(2.0),
         schedule='synchronous',
     )
     trajectory = System(elements=[group], interactions=[choice], random_state=0).prepare().simulate(until=1)
@@ -344,7 +342,7 @@ def _choice(schedule):
         state='s',
         options=(0, 1),
         utility=utility,
-        rule=FixedSpec(),
+        rule=FixedVariant(),
         schedule=schedule,
     )
 
@@ -358,7 +356,7 @@ def _imitation(schedule, probability):
         options=(0, 1),
         payoff='s',
         probability=probability,
-        rule=FixedSpec(),
+        rule=FixedVariant(),
         schedule=schedule,
     )
 
@@ -371,18 +369,20 @@ UNHANDLED_VARIANTS = {
     'imitation probability': (lambda: _run_variant(_imitation(None, 1.0)), '_get_update'),
     'evolution selection': (
         lambda: _run_variant(
-            EvolutionInteraction('evolution', target='nodes', strategy='s', fitness=None, selection=FixedSpec()),
+            EvolutionInteraction('evolution', target='nodes', strategy='s', fitness=None, selection=FixedVariant()),
         ),
         '_select',
     ),
     'evolution replacement': (
         lambda: _run_variant(
-            EvolutionInteraction('evolution', target='nodes', strategy='s', fitness=None, replacement=FixedSpec()),
+            EvolutionInteraction('evolution', target='nodes', strategy='s', fitness=None, replacement=FixedVariant()),
         ),
         '_breed',
     ),
     'cascade': (
-        lambda: _run_variant(TopplingInteraction('cascade', target='nodes', state='s', threshold=4, mode=FixedSpec())),
+        lambda: _run_variant(
+            TopplingInteraction('cascade', target='nodes', state='s', threshold=4, mode=FixedVariant()),
+        ),
         '_relax',
     ),
 }
@@ -428,7 +428,7 @@ def test_every_core_interaction_declares_its_roles():
     assert {kind.__name__ for kind in found} == {name for name in interactions.__all__ if name.endswith('Interaction')}
     for kind in found:
         for name, spec in kind._get_specs().items():
-            if isinstance(spec, RoleSpec) and not spec.noise:
+            if isinstance(spec, RoleBinding) and not spec.noise:
                 assert spec.elements, f'{kind.__name__}.{name}'
 
 
@@ -634,7 +634,7 @@ class HalvingInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
         x = context.target.x
-        self.laws_ = [UpdateLaw(x, CallSpec(_halve, (x,)))]
+        self.laws_ = [UpdateLaw(x, Call(_halve, (x,)))]
 
 
 def _halve(t, x):
@@ -643,7 +643,7 @@ def _halve(t, x):
 
 
 def test_call_of_a_function_reads_the_states_of_its_arguments():
-    """Test that the arguments of a `CallSpec` in a law read the states, as the rest of the law does."""
+    """Test that the arguments of a `Call` in a law read the states, as the rest of the law does."""
     system = System(elements=[Element('p', values={'x': 8.0})], interactions=[HalvingInteraction('halve')]).prepare()
     assert system.simulate(until=2, dt=1).get_values('p.x').tolist() == [8.0, 4.0, 2.0]
 

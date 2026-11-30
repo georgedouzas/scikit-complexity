@@ -32,17 +32,17 @@ from ...enums import DrawKind, FormKind, OrderKind, VariableKind
 from ...errors import ConservationError, SimulationError, SpaceError, ValidationError
 from ...types import Array
 from .._utils import declarations_of, default_of
-from ..backends import SupportSpec
+from ..backends import Support
 from ..compile._observables import ObservableEvaluator
 from ..compile._phase import ACTIVATIONS, DEFAULT_PHASE, _Phase
-from ..problems import AgentSnapshotResult, ProblemSpec
-from ..problems._base_problem_spec import _CompiledAgents
-from ..problems._compiled_element_spec import _Variable
+from ..problems import AgentSnapshotResult, Problem
+from ..problems._base_problem import _CompiledAgents
+from ..problems._compiled_element import _Variable
 from ..problems._composite_system import _CompositeSystem
 from ..problems._declared_element import _DeclaredElement
 from ..problems._draw_kernel import DrawKernel
 from ..problems._group_element import _GroupElement
-from ..problems._layout_spec import LayoutSpec
+from ..problems._layout import Layout
 from ..problems._metric_search import MetricSearch
 from ..types import MesaSpace
 from ._external import ExternalSolver
@@ -1179,9 +1179,9 @@ class MesaSolver(ExternalSolver):
         self.phases = phases
 
     @classmethod
-    def _get_support(cls) -> SupportSpec:
+    def _get_support(cls) -> Support:
         """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return SupportSpec(
+        return Support(
             time={_DiscreteTime},
             space={None, LatticeSpace, NetworkSpace, ContinuousSpace},
             laws={_RuleLaw, _BoundaryLaw},
@@ -1207,7 +1207,7 @@ class MesaSolver(ExternalSolver):
         """Return the name of the library the solver wraps."""
         return 'Mesa'
 
-    def _get_unsupported(self, problem: ProblemSpec) -> list[str]:
+    def _get_unsupported(self, problem: Problem) -> list[str]:
         """Return a continuous space that is not a box of two or three sides.
 
         It is the only problem Mesa does not run.
@@ -1221,7 +1221,7 @@ class MesaSolver(ExternalSolver):
         )
         return [description]
 
-    def _build(self, problem: ProblemSpec) -> None:
+    def _build(self, problem: Problem) -> None:
         """Build the Mesa system of an agent-based problem.
 
         Args:
@@ -1321,7 +1321,7 @@ class MesaSolver(ExternalSolver):
             )
             raise ValidationError(error_msg)
 
-    def _get_phases(self, problem: ProblemSpec) -> list[_Phase]:
+    def _get_phases(self, problem: Problem) -> list[_Phase]:
         """Return the phases of the solver and the system, with the default activation.
 
         Args:
@@ -2158,7 +2158,7 @@ class MesaSolver(ExternalSolver):
         return list(kept.values())
 
     @staticmethod
-    def _get_phase_plan(phases: Sequence[_Phase], problem: ProblemSpec) -> list[_Phase] | None:
+    def _get_phase_plan(phases: Sequence[_Phase], problem: Problem) -> list[_Phase] | None:
         """Return the phases of a step with the default phase.
 
         It returns `None` when no phase is declared or named.
@@ -2197,14 +2197,14 @@ class MesaSolver(ExternalSolver):
         agents = sorted(agents, key=lambda agent: agent.unique_id)
         ids = np.array([agent.unique_id for agent in agents], dtype=np.int64)
         values = {
-            LayoutSpec._get_display_name(name): (
+            Layout._get_display_name(name): (
                 np.fromiter(map(reporter, agents), dtype=object, count=len(agents))
                 if name in spec.objects
                 else np.asarray([reporter(agent) for agent in agents])
             )
             for name, reporter in reporters.items()
         }
-        roles = {LayoutSpec._get_display_name(name): role for name, role in spec.roles.items()}
+        roles = {Layout._get_display_name(name): role for name, role in spec.roles.items()}
         locations = [MesaSolver._get_location_of(agent) for agent in agents]
         has_locations = any(location is not None for location in locations)
         return AgentSnapshotResult(ids, values, np.asarray(locations) if has_locations else None, roles)
@@ -2293,7 +2293,7 @@ class MesaSolver(ExternalSolver):
             for name, entry in spec.parameters.items()
             if name not in spec.states
         }
-        states = {LayoutSpec._get_display_name(name): name for name in spec.states}
+        states = {Layout._get_display_name(name): name for name in spec.states}
         names.update({name: MesaSolver._get_state_property(name) for shown, name in states.items() if "'" not in shown})
         names['_states'] = states
         names['__slots__'] = ()

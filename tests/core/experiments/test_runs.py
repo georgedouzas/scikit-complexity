@@ -51,7 +51,7 @@ def test_surface_holds_functions_and_results():
     """Test that the public names are experiment functions, frozen results, and values, and none is an estimator."""
     for name in experiments.__all__:
         item = getattr(experiments, name)
-        if name.endswith(('Result', 'Spec')):
+        if inspect.isclass(item):
             assert item.__dataclass_params__.frozen, name
         else:
             assert inspect.isfunction(item), name

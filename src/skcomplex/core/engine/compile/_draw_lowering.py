@@ -14,8 +14,8 @@ from sage.all__sagemath_symbolics import RR, SR, Expression, log
 from sage.modules.free_module_element import FreeModuleElement
 from scipy import stats
 
-from ...components import EntrySpec
-from ...components.laws import BaseLaw, CallSpec, UpdateLaw
+from ...components import Entry
+from ...components.laws import BaseLaw, Call, UpdateLaw
 from ...components.laws._draw import _Draw
 from ...components.laws.utils import clip, logistic, stop_gradient, where
 from ...components.laws.utils._draws import draws_in
@@ -27,8 +27,8 @@ from .._utils import components_of, symbol, symbols_of, vector
 from ..enums import ReadKind
 from ..problems._draw_kernel import DrawKernel, _NamedDraw
 from ..problems._expression_printer import ExpressionPrinter
-from ..problems._kernel_spec import KernelSpec
-from ..problems._reference_spec import ReferenceSpec, _NeighborRead
+from ..problems._kernel_scope import KernelScope
+from ..problems._reference import Reference, _NeighborRead
 from ._base import BaseLowering, BasePass
 from ._compilation import Compilation
 from ._members import MemberLowering
@@ -53,13 +53,13 @@ class _Request:
     normal: bool
     rows: int
     slot: Expression
-    spec: KernelSpec
+    spec: KernelScope
     draw: _Draw | None = None
     slots: Mapping[str, Expression] = field(default_factory=dict)
     declared: _Draw | None = None
 
 
-class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tuple[KernelSpec, list[BaseLaw]]]]):
+class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tuple[KernelScope, list[BaseLaw]]]]):
     """A lowering that rewrites the random draws of laws as numbers drawn each step.
 
     An update law may draw a random number, such as a random turn for every bird of a flock. Before every step the run
@@ -134,7 +134,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
         backend = self.compilation_.backend
         self.relaxes_ = backend is not None and backend._get_name() == 'jax'
 
-    def _run(self, inputs: list[tuple[KernelSpec, list[BaseLaw]]] | None) -> None:
+    def _run(self, inputs: list[tuple[KernelScope, list[BaseLaw]]] | None) -> None:
         """Set the laws of every kernel spec with the draws of their updates replaced.
 
         Every draw of their update laws is replaced by its drawn value.
@@ -150,7 +150,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
         self.lowered_ = [(spec, self._lower(spec, laws)) for spec, laws in inputs or []]
         self._allocate(DrawLowering._get_orders_of([spec for spec, _ in self.lowered_]))
 
-    def _get_slots(self, spec: KernelSpec, laws: list[BaseLaw]) -> dict[str, Expression]:
+    def _get_slots(self, spec: KernelScope, laws: list[BaseLaw]) -> dict[str, Expression]:
         """Return the value symbol of every draw of a component.
 
         It first checks that each name has one declaration. A draw read at a member offset is the draw of another
@@ -200,7 +200,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
             self.requests_.append(request)
         return slots
 
-    def _lower(self, spec: KernelSpec, laws: list[BaseLaw]) -> list[BaseLaw]:
+    def _lower(self, spec: KernelScope, laws: list[BaseLaw]) -> list[BaseLaw]:
         """Return the laws of a component with its draws replaced by drawn values.
 
         Every draw of its update laws is replaced.
@@ -248,7 +248,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
         """Return the member offset reads of draws in an expression."""
         return [call for call in BasePass._get_calls_of(expression, SHIFT) if draws_in(call.operands()[0])]
 
-    def _get_unshifted(self, spec: KernelSpec, expression: Expression, slots: Mapping[str, Expression]) -> Expression:
+    def _get_unshifted(self, spec: KernelScope, expression: Expression, slots: Mapping[str, Expression]) -> Expression:
         """Return an expression with every draw at a member offset replaced.
 
         The replacement is the value the offset member draws.
@@ -277,7 +277,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
         return expression.subs(replacements) if replacements else expression
 
     @staticmethod
-    def _get_orders_of(specs: list[KernelSpec]) -> tuple[Indices, ...]:
+    def _get_orders_of(specs: list[KernelScope]) -> tuple[Indices, ...]:
         """Return the distinct orders drawn at every step.
 
         The gather tables of kernel specs read through these orders.
@@ -306,13 +306,13 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
             grouped = request.rows > 1
             shape = (request.rows,) if grouped else ()
             members = request.rows if grouped else None
-            entry = EntrySpec(self._get_entry_name(request, names), start, shape, RR, members)
+            entry = Entry(self._get_entry_name(request, names), start, shape, RR, members)
             source = ReadKind.MEMBER if grouped else ReadKind.SINGLE
-            self._add_reference(request.spec, request.slot, ReferenceSpec(entry, False, 0, source))
+            self._add_reference(request.spec, request.slot, Reference(entry, False, 0, source))
             for (spec, name, offset, boundary, fill), slot in self.shifted_.items():
                 if spec == id(request.spec) and name == request.name:
                     read = MemberLowering._get_neighbor_read(request.rows, offset, boundary, fill)
-                    self._add_reference(request.spec, slot, ReferenceSpec(entry, False, 0, ReadKind.NEIGHBOR, read))
+                    self._add_reference(request.spec, slot, Reference(entry, False, 0, ReadKind.NEIGHBOR, read))
             if request.draw is None:
                 flags.extend([request.normal] * request.rows)
             start += request.rows
@@ -515,7 +515,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list[tup
 
         A value that is not symbolic is a call or a Python function.
         """
-        return isinstance(value, Expression | FreeModuleElement) or not (isinstance(value, CallSpec) or callable(value))
+        return isinstance(value, Expression | FreeModuleElement) or not (isinstance(value, Call) or callable(value))
 
     @staticmethod
     def _get_distribution_of(owner: str, description: str, draw: _Draw) -> stats.rv_continuous | stats.rv_discrete:

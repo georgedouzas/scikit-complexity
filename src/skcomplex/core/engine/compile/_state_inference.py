@@ -8,6 +8,7 @@ from __future__ import annotations
 import inspect
 import re
 from collections.abc import Callable, Collection, Mapping
+from dataclasses import is_dataclass
 from typing import Annotated, get_args, get_origin
 
 import numpy as np
@@ -16,8 +17,7 @@ from sage.sets.real_set import RealSet
 from shapely import Polygon
 from sklearn.base import clone
 
-from ...base import BaseSpec
-from ...components import EntrySpec, MatrixGroupSpec
+from ...components import Entry, MatrixGroup
 from ...components._declared_variable import _DeclaredVariable
 from ...components._parameter import _Parameter
 from ...components._state import _State
@@ -40,7 +40,7 @@ from ...components.spaces import BaseSpace, CellComplexSpace, ContinuousSpace, L
 from ...enums import TopologyKind, VariableKind
 from ...errors import SkcomplexError, SpaceError, ValidationError
 from .._utils import binding_of, bound_labels, declarations_of
-from ..problems import ProblemSpec
+from ..problems import Problem
 from ..problems._bilinear_law import BilinearLaw
 from ..problems._composite_system import _CompositeSystem
 from ..problems._declared_element import _DeclaredElement
@@ -88,8 +88,8 @@ class _StateInference:
 
         The values keep the order in which they are given, the arguments of the class first and then the entries of
         `values`, so the states and parameters come out in that order. The starting values of derivatives and past
-        values, such as `"x'"` or `'y[-1]'`, are left out, and so are the arguments that hold a spec, such as the
-        structure a chain of angles is drawn from, which are settings of the element.
+        values, such as `"x'"` or `'y[-1]'`, are left out, and so are the arguments that hold a frozen dataclass, such
+        as the structure a chain of angles is drawn from, which are settings of the element.
         """
         given = {name: value for name, value in (element.values or {}).items() if not STARTING.fullmatch(name)}
         for name in given:
@@ -104,7 +104,7 @@ class _StateInference:
         arguments = {
             name: params[name]
             for name in element._get_hints()
-            if name in params and name not in RESERVED and not isinstance(params[name], BaseSpec)
+            if name in params and name not in RESERVED and not is_dataclass(params[name])
         }
         return arguments | given
 
@@ -387,14 +387,14 @@ class _StateInference:
         return None
 
     @staticmethod
-    def _get_group(annotation: object) -> MatrixGroupSpec | None:
+    def _get_group(annotation: object) -> MatrixGroup | None:
         """Return the matrix group in the `Annotated` of a value, or `None`.
 
-        A value annotated as `Annotated[object, MatrixGroupSpec('SU', 3)]` holds the real components of a matrix of
+        A value annotated as `Annotated[object, MatrixGroup('SU', 3)]` holds the real components of a matrix of
         that group, such as the link of a lattice gauge field.
         """
         for item in get_args(annotation)[1:] if get_origin(annotation) is Annotated else ():
-            if isinstance(item, MatrixGroupSpec):
+            if isinstance(item, MatrixGroup):
                 return item
         return None
 
@@ -511,7 +511,7 @@ class _StateInference:
         """
         annotation = element._get_hints().get(name, inspect.Parameter.empty)
         domain = Element._get_domain_of(annotation, value)
-        if probing and isinstance(domain, RealSet) and not EntrySpec._contains(domain, value):
+        if probing and isinstance(domain, RealSet) and not Entry._contains(domain, value):
             domain = RR
         quantity = self._get_quantity(annotation)
         period = self._get_period(annotation)
@@ -810,7 +810,7 @@ class _StateInference:
             str(item): entry.name
             for block in layout.blocks.values()
             for variable, entry in block.entries.items()
-            for item in (block.symbols[variable], *ProblemSpec._get_real_components_of(block.symbols[variable]))
+            for item in (block.symbols[variable], *Problem._get_real_components_of(block.symbols[variable]))
         }
         orders: dict[str, float] = {}
         rates: dict[str, float] = {}

@@ -21,8 +21,8 @@ from ...components.spaces._continuous_time import _ContinuousTime
 from ...enums import FormKind, OrderKind
 from ...errors import SolverError, ValidationError
 from ...types import Array
-from ..backends import SupportSpec
-from ..problems import ProblemSpec, RunStateSpec
+from ..backends import Support
+from ..problems import Problem, RunState
 from ..problems._bilinear_law import BilinearLaw
 from ._event_locator import EventLocator
 from ._history import RESTART, History
@@ -121,9 +121,9 @@ class ScipyODESolver(Solver):
     """
 
     @classmethod
-    def _get_support(cls) -> SupportSpec:
+    def _get_support(cls) -> Support:
         """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return SupportSpec(
+        return Support(
             time={_ContinuousTime},
             space={None, BaseSpace},
             laws={
@@ -171,7 +171,7 @@ class ScipyODESolver(Solver):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: ProblemSpec | None) -> None:
+    def _prepare(self, context: Problem | None) -> None:
         """Prepare the stepper for a problem, with no integrator yet.
 
         Args:
@@ -221,7 +221,7 @@ class ScipyODESolver(Solver):
         """Check whether the dense or banded matrix of LSODA fits for a state of a size."""
         return size <= LSODA_LARGEST_SIZE or 'lband' in self.jacobian_options_
 
-    def _prepare_jacobian(self, problem: ProblemSpec) -> None:
+    def _prepare_jacobian(self, problem: Problem) -> None:
         """Derive the Jacobian structure an implicit method receives.
 
         Otherwise, check that the exact Jacobian exists.
@@ -257,7 +257,7 @@ class ScipyODESolver(Solver):
         dense = self.method_ == 'LSODA'
 
         def exact(time: float, state: Array) -> Array | scipy.sparse.csr_array:
-            run_state = RunStateSpec(time, state, History._copy_with_delays(problem, history, time, state, p))
+            run_state = RunState(time, state, History._copy_with_delays(problem, history, time, state, p))
             matrix = jacobian.run(run_state).values_
             return matrix.toarray() if dense else matrix
 

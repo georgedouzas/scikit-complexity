@@ -15,11 +15,11 @@ from ....types import Indices
 from ...enums import ReadKind
 from ...problems._field_element import _FieldElement
 from ...problems._law_kernel import _NoiseProcess, _Output
-from ...problems._reference_spec import ReferenceSpec
+from ...problems._reference import Reference
 from .._base import BasePass
 from .._compilation import Compilation, Laws, _CensusRecord, _Declarations
 from .._field_lowering import FieldLowering
-from .._issue_spec import IssueSpec
+from .._issue import Issue
 
 
 class ConservedNoisePass(BasePass):
@@ -79,7 +79,7 @@ class ConservedNoisePass(BasePass):
         return outputs
 
     @staticmethod
-    def _get_amplitude(owner: str, law: NoiseLaw, references: Mapping[Expression, ReferenceSpec]) -> Expression:
+    def _get_amplitude(owner: str, law: NoiseLaw, references: Mapping[Expression, Reference]) -> Expression:
         """Return the amplitude of a conserved noise.
 
         An amplitude that reads a state or is not symbolic raises an error.
@@ -100,7 +100,7 @@ class ConservedNoisePass(BasePass):
         return amplitude
 
     @staticmethod
-    def _check_place(owner: str, reference: ReferenceSpec, place: object) -> tuple[_FieldElement, LatticeSpace]:
+    def _check_place(owner: str, reference: Reference, place: object) -> tuple[_FieldElement, LatticeSpace]:
         """Return the field a conserved noise drives and its lattice.
 
         An error is raised when there is none.
@@ -156,9 +156,9 @@ class ConservedNoisePass(BasePass):
     def _get_law_outputs(
         owner: str,
         law: NoiseLaw,
-        targets: list[ReferenceSpec],
+        targets: list[Reference],
         places: Mapping[str, _FieldElement],
-        references: Mapping[Expression, ReferenceSpec],
+        references: Mapping[Expression, Reference],
     ) -> list[_Output]:
         """Return the outputs of a conserved noise law.
 
@@ -225,7 +225,7 @@ class ConservedNoisePass(BasePass):
         )
 
     @staticmethod
-    def _get_conserved_issue(record: _CensusRecord, components: Mapping[str, object]) -> IssueSpec | None:
+    def _get_conserved_issue(record: _CensusRecord, components: Mapping[str, object]) -> Issue | None:
         """Return the issue of a conserved noise law outside a lattice field.
 
         The law drives a state outside a finite-difference lattice field.
@@ -243,10 +243,10 @@ class ConservedNoisePass(BasePass):
             'link.'
         )
         fix = 'Declare the state on an element whose space is a `LatticeSpace`, or remove `conserved=True`.'
-        return IssueSpec('noise-unsupported', record.path, message, fix)
+        return Issue('noise-unsupported', record.path, message, fix)
 
     @staticmethod
-    def _get_conserved_issues(compilation: Compilation) -> list[IssueSpec]:
+    def _get_conserved_issues(compilation: Compilation) -> list[Issue]:
         """Return the conserved noise laws that drive a state outside a lattice field.
 
         The field must be a finite-difference field on a lattice.

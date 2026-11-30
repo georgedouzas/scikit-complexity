@@ -25,7 +25,7 @@ from skcomplex.core.components.laws.utils import (
 from skcomplex.core.components.spaces import CellComplexSpace, LatticeSpace, NetworkSpace, PhaseSpace
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.problems import RunStateSpec
+from skcomplex.core.engine.problems import RunState
 from skcomplex.core.engine.problems._collision_kernel import CollisionKernel
 from skcomplex.core.engine.solvers import RK4Solver
 from skcomplex.core.errors import ValidationError
@@ -534,7 +534,7 @@ def test_collision_integral_of_maxwell_molecules_matches_the_fast_spectral_integ
     problem = PassCompiler(backend=NumpyBackend()).prepare(system).run().problem_
     rates = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
     kernel = CollisionKernel((1, 8, 8), (1.0, 1.0), lambda speed, cosine: 1 / (2 * np.pi)).prepare()
-    expected = kernel.run(RunStateSpec(0.0, start.ravel(), np.zeros(0))).values_
+    expected = kernel.run(RunState(0.0, start.ravel(), np.zeros(0))).values_
     np.testing.assert_allclose(rates, expected, rtol=1e-12, atol=1e-12)
 
 

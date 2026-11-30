@@ -19,7 +19,7 @@ from sage.sets.real_set import RealSet
 
 from .....core.components import Tags
 from .....core.components.interactions import Interaction
-from .....core.components.laws import BaseLaw, CallSpec, RateLaw, UpdateLaw
+from .....core.components.laws import BaseLaw, Call, RateLaw, UpdateLaw
 from .....core.components.types import NamespaceFunction, PairPotential, Target
 from .....core.errors import ValidationError
 from .....core.types import Array, Role
@@ -474,7 +474,7 @@ class StokesianMobilityInteraction(Interaction):
         return [
             law(
                 target,
-                CallSpec(
+                Call(
                     functools.partial(self._get_values, dimension, output, pair_force),
                     arguments,
                     random=random,

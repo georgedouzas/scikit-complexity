@@ -7,10 +7,10 @@
 import numpy as np
 from scipy.spatial import cKDTree
 
-from ...components import EntrySpec
+from ...components import Entry
 from ...types import Array, Indices
 from ._base import BaseSearch
-from ._run_state_spec import RunStateSpec
+from ._run_state import RunState
 
 
 class PairSearch(BaseSearch):
@@ -45,26 +45,26 @@ class PairSearch(BaseSearch):
 
     Examples:
         >>> from sage.all__sagemath_symbolics import RR
-        >>> from skcomplex.core.components import EntrySpec
+        >>> from skcomplex.core.components import Entry
         >>> from skcomplex.core.engine.problems._pair_search import PairSearch
-        >>> positions = EntrySpec('walkers.x', 0, (2,), RR, 3)
+        >>> positions = Entry('walkers.x', 0, (2,), RR, 3)
         >>> PairSearch(positions, positions, 1.5, None).cutoff
         1.5
     """
 
     pairs_: tuple[Indices, Indices]
 
-    def __init__(self, first: EntrySpec, second: EntrySpec, cutoff: EntrySpec | float, period: float | None) -> None:
+    def __init__(self, first: Entry, second: Entry, cutoff: Entry | float, period: float | None) -> None:
         self.first = first
         self.second = second
         self.cutoff = cutoff
         self.period = period
 
-    def _run(self, inputs: RunStateSpec | None) -> None:
+    def _run(self, inputs: RunState | None) -> None:
         """Set the indices of the first and second members of every pair within the cutoff."""
         self.pairs_ = self._get_pairs(self._get_state_of(inputs))
 
-    def _get_pairs(self, state: RunStateSpec) -> tuple[Indices, Indices]:
+    def _get_pairs(self, state: RunState) -> tuple[Indices, Indices]:
         """Return the indices of the members of every pair within the cutoff.
 
         They are the first and second members of every pair.

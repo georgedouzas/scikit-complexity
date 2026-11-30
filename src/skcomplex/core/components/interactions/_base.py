@@ -21,11 +21,10 @@ from sage.structure.element import Matrix
 from sage.symbolic.function import SymbolicFunction
 from sage.symbolic.operators import FDerivativeOperator
 
-from ...base import BaseSpec
 from ...errors import ParameterShapeError, RoleError, SpaceError, ValidationError
 from .._declared_variable import _DeclaredVariable
 from .._parameter import _Parameter
-from .._role_spec import RoleSpec
+from .._role_binding import RoleBinding
 from .._state import _State
 from .._tags import Tags
 from ..base import BaseComponent
@@ -191,7 +190,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         return tuple(
             name
             for name, spec in cls._get_specs().items()
-            if isinstance(spec, RoleSpec) and not (single and (spec.variadic or spec.noise))
+            if isinstance(spec, RoleBinding) and not (single and (spec.variadic or spec.noise))
         )
 
     @staticmethod
@@ -226,7 +225,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             for item in getattr(cls._get_annotated(argument.annotation), '__metadata__', ()):
                 if isinstance(item, set | frozenset):
                     allowed[name] = FiniteEnumeratedSet(sorted(item, key=str))
-                elif hasattr(item, '__contains__') and not isinstance(item, str | BaseSpec):
+                elif hasattr(item, '__contains__') and not isinstance(item, str):
                     allowed[name] = item
         return allowed
 
@@ -380,22 +379,24 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             BaseInteraction._collect_states(item, time, symbols)
 
     @staticmethod
-    def _get_translated_spec[SpecT: BaseSpec](
-        spec: SpecT,
+    def _get_translated_value(
+        value: object,
         time: Expression,
         symbols: Mapping[str, Expression],
         discrete: bool,
-    ) -> SpecT:
-        """Return a spec of a law with the states of its fields translated.
+    ) -> object:
+        """Return a frozen dataclass in a field of a law with the states of its own fields translated.
 
-        The arguments of a `CallSpec` are such fields.
+        The arguments of a `Call` are such fields. Any other value is returned as it is.
         """
-        fields = {item.name: getattr(spec, item.name) for item in dataclass_fields(spec) if item.init}
+        if not is_dataclass(value) or isinstance(value, type):
+            return value
+        fields = {item.name: getattr(value, item.name) for item in dataclass_fields(value) if item.init}
         translated = {
             name: BaseInteraction._get_translated(item, time, symbols, discrete) for name, item in fields.items()
         }
         changed = {name: item for name, item in translated.items() if item is not fields[name]}
-        return replace(spec, **changed) if changed else spec
+        return replace(value, **changed) if changed else value
 
     @staticmethod
     def _get_replaced(law: BaseLaw, **params: object) -> BaseLaw:
@@ -419,8 +420,8 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         params = law._get_fields()
         translated = {
             name: (
-                BaseInteraction._get_translated_spec(item, time, symbols, discrete)
-                if isinstance(item, BaseSpec) and is_dataclass(item)
+                BaseInteraction._get_translated_value(item, time, symbols, discrete)
+                if is_dataclass(item) and not isinstance(item, type)
                 else BaseInteraction._get_translated(item, time, symbols, discrete)
             )
             for name, item in params.items()
@@ -867,13 +868,14 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         name: str,
         value: object,
         values: Collection[object],
-        kinds: tuple[type, ...] = (),
         *,
         functions: bool = False,
+        custom: bool = False,
     ) -> None:
-        """Raise an error for a variant of no named value and of no kind it also takes.
+        """Raise an error for a variant of no named value and of no other value it also takes.
 
-        The variant is none of its named values and of none of the kinds it also takes.
+        The variant is none of its named values, no function when it takes one, and no frozen dataclass when it takes
+        one that a subclass handles.
 
         Args:
             name:
@@ -885,22 +887,22 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             values:
                 The named values of the variant.
 
-            kinds:
-                The types the variant takes besides its named values, such as spec classes.
-
             functions:
                 Whether the variant takes a function.
 
+            custom:
+                Whether the variant takes a frozen dataclass that a subclass handles, such as a rule of its own.
+
         Raises:
             ValidationError:
-                The value is none of the named values and of none of the kinds.
+                The value is none of the named values and none of the other values the variant takes.
         """
-        if isinstance(value, kinds) or (functions and callable(value)) or any(value == item for item in values):
+        dataclass = custom and is_dataclass(value) and not isinstance(value, type)
+        if dataclass or (functions and callable(value)) or any(value == item for item in values):
             return
-        named = [kind.__name__ for kind in kinds if kind is not BaseSpec]
-        accepted = [*named, *(repr(str(item)) for item in values), *(['a function'] if functions else [])]
-        spec = ', or a spec that the component handles' if BaseSpec in kinds else ''
-        error_msg = f'Unknown {name} {value!r} of {self.label!r}. Use one of {", ".join(accepted)}{spec}.'
+        accepted = [*(repr(str(item)) for item in values), *(['a function'] if functions else [])]
+        handled = ', or a frozen dataclass that a subclass handles' if custom else ''
+        error_msg = f'Unknown {name} {value!r} of {self.label!r}. Use one of {", ".join(accepted)}{handled}.'
         raise ValidationError(error_msg)
 
     def _get_variant_error(self, value: object, name: str, method: str) -> ValidationError:
@@ -1048,7 +1050,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 a dimension that is no positive whole number.
         """
         for name, spec in self._get_specs().items():
-            if not isinstance(spec, RoleSpec) or not spec.noise:
+            if not isinstance(spec, RoleBinding) or not spec.noise:
                 continue
             value = self._get_binding(name)
             if value is None:
@@ -1158,7 +1160,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         return tuple(dict.fromkeys(kind for classes in kinds for kind in classes))
 
     @classmethod
-    def _get_state_arguments(cls, role: RoleSpec) -> tuple[str, ...]:
+    def _get_state_arguments(cls, role: RoleBinding) -> tuple[str, ...]:
         """Return the arguments that name the states a role of one element reads.
 
         They follow from the type hints.
@@ -1281,7 +1283,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             roles={
                 name: replace(spec, states=self._get_state_names(spec.states or self._get_state_arguments(spec)))
                 for name, spec in self._get_component_specs().items()
-                if isinstance(spec, RoleSpec)
+                if isinstance(spec, RoleBinding)
             },
             laws=laws,
         )

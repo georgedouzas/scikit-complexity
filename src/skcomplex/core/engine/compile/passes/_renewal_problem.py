@@ -20,7 +20,7 @@ from ....types import Indices
 from ..._utils import components_of, symbol, symbols_of
 from ...enums import ReadKind
 from ...problems._expression_printer import ExpressionPrinter
-from ...problems._reference_spec import ReferenceSpec
+from ...problems._reference import Reference
 from ...problems._renewal_kernel import READ_SOURCES, MemberFunction, RenewalKernel, Sampler
 from .._base import BasePass
 from .._compilation import Compilation, _BoundRenewal
@@ -151,7 +151,7 @@ class RenewalProblemPass(BasePass):
     def _get_member_function(
         owner: str,
         expressions: Sequence[Expression],
-        references: Mapping[Expression, ReferenceSpec],
+        references: Mapping[Expression, Reference],
         slots: dict[Expression, str],
         time: Expression,
     ) -> MemberFunction:
@@ -160,7 +160,7 @@ class RenewalProblemPass(BasePass):
         It first checks the symbols they read.
         """
         arguments = sorted(symbols_of(list(expressions)) - {time}, key=str)
-        readers: list[ReferenceSpec | str] = []
+        readers: list[Reference | str] = []
         for item in arguments:
             if item in slots:
                 readers.append(slots[item])
@@ -203,7 +203,7 @@ class RenewalProblemPass(BasePass):
     @staticmethod
     def _get_recorded_states(
         group: str,
-        references: Mapping[Expression, ReferenceSpec],
+        references: Mapping[Expression, Reference],
         rows: int,
     ) -> tuple[Indices, tuple[str, ...]]:
         """Return the flat indices and names of the states of every renewed member.
@@ -230,7 +230,7 @@ class RenewalProblemPass(BasePass):
     def _get_target_places(
         owner: str,
         targets: list[Expression],
-        references: Mapping[Expression, ReferenceSpec],
+        references: Mapping[Expression, Reference],
         rows: int,
     ) -> Indices:
         """Return the flat indices every reset component writes.
@@ -258,9 +258,9 @@ class RenewalProblemPass(BasePass):
     @staticmethod
     def _get_named_reads(
         group: str,
-        references: Mapping[Expression, ReferenceSpec],
+        references: Mapping[Expression, Reference],
         sampler: object,
-    ) -> dict[str, ReferenceSpec]:
+    ) -> dict[str, Reference]:
         """Return the scalar states and parameters of the renewing members by name.
 
         They serve a function of the wait.
@@ -279,7 +279,7 @@ class RenewalProblemPass(BasePass):
     def _compile_renewal(
         owner: str,
         law: RenewalLaw,
-        references: Mapping[Expression, ReferenceSpec],
+        references: Mapping[Expression, Reference],
         *,
         time: Expression,
         rows: int,

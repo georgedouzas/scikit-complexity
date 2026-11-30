@@ -13,9 +13,9 @@ from ...components.spaces import BaseSpace
 from ...components.spaces._discrete_time import _DiscreteTime
 from ...enums import FormKind, OrderKind
 from ...types import Array
-from ..backends import SupportSpec
+from ..backends import Support
 from ..compile._phase import _Phase
-from ..problems import ProblemSpec
+from ..problems import Problem
 from ._base import BaseSolver
 from ._solver import Solver
 
@@ -60,9 +60,9 @@ class IterationSolver(Solver):
         self.phases = phases
 
     @classmethod
-    def _get_support(cls) -> SupportSpec:
+    def _get_support(cls) -> Support:
         """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return SupportSpec(
+        return Support(
             time={_DiscreteTime},
             space={None, BaseSpace},
             laws={UpdateLaw, _LinearProgramLaw, _BoundaryLaw},
@@ -74,7 +74,7 @@ class IterationSolver(Solver):
         """Return the form the solver solves."""
         return FormKind.DISCRETE
 
-    def _prepare(self, context: ProblemSpec | None) -> None:
+    def _prepare(self, context: Problem | None) -> None:
         """Prepare the stepper for a problem.
 
         Args:

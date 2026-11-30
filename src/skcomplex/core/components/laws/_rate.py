@@ -39,7 +39,7 @@ class RateLaw(BaseLaw):
             `{s.water: +1}`.
 
         value:
-            A symbolic expression, a matrix of the shape of a tensor value, a `CallSpec`, or a function
+            A symbolic expression, a matrix of the shape of a tensor value, a `Call`, or a function
             `f(t, values)`, where `values` maps the dotted name of every value and parameter to its current value.
 
         label:

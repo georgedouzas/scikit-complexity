@@ -22,15 +22,15 @@ from ..errors import LabelError, ValidationError
 from ..types import Role, WienerProcess
 from ._declared_variable import _DeclaredVariable
 from ._parameter import _Parameter
-from ._role_spec import RoleSpec, _Spec
+from ._role_binding import RoleBinding, _Declaration
 from ._state import _State
 from ._tags import STOCHASTIC_LAWS, Tags
-from ._tensor_spec import TENSOR_DIMENSIONS
+from ._tensor_entries import TENSOR_DIMENSIONS
 
 MATRIX_AXES = 2
 ROLE_CONTAINERS = (tuple, list, Sequence, Mapping, dict)
 STATE_ROLES = ('position', 'site', 'direction', 'phase', 'velocity', None)
-ROLE_ANNOTATIONS = {Role: Annotated[str, RoleSpec()], WienerProcess: Annotated[tuple, RoleSpec(noise=True)]}
+ROLE_ANNOTATIONS = {Role: Annotated[str, RoleBinding()], WienerProcess: Annotated[tuple, RoleBinding(noise=True)]}
 
 
 class BaseComponent[ContextT](_BaseEstimator[ContextT]):
@@ -135,7 +135,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
             if get_origin(inner) is not Annotated:
                 return annotation
             base, *metadata = get_args(inner)
-            optional = [replace(item, optional=True) if isinstance(item, RoleSpec) else item for item in metadata]
+            optional = [replace(item, optional=True) if isinstance(item, RoleBinding) else item for item in metadata]
             return Annotated[base | None, *optional]
         if get_origin(annotation) is Annotated:
             inner, *extra = get_args(annotation)
@@ -151,7 +151,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
 
     @classmethod
     @functools.cache
-    def _get_specs(cls) -> dict[str, _Spec]:
+    def _get_specs(cls) -> dict[str, _Declaration]:
         """Return the spec of every argument of the constructor annotated with one.
 
         The specs come in the order of the constructor. The annotations of the constructors of the bases count too, and
@@ -163,7 +163,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
             specs:
                 A mapping from argument name to its spec.
         """
-        specs: dict[str, _Spec] = {}
+        specs: dict[str, _Declaration] = {}
         for klass in reversed(cls.__mro__):
             init = vars(klass).get('__init__')
             if init is None:
@@ -171,19 +171,19 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
             for name, argument in inspect.signature(init, eval_str=True).parameters.items():
                 metadata = getattr(cls._get_annotated(argument.annotation), '__metadata__', ())
                 for item in metadata:
-                    if isinstance(item, _State | _Parameter | RoleSpec):
+                    if isinstance(item, _State | _Parameter | RoleBinding):
                         specs[name] = item
                 hinted = None if metadata else cls._get_role_of(argument.annotation)
                 if hinted is not None:
                     specs[name] = hinted
                 domains = tuple(item for item in metadata if isinstance(item, str))
                 role = specs.get(name)
-                if domains and isinstance(role, RoleSpec) and role in metadata:
+                if domains and isinstance(role, RoleBinding) and role in metadata:
                     specs[name] = replace(role, domains=(*role.domains, *domains))
         return {name: specs[name] for name in inspect.signature(cls).parameters if name in specs}
 
     @staticmethod
-    def _get_role_of(annotation: object) -> RoleSpec | None:
+    def _get_role_of(annotation: object) -> RoleBinding | None:
         """Return the role a type hint states, or `None` for a hint of no role.
 
         `Role` binds one element, `Role | None` one element or none, and a container of roles binds several, such as
@@ -191,7 +191,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         """
         annotated = BaseComponent._get_annotated(annotation)
         if get_origin(annotated) is Annotated:
-            return next((item for item in get_args(annotated)[1:] if isinstance(item, RoleSpec)), None)
+            return next((item for item in get_args(annotated)[1:] if isinstance(item, RoleBinding)), None)
         origin, args = get_origin(annotated), get_args(annotated)
         if origin is Union or origin is UnionType:
             found = [role for arg in args if (role := BaseComponent._get_role_of(arg)) is not None]
@@ -200,7 +200,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
             role = next((role for role in found if role.variadic), found[0])
             return replace(role, optional=NoneType in args)
         if origin in ROLE_CONTAINERS and any(BaseComponent._get_role_of(arg) is not None for arg in args):
-            return RoleSpec(variadic=True)
+            return RoleBinding(variadic=True)
         return None
 
     @classmethod
@@ -324,7 +324,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         """Return the variables the component declares from data, by name, none by default."""
         return {}
 
-    def _get_component_specs(self) -> dict[str, _Spec]:
+    def _get_component_specs(self) -> dict[str, _Declaration]:
         """Return the specs of this component.
 
         They are those of its class, then those it declares from data.
@@ -364,7 +364,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         self._check_label()
         declared = self._get_declared()
         for name, item in declared.items():
-            if not isinstance(item.spec, _State | _Parameter | RoleSpec):
+            if not isinstance(item.spec, _State | _Parameter | RoleBinding):
                 error_msg = (
                     f'The declared variable {name} of {self._get_owner()} is a state, a parameter, or a role, but its '
                     f'spec is {item.spec!r}.'
@@ -379,7 +379,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
                 raise type(error)(error_msg) from error
 
     @staticmethod
-    def _check_declared(spec: _Spec) -> None:
+    def _check_declared(spec: _Declaration) -> None:
         """Raise an error for the spec of a state, a parameter, or a role that is invalid."""
         if isinstance(spec, _State):
             BaseComponent._check_declared_state(spec)

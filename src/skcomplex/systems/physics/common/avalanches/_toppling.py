@@ -13,7 +13,6 @@ from typing import ClassVar
 import numpy as np
 from sage.all__sagemath_symbolics import Expression
 
-from .....core.base import BaseSpec
 from .....core.components.interactions import Interaction
 from .....core.components.laws import BaseLaw, UpdateLaw
 from .....core.components.laws.utils import relax
@@ -135,7 +134,7 @@ class TopplingInteraction(Interaction):
 
     def _check_random_neighbors(self) -> None:
         """Raise an error for random neighbours of the mode `'reset'`, a bad conservation, or broken parcels."""
-        self._check_variant('neighbors', self.neighbors, NEIGHBORS, (BaseSpec,))
+        self._check_variant('neighbors', self.neighbors, NEIGHBORS, custom=True)
         if self.neighbors != 'random':
             return
         if self.mode == 'reset':
@@ -176,7 +175,7 @@ class TopplingInteraction(Interaction):
                 neighbours have the mode `'reset'` or a conservation outside the unit interval.
         """
         super()._check()
-        self._check_variant('mode', self.mode, MODES, (BaseSpec,))
+        self._check_variant('mode', self.mode, MODES, custom=True)
         if self.drive is not None and not callable(self.drive):
             error_msg = f'The drive of the cascade must be callable, but it is {self.drive!r}.'
             raise ValidationError(error_msg)

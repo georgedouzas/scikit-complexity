@@ -12,8 +12,8 @@ from sage.sets.real_set import RealSet
 
 from ...enums import ElementKind, OptimizerKind
 from ...errors import NotPreparedError, ValidationError
-from .._observable_spec import Observable
-from .._role_spec import RoleSpec
+from .._observable import Observable
+from .._role_binding import RoleBinding
 from ..laws import BaseLaw
 from ._interaction import Interaction
 
@@ -115,7 +115,7 @@ class TrainingInteraction(Interaction):
         self,
         label: str,
         *,
-        system: Annotated[str, RoleSpec(elements=(ElementKind.ANY,))],
+        system: Annotated[str, RoleBinding(elements=(ElementKind.ANY,))],
         trained: Sequence[str],
         loss: Observable,
         data: Mapping[str, object],

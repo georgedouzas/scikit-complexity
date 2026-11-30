@@ -11,7 +11,7 @@ import numpy as np
 
 from ....core.components.laws import BaseLaw, RequirementsResult, UpdateLaw
 from ....core.errors import RewritingError
-from ._patch_structure_spec import PLACEMENT_DEFAULTS
+from ._patch_structure import PLACEMENT_DEFAULTS
 from .types import Placement
 
 PIECE_SIZE = 2

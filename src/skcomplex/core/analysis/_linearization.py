@@ -11,7 +11,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression
 from scipy.linalg import solve_continuous_are
 
-from ..engine.problems import LayoutSpec, ProblemSpec
+from ..engine.problems import Layout, Problem
 from ..enums import DataKind, FormKind
 from ..errors import AnalysisError, ValidationError
 from ..types import Array
@@ -79,7 +79,7 @@ class LinearizationResult:
         [[0.0, 1.0], [-1.0, 0.0]]
     """
 
-    problem: ProblemSpec
+    problem: Problem
     A: Array
     B: Array
     C: Array
@@ -170,7 +170,7 @@ def linearization(
         raise ValidationError(error_msg)
     adaptive = problem.adaptive_parameters
     dynamics = StabilityResult._get_dynamics_of(problem)
-    display = LayoutSpec._get_display_name
+    display = Layout._get_display_name
     internal = {display(name): name for name in [*dynamics.names, *adaptive, *problem.parameters.names]}
     chosen = [name for name, item in adaptive.items() if item.bounds is not None] if controls is None else controls
     known = [display(name) for name in [*adaptive, *problem.parameters.names]]
@@ -217,7 +217,7 @@ def linearization(
     )
 
 
-def _initial_values(problem: ProblemSpec) -> dict[str, float]:
+def _initial_values(problem: Problem) -> dict[str, float]:
     """Return the initial value of every state component by name."""
     return {
         name: float(problem.initial_state[entry.start + column])

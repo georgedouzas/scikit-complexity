@@ -15,16 +15,16 @@ from ...types import Array, Indices
 from ..enums import ReadKind
 from ..types import Drawn
 from ._base import BaseKernel
-from ._base_record_spec import BaseRecordSpec
+from ._base_record import BaseRecord
 from ._draw_kernel import DrawKernel
 from ._expression_printer import ExpressionPrinter
-from ._reference_spec import ReferenceSpec
-from ._run_state_spec import RunStateSpec
+from ._reference import Reference
+from ._run_state import RunState
 
 READ_SOURCES = frozenset({ReadKind.SINGLE, ReadKind.MEMBER})
 
 
-type MemberFunction = tuple[Callable[..., object], tuple[ReferenceSpec | str, ...]]
+type MemberFunction = tuple[Callable[..., object], tuple[Reference | str, ...]]
 """Function of the states and parameters of renewing members and of the values drawn for them, with its readers."""
 
 type Sampler = tuple[_Draw, MemberFunction]
@@ -32,8 +32,8 @@ type Sampler = tuple[_Draw, MemberFunction]
 
 
 @dataclass(frozen=True)
-class _RenewalRecordSpec(BaseRecordSpec):
-    """A spec of the renewals of one renewal law that fired in one pass.
+class _RenewalRecord(BaseRecord):
+    """The renewals of one renewal law that fired in one pass.
 
     It holds the label of the law, the time and the member of each renewal, such as the walkers that jumped, and the
     states before and after. It records the jumps of walkers in a glass, the spikes of neurons, and the repairs of
@@ -61,13 +61,13 @@ class _RenewalRecordSpec(BaseRecordSpec):
             The dotted state name, with the component of a vector state, of every column.
 
     See Also:
-        BaseRecordSpec: The base of every record.
+        BaseRecord: The base of every record.
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import ContinuousTimeRandomWalkSystem
         >>> trajectory = ContinuousTimeRandomWalkSystem(n_walkers=3, random_state=0).prepare().simulate(until=10)
         >>> type(trajectory.events[0]).__name__, trajectory.events[0].label
-        ('_RenewalRecordSpec', 'jumps')
+        ('_RenewalRecord', 'jumps')
     """
 
     label: str
@@ -161,7 +161,7 @@ class RenewalKernel(BaseKernel):
         before: tuple[Sampler, ...],
         after: tuple[Sampler, ...],
         sampler: Callable[..., npt.ArrayLike] | None = None,
-        reads: Mapping[str, ReferenceSpec] | None = None,
+        reads: Mapping[str, Reference] | None = None,
     ) -> None:
         self.label = label
         self.members = members
@@ -260,7 +260,7 @@ class RenewalKernel(BaseKernel):
             raise SolverError(error_msg)
         return times + waiting
 
-    def _run(self, inputs: RunStateSpec | None) -> None:
+    def _run(self, inputs: RunState | None) -> None:
         """Set the next renewal time of every member, drawn from the state.
 
         It is drawn as if every member renewed at its time.
@@ -280,7 +280,7 @@ class RenewalKernel(BaseKernel):
         x: Array,
         p: Array,
         rng: np.random.Generator,
-    ) -> tuple[Array, Array, _RenewalRecordSpec]:
+    ) -> tuple[Array, Array, _RenewalRecord]:
         """Renew members at their times.
 
         Renewing draws, resets their states, counts the renewal, and draws the next times.
@@ -323,7 +323,7 @@ class RenewalKernel(BaseKernel):
                 state[place[fired]] = value
         state[self.counts[fired]] += 1
         following = self._wait(times, state, p, fired, drawn=drawn, rng=rng)
-        record = _RenewalRecordSpec(
+        record = _RenewalRecord(
             self.label,
             times.copy(),
             fired.copy(),

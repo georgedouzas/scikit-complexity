@@ -14,7 +14,7 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
-from ....core.components.laws import BaseLaw, CallSpec, UpdateLaw
+from ....core.components.laws import BaseLaw, Call, UpdateLaw
 from ....core.components.laws.utils import where
 from ....core.engine.backends import BaseBackend, NumpyBackend
 from ....core.engine.solvers import BaseSolver
@@ -233,7 +233,7 @@ class TruthTablesInteraction(Interaction):
         nodes = context.target
         random = self.annealed or self.update == 'asynchronous'
         arguments = (nodes.x,) if self.annealed else (nodes.x, *nodes.inputs, *nodes.table)
-        call = CallSpec(self._get_next, arguments, random=random, vectorized=True)
+        call = Call(self._get_next, arguments, random=random, vectorized=True)
         self.laws_: list[BaseLaw] = [UpdateLaw(nodes.x, call)]
 
     def _get_next(

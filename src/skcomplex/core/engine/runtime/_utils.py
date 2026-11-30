@@ -15,7 +15,7 @@ from ...errors import TagError, ValidationError
 from ..backends import BaseBackend, NumpyBackend
 from ..compile import BaseCompiler
 from ..compile._pass_compiler import PassCompiler
-from ..problems import BaseProblemSpec
+from ..problems import BaseProblem
 from ..problems._composite_system import _CompositeSystem
 from ..solvers import BaseSolver, MetropolisSolver
 from ..solvers._defaults import DEFAULT_SOLVERS
@@ -156,7 +156,7 @@ def compile_problem(
     solver: BaseSolver | None = None,
     backend: BaseBackend | None = None,
     observables: Sequence[Observable] = (),
-) -> tuple[BaseProblemSpec, BaseSolver]:
+) -> tuple[BaseProblem, BaseSolver]:
     """Return the problem compiled from a system and the solver of its runs.
 
     It turns the laws of a system into a problem once, such as the problem of the state `'population.x'` of a logistic
@@ -201,7 +201,7 @@ def compile_problem(
 
 def run_problem(
     system: _CompositeSystem,
-    compiled: tuple[BaseProblemSpec, BaseSolver] | None,
+    compiled: tuple[BaseProblem, BaseSolver] | None,
     *,
     until: float | None,
     dt: float | None = None,
@@ -300,7 +300,7 @@ def run_problem(
         raise ValidationError(error_msg)
     if (record_draws or replay is not None) and backend is None:
         backend = NumpyBackend()
-    source: _CompositeSystem | BaseProblemSpec
+    source: _CompositeSystem | BaseProblem
     if compiled is None:
         source, stepper, runner, form = _prepare_runners(system, solver, backend)
     else:

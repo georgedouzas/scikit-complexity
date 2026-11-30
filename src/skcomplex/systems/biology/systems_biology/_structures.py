@@ -15,7 +15,7 @@ import numpy as np
 
 from ....core.errors import ValidationError
 from ..._extras import import_extra
-from ._structure_spec import StructureSpec
+from ._structure import Structure
 from .types import BiopythonStructureProtocol
 
 STRUCTURE_SYSTEMS = 'fuzzy_oil_drop or early_stage_folding_intermediate'
@@ -27,7 +27,7 @@ SUFFIX_PDB = '.pdb'
 SUFFIXES_MMCIF = ('.cif', '.mmcif')
 
 
-def _read_systems(handle: TextIO | str, *, is_pdb: bool) -> StructureSpec:
+def _read_systems(handle: TextIO | str, *, is_pdb: bool) -> Structure:
     """Return the polymer atoms of a file read by Biopython's parser.
 
     It keeps the most occupied of alternate locations.
@@ -46,7 +46,7 @@ def _read_systems(handle: TextIO | str, *, is_pdb: bool) -> StructureSpec:
         ]
         coordinates.append([atom.coord for atom, _, _ in selected])
         atoms = selected
-    read = StructureSpec(
+    read = Structure(
         np.asarray(coordinates, dtype=float),
         tuple(atom.get_name() for atom, _, _ in atoms),
         tuple(residue.get_resname() for _, residue, _ in atoms),
@@ -57,7 +57,7 @@ def _read_systems(handle: TextIO | str, *, is_pdb: bool) -> StructureSpec:
     return read
 
 
-def read_structure(source: str | Path) -> StructureSpec:
+def read_structure(source: str | Path) -> Structure:
     """Return the polymer atoms of every system of a structure.
 
     The structure is a bundled entry, or a PDB or an mmCIF file.
@@ -94,7 +94,7 @@ def read_structure(source: str | Path) -> StructureSpec:
 
 
 def read_biopython_structure(
-    structure: StructureSpec,
+    structure: Structure,
     systems: tuple[int, ...] | None = None,
 ) -> BiopythonStructureProtocol:
     """Return a structure as an object of Biopython.
@@ -155,7 +155,7 @@ def read_biopython_structure(
     return builder.get_structure()
 
 
-def write_structure(structure: StructureSpec, path: str | Path) -> None:
+def write_structure(structure: Structure, path: str | Path) -> None:
     """Write every system of a structure to a `.pdb`, `.cif`, or `.mmcif` file.
 
     Args:
@@ -191,7 +191,7 @@ def write_structure(structure: StructureSpec, path: str | Path) -> None:
     writer.save(str(target))
 
 
-def read_trajectory(path: str | Path, topology: str | Path) -> StructureSpec:
+def read_trajectory(path: str | Path, topology: str | Path) -> Structure:
     """Return the frames of a molecular dynamics trajectory as the systems of a structure.
 
     It reads them through MDTraj.
@@ -213,7 +213,7 @@ def read_trajectory(path: str | Path, topology: str | Path) -> StructureSpec:
     """
     trajectory = import_extra('mdtraj', STRUCTURE_SYSTEMS, 'trajectories').load(str(path), top=str(topology))
     atoms = list(trajectory.topology.atoms)
-    read = StructureSpec(
+    read = Structure(
         np.asarray(trajectory.xyz, dtype=float) * NM_TO_ANGSTROM,
         tuple(atom.name for atom in atoms),
         tuple(atom.residue.name for atom in atoms),

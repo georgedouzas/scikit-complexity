@@ -19,7 +19,7 @@ from skcomplex.core.components.laws.utils import where
 from skcomplex.core.components.spaces import ContinuousSpace, RadiusNeighborhood
 from skcomplex.core.engine._utils import symbol
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.solvers import BaseSolver, ExternalSolver, LammpsSolver, StepSpec, VelocityVerletSolver
+from skcomplex.core.engine.solvers import BaseSolver, ExternalSolver, LammpsSolver, Step, VelocityVerletSolver
 from skcomplex.core.errors import BackendError, SolverError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
@@ -242,7 +242,7 @@ def test_lammps_walls_confine_atoms_on_their_own():
     backend.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     state = problem.initial_state
     for step in range(20):
-        state = backend.run(StepSpec(step * 0.5, state, problem.initial_parameters, (step + 1) * 0.5)).state_
+        state = backend.run(Step(step * 0.5, state, problem.initial_parameters, (step + 1) * 0.5)).state_
         positions = problem.states.read(state, 'gas.x')
         assert np.all((positions >= 0) & (positions <= 10))
 
@@ -328,7 +328,7 @@ def test_lammps_runs_10000_atoms_in_real_time():
     state, lags = solver.initial_state_, []
     start = time.perf_counter()
     for frame in range(100):
-        step = StepSpec(frame * 0.05, state, problem.initial_parameters, (frame + 1) * 0.05)
+        step = Step(frame * 0.05, state, problem.initial_parameters, (frame + 1) * 0.05)
         state = solver.run(step, final=frame == 99).state_
         lags.append(time.perf_counter() - start - (frame + 1) * 0.05)
     assert max(lags) <= 0.2
@@ -344,11 +344,11 @@ def test_lammps_final_run_closes_the_instance():
     """Test that the last frame of a run closes the LAMMPS instance, which runs again only once refitted."""
     problem = PassCompiler().prepare(_lennard_jones_gas()).run().problem_
     solver = LammpsSolver(dt=0.005).prepare(dataclasses.replace(problem, until=0.1))
-    step = StepSpec(0.0, problem.initial_state, problem.initial_parameters, 0.1)
+    step = Step(0.0, problem.initial_state, problem.initial_parameters, 0.1)
     state = solver.run(step, final=True).state_
     assert solver.released_
     with pytest.raises(SolverError, match='closed its LAMMPS instance'):
-        solver.run(StepSpec(0.1, state, problem.initial_parameters, 0.2))
+        solver.run(Step(0.1, state, problem.initial_parameters, 0.2))
     solver = solver.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     assert not solver.released_
 

@@ -11,7 +11,7 @@ from dataclasses import replace
 import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression
 
-from ....components import EntrySpec
+from ....components import Entry
 from ....components.laws import JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ....components.spaces import DelaunayNeighborhood
 from ....enums import FormKind
@@ -21,14 +21,14 @@ from ..._utils import symbols_of
 from ...backends import BaseBackend, NumpyBackend
 from ...backends._base import _LoweredFunctions
 from ...enums import ReadKind
-from ...problems import LayoutSpec, ProblemSpec, RunStateSpec
+from ...problems import Layout, Problem, RunState
 from ...problems._composite_system import _CompositeSystem
 from ...problems._draw_kernel import DrawKernel
 from ...problems._draw_recorder import DrawRecorder
 from ...problems._expression_printer import ExpressionPrinter
-from ...problems._kernel_spec import KernelSpec
+from ...problems._kernel_scope import KernelScope
 from ...problems._law_kernel import LawKernel, _Output
-from ...problems._lowered_kernels_spec import LoweredKernelsSpec
+from ...problems._lowered_kernels import LoweredKernels
 from ...problems._metric_search import MetricSearch
 from ...problems._neighborhood_kernel import NeighborhoodKernel, _ReductionSchedule
 from .._algebraic_law import AlgebraicLaw
@@ -105,7 +105,7 @@ class FunctionsPass(BasePass):
                 if entry not in declarations.states:
                     continue
                 components = block.symbols[variable]
-                for column, component in enumerate(ProblemSpec._get_real_components_of(components)):
+                for column, component in enumerate(Problem._get_real_components_of(components)):
                     key = (entry.name, column)
                     if key in excluded:
                         continue
@@ -117,7 +117,7 @@ class FunctionsPass(BasePass):
         return equations, symbols
 
     @staticmethod
-    def _get_wrapping_angles(boundary: VectorFunction | None, states: LayoutSpec) -> VectorFunction | None:
+    def _get_wrapping_angles(boundary: VectorFunction | None, states: Layout) -> VectorFunction | None:
         """Return a boundary function that also wraps every angle state into `(-pi, pi]`."""
         indices = np.concatenate(
             [np.zeros(0, dtype=np.intp)]
@@ -132,7 +132,7 @@ class FunctionsPass(BasePass):
             """Apply the boundary laws, then wrap the angle states."""
             state = x if boundary is None else boundary(t, x, p)
             state = state.copy()
-            state[indices] = EntrySpec._wrap_angle(state[indices])
+            state[indices] = Entry._wrap_angle(state[indices])
             return state
 
         return wrapped
@@ -240,7 +240,7 @@ class FunctionsPass(BasePass):
             if phases is None
             else FunctionsPass._get_phased_equations([items for _, items in phases], declarations, form)
         )
-        states = LayoutSpec(tuple(declarations.states))
+        states = Layout(tuple(declarations.states))
         return _ProblemFunctions(
             equations=equations,
             equation_symbols=symbols,
@@ -268,7 +268,7 @@ class FunctionsPass(BasePass):
 
     @staticmethod
     def _get_algebraic_function(
-        lowered: LoweredKernelsSpec,
+        lowered: LoweredKernels,
         reductions: _ReductionSchedule,
     ) -> VectorFunction | None:
         """Return the function that sets the algebraic states of a state vector.
@@ -302,7 +302,7 @@ class FunctionsPass(BasePass):
         return form in STEPWISE_FORMS.values()
 
     @staticmethod
-    def _get_key_function(spec: KernelSpec, order: object, time: Expression) -> Callable[[float, Array, Array], Array]:
+    def _get_key_function(spec: KernelScope, order: object, time: Expression) -> Callable[[float, Array, Array], Array]:
         """Return the function of the order of the members of an update law at a state."""
         expression = SR(order)
         arguments = sorted(symbols_of([expression]) - {time}, key=str)
@@ -331,20 +331,20 @@ class FunctionsPass(BasePass):
 
     @staticmethod
     def _get_sweeps_of(
-        lowered: LoweredKernelsSpec,
+        lowered: LoweredKernels,
         time: Expression,
     ) -> list[tuple[Indices, Callable[[float, Array, Array], Array]]]:
         """Return the update laws whose members update one after the other.
 
         Each comes with the indices every member sets, one row per member, and the function of their order.
         """
-        found: dict[int, tuple[KernelSpec, UpdateLaw, list[Indices]]] = {}
+        found: dict[int, tuple[KernelScope, UpdateLaw, list[Indices]]] = {}
         for kernel in lowered.kernels.get(UpdateLaw, []):
             for item in kernel.outputs:
                 spec, law = lowered.laws[id(item)]
                 if not isinstance(law, UpdateLaw) or law._get_sequence() is None or item.target is None:
                     continue
-                if not isinstance(spec, KernelSpec):
+                if not isinstance(spec, KernelScope):
                     error_msg = f'The update law {law.label!r} has no kernel spec to order its members by.'
                     raise TypeError(error_msg)
                 target = item.target
@@ -396,7 +396,7 @@ class FunctionsPass(BasePass):
     @staticmethod
     def _get_phases_of(
         compilation: Compilation,
-        lowered: LoweredKernelsSpec,
+        lowered: LoweredKernels,
     ) -> list[tuple[_Phase, list[LawKernel]]] | None:
         """Return the phases of a step in order with the update kernels of each.
 
@@ -475,7 +475,7 @@ class FunctionsPass(BasePass):
     @staticmethod
     def _get_phase_update(
         backend: BaseBackend,
-        complete: LoweredKernelsSpec,
+        complete: LoweredKernels,
         kernels: list[LawKernel],
         time: Expression,
     ) -> Callable[..., Array]:
@@ -566,7 +566,7 @@ class FunctionsPass(BasePass):
             recorder: DrawRecorder | None = None,
         ) -> Array:
             extended = draws.extend(p)
-            state = RunStateSpec(t, x, extended, rng)
+            state = RunState(t, x, extended, rng)
             if recorder is None:
                 draws.run(state)
             else:

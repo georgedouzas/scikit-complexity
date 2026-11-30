@@ -7,7 +7,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import NoiseLaw, RateLaw
 from skcomplex.core.components.laws.utils import fractional
-from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend, SupportSpec
+from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend, Support
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.solvers import GrunwaldLetnikovSolver, L1Solver, RK4Solver
 from skcomplex.core.enums import FormKind, OrderKind
@@ -51,7 +51,7 @@ def test_validate_fractional_state_with_backend_without_orders():
 
         @classmethod
         def _get_support(cls):
-            return SupportSpec(orders={OrderKind.INTEGER})
+            return Support(orders={OrderKind.INTEGER})
 
     report = PassCompiler(backend=IntegerBackend()).prepare(_relaxing()).report_
     assert [issue.code for issue in report.errors] == ['order-unsupported']

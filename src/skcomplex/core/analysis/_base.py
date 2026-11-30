@@ -17,9 +17,9 @@ from sklearn.base import clone
 from .. import systems
 from ..components import Tags
 from ..components.spaces import ContinuousSpace, LatticeSpace, NetworkSpace
-from ..engine.problems import BaseProblemSpec, CompiledElementSpec, NetworkSnapshotResult
+from ..engine.problems import BaseProblem, CompiledElement, NetworkSnapshotResult
 from ..engine.problems._composite_system import _CompositeSystem
-from ..engine.problems._layout_spec import LayoutSpec
+from ..engine.problems._layout import Layout
 from ..engine.runtime import Trajectory
 from ..engine.runtime._utils import compile_problem
 from ..enums import DataKind, DomainKind, FormKind
@@ -224,7 +224,7 @@ def _get_source_tags(source: object) -> Tags | None:
     """
     if isinstance(source, Trajectory):
         source = source.problem
-    if isinstance(source, BaseProblemSpec):
+    if isinstance(source, BaseProblem):
         source = source.system
     return source.get_tags() if isinstance(source, systems.BaseSystem | _CompositeSystem) else None
 
@@ -358,7 +358,7 @@ def _composite(source: DataSource) -> DataSource:
     return source
 
 
-def _get_problem(source: Trajectory | _CompositeSystem | BaseProblemSpec) -> BaseProblemSpec:
+def _get_problem(source: Trajectory | _CompositeSystem | BaseProblem) -> BaseProblem:
     """Return the compiled problem of a trajectory or a system."""
     if isinstance(source, Trajectory):
         return source.problem
@@ -367,12 +367,12 @@ def _get_problem(source: Trajectory | _CompositeSystem | BaseProblemSpec) -> Bas
     return source
 
 
-def _get_lattice_names(problem: BaseProblemSpec) -> list[str]:
+def _get_lattice_names(problem: BaseProblem) -> list[str]:
     """Return the states of a problem that live on lattices or grids."""
     return [name for name in problem.states.names if problem.get_lattice_shape(name) is not None]
 
 
-def _get_path_names(problem: BaseProblemSpec) -> list[str]:
+def _get_path_names(problem: BaseProblem) -> list[str]:
     """Return the discrete states that are not lattice states.
 
     For a jump process, every state is returned.
@@ -387,7 +387,7 @@ def _get_path_names(problem: BaseProblemSpec) -> list[str]:
     return []
 
 
-def _get_particle_groups(problem: BaseProblemSpec) -> list[str]:
+def _get_particle_groups(problem: BaseProblem) -> list[str]:
     """Return the groups with a state of the role `'position'`."""
     return [
         element.path
@@ -396,7 +396,7 @@ def _get_particle_groups(problem: BaseProblemSpec) -> list[str]:
     ]
 
 
-def _get_network_space(problem: BaseProblemSpec) -> NetworkSpace | None:
+def _get_network_space(problem: BaseProblem) -> NetworkSpace | None:
     """Return the network space of the agents or of a field of a problem, or `None`."""
     if isinstance(problem.agent_space, NetworkSpace):
         return problem.agent_space
@@ -413,7 +413,7 @@ def _get_graph_observables(trajectory: Trajectory) -> list[str]:
     return [name for name, value in first.items() if isinstance(value, nx.Graph)]
 
 
-def _get_series_states(problem: BaseProblemSpec) -> list[str]:
+def _get_series_states(problem: BaseProblem) -> list[str]:
     """Return the states that count as series.
 
     They are the scalars of single elements and of the members of groups. A scalar state of a group is one series per
@@ -443,7 +443,7 @@ def _get_series_states(problem: BaseProblemSpec) -> list[str]:
     ]
 
 
-def _get_phase_states(problem: BaseProblemSpec) -> list[str]:
+def _get_phase_states(problem: BaseProblem) -> list[str]:
     """Return the dotted names of the states with the role `'phase'`."""
     return [element.states[name] for element in problem.elements for name in _get_role_states(element, 'phase')]
 
@@ -461,7 +461,7 @@ def _get_scalar_series(trajectory: Trajectory) -> list[str]:
     return observed + reported or _get_series_states(trajectory.problem)
 
 
-def _has_series(source: Trajectory | _CompositeSystem | BaseProblemSpec, problem: BaseProblemSpec) -> bool:
+def _has_series(source: Trajectory | _CompositeSystem | BaseProblem, problem: BaseProblem) -> bool:
     """Check whether a source records scalar series.
 
     The series are observables, reporters, or states that count as series.
@@ -471,7 +471,7 @@ def _has_series(source: Trajectory | _CompositeSystem | BaseProblemSpec, problem
     return bool(problem.observables or _get_series_states(problem))
 
 
-def _get_data_kinds(source: DataSource | BaseProblemSpec) -> list[DataKind]:
+def _get_data_kinds(source: DataSource | BaseProblem) -> list[DataKind]:
     """Return the kinds of data a trajectory, a system, a graph, or an array holds.
 
     An array of one dimension is a series, and an array of more dimensions is a field and a set of series.
@@ -484,10 +484,10 @@ def _get_data_kinds(source: DataSource | BaseProblemSpec) -> list[DataKind]:
         kinds:
             The data kinds present, in the order agents, field, network, path, series.
     """
-    source = _composite(source) if not isinstance(source, BaseProblemSpec) else source
+    source = _composite(source) if not isinstance(source, BaseProblem) else source
     if isinstance(source, nx.Graph | NetworkSnapshotResult):
         return [DataKind.NETWORK]
-    if not isinstance(source, Trajectory | _CompositeSystem | BaseProblemSpec):
+    if not isinstance(source, Trajectory | _CompositeSystem | BaseProblem):
         dimensions = np.ndim(source)
         return [DataKind.SERIES] if dimensions <= SERIES_DIMENSIONS else [DataKind.FIELD, DataKind.SERIES]
     problem = _get_problem(source)
@@ -592,7 +592,7 @@ def _read_agent_snapshots(trajectory: Trajectory, group: str) -> _Snapshots:
     return _Snapshots(times, ids, positions, velocities, directions, states, box, periodic, phases)
 
 
-def _get_role_states(element: CompiledElementSpec, role: str) -> list[str]:
+def _get_role_states(element: CompiledElement, role: str) -> list[str]:
     """Return the names of the states of an element with a role."""
     return [name for name, item in element.roles.items() if item == role]
 
@@ -626,7 +626,7 @@ def _read_particle_snapshots(trajectory: Trajectory, group: str) -> _Snapshots:
         periodic=periodic,
     )
     derivatives = [
-        velocity for name in located if (velocity := LayoutSpec._get_internal_name(f"{name}'")) in element.states
+        velocity for name in located if (velocity := Layout._get_internal_name(f"{name}'")) in element.states
     ]
     moving = derivatives or _get_role_states(element, 'velocity')
     velocities = _read_axes(trajectory, [element.states[name] for name in moving]) if moving else None
@@ -897,7 +897,7 @@ def _read_networks(source: DataSource) -> list[nx.Graph]:
     return [space.graph] * len(trajectory.times)
 
 
-def _read_system(source: object) -> _CompositeSystem | BaseProblemSpec:
+def _read_system(source: object) -> _CompositeSystem | BaseProblem:
     """Return the system or the problem of a source.
 
     It is the problem of a trajectory, or a system or problem as it is.
@@ -918,7 +918,7 @@ def _read_system(source: object) -> _CompositeSystem | BaseProblemSpec:
         return source.problem
     if isinstance(source, systems.BaseSystem):
         return source._get_composite()
-    if isinstance(source, _CompositeSystem | BaseProblemSpec):
+    if isinstance(source, _CompositeSystem | BaseProblem):
         return source
     error_msg = (
         f'The analysis reads a system, a problem, or a trajectory, not {type(source).__name__}. Pass one of them.'

@@ -50,9 +50,9 @@ from ._renewal_problem import RenewalProblemPass
 from ._request_jumps import RequestJumpsPass
 from ._residences import ResidencesPass
 from ._rows import RowsPass
+from ._scopes import ScopesPass
 from ._set_renewals_apart import SetRenewalsApartPass
 from ._set_rules_apart import SetRulesApartPass
-from ._specs import SpecsPass
 from ._split_requests import SplitRequestsPass
 from ._topology_functions import TopologyFunctionsPass
 from ._topology_problem import TopologyProblemPass
@@ -64,7 +64,7 @@ PASSES: tuple[type[BasePass], ...] = (
     CensusPass,
     PlanPass,
     LayoutPass,
-    SpecsPass,
+    ScopesPass,
     CollectPass,
     ConservationLawsPass,
     LowerComplexPass,

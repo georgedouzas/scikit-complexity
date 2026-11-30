@@ -43,13 +43,13 @@ from ...enums import ReadKind
 from ...problems._cascade_kernel import CascadeKernel
 from ...problems._drive_kernel import DriveKernel
 from ...problems._expression_printer import ExpressionPrinter
-from ...problems._kernel_spec import KernelSpec
+from ...problems._kernel_scope import KernelScope
 from ...problems._monte_carlo_kernel import MonteCarloKernel
 from ...problems._rule_kernel import RuleKernel, _Arguments, _LatticeState, _Lookup
 from .._array_update_law import ArrayUpdateLaw
 from .._base import BaseCompiler, BasePass
 from .._compilation import Compilation, _Declarations
-from .._issue_spec import IssueSpec
+from .._issue import Issue
 from .._laws import LATTICE_LAWS
 from .._relaxation_law import RelaxationLaw
 from ._cells import DEGREES
@@ -178,7 +178,7 @@ class LatticeProblemPass(BasePass):
         return _Arguments(tuple(names), (False,) * len(names), tuple(starts), tuple(sizes))
 
     @staticmethod
-    def _get_lattice_context(spec: KernelSpec, declarations: _Declarations, fused: bool) -> _LatticeContext:
+    def _get_lattice_context(spec: KernelScope, declarations: _Declarations, fused: bool) -> _LatticeContext:
         """Return the lattice states, arguments, and neighbour symbols of a component.
 
         They are those of the symbols the component reads.
@@ -201,7 +201,7 @@ class LatticeProblemPass(BasePass):
         return _LatticeContext(spec.owner, states, arguments, fused, others)
 
     @staticmethod
-    def _get_monte_carlo_step(spec: KernelSpec, law: _SampleLaw, context: _LatticeContext) -> LatticeStep:
+    def _get_monte_carlo_step(spec: KernelScope, law: _SampleLaw, context: _LatticeContext) -> LatticeStep:
         """Return the Monte Carlo sampling of a sample.
 
         It uses Metropolis acceptance at `intensity` by default.
@@ -215,7 +215,7 @@ class LatticeProblemPass(BasePass):
         return LatticeProblemPass._compile_monte_carlo(law.objective, law.move, sampler, context)
 
     @staticmethod
-    def _get_lattice_step(spec: KernelSpec, law: BaseLaw, context: _LatticeContext) -> LatticeStep | None:
+    def _get_lattice_step(spec: KernelScope, law: BaseLaw, context: _LatticeContext) -> LatticeStep | None:
         """Return the step of a lattice law, or `None` for a law of another kind."""
         if isinstance(law, _LocalRuleLaw):
             return LatticeProblemPass._compile_rule(law, context)
@@ -229,7 +229,7 @@ class LatticeProblemPass(BasePass):
 
     @staticmethod
     def _compile_lattice(
-        specs: list[tuple[KernelSpec, list[BaseLaw]]],
+        specs: list[tuple[KernelScope, list[BaseLaw]]],
         declarations: _Declarations,
         fused: bool,
     ) -> tuple[LatticeStep, ...]:
@@ -1038,7 +1038,7 @@ class LatticeProblemPass(BasePass):
         return None
 
     @staticmethod
-    def _schedule_issues(compilation: Compilation) -> list[IssueSpec]:
+    def _schedule_issues(compilation: Compilation) -> list[Issue]:
         """Return the lattice laws whose checkerboard schedule needs a square lattice.
 
         Their space is not a square lattice.
@@ -1056,5 +1056,5 @@ class LatticeProblemPass(BasePass):
                     "Use the 'synchronous' or the 'random-sequential' schedule of a local rule, or the "
                     "'random-sequential' or the 'colored' schedule of a sampler."
                 )
-                issues.append(IssueSpec('schedule-unsupported', record.path, message, fix))
+                issues.append(Issue('schedule-unsupported', record.path, message, fix))
         return issues

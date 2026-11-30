@@ -14,9 +14,9 @@ from sage.all__sagemath_symbolics import SR, Expression, dirac_delta
 
 from ..components.laws.utils._delays import delay_parts
 from ..engine._utils import symbols_of
-from ..engine.problems import ProblemSpec
+from ..engine.problems import Problem
 from ..engine.problems._expression_printer import ExpressionPrinter
-from ..engine.problems._loop_term_spec import LoopTermSpec
+from ..engine.problems._loop_term import LoopTerm
 from ..engine.runtime import Trajectory
 from ..enums import DataKind
 from ..errors import AnalysisError
@@ -46,7 +46,7 @@ class _Graph:
     through its row of the Jacobian.
     """
 
-    def __init__(self, problem: ProblemSpec) -> None:
+    def __init__(self, problem: Problem) -> None:
         self.problem = problem
         self.readers: dict[Expression, tuple[bool, int]] = {}
         self.edges: dict[tuple[str, str], Expression] = defaultdict(lambda: SR(0))
@@ -60,7 +60,7 @@ class _Graph:
         if any(name not in self.described | hidden for name in self.states):
             self._add_jacobian(hidden)
 
-    def _reads_group(self, term: LoopTermSpec) -> bool:
+    def _reads_group(self, term: LoopTerm) -> bool:
         """Check whether a term reads or changes a variable of a group.
 
         Its expression does not resolve such a variable.
@@ -69,7 +69,7 @@ class _Graph:
         entries += [self.problem.states.get_entry(name) for name in self._get_holders(term)]
         return any(entry.members is not None for entry in entries)
 
-    def _get_described(self, terms: tuple[LoopTermSpec, ...]) -> set[str]:
+    def _get_described(self, terms: tuple[LoopTerm, ...]) -> set[str]:
         """Return the states whose rate the terms give.
 
         The terms of a state of higher order give its highest derivative rather than its rate, and those that read or
@@ -89,7 +89,7 @@ class _Graph:
         delays = {name.partition('[')[0] for name, item in self.problem.equation_symbols.items() if item in outputs}
         return set(transfer_network.boundary.values()) | delays
 
-    def _get_node_of(self, item: Expression, term: LoopTermSpec) -> str | None:
+    def _get_node_of(self, item: Expression, term: LoopTerm) -> str | None:
         """Return the state a symbol stands for, or `None` for parameters and time."""
         reference = term.references.get(item)
         if reference is None:
@@ -97,7 +97,7 @@ class _Graph:
         self.readers[item] = (reference.is_state, reference.entry.start + reference.column)
         return reference.entry.name if reference.is_state else None
 
-    def _add(self, term: LoopTermSpec) -> None:
+    def _add(self, term: LoopTerm) -> None:
         """Add the edges of one term, from every node its expression reads."""
         expression = self._copy_without_delays(term.expression)
         for item in symbols_of([expression]) - {self.problem.time}:
@@ -181,7 +181,7 @@ class _Graph:
         return SR(expression).diff(item).subs(dirac_delta(SR.wild(0)) == 0)
 
     @staticmethod
-    def _get_holders(term: LoopTermSpec) -> set[str]:
+    def _get_holders(term: LoopTerm) -> set[str]:
         """Return the states whose rate a term changes."""
         return {term.path} if term.kind == 'rate' else {name for name in (term.source, term.sink) if name is not None}
 
@@ -256,7 +256,7 @@ class LoopsResult:
         ['reinforcing', 'balancing']
     """
 
-    problem: ProblemSpec
+    problem: Problem
     trajectory: Trajectory | None = None
     graph: nx.DiGraph | None = None
     loops: list[tuple[str, ...]] | None = None
@@ -376,7 +376,7 @@ def loops(
     return _flow_matrix(problem, trajectory, frame, quantity)
 
 
-def _dominance(problem: ProblemSpec, trajectory: Trajectory) -> LoopsResult:
+def _dominance(problem: Problem, trajectory: Trajectory) -> LoopsResult:
     """Return the gains of the loops along a trajectory.
 
     The dominant loop at every frame is returned too.
@@ -409,7 +409,7 @@ def _dominance(problem: ProblemSpec, trajectory: Trajectory) -> LoopsResult:
     )
 
 
-def _flow_matrix(problem: ProblemSpec, trajectory: Trajectory, frame: int, quantity: str | None) -> LoopsResult:
+def _flow_matrix(problem: Problem, trajectory: Trajectory, frame: int, quantity: str | None) -> LoopsResult:
     """Return the transaction-flow matrix of one frame."""
     transfer_network = _transfer_network(problem)
     flows = [flow for flow in transfer_network.flows if quantity is None or flow.quantity == quantity]

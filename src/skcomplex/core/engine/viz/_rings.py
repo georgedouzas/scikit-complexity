@@ -7,9 +7,9 @@ import numpy as np
 import rerun as rr
 import rerun.blueprint as rrb
 
-from ...components import EntrySpec
-from ..problems import BaseProblemSpec, CompiledElementSpec, FrameSpec
-from ..problems._base_problem_spec import _CompiledAgents
+from ...components import Entry
+from ..problems import BaseProblem, CompiledElement, Frame
+from ..problems._base_problem import _CompiledAgents
 from ._base import UPWARD, BaseVisual
 
 PHASE_MARGIN = 0.1
@@ -63,7 +63,7 @@ class PhaseRingVisual(BaseVisual):
         self.path = path
         self.recording = recording
 
-    def _log(self, recording: rr.RecordingStream, element: CompiledElementSpec, frame: FrameSpec) -> None:
+    def _log(self, recording: rr.RecordingStream, element: CompiledElement, frame: Frame) -> None:
         """Log the wrapped phases of the members against their positions.
 
         The other states are logged as time series.
@@ -78,7 +78,7 @@ class PhaseRingVisual(BaseVisual):
             frame:
                 The frame.
         """
-        phases = EntrySpec._wrap_angle(np.ravel(frame.get_value(element.states[self.phase])))
+        phases = Entry._wrap_angle(np.ravel(frame.get_value(element.states[self.phase])))
         if self.position is None:
             positions = np.arange(phases.size, dtype=float)
         else:
@@ -101,8 +101,8 @@ class PhaseRingVisual(BaseVisual):
 
     def _get_views(
         self,
-        element: CompiledElementSpec | _CompiledAgents,
-        problem: BaseProblemSpec,
+        element: CompiledElement | _CompiledAgents,
+        problem: BaseProblem,
     ) -> list[rrb.View]:
         """Return a 2D view of the phases against the positions.
 
@@ -119,7 +119,7 @@ class PhaseRingVisual(BaseVisual):
             views:
                 A 2D spatial view of `<path>/phases`.
         """
-        if not isinstance(element, CompiledElementSpec):
+        if not isinstance(element, CompiledElement):
             return []
         count = max(element.members or 1, 1)
         if self.position is None:

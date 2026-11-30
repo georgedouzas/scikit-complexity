@@ -16,8 +16,8 @@ from ...enums import FormKind, OrderKind
 from ...errors import SolverError, ValidationError
 from ...types import Array
 from .._utils import components_of
-from ..backends import SupportSpec
-from ..problems import ProblemSpec
+from ..backends import Support
+from ..problems import Problem
 from ..problems._steps import step_count
 from ._base import BaseSolver
 from ._solver import Solver
@@ -51,9 +51,9 @@ class VelocityVerletSolver(Solver):
     """
 
     @classmethod
-    def _get_support(cls) -> SupportSpec:
+    def _get_support(cls) -> Support:
         """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return SupportSpec(
+        return Support(
             time={_ContinuousTime},
             space={None, BaseSpace},
             laws={RateLaw, ConstraintLaw, _BoundaryLaw},
@@ -71,7 +71,7 @@ class VelocityVerletSolver(Solver):
     ) -> None:
         self.dt = dt
 
-    def _prepare(self, context: ProblemSpec | None) -> None:
+    def _prepare(self, context: Problem | None) -> None:
         """Prepare the stepper and find the position and velocity components.
 
         The components are those of the problem.
@@ -143,7 +143,7 @@ class VelocityVerletSolver(Solver):
         return state
 
     @staticmethod
-    def _get_position_pairs(problem: ProblemSpec) -> tuple[npt.NDArray[np.int64], npt.NDArray[np.int64]]:
+    def _get_position_pairs(problem: Problem) -> tuple[npt.NDArray[np.int64], npt.NDArray[np.int64]]:
         """Return the flat indices of the position components and of their velocities.
 
         They come in matching order.

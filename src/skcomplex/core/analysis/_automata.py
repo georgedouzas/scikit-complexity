@@ -18,12 +18,12 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.structure.element import Matrix
 from sklearn.base import clone
 
-from ..components import SubshiftSpec
+from ..components import Subshift
 from ..components._parameter import _Parameter
 from ..components.interactions import BaseInteraction, Interaction
 from ..components.laws import (
     BaseLaw,
-    CallSpec,
+    Call,
     UpdateLaw,
 )
 from ..components.laws._local_rule import _LinearRule, _LocalRuleLaw, _OuterTotalisticRule, _TableRule, _TotalisticRule
@@ -624,7 +624,7 @@ def _measure(
 def _run_subshift(
     system: _CompositeSystem,
     kind: str,
-    subshift: SubshiftSpec,
+    subshift: Subshift,
     space: BaseSpace,
     *,
     configuration: npt.ArrayLike | None,
@@ -744,7 +744,7 @@ def _find_rule(system: _CompositeSystem) -> _LocalRule | None:
     return rules[0] if rules else None
 
 
-def _find_subshift(system: _CompositeSystem) -> tuple[_GroupElement, SubshiftSpec] | None:
+def _find_subshift(system: _CompositeSystem) -> tuple[_GroupElement, Subshift] | None:
     """Return the first group of a system with a value whose domain is a subshift.
 
     It comes with its spec, or is `None`. The value is a state, or a parameter when no law changes it, as the cells
@@ -755,7 +755,7 @@ def _find_subshift(system: _CompositeSystem) -> tuple[_GroupElement, SubshiftSpe
             continue
         for spec in element._get_member_specs().values():
             domain = getattr(spec, 'domain', None)
-            if isinstance(domain, SubshiftSpec):
+            if isinstance(domain, Subshift):
                 domain._check()
                 return element, domain
     return None
@@ -776,7 +776,7 @@ def _get_states(domain: object, rule: object) -> int | None:
 
     It comes from a finite domain of a state or else from a rule, or is `None`.
     """
-    if isinstance(domain, SubshiftSpec):
+    if isinstance(domain, Subshift):
         return domain.states
     if isinstance(domain, FiniteEnumeratedSet):
         values = list(domain)
@@ -1444,7 +1444,7 @@ def _read_network_law(label: str, law: BaseLaw, columns: dict[str, IntArray], st
             f'A finite network sets its values by update laws without neighbourhoods, but {label!r} states {law!r}.'
         )
         raise AnalysisError(error_msg)
-    if isinstance(law.value, CallSpec):
+    if isinstance(law.value, Call):
         return _read_call(label, law.value, target, columns)
     value = SR(law.value)
     symbols = list(value.variables())
@@ -1465,7 +1465,7 @@ def _read_network_law(label: str, law: BaseLaw, columns: dict[str, IntArray], st
     return _NetworkLaw(label, target, reads_columns, functools.partial(_get_table_values, table, states))
 
 
-def _read_call(label: str, call: CallSpec, target: IntArray, columns: dict[str, IntArray]) -> _NetworkLaw:
+def _read_call(label: str, call: Call, target: IntArray, columns: dict[str, IntArray]) -> _NetworkLaw:
     """Return the values a call of a finite network sets and reads.
 
     It comes with the function from the values it reads to those it sets.
@@ -1497,7 +1497,7 @@ def _get_table_values(table: npt.NDArray[np.float64], states: int, values: IntAr
     return table[_codes(values, states)][..., None]
 
 
-def _get_call_values(call: CallSpec, slots: tuple[slice | None, ...], values: IntArray) -> npt.ArrayLike:
+def _get_call_values(call: Call, slots: tuple[slice | None, ...], values: IntArray) -> npt.ArrayLike:
     """Return the values of a call on rows of the values it reads.
 
     The arguments without a slot are passed as they are.
@@ -1586,7 +1586,7 @@ def _linear_surjective(automaton: _Automaton, *, infinite: bool) -> bool:
     return _linear_injective(automaton, infinite=False)
 
 
-def _get_complete(subshift: SubshiftSpec, space: BaseSpace) -> tuple[Indices, npt.NDArray[np.bool_]]:
+def _get_complete(subshift: Subshift, space: BaseSpace) -> tuple[Indices, npt.NDArray[np.bool_]]:
     """Return the neighbour table of a space and the sites whose patterns lie in it."""
     neighborhood = subshift.neighborhood
     if not isinstance(neighborhood, BaseNeighborhood) or neighborhood._get_slots() is None:
@@ -1596,7 +1596,7 @@ def _get_complete(subshift: SubshiftSpec, space: BaseSpace) -> tuple[Indices, np
     return table, (table < _size_of(space)).all(axis=1)
 
 
-def _get_violations(subshift: SubshiftSpec, space: BaseSpace, configuration: npt.ArrayLike) -> npt.NDArray[np.bool_]:
+def _get_violations(subshift: Subshift, space: BaseSpace, configuration: npt.ArrayLike) -> npt.NDArray[np.bool_]:
     """Return the sites at which a forbidden pattern appears in a configuration.
 
     The sites are those of the space.
@@ -1608,7 +1608,7 @@ def _get_violations(subshift: SubshiftSpec, space: BaseSpace, configuration: npt
     return complete & np.isin(codes, _codes(forbidden.reshape(-1, table.shape[1]), subshift.states))
 
 
-def _count_configurations(subshift: SubshiftSpec, space: BaseSpace) -> int:
+def _count_configurations(subshift: Subshift, space: BaseSpace) -> int:
     """Return the number of admissible configurations of a space.
 
     It is computed by dynamic programming over its sites.
@@ -1648,7 +1648,7 @@ def _count_configurations(subshift: SubshiftSpec, space: BaseSpace) -> int:
 
 
 def _sample(
-    subshift: SubshiftSpec,
+    subshift: Subshift,
     space: BaseSpace,
     configuration: npt.ArrayLike | None,
     sweeps: int,

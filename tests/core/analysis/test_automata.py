@@ -15,7 +15,7 @@ from scipy.linalg import circulant
 from sklearn.base import clone
 
 from skcomplex.core.analysis import automaton, entropy
-from skcomplex.core.components import SubshiftSpec
+from skcomplex.core.components import Subshift
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import (
@@ -74,14 +74,14 @@ def _automaton_system(space, neighborhood, value, **settings):
 
 def _subshift_system(space, neighborhood, forbidden, states=2):
     """Return the system of a group of cells whose state has a subshift as its allowed values."""
-    domain = SubshiftSpec(neighborhood, forbidden, states)
+    domain = Subshift(neighborhood, forbidden, states)
     return System(elements=[SubshiftCellElement('cells', subshift=domain, space=space)])
 
 
 class GoldenCellElement(Element):
     """Cells of the golden mean shift, written as a plain element with the subshift in `Annotated`."""
 
-    def __init__(self, label, alive: Annotated[int, SubshiftSpec(GOLDEN_PAIR, ((1, 1),))] = 0, space=None):
+    def __init__(self, label, alive: Annotated[int, Subshift(GOLDEN_PAIR, ((1, 1),))] = 0, space=None):
         super().__init__(label, space=space)
         self.alive = alive
 

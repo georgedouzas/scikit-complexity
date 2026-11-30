@@ -15,7 +15,7 @@ from sage.all__sagemath_polyhedra import Polyhedron
 from sage.rings.rational_field import QQ
 
 from ..engine.compile._pass_compiler import PassCompiler
-from ..engine.problems import ProblemSpec, RunStateSpec
+from ..engine.problems import Problem, RunState
 from ..engine.problems._composite_system import _CompositeSystem
 from ..engine.problems._linear_program_kernel import LinearProgramKernel
 from ..enums import DataKind
@@ -185,19 +185,19 @@ def elementary_modes(
     return ElementaryModesResult(cone.labels, modes, lines)
 
 
-def _kernel_of(problem: ProblemSpec) -> LinearProgramKernel:
+def _kernel_of(problem: Problem) -> LinearProgramKernel:
     """Return the prepared kernel of the only program of a problem."""
     if len(problem.programs) != 1:
         error_msg = f'The analysis reads one linear program, but the system holds {len(problem.programs)}.'
         raise AnalysisError(error_msg)
-    state = RunStateSpec(0.0, problem.initial_state, problem.initial_parameters)
+    state = RunState(0.0, problem.initial_state, problem.initial_parameters)
     return problem.programs[0].prepare(state)
 
 
 def _system_cone(system: _CompositeSystem, exchanges: Sequence[str] | None) -> _Cone:
     """Return the cone of the program of a system at its initial values."""
     problem = PassCompiler().prepare(system).run().problem_
-    if not isinstance(problem, ProblemSpec):
+    if not isinstance(problem, Problem):
         error_msg = f'The analysis reads a linear program, but the problem is a {type(problem).__name__}.'
         raise AnalysisError(error_msg)
     kernel = _kernel_of(problem)

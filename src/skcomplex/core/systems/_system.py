@@ -10,13 +10,13 @@ from collections.abc import Mapping, Sequence
 
 import numpy as np
 
-from ..components import EntrySpec, Observable
+from ..components import Entry, Observable
 from ..components.base import BaseComponent
 from ..components.elements import BaseElement
 from ..components.interactions import BaseInteraction
 from ..components.spaces import BaseSpace
 from ..engine.backends import BaseBackend, JaxBackend, NumbaBackend, NumpyBackend
-from ..engine.problems import BaseProblemSpec, LayoutSpec, ProblemSpec
+from ..engine.problems import BaseProblem, Layout, Problem
 from ..engine.problems._composite_system import _CompositeSystem
 from ..engine.problems._neighborhood_kernel import NeighborhoodKernel
 from ..engine.problems._reduction_kernel import ReductionKernel
@@ -196,7 +196,7 @@ class System(BaseSystem):
         return target
 
     @staticmethod
-    def _get_backend_of(problem: BaseProblemSpec) -> BaseBackend:
+    def _get_backend_of(problem: BaseProblem) -> BaseBackend:
         """Return the backend whose name the compiled problem records, NumPy by default."""
         name = getattr(problem, 'backend', 'numpy')
         kind = next((item for item in BACKENDS if item._get_name() == name), NumpyBackend)
@@ -259,20 +259,20 @@ class System(BaseSystem):
         for symbol, read in kernel.reads.items():
             entry = read.read.entry
             if entry is not None:
-                names[str(symbol)] = f'{LayoutSpec._get_display_name(entry.name)}{indices.get(read.side, "")}'
+                names[str(symbol)] = f'{Layout._get_display_name(entry.name)}{indices.get(read.side, "")}'
         argument = self._get_readable(kernel.argument, names)
         weight = '' if str(kernel.weight) == '1' else f', weights={self._get_readable(kernel.weight, names)}'
         return f"neighbors({argument}{weight}, kind='{kernel.kind}')"
 
     @staticmethod
-    def _get_readable_rules(problem: BaseProblemSpec, entries: Sequence[EntrySpec]) -> dict[str, str]:
+    def _get_readable_rules(problem: BaseProblem, entries: Sequence[Entry]) -> dict[str, str]:
         """Return the local rules of a problem as text, by the states they set.
 
         A rule reads the ordered values of the neighbours of a cell, such as
         `life(neighbors(cells.alive, kind='each'))`, and the rules of one state run one after the other.
         """
         names = {entry.name: entry.generic_names for entry in entries}
-        display = LayoutSpec._get_display_name
+        display = Layout._get_display_name
         rules: dict[str, list[str]] = {}
         for step in getattr(problem, 'lattice', None) or ():
             if not isinstance(step, RuleKernel):
@@ -283,13 +283,13 @@ class System(BaseSystem):
                     rules.setdefault(display(name), []).append(f'{step.name}({reads})')
         return {name: ', then '.join(items) for name, items in rules.items()}
 
-    def _set_learned(self, problem: BaseProblemSpec) -> None:
+    def _set_learned(self, problem: BaseProblem) -> None:
         """Set the names, the readable equations, and the form of a compiled problem."""
         states = getattr(problem, 'states', None)
         parameters = getattr(problem, 'parameters', None)
         state_entries = list(states.entries) if states is not None else []
         parameter_entries = list(parameters.entries) if parameters is not None else []
-        display = LayoutSpec._get_display_name
+        display = Layout._get_display_name
         agents = [display(f'{group.path}.{name}') for group in getattr(problem, 'agents', ()) for name in group.states]
         names = [display(name) for entry in state_entries for name in entry.generic_names]
         self.states_ = tuple(dict.fromkeys([*names, *agents]))
@@ -300,7 +300,7 @@ class System(BaseSystem):
             for entry in [*state_entries, *parameter_entries]
             if entry.name in symbols
             for item, name in zip(
-                ProblemSpec._get_real_components_of(symbols[entry.name]),
+                Problem._get_real_components_of(symbols[entry.name]),
                 entry.generic_names,
                 strict=False,
             )

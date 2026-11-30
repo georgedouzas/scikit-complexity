@@ -11,7 +11,7 @@ import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression
 
-from ...components.laws import CallSpec
+from ...components.laws import Call
 from ...errors import ValidationError
 from ...types import Array, Indices
 from ..enums import ReadKind
@@ -19,11 +19,11 @@ from ..types import NumericFunction, OptionalPairs, ReadFunction
 from ._base import BaseKernel
 from ._edge_search import EdgeSearch
 from ._expression_printer import ExpressionPrinter
-from ._layout_spec import LayoutSpec
+from ._layout import Layout
 from ._pair_search import PairSearch
 from ._random_stream import RandomStream
-from ._reference_spec import PairsSearch, ReferenceSpec
-from ._run_state_spec import RunStateSpec
+from ._reference import PairsSearch, Reference
+from ._run_state import RunState
 
 MODES = {'periodic': 0, 'zero-flux': 1, 'fixed': 2}
 LATTICE_BOUNDARIES = {'periodic': 'periodic', 'zero-flux': 'reflecting', 'fixed': 'fixed'}
@@ -125,7 +125,7 @@ class _Output:
         -r_growth*x_population*(x_population/K_growth - 1)
     """
 
-    target: ReferenceSpec | None
+    target: Reference | None
     expression: Expression | None = None
     function: NumericFunction | Callable[..., object] | None = None
     arguments: tuple[Expression, ...] | None = None
@@ -240,7 +240,7 @@ class LawKernel(BaseKernel):
             run.
 
     See Also:
-        KernelSpec: What the laws read while they compile.
+        KernelScope: What the laws read while they compile.
         _Output: One value the kernel gives.
 
     Examples:
@@ -256,11 +256,11 @@ class LawKernel(BaseKernel):
         self,
         owner: str,
         time: Expression,
-        references: Mapping[Expression, ReferenceSpec],
+        references: Mapping[Expression, Reference],
         rows: int,
-        layout_states: LayoutSpec,
+        layout_states: Layout,
         *,
-        layout_parameters: LayoutSpec,
+        layout_parameters: Layout,
         pairs: PairsSearch | None = None,
         outputs: Sequence[_Output] = (),
         names: Mapping[str, str] | None = None,
@@ -444,7 +444,7 @@ class LawKernel(BaseKernel):
 
     def _gather_around(
         self,
-        reference: ReferenceSpec,
+        reference: Reference,
         x: Array,
         p: Array,
         pairs: tuple[Indices, Indices] | None,
@@ -460,7 +460,7 @@ class LawKernel(BaseKernel):
         if id(read) not in self._applied:
             values = [self._gather(item, x, p, pairs, t) for item in read.symbols]
             operand = read.get_operand_values(t, values, reference.entry.rows)
-            self._applied[id(read)] = read.run(RunStateSpec(t, operand, p)).values_
+            self._applied[id(read)] = read.run(RunState(t, operand, p)).values_
         return self._applied[id(read)]
 
     def _get_reader(self, symbol: Expression) -> ReadFunction:
@@ -490,7 +490,7 @@ class LawKernel(BaseKernel):
         self._readers[symbol] = read
         return read
 
-    def _get_source_reader(self, reference: ReferenceSpec) -> ReadFunction:
+    def _get_source_reader(self, reference: Reference) -> ReadFunction:
         """Return the function that reads a component of the node of a topology request.
 
         It is the node the request starts from.
@@ -509,7 +509,7 @@ class LawKernel(BaseKernel):
 
         return read
 
-    def _get_member_reader(self, reference: ReferenceSpec) -> ReadFunction:
+    def _get_member_reader(self, reference: Reference) -> ReadFunction:
         """Return the function that reads a member symbol.
 
         It is indexed by the pairs of a pair kernel.
@@ -568,7 +568,7 @@ class LawKernel(BaseKernel):
             return any(self._reads_reduction(symbol) for symbol in reference.derived.symbols)
         return False
 
-    def _run(self, inputs: RunStateSpec | None) -> None:
+    def _run(self, inputs: RunState | None) -> None:
         """Set the number of evaluation indices and one array of values per output.
 
         In pair mode, the pairs are set too.
@@ -651,12 +651,12 @@ class LawKernel(BaseKernel):
 
     def _change_function(self, value: object) -> Callable[[float, Array, Array], Array]:
         """Return the function that gives the change of a jump for every evaluation index."""
-        relative = isinstance(value, CallSpec) and value.relative
-        function = value.function if isinstance(value, CallSpec) else value
-        if not callable(function) or (isinstance(value, CallSpec) and value.arguments):
+        relative = isinstance(value, Call) and value.relative
+        function = value.function if isinstance(value, Call) else value
+        if not callable(function) or (isinstance(value, Call) and value.arguments):
             error_msg = (
                 f'A change of a jump of {self.owner} is {value!r}. Give a number, a function `f(t, values)`, or '
-                '`CallSpec(f, relative=True)`.'
+                '`Call(f, relative=True)`.'
             )
             raise ValidationError(error_msg)
         rows = self.rows
@@ -785,7 +785,7 @@ class LawKernel(BaseKernel):
     @staticmethod
     def _jump_channels(
         kernels: list['LawKernel'],
-        changes: Mapping[int, list[tuple[ReferenceSpec, object]]],
+        changes: Mapping[int, list[tuple[Reference, object]]],
     ) -> tuple[_JumpChannels, ...]:
         """Return the channels of every jump law of jump kernels.
 
@@ -826,7 +826,7 @@ class LawKernel(BaseKernel):
         return tuple(channels)
 
     @staticmethod
-    def _get_member_indices(reference: ReferenceSpec, rows: int, pairs: PairsSearch | None = None) -> Indices:
+    def _get_member_indices(reference: Reference, rows: int, pairs: PairsSearch | None = None) -> Indices:
         """Return the flat index of a target component for every evaluation index.
 
         The kernel is a member or edge kernel.

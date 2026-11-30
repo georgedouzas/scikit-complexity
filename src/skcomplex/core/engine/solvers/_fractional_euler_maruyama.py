@@ -17,8 +17,8 @@ from ...components.spaces._continuous_time import _ContinuousTime
 from ...enums import FormKind, NoiseKind, OrderKind
 from ...errors import HorizonError, SolverError, ValidationError
 from ...types import Array
-from ..backends import SupportSpec
-from ..problems import ProblemSpec
+from ..backends import Support
+from ..problems import Problem
 from ._solver import Solver
 
 EIGENVALUE_TOLERANCE = 1e-10
@@ -65,9 +65,9 @@ class FractionalEulerMaruyamaSolver(Solver):
     """
 
     @classmethod
-    def _get_support(cls) -> SupportSpec:
+    def _get_support(cls) -> Support:
         """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return SupportSpec(
+        return Support(
             time={_ContinuousTime},
             space={None, BaseSpace},
             laws={RateLaw, ConstraintLaw, EventLaw, _BoundaryLaw, NoiseLaw},
@@ -95,7 +95,7 @@ class FractionalEulerMaruyamaSolver(Solver):
         self.horizon = horizon
         self.max_increments = max_increments
 
-    def _prepare(self, context: ProblemSpec | None) -> None:
+    def _prepare(self, context: Problem | None) -> None:
         """Prepare the stepper for a problem.
 
         Args:

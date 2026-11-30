@@ -11,11 +11,11 @@ import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression
 
-from ....core.engine.problems import BaseKernel, BaseProblemSpec, RunStateSpec
+from ....core.engine.problems import BaseKernel, BaseProblem, RunState
 from ....core.errors import RewritingError
 from . import _patch
-from ._base_structure_spec import BaseStructureSpec
-from ._patch_structure_spec import PatchStructureSpec
+from ._base_structure import BaseStructure
+from ._patch_structure import PatchStructure
 from ._substitution import SubstitutionLaw
 from ._word_kernel import IDENTIFIER, _Parameters
 from .types import Placement
@@ -50,7 +50,7 @@ class PatchKernel(BaseKernel):
             The current tiles, set by `prepare` and rewritten by `run`.
     """
 
-    values_: PatchStructureSpec
+    values_: PatchStructure
 
     def __init__(
         self,
@@ -117,12 +117,12 @@ class PatchKernel(BaseKernel):
                 The problem whose initial parameters the run starts from.
         """
         self._compile()
-        if not isinstance(context, BaseProblemSpec):
+        if not isinstance(context, BaseProblem):
             error_msg = f'Patch {self.path!r} starts from the initial parameters of a problem, but got none.'
             raise RewritingError(error_msg)
         self.values_ = self._get_initial(context.initial_parameters)
 
-    def _run(self, inputs: RunStateSpec | None) -> None:
+    def _run(self, inputs: RunState | None) -> None:
         """Rewrite the current structure once, in parallel.
 
         The rewrite reads the parameters of the state.
@@ -132,7 +132,7 @@ class PatchKernel(BaseKernel):
             raise RewritingError(error_msg)
         self.values_ = self._rewrite(self.values_, inputs.p)
 
-    def _get_initial(self, values: npt.NDArray[np.float64]) -> PatchStructureSpec:
+    def _get_initial(self, values: npt.NDArray[np.float64]) -> PatchStructure:
         """Return the patch at generation 0.
 
         Args:
@@ -145,17 +145,16 @@ class PatchKernel(BaseKernel):
         """
         by_symbol = self._get_values(values)
         matrices = [
-            np.eye(3) if item is None else PatchStructureSpec._get_matrix_at(item, by_symbol)
-            for item in self.placements
+            np.eye(3) if item is None else PatchStructure._get_matrix_at(item, by_symbol) for item in self.placements
         ]
-        return PatchStructureSpec(
+        return PatchStructure(
             self.prototiles,
-            BaseStructureSpec._get_frozen(self.codes, np.int64),
-            BaseStructureSpec._get_frozen(np.reshape(matrices, (-1, 3, 3)), np.float64),
+            BaseStructure._get_frozen(self.codes, np.int64),
+            BaseStructure._get_frozen(np.reshape(matrices, (-1, 3, 3)), np.float64),
             0,
         )
 
-    def get_counts(self, patch: PatchStructureSpec) -> list[float]:
+    def get_counts(self, patch: PatchStructure) -> list[float]:
         """Return the count of every prototile and the number of tiles.
 
         Args:
@@ -170,9 +169,9 @@ class PatchKernel(BaseKernel):
 
     def _rewrite(
         self,
-        patch: PatchStructureSpec,
+        patch: PatchStructure,
         values: npt.NDArray[np.float64],
-    ) -> PatchStructureSpec:
+    ) -> PatchStructure:
         """Return the patch of the next generation.
 
         Every tile is replaced by its pieces in parallel.
@@ -215,13 +214,13 @@ class PatchKernel(BaseKernel):
             rows = np.flatnonzero(codes == code)
             if not len(rows):
                 continue
-            maps = np.stack([PatchStructureSpec._get_matrix_at(placement, by_symbol) for _, placement in pieces])
+            maps = np.stack([PatchStructure._get_matrix_at(placement, by_symbol) for _, placement in pieces])
             places = offsets[rows][:, None] + np.arange(len(pieces))
             new_matrices[places] = np.einsum('tij,pjk->tpik', matrices[rows], maps)
             new_codes[places] = [piece for piece, _ in pieces]
-        return PatchStructureSpec(
+        return PatchStructure(
             self.prototiles,
-            BaseStructureSpec._get_frozen(new_codes, np.int64),
-            BaseStructureSpec._get_frozen(new_matrices, np.float64),
+            BaseStructure._get_frozen(new_codes, np.int64),
+            BaseStructure._get_frozen(new_matrices, np.float64),
             patch.generation + 1,
         )

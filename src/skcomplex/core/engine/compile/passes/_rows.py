@@ -21,8 +21,8 @@ from ....components.spaces._discrete_time import _DiscreteTime
 from ....errors import IncompatibleLawsError, RoleError
 from ..._utils import components_of
 from ...enums import ReadKind
-from ...problems._kernel_spec import KernelSpec
-from ...problems._reference_spec import _NeighborRead
+from ...problems._kernel_scope import KernelScope
+from ...problems._reference import _NeighborRead
 from .._base import BasePass
 from .._compilation import Compilation, _Declarations
 from .._draw_lowering import DrawLowering
@@ -41,7 +41,7 @@ class RowsPass(BasePass):
     Read more in the user guide, under Extend the library.
 
     See Also:
-        SpecsPass: Records the groups the laws read.
+        ScopesPass: Records the groups the laws read.
 
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
@@ -75,7 +75,7 @@ class RowsPass(BasePass):
         ]
         lowered = Compilation._get_required(compilation.lowered, 'lowered')
         stepped = self._get_stepped_flows(compilation, [laws for _, laws, _ in lowered])
-        settled: dict[int, KernelSpec] = {}
+        settled: dict[int, KernelScope] = {}
         for spec, laws, _ in lowered:
             self._check_draw_placement(spec.owner, [law for law in laws if id(law) not in stepped])
             every = [*laws, *(law for other, items in apart if other is spec for law in items)]
@@ -102,7 +102,7 @@ class RowsPass(BasePass):
         return {id(law) for items in laws for law in items if id(law) in born and isinstance(law, RateLaw)}
 
     @staticmethod
-    def _get_broadcast(spec: KernelSpec, laws: list[BaseLaw], declarations: _Declarations) -> KernelSpec:
+    def _get_broadcast(spec: KernelScope, laws: list[BaseLaw], declarations: _Declarations) -> KernelScope:
         """Return a spec that reads a field over position at every class of a phase space.
 
         The phase space is that of the field its laws change.
@@ -143,7 +143,7 @@ class RowsPass(BasePass):
         return replace(spec, references=references) if references != spec.references else spec
 
     @staticmethod
-    def _check_aligned(spec: KernelSpec, groups: list[str]) -> None:
+    def _check_aligned(spec: KernelScope, groups: list[str]) -> None:
         """Raise an error for groups of unequal size an interaction reads member-wise.
 
         The groups an interaction reads member by member must have one size.
@@ -198,7 +198,7 @@ class RowsPass(BasePass):
         return [getattr(law, 'value', None)]
 
     @staticmethod
-    def _get_settled(spec: KernelSpec, laws: list[BaseLaw]) -> KernelSpec:
+    def _get_settled(spec: KernelScope, laws: list[BaseLaw]) -> KernelScope:
         """Return a spec with the groups it is evaluated over.
 
         They are set from the member symbols its laws read. Only the symbols outside reductions count.

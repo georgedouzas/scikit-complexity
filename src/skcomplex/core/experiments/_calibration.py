@@ -26,7 +26,7 @@ from scipy.optimize import least_squares, minimize
 
 from ..engine.backends import JaxBackend
 from ..engine.compile._pass_compiler import PassCompiler
-from ..engine.problems import ProblemSpec
+from ..engine.problems import Problem
 from ..engine.runtime import Trajectory
 from ..engine.solvers import BaseSolver
 from ..engine.types import TracedArray, TracedFunction
@@ -328,7 +328,7 @@ class _CalibrationObjective:
             return np.concatenate([np.asarray(simulated[path], dtype=float) for path in self.series])
         return np.atleast_1d(np.asarray(self.summary(simulated), dtype=float))
 
-    def _get_compiled(self, values: Sequence[float] | Array) -> tuple[ProblemSpec, TracedFunction]:
+    def _get_compiled(self, values: Sequence[float] | Array) -> tuple[Problem, TracedFunction]:
         """Return the JAX problem of the candidate of a parameter vector, and its function.
 
         Args:
@@ -357,7 +357,7 @@ class _CalibrationObjective:
         if stops:
             error_msg = f'The system has no differentiable run on JAX: {" ".join(stops)}'
             raise ValidationError(error_msg)
-        if not isinstance(problem, ProblemSpec) or problem.form not in (FormKind.ODE, FormKind.DISCRETE):
+        if not isinstance(problem, Problem) or problem.form not in (FormKind.ODE, FormKind.DISCRETE):
             error_msg = f'Differentiable runs unroll maps and ordinary differential equations, not a {problem.form}.'
             raise ValidationError(error_msg)
         return problem, backend.traced_

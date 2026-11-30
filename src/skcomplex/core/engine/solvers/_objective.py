@@ -12,7 +12,7 @@ from ...errors import SolverError
 from ...types import Array
 from .._utils import symbols_of
 from ..compile._observables import ObservableEvaluator
-from ..problems import ProblemSpec
+from ..problems import Problem
 from ..problems._expression_printer import ExpressionPrinter
 from ._solver import Solver
 
@@ -39,7 +39,7 @@ class BaseObjectiveSolver(Solver):
         True
     """
 
-    def _get_objective_function(self, problem: ProblemSpec) -> Callable[[Array, Array], tuple[float, Array]]:
+    def _get_objective_function(self, problem: Problem) -> Callable[[Array, Array], tuple[float, Array]]:
         """Return the function that gives the objective and its gradient."""
         objective = problem.objective
         if not isinstance(objective, Expression):

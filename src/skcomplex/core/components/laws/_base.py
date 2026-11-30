@@ -17,16 +17,15 @@ from sage.all__sagemath_symbolics import Expression
 from sage.modules.free_module_element import FreeModuleElement
 from sage.structure.element import Matrix
 
-from ...base import BaseSpec
 from ...enums import TopologyKind
 from ...errors import ValidationError
-from ._call_spec import CallSpec
+from ._call import Call
 from ._requirements_result import RequirementsResult
 from ._topology_request import DIRECTIONS, ENDS, HYPEREDGE_KINDS, MIN_HYPEREDGE, REQUEST_PARAMS, _TopologyRequest
 
 
 @dataclass(frozen=True)
-class BaseLaw(BaseSpec, ABC):
+class BaseLaw(ABC):
     """An abstract law, one equation or rule that changes the values of elements.
 
     A law says how a value changes, such as `RateLaw(s.ball.x.diff(s.t, 2), -s.g)` inside the interaction of a falling
@@ -53,6 +52,20 @@ class BaseLaw(BaseSpec, ABC):
     """
 
     law_tag: ClassVar[str] = ''
+
+    def _check(self) -> None:
+        """Raise an error for a field the law cannot take.
+
+        The compiler calls it before it reads the law. The law checks every `Call` it holds as a field, and a child
+        chains with `super()._check()` and then checks its own fields.
+
+        Raises:
+            ValidationError:
+                A call of the law is relative and has arguments too.
+        """
+        for value in self._get_fields().values():
+            if isinstance(value, Call):
+                value._check()
 
     @abstractmethod
     def _get_targets(self) -> tuple[object, ...]:
@@ -144,7 +157,7 @@ class BaseLaw(BaseSpec, ABC):
                 stack += reversed([item for pair in value.items() for item in pair])
             elif isinstance(value, FreeModuleElement | list | tuple):
                 stack += reversed(list(value))
-            elif isinstance(value, CallSpec):
+            elif isinstance(value, Call):
                 stack += reversed(value.arguments or ())
             else:
                 found.append(value)
@@ -156,7 +169,7 @@ class BaseLaw(BaseSpec, ABC):
 
         A symbolic expression is also callable.
         """
-        return isinstance(value, CallSpec) or (
+        return isinstance(value, Call) or (
             callable(value) and not isinstance(value, Expression | FreeModuleElement | Matrix | numbers.Number)
         )
 

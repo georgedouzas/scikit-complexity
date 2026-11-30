@@ -21,7 +21,7 @@ from ...enums import ReadKind
 from ...problems._bilinear_law import BilinearLaw
 from ...problems._encounter_kernel import EncounterKernel, _TableValues
 from ...problems._field_element import _FieldElement
-from ...problems._reference_spec import ReferenceSpec
+from ...problems._reference import Reference
 from .._base import BaseCompiler, BasePass
 from .._compilation import Compilation, Laws, _Declarations
 
@@ -95,7 +95,7 @@ class CompileEncountersPass(BasePass):
     @staticmethod
     def _get_group_indices(
         item: Expression | None,
-        references: Mapping[Expression, ReferenceSpec],
+        references: Mapping[Expression, Reference],
         owner: str,
     ) -> Indices:
         """Return the flat state indices of the density an encounter symbol stands for.
@@ -114,7 +114,7 @@ class CompileEncountersPass(BasePass):
     @staticmethod
     def _get_parameter_indices(
         table: npt.NDArray[np.generic],
-        references: Mapping[Expression, ReferenceSpec],
+        references: Mapping[Expression, Reference],
         owner: str,
     ) -> dict[Expression, int]:
         """Return the flat parameter index of every symbol of a table.
@@ -203,7 +203,7 @@ class CompileEncountersPass(BasePass):
     def _compile_encounter(
         law: BilinearLaw,
         owner: str,
-        references: Mapping[Expression, ReferenceSpec],
+        references: Mapping[Expression, Reference],
         time: Expression,
         *,
         fused: bool = False,
@@ -281,7 +281,7 @@ class CompileEncountersPass(BasePass):
 
     @staticmethod
     def _compile_encounters(
-        components: Sequence[tuple[str, Mapping[Expression, ReferenceSpec], Sequence[BaseLaw]]],
+        components: Sequence[tuple[str, Mapping[Expression, Reference], Sequence[BaseLaw]]],
         time: Expression,
         *,
         fused: bool = False,

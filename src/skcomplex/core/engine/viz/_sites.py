@@ -11,8 +11,8 @@ import rerun as rr
 import rerun.blueprint as rrb
 
 from ...components.spaces import LatticeSpace, NetworkSpace
-from ..problems import BaseProblemSpec, CompiledElementSpec, FrameSpec, NetworkSnapshotResult
-from ..problems._base_problem_spec import _CompiledAgents
+from ..problems import BaseProblem, CompiledElement, Frame, NetworkSnapshotResult
+from ..problems._base_problem import _CompiledAgents
 from ._base import GRID_RADIUS, NODE_SPACING, BaseVisual
 
 HEXAGON_RADIUS = float(1 / np.sqrt(3.0))
@@ -83,7 +83,7 @@ class SiteVisual(BaseVisual):
         self.path = path
         self.recording = recording
 
-    def _prepare(self, context: BaseProblemSpec | None) -> None:
+    def _prepare(self, context: BaseProblem | None) -> None:
         """Keep the group, forget the edges logged in earlier runs, and set the views."""
         self.edges_: set[str] = set()
         self.changing_: dict[str, int] = {}
@@ -137,7 +137,7 @@ class SiteVisual(BaseVisual):
         radius = GRID_RADIUS * NODE_SPACING / 2
         recording.log(path, rr.GraphNodes(nodes, colors=colors, radii=radius, show_labels=False))
 
-    def _log(self, recording: rr.RecordingStream, element: CompiledElementSpec, frame: FrameSpec) -> None:
+    def _log(self, recording: rr.RecordingStream, element: CompiledElement, frame: Frame) -> None:
         """Log every chosen state of a triangular lattice or a network.
 
         They are logged under `<path>/<state>`.
@@ -178,8 +178,8 @@ class SiteVisual(BaseVisual):
 
     def _get_views(
         self,
-        element: CompiledElementSpec | _CompiledAgents,
-        problem: BaseProblemSpec,
+        element: CompiledElement | _CompiledAgents,
+        problem: BaseProblem,
     ) -> list[rrb.View]:
         """Return the views of the chosen states of a group.
 
@@ -214,7 +214,7 @@ class SiteVisual(BaseVisual):
             >>> [type(view).__name__ for view in views]
             ['GraphView']
         """
-        if not isinstance(element, CompiledElementSpec):
+        if not isinstance(element, CompiledElement):
             return []
         space = getattr(element.element, 'space', None)
         states = [state for state in element.states if self.states is None or state in self.states]
@@ -246,7 +246,7 @@ class SiteVisual(BaseVisual):
         ]
 
     @staticmethod
-    def _changes_topology(element: CompiledElementSpec, problem: BaseProblemSpec) -> bool:
+    def _changes_topology(element: CompiledElement, problem: BaseProblem) -> bool:
         """Check whether a group lies on the nodes of a network whose topology changes."""
         topology = problem.topology
         return topology is not None and element.path in {path for path, _ in topology.layers}

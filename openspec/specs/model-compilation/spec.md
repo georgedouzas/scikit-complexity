@@ -170,7 +170,7 @@ and SHALL NOT recompute them at every evaluation.
 
 ### Requirement: Calls over a whole group couple every member in the Jacobian pattern
 
-The Jacobian pattern of a law whose value is a call over the whole group (`CallSpec(..., vectorized=True)`) SHALL let
+The Jacobian pattern of a law whose value is a call over the whole group (`Call(..., vectorized=True)`) SHALL let
 the value of every member depend on the arguments of every member, since the call receives the arguments of all
 members at once.
 

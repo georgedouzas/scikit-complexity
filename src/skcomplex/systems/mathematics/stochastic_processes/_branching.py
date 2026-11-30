@@ -13,7 +13,7 @@ from sage.all__sagemath_symbolics import NN
 from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
-from ....core.components.laws import BaseLaw, CallSpec, UpdateLaw
+from ....core.components.laws import BaseLaw, Call, UpdateLaw
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
@@ -253,7 +253,7 @@ class GenerationInteraction(Interaction):
         """
         super()._prepare(context)
         count = context.target.count
-        self.laws_: list[BaseLaw] = [UpdateLaw(count, CallSpec(self._draw_total, (count,), random=True))]
+        self.laws_: list[BaseLaw] = [UpdateLaw(count, Call(self._draw_total, (count,), random=True))]
 
     def _draw_total(self, t: float, count: float, *, rng: np.random.Generator) -> float:
         """Return the total number of offspring of `count` individuals."""

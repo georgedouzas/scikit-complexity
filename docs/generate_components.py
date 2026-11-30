@@ -15,7 +15,7 @@ from gallery_tools import library_systems
 
 from skcomplex.core import analysis, experiments, systems
 from skcomplex.core.analysis import AnalysisTags
-from skcomplex.core.components import RoleSpec, Tags, elements, interactions, laws, spaces
+from skcomplex.core.components import RoleBinding, Tags, elements, interactions, laws, spaces
 from skcomplex.core.components.base import BaseComponent
 from skcomplex.core.components.elements import BaseElement
 from skcomplex.core.components.interactions import BaseInteraction
@@ -355,7 +355,7 @@ finite set `{0, 1}`. Change the value with an `UpdateLaw` or a `JumpLaw`, or all
     return _page('Elements', intro, header, rows, f'{facts}\n\n{examples.strip()}')
 
 
-def _role_cell(name: str, role: RoleSpec) -> str:
+def _role_cell(name: str, role: RoleBinding) -> str:
     """Return one role of an interaction with the domains it accepts."""
     if role.noise:
         return f'`{name}`: Wiener processes `(label, dimension, covariance)`'
@@ -369,7 +369,7 @@ def _interactions_page() -> str:
     """
     rows = []
     for interaction in _public_classes(interactions, BaseInteraction):
-        roles = [(name, spec) for name, spec in interaction._get_specs().items() if isinstance(spec, RoleSpec)]
+        roles = [(name, spec) for name, spec in interaction._get_specs().items() if isinstance(spec, RoleBinding)]
         cells = '<br>'.join(_role_cell(name, role) for name, role in roles) or 'from a subclass'
         tags = BaseComponent._get_law_tags(interaction._get_declared_laws())
         rows.append([f'`{interaction.__name__}`', cells, _values(tags.laws, empty='from a subclass')])

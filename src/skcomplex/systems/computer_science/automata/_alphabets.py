@@ -16,7 +16,7 @@ from sage.all__sagemath_gap import SymmetricGroup
 from sage.all__sagemath_symbolics import RR, ZZ
 from sage.groups.perm_gps.permgroup import PermutationGroup_generic
 
-from ....core.components import PowerSeriesSpec
+from ....core.components import PowerSeries
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -30,7 +30,7 @@ from ..common.automata import CayleySpace, StateTranslationNeighborhood
 from ._groups import free_group
 from ._pascal_cell import PascalCellElement
 
-RATIONAL_SERIES = PowerSeriesSpec()
+RATIONAL_SERIES = PowerSeries()
 FORWARD = LatticeNeighborhood(((0,), (1,)))
 NO_ELEMENT = -1
 
@@ -89,9 +89,9 @@ class PowerSeriesCellElement(Element):
             The space with one cell on every site, such as a lattice, or `None` for one cell.
 
     Examples:
-        >>> from skcomplex.core.components import PowerSeriesSpec
+        >>> from skcomplex.core.components import PowerSeries
         >>> from skcomplex.systems.computer_science.automata import PowerSeriesCellElement
-        >>> PowerSeriesCellElement('cell', ring=PowerSeriesSpec(3)).ring.order
+        >>> PowerSeriesCellElement('cell', ring=PowerSeries(3)).ring.order
         3
     """
 
@@ -99,7 +99,7 @@ class PowerSeriesCellElement(Element):
         self,
         label: str,
         *,
-        ring: PowerSeriesSpec = RATIONAL_SERIES,
+        ring: PowerSeries = RATIONAL_SERIES,
         value: npt.ArrayLike = 0.0,
         space: BaseSpace | None = None,
     ) -> None:
@@ -206,13 +206,13 @@ class PowerSeriesDifferenceInteraction(Interaction):
             The truncated power series ring of the values.
 
     Examples:
-        >>> from skcomplex.core.components import PowerSeriesSpec
+        >>> from skcomplex.core.components import PowerSeries
         >>> from skcomplex.systems.computer_science.automata import PowerSeriesDifferenceInteraction
-        >>> PowerSeriesDifferenceInteraction('difference', target='cells', ring=PowerSeriesSpec(3)).ring.order
+        >>> PowerSeriesDifferenceInteraction('difference', target='cells', ring=PowerSeries(3)).ring.order
         3
     """
 
-    def __init__(self, label: str, *, target: Role = 'cells', ring: PowerSeriesSpec = RATIONAL_SERIES) -> None:
+    def __init__(self, label: str, *, target: Role = 'cells', ring: PowerSeries = RATIONAL_SERIES) -> None:
         super().__init__(label)
         self.target = target
         self.ring = ring
@@ -507,7 +507,7 @@ class PowerSeriesAutomatonSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the cells of truncated series and their difference."""
         super()._prepare(context)
-        ring = PowerSeriesSpec(self.order, self.ring)
+        ring = PowerSeries(self.order, self.ring)
         if self.initial is None:
             values = np.zeros((self.size, self.order))
             values[self.size // 2, 0] = 1.0

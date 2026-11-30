@@ -44,9 +44,9 @@ from ._semi_lagrangian import SemiLagrangianSolver
 from ._solver import Solver
 from ._split import SplitSolver
 from ._ssprk import SSPRKSolver
-from ._step_spec import StepSpec
+from ._step import Step
 from ._strang_splitting import StrangSplittingSolver
-from ._structure_state_spec import StructureStateSpec
+from ._structure_state import StructureState
 from ._velocity_verlet import VelocityVerletSolver
 from ._yoshida4 import Yoshida4Solver
 
@@ -91,9 +91,9 @@ __all__: list[str] = [
     'SemiLagrangianSolver',
     'Solver',
     'SplitSolver',
-    'StepSpec',
+    'Step',
     'StrangSplittingSolver',
-    'StructureStateSpec',
+    'StructureState',
     'SystemView',
     'VelocityVerletSolver',
     'Yoshida4Solver',

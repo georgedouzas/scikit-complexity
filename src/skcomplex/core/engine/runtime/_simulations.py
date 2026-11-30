@@ -17,7 +17,7 @@ from sage.sets.real_set import RealSet
 from sklearn.base import clone
 
 from ...base import BaseConfig
-from ...components import EntrySpec, Observable
+from ...components import Entry, Observable
 from ...components.laws import JumpLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
 from ...enums import FormKind
 from ...errors import CapacityError, ParameterError, SimulationError, SolverError, ValidationError
@@ -27,7 +27,7 @@ from ..backends import BaseBackend
 from ..compile import BaseCompiler
 from ..compile._observables import ObservableEvaluator
 from ..compile._pass_compiler import PassCompiler
-from ..problems import BaseProblemSpec, FrameSpec, LayoutSpec, ProblemSpec
+from ..problems import BaseProblem, Frame, Layout, Problem
 from ..problems._composite_system import _CompositeSystem
 from ..problems._draw_recorder import DrawRecorder
 from ..problems._group_element import _GroupElement
@@ -38,8 +38,8 @@ from ..solvers import (
     FractionalEulerMaruyamaSolver,
     MinimizeSolver,
     RootSolver,
-    StepSpec,
-    StructureStateSpec,
+    Step,
+    StructureState,
 )
 from ..solvers._defaults import DEFAULT_SOLVERS
 from ..solvers._mesa import _AgentState
@@ -191,7 +191,7 @@ class Simulation(BaseConfig[None, float]):
 
     def __init__(
         self,
-        system: _CompositeSystem | BaseProblemSpec,
+        system: _CompositeSystem | BaseProblem,
         *,
         compiler: BaseCompiler | None = None,
         solver: BaseSolver | None = None,
@@ -228,7 +228,7 @@ class Simulation(BaseConfig[None, float]):
         self.record_draws = record_draws
         self.replay = replay
 
-    def _check_dt(self, problem: BaseProblemSpec, until: float) -> float:
+    def _check_dt(self, problem: BaseProblem, until: float) -> float:
         """Return the time between frames of a run until a time.
 
         It is validated for the problem's form first.
@@ -238,16 +238,16 @@ class Simulation(BaseConfig[None, float]):
         stepwise = bool(forms & STEPWISE_FORMS) or self.stepper_._is_stepwise()
         default = 1.0 if stepwise else self._get_default_dt(until)
         dt = default if self.dt is None else self.dt
-        if not EntrySpec._contains(RealSet.open(0, oo), dt):
+        if not Entry._contains(RealSet.open(0, oo), dt):
             error_msg = f'dt = {dt!r} must be a positive number.'
             raise ValidationError(error_msg)
-        if problem.form == FormKind.LEARNING and not EntrySpec._contains(ZZ, dt):
+        if problem.form == FormKind.LEARNING and not Entry._contains(ZZ, dt):
             error_msg = (
                 f'dt = {dt!r} is not a whole number. The time between frames of a system that trains is a positive '
                 'whole number of epochs.'
             )
             raise ValidationError(error_msg)
-        if stepwise and not EntrySpec._contains(ZZ, dt):
+        if stepwise and not Entry._contains(ZZ, dt):
             error_msg = f'dt = {dt!r} must be a positive integer for a {problem.form}.'
             raise ValidationError(error_msg)
         return float(dt)
@@ -271,15 +271,15 @@ class Simulation(BaseConfig[None, float]):
                 The system is not a system or a compiled problem, such as a system name, or it cannot be compiled or
                 run, with every problem found.
         """
-        if not isinstance(self.system, _CompositeSystem | BaseProblemSpec):
+        if not isinstance(self.system, _CompositeSystem | BaseProblem):
             error_msg = (
                 f'A simulation takes a system or a compiled problem, not {self.system!r}. Create a system of the '
                 'library from its class, such as `SIRSystem()`.'
             )
             raise ValidationError(error_msg)
-        initial = {LayoutSpec._get_internal_name(name): value for name, value in (self.initial_state or {}).items()}
+        initial = {Layout._get_internal_name(name): value for name, value in (self.initial_state or {}).items()}
         named: object = None
-        if isinstance(self.system, BaseProblemSpec):
+        if isinstance(self.system, BaseProblem):
             self.problem_ = PassCompiler._copy_with_initial_state(self.system, initial)
         else:
             compiler = self._get_compiler().prepare(self.system)
@@ -353,7 +353,7 @@ class Simulation(BaseConfig[None, float]):
 
         It is the current state with its algebraic states solved at the current time.
         """
-        algebraic = self.problem_.algebraic if isinstance(self.problem_, ProblemSpec) else None
+        algebraic = self.problem_.algebraic if isinstance(self.problem_, Problem) else None
         return self.state_ if algebraic is None else algebraic(self.time_, self.state_, self.parameters_)
 
     def _emit(self, step: int) -> None:
@@ -363,14 +363,14 @@ class Simulation(BaseConfig[None, float]):
         """
         external = self.stepper_.snapshot_
         agents, reporters = (external.groups, external.reporters) if isinstance(external, _AgentState) else ({}, {})
-        structures = external.structures if isinstance(external, StructureStateSpec) else {}
-        reporters = external.reporters if isinstance(external, StructureStateSpec) else reporters
+        structures = external.structures if isinstance(external, StructureState) else {}
+        reporters = external.reporters if isinstance(external, StructureState) else reporters
         state = self._get_frame_state()
         observables = cast(
             dict[str, npt.ArrayLike],
             self.observables_.evaluate(self.time_, state, self.parameters_, self.stepper_.agents_.get),
         )
-        frame = FrameSpec(
+        frame = Frame(
             step,
             self.time_,
             state.copy(),
@@ -402,7 +402,7 @@ class Simulation(BaseConfig[None, float]):
                 self._step += 1
                 target = min(self._step * self.dt_, until)
                 released = target >= until - TIME_TOLERANCE
-                step = StepSpec(self.time_, self.state_, self.parameters_, target)
+                step = Step(self.time_, self.state_, self.parameters_, target)
                 if self.draw_recorder_ is not None:
                     self.draw_recorder_.run(self._step)
                 self.state_ = self._run_stepper(step, released)
@@ -419,11 +419,11 @@ class Simulation(BaseConfig[None, float]):
                 self.clock_.run(self.time_ - origin)
         finally:
             if not released:
-                self.stepper_.run(StepSpec(self.time_, self.state_, self.parameters_, self.time_), final=True)
+                self.stepper_.run(Step(self.time_, self.state_, self.parameters_, self.time_), final=True)
             for observer in self.observers_:
                 observer.run(final=True)
 
-    def _run_stepper(self, step: StepSpec, final: bool) -> Array:
+    def _run_stepper(self, step: Step, final: bool) -> Array:
         """Run the stepper for one frame and return the state it reaches.
 
         A group without a `capacity` that fills during the frame grows as a Python list does: the run goes back to the
@@ -438,7 +438,7 @@ class Simulation(BaseConfig[None, float]):
         except CapacityError as error:
             self.parameters_ = parameters
             self._grow(error, stream)
-        return self._run_stepper(StepSpec(self.time_, self.state_, self.parameters_, step.until), final)
+        return self._run_stepper(Step(self.time_, self.state_, self.parameters_, step.until), final)
 
     def _grow(self, error: CapacityError, stream: Mapping[str, object]) -> None:
         """Compile the system with twice the rows of a full group and carry the run on.
@@ -553,7 +553,7 @@ class Simulation(BaseConfig[None, float]):
                 )
                 raise ValidationError(error_msg)
 
-    def _check_value(self, name: str, entry: EntrySpec, value: float | npt.ArrayLike) -> Array:
+    def _check_value(self, name: str, entry: Entry, value: float | npt.ArrayLike) -> Array:
         """Return a scheduled value broadcast to its entry.
 
         Its domain and shape are checked first.
@@ -565,7 +565,7 @@ class Simulation(BaseConfig[None, float]):
                 raise ValidationError(self._get_value_error(name, entry, value)) from error
         raise ValidationError(self._get_value_error(name, entry, value))
 
-    def _get_value_error(self, name: str, entry: EntrySpec, value: float | npt.ArrayLike) -> str:
+    def _get_value_error(self, name: str, entry: Entry, value: float | npt.ArrayLike) -> str:
         """Return the message of a scheduled value that does not fit its entry."""
         return (
             f'At t = {self.time_}, the schedule sets {name} = {value!r}, which is not a value of shape {entry.shape}, '
@@ -666,7 +666,7 @@ class Simulation(BaseConfig[None, float]):
             return f'The laws make {problem}, which no solver of the library supports.'
         return f'The laws make {problem}, which {", ".join(supported)} support.'
 
-    def _get_default_solver(self, problem: BaseProblemSpec) -> BaseSolver:
+    def _get_default_solver(self, problem: BaseProblem) -> BaseSolver:
         """Return the default solver of the form of a problem.
 
         A problem that runs as partitions takes `CoSimulationSolver`, a stochastic problem driven by fractional
@@ -691,11 +691,11 @@ class Simulation(BaseConfig[None, float]):
             raise ValidationError(error_msg)
         if form == FormKind.COUPLED:
             return CoSimulationSolver()
-        if form == FormKind.SDE and isinstance(problem, ProblemSpec) and problem.fractional:
+        if form == FormKind.SDE and isinstance(problem, Problem) and problem.fractional:
             return FractionalEulerMaruyamaSolver()
-        if form == FormKind.STATIC and isinstance(problem, ProblemSpec) and problem.objective is not None:
+        if form == FormKind.STATIC and isinstance(problem, Problem) and problem.objective is not None:
             return MinimizeSolver()
-        if form == FormKind.ODE and isinstance(problem, ProblemSpec) and problem.terminal is not None:
+        if form == FormKind.ODE and isinstance(problem, Problem) and problem.terminal is not None:
             return CollocationSolver()
         return DEFAULT_SOLVERS[form]()
 
@@ -815,7 +815,7 @@ class Simulation(BaseConfig[None, float]):
         )
 
     @staticmethod
-    def _partition_problems(problem: BaseProblemSpec) -> tuple[BaseProblemSpec, ...]:
+    def _partition_problems(problem: BaseProblem) -> tuple[BaseProblem, ...]:
         """Return the problems of the partitions of a compiled problem.
 
         A problem without partitions gives none.

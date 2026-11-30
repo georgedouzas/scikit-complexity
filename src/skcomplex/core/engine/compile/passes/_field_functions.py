@@ -20,14 +20,14 @@ from ....errors import PipelineError, ValidationError
 from ....types import Array, VectorFunction
 from ..._utils import declarations_of
 from ...enums import ReadKind
-from ...problems import LayoutSpec, RunStateSpec
+from ...problems import Layout, RunState
 from ...problems._expression_printer import ExpressionPrinter
 from ...problems._field_element import _FieldElement
 from ...problems._finite_volume_kernel import TIME, FiniteVolumeKernel
 from ...problems._jacobian_kernel import _Symmetry
-from ...problems._kernel_spec import KernelSpec
+from ...problems._kernel_scope import KernelScope
 from ...problems._law_kernel import LawKernel
-from ...problems._reference_spec import ReferenceSpec
+from ...problems._reference import Reference
 from .._base import BasePass
 from .._compilation import Compilation, _Block, _Declarations, _ProblemFunctions
 from .._flux_law import _FluxLaw
@@ -70,7 +70,7 @@ class FieldFunctionsPass(BasePass):
             error_msg = 'FieldFunctionsPass reads the numeric functions and the written operators, which no pass wrote.'
             raise PipelineError(error_msg)
         declarations = Compilation._get_required(compilation.layout, 'layout')
-        states = LayoutSpec(tuple(declarations.states))
+        states = Layout(tuple(declarations.states))
         functions = replace(functions, equations=self._get_written_equations(functions.equations, states, written))
         blocks = list(declarations.blocks.values())
         functions, volumes, constrained = self._copy_with_discretizations(
@@ -87,7 +87,7 @@ class FieldFunctionsPass(BasePass):
     @staticmethod
     def _get_written_equations(
         equations: Mapping[str, Expression],
-        states: LayoutSpec,
+        states: Layout,
         written: dict[tuple[str, int], list[tuple[Expression, Expression]]],
     ) -> dict[str, Expression]:
         """Return equations with the stencils of operators replaced by the operators.
@@ -103,7 +103,7 @@ class FieldFunctionsPass(BasePass):
 
     @staticmethod
     def _compile_fluxes(
-        specs: list[tuple[KernelSpec, list[BaseLaw]]],
+        specs: list[tuple[KernelScope, list[BaseLaw]]],
         declarations: _Declarations,
     ) -> tuple[FiniteVolumeKernel, ...]:
         """Return the conservation laws of every finite-volume field.
@@ -111,7 +111,7 @@ class FieldFunctionsPass(BasePass):
         They come from the flux laws of all its components. The flux laws of one field, from its element and from any
         interaction, form one system, whose wave speeds come from the Jacobian of all its fluxes.
         """
-        found: dict[str, list[tuple[_FluxLaw, ReferenceSpec, Mapping[Expression, ReferenceSpec]]]] = {}
+        found: dict[str, list[tuple[_FluxLaw, Reference, Mapping[Expression, Reference]]]] = {}
         for spec, laws in specs:
             for law in laws:
                 if not isinstance(law, _FluxLaw):
@@ -265,7 +265,7 @@ class FieldFunctionsPass(BasePass):
         def conserved(t: float, x: Array, p: Array) -> Array:
             rates = np.asarray(drift(t, x, p), dtype=float)
             for volume in volumes:
-                rates = rates + np.asarray(volume.run(RunStateSpec(t, x, p)).values_, dtype=float)
+                rates = rates + np.asarray(volume.run(RunState(t, x, p)).values_, dtype=float)
             return rates
 
         return conserved
@@ -273,7 +273,7 @@ class FieldFunctionsPass(BasePass):
     @staticmethod
     def _copy_with_discretizations(
         functions: _ProblemFunctions,
-        specs: list[tuple[KernelSpec, list[BaseLaw]]],
+        specs: list[tuple[KernelScope, list[BaseLaw]]],
         declarations: _Declarations,
         blocks: list[_Block],
     ) -> tuple[
@@ -298,9 +298,9 @@ class FieldFunctionsPass(BasePass):
 
     @staticmethod
     def _get_canonical(
-        laws: Sequence[tuple[_FluxLaw, ReferenceSpec, Mapping[Expression, ReferenceSpec]]],
+        laws: Sequence[tuple[_FluxLaw, Reference, Mapping[Expression, Reference]]],
         owner: str,
-    ) -> tuple[list[list[Expression]], list[Expression], list[ReferenceSpec]]:
+    ) -> tuple[list[list[Expression]], list[Expression], list[Reference]]:
         """Return the flux components in shared symbols, the state symbols, and parameters.
 
         The shared symbols are shared by all the laws, and the parameters are those read. Every law reads the states and
@@ -313,7 +313,7 @@ class FieldFunctionsPass(BasePass):
             error_msg = f'Two conservation laws transport the same state of {owner}. Give one flux per state.'
             raise ValidationError(error_msg)
         states = [SR.var(f'_volume_state_{index}') for index in range(len(names))]
-        parameters: dict[tuple[str, int, object, int], tuple[Expression, ReferenceSpec]] = {}
+        parameters: dict[tuple[str, int, object, int], tuple[Expression, Reference]] = {}
         expressions = []
         for law, _, references in laws:
             components = list(law.flux) if isinstance(law.flux, FreeModuleElement | list | tuple) else [law.flux]
@@ -389,8 +389,8 @@ class FieldFunctionsPass(BasePass):
 
     @staticmethod
     def _get_function_speeds(
-        laws: Sequence[tuple[_FluxLaw, ReferenceSpec, Mapping[Expression, ReferenceSpec]]],
-        parameters: Sequence[ReferenceSpec],
+        laws: Sequence[tuple[_FluxLaw, Reference, Mapping[Expression, Reference]]],
+        parameters: Sequence[Reference],
         n_dim: int,
         owner: str,
     ) -> tuple[Callable[..., object], ...]:
@@ -481,7 +481,7 @@ class FieldFunctionsPass(BasePass):
     def _reads_along_axis(
         drift: Expression,
         symbols: Sequence[Expression],
-        parameters: Sequence[ReferenceSpec],
+        parameters: Sequence[Reference],
         space: LatticeSpace,
         axis: int,
     ) -> bool:
@@ -507,7 +507,7 @@ class FieldFunctionsPass(BasePass):
         states: Sequence[Expression],
         symbols: Sequence[Expression],
         *,
-        parameters: Sequence[ReferenceSpec],
+        parameters: Sequence[Reference],
         printer: ExpressionPrinter,
         owner: str,
         space: LatticeSpace,
@@ -570,8 +570,8 @@ class FieldFunctionsPass(BasePass):
 
     @staticmethod
     def _get_parameter_reads(
-        parameters: Sequence[ReferenceSpec],
-        references: Mapping[Expression, ReferenceSpec],
+        parameters: Sequence[Reference],
+        references: Mapping[Expression, Reference],
         declarations: _Declarations,
         owner: str,
     ) -> tuple[Callable[[float, Array, Array], object] | None, ...]:
@@ -584,8 +584,8 @@ class FieldFunctionsPass(BasePass):
             declarations.time,
             references,
             0,
-            LayoutSpec(tuple(declarations.states)),
-            layout_parameters=LayoutSpec(tuple(declarations.parameters)),
+            Layout(tuple(declarations.states)),
+            layout_parameters=Layout(tuple(declarations.parameters)),
             outputs=[],
         )
         symbols = {id(reference): item for item, reference in references.items()}
@@ -600,7 +600,7 @@ class FieldFunctionsPass(BasePass):
 
     @staticmethod
     def _compile_volumes(
-        laws: Sequence[tuple[_FluxLaw, ReferenceSpec, Mapping[Expression, ReferenceSpec]]],
+        laws: Sequence[tuple[_FluxLaw, Reference, Mapping[Expression, Reference]]],
         place: _FieldElement,
         owner: str,
         declarations: _Declarations,

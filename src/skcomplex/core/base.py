@@ -1,11 +1,11 @@
-"""Define the abstract bases of every engine class and of every spec."""
+"""Define the abstract bases of every engine class and of every component."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
 import copy
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, is_dataclass
+from dataclasses import is_dataclass
 from typing import Self, cast
 
 from sage.all__sagemath_symbolics import Expression
@@ -67,7 +67,7 @@ class _BaseEstimator[ContextT](BaseEstimator, ABC):
     def _get_cloned(value: object) -> object:
         """Return a copy of a setting that shares the values that never change.
 
-        They are the symbolic values of Sage and frozen dataclasses, such as specs.
+        They are the symbolic values of Sage and frozen dataclasses, such as laws and roles.
         """
         if isinstance(value, Expression | Function | Parent):
             return value
@@ -122,7 +122,6 @@ class BaseConfig[ContextT, InputT](_BaseEstimator[ContextT]):
 
     See Also:
         BaseComponent: The base of the components of a system, which have no `run`.
-        BaseSpec: The base of frozen values that classes read.
 
     Examples:
         >>> from skcomplex.core.base import BaseConfig
@@ -185,33 +184,3 @@ class BaseConfig[ContextT, InputT](_BaseEstimator[ContextT]):
         if final:
             self._release()
         return self
-
-
-@dataclass(frozen=True)
-class BaseSpec:
-    """An abstract spec, a frozen value that a class reads, records, or builds.
-
-    A spec is a frozen dataclass whose fields are what it is, such as the role `RoleSpec(variadic=True)`. It says what a
-    class reads, records what a run produced, or holds what a compiler built. It never changes, so it is changed with
-    `dataclasses.replace`, and it has neither `prepare` nor `run`. A subclass that checks its fields writes the private
-    method `_check`, which the class that reads the spec calls. Specs mark the conserved money of an account, the axis
-    of velocities of a gas, and the frames a run of a flock recorded.
-
-    Read more in the user guide, under Extend the library.
-
-    See Also:
-        BaseConfig: The base of the engine classes.
-
-    Examples:
-        >>> import dataclasses
-        >>> from skcomplex.core.base import BaseSpec
-        >>> from skcomplex.core.components import RoleSpec
-        >>> isinstance(RoleSpec(), BaseSpec), dataclasses.replace(RoleSpec(), variadic=True).variadic
-        (True, True)
-    """
-
-    def _check(self) -> None:
-        """Validate the fields of the spec.
-
-        It raises a named error for an invalid field. By default, it accepts every field.
-        """

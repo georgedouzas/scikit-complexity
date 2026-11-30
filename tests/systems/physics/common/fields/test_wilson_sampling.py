@@ -6,15 +6,15 @@ import numpy as np
 import pytest
 from scipy.special import iv
 
-from skcomplex.core.components import MatrixGroupSpec
+from skcomplex.core.components import MatrixGroup
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.spaces import BaseSpace, CellComplexSpace, LatticeSpace
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.systems.physics.common.fields import WilsonSamplingInteraction
 
-ISOSPIN = MatrixGroupSpec('SU', 2)
-COLOR = MatrixGroupSpec('SU', 3)
+ISOSPIN = MatrixGroup('SU', 2)
+COLOR = MatrixGroup('SU', 3)
 
 
 class IsospinLinkElement(Element):
@@ -152,7 +152,7 @@ def test_holonomy_score_rejects_moves_rules_and_schedules_of_scalars(arguments, 
 @pytest.mark.parametrize(
     ('group', 'arguments', 'match'),
     [
-        ('SU(2)', {}, "group of sampling 'wilson' is a MatrixGroupSpec"),
+        ('SU(2)', {}, "group of sampling 'wilson' is a MatrixGroup"),
         (ISOSPIN, {'hits': 0}, "sampling 'wilson' proposes at least one move"),
     ],
 )

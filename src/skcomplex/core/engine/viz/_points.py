@@ -12,9 +12,9 @@ import numpy.typing as npt
 import rerun as rr
 import rerun.blueprint as rrb
 
-from ..problems import BaseProblemSpec, CompiledElementSpec, FrameSpec
-from ..problems._base_problem_spec import _CompiledAgents
-from ..problems._layout_spec import LayoutSpec
+from ..problems import BaseProblem, CompiledElement, Frame
+from ..problems._base_problem import _CompiledAgents
+from ..problems._layout import Layout
 from ._base import UPWARD, BaseVisual
 
 MAX_POINT_DIMENSIONS = 3
@@ -107,7 +107,7 @@ class PointsVisual(BaseVisual):
         self.path = path
         self.recording = recording
 
-    def _prepare(self, context: BaseProblemSpec | None) -> None:
+    def _prepare(self, context: BaseProblem | None) -> None:
         """Keep the element, forget what earlier runs left, and set the views.
 
         What earlier runs left is the trail, the bounds, and the color range.
@@ -119,8 +119,8 @@ class PointsVisual(BaseVisual):
 
     def _get_point_colors(
         self,
-        element: CompiledElementSpec,
-        frame: FrameSpec,
+        element: CompiledElement,
+        frame: Frame,
         count: int,
     ) -> npt.NDArray[np.uint8] | None:
         """Return the colors of the points over the given range or a widened one.
@@ -148,7 +148,7 @@ class PointsVisual(BaseVisual):
         extent = float((high - low).max()) or float(np.abs(points).max())
         return BaseVisual._get_radius_of(extent, len(points))
 
-    def _get_crowd(self, frame: FrameSpec, points: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+    def _get_crowd(self, frame: Frame, points: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
         """Return the positions of every element drawn by a similar points visual.
 
         The visual is one of the same position state and dimension.
@@ -213,22 +213,22 @@ class PointsVisual(BaseVisual):
         recording.log(f'{path}/strip', kind([points], radii=radius, colors=color))
 
     @staticmethod
-    def _get_path(element: CompiledElementSpec, name: str) -> str:
+    def _get_path(element: CompiledElement, name: str) -> str:
         """Return the dotted name of a state or a parameter, such as the velocity `x'`."""
-        name = LayoutSpec._get_internal_name(name)
+        name = Layout._get_internal_name(name)
         return element.states.get(name) or element.parameters[name]
 
-    def _read_points(self, element: CompiledElementSpec, frame: FrameSpec) -> npt.NDArray[np.float64]:
+    def _read_points(self, element: CompiledElement, frame: Frame) -> npt.NDArray[np.float64]:
         """Return the positions at a frame, one row per point."""
         return np.atleast_2d(np.asarray(frame.get_value(self._get_path(element, self.position)), dtype=float))
 
-    def _get_dimension(self, element: CompiledElementSpec, problem: BaseProblemSpec) -> tuple[int, ...]:
+    def _get_dimension(self, element: CompiledElement, problem: BaseProblem) -> tuple[int, ...]:
         """Return the number of coordinates of a point."""
         path = self._get_path(element, self.position)
         layout = problem.states if problem.states.has(path) else problem.parameters
         return layout.locate(path)[0].shape[-1:] or (1,)
 
-    def _log(self, recording: rr.RecordingStream, element: CompiledElementSpec, frame: FrameSpec) -> None:
+    def _log(self, recording: rr.RecordingStream, element: CompiledElement, frame: Frame) -> None:
         """Log the position, its strip and trail, and the other states.
 
         The position is logged under `<path>`, the strip and the trail below it, and other states under
@@ -270,8 +270,8 @@ class PointsVisual(BaseVisual):
 
     def _get_views(
         self,
-        element: CompiledElementSpec | _CompiledAgents,
-        problem: BaseProblemSpec,
+        element: CompiledElement | _CompiledAgents,
+        problem: BaseProblem,
     ) -> list[rrb.View]:
         """Return a spatial view of the positions and a time series view of other states.
 
@@ -301,7 +301,7 @@ class PointsVisual(BaseVisual):
             >>> [type(view).__name__ for view in views]
             ['Spatial3DView']
         """
-        if not isinstance(element, CompiledElementSpec):
+        if not isinstance(element, CompiledElement):
             return []
         dimension = self._get_dimension(element, problem)
         path = element.path

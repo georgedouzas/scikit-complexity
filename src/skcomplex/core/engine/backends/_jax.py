@@ -22,13 +22,13 @@ from ..enums import ReadKind
 from ..problems._draw_kernel import DrawKernel
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._law_kernel import LawKernel
-from ..problems._lowered_kernels_spec import LoweredKernelsSpec
+from ..problems._lowered_kernels import LoweredKernels
 from ..problems._neighborhood_kernel import _ReductionSchedule
 from ..problems._reduction_kernel import ReductionKernel, _Read
-from ..problems._reference_spec import ReferenceSpec
+from ..problems._reference import Reference
 from ..types import TracedArray, TracedFunction
 from ._base import BaseBackend, _LoweredFunctions
-from ._support_spec import SupportSpec
+from ._support import Support
 
 FORMS = (FormKind.ODE, FormKind.DISCRETE)
 MEMBER_READS = (ReadKind.MEMBER, ReadKind.REDUCED)
@@ -266,9 +266,9 @@ class JaxBackend(BaseBackend):
         return extend
 
     @classmethod
-    def _get_support(cls) -> SupportSpec:
+    def _get_support(cls) -> Support:
         """Return the times, laws, and orders the backend writes functions of."""
-        return SupportSpec(
+        return Support(
             time={_ContinuousTime, _DiscreteTime},
             space={None},
             laws={ConstraintLaw, RateLaw, UpdateLaw},
@@ -282,7 +282,7 @@ class JaxBackend(BaseBackend):
         return 'jax'
 
     @staticmethod
-    def _get_reader(reference: ReferenceSpec, owner: str) -> TracedRead:
+    def _get_reader(reference: Reference, owner: str) -> TracedRead:
         """Return the function that reads one symbol of a law kernel.
 
         It reads it from the state and extended parameter vectors.
@@ -325,7 +325,7 @@ class JaxBackend(BaseBackend):
         return values
 
     @staticmethod
-    def _get_target_of(target: ReferenceSpec | None, owner: str) -> ReferenceSpec:
+    def _get_target_of(target: Reference | None, owner: str) -> Reference:
         """Return the target of an output.
 
         It checks first that the target is a member or single read.
@@ -490,7 +490,7 @@ class JaxBackend(BaseBackend):
 
         return forward
 
-    def _run(self, inputs: LoweredKernelsSpec | None) -> None:
+    def _run(self, inputs: LoweredKernels | None) -> None:
         """Set the pure functions of the form of the kernels and their forward functions.
 
         The forward functions run on NumPy arrays.
@@ -507,7 +507,7 @@ class JaxBackend(BaseBackend):
                 The form is neither a discrete map nor ordinary differential equations, or a law has no JAX form.
         """
         if inputs is None:
-            error_msg = f'{type(self).__name__} runs on the kernels of a problem. Pass a `LoweredKernelsSpec` to `run`.'
+            error_msg = f'{type(self).__name__} runs on the kernels of a problem. Pass a `LoweredKernels` to `run`.'
             raise ValidationError(error_msg)
         form, kernels = inputs.form, inputs.kernels
         if form not in FORMS:

@@ -18,11 +18,11 @@ from ...components.spaces._discrete_time import _DiscreteTime
 from ...enums import FormKind, OptimizerKind, OrderKind
 from ...errors import SolverError, ValidationError
 from ...types import Array
-from ..backends import JaxBackend, SupportSpec
-from ..problems._learning_problem_spec import LearningProblemSpec
+from ..backends import JaxBackend, Support
+from ..problems._learning_problem import LearningProblem
 from ..types import TracedArray
 from ._base import BaseSolver
-from ._structure_state_spec import StructureStateSpec
+from ._structure_state import StructureState
 
 PRECISIONS = ('float64', 'float32')
 
@@ -31,7 +31,7 @@ type Batch = tuple[tuple[TracedArray, ...], TracedArray]
 type Unroll = Callable[[TracedArray, tuple[TracedArray, ...]], TracedArray]
 
 
-class GradientDescentSolver(BaseSolver[LearningProblemSpec]):
+class GradientDescentSolver(BaseSolver[LearningProblem]):
     """A solver that trains the parameters of a nested system by gradient steps.
 
     Every unit of time is one epoch on JAX and Optax. The solver shuffles the sequences of the dataset, splits them into
@@ -69,7 +69,7 @@ class GradientDescentSolver(BaseSolver[LearningProblemSpec]):
         'float32'
     """
 
-    problem_: LearningProblemSpec
+    problem_: LearningProblem
     theta_: TracedArray
     optimizer_state_: optax.OptState
 
@@ -86,9 +86,9 @@ class GradientDescentSolver(BaseSolver[LearningProblemSpec]):
         return FormKind.LEARNING
 
     @classmethod
-    def _get_support(cls) -> SupportSpec:
+    def _get_support(cls) -> Support:
         """Return the discrete time of epochs and the updates of the trained parameters."""
-        return SupportSpec(
+        return Support(
             time={_DiscreteTime},
             space={None},
             laws={UpdateLaw},
@@ -254,7 +254,7 @@ class GradientDescentSolver(BaseSolver[LearningProblemSpec]):
         self._update = jax.jit(update)
         self._measures = jax.jit(unroll)
 
-    def _get_reporters(self, theta: TracedArray, loss: float | None) -> StructureStateSpec:
+    def _get_reporters(self, theta: TracedArray, loss: float | None) -> StructureState:
         """Return the loss and the metrics over the whole dataset.
 
         When given, the loss of the epoch is used.
@@ -269,7 +269,7 @@ class GradientDescentSolver(BaseSolver[LearningProblemSpec]):
         }
         if loss is not None:
             means['loss'] = loss
-        return StructureStateSpec(reporters={f'{path}/{label}': value for label, value in means.items()})
+        return StructureState(reporters={f'{path}/{label}': value for label, value in means.items()})
 
     def _check(self) -> None:
         """Raise an error for an unknown precision.
@@ -286,7 +286,7 @@ class GradientDescentSolver(BaseSolver[LearningProblemSpec]):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: LearningProblemSpec | None) -> None:
+    def _prepare(self, context: LearningProblem | None) -> None:
         """Prepare the solver for a learning problem.
 
         It gets a new optimizer state and the measures of frame 0.
@@ -303,7 +303,7 @@ class GradientDescentSolver(BaseSolver[LearningProblemSpec]):
                 The problem is not a learning problem.
         """
         super()._prepare(context)
-        if not isinstance(self.problem_, LearningProblemSpec):
+        if not isinstance(self.problem_, LearningProblem):
             error_msg = f'GradientDescentSolver solves learning problems, not a {type(self.problem_).__name__}.'
             raise SolverError(error_msg)
         with jax.enable_x64(self.precision == PRECISIONS[0]):

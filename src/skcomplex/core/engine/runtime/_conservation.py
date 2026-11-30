@@ -7,8 +7,8 @@ import numpy as np
 
 from ...errors import ConservationError, SimulationError, ValidationError
 from ...types import Array
-from ..problems import BaseProblemSpec, FrameSpec
-from ..problems._transfer_network_spec import TransferNetworkSpec
+from ..problems import BaseProblem, Frame
+from ..problems._transfer_network import TransferNetwork
 from ._base import BaseObserver
 
 
@@ -89,7 +89,7 @@ class ConservationObserver(BaseObserver):
                 error_msg = f'The {name} of ConservationObserver is {value!r}. Give a nonnegative number.'
                 raise ValidationError(error_msg)
 
-    def _prepare(self, context: BaseProblemSpec | None) -> None:
+    def _prepare(self, context: BaseProblem | None) -> None:
         """Keep the quantities of the problem.
 
         Args:
@@ -109,12 +109,12 @@ class ConservationObserver(BaseObserver):
             error_msg = 'The conservation monitor needs a problem compiled as one partition with its transfer network.'
             raise SimulationError(error_msg)
         self.problem_ = problem
-        self.transfer_network_: TransferNetworkSpec = transfer_network
+        self.transfer_network_: TransferNetwork = transfer_network
         self.totals_: dict[str, float] = {}
         self.initial_: dict[str, float] | None = None
         self.scale_: dict[str, float] = {}
 
-    def _run(self, frame: FrameSpec | None = None) -> None:
+    def _run(self, frame: Frame | None = None) -> None:
         """Check the totals of a frame against the first frame.
 
         Args:

@@ -12,7 +12,7 @@ from sage.all__sagemath_symbolics import Expression
 from ...types import Array
 from .._utils import symbol
 from ._base import BaseKernel
-from ._run_state_spec import RunStateSpec
+from ._run_state import RunState
 
 
 class OperatorKernel(BaseKernel):
@@ -67,7 +67,7 @@ class OperatorKernel(BaseKernel):
         """Whether the coefficient depends on time."""
         return bool(self.coefficient.has(symbol('t')))
 
-    def _run(self, inputs: RunStateSpec | None) -> None:
+    def _run(self, inputs: RunState | None) -> None:
         """Set the coefficient at the time and the parameters of the state.
 
         A constant matrix has coefficient 1.

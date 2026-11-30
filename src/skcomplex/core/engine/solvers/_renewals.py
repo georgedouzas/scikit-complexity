@@ -8,7 +8,7 @@ import math
 import numpy as np
 
 from ...types import Array
-from ..problems import ProblemSpec, RunStateSpec
+from ..problems import Problem, RunState
 from ..types import StepFunction
 from ._event_locator import EventLocator
 
@@ -47,7 +47,7 @@ class RenewalClock:
 
     def __init__(
         self,
-        problem: ProblemSpec,
+        problem: Problem,
         rng: np.random.Generator,
         locator: EventLocator,
     ) -> None:
@@ -74,7 +74,7 @@ class RenewalClock:
         if self.following:
             return
         for law in self.problem.renewals:
-            self.following.append(law.run(RunStateSpec(t, x, p, self.rng)).values_)
+            self.following.append(law.run(RunState(t, x, p, self.rng)).values_)
 
     def get_earliest(self) -> float:
         """Return the earliest pending renewal time of any member.

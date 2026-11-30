@@ -12,7 +12,7 @@ from ...components.spaces._continuous_time import _ContinuousTime
 from ...enums import OrderKind
 from ...errors import SolverError, ValidationError
 from ...types import Array
-from ..backends import SupportSpec
+from ..backends import Support
 from ..types import Cost, GridFunction
 from ._optimal_control import OptimalControlSolver, _ControlProblem, _ControlSolution
 
@@ -83,9 +83,9 @@ class CollocationSolver(OptimalControlSolver):
     """
 
     @classmethod
-    def _get_support(cls) -> SupportSpec:
+    def _get_support(cls) -> Support:
         """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return SupportSpec(
+        return Support(
             time={_ContinuousTime},
             space={None},
             laws={RateLaw, ConstraintLaw, ObjectiveLaw},

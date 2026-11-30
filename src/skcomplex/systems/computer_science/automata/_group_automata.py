@@ -13,7 +13,7 @@ from typing import Annotated
 import numpy as np
 from sage.all__sagemath_symbolics import ZZ
 
-from ....core.components import Observable, SubshiftSpec
+from ....core.components import Observable, Subshift
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -27,7 +27,7 @@ from ._binary_cell import BinaryCellElement
 from ._generator_neighborhood import GeneratorNeighborhood
 from ._groups import baumslag_solitar, free_group, grigorchuk_group, heisenberg, lamplighter
 
-GOLDEN_MEAN = SubshiftSpec(LatticeNeighborhood(((0,), (1,))), ((1, 1),))
+GOLDEN_MEAN = Subshift(LatticeNeighborhood(((0,), (1,))), ((1, 1),))
 GRIGORCHUK_MEMORY = MemoryNeighborhood(('1', 'a', 'b', 'c', 'd'))
 LAMPLIGHTER_MEMORY = MemoryNeighborhood(('1', 'a', 'b'))
 FLIP_PROBABILITY = 0.5

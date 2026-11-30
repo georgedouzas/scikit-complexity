@@ -360,7 +360,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.spaces import LatticeNeighborhood, LatticeSpace
-from skcomplex.core.components import PowerSeriesSpec
+from skcomplex.core.components import PowerSeries
 from skcomplex.core.systems import System
 from skcomplex.systems.computer_science.automata import SelfIndexedShiftSystem
 
@@ -376,12 +376,12 @@ The map sends the values `[1, 2, 3, 4, 5, 0]` to `[2.0, 1.0, 0.0, 3.0, 3.0, 0.0]
 - The products of every pair of sites are tabulated once, so balls of a few thousand sites fit. Translated reads run
   on the synchronous and random schedules, and refuse colorings and `degree`, which need a fixed table.
 
-A `PowerSeriesSpec` in `Annotated` gives a value its values in a ring of formal power series, truncated at an order.
+A `PowerSeries` in `Annotated` gives a value its values in a ring of formal power series, truncated at an order.
 Here the automaton `x(n) - t x(n + 1)` over `K[[t]]` runs three steps on a line of six cells whose fourth cell holds the
 series 1.
 
 ```python continuation
-RING = PowerSeriesSpec(order=4, field='QQ')
+RING = PowerSeries(order=4, field='QQ')
 
 
 class Series(Element):
@@ -410,10 +410,10 @@ RING.get_series_of(final[2])
 The third cell holds `-3*t + O(t^4)`, the coefficient of one shift in `(1 - t S)^3`, where `S` reads the cell to the
 right.
 
-- A value annotated with a `PowerSeriesSpec` holds `order` coefficients per cell. A function rule receives one row of
-  coefficients per cell for every neighbour and returns rows. The spec multiplies series by the truncated Cauchy
-  product, reduces coefficients over a prime field `'GF(p)'`, and converts them to the power series ring of Sage with
-  `get_series_of` and `get_coefficients_of`.
+- A value annotated with a `PowerSeries` holds `order` coefficients per cell. A function rule receives one row of
+  coefficients per cell for every neighbour and returns rows. The `PowerSeries` multiplies series by the truncated
+  Cauchy product, reduces coefficients over a prime field `'GF(p)'`, and converts them to the power series ring of Sage
+  with `get_series_of` and `get_coefficients_of`.
 - Function rules read and set any state of several components this way. Tables and totalistic rules stay scalar.
 
 ## Neighbour sums and colored schedules

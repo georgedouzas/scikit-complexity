@@ -14,11 +14,11 @@ from sage.all__sagemath_symbolics import SR
 from ....components.laws import NoiseLaw
 from ....enums import FormKind
 from ....types import Array
-from ...problems import LayoutSpec
-from ...problems._kernel_spec import KernelSpec
+from ...problems import Layout
+from ...problems._kernel_scope import KernelScope
 from ...problems._law_kernel import LawKernel
-from ...problems._lowered_kernels_spec import LoweredKernelsSpec
-from ...problems._problem_spec import _FractionalRows
+from ...problems._lowered_kernels import LoweredKernels
+from ...problems._problem import _FractionalRows
 from .._base import BasePass
 from .._compilation import Compilation
 from ._check_fractional_noise import CheckFractionalNoisePass
@@ -82,7 +82,7 @@ class FractionalProblemPass(BasePass):
         return lambda p: np.broadcast_to(np.asarray(reference.get_column_of(empty, p), dtype=float), (rows,)).copy()
 
     @staticmethod
-    def _get_fractional_rows(lowered: LoweredKernelsSpec) -> tuple[_FractionalRows, ...]:
+    def _get_fractional_rows(lowered: LoweredKernels) -> tuple[_FractionalRows, ...]:
         """Return the noise rows that noise laws with a Hurst index drive.
 
         They are in the order of the noise rows.
@@ -92,7 +92,7 @@ class FractionalProblemPass(BasePass):
             for item in kernel.outputs:
                 spec, law = lowered.laws[id(item)]
                 if isinstance(law, NoiseLaw) and law.hurst is not None:
-                    if not isinstance(spec, KernelSpec):
+                    if not isinstance(spec, KernelScope):
                         error_msg = f'The fractional noise law of output {id(item)} has no kernel spec.'
                         raise TypeError(error_msg)
                     positions = position + np.arange(kernel.rows, dtype=np.intp)
@@ -108,7 +108,7 @@ class FractionalProblemPass(BasePass):
         return tuple(rows)
 
     @staticmethod
-    def _get_state_orders(states: list[_FractionalState], layout: LayoutSpec) -> Array:
+    def _get_state_orders(states: list[_FractionalState], layout: Layout) -> Array:
         """Return the order of every state component.
 
         It is 1 for the states outside the fractional ones.

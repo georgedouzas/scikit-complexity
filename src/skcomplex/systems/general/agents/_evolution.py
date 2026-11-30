@@ -11,7 +11,6 @@ import numpy as np
 import numpy.typing as npt
 from sage.sets.real_set import RealSet
 
-from ....core.base import BaseSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
@@ -227,8 +226,8 @@ class EvolutionInteraction(Interaction):
                 neither a probability nor a function, a count is invalid, or the evaluation is not callable.
         """
         super()._check()
-        self._check_variant('selection', self.selection, SELECTIONS, (BaseSpec,))
-        self._check_variant('replacement', self.replacement, REPLACEMENTS, (BaseSpec,))
+        self._check_variant('selection', self.selection, SELECTIONS, custom=True)
+        self._check_variant('replacement', self.replacement, REPLACEMENTS, custom=True)
         for name, value, variants in (
             ('change', self.change, CHANGES),
             ('parents', self.parents, PARENTS),

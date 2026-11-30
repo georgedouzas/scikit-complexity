@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..engine.problems import ProblemSpec
+from ..engine.problems import Problem
 from ..engine.runtime import Trajectory
 from ..enums import DomainKind
 from ..errors import ValidationError
@@ -146,7 +146,7 @@ def basin_stability(
         values = {path: np.asarray([row[path] for row in rows], dtype=float) for path in bounds}
         trajectory, original = _run_replicated(system, values, until, dt, random_state)
         problem = get_problem(original)
-        if not isinstance(problem, ProblemSpec):
+        if not isinstance(problem, Problem):
             error_msg = f'A vectorised basin reads the members of a general problem, not of a {type(problem).__name__}.'
             raise ValidationError(error_msg)
         labels = [classifier(trajectory.get_member(index, original)) for index in range(n)]

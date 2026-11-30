@@ -555,7 +555,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.spaces import LatticeNeighborhood, LatticeSpace
-from skcomplex.core.components import SubshiftSpec
+from skcomplex.core.components import Subshift
 from skcomplex.core.systems import System
 
 
@@ -596,13 +596,13 @@ The block returns `True`, since the polynomial is not zero. The algebra decides 
   monomial, and surjective when it is not zero.
 - The kinds `'matrix'` and `'polynomial'` of `automaton` return them.
 
-A subshift is the set of configurations that hold no forbidden pattern. `SubshiftSpec(neighborhood, forbidden)`, given
+A subshift is the set of configurations that hold no forbidden pattern. `Subshift(neighborhood, forbidden)`, given
 as the allowed values of a value in `Annotated`, allows only the configurations that hold none of the `forbidden`
 patterns, read through the `neighborhood`. The golden mean shift forbids two neighbouring cells that are both 1, and
 the kind `'count'` counts its configurations on windows of one to seven cells.
 
 ```python continuation
-GOLDEN_MEAN = SubshiftSpec(LatticeNeighborhood(((0,), (1,))), ((1, 1),))
+GOLDEN_MEAN = Subshift(LatticeNeighborhood(((0,), (1,))), ((1, 1),))
 
 
 class GoldenCells(Element):

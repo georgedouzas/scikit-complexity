@@ -13,7 +13,7 @@ from skcomplex.core.components.interactions import Interaction, TrainingInteract
 from skcomplex.core.components.laws import BaseLaw, RateLaw
 from skcomplex.core.components.laws.utils import contraction
 from skcomplex.core.engine.backends import NumpyBackend
-from skcomplex.core.engine.solvers import GradientDescentSolver, StepSpec
+from skcomplex.core.engine.solvers import GradientDescentSolver, Step
 from skcomplex.core.engine.solvers._defaults import DEFAULT_SOLVERS
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
@@ -221,7 +221,7 @@ def test_updates_per_epoch():
     """Test that 996 sequences in batches of 16 give 63 updates per epoch."""
     problem = _elman().prepare().simulate(until=0).problem
     stepper = GradientDescentSolver().prepare(dataclasses.replace(problem, random_state=0, until=1))
-    stepper.run(StepSpec(0.0, problem.initial_state, problem.initial_parameters, 1.0))
+    stepper.run(Step(0.0, problem.initial_state, problem.initial_parameters, 1.0))
     assert int(stepper.optimizer_state_.inner_state[0].count) == 63
 
 

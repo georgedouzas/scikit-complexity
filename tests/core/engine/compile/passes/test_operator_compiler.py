@@ -20,7 +20,7 @@ from skcomplex.core.engine._utils import symbol
 from skcomplex.core.engine.compile import BaseCompiler, BasePass
 from skcomplex.core.engine.compile._observables import ObservableEvaluator
 from skcomplex.core.engine.compile.passes._operator_compiler import OperatorCompiler
-from skcomplex.core.engine.problems._operator_problem_spec import OperatorProblemSpec
+from skcomplex.core.engine.problems._operator_problem import OperatorProblem
 from skcomplex.core.enums import FormKind
 from skcomplex.core.errors import IncompatibleLawsError, ValidationError
 from skcomplex.core.systems import System
@@ -266,7 +266,7 @@ def test_compiler_gives_the_dimensions_of_a_chain_and_a_mode():
         ],
     )
     problem = QuantumCompiler().prepare(system).run().problem_
-    assert isinstance(problem, OperatorProblemSpec)
+    assert isinstance(problem, OperatorProblem)
     assert problem.form == FormKind.OPERATOR
     assert list(problem.dimensions) == [2] * 10 + [5]
     assert math.prod(problem.dimensions) == 5120

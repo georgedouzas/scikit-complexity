@@ -15,8 +15,8 @@ from ...components.spaces._static_time import _StaticTime
 from ...enums import FormKind, OrderKind
 from ...errors import SolverError
 from ...types import Array
-from ..backends import SupportSpec
-from ..problems import ProblemSpec
+from ..backends import Support
+from ..problems import Problem
 from ._objective import BaseObjectiveSolver
 
 
@@ -65,9 +65,9 @@ class MinimizeSolver(BaseObjectiveSolver):
         self.tolerance = tolerance
 
     @classmethod
-    def _get_support(cls) -> SupportSpec:
+    def _get_support(cls) -> Support:
         """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return SupportSpec(
+        return Support(
             time={_StaticTime},
             space={None, LatticeSpace, NetworkSpace, ContinuousSpace},
             laws={ObjectiveLaw, ConstraintLaw},
@@ -81,7 +81,7 @@ class MinimizeSolver(BaseObjectiveSolver):
 
     def _get_constraints(
         self,
-        problem: ProblemSpec,
+        problem: Problem,
         variables: Array,
         p: Array,
         x: Array,
@@ -99,7 +99,7 @@ class MinimizeSolver(BaseObjectiveSolver):
         return [residuals]
 
     @staticmethod
-    def _get_determined(problem: ProblemSpec) -> Array:
+    def _get_determined(problem: Problem) -> Array:
         """Return the positions of the states that explicit constraints determine."""
         if problem.update is None:
             return np.zeros(0, dtype=np.intp)
@@ -120,7 +120,7 @@ class MinimizeSolver(BaseObjectiveSolver):
     def _get_minimum(self, x: Array, p: Array) -> Array:
         """Return the state vector at the minimum of the objective."""
         problem = self.problem_
-        if not isinstance(problem, ProblemSpec):
+        if not isinstance(problem, Problem):
             error_msg = f'{type(self).__name__} solves a static problem, not a {type(problem).__name__}.'
             raise SolverError(error_msg)
         evaluate = self._get_objective_function(problem)
@@ -158,7 +158,7 @@ class MinimizeSolver(BaseObjectiveSolver):
         solution[variables] = result.x
         return self._get_completed(solution, p)
 
-    def _prepare(self, context: ProblemSpec | None) -> None:
+    def _prepare(self, context: Problem | None) -> None:
         """Prepare the solver for a problem and minimise its objective.
 
         Args:

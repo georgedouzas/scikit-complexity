@@ -8,10 +8,10 @@ import re
 import numpy as np
 from sage.all__sagemath_symbolics import NN
 
-from ....components import EntrySpec
+from ....components import Entry
 from ....components.laws import BaseLaw
 from ..._utils import symbol
-from ...problems._kernel_spec import KernelSpec
+from ...problems._kernel_scope import KernelScope
 from .._base import BasePass
 from .._compilation import Compilation, _BoundRenewal, _Declarations
 from .._renewal_law import RenewalLaw
@@ -58,7 +58,7 @@ class DeclareRenewalsPass(BasePass):
 
     @staticmethod
     def _declare_renewal(
-        spec: KernelSpec,
+        spec: KernelScope,
         law: RenewalLaw,
         declarations: _Declarations,
         label: str,
@@ -72,7 +72,7 @@ class DeclareRenewalsPass(BasePass):
         rows = spec.rows
         sanitized = re.sub(r'[^0-9A-Za-z]', '_', label)
         shape, members = ((rows,), rows) if rows > 1 else ((), None)
-        entry = EntrySpec(f'{group}.{sanitized}~renewals', declarations.ends[True], shape, NN, members)
+        entry = Entry(f'{group}.{sanitized}~renewals', declarations.ends[True], shape, NN, members)
         declarations = LayoutPass._copy_with_entry(declarations, entry, np.zeros(rows), is_state=True)
         return declarations, _BoundRenewal(
             spec,
@@ -85,7 +85,7 @@ class DeclareRenewalsPass(BasePass):
 
     @staticmethod
     def _get_declared_renewals(
-        spec: KernelSpec,
+        spec: KernelScope,
         laws: list[BaseLaw],
         declarations: _Declarations,
     ) -> tuple[_Declarations, list[_BoundRenewal]]:

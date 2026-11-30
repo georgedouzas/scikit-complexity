@@ -13,8 +13,8 @@ from ....enums import VariableKind
 from ....errors import BackendError, LabelError, ValidationError
 from ....types import Visual
 from ..._utils import declarations_of
-from ...problems._base_problem_spec import _CompiledAgents
-from ...problems._kernel_spec import KernelSpec
+from ...problems._base_problem import _CompiledAgents
+from ...problems._kernel_scope import KernelScope
 from .._base import BasePass
 from .._compilation import Compilation, _Block, _Node
 from ._layout import LayoutPass
@@ -129,7 +129,7 @@ class AgentsProblemPass(BasePass):
     @staticmethod
     def _get_compiled_agents(
         blocks: list[_Block],
-        rules: list[tuple[KernelSpec, tuple[_RuleLaw, ...]]],
+        rules: list[tuple[KernelScope, tuple[_RuleLaw, ...]]],
     ) -> tuple[_CompiledAgents, ...]:
         """Return the agent elements and groups with their states, values, and rules.
 

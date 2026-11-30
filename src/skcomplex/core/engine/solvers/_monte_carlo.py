@@ -8,7 +8,7 @@ from ...components.laws._sample import _SampleLaw
 from ...components.spaces import LatticeSpace, NetworkSpace
 from ...components.spaces._discrete_time import _DiscreteTime
 from ...enums import FormKind, OrderKind
-from ..backends import SupportSpec
+from ..backends import Support
 from ._lattice import LatticeSolver
 
 
@@ -26,18 +26,18 @@ class MonteCarloSolver(LatticeSolver):
         MetropolisSolver: Samples states by the Boltzmann weight of an objective.
 
     Examples:
-        >>> from skcomplex.core.engine.solvers import MonteCarloSolver, StepSpec
+        >>> from skcomplex.core.engine.solvers import MonteCarloSolver, Step
         >>> from skcomplex.systems.physics.statistical_mechanics import IsingSystem
         >>> problem = IsingSystem(size=8, temperature=1.0).prepare().simulate(until=0).problem
-        >>> step = StepSpec(0.0, problem.initial_state, problem.initial_parameters, 50.0)
+        >>> step = Step(0.0, problem.initial_state, problem.initial_parameters, 50.0)
         >>> bool(abs(MonteCarloSolver().prepare(problem).run(step).state_.mean()) > 0.9)
         True
     """
 
     @classmethod
-    def _get_support(cls) -> SupportSpec:
+    def _get_support(cls) -> Support:
         """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return SupportSpec(
+        return Support(
             time={_DiscreteTime},
             space={LatticeSpace, NetworkSpace},
             laws={_SampleLaw},

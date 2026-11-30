@@ -10,7 +10,7 @@ import numpy as np
 from ...types import Array
 from ._base import BaseKernel
 from ._rule_kernel import _Arguments, _LatticeState
-from ._run_state_spec import RunStateSpec
+from ._run_state import RunState
 
 NO_ARGUMENTS = _Arguments()
 
@@ -112,7 +112,7 @@ class DriveKernel(BaseKernel):
         values = np.reshape(x[self.target.sites].copy(), self.target.shape)
         return self.score(values, **self._get_keywords(t, x, p, None))
 
-    def _run(self, inputs: RunStateSpec | None) -> None:
+    def _run(self, inputs: RunState | None) -> None:
         """Update the state vector of the state in place by one application of the drive."""
         self.values_ = None
         state = self._get_state_of(inputs)

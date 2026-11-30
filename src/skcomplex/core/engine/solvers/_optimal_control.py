@@ -19,7 +19,7 @@ from ...errors import SolverError, ValidationError
 from ...types import Array
 from .._utils import symbols_of
 from ..compile._observables import ObservableEvaluator
-from ..problems import ProblemSpec
+from ..problems import Problem
 from ..problems._expression_printer import ExpressionPrinter
 from ..types import Cost, GridFunction
 from ._solver import Solver
@@ -84,7 +84,7 @@ class _ControlProblem:
             The lower bound of every steered state.
     """
 
-    problem: ProblemSpec
+    problem: Problem
     names: tuple[str, ...]
     indices: npt.NDArray[np.intp]
     states: tuple[Expression, ...]
@@ -271,7 +271,7 @@ class OptimalControlSolver(Solver):
             error_msg = f'The sense of {type(self).__name__} is {self.sense!r}. Use one of {", ".join(SENSES)}.'
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: ProblemSpec | None) -> None:
+    def _prepare(self, context: Problem | None) -> None:
         """Prepare the solver for a problem and read its optimal control problem.
 
         It raises an error for a missing objective.
@@ -404,7 +404,7 @@ class OptimalControlSolver(Solver):
             )
             raise SolverError(error_msg)
 
-    def _get_control_problem(self, problem: ProblemSpec) -> _ControlProblem:
+    def _get_control_problem(self, problem: Problem) -> _ControlProblem:
         """Return the optimal control problem of a compiled problem.
 
         It holds its bounded controls and the objective.
@@ -456,7 +456,7 @@ class OptimalControlSolver(Solver):
         return SR(cost(namespace) if callable(cost) else cost)
 
     @staticmethod
-    def _get_single_symbols(problem: ProblemSpec) -> list[Expression]:
+    def _get_single_symbols(problem: Problem) -> list[Expression]:
         """Return the state symbols in state vector order.
 
         Every state is checked to be a real element scalar.
@@ -471,7 +471,7 @@ class OptimalControlSolver(Solver):
         return symbols
 
     @staticmethod
-    def _check_supported(problem: ProblemSpec) -> None:
+    def _check_supported(problem: Problem) -> None:
         """Raise an error for a problem with laws the solver cannot read.
 
         These are laws with no symbolic vector field or no finite state space.
@@ -489,7 +489,7 @@ class OptimalControlSolver(Solver):
             raise SolverError(error_msg)
 
     @staticmethod
-    def _lower_bounds(problem: ProblemSpec, indices: Sequence[int] | npt.NDArray[np.intp]) -> Array:
+    def _lower_bounds(problem: Problem, indices: Sequence[int] | npt.NDArray[np.intp]) -> Array:
         """Return the lower bound of the states at indices.
 
         It is 0 for nonnegative domains and minus infinity for others.
@@ -501,7 +501,7 @@ class OptimalControlSolver(Solver):
         return lower[list(indices)]
 
     @staticmethod
-    def _get_objective_controls(problem: ProblemSpec, symbols: Sequence[Expression]) -> tuple[_Control, ...]:
+    def _get_objective_controls(problem: Problem, symbols: Sequence[Expression]) -> tuple[_Control, ...]:
         """Return the controls an objective law names, bounded by their allowed values.
 
         A control without allowed values is unbounded.
@@ -535,7 +535,7 @@ class OptimalControlSolver(Solver):
         return tuple(controls)
 
     @staticmethod
-    def _controls(problem: ProblemSpec, symbols: Sequence[Expression]) -> tuple[_Control, ...]:
+    def _controls(problem: Problem, symbols: Sequence[Expression]) -> tuple[_Control, ...]:
         """Return the bounded adaptive parameters of a problem as its controls."""
         controls = []
         for name, declaration in problem.adaptive_parameters.items():

@@ -9,11 +9,11 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..engine.problems import LayoutSpec, ProblemSpec
+from ..engine.problems import Layout, Problem
 from ..engine.problems._event_kernel import EventKernel
 from ..engine.runtime._simulations import Simulation
 from ..engine.solvers import Solver
-from ..engine.solvers._event_locator import _EventRecordSpec
+from ..engine.solvers._event_locator import _EventRecord
 from ..enums import DataKind, FormKind
 from ..errors import AnalysisError
 from ..types import Array
@@ -66,7 +66,7 @@ class SectionResult:
         [1.0, 1.0, 1.0]
     """
 
-    problem: ProblemSpec
+    problem: Problem
     times: Array
     states: Array
     values: dict[str, Array]
@@ -218,12 +218,12 @@ def section(
     for name in names:
         read = np.asarray([problem.states.read(row, name) for row in states], dtype=float)
         size = problem.states.get_entry(name).size
-        values[LayoutSpec._get_display_name(name)] = read.reshape(len(times), -1) if size > 1 else read.reshape(-1)
+        values[Layout._get_display_name(name)] = read.reshape(len(times), -1) if size > 1 else read.reshape(-1)
     return SectionResult(problem, times, states, values)
 
 
 def _crossings(
-    problem: ProblemSpec,
+    problem: Problem,
     state: str | None,
     *,
     value: float,
@@ -253,7 +253,7 @@ def _crossings(
     crossings = [
         record
         for record in trajectory.events
-        if isinstance(record, _EventRecordSpec) and record.label == SECTION and record.time >= start
+        if isinstance(record, _EventRecord) and record.label == SECTION and record.time >= start
     ]
     states = np.zeros((len(crossings), problem.states.size))
     for row, record in enumerate(crossings):
@@ -262,7 +262,7 @@ def _crossings(
 
 
 def _samples(
-    problem: ProblemSpec,
+    problem: Problem,
     period: float | None,
     *,
     n_points: int,

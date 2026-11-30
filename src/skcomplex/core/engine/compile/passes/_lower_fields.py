@@ -15,11 +15,11 @@ from ....components.laws.utils._phase import COORDINATE_PREFIX
 from ....components.laws.utils._reductions import neighborhoods_in
 from ....components.spaces import BaseNeighborhood, CellComplexSpace, LatticeSpace
 from ...enums import LinearOperatorKind, ReadKind
-from ...problems._diffusive_limit_spec import DiffusiveLimitSpec
+from ...problems._diffusive_limit import DiffusiveLimit
 from ...problems._field_element import _FieldElement
-from ...problems._kernel_spec import KernelSpec
-from ...problems._linear_term_spec import LinearTermSpec
-from ...problems._reference_spec import ReferenceSpec
+from ...problems._kernel_scope import KernelScope
+from ...problems._linear_term import LinearTerm
+from ...problems._reference import Reference
 from ...types import Terms
 from .._base import BasePass
 from .._compilation import Compilation
@@ -62,8 +62,8 @@ class LowerFieldsPass(BasePass):
         compilation = self.compilation_
         written: defaultdict[tuple[str, int], list[tuple[Expression, Expression]]] = defaultdict(list)
         limits: list[float] = []
-        volume_limits: list[DiffusiveLimitSpec] = []
-        linear: list[LinearTermSpec] = []
+        volume_limits: list[DiffusiveLimit] = []
+        linear: list[LinearTerm] = []
         corrected = compilation.corrected = list(Compilation._get_required(compilation.corrected, 'corrected'))
         for index, (spec, laws) in enumerate(corrected):
             lowered = self._copy_with_fields(
@@ -83,10 +83,10 @@ class LowerFieldsPass(BasePass):
 
     @staticmethod
     def _get_linear_terms_of(
-        spec: KernelSpec,
+        spec: KernelScope,
         laws: list[BaseLaw],
         places: dict[str, _FieldElement],
-    ) -> list[LinearTermSpec]:
+    ) -> list[LinearTerm]:
         """Return the linear terms with constant coefficients of the rates of field states."""
         terms = []
         for law in laws:
@@ -99,14 +99,14 @@ class LowerFieldsPass(BasePass):
 
     @staticmethod
     def _copy_with_fields(
-        spec: KernelSpec,
+        spec: KernelScope,
         laws: list[BaseLaw],
         compilation: Compilation,
         *,
         written: defaultdict[tuple[str, int], list[tuple[Expression, Expression]]],
         limits: list[float],
-        volume_limits: list[DiffusiveLimitSpec],
-        linear: list[LinearTermSpec],
+        volume_limits: list[DiffusiveLimit],
+        linear: list[LinearTerm],
     ) -> list[BaseLaw]:
         """Return laws whose differential operators are lowered.
 
@@ -128,7 +128,7 @@ class LowerFieldsPass(BasePass):
         return result
 
     @staticmethod
-    def _get_with_laplacians(spec: KernelSpec, law: BaseLaw, places: Mapping[str, _FieldElement]) -> BaseLaw:
+    def _get_with_laplacians(spec: KernelScope, law: BaseLaw, places: Mapping[str, _FieldElement]) -> BaseLaw:
         """Return a rate whose diffusive neighbour sums are Laplacians.
 
         The sums are those on a spectral lattice or a mesh.
@@ -151,7 +151,7 @@ class LowerFieldsPass(BasePass):
 
     @staticmethod
     def _get_difference(
-        spec: KernelSpec,
+        spec: KernelScope,
         reduction: _NeighborReduction,
         places: Mapping[str, _FieldElement],
     ) -> tuple[Expression, Expression, float] | None:
@@ -188,7 +188,7 @@ class LowerFieldsPass(BasePass):
         return None if scale is None else (coefficient, member, scale)
 
     @staticmethod
-    def _get_source(spec: KernelSpec, item: Expression) -> ReadKind | None:
+    def _get_source(spec: KernelScope, item: Expression) -> ReadKind | None:
         """Return how a state symbol is read, or `None` for any other symbol."""
         reference = spec.references.get(item)
         return reference.source if reference is not None and reference.is_state else None
@@ -226,7 +226,7 @@ class LowerFieldsPass(BasePass):
         return getattr(operator, '__name__', '')
 
     @staticmethod
-    def _sum_terms(operands: list[Expression], states: Mapping[Expression, ReferenceSpec]) -> Terms | None:
+    def _sum_terms(operands: list[Expression], states: Mapping[Expression, Reference]) -> Terms | None:
         """Return the linear terms of a sum, or `None` when a summand is not linear."""
         terms: Terms = []
         for item in operands:
@@ -237,7 +237,7 @@ class LowerFieldsPass(BasePass):
         return terms
 
     @staticmethod
-    def _get_product_terms(operands: list[Expression], states: Mapping[Expression, ReferenceSpec]) -> Terms | None:
+    def _get_product_terms(operands: list[Expression], states: Mapping[Expression, Reference]) -> Terms | None:
         """Return the linear terms of a constant times a linear expression, or `None`."""
         constant, variable = SR(1), []
         for item in operands:
@@ -254,7 +254,7 @@ class LowerFieldsPass(BasePass):
     def _get_operator_terms(
         name: str,
         operands: list[Expression],
-        states: Mapping[Expression, ReferenceSpec],
+        states: Mapping[Expression, Reference],
     ) -> Terms | None:
         """Return the linear terms of an operator applied to a linear expression.
 
@@ -267,7 +267,7 @@ class LowerFieldsPass(BasePass):
         return [(coefficient, ((name, axis), *chain), state) for coefficient, chain, state in inner]
 
     @staticmethod
-    def _get_linear(expression: object, states: Mapping[Expression, ReferenceSpec]) -> Terms | None:
+    def _get_linear(expression: object, states: Mapping[Expression, Reference]) -> Terms | None:
         """Return the linear terms of an expression in field states.
 
         It is `None` when the expression is not linear.
@@ -289,10 +289,10 @@ class LowerFieldsPass(BasePass):
     @staticmethod
     def _get_linear_terms(
         value: object,
-        target: ReferenceSpec,
-        references: Mapping[Expression, ReferenceSpec],
+        target: Reference,
+        references: Mapping[Expression, Reference],
         fields: Mapping[str, _FieldElement],
-    ) -> list[LinearTermSpec]:
+    ) -> list[LinearTerm]:
         """Return the linear terms with constant coefficients of the rate of a field state.
 
         Additive terms that are not linear in the field's states, or whose coefficients depend on states, are left out,
@@ -338,7 +338,7 @@ class LowerFieldsPass(BasePass):
                 if place.discretization != 'spectral' and any(name == 'inverse_helmholtz' for name, _ in chain):
                     continue
                 terms.append(
-                    LinearTermSpec(
+                    LinearTerm(
                         target,
                         source,
                         place,

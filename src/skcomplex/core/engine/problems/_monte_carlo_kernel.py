@@ -14,7 +14,7 @@ from ...types import Array, Indices
 from ._base import BaseKernel
 from ._expression_printer import ExpressionPrinter
 from ._rule_kernel import _Arguments, _LatticeState
-from ._run_state_spec import RunStateSpec
+from ._run_state import RunState
 
 
 class MonteCarloKernel(BaseKernel):
@@ -243,7 +243,7 @@ class MonteCarloKernel(BaseKernel):
         """Lattice state the move changes, as the one target of the step."""
         return (self.target,)
 
-    def _run(self, inputs: RunStateSpec | None) -> None:
+    def _run(self, inputs: RunState | None) -> None:
         """Update the state vector of the state in place by one sweep of the lattice."""
         self.values_ = None
         state = self._get_state_of(inputs)

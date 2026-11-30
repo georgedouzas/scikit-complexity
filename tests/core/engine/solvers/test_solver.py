@@ -17,7 +17,7 @@ from skcomplex.core.engine.solvers import (
     IterationSolver,
     MilsteinSolver,
     RK4Solver,
-    StepSpec,
+    Step,
     VelocityVerletSolver,
 )
 from skcomplex.core.errors import SolverError
@@ -98,7 +98,7 @@ def test_fixed_step_steppers_agree_on_both_backends(stepper, kind):
         problem = _system(kind, backend).prepare()._problem
         rng = np.random.default_rng(0)
         stepper.prepare(dataclasses.replace(problem, random_state=rng))
-        states.append(stepper.run(StepSpec(0.1, problem.initial_state, problem.initial_parameters, 3.4)).state_)
+        states.append(stepper.run(Step(0.1, problem.initial_state, problem.initial_parameters, 3.4)).state_)
         generators.append(rng.bit_generator.state)
     np.testing.assert_allclose(states[0], states[1], rtol=1e-12)
     assert generators[0] == generators[1]

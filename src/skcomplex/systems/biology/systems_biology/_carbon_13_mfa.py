@@ -24,7 +24,7 @@ from ....core.analysis import bind_analysis
 from ....core.analysis.types import DataSource
 from ....core.components.elements import Element
 from ....core.engine.backends import BaseBackend
-from ....core.engine.problems import ProblemSpec, RunStateSpec
+from ....core.engine.problems import Problem, RunState
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import AnalysisError, ValidationError
 from ....core.systems import BaseSystem, System
@@ -798,10 +798,10 @@ def _drawn_vertices(fit: _Fit, rng: np.random.Generator) -> Array:
         weights = {name: float(value) for name, value in zip(reactions, rng.normal(size=len(reactions)), strict=True)}
         drawn = clone(network).set_params(objective=weights)
         problem = System(elements=[cell], interactions=[drawn]).prepare().simulate(until=0.0).problem
-        if not isinstance(problem, ProblemSpec):
+        if not isinstance(problem, Problem):
             error_msg = f'The network compiles to a {type(problem).__name__}, not a linear program.'
             raise AnalysisError(error_msg)
-        state = RunStateSpec(0.0, problem.initial_state, problem.initial_parameters)
+        state = RunState(0.0, problem.initial_state, problem.initial_parameters)
         solved = problem.programs[0].run(state).values_
         vertices.append(
             [

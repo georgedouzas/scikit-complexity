@@ -15,7 +15,7 @@ import scipy.sparse
 from sage.all__sagemath_symbolics import Expression
 from scipy.sparse.csgraph import connected_components
 
-from ...components import EntrySpec
+from ...components import Entry
 from ...components.spaces import (
     AdjacencyNeighborhood,
     BaseNeighborhood,
@@ -34,12 +34,12 @@ from ...errors import ValidationError
 from ...types import Array, Indices
 from ..types import Pairs
 from ._base import BaseKernel
-from ._compiled_element_spec import _Variable
+from ._compiled_element import _Variable
 from ._edge_row_search import EdgeRowSearch
 from ._expression_printer import ExpressionPrinter
 from ._metric_search import MetricSearch, _Direction
 from ._reduction_kernel import ReductionKernel, _Read
-from ._run_state_spec import RunStateSpec
+from ._run_state import RunState
 from ._static_search import StaticSearch
 
 SPACES_OF: tuple[tuple[type | tuple[type, ...], tuple[type, ...]], ...] = (
@@ -176,7 +176,7 @@ class NeighborhoodKernel(BaseKernel):
         kind: str,
         argument: Expression,
         weight: Expression,
-        entry: EntrySpec,
+        entry: Entry,
         *,
         group: str,
         search: NeighborSearch,
@@ -274,7 +274,7 @@ class NeighborhoodKernel(BaseKernel):
             return np.append(column, pair.fill)[pair.sites]
         return column[neighbours]
 
-    def _run(self, inputs: RunStateSpec | None) -> None:
+    def _run(self, inputs: RunState | None) -> None:
         """Write the reduction of every member into the extended parameter vector.
 
         The vector is the `p` of `inputs`.
@@ -697,10 +697,10 @@ class NeighborhoodKernel(BaseKernel):
         over: BaseNeighborhood,
         space: object,
         rows: int,
-        entries: Mapping[str, EntrySpec],
+        entries: Mapping[str, Entry],
         states: Mapping[str, _Variable],
         *,
-        changing: Mapping[str | None, tuple[EntrySpec, EntrySpec, EntrySpec]] | None = None,
+        changing: Mapping[str | None, tuple[Entry, Entry, Entry]] | None = None,
     ) -> NeighborSearch:
         """Return the search of the neighbours of the members of a group in its space.
 
@@ -872,7 +872,7 @@ class _ReductionSchedule:
         given = min(p.size, self.parameters)
         q[:given] = p[:given]
         for reduction in self.steps:
-            reduction.run(RunStateSpec(t, x, q))
+            reduction.run(RunState(t, x, q))
         return q
 
     def wrap[R](

@@ -7,14 +7,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..base import BaseSpec
 from ..components import Tags
 from ..enums import DataKind, RandomnessTag, SpaceTag, TimeTag
 from ..errors import ValidationError
 
 
 @dataclass(frozen=True)
-class AnalysisTags(BaseSpec):
+class AnalysisTags:
     """A set of tags that an analysis needs of its data and of the system.
 
     It names the kind of data an analysis reads and the tags the system behind the data must have, so an analysis

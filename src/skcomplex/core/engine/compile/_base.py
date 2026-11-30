@@ -29,14 +29,14 @@ from ...errors import (
     ValidationError,
     ValidationWarning,
 )
-from ..backends import BaseBackend, NumbaBackend, NumpyBackend, SupportSpec
+from ..backends import BaseBackend, NumbaBackend, NumpyBackend, Support
 from ..backends._base import AUTO_MEMBERS
-from ..problems import BaseProblemSpec
+from ..problems import BaseProblem
 from ..problems._composite_system import _CompositeSystem
-from ..problems._kernel_spec import KernelSpec
-from ..problems._reference_spec import ReferenceSpec
+from ..problems._kernel_scope import KernelScope
+from ..problems._reference import Reference
 from ._compilation import Compilation
-from ._issue_spec import IssueSpec
+from ._issue import Issue
 
 FIXES: dict[type[SkcomplexError], tuple[str, str]] = {
     LabelError: ('label', 'Give every child of a system a unique label of letters, digits, and underscores.'),
@@ -68,15 +68,15 @@ class _ValidationReport:
             The issues, in the order they were found.
     """
 
-    issues: tuple[IssueSpec, ...] = ()
+    issues: tuple[Issue, ...] = ()
 
     @property
-    def errors(self) -> list[IssueSpec]:
+    def errors(self) -> list[Issue]:
         """Return the issues that stop compilation."""
         return [issue for issue in self.issues if issue.severity == SeverityKind.ERROR]
 
     @property
-    def warnings(self) -> list[IssueSpec]:
+    def warnings(self) -> list[Issue]:
         """Return the issues that do not stop compilation."""
         return [issue for issue in self.issues if issue.severity == SeverityKind.WARNING]
 
@@ -136,7 +136,7 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
 
     system_: _Composite
     report_: _ValidationReport
-    problem_: BaseProblemSpec
+    problem_: BaseProblem
     solver_: object
 
     def __init__(
@@ -183,14 +183,14 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
         except ValidationError as error:
             self.system_ = self._get_declared_system(system)
             self.report_ = _ValidationReport(
-                (IssueSpec('observable-path', system.label, str(error), 'Label observables by their path.'),),
+                (Issue('observable-path', system.label, str(error), 'Label observables by their path.'),),
             )
             return
         self.system_ = self._get_declared_system(system)
         roles = self._get_domain_issues(self.system_)
         self.report_ = _ValidationReport(tuple(roles or self._get_issues(self.system_)))
 
-    def _get_domain_issues(self, system: _CompositeSystem, scope: str = '') -> list[IssueSpec]:
+    def _get_domain_issues(self, system: _CompositeSystem, scope: str = '') -> list[Issue]:
         """Return the issue of a role bound to a value of a domain it does not accept.
 
         The values of plain elements have their domains only once the laws show which are states, so a role such as
@@ -210,7 +210,7 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
         """Return the system with declarations for its plain elements."""
         return system
 
-    def _get_issues(self, system: _Composite) -> list[IssueSpec]:
+    def _get_issues(self, system: _Composite) -> list[Issue]:
         """Return the issues of a system that the compiler finds before compiling it.
 
         Args:
@@ -223,7 +223,7 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
         """
         return []
 
-    def _compile(self, initial_state: Mapping[str, object]) -> BaseProblemSpec:
+    def _compile(self, initial_state: Mapping[str, object]) -> BaseProblem:
         """Compile the prepared system into a problem.
 
         Args:
@@ -240,7 +240,7 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
         """
         raise NotImplementedError
 
-    def _get_solver(self, problem: BaseProblemSpec) -> object:
+    def _get_solver(self, problem: BaseProblem) -> object:
         """Return the solver of a compiled problem.
 
         It is `None` for the default solver of its form. A compiler of a form the engine does not know, such as one
@@ -296,7 +296,7 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
             raise (classes.pop() if len(classes) == 1 else ValidationError)(error_msg)
 
     @staticmethod
-    def _support_of(runner: type) -> SupportSpec:
+    def _support_of(runner: type) -> Support:
         """Return the support of a solver or backend class.
 
         The support names what the class runs.
@@ -315,7 +315,7 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
         """
         get_support = getattr(runner, '_get_support', None)
         support = get_support() if callable(get_support) else None
-        if not isinstance(support, SupportSpec):
+        if not isinstance(support, Support):
             error_msg = f'{runner.__name__} is not a solver or a backend of the engine, which name what they run.'
             raise ValidationError(error_msg)
         return support
@@ -477,7 +477,7 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
         return BaseCompiler._get_attached(system, by_scope, '')
 
     @staticmethod
-    def _get_issue_of(error: SkcomplexError, path: str, code: str, fix: str) -> IssueSpec:
+    def _get_issue_of(error: SkcomplexError, path: str, code: str, fix: str) -> Issue:
         """Return the issue of an error.
 
         The issue holds the code and fix of the error class, or the ones given.
@@ -500,7 +500,7 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
                 The issue.
         """
         code, fix = FIXES.get(type(error), (code, fix))
-        return IssueSpec(code, path, str(error), fix, error=type(error))
+        return Issue(code, path, str(error), fix, error=type(error))
 
 
 class BasePass(BaseConfig[Compilation, None]):
@@ -672,7 +672,7 @@ class BaseLowering[LoweredT, InputT](BaseConfig[Compilation, InputT]):
     """
 
     compilation_: Compilation
-    added_: dict[int, tuple[KernelSpec, dict[Expression, ReferenceSpec]]]
+    added_: dict[int, tuple[KernelScope, dict[Expression, Reference]]]
     lowered_: LoweredT
 
     def _prepare(self, context: Compilation | None) -> None:
@@ -692,14 +692,14 @@ class BaseLowering[LoweredT, InputT](BaseConfig[Compilation, InputT]):
         self.compilation_ = context
         self.added_ = {}
 
-    def _add_reference(self, spec: KernelSpec, item: Expression, reference: ReferenceSpec) -> None:
+    def _add_reference(self, spec: KernelScope, item: Expression, reference: Reference) -> None:
         """Note the reference of a symbol the lowering adds to a spec.
 
         `_apply_references` gives the spec the references noted.
         """
         self.added_.setdefault(id(spec), (spec, {}))[1][item] = reference
 
-    def _get_reference_of(self, item: object, spec: KernelSpec) -> ReferenceSpec | None:
+    def _get_reference_of(self, item: object, spec: KernelScope) -> Reference | None:
         """Return the reference of a symbol of a spec, or `None`.
 
         The references the lowering added are included.
@@ -720,7 +720,7 @@ class BaseLowering[LoweredT, InputT](BaseConfig[Compilation, InputT]):
         self._replace_specs(replaced)
         self.compilation_._replace_specs(replaced)
 
-    def _replace_specs(self, specs: Mapping[int, KernelSpec]) -> None:
+    def _replace_specs(self, specs: Mapping[int, KernelScope]) -> None:
         """Replace the kernel specs the lowering holds, none here.
 
         Args:

@@ -16,7 +16,7 @@ from ...components.spaces import BaseSpace
 from ...errors import SolverError, ValidationError
 from ...types import Array, Indices
 from ._base import BaseKernel
-from ._run_state_spec import RunStateSpec
+from ._run_state import RunState
 
 LOOKUP_KINDS = {'table': 0, 'totalistic': 1, 'outer': 2}
 
@@ -397,7 +397,7 @@ class RuleKernel(BaseKernel):
                 indices = state.start + components * sites[:, None] + np.arange(components)
                 x[indices.ravel()] = np.ravel(value)
 
-    def _run_near(self, inputs: RunStateSpec, active: npt.NDArray[np.bool_]) -> None:
+    def _run_near(self, inputs: RunState, active: npt.NDArray[np.bool_]) -> None:
         """Update the state in place, synchronously, near the active sites.
 
         The update covers the active sites and the sites that read one of them.
@@ -408,7 +408,7 @@ class RuleKernel(BaseKernel):
         if sites.size:
             self._assign(x, self._get_next(inputs.t, x, p, sites, rng), sites)
 
-    def _run(self, inputs: RunStateSpec | None) -> None:
+    def _run(self, inputs: RunState | None) -> None:
         """Update the state vector of the state in place by one application of the rule.
 
         The rule applies on its schedule.

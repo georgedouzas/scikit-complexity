@@ -24,7 +24,7 @@ from skcomplex.core.components.spaces import (
 )
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.compile.passes._agents_problem import AGENT_RESERVED_NAMES
-from skcomplex.core.engine.solvers import AgentView, MesaSolver, StepSpec
+from skcomplex.core.engine.solvers import AgentView, MesaSolver, Step
 from skcomplex.core.enums import FormKind
 from skcomplex.core.errors import (
     BackendError,
@@ -557,7 +557,7 @@ def test_mesa_solver_run_sets_agents_and_snapshot():
     problem = _breeders(2).prepare()._problem
     solver = MesaSolver().prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0), until=3.0))
     assert len(solver.agents_['herd']) == 2
-    solver.run(StepSpec(0.0, problem.initial_state, problem.initial_parameters, 2.0))
+    solver.run(Step(0.0, problem.initial_state, problem.initial_parameters, 2.0))
     assert len(solver.agents_['herd']) == 8
     assert solver.snapshot_.reporters['herd.count'] == 8.0
     for name in ('agents_of', 'snapshot', 'create_agent', 'resolve_group', 'spec_of', 'group_agents'):
@@ -804,7 +804,7 @@ def _stepped(
     solver = solver.prepare(dataclasses.replace(problem, random_state=random_state, until=until))
     state, parameters = solver.initial_state_, problem.initial_parameters
     for time in range(until):
-        state = solver.run(StepSpec(time, state, parameters, time + 1), final=time + 1 == until).state_
+        state = solver.run(Step(time, state, parameters, time + 1), final=time + 1 == until).state_
     return solver
 
 
