@@ -15,7 +15,7 @@ walkers.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver
+from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.physics.soft_matter import ScaledBrownianMotionSystem
 
@@ -23,7 +23,7 @@ SYSTEM = 'scaled_brownian_motion'
 
 system = ScaledBrownianMotionSystem(n_particles=8, alpha=0.5, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-solver = EulerMaruyamaSolver(dt=0.01)
+solver = SDESolver(dt=0.01)
 trajectory = system.set_params(solver=solver).prepare().simulate(dt=0.05, observers=[observer])
 
 # %%

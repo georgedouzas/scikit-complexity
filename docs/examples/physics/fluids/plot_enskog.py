@@ -19,7 +19,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from skcomplex.core.components import Observable
-from skcomplex.core.engine.solvers import RK4Solver, SemiLagrangianSolver, StrangSplittingSolver
+from skcomplex.core.engine.solvers import RungeKuttaSolver, SemiLagrangianSolver, StrangSplittingSolver
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.physics.fluids import BoltzmannEquationSystem, EnskogSystem
 
@@ -38,7 +38,7 @@ def density_wave(_, values):
 observables = [Observable('density_wave', function=density_wave)]
 system = EnskogSystem(positions=POSITIONS, velocities=VELOCITIES, knudsen=KNUDSEN, diameter=0.8)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', primary='observables', interval=1)
-solver = StrangSplittingSolver(SemiLagrangianSolver(0.1), RK4Solver(0.05), 0.1)
+solver = StrangSplittingSolver(SemiLagrangianSolver(0.1), RungeKuttaSolver(dt=0.05), 0.1)
 trajectory = (
     system.set_params(solver=solver, observables=observables).prepare().simulate(until=5.5, observers=[observer])
 )

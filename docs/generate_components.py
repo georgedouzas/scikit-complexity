@@ -92,17 +92,28 @@ def _page(title: str, intro: str, header: list[str], rows: Iterable[list[str]], 
     return '\n'.join(lines)
 
 
-def _supported_rows(runners: Iterable[type[BaseSolver] | type[BaseBackend]]) -> list[list[str]]:
+def _variants(runner: type[BaseSolver] | type[BaseBackend]) -> list[tuple[str, BaseSolver | BaseBackend]]:
+    """Return a solver or a backend class built with its defaults, once per method of a solver with methods.
+
+    Each comes with its name, such as `SDESolver(method='heun')`.
+    """
+    methods = getattr(runner, '_methods', {})
+    if not methods:
+        return [(runner.__name__, runner())]
+    return [(f'{runner.__name__}(method={method!r})', runner(method=method)) for method in methods]
+
+
+def _supported_rows(runners: Iterable[tuple[str, BaseSolver | BaseBackend]]) -> list[list[str]]:
     """Return the supported time, space, and law kinds of solvers or backends.
 
     There is one row each.
     """
     rows = []
-    for runner in runners:
+    for name, runner in runners:
         tags = _runner_tags(runner)
         rows.append(
             [
-                f'`{runner.__name__}`',
+                f'`{name}`',
                 _values(tags.time, TimeTag),
                 _values(tags.space, SpaceTag),
                 _values(tags.law_forms),
@@ -111,9 +122,9 @@ def _supported_rows(runners: Iterable[type[BaseSolver] | type[BaseBackend]]) -> 
     return rows
 
 
-def _runner_tags(runner: type[BaseSolver] | type[BaseBackend]) -> SolverTags | BackendTags:
-    """Return the solver or backend tags of a solver or a backend class built with its defaults."""
-    tags = runner().get_tags()
+def _runner_tags(runner: BaseSolver | BaseBackend) -> SolverTags | BackendTags:
+    """Return the solver or backend tags of a solver or a backend."""
+    tags = runner.get_tags()
     found = tags.solver_tags or tags.backend_tags
     if found is None:
         raise NotImplementedError
@@ -121,12 +132,14 @@ def _runner_tags(runner: type[BaseSolver] | type[BaseBackend]) -> SolverTags | B
 
 
 def _fits(runner: type[BaseSolver] | type[BaseBackend], held: SystemTags) -> bool:
-    """Check whether a solver or a backend class built with its defaults fits system tags."""
-    try:
-        check_compatible(runner(), Tags('system', system_tags=held))
-    except TagError:
-        return False
-    return True
+    """Check whether a solver or a backend class built with its defaults, with any of its methods, fits system tags."""
+    for _, variant in _variants(runner):
+        try:
+            check_compatible(variant, Tags('system', system_tags=held))
+        except TagError:
+            continue
+        return True
+    return False
 
 
 def _declares_support(runner: type[BaseSolver] | type[BaseBackend]) -> bool:
@@ -135,7 +148,7 @@ def _declares_support(runner: type[BaseSolver] | type[BaseBackend]) -> bool:
     Generic classes do not.
     """
     try:
-        _runner_tags(runner)
+        _runner_tags(runner())
     except (NotImplementedError, TypeError):
         return False
     return True
@@ -248,7 +261,7 @@ def _fact_sheet(
         facts = []
     runners = [runner for runner in _public_classes(solvers, BaseSolver) if _declares_support(runner)]
     accepted = [runner for runner in runners if _fits(runner, held)]
-    times = {time for runner in accepted for time in _runner_tags(runner).time}
+    times = {time for runner in accepted for _, variant in _variants(runner) for time in _runner_tags(variant).time}
     engines = [runner for runner in _public_classes(backends, BaseBackend) if _declares_support(runner)]
     compiled = [runner for runner in engines if _fits(runner, held)]
     if family != 'systems' and not issubclass(item, BaseNeighborhood):
@@ -436,12 +449,12 @@ The decay has the law kind `rate` and the time `continuous`, and the tank falls 
 
 ## An incompatible interaction
 
-The same reaction drawn as random events returns a `jump` law, which `EulerSolver` does not draw, so `prepare`
-raises a `TagError` that names the law kind.
+The same reaction drawn as random events returns a `jump` law, which `RungeKuttaSolver(method='euler')` does not draw,
+so `prepare` raises a `TagError` that names the law kind.
 
 ```python
 from skcomplex.core.components.elements import Element
-from skcomplex.core.engine.solvers import EulerSolver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import TagError
 from skcomplex.core.systems import System
 from skcomplex.systems.general.reactions import ReactionInteraction
@@ -450,15 +463,15 @@ tank = Element('tank', values={'x': 10.0})
 decay = ReactionInteraction('decay', target='tank', reactants={'x': 1}, k=0.5, mode='jump')
 sorted(decay.get_tags().system_tags.laws)
 try:
-    System(elements=[tank], interactions=[decay], solver=EulerSolver()).prepare()
+    System(elements=[tank], interactions=[decay], solver=RungeKuttaSolver(method='euler')).prepare()
 except TagError as error:
     message = str(error)
 message
 assert 'laws jump' in message
 ```
 
-The reaction has the law kind `jump`. The message says that `EulerSolver` does not support it, and asks for a solver
-that supports it or for none.
+The reaction has the law kind `jump`. The message says that `RungeKuttaSolver(method='euler')` does not support it, and
+asks for a solver that supports it or for none.
 """
     facts = _facts(_family_classes(interactions), 'interactions')
     header = ['Interaction', 'Roles and accepted domains', 'Law kinds']
@@ -505,11 +518,12 @@ The law kind is `jump`, and with the seed 0 the queue holds 11 after five time u
 
 ## An incompatible law
 
-`EulerSolver` integrates rates and does not draw jumps, so `prepare` raises a `TagError` that names the law kind.
+`RungeKuttaSolver(method='euler')` integrates rates and does not draw jumps, so `prepare` raises a `TagError` that names
+the law kind.
 
 ```python
 from skcomplex.core.components.elements import Element
-from skcomplex.core.engine.solvers import EulerSolver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import TagError
 from skcomplex.core.systems import System
 from skcomplex.systems.general.reactions import ReactionInteraction
@@ -517,15 +531,15 @@ from skcomplex.systems.general.reactions import ReactionInteraction
 queue = Element('queue', values={'x': 0.0})
 arrive = ReactionInteraction('arrive', target='queue', products={'x': 1}, k=2.0, mode='jump')
 try:
-    System(elements=[queue], interactions=[arrive], solver=EulerSolver()).prepare()
+    System(elements=[queue], interactions=[arrive], solver=RungeKuttaSolver(method='euler')).prepare()
 except TagError as error:
     message = str(error)
 message
 assert 'laws jump' in message
 ```
 
-The message says that `EulerSolver` does not support the law kind `jump`, and asks for a solver that supports it or
-for none, which lets the tags choose the default.
+The message says that `RungeKuttaSolver(method='euler')` does not support the law kind `jump`, and asks for a solver
+that supports it or for none, which lets the tags choose the default.
 """
     facts = _facts(_family_classes(laws), 'laws')
     return _page('Laws', intro, ['Law', 'Kind', 'Time', 'Space', 'Randomness'], rows, f'{facts}\n\n{examples.strip()}')
@@ -573,8 +587,8 @@ A lattice of 4 by 4 sites has the space tag `lattice`.
     )
 
 
-def _solver_form(solver: type[BaseSolver]) -> str:
-    """Return the form of the problems a solver class solves."""
+def _solver_form(solver: BaseSolver | BaseBackend) -> str:
+    """Return the form of the problems a solver solves."""
     tags = _runner_tags(solver)
     return tags.form if isinstance(tags, SolverTags) else ''
 
@@ -584,36 +598,42 @@ def _solvers_page() -> str:
 
     It shows the form and the supported tags of every solver.
     """
-    found = [solver for solver in _public_classes(solvers, BaseSolver) if _declares_support(solver)]
-    ordered = sorted(found, key=lambda solver: (_solver_form(solver).lower(), solver.__name__))
+    found = [
+        variant
+        for solver in _public_classes(solvers, BaseSolver)
+        if _declares_support(solver)
+        for variant in _variants(solver)
+    ]
+    ordered = sorted(found, key=lambda variant: (_solver_form(variant[1]).lower(), variant[0]))
     rows = [
         [row[0], _solver_form(solver), *row[1:]]
-        for solver, row in zip(ordered, _supported_rows(ordered), strict=True)
+        for (_, solver), row in zip(ordered, _supported_rows(ordered), strict=True)
     ]
     intro = """
 A solver steps a system through time, or solves a static system at once. `get_tags()` of a solver returns its form
 and the times, spaces, and law forms it runs in `solver_tags`. `prepare` compares them with the tags the laws of the
 system show, and raises a `TagError` when the solver lacks one. Leave the solver out and the tags of the compiled system
-choose the default solver. The table lists the tags of every solver, grouped by the mathematical form it solves.
+choose the default solver. The table lists the tags of every solver, and of every method of a solver that takes
+several, grouped by the mathematical form it solves.
 """
     examples = """
 ## A compatible solver
 
 A rate with a noise term returns a `rate` and a `noise` law, which together form a stochastic differential equation.
-`EulerMaruyamaSolver` supports both.
+`SDESolver` supports both.
 
 ```python
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import NoiseLaw, RateLaw
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver
+from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.core.systems import System
 
 tank = Element('tank', values={'x': 10.0})
 laws = lambda s: [RateLaw(s.target.x, -0.5 * s.target.x), NoiseLaw(s.target.x, 0.1)]
 decay = Interaction('decay', roles={'target': 'tank'}, laws=laws)
-system = System(elements=[tank], interactions=[decay], solver=EulerMaruyamaSolver(), random_state=0).prepare()
-system.form_, sorted(EulerMaruyamaSolver().get_tags().solver_tags.law_forms)
+system = System(elements=[tank], interactions=[decay], solver=SDESolver(), random_state=0).prepare()
+system.form_, sorted(SDESolver().get_tags().solver_tags.law_forms)
 round(system.simulate(until=1).get_values('tank.x')[-1], 2)
 ```
 
@@ -623,13 +643,13 @@ decay without noise.
 
 ## An incompatible solver
 
-`RK4Solver` integrates deterministic equations and does not run noise laws, so `prepare` raises a `TagError`.
+`RungeKuttaSolver` integrates deterministic equations and does not run noise laws, so `prepare` raises a `TagError`.
 
 ```python
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import NoiseLaw, RateLaw
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import TagError
 from skcomplex.core.systems import System
 
@@ -637,15 +657,15 @@ tank = Element('tank', values={'x': 10.0})
 laws = lambda s: [RateLaw(s.target.x, -0.5 * s.target.x), NoiseLaw(s.target.x, 0.1)]
 decay = Interaction('decay', roles={'target': 'tank'}, laws=laws)
 try:
-    System(elements=[tank], interactions=[decay], solver=RK4Solver()).prepare()
+    System(elements=[tank], interactions=[decay], solver=RungeKuttaSolver()).prepare()
 except TagError as error:
     message = str(error)
 message
 assert 'does not fit the law forms noise' in message
 ```
 
-The message names `RK4Solver`, the law form it does not run, the law forms it runs, and the solvers whose tags fit the
-laws.
+The message names `RungeKuttaSolver`, the law form it does not run, the law forms it runs, and the solvers whose tags
+fit the laws.
 """
     return _page('Solvers', intro, ['Solver', 'Form', 'Time', 'Space', 'Law forms'], rows, examples)
 
@@ -653,7 +673,7 @@ laws.
 def _backends_page() -> str:
     """Return the page of backends, with the supported tags of every backend."""
     found = [backend for backend in _public_classes(backends, BaseBackend) if _declares_support(backend)]
-    rows = _supported_rows(found)
+    rows = _supported_rows([variant for backend in found for variant in _variants(backend)])
     intro = """
 A backend turns the compiled laws of a system into numeric functions, with NumPy, Numba, or JAX.
 `get_tags()` of a backend returns the times, spaces, and law forms it can write functions for in `backend_tags`.

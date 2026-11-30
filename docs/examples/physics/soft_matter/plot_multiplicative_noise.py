@@ -17,7 +17,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from skcomplex.core.analysis import distribution
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver
+from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.physics.soft_matter import MultiplicativeNoiseSystem
 
@@ -25,7 +25,7 @@ SYSTEM = 'multiplicative_noise'
 
 system = MultiplicativeNoiseSystem(n_particles=8, L=10.0, convention='ito', random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=10)
-solver = EulerMaruyamaSolver(dt=0.01)
+solver = SDESolver(dt=0.01)
 trajectory = system.set_params(solver=solver).prepare().simulate(until=299, dt=0.1, observers=[observer])
 
 # %%

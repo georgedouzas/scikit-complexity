@@ -230,7 +230,7 @@ from sage.all__sagemath_symbolics import sqrt
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.engine.solvers import Yoshida4Solver
+from skcomplex.core.engine.solvers import SymplecticSolver
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 
@@ -253,13 +253,13 @@ class Gravity(Interaction):
 
 
 planet = Element('planet', values={'x': 1.0, 'y': 0.0, 'px': 0.0, 'py': 1.0})
-system = System(elements=[planet], interactions=[Gravity('gravity')], solver=Yoshida4Solver(dt=0.01)).prepare()
+system = System(elements=[planet], interactions=[Gravity('gravity')], solver=SymplecticSolver(order=4, dt=0.01)).prepare()
 round(float(system.simulate(until=6.2832, dt=1.0).get_values('planet.x')[-1]), 6)
 ```
 
 The planet returns to `x = 1.0` after one period `2 pi` of its circular orbit.
 
-The [solver](../glossary.md#solver) `Yoshida4Solver` integrates a separable Hamiltonian at fourth order by three
+The [solver](../glossary.md#solver) `SymplecticSolver(order=4)` integrates a separable Hamiltonian at fourth order by three
 velocity Verlet steps. It first splits the states into two blocks whose rates read only the other block. It keeps the
 energy bounded over long runs.
 

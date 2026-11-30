@@ -16,7 +16,7 @@ down and the fraction of defectors across, empty beyond the slanted face.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.social.cooperation import TrimorphicMultilevelSelectionSystem
 
@@ -25,7 +25,7 @@ CELLS = 30
 
 system = TrimorphicMultilevelSelectionSystem(cells=CELLS)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', primary='groups/x', interval=1)
-trajectory = system.set_params(solver=RK4Solver(dt=0.01)).prepare().simulate(observers=[observer])
+trajectory = system.set_params(solver=RungeKuttaSolver(dt=0.01)).prepare().simulate(observers=[observer])
 
 # %%
 # Where the groups go
@@ -47,7 +47,7 @@ simplex.set_title('Density of groups at t = 30')
 fig.colorbar(image, ax=simplex)
 for victory in ('defectors', 'payoff'):
     model = TrimorphicMultilevelSelectionSystem(cells=CELLS, victory=victory)
-    run = model.set_params(solver=RK4Solver(dt=0.01)).prepare().simulate()
+    run = model.set_params(solver=RungeKuttaSolver(dt=0.01)).prepare().simulate()
     values = run.get_values('groups.x').reshape(-1, CELLS, CELLS)
     shares.plot(run.times, 1 - (values * weights * defectors).sum(axis=(1, 2)), label=f'non-defectors, {victory}')
     shares.plot(

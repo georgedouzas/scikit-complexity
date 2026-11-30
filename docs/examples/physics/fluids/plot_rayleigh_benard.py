@@ -17,7 +17,7 @@ warm and cold plumes side by side.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from skcomplex.core.engine.solvers import ETDRK4Solver
+from skcomplex.core.engine.solvers import SplitSolver
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.physics.fluids import RayleighBenardSystem
 
@@ -25,7 +25,7 @@ SYSTEM = 'rayleigh_benard'
 
 system = RayleighBenardSystem(Ra=2000.0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', primary='flow/theta', interval=1)
-solver = ETDRK4Solver(dt=0.005)
+solver = SplitSolver(method='etdrk4', dt=0.005)
 trajectory = system.set_params(solver=solver).prepare().simulate(dt=0.05, observers=[observer])
 
 # %%

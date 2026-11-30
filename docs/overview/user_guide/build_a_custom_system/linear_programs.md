@@ -157,7 +157,7 @@ flowing.round(3).tolist(), stepped.simulate(until=2).get_values('store.stock').t
 Both stores hold 7 after one unit of time and 14 after two, since the roads carry 7 at every time.
 
 - Beside rate laws, the system flows in continuous time, and the drift solves the program first at each evaluation.
-  This is the direct approach. Its right side is only piecewise smooth, so fixed steps, such as `RK4Solver`, suit it
+  This is the direct approach. Its right side is only piecewise smooth, so fixed steps, such as `RungeKuttaSolver`, suit it
   better than an adaptive integrator.
 - Beside update laws, the system steps in discrete time, and each step solves the program first.
 - Alone, each frame solves the program from the current parameters.

@@ -217,18 +217,18 @@ not fit the tags of the system with a [TagError][skcomplex.core.errors.TagError]
 `check_compatible`, before it lowers anything.
 
 ```python continuation
-from skcomplex.core.engine.solvers import IterationSolver, RK4Solver
+from skcomplex.core.engine.solvers import IterationSolver, RungeKuttaSolver
 from skcomplex.core.errors import TagError
 
-fits = tags.law_forms <= RK4Solver().get_tags().solver_tags.law_forms
+fits = tags.law_forms <= RungeKuttaSolver().get_tags().solver_tags.law_forms
 try:
     system.set_params(solver=IterationSolver()).prepare().simulate(until=20)
 except TagError as error:
     message = str(error)
-fits, message, system.set_params(solver=RK4Solver()).prepare().simulate(until=20, dt=1.0).get_values('prey.x').round(1)[:6].tolist()
+fits, message, system.set_params(solver=RungeKuttaSolver()).prepare().simulate(until=20, dt=1.0).get_values('prey.x').round(1)[:6].tolist()
 ```
 
-`RK4Solver`, the classical Runge-Kutta method of order four, integrates the rates of the model, and its run matches the
+`RungeKuttaSolver`, the classical Runge-Kutta method of order four, integrates the rates of the model, and its run matches the
 default solver of the build tutorial: 30.0, 46.4, 68.5, 81.2, 48.8, 18.6 thousand hares from 1900 to 1905.
 `IterationSolver`, which iterates maps, does not run the time `continuous`, and the message says so. The
 [solvers page](../../components/solvers.md) lists what every solver supports, and the

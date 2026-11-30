@@ -103,7 +103,7 @@ A system or partition whose only laws are such jumps compiles to the renewal for
 renewal to renewal with no time grid, and a frame holds the states the last renewal at or before its time set.
 
 These jumps also combine with rate and noise laws on the same states, which evolve them between renewals.
-`RK4Solver` and `EulerMaruyamaSolver` stop every member at its own renewals when the members do not interact. When a
+`RungeKuttaSolver` and `SDESolver` stop every member at its own renewals when the members do not interact. When a
 law sums over the group, they split the step at every renewal time for all members. Other steppers reject these jumps.
 
 The trajectory records every renewal pass as a `RenewalRecord` among its events, with the time and the member of every
@@ -164,7 +164,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import fractional
-from skcomplex.core.engine.solvers import L1Solver
+from skcomplex.core.engine.solvers import FractionalSolver
 from skcomplex.core.systems import System
 
 
@@ -174,7 +174,7 @@ def relax(s):
 
 
 relaxation = Interaction('relaxation', roles={'target': 'a'}, laws=relax)
-solver = L1Solver(dt=0.01, memory=10.0)
+solver = FractionalSolver(method='l1', dt=0.01, method_params={'memory': 10.0})
 system = System(elements=[Element('a', values={'x': 1.0})], interactions=[relaxation], solver=solver)
 relaxing = system.prepare().simulate(until=20, dt=1.0)
 solution = symbolic(system, kind='solve', use_initial_state=True).solutions['a.x'].rhs()
@@ -193,10 +193,10 @@ A system with a state of a fractional order compiles to the fractional form, wit
 in `problem.orders`. The states of order 1 of the same system keep their ordinary equations. Three steppers integrate
 the fractional form on a fixed grid from the start of the run, so frames must fall on multiples of their `dt`.
 
-- `GrunwaldLetnikovSolver(dt, memory=None)` weighs the past states with the binomial weights
+- `FractionalSolver(method='grunwald-letnikov', dt=dt, method_params={'memory': None})` weighs the past states with the binomial weights
   `(-1)^j binomial(alpha, j)`.
-- `L1Solver(dt, memory=None)` interpolates the state linearly between grid points inside the Caputo integral.
-- `FractionalABMSolver(dt)` is the predictor-corrector of Diethelm, Ford, and Freed, of order `1 + alpha` for smooth
+- `FractionalSolver(method='l1', dt=dt, method_params={'memory': None})` interpolates the state linearly between grid points inside the Caputo integral.
+- `FractionalSolver(dt=dt)` is the predictor-corrector of Diethelm, Ford, and Freed, of order `1 + alpha` for smooth
   solutions, and the default.
 
 The two explicit schemes are of order 1. All three keep the whole history, so a run of `n` steps costs `n^2`

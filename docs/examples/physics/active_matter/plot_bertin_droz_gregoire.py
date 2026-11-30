@@ -18,7 +18,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from skcomplex.core.components import Observable
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.physics.active_matter import BertinDrozGregoireSystem
 
@@ -39,7 +39,7 @@ def polar_order(_, values):
 observables = [Observable('polar_order', function=polar_order)]
 system = BertinDrozGregoireSystem(positions=1, angles=ANGLES, density=2 * TRANSITION)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', primary='observables', interval=1)
-solver = RK4Solver(dt=0.2)
+solver = RungeKuttaSolver(dt=0.2)
 trajectory = (
     system.set_params(solver=solver, observables=observables).prepare().simulate(until=60, dt=1.0, observers=[observer])
 )

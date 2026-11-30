@@ -324,12 +324,12 @@ error = np.abs(trajectory.get_values('charge.x') - erfcx(0.8 * np.sqrt(trajector
 system.form_, type(system.solver_).__name__, bool(error < 1e-4)
 ```
 
-The system prepares fractional differential equations, picks the predictor-corrector `FractionalABMSolver`, and
+The system prepares fractional differential equations, picks the predictor-corrector `FractionalSolver`, and
 follows the exact solution to within `1e-4`.
 
 **How the engine runs it.** Sage has no fractional derivative, so `fractional` carries the order and `prepare` reads
 it. The state gets the order of its derivative, and a system with such a state is solved by a Caputo solver on a fixed
-grid from the start of the run: `FractionalABMSolver` by default, or `L1Solver` and `GrunwaldLetnikovSolver` given as
+grid from the start of the run: `FractionalSolver` by default, or `FractionalSolver(method='l1')` and `FractionalSolver(method='grunwald-letnikov')` given as
 the system's `solver`. The order 1 is the ordinary first derivative, so a sweep over the order reaches the ordinary
 equation, solved by the default solver of ordinary equations.
 
@@ -740,7 +740,7 @@ round(float(positions[-1].var()), 1)
 The variance at time 2 is 2.0, which is `2 D t` for `D = 0.5`.
 
 **How the engine runs it.** The law needs continuous time. The compiler builds the stochastic form, and
-`EulerMaruyamaSolver` draws one increment per process and step. The `convention`, Itô, Stratonovich, or anti-Itô, adds
+`SDESolver` draws one increment per process and step. The `convention`, Itô, Stratonovich, or anti-Itô, adds
 its drift correction at compile time, so every solver integrates the Itô form.
 
 **How it combines.** It adds to the `RateLaw`s of the same state. Every member and component gets its own process,
@@ -815,7 +815,7 @@ The position reads 1, 0, -1, 0, and 1 over one period, which is `cos(2 t)`.
 
 **How the engine runs it.** The law needs continuous time. Rates on the same state add, and the compiler writes a
 state whose laws reach its derivative of order `k` as `k` states of order 1. `ScipyODESolver` integrates the result by
-default, and fixed step solvers such as `RK4Solver` take the same problem.
+default, and fixed step solvers such as `RungeKuttaSolver` take the same problem.
 
 **How it combines.** Every mechanism adds its own rate law, so a growth and a predation superpose on one state.
 Interactions of one element, of neighbours, and of pairs return rate laws. A `NoiseLaw` adds a random part.

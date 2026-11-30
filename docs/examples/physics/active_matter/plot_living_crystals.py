@@ -18,7 +18,7 @@ import numpy as np
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver
+from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.physics.active_matter import LivingCrystalsSystem
 
@@ -26,7 +26,7 @@ SYSTEM = 'living_crystals'
 
 system = LivingCrystalsSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-solver = EulerMaruyamaSolver(dt=0.002)
+solver = SDESolver(dt=0.002)
 trajectory = system.set_params(solver=solver).prepare().simulate(until=40, dt=0.2, observers=[observer])
 
 # %%

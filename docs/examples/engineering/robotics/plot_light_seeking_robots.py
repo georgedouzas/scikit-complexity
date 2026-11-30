@@ -16,7 +16,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import rerun.blueprint as rrb
 
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver
+from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.engineering.robotics import LightSeekingRobotsSystem
 
@@ -37,7 +37,7 @@ blueprint = rrb.Blueprint(
     rrb.TopPanel(state='hidden'),
     collapse_panels=True,
 )
-solver = EulerMaruyamaSolver(dt=0.01)
+solver = SDESolver(dt=0.01)
 system = LightSeekingRobotsSystem(solver=solver, random_state=0).prepare()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
 trajectory = system.simulate(until=100.0, dt=0.5, observers=[observer])

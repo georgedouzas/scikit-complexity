@@ -197,7 +197,9 @@ bad argument is built without error. Preparing it, alone or within its system, r
 private hook `_check`, which begins with `super()._check()` and which `prepare` calls before `_prepare`. The base of the
 components checks the label and the allowed values first, and then the component checks its own arguments, naming
 itself and the parameter, before `_prepare` sets any attribute that ends in `_`. Solvers, backends, and observers
-check their options in the same hook.
+check their options in the same hook. A solver with several schemes takes the scheme as `method` and its settings as
+`method_params`, such as `RungeKuttaSolver(method='ssprk', method_params={'order': 2})`, and lists every method with
+the defaults of its settings in the private class attribute `_methods`, which the base solver checks.
 
 ```python
 from skcomplex.core.components.elements import Element
@@ -248,11 +250,11 @@ package has two subpackages.
 from skcomplex.core.base import BaseConfig
 from skcomplex.core.components.base import BaseComponent
 from skcomplex.core.components.elements import Element
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.systems import BaseSystem, System
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
-[issubclass(cls, BaseComponent) for cls in (Element, System, LotkaVolterraSystem)], issubclass(RK4Solver, BaseConfig)
+[issubclass(cls, BaseComponent) for cls in (Element, System, LotkaVolterraSystem)], issubclass(RungeKuttaSolver, BaseConfig)
 ```
 
 All four checks return `True`. Every component, an element, an interaction, a law, and a system, derives from

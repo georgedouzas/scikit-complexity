@@ -15,7 +15,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import rerun.blueprint as rrb
 
-from skcomplex.core.engine.solvers import CoSimulationSolver, RK4Solver
+from skcomplex.core.engine.solvers import CoSimulationSolver, RungeKuttaSolver
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.systems_biology import RegulatoryFBASystem
 
@@ -24,7 +24,7 @@ FRAME = 0.05
 
 blueprint = rrb.Blueprint(rrb.TimeSeriesView(origin='culture', name='culture'), collapse_panels=True)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=2)
-solver = CoSimulationSolver(sync_dt=FRAME, solvers={'culture': RK4Solver(dt=0.005)})
+solver = CoSimulationSolver(sync_dt=FRAME, solvers={'culture': RungeKuttaSolver(dt=0.005)})
 trajectory = RegulatoryFBASystem(solver=solver).prepare().simulate(dt=FRAME, observers=[observer])
 
 # %%

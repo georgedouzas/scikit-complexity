@@ -11,13 +11,13 @@ to the codifferential of the field at every time.
 
 import matplotlib.pyplot as plt
 
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.economics.finance import GaugeArbitrageMarketSystem
 
 SYSTEM = 'gauge_arbitrage_market'
 
-system = GaugeArbitrageMarketSystem(solver=RK4Solver(dt=0.02)).prepare()
+system = GaugeArbitrageMarketSystem(solver=RungeKuttaSolver(dt=0.02)).prepare()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 trajectory = system.simulate(observers=[observer])
 

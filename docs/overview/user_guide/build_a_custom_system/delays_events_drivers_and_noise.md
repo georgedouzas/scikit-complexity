@@ -125,7 +125,7 @@ example grows an asset at the rate 0.5 with a noise of amplitude `0.8 x`.
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import NoiseLaw, RateLaw
-from skcomplex.core.engine.solvers import MilsteinSolver
+from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.core.systems import System
 
 
@@ -136,7 +136,7 @@ def grow(s):
 
 asset = Element('asset', values={'x': 1.0, 'mu': 0.5, 'sigma': 0.8})
 growing = Interaction('growth', roles={'target': 'asset'}, laws=grow)
-growth = System(elements=[asset], interactions=[growing], solver=MilsteinSolver(dt=0.01), random_state=0)
+growth = System(elements=[asset], interactions=[growing], solver=SDESolver(method='milstein', dt=0.01), random_state=0)
 round(float(growth.prepare().simulate(until=1).states[-1][0]), 3)
 ```
 
@@ -144,9 +144,9 @@ The asset is worth 4.235 after one time unit on this draw. The compiler adds the
 `α = 1/2` for Stratonovich and `1` for anti-Itô. So every SDE [solver](../glossary.md#solver) integrates the equivalent
 Itô equation.
 
-- `EulerMaruyamaSolver` has strong order 1/2.
-- `MilsteinSolver`, in Platen's derivative-free form, has strong order 1 for diagonal noise.
-- `HeunSolver` averages the drift over every step.
+- `SDESolver` has strong order 1/2.
+- `SDESolver(method='milstein')`, in Platen's derivative-free form, has strong order 1 for diagonal noise.
+- `SDESolver(method='heun')` averages the drift over every step.
 
 ## Shared and correlated noise
 
@@ -160,7 +160,7 @@ import numpy as np
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import NoiseLaw
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver
+from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role, WienerProcess
 
@@ -182,7 +182,7 @@ processes = ('market', 2, [[1.0, 0.8], [0.8, 1.0]])
 market = System(
     elements=[Element('a', values={'n': 0.0}), Element('b', values={'n': 0.0})],
     interactions=[CorrelatedNoise('drive', first='a', second='b', noise=processes)],
-    solver=EulerMaruyamaSolver(dt=1.0),
+    solver=SDESolver(dt=1.0),
     random_state=0,
 )
 trajectory = market.prepare().simulate(until=2000, dt=1.0)
@@ -226,7 +226,7 @@ from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import NoiseLaw, RateLaw
 from skcomplex.core.components.laws.utils import laplacian
 from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver
+from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.core.systems import System
 
 
@@ -237,7 +237,7 @@ def diffuse(s):
 
 gas = Element('gas', values={'rho': 1.0}, space=LatticeSpace((16, 16)))
 diffusion = Interaction('diffusion', roles={'target': 'gas'}, laws=diffuse)
-system = System(elements=[gas], interactions=[diffusion], solver=EulerMaruyamaSolver(dt=0.01), random_state=0)
+system = System(elements=[gas], interactions=[diffusion], solver=SDESolver(dt=0.01), random_state=0)
 density = system.prepare().simulate(until=5).get_values('gas.rho')
 round(float(density[-1].sum()), 6), bool(density[-1].std() > 0)
 ```
@@ -262,7 +262,7 @@ This section matches a solver to the noise of a system. Solvers and backends dec
 - `'correlated'` is Wiener processes `(label, dimension, covariance)` with a covariance.
 - `'conserved'` is the link processes of conserved noise.
 
-`EulerMaruyamaSolver`, `HeunSolver`, and the NumPy and Numba backends support all four. `MilsteinSolver`, whose
+`SDESolver`, `SDESolver(method='heun')`, and the NumPy and Numba backends support all four. `SDESolver(method='milstein')`, whose
 derivative-free correction holds for diagonal noise only, and `LammpsSolver` support diagonal noise. Validation
 reports a system with shared, correlated, or conserved noise for them before compiling it. The [solvers page](../../../components/solvers.md)
 lists their supported tags.

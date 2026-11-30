@@ -16,7 +16,7 @@ shows the density of a 64 x 64 periodic lattice.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver
+from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.physics.active_matter import TonerTuSystem
 
@@ -24,7 +24,7 @@ SYSTEM = 'toner_tu'
 
 system = TonerTuSystem(shape=(64, 64), random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-solver = EulerMaruyamaSolver(dt=0.02)
+solver = SDESolver(dt=0.02)
 trajectory = system.set_params(solver=solver).prepare().simulate(until=30, dt=0.25, observers=[observer])
 
 # %%

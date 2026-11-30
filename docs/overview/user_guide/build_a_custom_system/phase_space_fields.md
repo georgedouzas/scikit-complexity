@@ -31,7 +31,7 @@ from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import coordinate, divergence
 from skcomplex.core.components.spaces import LatticeSpace, PhaseSpace
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.systems import System
 
 
@@ -46,7 +46,7 @@ x, v = np.arange(32) * 2 * np.pi / 32, space.coordinates_['v']
 start = np.outer(1.0 + 0.5 * np.sin(x), np.exp(-(v**2) / 2) / np.sqrt(2 * np.pi))
 gas = Element('gas', values={'x': start}, space=space)
 streaming = Interaction('stream', roles={'target': 'gas'}, laws=stream)
-system = System(elements=[gas], interactions=[streaming], solver=RK4Solver(dt=0.01))
+system = System(elements=[gas], interactions=[streaming], solver=RungeKuttaSolver(dt=0.01))
 final = system.prepare().simulate(until=0.5, dt=0.1).get_values('gas.x')[-1]
 abs(final.sum() / start.sum() - 1.0) < 1e-12
 ```
@@ -117,7 +117,7 @@ from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import coordinate, integral_transform, integration_variable
 from skcomplex.core.components.spaces import LatticeSpace, PhaseSpace
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.systems import System
 
 
@@ -132,7 +132,7 @@ gain = rho - rho.subs({z: u, u: z}, hold=False)
 space = PhaseSpace(LatticeSpace((1,)), [('z', 50, 0.0, 1.0, False)])
 groups = Element('groups', values={'x': np.ones((1, 50))}, space=space)
 conflict = Interaction('conflict', roles={'target': 'groups'}, laws=fight)
-system = System(elements=[groups], interactions=[conflict], solver=RK4Solver(dt=0.05))
+system = System(elements=[groups], interactions=[conflict], solver=RungeKuttaSolver(dt=0.05))
 final = system.prepare().simulate(until=5.0, dt=1.0).get_values('groups.x')[-1]
 round(float(final.sum() / 50), 10), bool(final[-1] > final[0])
 ```
@@ -168,10 +168,10 @@ so the integral is one.
 ```python
 import numpy as np
 
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.systems.social.cooperation import TrimorphicMultilevelSelectionSystem
 
-system = TrimorphicMultilevelSelectionSystem(cells=20, solver=RK4Solver(dt=0.01)).prepare()
+system = TrimorphicMultilevelSelectionSystem(cells=20, solver=RungeKuttaSolver(dt=0.01)).prepare()
 simplex = system.system_.elements[0].space.prepare()
 trajectory = system.simulate(until=1.0, dt=1.0)
 density = np.asarray(trajectory.get_values('groups.x'))[-1]
@@ -188,7 +188,7 @@ inside the simplex.
   conserved and no density enters the empty cells. A density on a simplex starts at zero in the empty cells.
 - `moment`, `reduce_axes`, `integral_transform`, and `cumulative_integral` weight every cell by its volume.
 - `simulate` rejects a local operator of a field on a simplex, such as `laplacian` or a finite-difference advection,
-  with the issue `law-space`. `SemiLagrangianSolver` refuses partial cells, and `SSPRKSolver` divides its wave speed
+  with the issue `law-space`. `SemiLagrangianSolver` refuses partial cells, and `RungeKuttaSolver(method='ssprk')` divides its wave speed
   by the smallest cell volume.
 - Any space can cut its cells the same way. The engine asks every space for the fraction of its cells inside the
   domain, the open fraction of its faces, and the operators it takes, and a plain lattice answers whole cells, open
@@ -247,9 +247,9 @@ fast and linear, so a semi-Lagrangian step follows it exactly. Collisions are lo
 with a smaller step integrates them.
 
 ```python
-from skcomplex.core.engine.solvers import RK4Solver, SemiLagrangianSolver, StrangSplittingSolver
+from skcomplex.core.engine.solvers import RungeKuttaSolver, SemiLagrangianSolver, StrangSplittingSolver
 
-solver = StrangSplittingSolver(SemiLagrangianSolver(dt=0.1), RK4Solver(dt=0.01), dt=0.1)
+solver = StrangSplittingSolver(SemiLagrangianSolver(dt=0.1), RungeKuttaSolver(dt=0.01), dt=0.1)
 solver.dt
 ```
 
@@ -260,7 +260,7 @@ The block returns `0.1`, the step of the split method. Each solver plays its own
   is stable at any Courant number and conserves the total on periodic axes. Other fluxes raise a named error.
 - `StrangSplittingSolver(transport, collision, dt)` composes a half transport step, a full collision step, and a half
   transport step. The compiled problem keeps the source rates, `problem.sources`, apart from the flux differences.
-- `RK4Solver`, `ScipyODESolver`, and the other method-of-lines solvers accept phase-space fields as well.
+- `RungeKuttaSolver`, `ScipyODESolver`, and the other method-of-lines solvers accept phase-space fields as well.
 
 ## Visualizing
 

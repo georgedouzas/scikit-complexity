@@ -286,7 +286,7 @@ A pendulum in mechanics tunes its solver as well, a fixed step of Runge and Kutt
 its system.
 
 ```python continuation
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 
 
 class PendulumSystem(BaseSystem):
@@ -305,7 +305,7 @@ class PendulumSystem(BaseSystem):
             roles={'target': 'bob'},
             laws=lambda s: [RateLaw(s.target.theta.diff(s.t, 2), -9.81 / self.length * s.target.theta)],
         )
-        self.system_ = System(self.label, elements=[bob], interactions=[gravity], solver=RK4Solver(dt=0.01))
+        self.system_ = System(self.label, elements=[bob], interactions=[gravity], solver=RungeKuttaSolver(dt=0.01))
 
 
 pendulum = PendulumSystem().prepare()

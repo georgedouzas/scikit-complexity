@@ -15,7 +15,7 @@ of the particle jumping between `-1` and `1` in step with the slow forcing of pe
 import matplotlib.pyplot as plt
 import numpy as np
 
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver
+from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.physics.soft_matter import StochasticResonanceSystem
 
@@ -23,7 +23,7 @@ SYSTEM = 'stochastic_resonance'
 
 system = StochasticResonanceSystem(D=0.1, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-solver = EulerMaruyamaSolver(dt=0.05)
+solver = SDESolver(dt=0.05)
 trajectory = system.set_params(solver=solver).prepare().simulate(until=1000, dt=4.0, observers=[observer])
 
 # %%

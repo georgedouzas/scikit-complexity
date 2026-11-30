@@ -18,7 +18,7 @@ import numpy as np
 import rerun as rr
 import rerun.blueprint as rrb
 
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver
+from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.physics.active_matter import ActiveOrnsteinUhlenbeckParticlesSystem
 
@@ -39,7 +39,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-solver = EulerMaruyamaSolver(dt=0.01)
+solver = SDESolver(dt=0.01)
 trajectory = system.set_params(solver=solver).prepare().simulate(dt=0.1, observers=[observer])
 
 # %%

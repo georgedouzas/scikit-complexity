@@ -202,7 +202,7 @@ import tempfile
 from pathlib import Path
 
 from skcomplex.core.analysis import loops
-from skcomplex.core.engine.solvers import EulerSolver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.engine.translators import SystemDynamicsTranslator
 
 text = """
@@ -284,11 +284,11 @@ Time in the module runs from zero, and `Time` in the file becomes `t + START`. T
   over the range is `reduction`, and a read of one subscript is a `reduction` over that member.
 
 The default solver finds the exact solution. Vensim and Stella integrate with Euler steps by default. A run with
-`solver=EulerSolver(dt=module.DT)` and `dt=module.DT` reproduces their run step by step. A run with the default solver
+`solver=RungeKuttaSolver(method='euler', dt=module.DT)` and `dt=module.DT` reproduces their run step by step. A run with the default solver
 differs from it by the Euler error of the time step of the file.
 
 ```python continuation
-stepped = system.set_params(solver=EulerSolver(dt=module.DT)).prepare().simulate(until=module.UNTIL, dt=module.DT)
+stepped = system.set_params(solver=RungeKuttaSolver(method='euler', dt=module.DT)).prepare().simulate(until=module.UNTIL, dt=module.DT)
 final = stepped.get_values('people.population')[-1]
 round(float(final), 3)
 ```

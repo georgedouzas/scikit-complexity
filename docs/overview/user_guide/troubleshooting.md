@@ -91,21 +91,21 @@ Some objects prepare against an owner, such as a solver against the problem it a
 context, they raise this error.
 
 ```python
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import ContextError
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
 system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
 try:
-    RK4Solver().prepare()
+    RungeKuttaSolver().prepare()
 except ContextError as error:
     message = str(error)
-message, system.set_params(solver=RK4Solver()).prepare().simulate(until=2, dt=1.0).get_values('prey.x').round(
+message, system.set_params(solver=RungeKuttaSolver()).prepare().simulate(until=2, dt=1.0).get_values('prey.x').round(
     1
 ).tolist()
 ```
 
-The message reads "RK4Solver prepares on a compiled problem. Pass the problem to `prepare`." The fix gives the solver
+The message reads "RungeKuttaSolver prepares on a compiled problem. Pass the problem to `prepare`." The fix gives the solver
 to the system as its `solver`, and `prepare` of the system compiles the problem and prepares the solver on it. The run
 gives 30.0, 46.4, and 68.5 thousand hares.
 
@@ -142,7 +142,7 @@ Euler drifts off it.
 import numpy as np
 
 from skcomplex.core.components import Observable
-from skcomplex.core.engine.solvers import EulerSolver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import ConservationError
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
@@ -156,7 +156,7 @@ def get_constant(t, values):
 
 constant = Observable('constant', function=get_constant)
 try:
-    system.set_params(solver=EulerSolver(dt=0.1)).set_params(observables=[constant], invariants={'constant': 1e-3}).prepare().simulate(
+    system.set_params(solver=RungeKuttaSolver(method='euler', dt=0.1)).set_params(observables=[constant], invariants={'constant': 1e-3}).prepare().simulate(
         until=20, dt=1.0
     )
 except ConservationError as error:
@@ -165,7 +165,7 @@ message
 ```
 
 The message says that the invariant changed from -2.65142 to -2.64349 at frame 1, beyond its tolerance 0.001. The
-fix is a smaller step, a solver of higher order such as `RK4Solver`, or the default solver, which keeps the constant.
+fix is a smaller step, a solver of higher order such as `RungeKuttaSolver`, or the default solver, which keeps the constant.
 
 ## TensorShapeError
 
@@ -652,7 +652,7 @@ message
 
 The message reads "The LSODA integrator failed at t = 0.99999...: its step makes no progress or the state is not
 finite. Check the system for a solution that blows up." A solver option that is invalid, such as a step that is not
-positive in `RK4Solver(dt=-0.1)`, is no `SolverError` but a `ValidationError`, raised when the system is prepared. A
+positive in `RungeKuttaSolver(dt=-0.1)`, is no `SolverError` but a `ValidationError`, raised when the system is prepared. A
 solver that fails to advance, such as an implicit solve with no solution near the last values, raises the same
 class. A smaller step or a stiff solver fixes that case.
 

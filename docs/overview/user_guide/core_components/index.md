@@ -215,7 +215,7 @@ The kinds of law of a system decide the form of its problem and the default solv
 | Laws | Form | Default solver |
 | --- | --- | --- |
 | `RateLaw` | ordinary differential equations | `ScipyODESolver` with `LSODA` |
-| `RateLaw` and `NoiseLaw` | stochastic differential equations | `EulerMaruyamaSolver` |
+| `RateLaw` and `NoiseLaw` | stochastic differential equations | `SDESolver` |
 | `JumpLaw` | jump process | `GillespieSolver` |
 | `RateLaw` and `ConstraintLaw` | differential-algebraic equations | `ScipyODESolver`, solving the constraints at every step |
 | `UpdateLaw` | discrete map | `IterationSolver` |

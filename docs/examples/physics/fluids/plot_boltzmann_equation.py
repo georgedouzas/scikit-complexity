@@ -18,7 +18,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from skcomplex.core.components import Observable
-from skcomplex.core.engine.solvers import RK4Solver, SemiLagrangianSolver, StrangSplittingSolver
+from skcomplex.core.engine.solvers import RungeKuttaSolver, SemiLagrangianSolver, StrangSplittingSolver
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.physics.fluids import BoltzmannEquationSystem
 
@@ -35,7 +35,7 @@ def density_wave(_, values):
 
 def solver_of(step):
     """Return the Strang splitting of a gas, with a collision step short enough for its Knudsen number."""
-    return StrangSplittingSolver(SemiLagrangianSolver(0.1), RK4Solver(step), 0.1)
+    return StrangSplittingSolver(SemiLagrangianSolver(0.1), RungeKuttaSolver(dt=step), 0.1)
 
 
 observables = [Observable('density_wave', function=density_wave)]

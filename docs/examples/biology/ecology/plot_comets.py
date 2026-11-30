@@ -14,7 +14,7 @@ diffusion coefficients, inoculum, and step of 0.1 h, for the first 14 h.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from skcomplex.core.engine.solvers import IMEXEulerSolver
+from skcomplex.core.engine.solvers import SplitSolver
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.ecology import CometsSystem
 
@@ -26,9 +26,7 @@ INOCULUM_PER_LEVEL = 3.0
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=INTERVAL)
 trajectory = (
-    CometsSystem(shape=SHAPE, solver=IMEXEulerSolver(dt=STEP))
-    .prepare()
-    .simulate(until=14.0, dt=STEP, observers=[observer])
+    CometsSystem(shape=SHAPE, solver=SplitSolver(dt=STEP)).prepare().simulate(until=14.0, dt=STEP, observers=[observer])
 )
 
 # %%

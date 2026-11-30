@@ -82,13 +82,13 @@ repeat any tuned value you want to keep.
 ### Simulating the system your own way
 
 This section picks every setting of a run yourself, such as a fixed-step [solver](glossary.md#solver), which
-`set_params(solver=...)` gives the system before it is prepared. `RK4Solver` integrates ordinary differential equations by the classical Runge-Kutta method with a fixed step.
+`set_params(solver=...)` gives the system before it is prepared. `RungeKuttaSolver` integrates ordinary differential equations by the classical Runge-Kutta method with a fixed step.
 
 ```python
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
-trajectory = LotkaVolterraSystem().set_params(solver=RK4Solver(dt=0.01)).prepare().simulate(until=30.0, dt=0.5)
+trajectory = LotkaVolterraSystem().set_params(solver=RungeKuttaSolver(dt=0.01)).prepare().simulate(until=30.0, dt=0.5)
 trajectory.get_values('predators.x')[-1].round(3)
 ```
 

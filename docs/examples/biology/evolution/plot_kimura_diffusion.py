@@ -13,14 +13,14 @@ lost or fixed. The share of replicates in which the allele fixes is Kimura's fix
 import matplotlib.pyplot as plt
 import numpy as np
 
-from skcomplex.core.engine.solvers import EulerMaruyamaSolver
+from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.evolution import KimuraDiffusionSystem
 
 SYSTEM = 'kimura_diffusion'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-solver = EulerMaruyamaSolver(dt=0.001)
+solver = SDESolver(dt=0.001)
 trajectory = (
     KimuraDiffusionSystem(replicates=200, solver=solver, random_state=0).prepare().simulate(observers=[observer])
 )

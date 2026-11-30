@@ -178,11 +178,11 @@ it, as the tutorial [Check a system](check.md#the-solver) shows. A fixed-step so
 Euler with a step of 0.1 drifts off the orbit, and the [invariant](glossary.md#invariant) catches it.
 
 ```python continuation
-from skcomplex.core.engine.solvers import EulerSolver, RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import ConservationError
 
-rk4 = system.set_params(solver=RK4Solver()).prepare().simulate(until=20, dt=1.0).get_values('prey.x').round(1)[:6].tolist()
-euler = EulerSolver(dt=0.1)
+rk4 = system.set_params(solver=RungeKuttaSolver()).prepare().simulate(until=20, dt=1.0).get_values('prey.x').round(1)[:6].tolist()
+euler = RungeKuttaSolver(method='euler', dt=0.1)
 try:
     system.set_params(solver=euler, observables=[constant], invariants={'constant': 1e-3}).prepare().simulate(until=20, dt=1.0)
 except ConservationError as error:
@@ -190,7 +190,7 @@ except ConservationError as error:
 rk4, message
 ```
 
-`RK4Solver`, the classical Runge-Kutta method of order four, gives the same hares as the default solver. The message
+`RungeKuttaSolver`, the classical Runge-Kutta method of order four, gives the same hares as the default solver. The message
 says that the invariant changed from -2.65142 to -2.64349 at frame 1, time 1, beyond its tolerance. Forward Euler gains
 a little on every turn of the cycle, so a smaller step or a solver of higher order fixes it.
 
@@ -231,7 +231,7 @@ The library has three backends.
 
 - `NumpyBackend` evaluates every law with NumPy arrays.
 - `NumbaBackend` generates one compiled function per form. It adds compiled cell lists for pair [interactions](glossary.md#interaction) and
-  compiled loops for `RK4Solver`, `EulerMaruyamaSolver`, `GillespieSolver`, and `IterationSolver`.
+  compiled loops for `RungeKuttaSolver`, `SDESolver`, `GillespieSolver`, and `IterationSolver`.
 - `JaxBackend` writes discrete maps and ordinary differential equations as pure JAX functions, which JAX traces,
   compiles, and differentiates. It is the backend of the inner system of a system that trains, and a forward backend
   that agrees with NumPy within 1e-10 in double precision.
@@ -344,10 +344,10 @@ example, a gas of 50,000 molecules, shows one.
 
 ```python
 from skcomplex.core.engine.backends import NumbaBackend
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
 
-gas = IdealGasSystem(n_molecules=50_000, random_state=0, solver=RK4Solver(dt=0.01), backend=NumbaBackend())
+gas = IdealGasSystem(n_molecules=50_000, random_state=0, solver=RungeKuttaSolver(dt=0.01), backend=NumbaBackend())
 trajectory = gas.prepare().simulate(until=0.5, dt=0.01)
 trajectory.get_values('gas.x').shape
 ```

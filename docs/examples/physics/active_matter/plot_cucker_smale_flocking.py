@@ -15,13 +15,13 @@ The view shows 50 birds, which end up crossing the plane together.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from skcomplex.core.engine.solvers import RK4Solver
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.physics.active_matter import CuckerSmaleFlockingSystem
 
 SYSTEM = 'cucker_smale_flocking'
 
-solver = RK4Solver(dt=0.05)
+solver = RungeKuttaSolver(dt=0.05)
 system = CuckerSmaleFlockingSystem(random_state=0, solver=solver).prepare()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 trajectory = system.simulate(dt=0.1, observers=[observer])
