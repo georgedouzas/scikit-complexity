@@ -10,13 +10,13 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import GF, QQ, RR, pi, var
 
-from skcomplex.core.components import Entry
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import laplacian
 from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
+from skcomplex.core.engine.problems import Entry
 from skcomplex.core.errors import RoleElementError, RoleError, ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import (

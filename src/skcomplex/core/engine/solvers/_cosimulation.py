@@ -11,14 +11,13 @@ from sage.all__sagemath_symbolics import SR, ZZ, Expression
 from sklearn.base import clone
 
 from ..._tags import SolverTags, Tags
-from ...components import Entry
 from ...enums import FormKind
 from ...errors import ContextError, SolverError, ValidationError
 from ...types import Array
 from ..backends import NumbaBackend, NumpyBackend
 from ..compile._observables import ObservableEvaluator, _HeldReduction
 from ..compile._pass_compiler import PassCompiler
-from ..problems import AgentSnapshotResult, Problem
+from ..problems import AgentSnapshotResult, Entry, Problem
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._partition import Partition
 from ..problems._reduction_kernel import ReductionKernel

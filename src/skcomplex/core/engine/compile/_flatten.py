@@ -11,11 +11,10 @@ import numpy as np
 
 from ...components.elements import BaseElement, Element
 from ...components.interactions import BaseInteraction
-from ...components.interactions._wiener_process import _WienerProcess
 from ...components.spaces import BaseSpace, LatticeSpace, NetworkSpace
 from ...enums import VariableKind
 from ...errors import LabelError, RoleError, SkcomplexError, ValidationError
-from .._utils import binding_of, declarations_of, probe_laws
+from .._utils import _WienerProcess, binding_of, declarations_of, probe_laws
 from ..problems._composite_system import _CompositeSystem
 from ..problems._declared_element import _DeclaredElement
 from ..problems._group_element import _GroupElement

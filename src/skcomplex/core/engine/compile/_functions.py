@@ -11,7 +11,6 @@ from dataclasses import replace
 import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression
 
-from ...components import Entry
 from ...components.laws import JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...components.spaces import Neighborhood
 from ...enums import FormKind
@@ -21,7 +20,7 @@ from .._utils import symbols_of
 from ..backends import BaseBackend, NumpyBackend
 from ..backends._base import _LoweredFunctions
 from ..enums import ReadKind
-from ..problems import Layout, Problem, RunState
+from ..problems import Entry, Layout, Problem, RunState
 from ..problems._composite_system import _CompositeSystem
 from ..problems._draw_kernel import DrawKernel
 from ..problems._draw_recorder import DrawRecorder

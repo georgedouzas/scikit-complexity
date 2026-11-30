@@ -15,11 +15,9 @@ from sage.modules.free_module_element import FreeModuleElement
 from sage.symbolic.function import SymbolicFunction
 from sage.symbolic.operators import FDerivativeOperator
 
-from ...components import Entry
 from ...components.base import BaseComponent
 from ...components.elements import Element
 from ...components.interactions import BaseInteraction
-from ...components.interactions._wiener_process import _WienerProcess
 from ...components.laws import BaseLaw, ConstraintLaw, EventLaw, ObjectiveLaw
 from ...components.laws._linear_program import _LinearProgramLaw
 from ...components.laws._rule import _RuleLaw
@@ -28,10 +26,10 @@ from ...components.spaces import BaseSpace
 from ...enums import ElementKind, FormKind, VariableKind
 from ...errors import PipelineError, SkcomplexError
 from ...types import Array, ProcessKey, VectorFunction
-from .._utils import declarations_of
+from .._utils import _WienerProcess, declarations_of
 from ..backends import BaseBackend
 from ..enums import ReadKind
-from ..problems import Problem
+from ..problems import Entry, Problem
 from ..problems._composite_system import _CompositeSystem
 from ..problems._diffusive_limit import DiffusiveLimit
 from ..problems._draw_kernel import DrawKernel

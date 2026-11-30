@@ -7,21 +7,22 @@ import functools
 import inspect
 import weakref
 from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
 from types import SimpleNamespace
 
 from sage.all__sagemath_symbolics import CC, RR, SR, ZZ, Expression, var
 from sage.all__sagemath_symbolics import vector as sage_vector
 from sage.modules.free_module_element import FreeModuleElement
 
-from ..components import Entry, RoleBinding
+from ..components import RoleBinding
 from ..components._declared_variable import _DeclaredVariable, _Parameter, _State
 from ..components.base import BaseComponent
 from ..components.elements import BaseElement
 from ..components.interactions import BaseInteraction
-from ..components.interactions._wiener_process import _WienerProcess
 from ..enums import VariableKind
 from ..errors import SkcomplexError
 from .problems._compiled_element import _Variable
+from .problems._entry import Entry
 
 WIENER_SIZE = 3
 INSTANCE_VARIABLES: weakref.WeakKeyDictionary[
@@ -526,3 +527,17 @@ def probe_laws(component: object) -> list[object] | None:
         return list(component._get_laws_of(_probe_namespace(component)))
     except (AttributeError, IndexError, KeyError, TypeError, ValueError, ArithmeticError, RuntimeError, SkcomplexError):
         return None
+
+
+@dataclass(frozen=True)
+class _WienerProcess:
+    """A set of Wiener processes that a noise role binds.
+
+    `binding_of` builds it from the tuple `(label, dimension, covariance)` that the role binds.
+    The steps of the `dimension` processes have the covariance `h C` over a time step `h`, with `C` the covariance, or
+    the identity when it is `None`. Interactions that bind processes of one label share them.
+    """
+
+    label: str
+    dimension: int = 1
+    covariance: object = None

@@ -3,23 +3,37 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from typing import cast
 
 import numpy as np
 from sage.structure.element import Matrix
 
-from ...components import TensorEntries
 from ...components._declared_variable import _State
 from ...components.elements import BaseElement
 from ...components.spaces import BaseSpace, CellComplexSpace, LatticeSpace, NetworkSpace
-from ...components.spaces._lattice import _FiniteVolumeScheme
 from ...errors import ValidationError
 from ._group_element import _GroupElement
+from ._tensor_entries import TensorEntries
 
 FIELD_BOUNDARIES = ('periodic', 'zero-flux', 'fixed')
 MATRIX_RANK = 2
 DISCRETIZATIONS = ('finite-difference', 'spectral', 'finite-volume', 'finite-element')
+
+
+@dataclass(frozen=True)
+class _FiniteVolumeScheme:
+    """How a finite-volume field moves its values between cells.
+
+    The field builds it from the scheme of its lattice.
+    `limiter` is the slope limiter of the MUSCL reconstruction, `riemann` the numerical flux, and `speed` the wave
+    speed of the Rusanov flux, one function per dimension, or `None` for the eigenvalues of the flux Jacobians.
+    """
+
+    limiter: str | None = 'minmod'
+    riemann: str = 'rusanov'
+    speed: Callable[..., object] | tuple[Callable[..., object], ...] | None = None
 
 
 class _FieldElement(_GroupElement):
@@ -72,8 +86,11 @@ class _FieldElement(_GroupElement):
             - `'finite-element'`: stiffness and mass matrices assembled on a `CellComplexSpace` of points and cells.
 
         scheme:
-            The limiter, numerical flux, and wave speed of a finite-volume field, which its lattice builds, or `None`
+            The numerical flux of a finite-volume field, `'rusanov'` or `'godunov'`, as its lattice gives it, or `None`
             for the minmod limiter and the Rusanov flux. Fields of other discretizations take none.
+
+        scheme_params:
+            The settings of the scheme, `limiter` and `speed`, as its lattice gives them, or `None` for the defaults.
 
         symmetry:
             The parity of each state by name along every axis of a periodic lattice, `'odd'`, `'even'`, or `None`, which
@@ -102,18 +119,22 @@ class _FieldElement(_GroupElement):
         boundary: Mapping[str, object] | None = None,
         values: Mapping[str, object] | None = None,
         discretization: str = 'finite-difference',
-        scheme: _FiniteVolumeScheme | None = None,
+        scheme: str | None = None,
+        scheme_params: Mapping[str, object] | None = None,
         symmetry: Mapping[str, Sequence[object]] | None = None,
     ) -> None:
         super().__init__(label, element=element, values=values, space=space, on='sites')
         self.boundary = boundary
         self.discretization = discretization
         self.scheme = scheme
+        self.scheme_params = scheme_params
         self.symmetry = symmetry
 
     def _get_scheme(self) -> _FiniteVolumeScheme:
         """Return the scheme of a finite-volume field, the default one without a scheme."""
-        return _FiniteVolumeScheme() if self.scheme is None else self.scheme
+        if self.scheme is None:
+            return _FiniteVolumeScheme()
+        return _FiniteVolumeScheme(riemann=self.scheme, **dict(self.scheme_params or {}))
 
     def _get_tensor_of(self, state: str) -> TensorEntries | None:
         """Return the independent components of a tensor state of the element.

@@ -17,7 +17,6 @@ from sage.sets.real_set import RealSet
 from shapely import Polygon
 from sklearn.base import clone
 
-from ...components import Entry
 from ...components._declared_variable import _DeclaredVariable, _Parameter, _State
 from ...components.base import BaseComponent
 from ...components.elements import BaseElement, Element
@@ -40,7 +39,7 @@ from ...errors import SkcomplexError, SpaceError, ValidationError
 from ...types import MatrixGroup, Member, Period, Quantity, Tensor
 from .._utils import binding_of, bound_labels, declarations_of
 from ..compile._laws import _BilinearLaw
-from ..problems import Problem
+from ..problems import Entry, Problem
 from ..problems._composite_system import _CompositeSystem
 from ..problems._declared_element import _DeclaredElement
 from ..problems._field_element import _FieldElement
@@ -1080,7 +1079,8 @@ class _StateInference:
                 discretization=space.discretization,
                 boundary=space.boundary if isinstance(space.boundary, Mapping) else None,
                 symmetry=space.symmetry,
-                scheme=space._get_scheme(),
+                scheme=space.scheme,
+                scheme_params=space.scheme_params,
             )
         mesh = isinstance(space, CellComplexSpace) and space._is_mesh()
         boundary = space.boundary if isinstance(space, CellComplexSpace) else None

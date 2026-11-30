@@ -12,9 +12,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import RR, SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components import Entry
 from ...components.interactions import BaseInteraction
-from ...components.interactions._wiener_process import _WienerProcess
 from ...components.laws.utils._reductions import MAX_NEIGHBOR_HYPEREDGE_SIZE
 from ...components.spaces import (
     BaseSpace,
@@ -27,9 +25,9 @@ from ...components.spaces import (
 from ...enums import VariableKind
 from ...errors import LabelError, RoleError, ValidationError
 from ...types import Indices
-from .._utils import binding_of, bound_labels, declarations_of, domain_of, symbol, vector
+from .._utils import _WienerProcess, binding_of, bound_labels, declarations_of, domain_of, symbol, vector
 from ..enums import ReadKind
-from ..problems import Problem
+from ..problems import Entry, Problem
 from ..problems._declared_element import _DeclaredElement
 from ..problems._field_element import _FieldElement
 from ..problems._group_element import _GroupElement

@@ -8,8 +8,8 @@ from dataclasses import dataclass
 
 from sage.all__sagemath_symbolics import RR
 
+from .._tags import get_domain_kind
 from ..types import MatrixGroup, PowerSeries
-from ._entry import Entry
 from ._role_binding import RoleBinding
 
 type _Declaration = _State | _Parameter | RoleBinding
@@ -174,7 +174,7 @@ class _State:
             return 'power series'
         if self.domain is None or self.domain is object:
             return None
-        return str(Entry._get_domain_kind(self.domain))
+        return str(get_domain_kind(self.domain))
 
 
 @dataclass(frozen=True)

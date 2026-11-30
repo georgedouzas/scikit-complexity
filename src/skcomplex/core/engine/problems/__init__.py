@@ -10,6 +10,7 @@ from ._base import BaseKernel, BasePrinter, BaseRecord, BaseSearch
 from ._base_problem import BaseProblem
 from ._compiled_element import CompiledElement
 from ._diffusive_limit import DiffusiveLimit
+from ._entry import Entry
 from ._expression_printer import ExpressionPrinter
 from ._frame import Frame
 from ._kernel_scope import KernelScope
@@ -24,6 +25,7 @@ from ._partition import Partition
 from ._problem import Problem
 from ._reference import Reference
 from ._run_state import RunState
+from ._tensor_entries import TensorEntries
 from ._transfer_network import LoopTerm, TransferNetwork
 
 __all__: list[str] = [
@@ -35,6 +37,7 @@ __all__: list[str] = [
     'BaseSearch',
     'CompiledElement',
     'DiffusiveLimit',
+    'Entry',
     'ExpressionPrinter',
     'Frame',
     'KernelScope',
@@ -50,5 +53,6 @@ __all__: list[str] = [
     'Problem',
     'Reference',
     'RunState',
+    'TensorEntries',
     'TransferNetwork',
 ]

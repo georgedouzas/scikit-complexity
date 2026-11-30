@@ -6,9 +6,8 @@
 from __future__ import annotations
 
 import itertools
-from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
-from typing import Any, ClassVar
+from collections.abc import Mapping, Sequence
+from typing import ClassVar
 
 import numpy as np
 import numpy.typing as npt
@@ -27,20 +26,6 @@ TRIANGULAR_DIMENSIONS = 2
 DISCRETIZATIONS = ('finite-difference', 'spectral', 'finite-volume')
 SCHEMES = {'rusanov': ('limiter', 'speed'), 'godunov': ('limiter',)}
 LIMITERS = ('minmod', 'van-leer', None)
-
-
-@dataclass(frozen=True)
-class _FiniteVolumeScheme:
-    """How a finite-volume field moves its values between cells.
-
-    The lattice builds it from its scheme.
-    `limiter` is the slope limiter of the MUSCL reconstruction, `riemann` the numerical flux, and `speed` the wave
-    speed of the Rusanov flux, one function per dimension, or `None` for the eigenvalues of the flux Jacobians.
-    """
-
-    limiter: str | None = 'minmod'
-    riemann: str = 'rusanov'
-    speed: Callable[..., object] | tuple[Callable[..., object], ...] | None = None
 
 
 class LatticeSpace(BaseSpace):
@@ -290,13 +275,6 @@ class LatticeSpace(BaseSpace):
                 "'van-leer', or None."
             )
             raise ValidationError(error_msg)
-
-    def _get_scheme(self) -> _FiniteVolumeScheme | None:
-        """Return the finite-volume scheme of the lattice, or `None` for the default."""
-        if self.scheme is None:
-            return None
-        params: dict[str, Any] = dict(self.scheme_params or {})
-        return _FiniteVolumeScheme(riemann=self.scheme, **params)
 
     def _get_edges(self) -> str:
         """Return the edges of the lattice.

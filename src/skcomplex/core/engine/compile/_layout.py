@@ -16,9 +16,7 @@ from sage.all__sagemath_symbolics import CC, RR, ZZ, Expression, I, oo
 from sage.modules.free_module_element import FreeModuleElement
 from sage.sets.real_set import RealSet
 
-from ...components import Entry, TensorEntries
 from ...components.interactions import BaseInteraction
-from ...components.interactions._wiener_process import _WienerProcess
 from ...components.laws._linear_program import _LinearProgramLaw
 from ...components.laws.utils import coordinate
 from ...components.laws.utils._phase import COORDINATE_PREFIX
@@ -26,8 +24,9 @@ from ...components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Netwo
 from ...enums import VariableKind
 from ...errors import LabelError, SpaceError, ValidationError
 from ...types import Array, PowerSeries
-from .._utils import binding_of, components_of, declarations_of, default_of, symbol, vector
+from .._utils import _WienerProcess, binding_of, components_of, declarations_of, default_of, symbol, vector
 from ..enums import ReadKind
+from ..problems import Entry, TensorEntries
 from ..problems._compiled_element import _Variable
 from ..problems._field_element import _FieldElement
 from ..problems._group_element import _GroupElement

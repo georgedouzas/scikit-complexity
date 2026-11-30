@@ -8,7 +8,6 @@ from dataclasses import replace
 
 from sage.all__sagemath_symbolics import SR
 
-from ...components import Entry
 from ...components.laws import BaseLaw, JumpLaw, UpdateLaw
 from ...components.laws._topology_request import _TopologyRequest
 from ...components.spaces import NetworkSpace
@@ -16,7 +15,7 @@ from ...enums import VariableKind
 from ...errors import PipelineError, ValidationError
 from ...types import Array
 from .._utils import declarations_of, declared_variables, default_of
-from ..problems import Layout
+from ..problems import Entry, Layout
 from ..problems._kernel_scope import KernelScope
 from ..problems._law_kernel import LawKernel, _Output
 from ..problems._lowered_kernels import LoweredKernels

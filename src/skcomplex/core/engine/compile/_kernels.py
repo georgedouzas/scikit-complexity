@@ -14,14 +14,13 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components.interactions._wiener_process import _WienerProcess
 from ...components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...components.laws._boundary import _BoundaryLaw
 from ...components.laws._flow_term import FlowTermLaw
 from ...components.laws._rate import _OrderedRateLaw
 from ...errors import PipelineError, ValidationError
 from ...types import Call, ProcessKey
-from .._utils import components_of, symbols_of
+from .._utils import _WienerProcess, components_of, symbols_of
 from ..enums import ReadKind
 from ..problems import Layout
 from ..problems._kernel_scope import KernelScope

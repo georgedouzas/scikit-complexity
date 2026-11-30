@@ -9,12 +9,12 @@ from dataclasses import dataclass
 import numpy as np
 import numpy.typing as npt
 
-from ...components import Entry
 from ...components.laws import JumpLaw, UpdateLaw
 from ...components.laws._topology_request import _TopologyRequest
 from ...errors import CapacityError, ValidationError
 from ...types import Array, Indices, Pair
 from ._base import BaseKernel
+from ._entry import Entry
 from ._law_kernel import LawKernel
 from ._neighbor_search import ACTIVE_THRESHOLD
 from ._neighborhood_kernel import _ReductionSchedule

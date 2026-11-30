@@ -14,7 +14,6 @@ from sage.all__sagemath_symbolics import RR, SR, Expression, log
 from sage.modules.free_module_element import FreeModuleElement
 from scipy import stats
 
-from ...components import Entry
 from ...components.laws import BaseLaw, UpdateLaw
 from ...components.laws._draw import _Draw
 from ...components.laws.utils import clip, logistic, stop_gradient, where
@@ -25,6 +24,7 @@ from ...errors import ValidationError
 from ...types import Array, Call, Indices
 from .._utils import components_of, symbol, symbols_of, vector
 from ..enums import ReadKind
+from ..problems import Entry
 from ..problems._draw_kernel import DrawKernel, _NamedDraw
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._kernel_scope import KernelScope

@@ -13,10 +13,10 @@ import scipy.sparse
 from sage.all__sagemath_symbolics import Expression
 from scipy.special import logsumexp
 
-from ...components import Entry
 from ...errors import ValidationError
 from ...types import AnyArray, Array, Indices
 from ._base import BaseKernel
+from ._entry import Entry
 from ._expression_printer import ExpressionPrinter
 from ._run_state import RunState
 

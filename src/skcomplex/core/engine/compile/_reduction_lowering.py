@@ -16,7 +16,6 @@ from sage.all__sagemath_symbolics import RR, SR, Expression, I
 from sage.modules.free_module_element import FreeModuleElement
 from sage.symbolic.operators import add_vararg, mul_vararg
 
-from ...components import Entry
 from ...components.laws import BaseLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...components.laws._boundary import _BoundaryLaw
 from ...components.laws._reduction import _HyperedgeReduction, _NeighborReduction, _Reduction
@@ -37,6 +36,7 @@ from ...errors import PipelineError, RoleError, ValidationError
 from ...types import Call, Indices
 from .._utils import declarations_of, domain_of, symbol, symbols_of, vector
 from ..enums import ReadKind
+from ..problems import Entry
 from ..problems._field_element import _FieldElement
 from ..problems._kernel_scope import KernelScope
 from ..problems._law_kernel import LATTICE_BOUNDARIES

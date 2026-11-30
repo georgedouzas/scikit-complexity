@@ -14,12 +14,11 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components.interactions._wiener_process import _WienerProcess
 from ...components.laws import BaseLaw, NoiseLaw, RateLaw
 from ...components.laws._noise import NOISE_CONVENTIONS
 from ...errors import ValidationError
 from ...types import ProcessKey
-from .._utils import components_of
+from .._utils import _WienerProcess, components_of
 from ..problems._kernel_scope import KernelScope
 from ._base import BasePass
 from ._compilation import Compilation, _Declarations

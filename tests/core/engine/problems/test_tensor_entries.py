@@ -1,9 +1,9 @@
-"""Test the tensor spec."""
+"""Test the `_tensor_entries` module of `skcomplex.core.engine.problems`."""
 
 import numpy as np
 import pytest
 
-from skcomplex.core.components import TensorEntries
+from skcomplex.core.engine.problems import TensorEntries
 from skcomplex.core.errors import ValidationError
 
 

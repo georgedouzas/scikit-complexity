@@ -14,7 +14,6 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression, I, function
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components import Entry
 from ...components._declared_variable import _State
 from ...components.elements import Element
 from ...components.interactions import BaseInteraction
@@ -26,7 +25,7 @@ from ...errors import ValidationError
 from ...types import AnyArray, Array, Indices, Observable
 from .._utils import binding_of, bound_labels, declarations_of, symbol, symbols_of, vector
 from ..enums import ReadKind
-from ..problems import BaseProblem, Problem, RunState
+from ..problems import BaseProblem, Entry, Problem, RunState
 from ..problems._composite_system import _CompositeSystem
 from ..problems._drive_kernel import DriveKernel
 from ..problems._expression_printer import ExpressionPrinter
