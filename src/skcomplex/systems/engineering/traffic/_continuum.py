@@ -228,7 +228,6 @@ class LighthillWhithamRichardsSystem(BaseSystem):
         0.8
     """
 
-    field = 'engineering/traffic'
     topics = ('traffic', 'field', 'conservation law', 'finite volume', 'shocks', 'pde')
     references = ('Lighthill and Whitham 1955', 'Richards 1956', 'Chowdhury, Santen, and Schadschneider 2000')
     until = 1.0
@@ -329,7 +328,6 @@ class PayneSystem(BaseSystem):
         0.5
     """
 
-    field = 'engineering/traffic'
     topics = ('traffic', 'field', 'conservation law', 'finite volume', 'pde')
     references = ('Payne 1971', 'Chowdhury, Santen, and Schadschneider 2000')
     until = 1.0
@@ -462,7 +460,6 @@ class KernerKonhauserSystem(BaseSystem):
         0.2
     """
 
-    field = 'engineering/traffic'
     topics = ('traffic', 'field', 'conservation law', 'finite volume', 'jams', 'pde')
     references = ('Kerner and Konhäuser 1993', 'Chowdhury, Santen, and Schadschneider 2000')
     until = 100.0
@@ -619,7 +616,6 @@ class GktTrafficSystem(BaseSystem):
         1.2
     """
 
-    field = 'engineering/traffic'
     topics = ('traffic', 'field', 'conservation law', 'finite volume', 'non-local', 'stop-and-go', 'pde')
     references = ('Treiber, Hennecke, and Helbing 1999', 'arXiv:cond-mat/0012229')
     until = 1.0

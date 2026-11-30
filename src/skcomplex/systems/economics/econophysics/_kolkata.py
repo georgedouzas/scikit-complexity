@@ -302,7 +302,6 @@ class KolkataRestaurantSystem(BaseSystem):
         'CrowdAvoidanceInteraction'
     """
 
-    field = 'economics/econophysics'
     topics = ('kolkata paise restaurant', 'agents', 'resource allocation', 'minority game')
     references = ('Chakrabarti et al. 2009', 'Ghosh et al. 2010', 'Carmichael and Hadzikadic 2019 ch. 9')
     until = 100

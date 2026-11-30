@@ -126,7 +126,6 @@ class CometsSystem(BaseSystem):
         ['cells', 'biomass', 'glucose']
     """
 
-    field = 'biology/ecology'
     topics = ('COMETS', 'dynamic flux balance', 'lattice', 'diffusion', 'linear program', 'metabolism')
     references = ('Raman 2021', 'Harcombe et al. 2014')
     until = 14.0

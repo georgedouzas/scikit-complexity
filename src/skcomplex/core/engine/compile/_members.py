@@ -97,8 +97,8 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         """
         result: list[BaseLaw] = []
         for law in inputs or []:
-            if isinstance(law, JumpLaw) and isinstance(law.changes, tuple):
-                result.append(JumpLaw(self._lower(law.rate), law.changes))
+            if isinstance(law, JumpLaw) and law.request is not None:
+                result.append(JumpLaw(self._lower(law.rate), request=law.request, request_params=law.request_params))
             elif isinstance(law, JumpLaw):
                 changes: dict[Expression, float] = defaultdict(float)
                 functions: dict[Expression, object] = {}

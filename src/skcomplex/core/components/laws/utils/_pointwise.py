@@ -6,6 +6,7 @@
 from sage.all__sagemath_symbolics import SR, Expression, tanh
 from sage.symbolic.function import BuiltinFunction
 
+from ....errors import ValidationError
 from ._conditions import where
 
 
@@ -60,6 +61,80 @@ def _largest(values: tuple[object, ...]) -> Expression:
     for value in values[1:]:
         result = where(SR(value) > result, value, result)
     return result
+
+
+def maximum(*expressions: object) -> Expression:
+    """Return the largest of several expressions for every member.
+
+    It is `max` of its arguments, such as `maximum(x, y)` that is 2 for `x = 1` and `y = 2`, as NumPy's `maximum`. The
+    largest value over the members of a group is `reduction(x, kind='max')`. It gives the larger of a demand and a
+    floor, the stronger of two signals, and the later of two deadlines.
+
+    Read more in the user guide, under Laws.
+
+    Args:
+        *expressions:
+            The expressions to compare member by member, at least one.
+
+    Returns:
+        value:
+            The largest of the expressions.
+
+    Raises:
+        ValidationError:
+            No expression is given.
+
+    See Also:
+        minimum: Gives the smallest value instead.
+
+    Examples:
+        >>> from sage.all__sagemath_symbolics import var
+        >>> from skcomplex.core.components.laws.utils import maximum
+        >>> x, y = var('x y')
+        >>> maximum(x, y).subs(x=1, y=2)
+        2
+    """
+    if not expressions:
+        error_msg = 'maximum takes at least one expression to compare member by member, but got none.'
+        raise ValidationError(error_msg)
+    return _largest(expressions)
+
+
+def minimum(*expressions: object) -> Expression:
+    """Return the smallest of several expressions for every member.
+
+    It is `min` of its arguments, such as `minimum(x, y)` that is 1 for `x = 1` and `y = 2`, as NumPy's `minimum`. The
+    smallest value over the members of a group is `reduction(x, kind='min')`. It gives the nutrient that limits growth,
+    the smaller of an order and the stock on hand, and the earlier of two deadlines.
+
+    Read more in the user guide, under Laws.
+
+    Args:
+        *expressions:
+            The expressions to compare member by member, at least one.
+
+    Returns:
+        value:
+            The smallest of the expressions.
+
+    Raises:
+        ValidationError:
+            No expression is given.
+
+    See Also:
+        maximum: Gives the largest value instead.
+
+    Examples:
+        >>> from sage.all__sagemath_symbolics import var
+        >>> from skcomplex.core.components.laws.utils import minimum
+        >>> x, y = var('x y')
+        >>> minimum(x, y).subs(x=1, y=2)
+        1
+    """
+    if not expressions:
+        error_msg = 'minimum takes at least one expression to compare member by member, but got none.'
+        raise ValidationError(error_msg)
+    return _smallest(expressions)
 
 
 def hill(x: object, half: object, n: object = 1) -> Expression:

@@ -63,7 +63,7 @@ node in compressed sparse row form.
 This section gives every edge a value of its own, such as the weight of a synapse, and changes it from the values at
 both ends. An [`Element`](../core_components/elements.md#element) with `on='edges'` holds one member per edge of the
 network. An [`Interaction`](../core_components/interactions.md#interaction) with `among`, the group on the nodes, and
-`along=True`, the edges of its network, runs its laws once per edge. In the Hebbian rule, the weight of a synapse grows
+`along='edges'`, the edges of its network, runs its laws once per edge. In the Hebbian rule, the weight of a synapse grows
 with the product of the activities at its two ends. Here the first three neurons of a ring of six are active.
 
 ```python
@@ -79,8 +79,8 @@ from skcomplex.core.types import Role
 
 
 class Hebbian(Interaction):
-    def __init__(self, label, *, among: Role = 'neurons', along=True, eta=1.0):
-        super().__init__(label, among=among, along=along)
+    def __init__(self, label, *, among: Role = 'neurons', along='edges', eta=1.0):
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.eta = eta
 
     def _prepare(self, s):
@@ -101,7 +101,7 @@ other four stay at 0.1.
 
 - The laws read `s.source` and `s.target`, the members at both ends, and `s.edge`, the member of the edge.
 - Rate, noise, and jump laws may target any of the three, and update laws the edge member.
-- `along` takes the name of a layer in place of `True`, such as `along='work'`, for the edges of that layer.
+- `along` takes the name of a layer in place of `True`, such as `along='edges', along_params={'layer': 'work'}`, for the edges of that layer.
 
 ## Hypergraphs and laws per hyperedge
 
@@ -114,7 +114,7 @@ A hyperedge is a set of nodes that interact together, and a hypergraph is a set 
 - an XGI `SimplicialComplex`, whose faces of at least two nodes are its hyperedges.
 
 An [`Interaction`](../core_components/interactions.md#interaction) with `among`, the group on the nodes, and
-`along=('hyperedges', 3)` runs its laws once per hyperedge of three members, and `along='hyperedges'` once per hyperedge
+`along='hyperedges', along_params={'size': 3}` runs its laws once per hyperedge of three members, and `along='hyperedges'` once per hyperedge
 of every size. Here five phase oscillators on a complete graph pull on each other through the three-body term
 `K sin(theta_j + theta_k - 2 theta_i)` over all triangles. The `problem` of a trajectory is the compiled system. Its
 `drift` gives the rates of every state at a time, a state, and parameters, and `problem.states.read` picks the rates of
@@ -137,8 +137,8 @@ from skcomplex.core.types import Role
 
 
 class Triads(Interaction):
-    def __init__(self, label, *, among: Role = 'phases', along=('hyperedges', 3), K=1.0):
-        super().__init__(label, among=among, along=along)
+    def __init__(self, label, *, among: Role = 'phases', along='hyperedges', along_params={'size': 3}, K=1.0):
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.K = K
 
     def _prepare(self, s):
@@ -165,7 +165,7 @@ the hyperedges around every node. The laws of an interaction along hyperedges re
 
 - `s.member`, the focal member,
 - `s.others`, the other members in hyperedge order,
-- `s.members`, which `total`, `mean`, `count`, `maximum`, and `minimum` reduce with `over=s.members`.
+- `s.members`, which `reduction` reduces with `over=s.members`.
 
 A law of the focal member runs once per member of every hyperedge and adds into that member. The compiler builds one
 gather table per size of hyperedge, so the laws run as gathers and scatter-adds on the NumPy and Numba backends. The
@@ -183,7 +183,7 @@ has, and an element on the edges whose edge does not join the first two members 
 ### Random groups and neighbourhoods
 
 This section lets members meet in small groups that form anew at every step. An
-[`Interaction`](../core_components/interactions.md#interaction) with `among`, a group, and `along=RandomPartition(k)`
+[`Interaction`](../core_components/interactions.md#interaction) with `among`, a group, and `along='partition', along_params={'size': k}`
 splits the group into random groups of `k` members at every step, and runs its laws once for every member of every
 group. In the majority rule of Galam, voters talk in random groups of three, and every group adopts the opinion of its
 majority. Here each of 30 voters starts with opinion 1 with a probability of 0.7.
@@ -192,20 +192,20 @@ majority. Here each of 30 voters starts with opinion 1 with a probability of 0.7
 import numpy as np
 
 from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction, RandomPartition
+from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import mean, where
+from skcomplex.core.components.laws.utils import reduction, where
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.systems import System
 
 
 def majority(s):
-    return [UpdateLaw(s.member.s, where(mean(s.members.s, over=s.members) > 1 / 2, 1, 0))]
+    return [UpdateLaw(s.member.s, where(reduction(s.members.s, kind='mean', over=s.members) > 1 / 2, 1, 0))]
 
 
 opinions = (np.random.default_rng(0).random(30) < 0.7).astype(float)
 voters = Element('voters', values={'s': opinions}, size=30)
-galam = Interaction('galam', among='voters', along=RandomPartition(3), laws=majority)
+galam = Interaction('galam', among='voters', along='partition', along_params={'size': 3}, laws=majority)
 run = System(elements=[voters], interactions=[galam], random_state=0).prepare().simulate(until=5)
 run.get_values('voters.s').mean(axis=1).round(2).tolist()
 ```
@@ -218,7 +218,7 @@ group with its four neighbours, contributes its strategy `s`, and sums its payof
 
 ```python continuation
 def goods(s):
-    return [UpdateLaw(s.member.payoff, 4.5 * mean(s.members.s, over=s.members) - s.member.s)]
+    return [UpdateLaw(s.member.payoff, 4.5 * reduction(s.members.s, kind='mean', over=s.members) - s.member.s)]
 
 
 strategies = (np.random.default_rng(1).random(100) < 0.5).astype(float)
@@ -237,15 +237,15 @@ The laws of a group run on the same path as the laws per hyperedge, and the grou
 - The laws read the namespace of one group: `s.member`, the member they change, `s.others`, and `s.members`.
 - An update law gives the value of the member in the next step, so the system runs in discrete time.
 - A member takes the sum of the values of the groups that hold it. A member in no group keeps its value.
-- `RandomPartition(k)` draws the groups again at every step from the random stream of the simulation, and
-  `RandomPartition(2)` draws pairs. Two runs with one seed draw the same groups, on the NumPy and the Numba backends
+- `along='partition'` draws the groups again at every step from the random stream of the simulation, and
+  `along_params={'size': 2}` draws pairs. Two runs with one seed draw the same groups, on the NumPy and the Numba backends
   alike.
 - `'neighborhoods'` takes every member and the members around it in the space, fixed for the run.
 
 ### Coupling over the hyperedges of a member
 
 This section couples every member to the hyperedges around it with one reduction. The reduction
-`hyperedges(expression, reduce='sum', size=None, weight=None, over=None)` of `skcomplex.core.components.laws.utils`
+`hyperedges(expression, kind='sum', size=None, weights=None, neighborhood=None)` of `skcomplex.core.components.laws.utils`
 reduces an expression written for one hyperedge over the hyperedges around every member of a group on the nodes of a
 network with hyperedges, as `neighbors` does for one neighbour. Here it repeats the three-body coupling of the
 oscillators above, as one rate of a member.
@@ -260,7 +260,7 @@ from sage.all__sagemath_symbolics import sin
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import count, hyperedges, total
+from skcomplex.core.components.laws.utils import hyperedges, reduction
 from skcomplex.core.components.spaces import NetworkSpace
 from skcomplex.core.systems import System
 
@@ -288,7 +288,7 @@ its groups.
 ```python continuation
 def goods(s):
     members = s.target.members
-    share = 3 * total(members.s, over=members) / count(over=members) - s.target.s
+    share = 3 * reduction(members.s, over=members) / reduction(1, kind='count', over=members) - s.target.s
     return [UpdateLaw(s.target.payoff, hyperedges(share))]
 
 
@@ -305,7 +305,7 @@ earns the most.
 Inside the expression these names hold.
 
 - `s.target.others` holds the other members of the hyperedge in its order,
-- `s.target.members` holds all its members, which `total`, `mean`, `count`, `maximum`, and `minimum` reduce with
+- `s.target.members` holds all its members, which `reduction` reduces with
   `over=s.target.members`,
 - `s.target` is the reading member.
 
@@ -316,7 +316,7 @@ the issue code `law-space`, and a size the network lacks gets the code `binding`
 ### Hyperedges of current neighbours
 
 This section forms the hyperedges of a member from its neighbours in a continuous space, so they change as the members
-move. With `over`, a neighbourhood of the space, `hyperedges(expression, size=k, over=RadiusNeighborhood(r))` reduces
+move. With `over`, a neighbourhood of the space, `hyperedges(expression, size=k, neighborhood=RadiusNeighborhood(r))` reduces
 over the hyperedges that every member forms with each set of `k - 1` of its current neighbours, the other members of a
 set in increasing member order. The sets are found again from the positions at every evaluation, so a member that
 enters or leaves the neighbourhood joins or leaves every set at once.
@@ -350,7 +350,7 @@ def flank(s):
 
 
 def glide(s):
-    alignment = hyperedges(flank(s), size=3, over=RadiusNeighborhood(1.0))
+    alignment = hyperedges(flank(s), size=3, neighborhood=RadiusNeighborhood(1.0))
     return [RateLaw(s.target.x, s.target.u), RateLaw(s.target.u, alignment)]
 
 
@@ -386,19 +386,19 @@ import numpy as np
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import mean, neighbors, where
+from skcomplex.core.components.laws.utils import neighbors, reduction, where
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.systems import System
 
 
 def play(s):
-    return [UpdateLaw(s.member.payoff, 5.5 * mean(s.members.s, over=s.members) - s.member.s, phase='play')]
+    return [UpdateLaw(s.member.payoff, 5.5 * reduction(s.members.s, kind='mean', over=s.members) - s.member.s, phase='play')]
 
 
 def imitate(s):
     player = s.target
-    behind = player.payoff < neighbors(player.other.payoff, reduce='mean')
-    majority = where(neighbors(player.other.s, reduce='mean') > 0.5, 1, 0)
+    behind = player.payoff < neighbors(player.other.payoff, kind='mean')
+    majority = where(neighbors(player.other.s, kind='mean') > 0.5, 1, 0)
     return [UpdateLaw(player.s, where(behind, majority, player.s), phase='imitate')]
 
 
@@ -425,7 +425,7 @@ The share of cooperators falls from 0.46 to 0.04 over 30 steps.
 ## Reductions over neighbourhoods
 
 This section sums, averages, or counts a quantity over the neighbours of every member, weighted by the state of the
-edge between them. `neighbors(expression, over=..., reduce=..., weight=...)` reduces an expression written for one
+edge between them. `neighbors(expression, kind=..., neighborhood=..., weights=...)` reduces an expression written for one
 neighbour, through `s.other`, over the neighbours of every member. Here heat diffuses along a path of three nodes whose
 second edge conducts ten times better than the first, and the interaction is a class of its own derived from
 [`Interaction`](../core_components/interactions.md#interaction).
@@ -450,7 +450,7 @@ class BondExchange(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [RateLaw(s.nodes.u, neighbors(s.nodes.other.u - s.nodes.u, weight=s.links.w))]
+        self.laws_ = [RateLaw(s.nodes.u, neighbors(s.nodes.other.u - s.nodes.u, weights=s.links.w))]
 
 
 space = NetworkSpace(nx.path_graph(3))
@@ -478,7 +478,7 @@ The neighbours come from the space.
 The reductions are `'sum'`, `'mean'`, `'count'`, `'max'`, `'min'`, and `'normalized-mean'`. A weight may read the state
 of the edge group of the layer through a role of an interaction, as the weight of the edge that joins the member to its
 neighbour. The Kuramoto coupling on a network is
-`RateLaw(s.theta, s.omega + s.K * neighbors(sin(s.other.theta - s.theta), reduce='mean'))`.
+`RateLaw(s.theta, s.omega + s.K * neighbors(sin(s.other.theta - s.theta), kind='mean'))`.
 
 `simulate` rejects a reduction whose neighbourhood the space does not offer, such as `RadiusNeighborhood(1.0)` on a
 network, with the code `law-space`, and a layer the network lacks with the code `binding`.
@@ -503,7 +503,7 @@ from skcomplex.core.systems import System
 def clusters(s):
     site = s.target
     both = where(site.occupied > 0, 1, 0) * where(site.other.occupied > 0, 1, 0)
-    return [RateLaw(site.occupied, components(both, reduce='size'))]
+    return [RateLaw(site.occupied, components(both, kind='size'))]
 
 
 occupied = [1.0, 1.0, 1.0, 0.0, 1.0, 1.0]
@@ -517,7 +517,7 @@ problem.states.read(drift, 'sites.occupied').tolist()
 The sizes are `[3.0, 3.0, 3.0, 1.0, 2.0, 2.0]`. The first three sites form one cluster and the last two another, and
 the empty site is a component of its own.
 
-`components(active, over=None, reduce='label')` reduces over the connected components of the active links between the
+`components(active, kind='label', neighborhood=None)` reduces over the connected components of the active links between the
 members of a group. The links are the pairs of neighbours of the neighbourhood, the graph of the network by default.
 The expression `active` is written for one link, as in `neighbors`. It reads `s.other`, `s`, and the edge group of a
 role, so a condition on both ends gives site percolation and an edge weight gives bond percolation. The reductions are
@@ -552,7 +552,7 @@ from skcomplex.core.systems import System
 
 def overload(s):
     failure = where(shortest_paths(1) > s.target.capacity, 1, 0)
-    return [UpdateLaw('remove-node', failure)]
+    return [UpdateLaw(None, failure, request='remove-node')]
 
 
 graph = nx.barabasi_albert_graph(100, 2, seed=0)
@@ -570,7 +570,7 @@ trajectory = System(elements=[nodes, links], interactions=[cascade], space=space
 The network keeps 100 nodes at the start, 99 after the first failure, and 36 after the cascade that follows, where it
 stays.
 
-`shortest_paths(active, over=None, reduce='betweenness')` reduces over the shortest paths of the active links between
+`shortest_paths(active, kind='betweenness', neighborhood=None)` reduces over the shortest paths of the active links between
 the members of a group, read without direction, with the links and the activity of `components`. The reductions are
 these.
 
@@ -587,7 +587,7 @@ degree, or a random node, and lets the cascade run.
 
 This section grows, shrinks, and rewires a network while it runs. A change of structure is a kind of request, such as
 `'add-node'`, with a dict of its settings, and an [`UpdateLaw`](../core_components/laws.md#updatelaw) whose target is
-the kind fires it with a probability at every step, such as `UpdateLaw('add-node', 1, request_params={'edges': 2})`. In
+the kind fires it with a probability at every step, such as `UpdateLaw(None, 1, request='add-node', request_params={'edges': 2})`. In
 the growth of Barabási and Albert, one node joins with two edges at every step, and the new edges prefer nodes of high
 degree. Here the growth starts from a triangle and runs 200 steps. The links carry no value, so their element on the
 edges takes no values. An interaction without roles, such as `growth` below, runs its laws once per step for the whole
@@ -613,7 +613,7 @@ space = NetworkSpace(nx.complete_graph(3))
 nodes = Element('nodes', values={'age': 0.0}, space=space)
 links = Element('links', space=space, on='edges')
 ageing = Interaction('ageing', roles={'target': 'nodes'}, laws=lambda s: [UpdateLaw(s.target.age, s.target.age + 1)])
-growth = Interaction('growth', laws=[UpdateLaw('add-node', 1, request_params={'edges': 2, 'toward': degree})])
+growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params={'edges': 2, 'toward': degree})])
 system = System(elements=[nodes, links], interactions=[ageing, growth], space=space, random_state=1)
 trajectory = system.prepare().simulate(until=200, dt=50.0)
 snapshot = trajectory.get_network(-1)
@@ -636,9 +636,9 @@ A request has the kind `'add-node'`, `'remove-node'`, `'replace-node'`, `'add-ed
 `'add-hyperedge'`, `'remove-hyperedge'`, `'close-triangle'`, `'contract-edge'`, or `'duplicate-node'`, and its settings,
 such as `edges`, `toward`, `keep`, `values`, `further`, `closing`, and `mark`, form a dict. `UpdateLaw` lists them all.
 
-- `UpdateLaw(kind, probability, request_params=params)` fires the request with a probability at every step, for every
+- `UpdateLaw(None, probability, request=kind, request_params=params)` fires the request with a probability at every step, for every
   member or edge its law runs for.
-- [`JumpLaw(rate, (kind, params))`](../core_components/laws.md#jumplaw) fires it at a rate.
+- [`JumpLaw(rate, request=kind, request_params=params)`](../core_components/laws.md#jumplaw) fires it at a rate.
 
 The iteration and Gillespie steppers apply the requests between steps. A request that joins nodes draws the new ends
 with weights from `toward`. This is a module-level function of the namespace of a candidate node, such as `degree`
@@ -668,7 +668,7 @@ request = {
     'values': (('angle', lambda rng: rng.uniform(0.0, 6.0)),),
     'toward': lambda node: where(abs(node.angle - node.source.angle) <= 0.1, 1, 0),
 }
-growth = Interaction('growth', laws=[UpdateLaw('add-node', 1, request_params=request)])
+growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params=request)])
 system = System(elements=[nodes, links], interactions=[growth], space=space, random_state=0)
 trajectory = system.prepare().simulate(until=50)
 network = trajectory.get_network(-1)
@@ -712,7 +712,7 @@ elements = [
     Element('links', space=space, on='edges'),
     Element('triangles', space=space, on='hyperedges'),
 ]
-growth = Interaction('growth', laws=[UpdateLaw('add-node', 1, request_params={'hyperedge': 3})])
+growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params={'hyperedge': 3})])
 trajectory = System(elements=elements, interactions=[growth], space=space, random_state=0).prepare().simulate(until=20)
 trajectory.get_network(-1).hyperedges.shape, trajectory.get_network(-1).sources.size
 ```
@@ -720,7 +720,7 @@ trajectory.get_network(-1).hyperedges.shape, trajectory.get_network(-1).sources.
 After 20 steps the network holds 21 triangles of 3 members and 43 edges, the first triangle and its 3 edges plus 20
 triangles with 2 new edges each.
 
-`UpdateLaw('add-node', 1, request_params={'hyperedge': k})` makes every new node form a hyperedge of `k` members with `k
+`UpdateLaw(None, 1, request='add-node', request_params={'hyperedge': k})` makes every new node form a hyperedge of `k` members with `k
 - 1` existing nodes, and join each of them by an edge.
 
 - The first two members are the ends of an edge drawn uniformly, the others are drawn by `toward`, and the new node is
@@ -753,11 +753,11 @@ interactions = [
     Interaction(
         'form',
         roles={'target': 'nodes'},
-        laws=lambda s: [UpdateLaw('add-hyperedge', 0.1, request_params=form)],
+        laws=lambda s: [UpdateLaw(None, 0.1, request='add-hyperedge', request_params=form)],
     ),
-    Interaction('dissolve', roles={'target': 'groups'}, laws=lambda s: [UpdateLaw('remove-hyperedge', 0.2)]),
+    Interaction('dissolve', roles={'target': 'groups'}, laws=lambda s: [UpdateLaw(None, 0.2, request='remove-hyperedge')]),
     *(
-        Interaction(f'join_{size}', laws=[UpdateLaw('add-node', 1, request_params={'hyperedge': size, 'edges': 0})])
+        Interaction(f'join_{size}', laws=[UpdateLaw(None, 1, request='add-node', request_params={'hyperedge': size, 'edges': 0})])
         for size in (2, 3, 4)
     ),
 ]
@@ -808,9 +808,9 @@ space = NetworkSpace(nx.empty_graph(500))
 nodes = Element('nodes', values={'cluster_size': 1.0}, space=space)
 links = Element('links', space=space, on='edges')
 size = Interaction(
-    'size', roles={'target': 'nodes'}, laws=lambda s: [UpdateLaw(s.target.cluster_size, components(1, reduce='size'))]
+    'size', roles={'target': 'nodes'}, laws=lambda s: [UpdateLaw(s.target.cluster_size, components(1, kind='size'))]
 )
-linking = Interaction('linking', laws=[UpdateLaw('add-edge', 1, request_params={'candidates': 2, 'score': product})])
+linking = Interaction('linking', laws=[UpdateLaw(None, 1, request='add-edge', request_params={'candidates': 2, 'score': product})])
 system = System(elements=[nodes, links], interactions=[size, linking], space=space, random_state=0)
 trajectory = system.prepare().simulate(until=400)
 largest = int(trajectory.get_values('nodes.cluster_size')[-1].max())
@@ -854,8 +854,8 @@ from skcomplex.core.components.spaces import NetworkSpace
 from skcomplex.core.systems import System
 
 one = {'one': True}
-closure = lambda s: [UpdateLaw('close-triangle', 1, request_params=one)]
-turnover = lambda s: [UpdateLaw('replace-node', 0.2, request_params=one)]
+closure = lambda s: [UpdateLaw(None, 1, request='close-triangle', request_params=one)]
+turnover = lambda s: [UpdateLaw(None, 0.2, request='replace-node', request_params=one)]
 space = NetworkSpace(nx.gnm_random_graph(50, 50, seed=0))
 interactions = [
     Interaction('closure', roles={'target': 'nodes'}, laws=closure),

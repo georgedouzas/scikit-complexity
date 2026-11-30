@@ -550,7 +550,6 @@ class FuzzyOilDropSystem(BaseSystem):
         (20, 3)
     """
 
-    field = 'biology/systems_biology'
     topics = ('protein', 'hydrophobicity', 'divergence entropy', 'structures', 'monte carlo')
     references = ('Konieczny et al. 2023', 'Levitt 1976')
     until = 37

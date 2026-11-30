@@ -16,7 +16,7 @@ def test_observable_lambda_is_rejected():
     with pytest.raises(ValidationError, match="expression of the observable 'total'"):
         Observable('total', lambda s: s.a.n + s.b.n)._check()
     with pytest.raises(ValidationError, match='reduction'):
-        Observable('spread', group='herd', variable='n', reduce=lambda values: values.ptp())._check()
+        Observable('spread', group='herd', variable='n', kind=lambda values: values.ptp())._check()
 
 
 def test_observable_module_function_pickles():

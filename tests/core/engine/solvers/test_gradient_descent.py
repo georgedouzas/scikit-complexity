@@ -113,7 +113,7 @@ def _fitting(learning_rate=0.05, optimizer='adam'):
         loss=Observable('error', _squared_error),
         data=data,
         optimizer=optimizer,
-        learning_rate=learning_rate,
+        optimizer_params={'learning_rate': learning_rate},
         batch_size=1,
     )
     return System('fitting', systems=[system], interactions=[training])
@@ -127,7 +127,7 @@ def _trajectory(system, until, **arguments):
 def _gradient(system, rate=1.0):
     """Return the gradient of the loss of the whole dataset, from the change of one full batch step of SGD."""
     training = system.interactions[0]
-    training.set_params(optimizer='sgd', learning_rate=rate, batch_size=training._get_shape()[0])
+    training.set_params(optimizer='sgd', optimizer_params={'learning_rate': rate}, batch_size=training._get_shape()[0])
     trajectory = _trajectory(system, 1)
     names = trajectory.problem.states.names
     return {name: (trajectory.get_values(name)[0] - trajectory.get_values(name)[1]) / rate for name in names}
@@ -174,7 +174,7 @@ def test_loss_at_the_start():
     data, net = system.interactions[0].data['values'], system.systems[0]
     sequences, steps = system.interactions[0]._get_shape()
     trajectory = _trajectory(system, 1)
-    error = Observable('error', group='outputs', reduce='sum', expression=_output_error)
+    error = Observable('error', group='outputs', kind='sum', expression=_output_error)
     losses = []
     for row in range(sequences):
         inputs, targets = data['inputs.x'][row], data['outputs.target'][row]
@@ -318,7 +318,7 @@ def test_tensor_trains():
         interactions=[CubicInteraction('cubic', target='species', T=tensor)],
     )
     data = {'values': {'species.target': rng.uniform(0.4, 0.8, (1, 5, 4))}, 'times': np.linspace(0.2, 1.0, 5)}
-    loss = Observable('error', group='species', reduce='sum', expression=_node_error)
+    loss = Observable('error', group='species', kind='sum', expression=_node_error)
     training = TrainingInteraction('training', system='community', trained=['cubic.T'], loss=loss, data=data)
     system = System('fitting', systems=[inner], interactions=[training])
     gradient = _gradient(system, rate=1e-6)['community/cubic.T']

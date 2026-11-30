@@ -11,6 +11,7 @@ from typing import Any, ClassVar
 from sage.all__sagemath_symbolics import Expression
 from sage.modules.free_module_element import FreeModuleElement
 
+from ...enums import ScheduleKind
 from ...errors import ValidationError
 from ..spaces import BaseNeighborhood
 from ..spaces._discrete_time import _DiscreteTime
@@ -28,6 +29,7 @@ RULE_PARAMS = {
     'outer-totalistic': ('default', 'states'),
     'linear': ('field',),
 }
+MEMBER_SCHEDULES = (None, ScheduleKind.SYNCHRONOUS, ScheduleKind.SEQUENTIAL)
 
 
 @dataclass(frozen=True)
@@ -41,8 +43,8 @@ class UpdateLaw(BaseLaw):
     `increment` or by `source`. With `neighborhood`, the law is a local rule that reads the neighbours of every cell of
     a lattice or node of a network, such as the Game of Life, and with `arrays`, a function of the whole array changes
     every member at once. Its target may also be a group, whose members each run a rule `rule(agent, system)` that may
-    add and remove members, or the kind of a change of a network, such as `UpdateLaw('rewire', 0.1)`, whose value is
-    the chance that the network changes. With
+    add and remove members, and with `request` the law requests a change of a network, such as
+    `UpdateLaw(None, 0.1, request='rewire')`, whose value is the chance that the network changes. With
     `activity`, a run records every burst of activity connected in space and time as an event under the label of the
     law, such as a fire of a forest or a jam of cars. A population breeds from year to year, a cellular automaton steps
     its cells, an account earns interest every month, and a player revises a strategy every round.
@@ -52,30 +54,16 @@ class UpdateLaw(BaseLaw):
     Args:
         target:
             The symbol of a scalar value, the column of symbols of a vector value, the group of a role, whose members
-            run a rule, a tuple of values that a local rule sets together, or the kind of a change of a network that
-            the law requests, whose value is the chance that the request fires at every step for the member or edge
-            the law runs for. The kind is `'add-edge'`, `'remove-edge'`, or `'rewire'` to change the edges of its
-            layer, `'add-node'`, `'remove-node'`, or `'replace-node'` to change the nodes, `'add-hyperedge'` or
-            `'remove-hyperedge'` to change the hyperedges, `'close-triangle'` to join two neighbours of a node,
-            `'contract-edge'` to merge a neighbour into a node, or `'duplicate-node'` to copy a node. `'add-edge'`
-            runs for a node, which joins `edges` new ends, or for an edge, whose kept end joins them.
-            `'replace-node'` removes the node and adds a new node that joins new ends like `'add-node'`.
-            `'add-hyperedge'` runs for a node, which forms a new hyperedge with `hyperedge - 1` other nodes drawn by
-            `toward`, and `'remove-hyperedge'` runs for every hyperedge and removes it. `'close-triangle'` joins two
-            neighbours of the node that are not yet joined, drawn uniformly, or for a node without such a pair joins
-            it to `edges` nodes like `'add-edge'`. `'contract-edge'` draws a neighbour by `toward` and merges it into
-            the node, which keeps the links of both on every layer. `'duplicate-node'` adds a copy of the node with
-            its values, which joins new ends among the nodes joined to neither like a new node. The requests that
-            fire apply after the step, in the order of the members and edges, and new ends are drawn among the nodes
-            present that are not yet joined to the node, with weights `toward`.
+            run a rule, a tuple of values that a local rule sets together, or `None` for a law with a `request`.
 
         value:
             A symbolic expression, a `CallSpec`, or a function `f(t, values)` that gives the next value, the rule
-            `rule(agent, system)` of the members of a group, the rule of the cells of a local rule, or with `arrays`
-            a NumPy function `f(values, **kwargs)` of the whole array of the value. The function of a local rule or of
-            a whole array, and its score, receive the same keywords: every parameter of the element by name, `time`,
-            the time of the step, `space`, the space of the value, `degree`, the number of neighbours of every cell of
-            a local rule and `None` otherwise, and `random`. They take `**kwargs` for the keywords they ignore.
+            `rule(agent, system)` of the members of a group, the rule of the cells of a local rule, with `arrays`
+            a NumPy function `f(values, **kwargs)` of the whole array of the value, or with `request` the chance that
+            the request fires at every step for the member or edge the law runs for. The function of a local rule or
+            of a whole array, and its score, receive the same keywords: every parameter of the element by name,
+            `time`, the time of the step, `space`, the space of the value, `degree`, the number of neighbours of every
+            cell of a local rule and `None` otherwise, and `random`. They take `**kwargs` for the keywords they ignore.
 
         label:
             The name of the law, or the empty string for a law without one.
@@ -87,11 +75,6 @@ class UpdateLaw(BaseLaw):
         source:
             The value the law moves members from, such as `0.0` for the healthy people of an epidemic, keeping every
             other value as it is, or `None`. Laws of one value with different sources add their changes.
-
-        order:
-            A symbolic expression of the values, parameters, and draws of a member, such as a random number, whose
-            values order the members that update one after the other, each reading the values set before it, or
-            `None` for members that update at once.
 
         phase:
             The name of the phase of the step the law runs in, which the `phases` of the solver order,
@@ -126,11 +109,17 @@ class UpdateLaw(BaseLaw):
             The values whose neighbours a local rule reads, or `None` for its targets.
 
         schedule:
-            The order in which a local rule updates the cells, or `None` for all at once. `'synchronous'` updates
-            every cell from the previous values, `'random-sequential'` one cell at a time in a random order,
-            `'random-site'` as many cells chosen at random, `'checkerboard'` the two halves of a square lattice in
-            turn, like the squares of a chessboard, and `'colored'` groups of cells with no neighbours in common, in
-            turn.
+            The order in which the members or cells update, a schedule of `ScheduleKind`, or `None` for all at once.
+            `'synchronous'` updates every member from the values at the start of the step. A law of one member also
+            takes `'sequential'`, members one after the other in the order of `order` of `schedule_params`, each
+            reading the values set before it. A local rule also takes `'random-sequential'`, one cell at a time in a
+            random order, `'random-site'`, as many cells chosen at random, `'checkerboard'`, the two halves of a
+            square lattice in turn, like the squares of a chessboard, and `'colored'`, groups of cells with no
+            neighbours in common, in turn.
+
+        schedule_params:
+            The settings of the schedule, or `None`. `'sequential'` takes `order`, a symbolic expression of the
+            values, parameters, and draws of a member, such as a random number, whose values order the members.
 
         score:
             A function `score(values, **kwargs)` of the whole array of a lattice value, which returns one number per
@@ -155,6 +144,23 @@ class UpdateLaw(BaseLaw):
             event is recorded under the label of the law once none of its members is active, with its start time, its
             size, its duration in steps, its area, the number of distinct members, and its profile, the activity of
             every step. An event still active when the run ends is left out.
+
+        request:
+            The kind of a change of a network that the law requests, whose value is the chance that the request fires,
+            or `None` for a law that sets values. The kind is `'add-edge'`, `'remove-edge'`, or `'rewire'` to change the
+            edges of its layer, `'add-node'`, `'remove-node'`, or `'replace-node'` to change the nodes,
+            `'add-hyperedge'` or `'remove-hyperedge'` to change the hyperedges, `'close-triangle'` to join two
+            neighbours of a node, `'contract-edge'` to merge a neighbour into a node, or `'duplicate-node'` to copy a
+            node. `'add-edge'` runs for a node, which joins `edges` new ends, or for an edge, whose kept end joins them.
+            `'replace-node'` removes the node and adds a new node that joins new ends like `'add-node'`.
+            `'add-hyperedge'` runs for a node, which forms a new hyperedge with `hyperedge - 1` other nodes drawn by
+            `toward`, and `'remove-hyperedge'` runs for every hyperedge and removes it. `'close-triangle'` joins two
+            neighbours of the node that are not yet joined, drawn uniformly, or for a node without such a pair joins it
+            to `edges` nodes like `'add-edge'`. `'contract-edge'` draws a neighbour by `toward` and merges it into the
+            node, which keeps the links of both on every layer. `'duplicate-node'` adds a copy of the node with its
+            values, which joins new ends among the nodes joined to neither like a new node. The requests that fire apply
+            after the step, in the order of the members and edges, and new ends are drawn among the nodes present that
+            are not yet joined to the node, with weights `toward`.
 
         request_params:
             The settings of a change of a network, or `None` for the defaults. `edges` is the number of edges a new
@@ -215,30 +221,39 @@ class UpdateLaw(BaseLaw):
 
     law_tag: ClassVar[str] = 'update'
 
-    target: Target | tuple[Target, ...] | str | SimpleNamespace
+    target: Target | tuple[Target, ...] | SimpleNamespace | None
     value: object
     _: KW_ONLY
     label: str = ''
     increment: bool = False
     source: float | None = None
-    order: object = None
     phase: str | None = None
     neighborhood: BaseNeighborhood | None = None
     rule: str | None = None
     rule_params: Mapping[str, object] | None = None
     reads: Sequence[Target] | None = None
     schedule: str | None = None
+    schedule_params: Mapping[str, object] | None = None
     score: Callable[..., object] | None = None
     arrays: bool = False
     stochastic: bool = False
     activity: object = None
+    request: str | None = None
     request_params: Mapping[str, object] | None = None
 
     def _get_targets(self) -> tuple[object, ...]:
-        """Return the state the update sets, or the states a local rule sets together."""
+        """Return the states the update sets, or the kind of its request."""
+        if self.request is not None:
+            return (self.request,)
         if self.neighborhood is not None and isinstance(self.target, tuple):
             return self.target
         return (self.target,)
+
+    def _get_sequence(self) -> object:
+        """Return the expression that orders the members one after the other, or `None`."""
+        if self.schedule != ScheduleKind.SEQUENTIAL:
+            return None
+        return (self.schedule_params or {}).get('order')
 
     @classmethod
     def _get_requirements(cls) -> RequirementsResult:
@@ -288,9 +303,9 @@ class UpdateLaw(BaseLaw):
 
     def _get_request(self) -> _TopologyRequest | None:
         """Return the record of the network change the law requests, or `None`."""
-        if not isinstance(self.target, str):
+        if self.request is None:
             return None
-        return self._get_request_of(self.target, self.request_params)
+        return self._get_request_of(self.request, self.request_params)
 
     def _check_rule(self) -> None:
         """Raise an error for a bad rule, a bad setting, or a rule with no neighbourhood."""
@@ -327,15 +342,32 @@ class UpdateLaw(BaseLaw):
             raise ValidationError(error_msg)
 
     def _check_target(self) -> None:
-        """Raise an error for a bad request, or `request_params` without a request."""
+        """Raise an error for a bad request, or a target that does not fit the request."""
         owner = f'The update law {self.label!r}'
         if isinstance(self.target, str):
-            self._check_request(self.target, self.request_params, owner, 'request_params')
+            error_msg = (
+                f'{owner} has the target {self.target!r}, but a target is a symbol, a vector of symbols, a tuple of '
+                'them, or the group of a role. Give a change of a network as `request`, such as UpdateLaw(None, 0.1, '
+                "request='rewire')."
+            )
+            raise ValidationError(error_msg)
+        if self.request is not None:
+            if self.target is not None:
+                error_msg = (
+                    f'{owner} has the request {self.request!r} and the target {self.target!r}. A request changes the '
+                    'network and sets no value, so give the target None, such as '
+                    "UpdateLaw(None, 0.1, request='rewire')."
+                )
+                raise ValidationError(error_msg)
+            self._check_request(self.request, self.request_params, owner, 'request_params')
         elif self.request_params is not None:
             error_msg = (
-                f'{owner} has `request_params` but its target {self.target!r} is no kind of change of a network. Give '
-                "the kind, such as UpdateLaw('rewire', 0.1, request_params={'keep': 'target'})."
+                f'{owner} has `request_params` but no request. Give the kind of the change of a network, such as '
+                "UpdateLaw(None, 0.1, request='rewire', request_params={'keep': 'target'})."
             )
+            raise ValidationError(error_msg)
+        elif self.target is None:
+            error_msg = f'{owner} has no target. Give the value it sets, or the change of a network as `request`.'
             raise ValidationError(error_msg)
 
     def _check_local_rule(self) -> None:
@@ -344,12 +376,13 @@ class UpdateLaw(BaseLaw):
         A setting of a law of one member, such as `phase`, is an error too.
         """
         if self.neighborhood is None:
-            if self.reads is not None or self.schedule is not None:
+            if self.reads is not None:
                 error_msg = (
-                    f'The update law {self.label!r} has `reads` or `schedule` but no neighbourhood. Only a local rule '
-                    "takes them, such as UpdateLaw(s.target.x, rule, neighborhood=MOORE, schedule='checkerboard')."
+                    f'The update law {self.label!r} has `reads` but no neighbourhood. Only a local rule takes them, '
+                    'such as UpdateLaw(s.target.x, rule, neighborhood=MOORE, reads=[s.target.y]).'
                 )
                 raise ValidationError(error_msg)
+            self._check_schedule()
             return
         if not isinstance(self.neighborhood, BaseNeighborhood):
             error_msg = (
@@ -358,14 +391,41 @@ class UpdateLaw(BaseLaw):
             )
             raise ValidationError(error_msg)
         if self.schedule is not None and self.schedule not in SCHEDULES:
-            error_msg = f'Unknown schedule {self.schedule!r}. Use one of {", ".join(SCHEDULES)}.'
+            error_msg = (
+                f'The local rule {self.label!r} has the unknown schedule {self.schedule!r}. Use one of '
+                f'{", ".join(SCHEDULES)}.'
+            )
             raise ValidationError(error_msg)
-        settings = {'increment': self.increment, 'source': self.source, 'order': self.order, 'phase': self.phase}
+        settings: dict[str, object] = {'increment': self.increment, 'source': self.source}
+        settings.update(schedule_params=self.schedule_params, phase=self.phase)
         given = [name for name, item in settings.items() if item is not None and item is not False]
         if given:
             error_msg = (
                 f'The update law {self.label!r} has a neighbourhood and {", ".join(given)}, which only a law of one '
                 'member takes. A local rule sets every cell from its neighbours at once or by its schedule.'
+            )
+            raise ValidationError(error_msg)
+
+    def _check_schedule(self) -> None:
+        """Raise an error for a bad schedule of a law of one member or its settings."""
+        owner = f'The update law {self.label!r}'
+        if self.schedule not in MEMBER_SCHEDULES:
+            accepted = ', '.join(str(item) for item in MEMBER_SCHEDULES if item is not None)
+            error_msg = (
+                f'{owner} has the schedule {self.schedule!r}, which a law of one member does not take. Use one of '
+                f'{accepted}, or a neighbourhood for the schedules of a local rule.'
+            )
+            raise ValidationError(error_msg)
+        params = self.schedule_params
+        if self.schedule != ScheduleKind.SEQUENTIAL:
+            if params is not None:
+                error_msg = f"{owner} has `schedule_params`, which only the schedule 'sequential' takes."
+                raise ValidationError(error_msg)
+            return
+        if not isinstance(params, Mapping) or set(params) != {'order'} or params['order'] is None:
+            error_msg = (
+                f"{owner} has the schedule 'sequential' with schedule_params {params!r}. Give the expression that "
+                "orders the members, such as schedule_params={'order': draw('turn', 'uniform')}."
             )
             raise ValidationError(error_msg)
 

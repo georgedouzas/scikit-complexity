@@ -198,7 +198,6 @@ class CardiovascularSystem(BaseSystem):
         1500.0
     """
 
-    field = 'biology/physiology'
     topics = ('cardiovascular', 'circulation', 'lumped system', 'hybrid')
     references = ('Suga and Sagawa 1974', 'Trzaska 2023')
     until = 8.0

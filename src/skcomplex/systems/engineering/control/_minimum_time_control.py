@@ -220,7 +220,6 @@ class MinimumTimeControlSystem(BaseSystem):
         -1.0
     """
 
-    field = 'engineering/control'
     topics = ('control', 'bang-bang', 'optimal control', 'pontryagin', 'events', 'ode')
     references = ('Pontryagin et al. 1962', 'Dilão 2023')
     until = 10.0

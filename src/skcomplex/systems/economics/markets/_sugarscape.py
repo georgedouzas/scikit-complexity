@@ -219,13 +219,12 @@ class SugarscapeSystem(BaseSystem):
         [100, 20]
     """
 
-    field = 'economics/markets'
     topics = ('sugarscape', 'wealth', 'agents', 'grid')
     references = ('Argun et al. 2021 sec. 16.2', 'Downey 2018 ch. 9')
     until = 100
     observables = (
-        Observable('population', group='foragers', variable='sugar', reduce='count'),
-        Observable('gini', group='foragers', variable='sugar', reduce=_get_gini),
+        Observable('population', group='foragers', variable='sugar', kind='count'),
+        Observable('gini', group='foragers', variable='sugar', kind=_get_gini),
     )
 
     @staticmethod

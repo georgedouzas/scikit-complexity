@@ -393,7 +393,6 @@ class MajorityRuleSystem(BaseSystem):
         100
     """
 
-    field = 'social/opinion_dynamics'
     topics = ('lattice', 'opinion', 'voting')
     references = ('Argun et al. 2021', 'Gärtner and Zehmakan 2017')
     until = 50
@@ -484,7 +483,6 @@ class VoterSystem(BaseSystem):
         [1.0, 0.0, 0.0, 1.0]
     """
 
-    field = 'social/opinion_dynamics'
     topics = ('opinion', 'agents', 'network')
     references = ('Holley and Liggett 1975',)
     until = 100
@@ -572,7 +570,6 @@ class VoterVariantsSystem(BaseSystem):
         8
     """
 
-    field = 'social/opinion_dynamics'
     topics = ('opinion', 'agents', 'network', 'voting', 'contrarians')
     references = ('Thurner, Hanel, and Klimek 2018', 'Galam 2004')
     until = 100

@@ -262,5 +262,5 @@ class RowsPass(BasePass):
                 )
                 raise IncompatibleLawsError(error_msg)
             for item in found:
-                if item.kind == 'draw':
+                if item.sampled:
                     DrawLowering._get_distribution_of(owner, f'{law._get_name()}', item)

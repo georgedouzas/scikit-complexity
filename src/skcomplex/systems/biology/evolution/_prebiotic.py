@@ -19,7 +19,7 @@ from sage.sets.real_set import RealSet
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import total
+from ....core.components.laws.utils import reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
@@ -187,7 +187,7 @@ class CatalysisInteraction(ReplicatorInteraction):
                 The fitness of the molecule.
         """
         molecule = namespace.target
-        fitness: Expression = molecule.growth + namespace.omega * total(
+        fitness: Expression = molecule.growth + namespace.omega * reduction(
             molecule.x,
             weights=np.asarray(self.topology, dtype=float),
         )
@@ -229,7 +229,6 @@ class EigenQuasispeciesSystem(BaseSystem):
         ['master', 'k1', 'k2']
     """
 
-    field = 'biology/evolution'
     topics = ('quasispecies', 'error threshold', 'discrete map', 'mutation', 'selection')
     references = ('Eigen 1971', 'Gros 2015')
     until = 100
@@ -354,7 +353,6 @@ class HypercyclesSystem(BaseSystem):
         ((0.0, 0.0, 1.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0))
     """
 
-    field = 'biology/evolution'
     topics = ('hypercycle', 'autocatalysis', 'prebiotic', 'ode')
     references = ('Eigen and Schuster 1977', 'Gros 2015')
     until = 50.0

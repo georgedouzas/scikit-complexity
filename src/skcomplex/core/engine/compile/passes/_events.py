@@ -214,7 +214,12 @@ class DelaysPass(BasePass):
                 )
             elif isinstance(law, JumpLaw):
                 result.append(
-                    JumpLaw(DelaysPass._substitute_delays(law.rate, spec, compilation, references), law.changes),
+                    JumpLaw(
+                        DelaysPass._substitute_delays(law.rate, spec, compilation, references),
+                        law.changes,
+                        request=law.request,
+                        request_params=law.request_params,
+                    ),
                 )
             elif isinstance(law, RateLaw | NoiseLaw | UpdateLaw | _BoundaryLaw):
                 result.append(

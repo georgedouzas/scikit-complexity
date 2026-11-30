@@ -98,7 +98,6 @@ class NodeMergingSystem(BaseSystem):
         (50, 49)
     """
 
-    field = 'mathematics/networks'
     topics = ('network', 'merging', 'edge contraction', 'scale-free', 'non-growing network')
     references = ('Kim, Trusina, Minnhagen, and Sneppen 2005', 'Thurner et al. 2018')
     until = 10000
@@ -125,9 +124,12 @@ class NodeMergingSystem(BaseSystem):
         merging = Interaction(
             'merging',
             roles={'target': 'nodes'},
-            laws=lambda s: [UpdateLaw('contract-edge', 1, request_params={'one': True})],
+            laws=lambda s: [UpdateLaw(None, 1, request='contract-edge', request_params={'one': True})],
         )
-        arrival = Interaction('arrival', laws=[UpdateLaw('add-node', 1, request_params={'edges': self.edges})])
+        arrival = Interaction(
+            'arrival',
+            laws=[UpdateLaw(None, 1, request='add-node', request_params={'edges': self.edges})],
+        )
         space = NetworkSpace(graph)
         nodes = MergingNodeElement('nodes', space=space)
         edges = Element('links', space=space, on='edges')

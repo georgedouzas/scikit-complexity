@@ -48,8 +48,8 @@ def poisson_brackets(source: DataSource, expressions: Sequence[Observable]) -> d
     """Return the Poisson bracket of every pair of expressions of a mechanical system.
 
     The bracket is `{f, g} = sum df/dq dg/dp - df/dp dg/dq`, summed over the canonical pairs of the system's
-    `HamiltonianInteraction`s. The expressions are `Observable`s whose expression is a function of the namespace of the
-    system, where `s.<element>.<state>` is the symbol of a state.
+    `HamiltonianInteraction`s. The expressions are `Observable`s whose expression is a function of the namespace of
+    the system, where `s.<element>.<state>` is the symbol of a state.
 
     Args:
         source:
@@ -76,7 +76,8 @@ def poisson_brackets(source: DataSource, expressions: Sequence[Observable]) -> d
         ...     elements=[Element('mass', values={'q': 1.0, 'p': 0.0})],
         ...     interactions=[HamiltonianInteraction('spring', target='mass', hamiltonian=energy)],
         ... )
-        >>> expressions = [Observable('position', lambda s: s.mass.q), Observable('momentum', lambda s: s.mass.p)]
+        >>> position = Observable('position', lambda s: s.mass.q)
+        >>> expressions = [position, Observable('momentum', lambda s: s.mass.p)]
         >>> poisson_brackets(system, expressions)
         {('position', 'momentum'): 1}
     """

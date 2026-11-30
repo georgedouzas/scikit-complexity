@@ -61,7 +61,6 @@ class FredkinReplicatorSystem(BaseSystem):
         32
     """
 
-    field = 'computer_science/automata'
     topics = ('lattice', 'replicator', 'linear', 'parity')
     references = ('Fredkin 1990', 'Dilão 1993', 'Dilão 2023')
     until = 32

@@ -330,7 +330,6 @@ class RandomBooleanNetworkSystem(BaseSystem):
         (10, 8)
     """
 
-    field = 'biology/systems_biology'
     topics = ('boolean network', 'gene regulation', 'discrete map', 'criticality')
     references = ('Kauffman 1969', 'Derrida and Pomeau 1986', 'Gros 2015')
     until = 50
@@ -423,7 +422,6 @@ class YeastCellCycleSystem(BaseSystem):
         ['Cln3', 'Cdh1', 'Sic1']
     """
 
-    field = 'biology/systems_biology'
     topics = ('boolean network', 'gene regulation', 'discrete map', 'cell cycle')
     references = ('Li et al. 2004', 'Gros 2015')
     until = 15

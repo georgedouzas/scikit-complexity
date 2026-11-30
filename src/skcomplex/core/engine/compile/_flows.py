@@ -213,13 +213,15 @@ class TransferLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list
         while found:
             draw = next(item for item in found if not draws_in(list(item.arguments)))
             arguments = list(draw.arguments)
-            if draw.kind == 'draw':
+            if draw.sampled:
                 error_msg = f'A flow draws {draw.call}, whose mean it cannot record. Draw a uniform or normal value.'
                 raise ValidationError(error_msg)
-            if draw.kind == 'categorical':
+            if draw.distribution == 'categorical':
                 mean = sum(index * weight for index, weight in enumerate(arguments)) / sum(arguments)
+            elif draw.distribution == 'uniform':
+                mean = arguments[0] + arguments[1] / 2
             else:
-                mean = sum(arguments) / 2 if draw.kind == 'uniform' else arguments[0]
+                mean = arguments[0]
             amount = SR(amount).subs({draw.call: mean})
             found = draws_in(amount)
         return amount
@@ -612,7 +614,12 @@ class TransferLowering(BaseLowering[list[tuple[KernelSpec, list[BaseLaw]]], list
         if isinstance(law, RateLaw | NoiseLaw | UpdateLaw | _BoundaryLaw):
             return BasePass._get_replaced(law, value=TransferLowering._get_substituted(law.value, mapping))
         if isinstance(law, JumpLaw):
-            return JumpLaw(TransferLowering._get_substituted(law.rate, mapping), law.changes)
+            return JumpLaw(
+                TransferLowering._get_substituted(law.rate, mapping),
+                law.changes,
+                request=law.request,
+                request_params=law.request_params,
+            )
         if isinstance(law, EventLaw):
             reset = (
                 None

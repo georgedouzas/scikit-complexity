@@ -114,7 +114,6 @@ class NetworkSuperpositionSystem(BaseSystem):
         30
     """
 
-    field = 'mathematics/networks'
     topics = ('network', 'superposition', 'random graph', 'superstatistics', 'degree distribution')
     references = ('Abe and Thurner 2005', 'Thurner et al. 2018')
     until = 1

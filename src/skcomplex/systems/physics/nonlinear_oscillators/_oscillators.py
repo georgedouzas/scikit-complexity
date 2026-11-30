@@ -311,7 +311,6 @@ class DuffingSystem(DynamicalSystem):
         0.3
     """
 
-    field = 'physics/nonlinear_oscillators'
     topics = ('chaos', 'ode', 'second order', 'forcing')
     references = ('Duffing 1918', 'Trzaska 2023')
     until = 200.0
@@ -405,7 +404,6 @@ class VanDerPolSystem(BaseSystem):
         3.0
     """
 
-    field = 'physics/nonlinear_oscillators'
     topics = ('limit cycle', 'ode', 'second order', 'oscillation')
     references = ('van der Pol 1926', 'Gros 2015')
     until = 50.0
@@ -484,7 +482,6 @@ class HenonHeilesSystem(BaseSystem):
         0.3
     """
 
-    field = 'physics/nonlinear_oscillators'
     topics = ('chaos', 'ode', 'hamiltonian')
     references = ('Hénon and Heiles 1964', 'Datseris and Parlitz 2022')
     until = 200.0
@@ -639,7 +636,6 @@ class StuartLandauSystem(BaseSystem):
         0.5
     """
 
-    field = 'physics/nonlinear_oscillators'
     topics = ('limit cycle', 'ode', 'hopf bifurcation', 'oscillation')
     references = ('Gros 2015', 'Dilão 2023')
     until = 30.0
@@ -772,7 +768,6 @@ class ForcedVanDerPolSystem(BaseSystem):
         0.5
     """
 
-    field = 'physics/nonlinear_oscillators'
     topics = ('limit cycle', 'ode', 'second order', 'forcing', 'synchronization')
     references = ('van der Pol and van der Mark 1927', 'Trzaska 2023')
     until = 100.0
@@ -885,7 +880,6 @@ class AdlerEquationSystem(BaseSystem):
         2.0
     """
 
-    field = 'physics/nonlinear_oscillators'
     topics = ('synchronization', 'ode', 'phase', 'oscillation')
     references = ('Adler 1946', 'Datseris and Parlitz 2022')
     until = 50.0
@@ -1018,7 +1012,6 @@ class NuclearQuadrupoleSystem(BaseSystem):
         0.3
     """
 
-    field = 'physics/nonlinear_oscillators'
     topics = ('chaos', 'ode', 'hamiltonian', 'nuclear physics')
     references = ('Baran and Raduta 1998', 'Datseris and Parlitz 2022')
     until = 200.0
@@ -1155,7 +1148,6 @@ class ForcedTodaSystem(BaseSystem):
         1.2
     """
 
-    field = 'physics/nonlinear_oscillators'
     topics = ('chaos', 'ode', 'second order', 'forcing', 'resonance')
     references = ('Toda 1967', 'Kurz and Lauterborn 1988', 'Datseris and Parlitz 2022')
     until = 300.0
@@ -1319,7 +1311,6 @@ class ImpulsiveOscillatorSystem(BaseSystem):
         0.25
     """
 
-    field = 'physics/nonlinear_oscillators'
     topics = ('ode', 'second order', 'impulses', 'events', 'forcing')
     references = ('Pilipchuk 2010', 'Trzaska 2023')
     until = 10.0

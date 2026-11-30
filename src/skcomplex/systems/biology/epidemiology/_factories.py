@@ -297,7 +297,6 @@ class SIRSystem(ReactionNetworkSystem):
         ['S', 'I', 'R']
     """
 
-    field = 'biology/epidemiology'
     topics = ('compartments', 'ode', 'jump')
     references = ('Kermack and McKendrick 1927',)
     until = 160.0
@@ -391,7 +390,6 @@ class SISSystem(ReactionNetworkSystem):
         ['S', 'I']
     """
 
-    field = 'biology/epidemiology'
     topics = ('compartments', 'ode', 'jump', 'endemic')
     references = ('Kermack and McKendrick 1932', 'Argun et al. 2021', 'Datseris and Parlitz 2022')
     until = 100.0
@@ -488,7 +486,6 @@ class SIRSSystem(ReactionNetworkSystem):
         0.1
     """
 
-    field = 'biology/epidemiology'
     topics = ('compartments', 'ode', 'jump', 'endemic', 'waning immunity')
     references = ('Kermack and McKendrick 1932', 'Argun et al. 2021')
     until = 300.0
@@ -597,7 +594,6 @@ class ZombieOutbreakSystem(ReactionNetworkSystem):
         ['S', 'Z', 'R']
     """
 
-    field = 'biology/epidemiology'
     topics = ('compartments', 'ode', 'jump', 'outbreak', 'zombies')
     references = ('Munz et al. 2009', 'Raman 2021')
     until = 10.0

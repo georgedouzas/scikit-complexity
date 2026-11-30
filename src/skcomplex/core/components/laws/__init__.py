@@ -17,11 +17,9 @@ from ._noise import NoiseLaw
 from ._objective import ObjectiveLaw
 from ._rate import RateLaw
 from ._requirements_result import RequirementsResult
-from ._topology_request import EDGE_KINDS
 from ._update import UpdateLaw
 
 __all__: list[str] = [
-    'EDGE_KINDS',
     'BaseLaw',
     'CallSpec',
     'ConstraintLaw',

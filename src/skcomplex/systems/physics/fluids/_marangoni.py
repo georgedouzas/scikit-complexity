@@ -143,7 +143,6 @@ class BenardMarangoniSystem(BaseSystem):
         0.5
     """
 
-    field = 'physics/fluids'
     topics = ('field', 'convection', 'hexagons', 'surface tension', 'spectral', 'pde')
     references = ('Satz 2022', 'Bestehorn 1993', 'Cross and Hohenberg 1993')
     until = 300.0

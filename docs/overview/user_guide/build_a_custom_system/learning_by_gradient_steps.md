@@ -38,7 +38,7 @@ training = TrainingInteraction(
     trained=['unit.a'],
     loss=Observable('error', squared_error),
     data={'values': {'unit.observed': series[np.newaxis]}},
-    learning_rate=0.05,
+    optimizer_params={'learning_rate': 0.05},
     batch_size=1,
 )
 fitting = System('fitting', systems=[system], interactions=[training], random_state=0)
@@ -119,7 +119,7 @@ import numpy as np
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import contraction, count, total
+from skcomplex.core.components.laws.utils import contraction, reduction
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 
@@ -133,7 +133,7 @@ class Drive(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [RateLaw(s.target.x, -s.target.x + total(s.source.x, weights=s.W))]
+        self.laws_ = [RateLaw(s.target.x, -s.target.x + reduction(s.source.x, weights=s.W))]
 
 
 W = np.array([[1.0, 0.0], [0.5, 0.5], [0.0, 2.0]])
@@ -153,14 +153,14 @@ doubling, they sit at 2.0, 3.0, and 8.0. A shaped parameter behaves like any par
 - Trajectories read it with its shape, and a schedule, such as the doubling of `W` above, or an experiment sets it
   with its shape.
 - A training interaction trains it when it names it in `trained`.
-- The weights of `total` and `mean` read it.
+- The weights of `reduction` read it.
 
 ## Coupling tensors
 
 This section couples the members of a group by a tensor of higher order. An array with `k` indices, one per member,
 gives a coupling tensor of order `k` among the members of a group.
 `contraction(T, a, b)`, of `skcomplex.core.components.laws.utils`, returns `sum_jk T_ijk a_j b_k` for every member
-`i`, with one expression per index after the first. Matrices keep `total(x, weights=W)`. Four species grow
+`i`, with one expression per index after the first. Matrices keep `reduction(x, weights=W)`. Four species grow
 logistically and compete in triplets, each triplet with the coefficient -1.
 
 ```python continuation
@@ -173,7 +173,7 @@ class Triplets(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         x = s.target.x
-        self.laws_ = [RateLaw(x, x * (1 - x) + x * contraction(s.T, x, x) / count(over=s.target))]
+        self.laws_ = [RateLaw(x, x * (1 - x) + x * contraction(s.T, x, x) / reduction(1, kind='count', over=s.target))]
 
 
 species = Element('species', values={'x': 0.1}, size=4)

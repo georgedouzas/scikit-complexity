@@ -198,12 +198,11 @@ class CournotDuopolySystem(BaseSystem):
         0.01
     """
 
-    field = 'economics/markets'
     topics = ('market', 'oligopoly', 'agents')
     references = ('Hamill and Gilbert 2016', 'Cournot 1838')
     until = 30
     observables = (
-        Observable('total', group='firms', reduce='sum', variable='output'),
+        Observable('total', group='firms', kind='sum', variable='output'),
         Observable('price', _get_price),
     )
 

@@ -689,7 +689,6 @@ class CellularPottsSystem(BaseSystem):
         160
     """
 
-    field = 'biology/physiology'
     topics = ('cellular potts', 'tissue', 'cell sorting', 'differential adhesion', 'lattice', 'monte carlo')
     references = ('Nemati and de Graaf 2024, arXiv 2404.09055', 'Graner and Glazier 1992')
     until = 2000

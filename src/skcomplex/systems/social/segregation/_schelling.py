@@ -214,7 +214,6 @@ class SchellingSystem(BaseSystem):
         50
     """
 
-    field = 'social/segregation'
     topics = ('segregation', 'agents', 'grid')
     references = ('Schelling 1971', 'Downey 2018')
     until = 50

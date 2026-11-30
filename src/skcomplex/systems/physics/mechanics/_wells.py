@@ -104,7 +104,6 @@ class ParticleInAWellSystem(BaseSystem):
         3.0
     """
 
-    field = 'physics/mechanics'
     topics = ('mechanics', 'ode', 'potential', 'hamiltonian')
     references = ('Starkovich 2021',)
     until = 20.0

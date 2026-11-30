@@ -81,7 +81,6 @@ class VibratingTableSystem(DynamicalSystem):
         True
     """
 
-    field = 'engineering/mechatronics'
     topics = ('mechatronics', 'electromagnet', 'vibration', 'forcing', 'ode')
     references = ('Trzaska 2023',)
     until = 40.0

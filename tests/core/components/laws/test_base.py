@@ -135,7 +135,7 @@ def test_values_flatten_calls_vectors_and_mappings():
     x, y, k = var('x y k')
     assert RateLaw(x, CallSpec(_double, (k * x,)))._get_values() == [x, k * x]
     assert RateLaw(vector([x, y]), vector([y, -x]))._get_values() == [x, y, y, -x]
-    assert JumpLaw(k * x, {x: -1, y: 1})._get_values() == [k * x, x, -1, y, 1, None, None]
+    assert JumpLaw(k * x, {x: -1, y: 1})._get_values() == [k * x, x, -1, y, 1, None, None, None, None]
 
 
 def test_get_requirements_reads_every_law_class_without_an_instance():

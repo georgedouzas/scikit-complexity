@@ -16,7 +16,7 @@ from sage.sets.real_set import RealSet
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import uniform, where
+from ....core.components.laws.utils import draw, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -81,7 +81,7 @@ class StrainDrawInteraction(Interaction):
                 The namespace of the pathogen.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target.eta, uniform('eta'))]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context.target.eta, draw('eta', 'uniform'))]
 
 
 class ResidentElement(Element):
@@ -207,7 +207,6 @@ class RecordDynamicsEpidemicSystem(BaseSystem):
         100
     """
 
-    field = 'biology/epidemiology'
     topics = ('record dynamics', 'intermittency', 'immunity', 'stochastic map')
     references = ('Jensen 2023',)
     until = 1000

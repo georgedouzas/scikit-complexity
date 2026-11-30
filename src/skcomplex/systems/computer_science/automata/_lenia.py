@@ -281,13 +281,12 @@ class LeniaSystem(BaseSystem):
         (4096,)
     """
 
-    field = 'computer_science/automata'
     topics = ('lattice', 'continuous automaton', 'convolution', 'soliton', 'artificial life', 'field')
     references = ('Chan 2019', 'Chan 2020')
     until = 200
     dt = 1
     observables = tuple(
-        Observable(f'mass_{channel}', group='world', variable=channel, reduce=_get_mass) for channel in CHANNELS
+        Observable(f'mass_{channel}', group='world', variable=channel, kind=_get_mass) for channel in CHANNELS
     )
 
     def __init__(

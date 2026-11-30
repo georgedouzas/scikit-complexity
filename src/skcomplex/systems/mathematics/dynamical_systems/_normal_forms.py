@@ -90,7 +90,6 @@ class SaddleNodeFormSystem(BaseSystem):
         0.5
     """
 
-    field = 'mathematics/dynamical_systems'
     topics = ('bifurcation', 'normal form', 'ode')
     references = ('Gros 2015', 'Dilão 2023')
     until = 10.0
@@ -216,7 +215,6 @@ class HopfFormSystem(BaseSystem):
         -0.1
     """
 
-    field = 'mathematics/dynamical_systems'
     topics = ('bifurcation', 'normal form', 'ode', 'limit cycle')
     references = ('Gros 2015', 'Dilão 2023')
     until = 50.0
@@ -347,7 +345,6 @@ class TakensBogdanovFormSystem(BaseSystem):
         0.0
     """
 
-    field = 'mathematics/dynamical_systems'
     topics = ('bifurcation', 'normal form', 'ode', 'codimension two')
     references = ('Gros 2015', 'Dilão 2023')
     until = 50.0
@@ -474,7 +471,6 @@ class CuspFormSystem(BaseSystem):
         0.2
     """
 
-    field = 'mathematics/dynamical_systems'
     topics = ('bifurcation', 'normal form', 'ode', 'bistability', 'hysteresis')
     references = ('Gros 2015', 'Dilão 2023')
     until = 20.0

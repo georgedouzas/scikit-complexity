@@ -21,7 +21,7 @@ from sage.sets.real_set import RealSet
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import components, maximum, mod, neighbors, where
+from ....core.components.laws.utils import components, mod, neighbors, reduction, where
 from ....core.components.spaces import AdjacencyNeighborhood, BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -109,8 +109,8 @@ class InterdependenceInteraction(Interaction):
         super()._prepare(context)
         node = context.target
         both = node.active * node.other.active
-        first = components(both, reduce='giant')
-        second = components(both, over=AdjacencyNeighborhood(layer=self.layer), reduce='giant')
+        first = components(both, kind='giant')
+        second = components(both, kind='giant', neighborhood=AdjacencyNeighborhood(layer=self.layer))
         self.laws_: list[BaseLaw] = [
             UpdateLaw(node.active, node.active * where(mod(context.t, 2) < 1, first, second)),
         ]
@@ -279,10 +279,10 @@ class AttackInteraction(Interaction):
         """
         super()._prepare(context)
         degree = neighbors(1)
-        removal = where(degree - maximum(degree) >= 0, 1, 0) if self.targeted else context.rate
+        removal = where(degree - reduction(degree, kind='max') >= 0, 1, 0) if self.targeted else context.rate
         self.laws_: list[BaseLaw] = [
             UpdateLaw(context.target.degree, degree),
-            UpdateLaw('remove-node', removal),
+            UpdateLaw(None, removal, request='remove-node'),
         ]
 
 
@@ -332,7 +332,6 @@ class NetworkAttackSystem(BaseSystem):
         True
     """
 
-    field = 'mathematics/networks'
     topics = ('network', 'robustness', 'percolation', 'attack', 'scale-free')
     references = ('Albert, Jeong, and Barabási 2000', 'Cohen et al. 2000', 'Ramasco 2020')
     until = 100
@@ -447,7 +446,6 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         160
     """
 
-    field = 'mathematics/networks'
     topics = ('network', 'random graph', 'small world', 'giant component')
     references = ('Erdős and Rényi 1959', 'Watts and Strogatz 1998', 'Newman and Watts 1999', 'Barabási 2016')
     until = 100
@@ -532,7 +530,9 @@ class RandomGraphEnsemblesSystem(BaseSystem):
             linking = Interaction(
                 'linking',
                 roles={'target': 'nodes'},
-                laws=lambda s: [UpdateLaw('add-edge', s.target.rate, request_params={'direction': 'out'})],
+                laws=lambda s: [
+                    UpdateLaw(None, s.target.rate, request='add-edge', request_params={'direction': 'out'}),
+                ],
             )
             self.system_ = System(
                 self.label,
@@ -551,7 +551,7 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         name, get_laws = ('rewiring', self._get_rewiring)
         if self.ensemble == 'newman_watts':
             name, get_laws = ('shortcuts', self._get_shortcuts)
-        change = Interaction(name, among='nodes', along=True, laws=lambda s: get_laws(s, rate, reach))
+        change = Interaction(name, among='nodes', along='edges', laws=lambda s: get_laws(s, rate, reach))
         self.system_ = System(
             self.label,
             elements=[nodes, links],
@@ -571,8 +571,8 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         chance = rate * where(moved < 1, 1, 0)
         wraps = where(edge.edge.second - edge.edge.first > reach, 1, 0)
         return [
-            UpdateLaw('rewire', chance * (1 - wraps)),
-            UpdateLaw('rewire', chance * wraps, request_params={'keep': 'target'}),
+            UpdateLaw(None, chance * (1 - wraps), request='rewire'),
+            UpdateLaw(None, chance * wraps, request='rewire', request_params={'keep': 'target'}),
         ]
 
     @staticmethod
@@ -588,8 +588,18 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         wraps = where(edge.edge.second - edge.edge.first > reach, 1, 0)
         marked = (('added', 1.0),)
         return [
-            UpdateLaw('add-edge', chance * (1 - wraps), request_params={'values': marked, 'mark': 'added'}),
-            UpdateLaw('add-edge', chance * wraps, request_params={'keep': 'target', 'values': marked, 'mark': 'added'}),
+            UpdateLaw(
+                None,
+                chance * (1 - wraps),
+                request='add-edge',
+                request_params={'values': marked, 'mark': 'added'},
+            ),
+            UpdateLaw(
+                None,
+                chance * wraps,
+                request='add-edge',
+                request_params={'keep': 'target', 'values': marked, 'mark': 'added'},
+            ),
         ]
 
 
@@ -629,7 +639,6 @@ class KroneckerGraphSystem(BaseSystem):
         6
     """
 
-    field = 'mathematics/networks'
     topics = ('network', 'kronecker product', 'random graph', 'degree distribution')
     references = ('Leskovec et al. 2010', 'Gros 2015')
     until = 1
@@ -737,7 +746,6 @@ class ConfigurationModelSystem(BaseSystem):
         [1, 2, 1, 0]
     """
 
-    field = 'mathematics/networks'
     topics = ('network', 'configuration model', 'random graph', 'degree sequence', 'friendship paradox')
     references = ('Molloy and Reed 1995', 'Jensen 2023', 'Thurner et al. 2018')
     until = 1
@@ -955,7 +963,6 @@ class InterdependentNetworkCascadeSystem(BaseSystem):
         0
     """
 
-    field = 'mathematics/networks'
     topics = ('network', 'interdependent networks', 'cascade', 'percolation', 'multilayer')
     references = ('Buldyrev et al. 2010', 'Artime et al. 2025')
     until = 40

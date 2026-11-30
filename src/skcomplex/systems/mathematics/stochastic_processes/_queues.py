@@ -141,7 +141,6 @@ class BirthDeathQueueSystem(BaseSystem):
         5
     """
 
-    field = 'mathematics/stochastic_processes'
     topics = ('jump process', 'birth-death process', 'queueing')
     references = ('Bertin 2021', 'Kendall 1953', 'Feller 1968')
     until = 200.0

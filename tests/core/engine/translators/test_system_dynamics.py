@@ -332,9 +332,9 @@ def test_run_random_functions_become_draws_that_rate_laws_reject(tmp_path, monke
         'Gauss = RANDOM NORMAL(-1, 1, 0, 0.5, 7) ~ ~ |\nUnit = RANDOM 0 1() ~ ~ |\nPlain = 1 + 2 ~ ~ |\n'
     )
     translator = _translate_text(tmp_path, text, 'noisy.mdl').run()
-    assert "uniform('Noise_1', 0, 1)" in translator.source_
-    assert "clip(normal('Gauss_1', 0, 0.5), -1, 1)" in translator.source_
-    assert "uniform('Unit_1', 0, 1)" in translator.source_
+    assert "draw('Noise_1', 'uniform', loc=0, scale=1 - (0))" in translator.source_
+    assert "clip(draw('Gauss_1', 'norm', loc=0, scale=0.5), -1, 1)" in translator.source_
+    assert "draw('Unit_1', 'uniform')" in translator.source_
     (tmp_path / 'translated_noisy.py').write_text(translator.source_)
     monkeypatch.syspath_prepend(tmp_path)
     module = importlib.import_module('translated_noisy')
@@ -369,8 +369,8 @@ def test_run_group_records_flows_and_auxiliaries(fixtures_folder, translate):
 def test_run_sum_becomes_total(fixtures_folder):
     """Test that a sum over the range is a total, and a read of one region a reduction over that member."""
     source = SystemDynamicsTranslator(fixtures_folder / 'regions.mdl').prepare().run().source_
-    assert 'return total(s.population)' in source
-    assert 'total(s.population, where=s.member == 0)' in source
+    assert 'return reduction(s.population)' in source
+    assert 'reduction(s.population, where=s.member == 0)' in source
 
 
 def test_run_unsupported_functions(fixtures_folder):

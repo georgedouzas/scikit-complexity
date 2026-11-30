@@ -274,7 +274,6 @@ class AssemblyGrowthSystem(BaseSystem):
         5
     """
 
-    field = 'biology/evolution'
     topics = ('assembly theory', 'selection', 'open-ended evolution', 'ode')
     references = ('Sharma et al. 2023',)
     until = 10.0
@@ -340,7 +339,6 @@ class PolymerAssemblyPoolSystem(BaseSystem):
         'directed'
     """
 
-    field = 'biology/evolution'
     topics = ('assembly theory', 'selection', 'polymers', 'agents')
     references = ('Sharma et al. 2023',)
     until = 200

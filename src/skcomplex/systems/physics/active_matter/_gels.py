@@ -176,7 +176,6 @@ class ActiveViscoelasticGelSystem(BaseSystem):
         1.0
     """
 
-    field = 'physics/active_matter'
     topics = ('active gel', 'contractile', 'viscoelastic', 'field', 'inversion', 'pattern formation', 'pde')
     references = ('Brauns and Marchetti 2024', 'arXiv:2306.08868')
     until = 30.0
@@ -186,7 +185,7 @@ class ActiveViscoelasticGelSystem(BaseSystem):
             'v',
             _get_gel_velocity,
             group='gel',
-            reduce=_get_sites,
+            kind=_get_sites,
         ),
     )
 

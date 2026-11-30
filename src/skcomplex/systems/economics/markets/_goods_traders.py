@@ -158,14 +158,13 @@ class GoodsTradersSystem(BaseSystem):
         20
     """
 
-    field = 'economics/markets'
     topics = ('market', 'agents', 'barter', 'price convergence', 'grid')
     references = ('Epstein and Axtell 1996',)
     until = 50
     invariants: Mapping[str, float] | None = dict.fromkeys(GOODS, 1e-6)
     observables = (
-        Observable('utility', _get_utility, group='traders', reduce='mean'),
-        *(Observable(good, group='traders', variable=good, reduce='sum') for good in GOODS),
+        Observable('utility', _get_utility, group='traders', kind='mean'),
+        *(Observable(good, group='traders', variable=good, kind='sum') for good in GOODS),
     )
 
     def __init__(

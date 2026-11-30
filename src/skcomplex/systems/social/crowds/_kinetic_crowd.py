@@ -430,7 +430,6 @@ class KineticCrowdSystem(BaseSystem):
         10
     """
 
-    field = 'social/crowds'
     topics = ('pedestrians', 'kinetic theory', 'agents', 'lanes', 'panic', 'monte carlo')
     references = ('Bellomo, Knopoff, and Soler 2017', 'Bellomo, Bellouquid, and Knopoff 2013')
     until = 300

@@ -113,7 +113,6 @@ class DuplicationDeletionSystem(BaseSystem):
         30
     """
 
-    field = 'mathematics/networks'
     topics = ('network', 'duplication', 'deletion', 'evolution', 'protein interaction network', 'connectance')
     references = ('Jensen 2023', 'Sole et al. 2002')
     until = 4000
@@ -148,7 +147,7 @@ class DuplicationDeletionSystem(BaseSystem):
         death = Interaction(
             'death',
             roles={'target': 'nodes'},
-            laws=lambda s: [UpdateLaw('remove-node', self.kill, request_params={'one': True})],
+            laws=lambda s: [UpdateLaw(None, self.kill, request='remove-node', request_params={'one': True})],
         )
         duplication = {
             'one': True,
@@ -160,7 +159,7 @@ class DuplicationDeletionSystem(BaseSystem):
         birth = Interaction(
             'birth',
             roles={'target': 'nodes'},
-            laws=lambda s: [UpdateLaw('duplicate-node', 1, request_params=duplication)],
+            laws=lambda s: [UpdateLaw(None, 1, request='duplicate-node', request_params=duplication)],
         )
         space = NetworkSpace(graph)
         nodes = DuplicatingNodeElement('nodes', space=space)

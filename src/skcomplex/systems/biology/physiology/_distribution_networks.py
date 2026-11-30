@@ -186,12 +186,11 @@ class WestBrownEnquistSystem(BaseSystem):
         14
     """
 
-    field = 'biology/physiology'
     topics = ('allometry', 'kleiber law', 'fractal network', 'static', 'metabolic scaling')
     references = ('West, Brown, and Enquist 1997', 'Ribeiro and Netto 2024')
     observables = (
-        Observable('blood_volume', group='vessels', variable='volume', reduce='sum'),
-        Observable('capillaries', group='vessels', variable='terminal', reduce='sum'),
+        Observable('blood_volume', group='vessels', variable='volume', kind='sum'),
+        Observable('capillaries', group='vessels', variable='terminal', kind='sum'),
     )
 
     def __init__(

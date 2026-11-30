@@ -93,7 +93,6 @@ class LogisticMapSystem(BaseSystem):
         [[0.2, 0.5], [0.512, 0.8]]
     """
 
-    field = 'mathematics/dynamical_systems'
     topics = ('chaos', 'discrete map', 'period doubling')
     references = ('May 1976', 'Satz 2022')
     until = 200
@@ -211,7 +210,6 @@ class HenonMapSystem(BaseSystem):
         1.2
     """
 
-    field = 'mathematics/dynamical_systems'
     topics = ('chaos', 'discrete map', 'strange attractor')
     references = ('Hénon 1976', 'Datseris and Parlitz 2022')
     until = 1000
@@ -322,7 +320,6 @@ class StandardMapSystem(BaseSystem):
         [3.883, 3.883, 3.545]
     """
 
-    field = 'mathematics/dynamical_systems'
     topics = ('chaos', 'discrete map', 'hamiltonian', 'kam')
     references = ('Chirikov 1979', 'Datseris and Parlitz 2022', 'Dilão 2023', 'Lindgren 2024')
     until = 1000
@@ -385,7 +382,6 @@ class CircleMapSystem(DynamicalSystem):
         1.0
     """
 
-    field = 'mathematics/dynamical_systems'
     topics = ('discrete map', 'mode locking', 'arnold tongues')
     references = ('Arnold 1965', 'Datseris and Parlitz 2022', 'Dilão 2023')
     until = 500
@@ -466,7 +462,6 @@ class TentMapSystem(DynamicalSystem):
         1.5
     """
 
-    field = 'mathematics/dynamical_systems'
     topics = ('chaos', 'discrete map', 'piecewise linear')
     references = ('Datseris and Parlitz 2022', 'Dilão 2023')
     until = 200
@@ -625,7 +620,6 @@ class BakerMapSystem(BaseSystem):
         0.2
     """
 
-    field = 'mathematics/dynamical_systems'
     topics = ('chaos', 'discrete map', 'mixing', 'fractal')
     references = ('Farmer, Ott, and Yorke 1983', 'Datseris and Parlitz 2022', 'Lindgren 2024')
     until = 500
@@ -761,7 +755,6 @@ class TowelMapSystem(BaseSystem):
         3.7
     """
 
-    field = 'mathematics/dynamical_systems'
     topics = ('chaos', 'discrete map', 'hyperchaos')
     references = ('Rössler 1979', 'Datseris and Parlitz 2022')
     until = 1000
@@ -872,7 +865,6 @@ class IntermittencyMapSystem(BaseSystem):
         1.5
     """
 
-    field = 'mathematics/dynamical_systems'
     topics = ('chaos', 'discrete map', 'intermittency')
     references = ('Pomeau and Manneville 1980', 'Dilão 2023', 'Jensen 2023')
     until = 1000
@@ -973,7 +965,6 @@ class NewtonRaphsonMapSystem(BaseSystem):
         1.5
     """
 
-    field = 'mathematics/dynamical_systems'
     topics = ('discrete map', 'basins', 'fractal')
     references = ('Dilão 2023',)
     until = 50
@@ -1073,7 +1064,6 @@ class CatMapSystem(BaseSystem):
         0.5
     """
 
-    field = 'mathematics/dynamical_systems'
     topics = ('chaos', 'discrete map', 'mixing', 'hamiltonian')
     references = ('Arnold and Avez 1968', 'Dilão 2023')
     until = 200
@@ -1191,7 +1181,6 @@ class LoziMapSystem(BaseSystem):
         1.5
     """
 
-    field = 'mathematics/dynamical_systems'
     topics = ('chaos', 'discrete map', 'strange attractor', 'piecewise linear')
     references = ('Lozi 1978', 'Dilão 2023')
     until = 1000
@@ -1308,7 +1297,6 @@ class ConservativeHenonMapSystem(BaseSystem):
         0.25
     """
 
-    field = 'mathematics/dynamical_systems'
     topics = ('discrete map', 'area preserving', 'hamiltonian', 'kam', 'dynamic aperture')
     references = ('Hénon 1969', 'Dilão 2023')
     until = 1000
@@ -1428,7 +1416,6 @@ class FermiUlamMapSystem(BaseSystem):
         0.2
     """
 
-    field = 'mathematics/dynamical_systems'
     topics = ('discrete map', 'area preserving', 'billiard', 'fermi acceleration')
     references = ('Ulam 1961', 'Lichtenberg and Lieberman 1992', 'Datseris and Parlitz 2022')
     until = 1000
@@ -1494,7 +1481,6 @@ class CDNMapSystem(DynamicalSystem):
         -0.3
     """
 
-    field = 'mathematics/dynamical_systems'
     topics = ('chaos', 'discrete map', 'interval map', 'period doubling', 'reverse bifurcations')
     references = ('Cascais, Dilão, and Noronha da Costa 1983', 'Dilão 2023')
     until = 200

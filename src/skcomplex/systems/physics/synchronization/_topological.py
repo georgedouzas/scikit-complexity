@@ -19,7 +19,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
-from ....core.components.laws.utils import codifferential, exterior_derivative, mean
+from ....core.components.laws.utils import codifferential, exterior_derivative, reduction
 from ....core.components.spaces import CellComplexSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -74,7 +74,10 @@ class NodeCouplingInteraction(Interaction):
     @staticmethod
     def _get_order_of(expression: Expression, over: SimpleNamespace) -> Expression:
         """Return the modulus of the mean unit vector of the angles of an expression over a group."""
-        return sqrt(mean(cos(expression), over=over) ** 2 + mean(sin(expression), over=over) ** 2)
+        return sqrt(
+            reduction(cos(expression), kind='mean', over=over) ** 2
+            + reduction(sin(expression), kind='mean', over=over) ** 2,
+        )
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rate of the node phases.
@@ -140,7 +143,10 @@ class LinkCouplingInteraction(Interaction):
     @staticmethod
     def _get_order_of(expression: Expression, over: SimpleNamespace) -> Expression:
         """Return the modulus of the mean unit vector of the angles of an expression over a group."""
-        return sqrt(mean(cos(expression), over=over) ** 2 + mean(sin(expression), over=over) ** 2)
+        return sqrt(
+            reduction(cos(expression), kind='mean', over=over) ** 2
+            + reduction(sin(expression), kind='mean', over=over) ** 2,
+        )
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rate of the link phases.
@@ -222,7 +228,6 @@ class TopologicalKuramotoSystem(BaseSystem):
         [6, 13]
     """
 
-    field = 'physics/synchronization'
     topics = ('synchronization', 'oscillators', 'phase', 'simplicial complex', 'cell complex', 'explosive')
     references = ('Majhi, Perc, and Ghosh 2022', 'Ghorbanchian et al. 2021')
     until = 40.0

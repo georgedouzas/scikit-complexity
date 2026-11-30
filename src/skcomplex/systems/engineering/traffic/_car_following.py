@@ -279,7 +279,6 @@ class OptimalVelocitySystem(BaseSystem):
         (5, 1)
     """
 
-    field = 'engineering/traffic'
     topics = ('traffic', 'jams', 'ode', 'car following')
     references = ('Bando et al. 1995', 'Chowdhury, Santen, and Schadschneider 2000')
     until = 200.0
@@ -393,7 +392,6 @@ class IntelligentDriverSystem(BaseSystem):
         500.0
     """
 
-    field = 'engineering/traffic'
     topics = ('traffic', 'jams', 'ode', 'car following')
     references = ('Treiber, Hennecke, and Helbing 2000', 'Chowdhury, Santen, and Schadschneider 2000')
     until = 100.0
@@ -501,7 +499,6 @@ class DelayedCarFollowingSystem(BaseSystem):
         -20.0
     """
 
-    field = 'engineering/traffic'
     topics = ('traffic', 'delay', 'car following', 'instability')
     references = ('Gros 2015', 'Chandler, Herman, and Montroll 1958')
     until = 60.0

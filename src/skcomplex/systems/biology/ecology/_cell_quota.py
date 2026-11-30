@@ -64,7 +64,6 @@ class DroopCellQuotaSystem(DynamicalSystem):
         4.0
     """
 
-    field = 'biology/ecology'
     topics = ('population growth', 'ode', 'nutrient', 'cell quota', 'phytoplankton')
     references = ('Padmanabhan, Meskin, and Al Moustafa 2021', 'Droop 1973')
     until = 20.0

@@ -487,7 +487,6 @@ class CriminalitySystem(BaseSystem):
         ['contagion', 'deterrence', 'recruitment']
     """
 
-    field = 'social/crowds'
     topics = ('criminality', 'security', 'kinetic', 'distribution')
     references = CRIMINALITY_REFERENCES
     until = 60

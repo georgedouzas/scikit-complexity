@@ -17,7 +17,7 @@ from sage.sets.real_set import RealSet
 
 from ....core.components import Observable
 from ....core.components.elements import Element
-from ....core.components.laws.utils import total
+from ....core.components.laws.utils import reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -118,7 +118,6 @@ class DilutedHopfieldSystem(BaseSystem):
         200
     """
 
-    field = 'computer_science/neural_networks'
     topics = ('neural network', 'associative memory', 'spin glass', 'discrete map')
     references = ('Derrida, Gardner, and Zippelius 1987', 'Bertin 2021')
     until = 20
@@ -165,7 +164,7 @@ class DilutedHopfieldSystem(BaseSystem):
 
         The local field is `h = Σ_j J_ij s_j`.
         """
-        return s.target.beta * option * total(s.target.spin, weights=couplings)
+        return s.target.beta * option * reduction(s.target.spin, weights=couplings)
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""

@@ -213,7 +213,6 @@ class SquirmersSystem(BaseSystem):
         3.0
     """
 
-    field = 'physics/active_matter'
     topics = ('active matter', 'microswimmers', 'squirmers', 'hydrodynamics', 'stokes flow', 'pushers', 'pullers')
     references = (
         'Lighthill 1952',

@@ -18,7 +18,7 @@ from sage.sets.real_set import RealSet
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
-from ....core.components.laws.utils import total
+from ....core.components.laws.utils import reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -127,7 +127,6 @@ class EchoStateNetworkSystem(BaseSystem):
         50
     """
 
-    field = 'computer_science/neural_networks'
     topics = ('neural network', 'reservoir computing', 'echo state', 'discrete map')
     references = ('Jaeger 2001', 'Cestnik and Martens 2025')
     until = 200
@@ -176,7 +175,7 @@ class EchoStateNetworkSystem(BaseSystem):
         It is `(1 - a) r + a tanh(sum_j W_ij r_j + w A sin(f t))`.
         """
         unit = s.target
-        drive = total(unit.r, weights=weights) + unit.w_in * unit.amplitude * sin(unit.frequency * s.t)
+        drive = reduction(unit.r, weights=weights) + unit.w_in * unit.amplitude * sin(unit.frequency * s.t)
         return (1 - unit.leak) * unit.r + unit.leak * tanh(drive)
 
     def _prepare(self, context: None = None) -> None:

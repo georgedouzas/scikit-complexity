@@ -137,7 +137,10 @@ class TraderCurrentInteraction(Interaction):
             The charge of the good.
 
         along:
-            The edges the laws run on, `True` for the links of the space of the sites.
+            The edges the laws run on, `'edges'` for the links of the space of the sites.
+
+        along_params:
+            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
 
     Examples:
         >>> from skcomplex.systems.economics.finance import TraderCurrentInteraction
@@ -154,9 +157,10 @@ class TraderCurrentInteraction(Interaction):
         among: Role,
         D: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         q: float = 0.2,
-        along: bool | str = True,
+        along: str | None = 'edges',
+        along_params: dict[str, object] | None = None,
     ) -> None:
-        super().__init__(label, among=among, along=along)
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.D = D
         self.q = q
 
@@ -224,7 +228,6 @@ class GaugeArbitrageMarketSystem(BaseSystem):
         ['sites', 'links']
     """
 
-    field = 'economics/finance'
     topics = ('gauge', 'arbitrage', 'exchange rates', 'lattice', 'maxwell', 'cell complex')
     references = ('Schwichtenberg 2020',)
     until = 20.0

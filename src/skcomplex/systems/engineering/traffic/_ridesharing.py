@@ -471,14 +471,13 @@ class RidesharingSystem(BaseSystem):
         [1, 5]
     """
 
-    field = 'engineering/traffic'
     topics = ('ridesharing', 'agents', 'matching', 'queues', 'grid')
     references = ('Carmichael and Hadzikadic 2019 ch. 7',)
     until = 200
     observables = (
-        Observable('queue', group='riders', variable='waited', reduce='count'),
-        Observable('mean_wait', group='riders', variable='waited', reduce='mean'),
-        Observable('utilisation', _get_busy, group='cabs', reduce='mean'),
+        Observable('queue', group='riders', variable='waited', kind='count'),
+        Observable('mean_wait', group='riders', variable='waited', kind='mean'),
+        Observable('utilisation', _get_busy, group='cabs', kind='mean'),
     )
 
     def __init__(

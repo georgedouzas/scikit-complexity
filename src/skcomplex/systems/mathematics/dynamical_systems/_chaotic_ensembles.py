@@ -225,7 +225,6 @@ class CubicChaoticMapSystem(BaseSystem):
         4
     """
 
-    field = 'mathematics/dynamical_systems'
     topics = ('chaos', 'discrete map', 'random walk', 'diffusion')
     references = ('Bertin 2021',)
     until = 200
@@ -304,7 +303,6 @@ class SkewTentMapSystem(BaseSystem):
         0.7
     """
 
-    field = 'mathematics/dynamical_systems'
     topics = ('chaos', 'discrete map', 'piecewise linear', 'invariant density')
     references = ('Bertin 2021',)
     until = 50
@@ -393,7 +391,6 @@ class DoublingMapSystem(BaseSystem):
         41.0
     """
 
-    field = 'mathematics/dynamical_systems'
     topics = ('chaos', 'discrete map', 'bernoulli shift', 'invariant density')
     references = ('Bertin 2021',)
     until = 50

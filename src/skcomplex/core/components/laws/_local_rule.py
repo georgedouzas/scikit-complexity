@@ -12,6 +12,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import GF, QQ, Expression
 from sage.rings.ring import Field
 
+from ...enums import ScheduleKind
 from ...errors import ValidationError
 from ...types import IntArray
 from ..spaces import BaseNeighborhood, BaseSpace, LatticeNeighborhood, LatticeSpace, NetworkSpace
@@ -19,7 +20,13 @@ from ..spaces._discrete_time import _DiscreteTime
 from ._base import BaseLaw
 from ._requirements_result import RequirementsResult
 
-SCHEDULES = ('synchronous', 'random-sequential', 'random-site', 'checkerboard', 'colored')
+SCHEDULES = (
+    ScheduleKind.SYNCHRONOUS,
+    ScheduleKind.RANDOM_SEQUENTIAL,
+    ScheduleKind.RANDOM_SITE,
+    ScheduleKind.CHECKERBOARD,
+    ScheduleKind.COLORED,
+)
 TABLE_AXES = 2
 
 

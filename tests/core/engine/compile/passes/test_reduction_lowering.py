@@ -12,7 +12,7 @@ from sage.all__sagemath_symbolics import sin
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import count, neighbors, total
+from skcomplex.core.components.laws.utils import neighbors, reduction
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.systems import System
@@ -25,9 +25,14 @@ def _step(x, gain, function, reduce):
 
     def laws(s):
         """Return the map of every member to the reduction of the pair terms over the other members."""
-        pairs = total(function(SimpleNamespace(member=s.target, other=s.target.other)), over=s.target)
+        pairs = reduction(function(SimpleNamespace(member=s.target, other=s.target.other)), over=s.target)
         reduced = pairs - function(SimpleNamespace(member=s.target, other=s.target))
-        return [UpdateLaw(s.target.x, reduced if reduce == 'sum' else reduced / (count(over=s.target) - 1))]
+        return [
+            UpdateLaw(
+                s.target.x,
+                reduced if reduce == 'sum' else reduced / (reduction(1, kind='count', over=s.target) - 1),
+            ),
+        ]
 
     members = Element('members', values={'x': x, 'gain': gain}, size=len(x))
     coupling = Interaction('coupling', roles={'target': 'members'}, laws=laws)
@@ -77,7 +82,7 @@ def test_reduction_lowering_reads_a_state_with_its_own_edges_beyond_them(kind, p
     rule = Interaction(
         'c',
         roles={'target': 'm'},
-        laws=lambda s: [RateLaw(s.target.u, neighbors(s.target.other.u**2, reduce='sum'))],
+        laws=lambda s: [RateLaw(s.target.u, neighbors(s.target.other.u**2, kind='sum'))],
     )
     element = Element('m', values={'u': field}, space=LatticeSpace(6, boundary=boundary))
     problem = System(elements=[element], interactions=[rule]).prepare()._problem

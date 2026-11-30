@@ -405,7 +405,7 @@ class Ising(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         spin = s.target.spin
-        energy = -s.J * spin * sum(neighbors(spin, NEAREST, reduce='each'))
+        energy = -s.J * spin * sum(neighbors(spin, kind='each', neighborhood=NEAREST))
         self.laws_ = [ObjectiveLaw(energy / s.T, spin)]
 
 

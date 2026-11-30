@@ -406,7 +406,6 @@ class SelfIndexedShiftSystem(BaseSystem):
         (2, 17)
     """
 
-    field = 'computer_science/automata'
     topics = ('group', 'infinite alphabet', 'equivariant', 'free group')
     references = ('Ceccherini-Silberstein and Coornaert 2023',)
     until = 6
@@ -457,13 +456,13 @@ class PowerSeriesAutomatonSystem(BaseSystem):
 
     Args:
         size:
-            The number of cells of the ring.
+            The number of cells of the periodic lattice.
 
         order:
             The number of coefficients kept.
 
-        field:
-            The field `K`, `'QQ'`, `'RR'`, or `'GF(p)'`.
+        ring:
+            The ring of the coefficients, the field `K`, `'QQ'`, `'RR'`, or `'GF(p)'`.
 
         initial:
             The initial coefficients, an array of shape `(size, order)`, or `None` for the series 1 in the middle cell.
@@ -483,7 +482,6 @@ class PowerSeriesAutomatonSystem(BaseSystem):
         (5, 3)
     """
 
-    field = 'computer_science/automata'
     topics = ('lattice', 'infinite alphabet', 'power series', 'bijective')
     references = ('Ceccherini-Silberstein and Coornaert 2023',)
     until = 12
@@ -494,7 +492,7 @@ class PowerSeriesAutomatonSystem(BaseSystem):
         size: int = 31,
         *,
         order: int = 8,
-        field: str = 'QQ',
+        ring: str = 'QQ',
         initial: npt.ArrayLike | None = None,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
@@ -503,13 +501,13 @@ class PowerSeriesAutomatonSystem(BaseSystem):
         super().__init__(label, solver=solver, backend=backend)
         self.size = size
         self.order = order
-        self.field = field
+        self.ring = ring
         self.initial = initial
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the cells of truncated series and their difference."""
         super()._prepare(context)
-        ring = PowerSeriesSpec(self.order, self.field)
+        ring = PowerSeriesSpec(self.order, self.ring)
         if self.initial is None:
             values = np.zeros((self.size, self.order))
             values[self.size // 2, 0] = 1.0
@@ -561,7 +559,6 @@ class SubtractionAutomatonSystem(BaseSystem):
         [3.0, 3.0, 3.0, 3.0, 2.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
     """
 
-    field = 'computer_science/automata'
     topics = ('lattice', 'infinite alphabet', 'naturals', 'non-closed image')
     references = ('Ceccherini-Silberstein and Coornaert 2023',)
     until = 10
@@ -637,7 +634,6 @@ class RealQuadraticAutomatonSystem(BaseSystem):
         (2, 8)
     """
 
-    field = 'computer_science/automata'
     topics = ('lattice', 'infinite alphabet', 'reals', 'pre-injective')
     references = ('Ceccherini-Silberstein and Coornaert 2023',)
     until = 6
@@ -711,7 +707,6 @@ class GroupDifferenceAutomatonSystem(BaseSystem):
         (2, 10)
     """
 
-    field = 'computer_science/automata'
     topics = ('lattice', 'group alphabet', 'surjective', 'symmetric group')
     references = ('Ceccherini-Silberstein and Coornaert 2023',)
     until = 30

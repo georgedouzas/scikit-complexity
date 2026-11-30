@@ -330,7 +330,6 @@ class FreeGroupAutomatonSystem(BaseSystem):
         (2, 53)
     """
 
-    field = 'computer_science/automata'
     topics = ('group', 'cellular automaton', 'majority', 'free group')
     references = ('Ceccherini-Silberstein and Coornaert 2023',)
     until = 20
@@ -403,7 +402,6 @@ class LamplighterAutomatonSystem(BaseSystem):
         (2, 39)
     """
 
-    field = 'computer_science/automata'
     topics = ('group', 'cellular automaton', 'linear', 'lamplighter')
     references = ('Ceccherini-Silberstein and Coornaert 2023', 'Grigorchuk and Zuk 2001')
     until = 20
@@ -471,7 +469,6 @@ class HeisenbergAutomatonSystem(BaseSystem):
         (2, 17)
     """
 
-    field = 'computer_science/automata'
     topics = ('group', 'cellular automaton', 'majority', 'nilpotent')
     references = ('Ceccherini-Silberstein and Coornaert 2023',)
     until = 20
@@ -548,7 +545,6 @@ class BaumslagSolitarAutomatonSystem(BaseSystem):
         (2, 17)
     """
 
-    field = 'computer_science/automata'
     topics = ('group', 'cellular automaton', 'majority', 'solvable')
     references = ('Ceccherini-Silberstein and Coornaert 2023', 'Baumslag and Solitar 1962')
     until = 20
@@ -623,7 +619,6 @@ class LinearRingAutomatonSystem(BaseSystem):
         (2, 11)
     """
 
-    field = 'computer_science/automata'
     topics = ('group', 'cellular automaton', 'linear', 'Laplacian')
     references = ('Ceccherini-Silberstein and Coornaert 2023',)
     until = 40
@@ -684,7 +679,6 @@ class SubshiftsSystem(BaseSystem):
         (2, 10)
     """
 
-    field = 'computer_science/automata'
     topics = ('group', 'subshift', 'golden mean', 'Markov chain')
     references = ('Ceccherini-Silberstein and Coornaert 2023', 'Lind and Marcus 1995')
     until = 50
@@ -744,7 +738,6 @@ class GrigorchukAutomatonSystem(BaseSystem):
         (2, 23)
     """
 
-    field = 'computer_science/automata'
     topics = ('group', 'cellular automaton', 'majority', 'intermediate growth')
     references = ('Ceccherini-Silberstein and Coornaert 2023', 'Grigorchuk 1984')
     until = 20

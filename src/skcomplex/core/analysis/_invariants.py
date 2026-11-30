@@ -90,11 +90,11 @@ def invariants(
 ) -> InvariantsResult:
     """Return the rates of expressions of a system and whether they are conserved.
 
-    The rate `df/dt` of an expression `f` is its derivative along the equations of the system, `diff(f, t) + sum
-    df/dx x'`. An expression is conserved when its rate simplifies to zero, or, when simplification does not decide,
-    when the rate is zero within a tolerance at random states with the parameters at their values, such as the energy
-    `x² + x'²` of a unit spring. The expressions are `Observable`s whose expression is a function of the namespace of
-    the system, where `s.<element>.<state>` is the symbol of a state. It finds the conserved energy of a pendulum, the
+    The rate `df/dt` of an expression `f` is its derivative along the equations of the system, `diff(f, t) + sum df/dx
+    x'`. An expression is conserved when its rate simplifies to zero, or, when simplification does not decide, when the
+    rate is zero within a tolerance at random states with the parameters at their values, such as the energy `x² + x'²`
+    of a unit spring. The expressions are `Observable`s whose expression is a function of the namespace of the
+    system, where `s.<element>.<state>` is the symbol of a state. It finds the conserved energy of a pendulum, the
     conserved total of an epidemic, and the conserved money of an exchange economy.
 
     Read more in the user guide, under Analyse.

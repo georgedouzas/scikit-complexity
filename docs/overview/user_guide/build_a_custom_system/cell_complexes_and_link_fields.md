@@ -92,7 +92,7 @@ the degree of the state it changes.
 ## Coface reductions
 
 This section sums over the faces around an edge, or the edges around a site. A coface of a cell is a cell of the next
-degree whose boundary holds it. `neighbors(expression, over=CofaceNeighborhood())` reduces over the cofaces, with a
+degree whose boundary holds it. `neighbors(expression, neighborhood=CofaceNeighborhood())` reduces over the cofaces, with a
 [`CofaceNeighborhood`](../core_components/spaces.md#cofaceneighborhood). Inside the reduction, `exterior_derivative` is
 the oriented sum around the one coface, which is the holonomy of an abelian connection, and every coface counts with
 weight one. The next section uses it for the Wilson action.
@@ -128,7 +128,7 @@ class AngleLinkElement(Element):
 
 def wilson(s):
     theta = s.target.theta
-    return [ObjectiveLaw(-2.0 * neighbors(cos(exterior_derivative(theta)), over=CofaceNeighborhood()), theta)]
+    return [ObjectiveLaw(-2.0 * neighbors(cos(exterior_derivative(theta)), neighborhood=CofaceNeighborhood()), theta)]
 
 
 space = CellComplexSpace(LatticeSpace((8, 8))).prepare()

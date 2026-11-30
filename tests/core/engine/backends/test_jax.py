@@ -10,7 +10,7 @@ import pytest
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import bernoulli, categorical
+from skcomplex.core.components.laws.utils import draw
 from skcomplex.core.engine.backends import JaxBackend, NumpyBackend
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.enums import FormKind
@@ -72,8 +72,8 @@ def _relaxed_run(size, temperature=None, hard=False, kind='bernoulli', key=KEY):
         """Return the update of every member to a relaxed draw of its probability."""
         b, p = s.target.b, s.target.p
         if kind == 'bernoulli':
-            return [UpdateLaw(b, bernoulli('b', p, temperature=temperature, hard=hard))]
-        return [UpdateLaw(b, categorical('b', [1 - p, p], temperature=temperature, hard=hard))]
+            return [UpdateLaw(b, draw('b', 'bernoulli', p=p, temperature=temperature, hard=hard))]
+        return [UpdateLaw(b, draw('b', 'categorical', weights=[1 - p, p], temperature=temperature, hard=hard))]
 
     drawn = Element('g', values={'b': np.zeros(size), 'p': np.full(size, 0.3)}, size=size)
     system = System(elements=[drawn], interactions=[Interaction('draw', roles={'target': 'g'}, laws=laws)])
@@ -130,7 +130,11 @@ def test_jax_run_of_a_drawing_map_needs_a_key():
 def test_jax_reports_discrete_draws_without_a_temperature():
     """Test that a Bernoulli draw without a temperature gives a `not-differentiable` issue naming it on JAX."""
 
-    flip = Interaction('flip', roles={'target': 'a'}, laws=lambda s: [UpdateLaw(s.target.b, bernoulli('flip', 0.4))])
+    flip = Interaction(
+        'flip',
+        roles={'target': 'a'},
+        laws=lambda s: [UpdateLaw(s.target.b, draw('flip', 'bernoulli', p=0.4))],
+    )
     system = System(elements=[Element('a', values={'b': 0.0})], interactions=[flip])
     with pytest.warns(ValidationWarning) as caught:
         system.set_params(backend=JaxBackend()).prepare()

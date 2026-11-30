@@ -611,14 +611,14 @@ def _get_degree(node):
 class AttachmentInteraction(Interaction):
     """Interaction that adds one node per step, linked to a node drawn by preferential attachment."""
 
-    def __init__(self, label, *, among: Role = 'nodes', along=None):
-        super().__init__(label, among=among, along=along)
+    def __init__(self, label, *, among: Role = 'nodes', along=None, along_params=None):
+        super().__init__(label, among=among, along=along, along_params=along_params)
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the request of a new node with one link as the law."""
         super()._prepare(context)
         request = {'edges': 1, 'one': True, 'toward': _get_degree}
-        self.laws_ = [UpdateLaw('add-node', 1.0, request_params=request)]
+        self.laws_ = [UpdateLaw(None, 1.0, request='add-node', request_params=request)]
 
 
 def test_run_grows_a_network_from_one_node_in_one_continuous_run():

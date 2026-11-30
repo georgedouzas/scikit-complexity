@@ -18,7 +18,7 @@ from sage.sets.real_set import RealSet
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import neighbors, total, where
+from ....core.components.laws.utils import neighbors, reduction, where
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -128,9 +128,9 @@ class LinearGrowthInteraction(Interaction):
         """
         super()._prepare(context)
         species = context.species
-        grown = species.x + context.rate * neighbors(species.other.x, weight=context.influences.w)
+        grown = species.x + context.rate * neighbors(species.other.x, weights=context.influences.w)
         kept = where(grown > 0, grown, 0)
-        self.laws_: list[BaseLaw] = [UpdateLaw(species.x, kept / total(kept))]
+        self.laws_: list[BaseLaw] = [UpdateLaw(species.x, kept / reduction(kept))]
 
 
 class SequentiallyLinearEcosystemSystem(BaseSystem):
@@ -175,7 +175,6 @@ class SequentiallyLinearEcosystemSystem(BaseSystem):
         ['species', 'influences']
     """
 
-    field = 'biology/ecology'
     topics = ('adaptive network', 'extinction', 'diversity', 'linear dynamics', 'stochastic map')
     references = ('Thurner et al. 2018', 'Thurner, Klimek, and Hanel 2010')
     until = 300
@@ -235,11 +234,11 @@ class SequentiallyLinearEcosystemSystem(BaseSystem):
                     roles={'target': 'species'},
                     laws=lambda s: [UpdateLaw(s.target.age, s.target.age + 1, increment=True)],
                 ),
-                Interaction('extinction', roles={'nodes': 'species'}, laws=self._get_extinction, along=True),
+                Interaction('extinction', roles={'nodes': 'species'}, laws=self._get_extinction, along='edges'),
             ],
         )
 
     def _get_extinction(self, s: SimpleNamespace) -> list[BaseLaw]:
         """Return the replacement of a species whose abundance falls below its threshold by a new species."""
         extinct = where(s.source.x < s.source.threshold, 1, 0)
-        return [UpdateLaw('replace-node', extinct, request_params={'edges': self.k})]
+        return [UpdateLaw(None, extinct, request='replace-node', request_params={'edges': self.k})]

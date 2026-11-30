@@ -46,7 +46,6 @@ class SoilTemperatureSystem(DynamicalSystem):
         2.5
     """
 
-    field = 'physics/climate'
     topics = ('discrete map', 'coupled maps', 'chaos', 'land surface')
     references = ('Mimić, Mihailović, and Budinčević 2013', 'Mihailović et al. 2023')
     until = 200

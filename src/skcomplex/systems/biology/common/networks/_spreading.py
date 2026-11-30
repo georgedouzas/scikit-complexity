@@ -141,7 +141,7 @@ class SpreadingInteraction(Interaction):
         value = getattr(member, self.state)
         over = None if self.layer is None else AdjacencyNeighborhood(layer=self.layer)
         reduce = 'mean' if self.form == 'fraction' else 'sum'
-        held = neighbors(where(getattr(member.other, self.state) == self.active, 1, 0), over=over, reduce=reduce)
+        held = neighbors(where(getattr(member.other, self.state) == self.active, 1, 0), kind=reduce, neighborhood=over)
         recovered = self.inactive if self.removed is None else self.removed
         laws: list[BaseLaw] = [
             self._get_jump(value, self.inactive, self.active, context.beta * held),

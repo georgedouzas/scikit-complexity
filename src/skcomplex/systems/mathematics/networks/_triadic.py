@@ -18,7 +18,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import bernoulli, components, where
+from ....core.components.laws.utils import components, draw, where
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -112,7 +112,7 @@ class GiantComponentInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        giant = components(context.links.active, reduce='giant')
+        giant = components(context.links.active, kind='giant')
         self.laws_: list[BaseLaw] = [UpdateLaw(context.nodes.active, giant, phase=self.phase)]
 
 
@@ -135,6 +135,9 @@ class TriadicRegulationInteraction(Interaction):
         along:
             `'hyperedges'`, the hyperedges of the network the regulation runs along.
 
+        along_params:
+            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
+
         p:
             The probability that a link the regulation allows is active.
 
@@ -156,11 +159,12 @@ class TriadicRegulationInteraction(Interaction):
         label: str,
         *,
         among: Role = 'nodes',
-        along: str = 'hyperedges',
+        along: str | None = 'hyperedges',
+        along_params: dict[str, object] | None = None,
         p: Annotated[float, RealSet.closed(0, 1)] = 0.5,
         phase: str | None = None,
     ) -> None:
-        super().__init__(label, among=among, along=along)
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.p = p
         self.phase = phase
 
@@ -175,7 +179,7 @@ class TriadicRegulationInteraction(Interaction):
         s = context
         regulator = s.others[1].active
         allowed = where(s.edge.sign > 0, regulator, 1 - regulator)
-        retained = bernoulli('retained', s.p) * allowed
+        retained = draw('retained', 'bernoulli', p=s.p) * allowed
         self.laws_: list[BaseLaw] = [UpdateLaw(s.edge.active, retained, phase=self.phase)]
 
 
@@ -231,7 +235,6 @@ class TriadicPercolationSystem(BaseSystem):
         True
     """
 
-    field = 'mathematics/networks'
     topics = ('network', 'hypergraph', 'percolation', 'triadic interactions', 'period doubling')
     references = ('Sun et al. 2023', 'Millán, Sun, Torres, and Bianconi 2023')
     until = 30

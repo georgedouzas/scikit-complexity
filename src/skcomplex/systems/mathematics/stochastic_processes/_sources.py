@@ -12,7 +12,7 @@ from sage.all__sagemath_symbolics import NN, Expression
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import categorical, where
+from ....core.components.laws.utils import draw, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -127,7 +127,7 @@ class MarkovChainInteraction(Interaction):
             sum(where(value == row, matrix[row][column], 0) for row in range(len(matrix)))
             for column in range(len(matrix[0]))
         ]
-        return categorical(name, weights)
+        return draw(name, 'categorical', weights=weights)
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the draw of the next value and, with an emission matrix, of the symbol as the laws.
@@ -180,7 +180,6 @@ class MarkovSourceSystem(BaseSystem):
         [0.0, 1.0, 0.0, 0.0, 0.0, 0.0]
     """
 
-    field = 'mathematics/stochastic_processes'
     topics = ('markov chain', 'information theory', 'entropy rate', 'discrete map')
     references = ('Lindgren 2024',)
     until = 300
@@ -246,7 +245,6 @@ class HiddenMarkovSourceSystem(BaseSystem):
         ('source.hidden', 'source.symbol')
     """
 
-    field = 'mathematics/stochastic_processes'
     topics = ('hidden markov system', 'information theory', 'markov chain', 'discrete map')
     references = ('Lindgren 2024',)
     until = 300

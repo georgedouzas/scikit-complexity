@@ -227,7 +227,6 @@ class IntegrateAndFireSystem(BaseSystem):
         13.86
     """
 
-    field = 'biology/neuroscience'
     topics = ('neuron', 'spiking', 'events')
     references = ('Lapicque 1907', 'Gerstner et al. 2014')
     until = 100.0
@@ -323,7 +322,6 @@ class IzhikevichSystem(BaseSystem):
         2.0
     """
 
-    field = 'biology/neuroscience'
     topics = ('neuron', 'spiking', 'events', 'bursting')
     references = ('Izhikevich 2003',)
     until = 200.0

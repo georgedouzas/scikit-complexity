@@ -352,7 +352,6 @@ class TwoBodyOrbitSystem(BaseSystem):
         ['planet']
     """
 
-    field = 'physics/celestial_mechanics'
     topics = ('mechanics', 'ode', 'gravity', 'hamiltonian')
     references = ('Kepler 1609', 'Newton 1687')
     until = 6.0
@@ -450,7 +449,6 @@ class NBodySystem(BaseSystem):
         10
     """
 
-    field = 'physics/celestial_mechanics'
     topics = ('mechanics', 'ode', 'gravity', 'chaos')
     references = ('Argun et al. 2021', 'Dilão 2023', 'Chenciner and Montgomery 2000')
     until = 6.33
@@ -620,7 +618,6 @@ class RestrictedThreeBodySystem(BaseSystem):
         0.1
     """
 
-    field = 'physics/celestial_mechanics'
     topics = ('mechanics', 'ode', 'gravity', 'chaos', 'rotating frame', 'hamiltonian')
     references = ('Dilão 2023', 'Szebehely 1967')
     until = 20.0
@@ -703,7 +700,6 @@ class SitnikovSystem(BaseSystem):
         0.1
     """
 
-    field = 'physics/celestial_mechanics'
     topics = ('mechanics', 'ode', 'second order', 'gravity', 'chaos')
     references = ('Dilão 2023', 'Sitnikov 1960')
     until = 50.0

@@ -260,7 +260,6 @@ class HilsaFisherySystem(BaseSystem):
         0.5
     """
 
-    field = 'economics/resources'
     topics = ('fishery', 'life cycle', 'stocks and flows', 'system dynamics', 'ode')
     references = ('Bala et al. 2017',)
     until = 120.0

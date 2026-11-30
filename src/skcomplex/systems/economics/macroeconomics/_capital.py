@@ -51,7 +51,6 @@ class CapitalStockSystem(DynamicalSystem):
         20.0
     """
 
-    field = 'economics/macroeconomics'
     topics = ('growth', 'system dynamics', 'ode')
     references = ('Meadows 2008',)
     until = 50.0

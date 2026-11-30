@@ -261,7 +261,6 @@ class HighlifeSystem(BaseSystem):
         ((2,), ())
     """
 
-    field = 'computer_science/automata'
     topics = ('lattice', 'life', 'replicator')
     references = ('Bell 1994', 'Charbonneau 2017', 'Downey 2018')
     until = 100
@@ -346,7 +345,6 @@ class NoisyAutomataSystem(BaseSystem):
         (4, 11)
     """
 
-    field = 'computer_science/automata'
     topics = ('lattice', 'elementary', 'noise', 'stochastic')
     references = ('Lindgren 2024',)
     until = 100
@@ -413,7 +411,6 @@ class DiffusionAutomatonSystem(BaseSystem):
         16.0
     """
 
-    field = 'computer_science/automata'
     topics = ('lattice', 'diffusion', 'conservation')
     references = ('Downey 2018',)
     until = 100
@@ -476,7 +473,6 @@ class UnboundedAlphabetAutomatonSystem(BaseSystem):
         1
     """
 
-    field = 'computer_science/automata'
     topics = ('lattice', 'integers', 'additive', 'pascal triangle')
     references = ('Ceccherini-Silberstein and Coornaert 2023',)
     until = 50

@@ -155,7 +155,6 @@ class TippingCascadeNetworkSystem(BaseSystem):
         (11, 5)
     """
 
-    field = 'physics/climate'
     topics = ('tipping points', 'cascades', 'network', 'bistability', 'ode')
     references = ('Wunderling et al. 2021', 'Klose et al. 2020')
     until = 40.0

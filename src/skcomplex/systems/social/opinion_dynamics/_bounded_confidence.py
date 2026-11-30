@@ -175,7 +175,7 @@ class ConfidenceCouplingInteraction(Interaction):
         member = context.target
         opinion, other = getattr(member, self.state), getattr(member.other, self.state)
         trust = where(abs(other - opinion) < member.confidence, 1, 0)
-        mean = neighbors(other, over=AdjacencyNeighborhood(center=True), reduce='normalized-mean', weight=trust)
+        mean = neighbors(other, kind='normalized-mean', neighborhood=AdjacencyNeighborhood(center=True), weights=trust)
         self.laws_: list[BaseLaw] = [UpdateLaw(opinion, mean)]
 
 
@@ -274,7 +274,6 @@ class DeffuantSystem(BaseSystem):
         20
     """
 
-    field = 'social/opinion_dynamics'
     topics = ('opinion', 'agents', 'bounded confidence', 'clusters')
     references = ('Deffuant et al. 2000', 'Castellano, Fortunato, and Loreto 2009', 'Gros 2015', 'Lenti et al. 2023')
     until = 50
@@ -351,7 +350,6 @@ class HegselmannKrauseSystem(BaseSystem):
         True
     """
 
-    field = 'social/opinion_dynamics'
     topics = ('opinion', 'bounded confidence', 'clusters', 'network', 'synchronous')
     references = ('Hegselmann and Krause 2002', 'Castellano, Fortunato, and Loreto 2009')
     until = 30

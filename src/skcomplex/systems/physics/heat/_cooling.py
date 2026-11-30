@@ -128,7 +128,6 @@ class CoolingCoffeeSystem(BaseSystem):
         5.0
     """
 
-    field = 'physics/heat'
     topics = ('heat', 'ode', 'balancing feedback', 'stocks and flows')
     references = ('Newton 1701', 'Meadows 2008')
     until = 60.0

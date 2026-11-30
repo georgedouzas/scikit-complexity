@@ -53,7 +53,7 @@ def test_derivative_of_a_state_at_its_order_raises_a_clear_error():
 def _velocity_alignment(s):
     """Return the pull of the velocity of every member to that of the other member of each pair within reach."""
     x, other = s.target.x, s.target.others[0].x
-    pull = hyperedges(other.diff(s.t) - x.diff(s.t), size=2, over=RadiusNeighborhood(2.0))
+    pull = hyperedges(other.diff(s.t) - x.diff(s.t), size=2, neighborhood=RadiusNeighborhood(2.0))
     return [RateLaw(x.diff(s.t, 2), pull)]
 
 

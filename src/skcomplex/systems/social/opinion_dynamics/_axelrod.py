@@ -240,8 +240,8 @@ def culture_observables(width: int, height: int) -> list[Observable]:
     locations = [(x, y) for x in range(width) for y in range(height)]
     region = partial(largest_region, locations, width=width, height=height)
     return [
-        Observable('largest_region', group='villages', variable='culture', reduce=region),
-        Observable('cultures', group='villages', variable='culture', reduce=_count_cultures),
+        Observable('largest_region', group='villages', variable='culture', kind=region),
+        Observable('cultures', group='villages', variable='culture', kind=_count_cultures),
     ]
 
 
@@ -284,7 +284,6 @@ class AxelrodSystem(BaseSystem):
         20
     """
 
-    field = 'social/opinion_dynamics'
     topics = ('culture', 'agents', 'grid', 'social influence', 'phase transition')
     references = ('Axelrod 1997', 'Castellano, Fortunato, and Loreto 2009')
     until = 200

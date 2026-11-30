@@ -15,7 +15,7 @@ from sklearn.base import clone
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import NoiseLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import neighbors, total
+from skcomplex.core.components.laws.utils import neighbors, reduction
 from skcomplex.core.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, NetworkSpace, RadiusNeighborhood
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.solvers import EulerMaruyamaSolver
@@ -151,7 +151,7 @@ class WeightedInteraction(Interaction):
         """Set the weighted sum of the neighbours."""
         super()._prepare(context)
         s = context
-        self.laws_ = [RateLaw(s.nodes.n, neighbors(s.nodes.other.n, weight=s.links.n))]
+        self.laws_ = [RateLaw(s.nodes.n, neighbors(s.nodes.other.n, weights=s.links.n))]
 
 
 def _shocked(first, second):
@@ -311,8 +311,16 @@ def test_edge_states_weigh_neighbourhood_reductions(backend):
 class _ExchangeInteraction(Interaction):
     """Exchange of a value between the two ends of every edge."""
 
-    def __init__(self, label: str, *, among: Role = 'nodes', along: bool | str | None = True, k: float = 1.0) -> None:
-        super().__init__(label, among=among, along=along)
+    def __init__(
+        self,
+        label: str,
+        *,
+        among: Role = 'nodes',
+        along: str | None = 'edges',
+        along_params: dict[str, object] | None = None,
+        k: float = 1.0,
+    ) -> None:
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.k = k
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -328,15 +336,23 @@ class _ExchangeInteraction(Interaction):
 class _RewiringInteraction(Interaction):
     """Rewiring that moves an edge away from two voters who disagree."""
 
-    def __init__(self, label: str, *, among: Role = 'voters', along: bool | str | None = True, p: float = 1.0) -> None:
-        super().__init__(label, among=among, along=along)
+    def __init__(
+        self,
+        label: str,
+        *,
+        among: Role = 'voters',
+        along: str | None = 'edges',
+        along_params: dict[str, object] | None = None,
+        p: float = 1.0,
+    ) -> None:
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.p = p
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rewiring of an edge with the probability that its ends disagree."""
         super()._prepare(context)
         disagreement = (context.source.opinion - context.target.opinion) ** 2
-        self.laws_ = [UpdateLaw('rewire', context.p * disagreement)]
+        self.laws_ = [UpdateLaw(None, context.p * disagreement, request='rewire')]
 
 
 def test_interaction_along_edges_runs_once_per_edge():
@@ -357,7 +373,7 @@ def test_an_interaction_without_a_class_runs_along_edges():
     exchange = Interaction(
         'exchange',
         among='nodes',
-        along=True,
+        along='edges',
         laws=lambda s: [RateLaw(s.target.x, s.source.x - s.target.x), RateLaw(s.source.x, s.target.x - s.source.x)],
     )
     last = System(elements=[nodes], interactions=[exchange]).prepare().simulate(until=0.5, dt=0.01)
@@ -367,8 +383,8 @@ def test_an_interaction_without_a_class_runs_along_edges():
 
 def test_interaction_along_edges_clones_with_its_binding():
     """Test that the binding of an interaction is one of its parameters, kept by a clone."""
-    copy = clone(_ExchangeInteraction('exchange', among='cells', along='roads'))
-    assert (copy.among, copy.along, copy._get_layer(), copy._runs_on_edges()) == ('cells', 'roads', 'roads', True)
+    copy = clone(_ExchangeInteraction('exchange', among='cells', along='edges', along_params={'layer': 'roads'}))
+    assert (copy.among, copy.along, copy._get_layer(), copy._runs_on_edges()) == ('cells', 'edges', 'roads', True)
     assert not Interaction('growth')._runs_on_edges()
 
 
@@ -383,13 +399,14 @@ def test_interaction_along_hyperedges_runs_on_no_edge():
 
 
 def test_interaction_along_hyperedges_of_one_size_skips_the_others():
-    """Test that `along=('hyperedges', 3)` runs on the triangle of a network and not on its pair."""
+    """Test that hyperedges of size 3 run the laws on the triangle of a network and not on its pair."""
     space = NetworkSpace(nx.empty_graph(4), hyperedges=[[0, 1], [0, 1, 2]])
     nodes = Element('nodes', values={'x': np.zeros(4)}, space=space)
     push = Interaction(
         'push',
         among='nodes',
-        along=('hyperedges', 3),
+        along='hyperedges',
+        along_params={'size': 3},
         laws=lambda s: [RateLaw(s.member.x.diff(s.t), 1.0)],
     )
     trajectory = System(elements=[nodes], interactions=[push]).prepare().simulate(until=1.0, dt=0.5)
@@ -397,11 +414,20 @@ def test_interaction_along_hyperedges_of_one_size_skips_the_others():
     assert push._get_hyperedge_size() == 3
 
 
-@pytest.mark.parametrize('along', [('hyperedges', 1), ('edges', 3), ('hyperedges', 3.0)])
-def test_interaction_along_hyperedges_of_a_wrong_size_is_refused(along):
-    """Test that hyperedges of fewer than two members, or a size that is not a whole number, are refused."""
-    with pytest.raises(ValidationError, match=r"along=\('hyperedges', 3\)"):
-        Interaction('push', among='nodes', along=along).prepare()
+@pytest.mark.parametrize(
+    ('along', 'params', 'match'),
+    [
+        ('hyperedges', {'size': 1}, 'whole number of 2 or more'),
+        ('hyperedges', {'size': 3.0}, 'whole number of 2 or more'),
+        ('partition', None, 'whole number of 2 or more'),
+        ('edges', {'size': 3}, "unknown key 'size'"),
+        ('ties', None, 'Use one of edges'),
+    ],
+)
+def test_interaction_along_with_a_wrong_setting_is_refused(along, params, match):
+    """Test that an unknown `along`, an unknown setting, or a size that is no whole number of two or more is refused."""
+    with pytest.raises(ValidationError, match=match):
+        Interaction('push', among='nodes', along=along, along_params=params).prepare()
 
 
 def test_interaction_along_neighborhoods_adds_up_the_groups_of_a_member():
@@ -413,7 +439,7 @@ def test_interaction_along_neighborhoods_adds_up_the_groups_of_a_member():
         'weighted',
         among='voters',
         along='neighborhoods',
-        laws=lambda s: [UpdateLaw(s.member.s, s.member.s * total(s.members.s, over=s.members))],
+        laws=lambda s: [UpdateLaw(s.member.s, s.member.s * reduction(s.members.s, over=s.members))],
     )
     result = System(elements=[voters], interactions=[weighted]).prepare().simulate(until=1).get_values('voters.s')[1]
     rows, columns = np.divmod(np.arange(16), 4)
@@ -429,8 +455,8 @@ def test_interaction_along_neighborhoods_adds_up_the_groups_of_a_member():
 class _TriangleGrowthInteraction(Interaction):
     """Growth of one node per step that forms a triangle with two others, and the ageing of every triangle."""
 
-    def __init__(self, label: str, *, among: Role = 'nodes', along: object = ('hyperedges', 3)) -> None:
-        super().__init__(label, among=among, along=along)
+    def __init__(self, label: str, *, among: Role = 'nodes') -> None:
+        super().__init__(label, among=among, along='hyperedges', along_params={'size': 3})
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the ageing of the triangle."""
@@ -442,7 +468,11 @@ def test_interaction_along_hyperedges_of_one_size_runs_on_a_growing_group():
     """Test that triangles added by growth age once per step along the hyperedges of three members."""
     space = NetworkSpace(nx.complete_graph(3), hyperedges=[[0, 1, 2]])
     request = {'hyperedge': 3, 'independent': True, 'one': True}
-    growth = Interaction('growth', roles={'nodes': 'nodes'}, laws=[UpdateLaw('add-node', 1.0, request_params=request)])
+    growth = Interaction(
+        'growth',
+        roles={'nodes': 'nodes'},
+        laws=[UpdateLaw(None, 1.0, request='add-node', request_params=request)],
+    )
     system = System(
         elements=[
             Element('nodes', space=space),
@@ -481,8 +511,8 @@ def test_interaction_along_edges_removes_the_edges_whose_ends_disagree():
     pruning = Interaction(
         'pruning',
         among='voters',
-        along=True,
-        laws=lambda s: [UpdateLaw('remove-edge', (s.source.opinion - s.target.opinion) ** 2)],
+        along='edges',
+        laws=lambda s: [UpdateLaw(None, (s.source.opinion - s.target.opinion) ** 2, request='remove-edge')],
     )
     trajectory = System(elements=[voters], interactions=[pruning], random_state=0).prepare().simulate(until=1)
     network = trajectory.get_network(-1)

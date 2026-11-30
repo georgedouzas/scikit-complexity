@@ -210,7 +210,6 @@ class BonabeauHierarchiesSystem(BaseSystem):
         20
     """
 
-    field = 'social/organizations'
     topics = ('hierarchy', 'agents', 'grid', 'phase transition')
     references = ('Bonabeau, Theraulaz, and Deneubourg 1995', 'Castellano, Fortunato, and Loreto 2009')
     until = 50

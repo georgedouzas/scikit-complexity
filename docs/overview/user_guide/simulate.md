@@ -327,7 +327,7 @@ len(recorded.draws.firing_times), bool((replayed.states == recorded.states).all(
 The recorded run fires 614 reactions in twenty years. Every replay follows the same path, and its log-probability is
 1537.1 for a birth rate of 0.45, 1538.8 for 0.55, and 1535.9 for 0.65. The rate that drew the path scores highest.
 
-- The draws of the laws of stochastic maps, such as `normal('kick', 0, s)`, and the named draws that agent rules make
+- The draws of the laws of stochastic maps, such as `draw('kick', 'norm', loc=0, scale=s)`, and the named draws that agent rules make
   through `system.draw(name, distribution, **arguments)` are recorded. A draw from `system.rng` is not, so rules draw
   every random outcome that matters to a likelihood by name.
 - A replayed Gillespie run fires the recorded laws at the recorded times and adds the log propensity of every firing
@@ -430,7 +430,7 @@ class LennardJones(Interaction):
         separation = x - s.target.other.x
         r = sqrt(separation.dot_product(separation))
         force = 24 * s.epsilon * (2 * (s.sigma / r) ** 12 - (s.sigma / r) ** 6) / r**2 * separation
-        self.laws_ = [RateLaw(x.diff(s.t, 2), neighbors(force, RadiusNeighborhood(self.cutoff)))]
+        self.laws_ = [RateLaw(x.diff(s.t, 2), neighbors(force, neighborhood=RadiusNeighborhood(self.cutoff)))]
 
 
 class Drag(Interaction):
@@ -571,7 +571,7 @@ The partitions exchange values in these ways.
 - Every partition holds the states of the other partitions as inputs. They keep their values from the last
   synchronisation point while it advances.
 - A law of one partition reads a reduction of a group of another through a [role](glossary.md#role) bound to the group, such as
-  `count(s.farmers)` or `total(s.farmers.wealth)`. The [co-simulation](glossary.md#co-simulation) computes every reduction of agents at each
+  `reduction(1, kind='count', over=s.farmers)` or `reduction(s.farmers.wealth)`. The [co-simulation](glossary.md#co-simulation) computes every reduction of agents at each
   synchronisation point and holds it until the next, in the state `value` of an element next to the group, such as
   `village/farmers_count.value`. A reduction of an element group reads the states of the other partition, which keep
   their values from the last synchronisation point too.

@@ -105,8 +105,7 @@ class RenewalProblemPass(BasePass):
         declared: dict[str, _Draw] = {}
         for item in found:
             known = declared.setdefault(item.name, item)
-            if (known.kind, known.distribution, known.parameters, known.arguments) != (
-                item.kind,
+            if (known.distribution, known.parameters, known.arguments) != (
                 item.distribution,
                 item.parameters,
                 item.arguments,
@@ -129,11 +128,11 @@ class RenewalProblemPass(BasePass):
             return 0.0
         found = draws_in(waiting)[0]
         numbers = [float(item) if SR(item).is_numeric() else None for item in found.arguments]
-        if found.kind == 'normal':
+        if found.distribution == 'norm':
             return -math.inf
-        if found.kind == 'uniform':
+        if found.distribution == 'uniform':
             return numbers[0] if numbers[0] is not None else 0.0
-        if found.kind != 'draw':
+        if not found.sampled:
             return 0.0
         distribution = DrawLowering._get_distribution_of(owner, description, found)
         values = dict(zip(found.keywords, numbers, strict=True))

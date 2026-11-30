@@ -28,20 +28,19 @@ from ...components.laws._draw import _Draw
 from ...components.laws._rule import _RuleLaw
 from ...components.spaces import BaseSpace, ContinuousSpace, DelaunayNeighborhood, LatticeSpace, NetworkSpace
 from ...components.spaces._discrete_time import _DiscreteTime
-from ...enums import ActivationKind, FormKind, OrderKind, VariableKind
+from ...enums import DrawKind, FormKind, OrderKind, VariableKind
 from ...errors import ConservationError, SimulationError, SpaceError, ValidationError
 from ...types import Array
 from .._utils import declarations_of, default_of
 from ..backends import SupportSpec
 from ..compile._observables import ObservableEvaluator
-from ..compile._phase import DEFAULT_PHASE, _Phase
+from ..compile._phase import ACTIVATIONS, DEFAULT_PHASE, _Phase
 from ..problems import AgentSnapshotResult, ProblemSpec
 from ..problems._base_problem_spec import _CompiledAgents
 from ..problems._compiled_element_spec import _Variable
 from ..problems._composite_system import _CompositeSystem
 from ..problems._declared_element import _DeclaredElement
 from ..problems._draw_kernel import DrawKernel
-from ..problems._draw_recorder import KEYWORDS
 from ..problems._group_element import _GroupElement
 from ..problems._layout_spec import LayoutSpec
 from ..problems._metric_search import MetricSearch
@@ -210,8 +209,9 @@ class SystemView:
                 The name of the draw, unique among the draws of the owner.
 
             distribution:
-                `'uniform'` with `low` and `high`, `'normal'` with `mean` and `deviation`, `'bernoulli'` with `p`,
-                `'categorical'` with `weights`, or the name of a `scipy.stats` distribution with its keywords.
+                The name of a distribution of `scipy.stats` with its keywords, such as `'norm'` or `'uniform'` with
+                `loc` and `scale` or `'bernoulli'` with `p`, or `'categorical'` with `weights`, as `draw` of the laws
+                takes them.
 
             **arguments:
                 The arguments of the distribution by keyword.
@@ -222,24 +222,18 @@ class SystemView:
 
         Raises:
             ValidationError:
-                The distribution is unknown or an argument is missing.
+                The distribution is unknown, or an argument is missing or unknown.
         """
-        if distribution == 'categorical':
-            draw, values = _Draw('categorical', name), list(np.ravel(arguments.get('weights', [])))
-        elif distribution in KEYWORDS:
-            missing = [keyword for keyword in KEYWORDS[distribution] if keyword not in arguments]
-            if missing:
-                error_msg = f'A {distribution} draw takes the arguments {", ".join(KEYWORDS[distribution])}.'
-                raise ValidationError(error_msg)
-            draw, values = _Draw(distribution, name), [arguments[keyword] for keyword in KEYWORDS[distribution]]
-        elif isinstance(getattr(stats, distribution, None), stats.rv_continuous | stats.rv_discrete):
-            draw, values = _Draw('draw', name, distribution, tuple(arguments)), list(arguments.values())
-        else:
+        named = _Draw._get_arguments(name, distribution, arguments)
+        if distribution not in DrawKind and not hasattr(stats, distribution):
             error_msg = (
-                f'The draw {name!r} takes the distribution {distribution!r}, which is neither uniform, normal, '
-                'bernoulli, categorical, nor a scipy.stats distribution.'
+                f'The draw {name!r} takes the distribution {distribution!r}, which scipy.stats does not provide.'
             )
             raise ValidationError(error_msg)
+        if distribution == 'categorical':
+            draw, values = _Draw(distribution, name), list(np.ravel(np.asarray(named['weights'], dtype=float)))
+        else:
+            draw, values = _Draw(distribution, name, tuple(named)), list(named.values())
         sampled = DrawKernel._sample_draw(draw, values, 1, self.rng)
         recorder = self._stepper.draw_recorder_
         if recorder is not None:
@@ -1069,8 +1063,8 @@ class AgentView:
     def get_referenced(self, state: str) -> 'AgentView | None':
         """Return the member of another group that a reference state of the agent names.
 
-        The state names it by its id. A value annotated as `Annotated[int, Member('firms')]` holds the id of a member
-        of the group, or -1 for none, such as the bank of a customer or the employer of a worker.
+        The state names it by its id. A value annotated as `Annotated[int, Member('firms')]` holds the id of a
+        member of the group, or -1 for none, such as the bank of a customer or the employer of a worker.
 
         Args:
             state:
@@ -1143,17 +1137,17 @@ class MesaSolver(ExternalSolver):
 
     Args:
         activation:
-            The order in which the agents run their rules at every step: `'random'`, a new random order every step,
-            `'sequential'`, the order of creation, `'simultaneous'`, every agent reading the values at the start of
-            the step, or `'by-type'`, group after group, each in random order.
+            The order in which the agents run their rules at every step, a schedule of `ScheduleKind`:
+            `'random-sequential'`, a new random order every step, `'sequential'`, the order of creation,
+            `'synchronous'`, every agent reading the values at the start of the step, or `'by-type'`, group after
+            group, each in random order.
 
         phases:
-            The named phases of a step after the default one, a dict of the settings of every phase by name, such
-            as `{'quote': {}, 'settle': {'repeat': 3}}`. A phase takes `activation`, `'random'` by default, `repeat`,
-            the rounds per step, `groups`, the agent groups of `'by-type'` or `'visits'`, `visits`, the visits per
-            agent of `'visits'`, and `period` and `offset`, so that it runs in the steps `k` for which `k - offset`
+            The named phases of a step after the default one, a dict of the settings of every phase by name, such as
+            `{'quote': {}, 'settle': {'repeat': 3}}`. A phase takes `activation`, `'random-sequential'` by default,
+            `repeat`, the rounds per step, `groups`, the agent groups of `'by-type'` or `'visits'`, `visits`, the visits
+            per agent of `'visits'`, and `period` and `offset`, so that it runs in the steps `k` for which `k - offset`
             is a multiple of `period`. Rules join a phase with `UpdateLaw(s.target, quote, phase='quote')`.
-            which rules join with `UpdateLaw(s.target, quote, phase='quote')`.
 
     Attributes:
         system_:
@@ -1168,7 +1162,7 @@ class MesaSolver(ExternalSolver):
     Examples:
         >>> from skcomplex.core.engine.solvers import MesaSolver
         >>> from skcomplex.systems.economics.econophysics import BoltzmannWealthSystem
-        >>> solver = MesaSolver(activation='random')
+        >>> solver = MesaSolver(activation='random-sequential')
         >>> system = BoltzmannWealthSystem(n_agents=10, solver=solver, random_state=0).prepare()
         >>> int(system.simulate(until=5).get_agents('traders', 5).values['wealth'].sum())
         10
@@ -1177,7 +1171,7 @@ class MesaSolver(ExternalSolver):
     def __init__(
         self,
         *,
-        activation: str = 'random',
+        activation: str = 'random-sequential',
         phases: Mapping[str, Mapping[str, object]] | None = None,
     ) -> None:
         super().__init__()
@@ -1320,10 +1314,10 @@ class MesaSolver(ExternalSolver):
                 The activation is unknown.
         """
         super()._check()
-        if self.activation not in ActivationKind:
+        if self.activation not in ACTIVATIONS:
             error_msg = (
                 f'The activation of MesaSolver is {self.activation!r}. Give one of '
-                f'{", ".join(repr(str(kind)) for kind in ActivationKind)}.'
+                f'{", ".join(repr(str(kind)) for kind in ACTIVATIONS)}.'
             )
             raise ValidationError(error_msg)
 
@@ -1342,7 +1336,7 @@ class MesaSolver(ExternalSolver):
             *_Phase._get_phases_of('MesaSolver', self.phases),
             *(self._get_declared_phases(problem.system) if problem.system is not None else []),
         ]
-        if self.activation != ActivationKind.RANDOM and all(phase.name != DEFAULT_PHASE for phase in declared):
+        if self.activation != 'random-sequential' and all(phase.name != DEFAULT_PHASE for phase in declared):
             declared = [_Phase(DEFAULT_PHASE, activation=self.activation), *declared]
         return declared
 
@@ -1997,7 +1991,7 @@ class MesaSolver(ExternalSolver):
 
         Then the system rules of the phase run.
         """
-        if phase.activation == 'simultaneous':
+        if phase.activation == 'synchronous':
             self.buffer_ = {}
         try:
             if phase.activation == 'visits':

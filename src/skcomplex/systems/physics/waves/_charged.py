@@ -191,7 +191,6 @@ class ChargedSchrodingerSystem(BaseSystem):
         0.5
     """
 
-    field = 'physics/waves'
     topics = ('quantum', 'gauge field', 'electromagnetism', 'wave packet', 'spectral', 'pde')
     references = ('Schwichtenberg 2020',)
     until = 8.0

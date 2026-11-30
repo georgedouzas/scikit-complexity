@@ -18,7 +18,7 @@ from sage.sets.real_set import RealSet
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw, UpdateLaw
-from ....core.components.laws.utils import neighbors, total
+from ....core.components.laws.utils import neighbors, reduction
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -157,6 +157,9 @@ class SizeBiasedMoveInteraction(Interaction):
         along:
             `'hyperedges'`, the hyperedges the walker moves across.
 
+        along_params:
+            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
+
     Examples:
         >>> from skcomplex.systems.mathematics.networks import SizeBiasedMoveInteraction
         >>> SizeBiasedMoveInteraction('moves', among='nodes').among
@@ -165,8 +168,15 @@ class SizeBiasedMoveInteraction(Interaction):
 
     law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, among: Role = 'nodes', along: str = 'hyperedges') -> None:
-        super().__init__(label, among=among, along=along)
+    def __init__(
+        self,
+        label: str,
+        *,
+        among: Role = 'nodes',
+        along: str | None = 'hyperedges',
+        along_params: dict[str, object] | None = None,
+    ) -> None:
+        super().__init__(label, among=among, along=along, along_params=along_params)
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the flow into and out of the focal member across one hyperedge.
@@ -179,7 +189,7 @@ class SizeBiasedMoveInteraction(Interaction):
         s = context
         weight = len(s.others)
         member = s.member
-        inflow = total(s.members.p / s.members.D, over=s.members) - member.p / member.D
+        inflow = reduction(s.members.p / s.members.D, over=s.members) - member.p / member.D
         self.laws_: list[BaseLaw] = [
             RateLaw(member.p.diff(s.t), weight * inflow - weight**2 * member.p / member.D),
         ]
@@ -223,7 +233,6 @@ class HypergraphRandomWalkSystem(BaseSystem):
         [4.0, 4.0, 5.0, 1.0]
     """
 
-    field = 'mathematics/networks'
     topics = ('hypergraph', 'random walk', 'master equation', 'ode')
     references = ('Carletti et al. 2020', 'Majhi et al. 2022')
     until = 20.0
@@ -292,7 +301,6 @@ class GrowingSimplicialComplexSystem(BaseSystem):
         (11, 3)
     """
 
-    field = 'mathematics/networks'
     topics = ('simplicial complex', 'hypergraph', 'growth', 'network geometry', 'scale-free')
     references = ('Bianconi and Rahmede 2016', 'Majhi et al. 2022')
     until = 300
@@ -335,7 +343,7 @@ class GrowingSimplicialComplexSystem(BaseSystem):
         links = Element('links', space=space, on='edges')
         triangles = SimplexElement('triangles', space=space)
         request = {'hyperedge': 3, 'values': (('age', 0.0),)}
-        growth = Interaction('growth', laws=[UpdateLaw('add-node', 1, request_params=request)])
+        growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params=request)])
         ageing = SimplexAgeingInteraction('triangle_ageing')
         self.system_ = System(
             self.label,

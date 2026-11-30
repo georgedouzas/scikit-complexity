@@ -224,7 +224,9 @@ def _fact_sheet(
             f'- Backends: {_values([runner.__name__ for runner in compiled], [runner.__name__ for runner in engines])}',
         ]
     sections = _sections(item)
-    users = [f'[{name}](../systems/{system.field}/{name}.md)' for name, system, classes in catalog if item in classes]
+    users = [
+        f'[{name}](../systems/{system.get_field()}/{name}.md)' for name, system, classes in catalog if item in classes
+    ]
     realizations = sorted(
         {
             kind.__name__
@@ -575,8 +577,8 @@ system.form_, sorted(EulerMaruyamaSolver.get_supported_tags().laws)
 round(system.simulate(until=1).get_values('tank.x')[-1], 2)
 ```
 
-The system is a stochastic differential equation, and the solver supports `equation`, `jump`, `noise`, `rate`, and
-`update`. With the seed 0 the tank holds 6.15 after one time unit, near the 6.07 of the decay without noise.
+The system is a stochastic differential equation, and the solver supports `constraint`, `event`, `jump`, `noise`,
+`rate`, and `update`. With the seed 0 the tank holds 6.15 after one time unit, near the 6.07 of the decay without noise.
 
 ## An incompatible solver
 
@@ -660,7 +662,7 @@ message
 assert 'backend JaxBackend lacks' in message
 ```
 
-The law kinds of `JaxBackend` are `equation`, `rate`, and `update`. The message says that the noise law needs diagonal
+The law kinds of `JaxBackend` are `constraint`, `rate`, and `update`. The message says that the noise law needs diagonal
 noise, which the backend lacks.
 """
     return _page('Backends', intro, ['Backend', 'Time', 'Space', 'Law kinds'], rows, examples)

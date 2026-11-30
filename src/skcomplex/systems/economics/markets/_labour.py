@@ -372,13 +372,12 @@ class LabourMarketSystem(BaseSystem):
         [5, 20]
     """
 
-    field = 'economics/markets'
     topics = ('labour', 'market', 'matching', 'agents')
     references = ('Hamill and Gilbert 2016 ch. 7',)
     until = 200
     observables = (
-        Observable('unemployment', group='workers', variable='employer', reduce=_get_unemployment),
-        Observable('searching', group='workers', variable='supply', reduce='sum'),
+        Observable('unemployment', group='workers', variable='employer', kind=_get_unemployment),
+        Observable('searching', group='workers', variable='supply', kind='sum'),
     )
 
     def __init__(

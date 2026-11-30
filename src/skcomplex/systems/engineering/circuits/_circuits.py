@@ -391,7 +391,6 @@ class RlcCircuitSystem(BaseSystem):
         ('circuit.q', "circuit.q'")
     """
 
-    field = 'engineering/circuits'
     topics = ('electromagnetism', 'circuit', 'ode', 'second order')
     references = ('Kirchhoff 1845',)
     until = 50.0
@@ -483,7 +482,6 @@ class ChuaSystem(BaseSystem):
         10.82
     """
 
-    field = 'engineering/circuits'
     topics = ('circuit', 'chaos', 'ode', 'attractor')
     references = ('Chua, Komuro, and Matsumoto 1986', 'Tang et al. 2001', 'Trzaska 2023')
     until = 100.0
@@ -583,7 +581,6 @@ class MixedModeChuaSystem(BaseSystem):
         0.0
     """
 
-    field = 'engineering/circuits'
     topics = ('circuit', 'mixed-mode oscillations', 'canards', 'slow-fast', 'ode')
     references = ('Krupa, Popović, and Kopell 2008', 'Trzaska 2023')
     until = 200.0
@@ -686,7 +683,6 @@ class MemristorOscillatorSystem(DynamicalSystem):
         2.0
     """
 
-    field = 'engineering/circuits'
     topics = ('circuit', 'memristor', 'chaos', 'ode')
     references = ('Muthuswamy and Chua 2010', 'Trzaska 2023')
     until = 200.0
@@ -787,7 +783,6 @@ class TunnelDiodeOscillatorSystem(DynamicalSystem):
         2.0
     """
 
-    field = 'engineering/circuits'
     topics = ('circuit', 'oscillation', 'limit cycle', 'ode')
     references = ('van der Pol 1926', 'Trzaska 2023')
     until = 50.0
@@ -887,7 +882,6 @@ class ImpulsiveCircuitsSystem(BaseSystem):
         3.0
     """
 
-    field = 'engineering/circuits'
     topics = ('circuit', 'impulses', 'events', 'hybrid')
     references = ('Trzaska 2023',)
     until = 40.0

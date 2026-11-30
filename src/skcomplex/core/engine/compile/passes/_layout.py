@@ -220,8 +220,9 @@ class LayoutPass(BasePass):
     def _is_bare_group(node: _Node, block: _Block) -> bool:
         """Return whether a block is a group with no values, such as network nodes.
 
-        Such a group gets the activity of its members, so a law can count them with `count(over=s.target)`, such as
-        the nodes of a network before the laws that add nodes make it a growing group, or the agents of a village.
+        Such a group gets the activity of its members, so a law can count them with `reduction(1, kind='count',
+        over=s.target)`, such as the nodes of a network before the laws that add nodes make it a growing group, or the
+        agents of a village.
         """
         group = node.component
         on_nodes = isinstance(group, _GroupElement) and group.on not in {'edges', 'hyperedges'}

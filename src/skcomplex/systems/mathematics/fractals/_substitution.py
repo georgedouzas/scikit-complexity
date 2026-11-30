@@ -172,7 +172,6 @@ class KochCurveSystem(BaseSystem):
         [1.0, 4.0, 16.0, 64.0]
     """
 
-    field = 'mathematics/fractals'
     topics = ('fractal', 'L-system', 'rewriting system', 'turtle')
     references = ('Prusinkiewicz and Lindenmayer 1990', 'Thurner, Hanel, and Klimek 2018', 'Trzaska 2023')
     until = 5
@@ -239,7 +238,6 @@ class CantorSetSystem(BaseSystem):
         [1.0, 2.0, 4.0, 8.0]
     """
 
-    field = 'mathematics/fractals'
     topics = ('fractal', 'substitution', 'rewriting system')
     references = ('Cantor 1883', 'Thurner, Hanel, and Klimek 2018', 'Trzaska 2023')
     until = 8
@@ -316,7 +314,6 @@ class SierpinskiSubstitutionSystem(BaseSystem):
         [1.0, 3.0, 9.0]
     """
 
-    field = 'mathematics/fractals'
     topics = ('fractal', 'substitution', 'rewriting system')
     references = ('Sierpiński 1915', 'Sierpiński 1916', 'Thurner, Hanel, and Klimek 2018', 'Trzaska 2023')
     until = 6

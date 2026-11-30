@@ -404,7 +404,7 @@ class CensusPass(BasePass):
         """
         if not isinstance(law, UpdateLaw) or not isinstance(law.target, Expression | FreeModuleElement):
             return law
-        plain = not law.increment and law.source is None and law.order is None and law.phase is None
+        plain = not law.increment and law.source is None and law._get_sequence() is None and law.phase is None
         if not plain or law.neighborhood is not None or owner not in flowing:
             return law
         return BasePass._get_checked_law(_BoundaryLaw(law.target, law.value, label=law.label))

@@ -48,7 +48,7 @@ def errors_by_position(frame, bits):
     net.elements[1].set_params(values={'b': trajectory.get_values('net/hidden.b')[frame]})
     net.elements[2].set_params(values={'c': trajectory.get_values('net/outputs.c')[frame]})
     schedule = {'inputs.x': lambda t: bits[round(t)], 'outputs.target': lambda t: bits[round(t)]}
-    error = Observable('error', group='outputs', reduce='sum', expression=squared_error)
+    error = Observable('error', group='outputs', kind='sum', expression=squared_error)
     net.set_params(backend=NumpyBackend()).prepare()
     run = net.set_params(observables=[error]).prepare().simulate(until=len(bits) - 1, schedule=schedule)
     values = run.get_values('error')

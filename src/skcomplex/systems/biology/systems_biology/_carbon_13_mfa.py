@@ -1078,7 +1078,6 @@ class Carbon13MFASystem(BaseSystem):
         'tca'
     """
 
-    field = 'biology/systems_biology'
     topics = ('carbon-13 flux analysis', 'isotope labelling', 'elementary metabolite units', 'metabolism', 'static')
     references = ('Raman 2021', 'Antoniewicz et al. 2007', 'Antoniewicz et al. 2006')
     until = 0.0

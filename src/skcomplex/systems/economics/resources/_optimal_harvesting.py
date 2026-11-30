@@ -75,7 +75,6 @@ class OptimalHarvestingSystem(DynamicalSystem):
         0.05
     """
 
-    field = 'economics/resources'
     topics = ('optimal control', 'harvesting', 'bang-bang', 'singular arc', 'ode')
     references = ('Clark 1990',)
     until = 20.0

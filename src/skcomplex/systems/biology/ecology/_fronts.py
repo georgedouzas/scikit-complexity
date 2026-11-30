@@ -53,7 +53,6 @@ class FisherKPPSystem(ReactionDiffusionSystem):
         10
     """
 
-    field = 'biology/ecology'
     topics = ('field', 'fronts', 'reaction-diffusion', 'pde')
     references = ('Fisher 1937', 'Kolmogorov, Petrovsky, and Piskunov 1937')
     until = 40.0

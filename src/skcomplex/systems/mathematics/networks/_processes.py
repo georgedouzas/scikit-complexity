@@ -257,7 +257,6 @@ class NetworkRandomWalkSystem(BaseSystem):
         [0, 0]
     """
 
-    field = 'mathematics/networks'
     topics = ('network', 'random walk', 'agents', 'master equation')
     references = ('Thurner et al. 2018', 'Jensen 2023')
     until = 100
@@ -427,7 +426,6 @@ class NetworkDiffusionSystem(NetworkDynamicalSystem):
         (1, 4)
     """
 
-    field = 'mathematics/networks'
     topics = ('network', 'diffusion', 'graph laplacian', 'ode')
     references = ('Thurner et al. 2018', 'Jensen 2023')
     until = 10.0
@@ -498,7 +496,6 @@ class PagerankSystem(BaseSystem):
         [0.2, 0.2, 0.2, 0.2, 0.2]
     """
 
-    field = 'mathematics/networks'
     topics = ('network', 'pagerank', 'centrality', 'discrete map')
     references = ('Brin and Page 1998', 'Thurner et al. 2018', 'Jensen 2023')
     until = 50

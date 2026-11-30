@@ -5,7 +5,7 @@ import pytest
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import draw, mean, normal
+from skcomplex.core.components.laws.utils import draw, reduction
 from skcomplex.core.enums import FormKind
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
@@ -74,7 +74,7 @@ def test_compiler_rejects_unknown_keywords():
 @pytest.mark.parametrize(
     'waiting',
     [
-        lambda s: normal('wait', 1, 1),
+        lambda s: draw('wait', 'norm', loc=1, scale=1),
         lambda s: draw('wait', 'norm', loc=1),
         lambda s: draw('wait', 'levy_stable', alpha=1.5, beta=0),
     ],
@@ -91,14 +91,19 @@ def test_compiler_rejects_waiting_times_that_can_be_negative(waiting):
 def test_compiler_rejects_reductions_in_renewal_laws():
     """Test that a renewal law that reads a reduction over its group raises an error."""
     with pytest.raises(ValidationError, match=r'reads a reduction over a group'):
-        _system('g', lambda g: [JumpLaw(waiting=draw('wait', 'expon'), reset={g.x: mean(g.x)})], 3, x=0.0).prepare()
+        _system(
+            'g',
+            lambda g: [JumpLaw(waiting=draw('wait', 'expon'), reset={g.x: reduction(g.x, kind='mean')})],
+            3,
+            x=0.0,
+        ).prepare()
 
 
 def test_compiler_accepts_draws_in_update_laws_from_scipy():
     """Test that a SciPy draw in an update law takes one value per member after the uniform and normal draws."""
 
     def laws(g):
-        return [UpdateLaw(g.x, g.x + draw('jump', 'lomax', c=2.0) + normal('noise'))]
+        return [UpdateLaw(g.x, g.x + draw('jump', 'lomax', c=2.0) + draw('noise', 'norm'))]
 
     problem = _system('g', laws, 4, x=0.0).prepare()._problem
     assert problem.draws is not None

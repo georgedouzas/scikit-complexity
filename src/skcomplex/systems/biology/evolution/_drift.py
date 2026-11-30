@@ -144,7 +144,6 @@ class KimuraDiffusionSystem(BaseSystem):
         10
     """
 
-    field = 'biology/evolution'
     topics = ('population genetics', 'genetic drift', 'fixation', 'sde', 'diffusion')
     references = ('Kimura 1955', 'Bertin 2021')
     until = 10.0

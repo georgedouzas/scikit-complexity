@@ -12,7 +12,7 @@ from skcomplex.core.engine.runtime import InvariantObserver
 from skcomplex.core.errors import ConservationError, ValidationError
 from skcomplex.core.systems import System
 
-TOTAL_WEALTH = Observable('total_wealth', group='traders', variable='wealth', reduce='sum')
+TOTAL_WEALTH = Observable('total_wealth', group='traders', variable='wealth', kind='sum')
 
 
 def _give(agent, system):
@@ -62,7 +62,7 @@ def test_invariant_observer_rejects_an_invariant_without_its_observable():
 def test_invariant_observer_checks_continuous_runs():
     """Test that a rate law that changes an invariant state raises a conservation error at the first breaking frame."""
     filling = Interaction('filling', roles={'target': 'tank'}, laws=lambda s: [RateLaw(s.target.a, 1.0)])
-    level = Observable('level', group='tank', variable='a', reduce='sum')
+    level = Observable('level', group='tank', variable='a', kind='sum')
     system = System(elements=[Element('tank', values={'a': 1.0})], interactions=[filling]).prepare()
     with pytest.raises(ConservationError, match=r'invariant level .* at frame 1'):
         system.set_params(observables=[level], invariants={'level': 0.1}).prepare().simulate(until=2, dt=0.5)

@@ -521,7 +521,6 @@ class Mark0System(BaseSystem):
         10
     """
 
-    field = 'economics/macroeconomics'
     topics = ('agents', 'macroeconomics', 'unemployment', 'crises', 'covid', 'policy', 'firms', 'stock-flow consistent')
     references = ('Sharma et al. 2020', 'Gualdi et al. 2015')
     until = 300

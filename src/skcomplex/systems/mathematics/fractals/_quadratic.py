@@ -16,7 +16,7 @@ from sage.all__sagemath_symbolics import sqrt
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import bernoulli, where
+from ....core.components.laws.utils import draw, where
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -105,7 +105,7 @@ class InverseJuliaInteraction(Interaction):
         super()._prepare(context)
         z = context.target.z
         root = sqrt(z - context.omega)
-        self.laws_: list[BaseLaw] = [UpdateLaw(z, (2 * bernoulli('branch', context.p) - 1) * root)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(z, (2 * draw('branch', 'bernoulli', p=context.p) - 1) * root)]
 
 
 class QuadraticMapElement(Element):
@@ -231,7 +231,6 @@ class MandelbrotSystem(BaseSystem):
         [(-1+0j), 0j, (1+0j)]
     """
 
-    field = 'mathematics/fractals'
     topics = ('fractal', 'complex', 'map', 'lattice', 'escape time')
     references = ('Dilão 2023',)
     until = 100
@@ -336,7 +335,6 @@ class JuliaSystem(BaseSystem):
         [(-1+1j), 1j, (1+1j)]
     """
 
-    field = 'mathematics/fractals'
     topics = ('fractal', 'complex', 'map', 'lattice', 'escape time')
     references = ('Dilão 2023',)
     until = 100
@@ -405,7 +403,6 @@ class InverseJuliaSystem(BaseSystem):
         10
     """
 
-    field = 'mathematics/fractals'
     topics = ('fractal', 'complex', 'iterated function system', 'random map', 'julia set')
     references = ('Barnsley 1988', 'Dilão 2023')
     until = 30

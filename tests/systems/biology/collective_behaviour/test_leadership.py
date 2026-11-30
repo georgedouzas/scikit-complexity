@@ -70,7 +70,7 @@ def _headings(locations):
     system = System(
         elements=[shoal],
         interactions=[SchoolingInteraction('schooling', target='shoal', phase='turn')],
-        solver=MesaSolver(phases={'turn': {'activation': 'simultaneous'}}),
+        solver=MesaSolver(phases={'turn': {'activation': 'synchronous'}}),
         random_state=0,
     ).prepare()
     snapshot = system.simulate(until=1).get_agents('shoal', 1)

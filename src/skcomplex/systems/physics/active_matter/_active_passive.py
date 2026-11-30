@@ -187,7 +187,7 @@ class VelocityFlockingInteraction(Interaction):
         super()._prepare(context)
         s, t = context, context.t
         x = s.target.x
-        summed = neighbors(s.target.other.x.diff(t), over=RadiusNeighborhood(self.reach))
+        summed = neighbors(s.target.other.x.diff(t), neighborhood=RadiusNeighborhood(self.reach))
         force = summed * (s.target.active * s.alpha / sqrt(summed.dot_product(summed) + SOFTENING))
         self.laws_ = [RateLaw(x.diff(t, 2), force)]
 
@@ -270,7 +270,6 @@ class ActivePassiveFlockingSystem(BaseSystem):
         ['agents']
     """
 
-    field = 'physics/active_matter'
     topics = ('active matter', 'sde', 'flocking', 'phase separation', 'pair interaction')
     references = ('Charbonneau 2017', 'Silverberg et al. 2013')
     until = 50.0
@@ -385,7 +384,7 @@ class ActivePassiveFlockingSystem(BaseSystem):
             exponent=self.exponent,
         )
         slope = SR(energy).diff(distance).subs({distance: r})
-        push = neighbors(-slope * separation / r, RadiusNeighborhood(2 * self.radius))
+        push = neighbors(-slope * separation / r, neighborhood=RadiusNeighborhood(2 * self.radius))
         return [RateLaw(x.diff(s.t, 2), push)]
 
     @staticmethod

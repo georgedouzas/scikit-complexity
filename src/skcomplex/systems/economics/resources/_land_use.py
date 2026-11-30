@@ -194,7 +194,6 @@ class VonThunenSystem(BaseSystem):
         [0.0, 1.0, 2.0, 3.0]
     """
 
-    field = 'economics/resources'
     topics = ('land use', 'bid rent', 'static', 'lattice')
     references = ('Giordano 2024, arXiv 2407.02181', 'von Thünen 1826')
 

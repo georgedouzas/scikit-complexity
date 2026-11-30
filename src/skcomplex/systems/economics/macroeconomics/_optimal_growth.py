@@ -73,7 +73,6 @@ class OptimalConsumptionSystem(DynamicalSystem):
         0.05
     """
 
-    field = 'economics/macroeconomics'
     topics = ('optimal control', 'growth', 'capital', 'collocation', 'ode')
     references = ('Dilão 2023',)
     until = 40.0

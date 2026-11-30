@@ -193,7 +193,6 @@ class AgentBasedLotkaVolterraSystem(BaseSystem):
         [50, 5]
     """
 
-    field = 'biology/ecology'
     topics = ('predator-prey', 'agents', 'grid', 'oscillation')
     references = ('Argun et al. 2021', 'Lotka 1925', 'Volterra 1926')
     until = 200

@@ -370,7 +370,6 @@ class SpringChainSystem(BaseSystem):
         5
     """
 
-    field = 'physics/waves'
     topics = ('waves', 'ode', 'springs', 'normal modes', 'mechanics')
     references = ('Argun et al. 2021',)
     until = 20.0
@@ -502,7 +501,6 @@ class StandingWavesSystem(BaseSystem):
         (3, 9)
     """
 
-    field = 'physics/waves'
     topics = ('waves', 'field', 'pde', 'normal modes')
     references = ('Starkovich 2021',)
     until = 4.0

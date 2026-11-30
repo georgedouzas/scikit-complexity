@@ -230,7 +230,6 @@ class PheromoneForagingSystem(BaseSystem):
         ['colony', 'ground']
     """
 
-    field = 'biology/collective_behaviour'
     topics = ('field', 'agents', 'stigmergy', 'co-simulation')
     references = ('Argun et al. 2021', 'Carmichael and Hadžikadić 2019')
     until = 600

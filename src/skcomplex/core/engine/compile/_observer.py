@@ -3,7 +3,6 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable
 from dataclasses import replace
 from types import SimpleNamespace
 
@@ -13,7 +12,7 @@ from sage.modules.free_module_element import FreeModuleElement
 from ...base import BaseConfig
 from ...components import Observable
 from ...components.interactions import BaseInteraction
-from ...components.laws.utils import count, maximum, mean, minimum, total, variance
+from ...components.laws.utils import reduction
 from ...errors import ValidationError
 from .._utils import vector
 from ..enums import ReadKind
@@ -21,14 +20,6 @@ from ..problems import ProblemSpec
 from ..problems._reference_spec import ReferenceSpec
 from ._compilation import _Block, _Declarations, _Node
 from ._observables import Declared, ObservableEvaluator
-
-REDUCERS: dict[str, Callable[..., Expression]] = {
-    'sum': total,
-    'mean': mean,
-    'max': maximum,
-    'min': minimum,
-    'var': variance,
-}
 
 
 class Observer(BaseConfig[None, tuple[_Node, object]]):
@@ -203,8 +194,8 @@ class Observer(BaseConfig[None, tuple[_Node, object]]):
         derivatives, such as the mean of `x.diff(t)` over the agents.
         """
         namespace = Observer._get_namespace_of(block)
-        if observable.reduce == 'count':
-            return count(over=namespace)
+        if observable.kind == 'count':
+            return reduction(1, kind='count', over=namespace)
         if observable.variable is not None:
             if observable.variable not in block.symbols:
                 error_msg = (
@@ -213,12 +204,12 @@ class Observer(BaseConfig[None, tuple[_Node, object]]):
                 raise ValidationError(error_msg)
             value: object = block.symbols[observable.variable]
         elif observable.expression is None:
-            error_msg = f'Observable {path} reduces {block.node.path} with {observable.reduce!r} but names no variable.'
+            error_msg = f'Observable {path} reduces {block.node.path} with {observable.kind!r} but names no variable.'
             raise ValidationError(error_msg)
         else:
             member = SimpleNamespace(**{**vars(namespace), 't': time})
             value = Observer._get_value_of(observable.expression, member, time)
-        reducer = REDUCERS[str(observable.reduce)]
+        kind = str(observable.kind)
         if isinstance(value, FreeModuleElement):
-            return vector(reducer(item, over=namespace) for item in value)
-        return reducer(value, over=namespace)
+            return vector(reduction(item, kind, over=namespace) for item in value)
+        return reduction(value, kind, over=namespace)

@@ -65,7 +65,6 @@ class GrainStorageSystem(StockFlowSystem):
         5.0
     """
 
-    field = 'engineering/processes'
     topics = ('agriculture', 'storage', 'stocks and flows', 'system dynamics', 'oscillation', 'ode')
     references = ('Bala et al. 2017',)
     until = 100.0

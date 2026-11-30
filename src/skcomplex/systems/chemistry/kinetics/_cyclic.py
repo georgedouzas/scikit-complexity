@@ -160,7 +160,6 @@ class CyclicCellularAutomatonSystem(BaseSystem):
         8
     """
 
-    field = 'chemistry/kinetics'
     topics = ('lattice', 'excitable media', 'spirals', 'cellular automaton')
     references = ('Griffeath 1988', 'Fisch, Gravner, and Griffeath 1991', 'Dilão 2023')
     until = 200

@@ -212,7 +212,6 @@ class CccModelSystem(BaseSystem):
         10
     """
 
-    field = 'economics/innovation'
     topics = ('innovation', 'combinatorial evolution', 'punctuated equilibria', 'self-organized criticality', 'agents')
     references = ('Thurner et al. 2018',)
     until = 1000

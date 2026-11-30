@@ -58,7 +58,6 @@ class RiccatiPricesSystem(DynamicalSystem):
         -0.2
     """
 
-    field = 'economics/markets'
     topics = ('market', 'riccati', 'ode')
     references = ('Forrest 2018',)
     until = 10.0

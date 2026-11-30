@@ -163,7 +163,6 @@ class BrusselatorODESystem(BaseSystem):
         1.5
     """
 
-    field = 'chemistry/kinetics'
     topics = ('ode', 'oscillation', 'limit cycle', 'autocatalysis')
     references = ('Prigogine and Lefever 1968', 'Datseris and Parlitz 2022', 'Trzaska 2023')
     until = 50.0
@@ -257,7 +256,6 @@ class OregonatorSystem(BaseSystem):
         0.8
     """
 
-    field = 'chemistry/kinetics'
     topics = ('ode', 'oscillation', 'relaxation oscillation', 'stiff', 'Belousov-Zhabotinsky')
     references = ('Field and Noyes 1974', 'Field, Körös, and Noyes 1972', 'Tyson 1985', 'Trzaska 2023')
     until = 30.0
@@ -410,7 +408,6 @@ class CubicAutocatalysisSystem(BaseSystem):
         0.06
     """
 
-    field = 'chemistry/kinetics'
     topics = ('ode', 'autocatalysis', 'bistability', 'reactor')
     references = ('Gray and Scott 1983', 'Trzaska 2023')
     until = 500.0

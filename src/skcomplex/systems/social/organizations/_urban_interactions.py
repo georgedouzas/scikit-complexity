@@ -139,7 +139,6 @@ class UrbanScalingInteractionsSystem(BaseSystem):
         23
     """
 
-    field = 'social/organizations'
     topics = ('urban scaling', 'network', 'growth', 'hyperbolic', 'allometry')
     references = (
         'Ribeiro and Netto 2024, arXiv 2404.02642',
@@ -147,7 +146,7 @@ class UrbanScalingInteractionsSystem(BaseSystem):
         'Papadopoulos et al. 2015',
     )
     until = 297
-    observables = (Observable('total_meetings', group='residents', variable='meetings', reduce='sum'),)
+    observables = (Observable('total_meetings', group='residents', variable='meetings', kind='sum'),)
 
     def __init__(
         self,
@@ -218,7 +217,12 @@ class UrbanScalingInteractionsSystem(BaseSystem):
         growth = Interaction(
             'growth',
             laws=lambda s: [
-                UpdateLaw('add-node', where(s.t < self.population - seed_nodes, 1, 0), request_params=arrival),
+                UpdateLaw(
+                    None,
+                    where(s.t < self.population - seed_nodes, 1, 0),
+                    request='add-node',
+                    request_params=arrival,
+                ),
             ],
         )
         bridge = {'toward': closeness}
@@ -227,8 +231,9 @@ class UrbanScalingInteractionsSystem(BaseSystem):
             roles={'target': 'residents'},
             laws=lambda s: [
                 UpdateLaw(
-                    'add-edge',
+                    None,
                     where(s.t < self.population - seed_nodes, self.internal, 0),
+                    request='add-edge',
                     request_params=bridge,
                 ),
             ],

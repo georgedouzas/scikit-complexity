@@ -276,7 +276,6 @@ class KeplerianDumbbellSystem(BaseSystem):
         0.2
     """
 
-    field = 'physics/celestial_mechanics'
     topics = ('mechanics', 'ode', 'second order', 'gravity', 'spin-orbit coupling', 'lagrangian')
     references = ('Dilão and Murteira 2020', 'Dilão 2023')
     until = 60.0
@@ -439,7 +438,6 @@ class RelativisticOrbitSystem(BaseSystem):
         1.5
     """
 
-    field = 'physics/celestial_mechanics'
     topics = ('mechanics', 'ode', 'second order', 'gravity', 'general relativity', 'precession')
     references = ('Einstein 1915', 'Dilão 2023')
     until = 60.0

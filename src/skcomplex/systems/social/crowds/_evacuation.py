@@ -484,7 +484,6 @@ class EvacuationSystem(BaseSystem):
         24
     """
 
-    field = 'social/crowds'
     topics = ('crowds', 'evacuation', 'kinetic', 'network', 'distribution')
     references = EVACUATION_REFERENCES
     until = 40

@@ -70,7 +70,6 @@ class DynamicMultispeciesFBASystem(BaseSystem):
         ['biomass_fast', 'biomass_slow', 'glucose']
     """
 
-    field = 'biology/ecology'
     topics = ('dynamic flux balance', 'competition', 'linear program', 'metabolism', 'co-simulation')
     references = ('Raman 2021', 'Zhuang et al. 2011')
     until = 8.0

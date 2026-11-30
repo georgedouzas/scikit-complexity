@@ -15,7 +15,7 @@ from sage.sets.real_set import RealSet
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
-from ....core.components.laws.utils import total
+from ....core.components.laws.utils import reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
@@ -150,7 +150,7 @@ class GeneralizedLotkaVolterraInteraction(Interaction):
         """
         super()._prepare(context)
         abundance = getattr(context.target, self.state)
-        self.laws_ = [RateLaw(abundance, abundance * total(abundance, weights=context.a))]
+        self.laws_ = [RateLaw(abundance, abundance * reduction(abundance, weights=context.a))]
 
 
 class GeneralizedLotkaVolterraSystem(BaseSystem):
@@ -194,7 +194,6 @@ class GeneralizedLotkaVolterraSystem(BaseSystem):
         3
     """
 
-    field = 'biology/ecology'
     topics = ('microbial community', 'Lotka-Volterra', 'interaction matrix', 'ode')
     references = ('Raman 2021', 'Stein et al. 2013')
     until = 30.0

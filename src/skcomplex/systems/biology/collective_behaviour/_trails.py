@@ -231,7 +231,6 @@ class ActiveWalkersSystem(BaseSystem):
         ['people', 'land']
     """
 
-    field = 'biology/collective_behaviour'
     topics = ('agents', 'field', 'trail formation', 'co-simulation')
     references = ('Helbing, Keltsch, and Molnár 1997', 'arXiv:cond-mat/0012229')
     until = 300

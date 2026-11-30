@@ -907,7 +907,6 @@ class DoublePendulumSystem(systems.BaseSystem):
         2.0
     """
 
-    field = 'physics/mechanics'
     topics = ('mechanics', 'ode', 'second order', 'chaos', 'lagrangian')
     references = ('Ryzhov et al. 2021', 'Argun et al. 2021')
     until = 20.0
@@ -1014,7 +1013,6 @@ class CoupledPendulumsSystem(systems.BaseSystem):
         2.0
     """
 
-    field = 'physics/mechanics'
     topics = ('mechanics', 'ode', 'second order', 'oscillation', 'normal modes')
     references = ('Ryzhov et al. 2021',)
     until = 40.0
@@ -1114,7 +1112,6 @@ class CartPendulumSystem(systems.BaseSystem):
         5.0
     """
 
-    field = 'physics/mechanics'
     topics = ('mechanics', 'ode', 'second order', 'lagrangian', 'momentum')
     references = ('Ryzhov et al. 2021',)
     until = 10.0
@@ -1209,7 +1206,6 @@ class ParametricPendulumSystem(systems.BaseSystem):
         0.5
     """
 
-    field = 'physics/mechanics'
     topics = ('mechanics', 'ode', 'second order', 'forcing', 'parametric resonance')
     references = ('Dilão 2023',)
     until = 30.0
@@ -1305,7 +1301,6 @@ class MagneticPendulumSystem(systems.BaseSystem):
         6
     """
 
-    field = 'physics/mechanics'
     topics = ('mechanics', 'ode', 'multistability', 'fractal basins')
     references = ('Datseris and Parlitz 2022',)
     until = 50.0
@@ -1501,7 +1496,6 @@ class BallisticPendulumSystem(systems.BaseSystem):
         -2.0
     """
 
-    field = 'physics/mechanics'
     topics = ('mechanics', 'events', 'impacts', 'momentum', 'hybrid')
     references = ('Ryzhov et al. 2021',)
     until = 3.0
@@ -1615,7 +1609,6 @@ class HuygensClocksSystem(systems.BaseSystem):
         5
     """
 
-    field = 'physics/mechanics'
     topics = ('mechanics', 'ode', 'second order', 'synchronization', 'limit cycle')
     references = ('Huygens 1673', 'Dilão 2023', 'Dilão 2023')
     until = 20.0

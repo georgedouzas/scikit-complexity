@@ -477,7 +477,6 @@ class LightSeekingRobotsSystem(BaseSystem):
         4
     """
 
-    field = 'engineering/robotics'
     topics = ('robotics', 'active matter', 'delay', 'sde')
     references = ('Mijalkov et al. 2016', 'Argun et al. 2021')
     until = 100.0
@@ -585,7 +584,6 @@ class SwarmtaxisSystem(BaseSystem):
         5
     """
 
-    field = 'engineering/robotics'
     topics = ('robotics', 'swarms', 'agents', 'taxis')
     references = ('Bjerknes, Winfield, and Melhuish 2007', 'Varughese et al. 2019')
     until = 300

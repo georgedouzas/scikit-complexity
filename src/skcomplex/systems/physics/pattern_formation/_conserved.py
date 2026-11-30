@@ -175,7 +175,6 @@ class NonreciprocalCahnHilliardSystem(BaseSystem):
         0.5
     """
 
-    field = 'physics/pattern_formation'
     topics = ('field', 'conserved', 'nonreciprocal', 'traveling waves', 'phase separation', 'pde')
     references = ('Brauns and Marchetti 2024', 'Saha, Agudo-Canalejo, and Golestanian 2020', 'Frohoff-Hülsmann 2021')
     until = 400.0

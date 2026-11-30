@@ -278,7 +278,6 @@ class SandpileSystem(BaseSystem):
         True
     """
 
-    field = 'physics/criticality'
     topics = ('lattice', 'avalanches', 'power law')
     references = ('Bak, Tang, and Wiesenfeld 1987', 'Charbonneau 2017')
     until = 20000
@@ -371,7 +370,6 @@ class MannaSandpileSystem(BaseSystem):
         (3, 100)
     """
 
-    field = 'physics/criticality'
     topics = ('lattice', 'avalanches', 'power law', 'stochastic')
     references = ('Manna 1991', 'Jensen 2023')
     until = 10000
@@ -462,7 +460,6 @@ class ForestFireSystem(BaseSystem):
         {'fire'}
     """
 
-    field = 'physics/criticality'
     topics = ('lattice', 'fire', 'stochastic', 'power law')
     references = ('Drossel and Schwabl 1992', 'Charbonneau 2017')
     until = 500
@@ -568,7 +565,6 @@ class HexagonalForestFireSystem(BaseSystem):
         12
     """
 
-    field = 'physics/criticality'
     topics = ('lattice', 'network', 'fire', 'stochastic', 'power law')
     references = ('Drossel and Schwabl 1992', 'Argun et al. 2021')
     until = 400

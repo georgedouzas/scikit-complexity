@@ -207,7 +207,6 @@ class AdaptiveFlowNetworkSystem(BaseSystem):
         12
     """
 
-    field = 'biology/physiology'
     topics = ('adaptive network', 'vasculature', 'kirchhoff', 'remodelling', 'ode')
     references = ('Hu and Cai 2013', 'Martens and Klemm 2017', 'Berner et al. 2023')
     until = 20.0

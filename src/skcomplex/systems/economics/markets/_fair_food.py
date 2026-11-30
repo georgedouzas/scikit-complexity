@@ -175,7 +175,6 @@ class FairFoodSystem(BaseSystem):
         20
     """
 
-    field = 'economics/markets'
     topics = ('consumer choice', 'social influence', 'agents', 'grid')
     references = ('Brock and Durlauf 2001',)
     until = 50

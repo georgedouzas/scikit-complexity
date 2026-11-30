@@ -17,7 +17,7 @@ from sage.sets.real_set import RealSet
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
-from ....core.components.laws.utils import minimum, neighbors, uniform, where
+from ....core.components.laws.utils import draw, minimum, neighbors, reduction, where
 from ....core.components.spaces import (
     AdjacencyNeighborhood,
     BaseSpace,
@@ -148,9 +148,9 @@ class ExtinctionInteraction(Interaction):
         if self.neighbors == 'random':
             self.laws_ = [UpdateLaw(fitness, self._renew_random, arrays=True, stochastic=True, label='extinction')]
             return
-        around = neighbors(context.target.other.fitness, over=SPECIES_NEIGHBORHOODS[self.neighbors], reduce='min')
-        renewed = minimum(fitness, around) == minimum(fitness)
-        self.laws_ = [UpdateLaw(fitness, where(renewed, uniform('fitness'), fitness), label='extinction')]
+        around = neighbors(context.target.other.fitness, kind='min', neighborhood=SPECIES_NEIGHBORHOODS[self.neighbors])
+        renewed = minimum(fitness, around) == reduction(fitness, kind='min')
+        self.laws_ = [UpdateLaw(fitness, where(renewed, draw('fitness', 'uniform'), fitness), label='extinction')]
 
 
 class BakSneppenSystem(BaseSystem):
@@ -199,7 +199,6 @@ class BakSneppenSystem(BaseSystem):
         True
     """
 
-    field = 'biology/evolution'
     topics = ('lattice', 'network', 'self-organized criticality', 'extremal dynamics', 'stochastic')
     references = ('Bak and Sneppen 1993', 'Gros 2015', 'Jensen 2023')
     until = 400_000

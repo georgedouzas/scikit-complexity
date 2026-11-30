@@ -45,7 +45,6 @@ class GeometricBrownianMotionSystem(BaseSystem):
         0.3
     """
 
-    field = 'economics/finance'
     topics = ('asset', 'sde')
     references = ('Black and Scholes 1973',)
     until = 1.0

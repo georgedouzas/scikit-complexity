@@ -14,7 +14,7 @@ from sage.sets.real_set import RealSet
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw, UpdateLaw
-from ....core.components.laws.utils import count
+from ....core.components.laws.utils import reduction
 from ....core.components.spaces import BaseSpace
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
@@ -264,7 +264,9 @@ class HarvestInteraction(Interaction):
         """
         super()._prepare(context)
         stock = getattr(context.target, self.state)
-        self.laws_: list[BaseLaw] = [RateLaw(stock, -context.effort * count(context.harvesters) * stock)]
+        self.laws_: list[BaseLaw] = [
+            RateLaw(stock, -context.effort * reduction(1, kind='count', over=context.harvesters) * stock),
+        ]
 
 
 class HarvestingSystem(BaseSystem):
@@ -302,7 +304,6 @@ class HarvestingSystem(BaseSystem):
         ['land', 'village']
     """
 
-    field = 'economics/resources'
     topics = ('socio-ecological', 'agents', 'ode', 'co-simulation')
     references = ('Hamill and Gilbert 2016 ch. 10',)
     until = 50

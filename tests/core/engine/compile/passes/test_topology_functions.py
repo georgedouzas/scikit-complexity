@@ -10,7 +10,7 @@ from skcomplex.core.analysis import fit_law
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import neighbors, total
+from skcomplex.core.components.laws.utils import neighbors, reduction
 from skcomplex.core.components.spaces import AdjacencyNeighborhood, NetworkSpace, RadiusNeighborhood
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
@@ -45,15 +45,23 @@ def _growth() -> Interaction:
     return Interaction(
         'growth',
         roles={'nodes': 'nodes'},
-        laws=[UpdateLaw('add-node', 1, request_params={'edges': 2, 'toward': _degree, 'one': True})],
+        laws=[UpdateLaw(None, 1, request='add-node', request_params={'edges': 2, 'toward': _degree, 'one': True})],
     )
 
 
 class RewiringInteraction(Interaction):
     """Susceptible ends of edges to infected nodes move them to susceptible nodes at a rate."""
 
-    def __init__(self, label: str, *, among: Role, along: bool = True, w: float = 0.0) -> None:
-        super().__init__(label, among=among, along=along)
+    def __init__(
+        self,
+        label: str,
+        *,
+        among: Role,
+        along: str | None = 'edges',
+        along_params: dict[str, object] | None = None,
+        w: float = 0.0,
+    ) -> None:
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.w = w
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -61,10 +69,11 @@ class RewiringInteraction(Interaction):
         super()._prepare(context)
         s = context
         self.laws_ = [
-            JumpLaw(s.w * (1 - s.source.i) * s.target.i, ('rewire', {'toward': _healthy})),
+            JumpLaw(s.w * (1 - s.source.i) * s.target.i, request='rewire', request_params={'toward': _healthy}),
             JumpLaw(
                 s.w * s.source.i * (1 - s.target.i),
-                ('rewire', {'keep': 'target', 'toward': _healthy}),
+                request='rewire',
+                request_params={'keep': 'target', 'toward': _healthy},
             ),
         ]
 
@@ -117,13 +126,13 @@ def test_requests_remove_and_add_edges_and_nodes():
     pruning = Interaction(
         'pruning',
         among='nodes',
-        along=True,
-        laws=lambda s: [UpdateLaw('remove-edge', s.source.x * s.target.x)],
+        along='edges',
+        laws=lambda s: [UpdateLaw(None, s.source.x * s.target.x, request='remove-edge')],
     )
     leaving = Interaction(
         'leaving',
         roles={'target': 'nodes'},
-        laws=lambda s: [UpdateLaw('remove-node', s.target.x)],
+        laws=lambda s: [UpdateLaw(None, s.target.x, request='remove-node')],
     )
     elements = _network(NetworkSpace(nx.path_graph(6)), {'x': np.array([1, 1, 0, 0, 0, 1])})
     system = System(elements=elements, interactions=[_aging(), leaving, pruning], random_state=0)
@@ -135,7 +144,7 @@ def test_requests_remove_and_add_edges_and_nodes():
     joining = Interaction(
         'joining',
         roles={'target': 'nodes'},
-        laws=lambda s: [UpdateLaw('add-edge', s.target.x, request_params={'values': (('w', 5.0),)})],
+        laws=lambda s: [UpdateLaw(None, s.target.x, request='add-edge', request_params={'values': (('w', 5.0),)})],
     )
     elements = _network(NetworkSpace(nx.empty_graph(4)), {'x': np.array([1, 0, 0, 0])})
     trajectory = System(elements=elements, interactions=[joining], random_state=0).prepare().simulate(until=3, dt=1.0)
@@ -150,8 +159,8 @@ def test_edge_requests_from_laws_of_the_edges_run_for_every_edge():
     adding = Interaction(
         'adding',
         among='nodes',
-        along=True,
-        laws=lambda s: [UpdateLaw('add-edge', s.edge.w / 2)],
+        along='edges',
+        laws=lambda s: [UpdateLaw(None, s.edge.w / 2, request='add-edge')],
     )
     elements = _network(NetworkSpace(nx.path_graph(4)))
     trajectory = System(elements=elements, interactions=[adding]).prepare().simulate(until=0)
@@ -196,7 +205,7 @@ def test_reductions_over_growing_groups_count_present_members():
     counting = Interaction(
         'counting',
         roles={'counter': 'counter', 'nodes': 'nodes'},
-        laws=lambda s: [UpdateLaw(s.counter.count, total(s.nodes.x))],
+        laws=lambda s: [UpdateLaw(s.counter.count, reduction(s.nodes.x))],
     )
     elements = [*_network(NetworkSpace(nx.complete_graph(3))), Element('counter', values={'count': 0.0})]
     system = System(elements=elements, interactions=[_aging(), _growth(), counting], random_state=0).prepare()
@@ -210,7 +219,7 @@ def _reading(over, space):
     reading = Interaction(
         'reading',
         roles={'target': 'nodes'},
-        laws=lambda s: [UpdateLaw(s.target.x, neighbors(s.target.other.x, over=over))],
+        laws=lambda s: [UpdateLaw(s.target.x, neighbors(s.target.other.x, neighborhood=over))],
     )
     return System(elements=[Element('nodes', values={'x': 0.0}, space=space)], interactions=[reading])
 

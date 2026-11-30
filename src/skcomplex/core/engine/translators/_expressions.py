@@ -215,8 +215,8 @@ class _ExpressionWriter:
 
         It is a reduction over the member of that index.
         """
-        total = self.add_import(UTILITIES_MODULE, 'total')
-        return f'{total}({source}, where=s.member == {index})'
+        reduction = self.add_import(UTILITIES_MODULE, 'reduction')
+        return f'{reduction}({source}, where=s.member == {index})'
 
     def _write_reference(self, ast: ReferenceStructure) -> str:
         """Return the source of a reference.
@@ -430,7 +430,7 @@ class _ExpressionWriter:
         self.reducing_ = True
         source = self._write(value)
         self.reducing_ = False
-        return f'{self.add_import(UTILITIES_MODULE, "total")}({source})'
+        return f'{self.add_import(UTILITIES_MODULE, "reduction")}({source})'
 
     def _write_zidz(self, numerator: object, denominator: object) -> str:
         """Return the source of a division that gives zero for a zero denominator."""
@@ -455,18 +455,18 @@ class _ExpressionWriter:
     def _write_uniform(self, low: object, high: object, *seed: object) -> str:
         """Return the source of a uniform draw."""
         del seed
-        uniform = self.add_import(UTILITIES_MODULE, 'uniform')
-        return f'{uniform}({self._get_draw_name()!r}, {self._write(low)}, {self._write(high)})'
+        draw, name, loc = self.add_import(UTILITIES_MODULE, 'draw'), self._get_draw_name(), self._write(low)
+        return f"{draw}({name!r}, 'uniform', loc={loc}, scale={self._write(high)} - ({loc}))"
 
     def _write_uniform_unit(self) -> str:
         """Return the source of a uniform draw between zero and one."""
-        return f'{self.add_import(UTILITIES_MODULE, "uniform")}({self._get_draw_name()!r}, 0, 1)'
+        return f"{self.add_import(UTILITIES_MODULE, 'draw')}({self._get_draw_name()!r}, 'uniform')"
 
     def _write_normal(self, mean: object, deviation: object, *seed: object) -> str:
         """Return the source of a normal draw."""
         del seed
-        normal = self.add_import(UTILITIES_MODULE, 'normal')
-        return f'{normal}({self._get_draw_name()!r}, {self._write(mean)}, {self._write(deviation)})'
+        draw, name = self.add_import(UTILITIES_MODULE, 'draw'), self._get_draw_name()
+        return f"{draw}({name!r}, 'norm', loc={self._write(mean)}, scale={self._write(deviation)})"
 
     def _write_truncated_normal(self, low: object, high: object, mean: object, deviation: object, *seed: object) -> str:
         """Return the source of a normal draw limited to an interval."""

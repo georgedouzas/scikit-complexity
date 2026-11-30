@@ -13,15 +13,8 @@ from scipy import stats
 
 from ...base import BaseConfig
 from ...components.laws._draw import _Draw
-from ...enums import DrawKind
 from ...errors import ValidationError
 from ...types import Array, IntArray
-
-KEYWORDS: dict[str, tuple[str, ...]] = {
-    DrawKind.UNIFORM: ('low', 'high'),
-    DrawKind.NORMAL: ('mean', 'deviation'),
-    DrawKind.BERNOULLI: ('p',),
-}
 
 
 @dataclass(frozen=True)
@@ -29,11 +22,8 @@ class _DrawRecord:
     """A record of the values a run drew under one name, with their distribution.
 
     Args:
-        kind:
-            `'uniform'`, `'normal'`, `'bernoulli'`, `'categorical'`, or `'draw'` for a distribution of `scipy.stats`.
-
         distribution:
-            The name of the `scipy.stats` distribution of a draw of kind `'draw'`, or `None`.
+            The name of the distribution of `scipy.stats` of the draws, or `'categorical'`.
 
         steps:
             The step of the run every value was drawn in.
@@ -42,13 +32,12 @@ class _DrawRecord:
             The drawn values, in the order the run drew them.
 
         arguments:
-            The value of every argument of the distribution per drawn value, by keyword, such as `mean` and
-            `deviation` of a normal draw, `low` and `high` of a uniform draw, `p` of a Bernoulli draw, `weights` of a
-            categorical draw with one row per value, and the keywords of a draw from `scipy.stats`.
+            The value of every argument of the distribution per drawn value, by keyword, such as `loc` and
+            `scale` of a normal or uniform draw, `p` of a Bernoulli draw, `weights` of a categorical draw with one row
+            per value, and the keywords of any other draw from `scipy.stats`.
     """
 
-    kind: str
-    distribution: str | None
+    distribution: str
     steps: Array
     values: Array
     arguments: Mapping[str, Array]
@@ -131,7 +120,10 @@ class DrawRecorder(BaseConfig[None, int]):
         for record in replay.draws.values():
             lengths = {len(record.steps), len(record.values), *(len(item) for item in record.arguments.values())}
             if len(lengths) > 1:
-                error_msg = f'The draws of kind {record.kind} hold steps, values, and arguments of different lengths.'
+                error_msg = (
+                    f'The draws of the distribution {record.distribution} hold steps, values, and arguments of '
+                    'different lengths.'
+                )
                 raise ValidationError(error_msg)
 
     def _prepare(self, context: None) -> None:
@@ -200,15 +192,15 @@ class DrawRecorder(BaseConfig[None, int]):
     @staticmethod
     def _get_keywords(draw: _Draw) -> tuple[str, ...]:
         """Return the keywords of the arguments of a draw."""
-        if draw.kind == 'categorical':
+        if draw.distribution == 'categorical':
             return ('weights',)
-        return KEYWORDS.get(draw.kind, draw.keywords)
+        return draw.keywords
 
     @staticmethod
     def _get_named(draw: _Draw, arguments: Sequence[npt.ArrayLike], size: int) -> dict[str, Array]:
         """Return the arguments of a draw by keyword, one value or row per drawn value."""
         columns = [np.broadcast_to(np.asarray(item, dtype=float), (size,)) for item in arguments]
-        if draw.kind == 'categorical':
+        if draw.distribution == 'categorical':
             return {'weights': np.stack(columns, axis=-1)}
         return dict(zip(DrawRecorder._get_keywords(draw), columns, strict=True))
 
@@ -216,18 +208,16 @@ class DrawRecorder(BaseConfig[None, int]):
     def _log_probability(draw: _Draw, named: dict[str, Array], values: Array) -> float:
         """Return the total log-probability of values under the arguments of a draw."""
         with np.errstate(divide='ignore', invalid='ignore'):
-            if draw.kind == 'uniform':
-                logs = stats.uniform.logpdf(values, named['low'], named['high'] - named['low'])
-            elif draw.kind == 'normal':
-                logs = stats.norm.logpdf(values, named['mean'], named['deviation'])
-            elif draw.kind == 'bernoulli':
+            if draw.distribution in {'uniform', 'norm'}:
+                logs = getattr(stats, draw.distribution).logpdf(values, named['loc'], named['scale'])
+            elif draw.distribution == 'bernoulli':
                 logs = stats.bernoulli.logpmf(values, np.clip(named['p'], 0.0, 1.0))
-            elif draw.kind == 'categorical':
+            elif draw.distribution == 'categorical':
                 weights = named['weights']
                 chosen = weights[np.arange(values.size), values.astype(int)]
                 logs = np.log(chosen / weights.sum(axis=-1))
             else:
-                distribution = getattr(stats, str(draw.distribution))
+                distribution = getattr(stats, draw.distribution)
                 density = distribution.logpmf if isinstance(distribution, stats.rv_discrete) else distribution.logpdf
                 logs = density(values, **named)
         return float(np.sum(logs))
@@ -332,7 +322,6 @@ class DrawRecorder(BaseConfig[None, int]):
                 keyword: np.concatenate([item[keyword] for item in self._arguments[label]]) for keyword in keywords
             }
             draws[label] = _DrawRecord(
-                draw.kind,
                 draw.distribution,
                 np.concatenate(self._steps[label]),
                 np.concatenate(self._values[label]),

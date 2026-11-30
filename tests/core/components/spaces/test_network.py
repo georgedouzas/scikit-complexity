@@ -168,7 +168,7 @@ def test_reductions_read_the_edges_of_their_layer(backend):
         g = s.target
         return [
             UpdateLaw(g.contacts, neighbors(g.other.y)),
-            UpdateLaw(g.colleagues, neighbors(g.other.y, over=AdjacencyNeighborhood(layer='work'))),
+            UpdateLaw(g.colleagues, neighbors(g.other.y, neighborhood=AdjacencyNeighborhood(layer='work'))),
         ]
 
     values = {'y': np.array([1.0, 10.0, 100.0, 1000.0]), 'contacts': np.zeros(4), 'colleagues': np.zeros(4)}

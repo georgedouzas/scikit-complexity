@@ -139,8 +139,8 @@ class PredationInteraction(Interaction):
 
 
 class DispersalInteraction(Interaction):
-    def __init__(self, label, *, among: Role = 'habitats', along=True):
-        super().__init__(label, among=among, along=along)
+    def __init__(self, label, *, among: Role = 'habitats', along='edges'):
+        super().__init__(label, among=among, along=along, along_params=along_params)
 
     def _prepare(self, s):
         super()._prepare(s)
@@ -153,7 +153,7 @@ dispersal = DispersalInteraction('dispersal')
 predation.get_params()
 ```
 
-Dispersal moves prey between neighbouring sites. With `along=True` its laws run once for every edge of the space and
+Dispersal moves prey between neighbouring sites. With `along='edges'` its laws run once for every edge of the space and
 read the two ends as `s.source` and `s.target`, so prey flow from crowded sites to empty ones.
 
 ### The space

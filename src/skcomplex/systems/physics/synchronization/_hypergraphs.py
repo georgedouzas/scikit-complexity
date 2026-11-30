@@ -138,7 +138,6 @@ class HypergraphKuramotoSystem(BaseSystem):
         35
     """
 
-    field = 'physics/synchronization'
     topics = ('synchronization', 'oscillators', 'phase', 'hypergraph')
     references = ('Skardal and Arenas 2019', 'Majhi et al. 2022')
     until = 40.0

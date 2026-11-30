@@ -134,7 +134,6 @@ class HasselmannSystem(BaseSystem):
         0.1
     """
 
-    field = 'physics/climate'
     topics = ('sde', 'Ornstein-Uhlenbeck', 'red noise', 'stochastic climate')
     references = ('Hasselmann 1976', 'Ghil and Lucarini 2020')
     until = 100.0
@@ -253,7 +252,6 @@ class ENSOSystem(BaseSystem):
         4.0
     """
 
-    field = 'physics/climate'
     topics = ('delay', 'oscillation', 'El Niño', 'ENSO')
     references = ('Suarez and Schopf 1988', 'Battisti and Hirst 1989', 'Ghil and Lucarini 2020')
     until = 200.0

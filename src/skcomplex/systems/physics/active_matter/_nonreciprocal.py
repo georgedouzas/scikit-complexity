@@ -18,7 +18,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
-from ....core.components.laws.utils import neighbors, uniform
+from ....core.components.laws.utils import draw, neighbors
 from ....core.components.spaces import BaseSpace, ContinuousSpace, RadiusNeighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -154,8 +154,13 @@ class NonreciprocalAlignmentInteraction(Interaction):
             + s.J_bb * first * second
         )
         over = RadiusNeighborhood(self.radius, center=True)
-        direction = neighbors(s.target.other.theta, over=over, reduce='circular-mean', weight=coupling)
-        self.laws_ = [UpdateLaw(s.target.theta, direction + uniform('noise', -s.eta / 2, s.eta / 2))]
+        direction = neighbors(s.target.other.theta, kind='circular-mean', neighborhood=over, weights=coupling)
+        self.laws_ = [
+            UpdateLaw(
+                s.target.theta,
+                direction + draw('noise', 'uniform', loc=-s.eta / 2, scale=s.eta / 2 - (-s.eta / 2)),
+            ),
+        ]
 
 
 def _get_heading_a(member: SimpleNamespace) -> Expression:
@@ -219,7 +224,6 @@ class NonreciprocalVicsekSystem(BaseSystem):
         20
     """
 
-    field = 'physics/active_matter'
     topics = ('active matter', 'flocking', 'nonreciprocal', 'vicsek', 'chiral phase')
     references = ('Fruchart, Hanai, Littlewood, and Vitelli 2021', 'te Vrugt and Wittkowski 2024')
     until = 300.0

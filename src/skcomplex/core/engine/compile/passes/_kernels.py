@@ -133,7 +133,7 @@ class KernelsPass(BasePass):
 
         They combine when each is an increment or a move from its own source value.
         """
-        if not all(isinstance(law, UpdateLaw) and law.order is None for law in laws):
+        if not all(isinstance(law, UpdateLaw) and law._get_sequence() is None for law in laws):
             return False
         updates = [law for law in laws if isinstance(law, UpdateLaw)]
         if not all(law.increment or law.source is not None for law in updates):

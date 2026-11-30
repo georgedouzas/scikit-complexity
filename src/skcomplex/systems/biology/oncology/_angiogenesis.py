@@ -350,7 +350,6 @@ class TumourAngiogenesisSystem(BaseSystem):
         ['tumour', 'vessels', 'sprouts']
     """
 
-    field = 'biology/oncology'
     topics = ('agents', 'field', 'multiscale', 'angiogenesis', 'co-simulation')
     references = ('Carmichael and Hadžikadić 2019', 'Anderson and Chaplain 1998')
     until = 120

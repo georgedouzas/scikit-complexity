@@ -10,7 +10,7 @@ import rerun as rr
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw, RateLaw
-from skcomplex.core.components.laws.utils import bernoulli, draw, mean, normal
+from skcomplex.core.components.laws.utils import draw, reduction
 from skcomplex.core.engine.problems._renewal_kernel import _RenewalRecordSpec
 from skcomplex.core.engine.solvers import RenewalSolver, RK4Solver, ScipyODESolver, StepSpec
 from skcomplex.core.engine.solvers._defaults import DEFAULT_SOLVERS
@@ -34,7 +34,12 @@ def _resetting_laws(s):
 def _kicked_laws(s):
     """Return the renewals that kick two values by one draw in opposite directions."""
     a, b = s.target.a, s.target.b
-    return [JumpLaw(waiting=draw('wait', 'expon'), reset={a: normal('kick', 0, 1), b: -normal('kick', 0, 1)})]
+    return [
+        JumpLaw(
+            waiting=draw('wait', 'expon'),
+            reset={a: draw('kick', 'norm', loc=0, scale=1), b: -draw('kick', 'norm', loc=0, scale=1)},
+        ),
+    ]
 
 
 def _waiting_laws(s):
@@ -48,7 +53,10 @@ def _flier_laws(s):
     x, v = s.target.x, s.target.v
     return [
         RateLaw(x.diff(s.t), v),
-        JumpLaw(waiting=draw('flight', 'pareto', b=1.5, scale=0.5), reset={v: 2 * bernoulli('sign', 0.5) - 1}),
+        JumpLaw(
+            waiting=draw('flight', 'pareto', b=1.5, scale=0.5),
+            reset={v: 2 * draw('sign', 'bernoulli', p=0.5) - 1},
+        ),
     ]
 
 
@@ -56,8 +64,8 @@ def _following_laws(s):
     """Return the pull towards the mean and the renewals that jump by a normal draw."""
     x = s.target.x
     return [
-        RateLaw(x.diff(s.t), mean(x) - x + 1),
-        JumpLaw(waiting=draw('wait', 'expon'), reset={x: x + normal('jump')}),
+        RateLaw(x.diff(s.t), reduction(x, kind='mean') - x + 1),
+        JumpLaw(waiting=draw('wait', 'expon'), reset={x: x + draw('jump', 'norm')}),
     ]
 
 

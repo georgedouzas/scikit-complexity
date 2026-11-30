@@ -349,7 +349,6 @@ class TraffickingSystem(BaseSystem):
         [7, 7]
     """
 
-    field = 'social/organizations'
     topics = ('trafficking', 'agents', 'grid', 'crime')
     references = ('Chesney 2021',)
     until = 90

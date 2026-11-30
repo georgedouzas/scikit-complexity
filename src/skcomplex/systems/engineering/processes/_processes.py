@@ -183,7 +183,6 @@ class BathtubSystem(StockFlowSystem):
         20.0
     """
 
-    field = 'engineering/processes'
     topics = ('stocks and flows', 'system dynamics', 'ode')
     references = ('Meadows 2008',)
     until = 10.0
@@ -284,7 +283,6 @@ class CascadeClassifierSystem(BaseSystem):
         5
     """
 
-    field = 'engineering/processes'
     topics = ('separation', 'cascade', 'stocks and flows', 'ode')
     references = ('Barsky 2020',)
     until = 50.0

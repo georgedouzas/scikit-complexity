@@ -455,15 +455,14 @@ class FractionalReserveBankingSystem(BaseSystem):
         0.2
     """
 
-    field = 'economics/macroeconomics'
     topics = ('money', 'banks', 'agents', 'institution')
     references = ('Hamill and Gilbert 2016 ch. 9',)
     until = 300
     observables = (
-        Observable('broad_money', group='banks', variable='deposits', reduce='sum'),
-        Observable('reserves', group='banks', variable='reserves', reduce='sum'),
-        Observable('loans', group='banks', variable='loans', reduce='sum'),
-        Observable('reserve_ratio', group='banks', variable='reserve_ratio', reduce='mean'),
+        Observable('broad_money', group='banks', variable='deposits', kind='sum'),
+        Observable('reserves', group='banks', variable='reserves', kind='sum'),
+        Observable('loans', group='banks', variable='loans', kind='sum'),
+        Observable('reserve_ratio', group='banks', variable='reserve_ratio', kind='mean'),
     )
 
     def __init__(

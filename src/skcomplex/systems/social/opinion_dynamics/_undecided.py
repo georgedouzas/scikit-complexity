@@ -173,7 +173,6 @@ class ThreeStateOpinionSystem(BaseSystem):
         20
     """
 
-    field = 'social/opinion_dynamics'
     topics = ('opinion', 'agents', 'network', 'undecided')
     references = ('Jensen 2023',)
     until = 50
@@ -292,7 +291,6 @@ class UndecidedFlowsSystem(BaseSystem):
         0.0
     """
 
-    field = 'social/opinion_dynamics'
     topics = ('opinion', 'undecided', 'mean field', 'stocks and flows', 'ode')
     references = ('Jensen 2023',)
     until = 20.0

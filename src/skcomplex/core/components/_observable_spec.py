@@ -18,11 +18,11 @@ class Observable(BaseSpec):
     """A spec of a named value of a system that a run computes at every frame.
 
     A run computes it from the values of the system and records it in its trajectory under `<system path>/<label>`, or
-    `<element>.<label>` for one element, such as the mean wealth of the traders in
-    `Observable('mean_wealth', group='traders', variable='wealth')`. It is a function of the elements of the system, of
-    one element, or of one member, or a reduction such as a sum or a mean over the members of a group. Laws of other
-    systems read it through a role bound to its path. It measures the total population of an epidemic, the energy of a
-    pendulum, and the magnetization of a lattice of spins.
+    `<element>.<label>` for one element, such as the mean wealth of the traders in `Observable('mean_wealth',
+    group='traders', variable='wealth')`. It is a function of the elements of the system, of one element, or of one
+    member, or a reduction such as a sum or a mean over the members of a group. Laws of other systems read it through a
+    role bound to its path. It measures the total population of an epidemic, the energy of a pendulum, and the
+    magnetization of a lattice of spins.
 
     Read more in the user guide, under Observe.
 
@@ -40,9 +40,9 @@ class Observable(BaseSpec):
         group:
             The path of the group to reduce over, relative to the system, or `None` for no reduction.
 
-        reduce:
-            `'count'`, `'sum'`, `'mean'`, `'min'`, `'max'`, `'var'`, `'logsumexp'`, or a function of the array of member
-            values.
+        kind:
+            The reduction over the group, as `kind` of `reduction` names it, `'sum'`, `'mean'`, `'max'`, `'min'`,
+            `'var'`, `'count'`, `'logsumexp'`, or a function of the array of member values.
 
         variable:
             The name of the member value to reduce, instead of an expression.
@@ -57,7 +57,7 @@ class Observable(BaseSpec):
 
     Examples:
         >>> from skcomplex.core.components import Observable
-        >>> Observable('mean_wealth', group='traders', variable='wealth').reduce
+        >>> Observable('mean_wealth', group='traders', variable='wealth').kind
         'mean'
     """
 
@@ -65,7 +65,7 @@ class Observable(BaseSpec):
     expression: object = None
     element: str | None = None
     group: str | None = None
-    reduce: str | Callable[[AnyArray], object] = 'mean'
+    kind: str | Callable[[AnyArray], object] = 'mean'
     variable: str | None = None
     function: Callable[[float, Mapping[str, object]], object] | None = None
 
@@ -78,7 +78,7 @@ class Observable(BaseSpec):
             ValidationError:
                 The expression or the reduction cannot be pickled.
         """
-        for name, value in (('expression', self.expression), ('reduction', self.reduce), ('function', self.function)):
+        for name, value in (('expression', self.expression), ('reduction', self.kind), ('function', self.function)):
             try:
                 ForkingPickler.dumps(value)
             except (pickle.PicklingError, AttributeError, TypeError) as error:

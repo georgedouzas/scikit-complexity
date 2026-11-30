@@ -445,7 +445,6 @@ class RobbyGASystem(BaseSystem):
         (5, 243)
     """
 
-    field = 'computer_science/evolutionary_computation'
     topics = ('genetic algorithm', 'agents', 'evolution', 'robot')
     references = ('Mitchell 2009', 'Gooding 2019')
     until = 20

@@ -893,7 +893,7 @@ class TotalReader(Interaction):
 def test_history_reads_an_observable_at_earlier_steps():
     """Test that a rule reads the values of an observable of the run at the end of every earlier step."""
     system = _visited_system(_visits(1.0), interactions=[TotalReader('reader')])
-    observables = [Observable('total', group='visited', variable='visits', reduce='sum')]
+    observables = [Observable('total', group='visited', variable='visits', kind='sum')]
     solver = _stepped(system, until=3, observables=tuple(observables))
     assert solver.storage_['reader']['histories'] == [[], [4.0], [4.0, 8.0]]
 
@@ -937,7 +937,7 @@ def _toss(agent, system):
     copy = np.random.Generator(type(system.rng.bit_generator)())
     copy.bit_generator.state = system.rng.bit_generator.state
     agent.expected = 2 + 3 * copy.random()
-    agent.drawn = system.draw('toss', 'uniform', low=2, high=5)
+    agent.drawn = system.draw('toss', 'uniform', loc=2, scale=3)
 
 
 def _coins(rule):
@@ -953,7 +953,7 @@ def test_rule_draw_samples_from_the_generator_of_the_system():
     np.testing.assert_allclose(agents['drawn'], agents['expected'])
     record = trajectory.draws.draws['toss.toss']
     assert record.values.size == 15
-    assert np.all(record.arguments['low'] == 2)
+    assert np.all(record.arguments['loc'] == 2)
 
 
 def test_rule_draw_rejects_an_unknown_distribution():
@@ -1248,7 +1248,7 @@ def test_history_keeps_reported_objects():
 
 def test_observable_keeps_a_hashable_value():
     """Test that an observable of a group by a function of its values may give an object."""
-    observables = [Observable('lengths', group='queues', variable='orders', reduce=_lengths)]
+    observables = [Observable('lengths', group='queues', variable='orders', kind=_lengths)]
     system = System(elements=[_queues()], interactions=[QueueInteraction('queue', target='queues')])
     trajectory = system.set_params(observables=observables, random_state=0).prepare().simulate(until=2)
     assert trajectory.get_values('lengths')[0] == pytest.approx([0, 1])

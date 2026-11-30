@@ -88,7 +88,7 @@ the third derivative of `x` here, raises an error that names it.
 ### Observables of a group
 
 A group holds many identical members, and an observable may reduce a variable of every member to one number. The
-reduction is `count`, `sum`, `mean`, `min`, `max`, `var`, or a function. Here a group of 100 phase oscillators, each
+reduction is the `kind` of `reduction`, `'sum'`, `'mean'`, `'max'`, `'min'`, `'var'`, `'count'`, `'logsumexp'`, or a function. Here a group of 100 phase oscillators, each
 turning at its own frequency, records the mean of the phase vector `exp(i theta)` of the members, and the order
 parameter, its modulus, is an expression that reads the earlier observable by its label as `s.z`. An order parameter
 near 1 means the phases sit together, and near 0 that they spread around the circle.

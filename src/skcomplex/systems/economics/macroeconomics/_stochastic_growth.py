@@ -17,7 +17,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
-from ....core.components.laws.utils import categorical, where
+from ....core.components.laws.utils import draw, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -173,7 +173,6 @@ class BrockMirmanGrowthSystem(BaseSystem):
         0.9
     """
 
-    field = 'economics/macroeconomics'
     topics = ('optimal growth', 'representative agent', 'markov chain', 'productivity shocks', 'discrete map')
     references = ('Caiani et al. 2016 §1.1.4', 'Brock and Mirman 1972')
     until = 200
@@ -218,7 +217,7 @@ class BrockMirmanGrowthSystem(BaseSystem):
             sum(where(regime == row, chain[row][column], 0) for row in range(len(chain)))
             for column in range(len(chain[0]))
         ]
-        return categorical('productivity', weights)
+        return draw('productivity', 'categorical', weights=weights)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""

@@ -178,7 +178,6 @@ class PriorityQueuesSystem(BaseSystem):
         3
     """
 
-    field = 'social/organizations'
     topics = ('queues', 'agents', 'bursts', 'power law')
     references = ('Barabási 2005', 'Castellano, Fortunato, and Loreto 2009')
     until = 200

@@ -184,7 +184,6 @@ class ActivePolymerSystem(BaseSystem):
         5
     """
 
-    field = 'physics/active_matter'
     topics = ('active matter', 'sde', 'polymer', 'self-propulsion', 'rouse chain')
     references = ('Winkler and Gompper 2020', 'Osmanović and Rabin 2017', 'Eisenstecken et al. 2016')
     until = 50.0

@@ -175,7 +175,6 @@ class CarDealerSystem(BaseSystem):
         6.0
     """
 
-    field = 'economics/markets'
     topics = ('inventory', 'delay', 'oscillations', 'stocks and flows', 'system dynamics', 'ode')
     references = ('Meadows 2008',)
     until = 100.0

@@ -314,7 +314,6 @@ class LorenzSystem(BaseSystem):
         20.0
     """
 
-    field = 'mathematics/dynamical_systems'
     topics = ('chaos', 'ode', 'strange attractor')
     references = ('Lorenz 1963', 'Datseris and Parlitz 2022')
     until = 50.0
@@ -389,7 +388,6 @@ class RosslerSystem(BaseSystem):
         4.0
     """
 
-    field = 'mathematics/dynamical_systems'
     topics = ('chaos', 'ode', 'strange attractor')
     references = ('Rössler 1976',)
     until = 200.0
@@ -498,7 +496,6 @@ class SprottJerkSystem(BaseSystem):
         0.5
     """
 
-    field = 'mathematics/dynamical_systems'
     topics = ('chaos', 'ode', 'third order')
     references = ('Sprott 1997', 'Datseris and Parlitz 2022')
     until = 200.0
@@ -615,7 +612,6 @@ class FiniteTimeBlowUpSystem(BaseSystem):
         3.0
     """
 
-    field = 'mathematics/dynamical_systems'
     topics = ('ode', 'singularity', 'hyperbolic growth')
     references = ('Forrest 2018',)
     until = 0.9
@@ -760,7 +756,6 @@ class HyperchaoticRosslerSystem(BaseSystem):
         0.1
     """
 
-    field = 'mathematics/dynamical_systems'
     topics = ('chaos', 'ode', 'hyperchaos', 'strange attractor')
     references = ('Rössler 1979', 'Dilão 2023')
     until = 300.0
@@ -845,7 +840,6 @@ class NoseHooverSystem(BaseSystem):
         1.0
     """
 
-    field = 'mathematics/dynamical_systems'
     topics = ('chaos', 'ode', 'conservative', 'thermostat', 'kam')
     references = ('Hoover 1995', 'Datseris and Parlitz 2022')
     until = 200.0
@@ -913,7 +907,6 @@ class SprottMixedFlowSystem(BaseSystem):
         1.0
     """
 
-    field = 'mathematics/dynamical_systems'
     topics = ('chaos', 'ode', 'conservative', 'strange attractor', 'torus')
     references = ('Sprott 2014', 'Datseris and Parlitz 2022')
     until = 200.0
@@ -998,7 +991,6 @@ class LangfordSystem(BaseSystem):
         0.0
     """
 
-    field = 'mathematics/dynamical_systems'
     topics = ('chaos', 'ode', 'torus', 'strange attractor')
     references = ('Langford 1984', 'Dilão 2023')
     until = 200.0
@@ -1138,7 +1130,6 @@ class ThomasSystem(BaseSystem):
         0.2
     """
 
-    field = 'mathematics/dynamical_systems'
     topics = ('chaos', 'ode', 'cyclic symmetry', 'strange attractor')
     references = ('Thomas 1999', 'Dilão 2023')
     until = 500.0
@@ -1254,7 +1245,6 @@ class IkedaSystem(BaseSystem):
         1.0
     """
 
-    field = 'mathematics/dynamical_systems'
     topics = ('delay', 'dde', 'hopf bifurcation', 'oscillation')
     references = ('Ikeda and Matsumoto 1987', 'Dilão 2023')
     until = 100.0

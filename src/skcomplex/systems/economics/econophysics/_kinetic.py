@@ -256,11 +256,10 @@ class KineticWealthExchangeSystem(BaseSystem):
         'DebtExchangeInteraction'
     """
 
-    field = 'economics/econophysics'
     topics = ('wealth', 'agents', 'exchange', 'kinetic')
     references = ('Chakraborti and Chakrabarti 2000', 'Dragulescu and Yakovenko 2000', 'Yakovenko and Rosser 2009')
     until = 200
-    observables = (Observable('variance', group='traders', variable='wealth', reduce='var'),)
+    observables = (Observable('variance', group='traders', variable='wealth', kind='var'),)
 
     def __init__(
         self,

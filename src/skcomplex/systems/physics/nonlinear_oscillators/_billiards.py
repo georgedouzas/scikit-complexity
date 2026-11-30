@@ -438,7 +438,6 @@ class BilliardsSystem(BaseSystem):
         'MushroomBilliardElement'
     """
 
-    field = 'physics/nonlinear_oscillators'
     topics = ('events', 'billiard', 'chaos', 'mixed phase space')
     references = ('Sinai 1970', 'Bunimovich 2001', 'Gaspard and Rice 1989', 'Datseris and Parlitz 2022')
     until = 20.0

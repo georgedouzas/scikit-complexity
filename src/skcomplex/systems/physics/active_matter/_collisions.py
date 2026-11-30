@@ -272,7 +272,6 @@ class BinaryCollisionFlockingSystem(BaseSystem):
         0.3
     """
 
-    field = 'physics/active_matter'
     topics = ('active matter', 'agents', 'flocking', 'collisions', 'boltzmann equation')
     references = ('Bertin, Droz, and Grégoire 2006', 'Bertin, Droz, and Grégoire 2009', 'Bertin 2021')
     until = 200

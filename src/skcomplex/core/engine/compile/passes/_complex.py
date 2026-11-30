@@ -22,16 +22,16 @@ from .._members import SHIFT
 from ._kernels import KernelsPass
 
 LINEAR = frozenset({'laplacian', 'inverse_helmholtz', 'partial', 'upwind', 'derivative', 'lag', 'delayed'})
-SUMS = frozenset({'total', 'mean'})
+SUMS = frozenset({'reduction_sum', 'reduction_mean'})
 REAL_OPERANDS = frozenset(
     {
         'mod',
         'either',
         'both',
-        'maximum',
-        'minimum',
-        'variance',
-        'count',
+        'reduction_max',
+        'reduction_min',
+        'reduction_var',
+        'reduction_count',
         'floor',
         'ceil',
         'sgn',
@@ -408,6 +408,8 @@ class LowerComplexPass(BasePass):
                 description,
             ),
             jump.changes,
+            request=jump.request,
+            request_params=jump.request_params,
         )
 
     @staticmethod

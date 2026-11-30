@@ -18,7 +18,7 @@ from sage.sets.real_set import RealSet
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
-from ....core.components.laws.utils import bernoulli, shift_member
+from ....core.components.laws.utils import draw, shift_member
 from ....core.components.spaces import BaseSpace, LatticeSpace, RadiusNeighborhood
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
@@ -211,7 +211,7 @@ class ParallelHopInteraction(Interaction):
         super()._prepare(context)
         occupied = context.target.occupied
         ahead = shift_member(occupied, 1, boundary=self.boundary)
-        leaves = occupied * (1 - ahead) * bernoulli('hop', context.p)
+        leaves = occupied * (1 - ahead) * draw('hop', 'bernoulli', p=context.p)
         self.laws_ = [UpdateLaw({occupied: -1, ahead: 1}, leaves, increment=True, label=self.label)]
 
 
@@ -250,7 +250,7 @@ class LaneEntryInteraction(Interaction):
         """
         super()._prepare(context)
         occupied = context.target.occupied
-        enters = (1 - occupied) * bernoulli('entry', context.alpha)
+        enters = (1 - occupied) * draw('entry', 'bernoulli', p=context.alpha)
         self.laws_ = [UpdateLaw({occupied: +1}, enters, increment=True, label=self.label)]
 
 
@@ -289,7 +289,7 @@ class LaneExitInteraction(Interaction):
         """
         super()._prepare(context)
         occupied = context.target.occupied
-        leaves = occupied * bernoulli('exit', context.beta)
+        leaves = occupied * draw('exit', 'bernoulli', p=context.beta)
         self.laws_ = [UpdateLaw({occupied: -1}, leaves, increment=True, label=self.label)]
 
 
@@ -605,7 +605,6 @@ class Q2rSystem(BaseSystem):
         (2, 8)
     """
 
-    field = 'physics/statistical_mechanics'
     topics = ('lattice', 'cellular automaton', 'reversible', 'spins')
     references = ('Vichniac 1984', 'Pomeau 1984', 'Lindgren 2024')
     until = 100
@@ -684,7 +683,6 @@ class SitePercolationSystem(BaseSystem):
         (2, 100)
     """
 
-    field = 'physics/statistical_mechanics'
     topics = ('lattice', 'percolation', 'phase transition', 'fire')
     references = ('Broadbent and Hammersley 1957', 'Stauffer and Aharony 1994', 'Charbonneau 2017')
     until = 200
@@ -764,7 +762,6 @@ class ContactProcessSystem(BaseSystem):
         1.0
     """
 
-    field = 'physics/statistical_mechanics'
     topics = ('lattice', 'stochastic', 'absorbing state', 'phase transition', 'epidemics')
     references = ('Harris 1974', 'Marro and Dickman 1999', 'Pastor-Satorras et al. 2015')
     until = 200
@@ -859,7 +856,6 @@ class TASEPSystem(BaseSystem):
         ['hops', 'entry', 'exit']
     """
 
-    field = 'physics/statistical_mechanics'
     topics = ('lattice', 'stochastic', 'exclusion', 'traffic', 'nonequilibrium')
     references = ('Derrida, Domany, and Mukamel 1992', 'Schütz 2001', 'Helbing 2001')
     until = 500
@@ -943,7 +939,6 @@ class DiffusionLimitedAggregationSystem(BaseSystem):
         10
     """
 
-    field = 'physics/statistical_mechanics'
     topics = ('agents', 'aggregation', 'fractal', 'random walk')
     references = ('Witten and Sander 1981', 'Charbonneau 2017')
     until = 200

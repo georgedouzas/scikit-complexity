@@ -477,7 +477,6 @@ class CoupledRosslerSystem(BaseSystem):
         True
     """
 
-    field = 'physics/synchronization'
     topics = ('synchronization', 'chaos', 'ode', 'master stability function', 'networks')
     references = ('Rössler 1976', 'Pecora and Carroll 1998', 'Datseris and Parlitz 2022', 'Arenas et al. 2008')
     until = 100.0
@@ -600,7 +599,6 @@ class AggregateAveragingSynchronizationSystem(BaseSystem):
         True
     """
 
-    field = 'physics/synchronization'
     topics = ('synchronization', 'chaos', 'map', 'logistic map', 'bernoulli map', 'delay')
     references = ('Gros 2015',)
     until = 50
@@ -697,7 +695,6 @@ class RosslerDrivenLorenzSystem(BaseSystem):
         [1.0, -0.1, -8.9]
     """
 
-    field = 'physics/synchronization'
     topics = ('chaos', 'generalized synchronization', 'drive-response', 'ode')
     references = ('Rulkov et al. 1995', 'Abarbanel, Rulkov, and Sushchik 1996', 'Datseris and Parlitz 2022')
     until = 100.0

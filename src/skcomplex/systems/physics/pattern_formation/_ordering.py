@@ -163,7 +163,6 @@ class AllenCahnSystem(BaseSystem):
         2.0
     """
 
-    field = 'physics/pattern_formation'
     topics = ('field', 'phase ordering', 'coarsening', 'system a', 'spectral', 'pde')
     references = REFERENCES
     until = 100.0
@@ -301,7 +300,6 @@ class CahnHilliardSystem(BaseSystem):
         ['energy', 'noise']
     """
 
-    field = 'physics/pattern_formation'
     topics = ('field', 'phase separation', 'coarsening', 'conserved', 'system b', 'spectral', 'pde', 'conserved noise')
     references = REFERENCES
     until = 1000.0

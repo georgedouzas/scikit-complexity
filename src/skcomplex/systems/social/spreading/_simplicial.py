@@ -130,6 +130,9 @@ class SimplicialInfectionInteraction(Interaction):
         along:
             The links of the network the laws run on, `'hyperedges'` for its links and triangles.
 
+        along_params:
+            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
+
     Examples:
         >>> from skcomplex.systems.social.spreading import SimplicialInfectionInteraction
         >>> SimplicialInfectionInteraction('infection', among='nodes', beta_triangle=0.5).beta_triangle
@@ -145,9 +148,10 @@ class SimplicialInfectionInteraction(Interaction):
         among: Role,
         beta: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         beta_triangle: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-        along: str = 'hyperedges',
+        along: str | None = 'hyperedges',
+        along_params: dict[str, object] | None = None,
     ) -> None:
-        super().__init__(label, among=among, along=along)
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.beta = beta
         self.beta_triangle = beta_triangle
 
@@ -221,7 +225,6 @@ class SimplicialContagionSystem(BaseSystem):
         30
     """
 
-    field = 'social/spreading'
     topics = ('contagion', 'network', 'hypergraph', 'simplicial complex', 'bistability')
     references = ('Iacopini et al. 2019', 'Majhi et al. 2022')
     until = 20.0

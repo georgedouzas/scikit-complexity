@@ -16,7 +16,7 @@ from sage.sets.real_set import RealSet
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from ....core.components.laws.utils import draw, normal
+from ....core.components.laws.utils import draw
 from ....core.components.spaces import ContinuousSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver, FractionalEulerMaruyamaSolver, RK4Solver
@@ -104,7 +104,9 @@ class WaitingJumpInteraction(Interaction):
         super()._prepare(context)
         s = context
         waiting = draw('wait', 'pareto', b=s.alpha, scale=s.tau0)
-        reset = {item: item + normal(f'jump{index}', 0, s.sigma) for index, item in enumerate(s.target.x)}
+        reset = {
+            item: item + draw(f'jump{index}', 'norm', loc=0, scale=s.sigma) for index, item in enumerate(s.target.x)
+        }
         self.laws_ = [JumpLaw(waiting=waiting, reset=reset, label=self.label)]
 
 
@@ -250,7 +252,7 @@ class LevyJumpInteraction(Interaction):
 
     def _get_direction(self, size: int) -> list[Expression]:
         """Return a unit vector of uniformly random direction, drawn from standard normal components."""
-        components = [normal(f'direction{index}') for index in range(size)]
+        components = [draw(f'direction{index}', 'norm') for index in range(size)]
         length = sqrt(sum(component**2 for component in components))
         return [component / length for component in components]
 
@@ -344,7 +346,7 @@ class LevyFlightTimeInteraction(Interaction):
 
     def _get_direction(self, size: int) -> list[Expression]:
         """Return a unit vector of uniformly random direction, drawn from standard normal components."""
-        components = [normal(f'direction{index}') for index in range(size)]
+        components = [draw(f'direction{index}', 'norm') for index in range(size)]
         length = sqrt(sum(component**2 for component in components))
         return [component / length for component in components]
 
@@ -492,7 +494,6 @@ class ContinuousTimeRandomWalkSystem(BaseSystem):
         0.7
     """
 
-    field = 'physics/soft_matter'
     topics = ('anomalous diffusion', 'renewal process', 'subdiffusion', 'random walk')
     references = ('Argun et al. 2021', 'Metzler and Klafter 2000', 'Montroll and Weiss 1965', 'Bertin 2021')
     until = 1000.0
@@ -580,7 +581,6 @@ class LevyWalkSystem(BaseSystem):
         1.2
     """
 
-    field = 'physics/soft_matter'
     topics = ('anomalous diffusion', 'renewal process', 'superdiffusion', 'random walk')
     references = ('Argun et al. 2021', 'Zaburdaev, Denisov, and Klafter 2015', 'Shlesinger, West, and Klafter 1987')
     until = 500.0
@@ -680,7 +680,6 @@ class AnnealedTransientTimeMotionSystem(BaseSystem):
         2.0
     """
 
-    field = 'physics/soft_matter'
     topics = ('anomalous diffusion', 'renewal process', 'heterogeneity', 'sde')
     references = ('Argun et al. 2021', 'Massignan et al. 2014')
     until = 500.0
@@ -770,7 +769,6 @@ class FractionalBrownianMotionSystem(BaseSystem):
         0.7
     """
 
-    field = 'physics/soft_matter'
     topics = ('anomalous diffusion', 'fractional noise', 'long memory', 'sde')
     references = ('Argun et al. 2021', 'Mandelbrot and Van Ness 1968')
     until = 10.0
@@ -855,7 +853,6 @@ class LevyFlightSystem(BaseSystem):
 
     draws = True
 
-    field = 'physics/soft_matter'
     topics = ('anomalous diffusion', 'superdiffusion', 'random walk', 'stochastic map')
     references = ('Bertin 2021', 'Shlesinger, Zaslavsky, and Frisch 1995')
     until = 200.0

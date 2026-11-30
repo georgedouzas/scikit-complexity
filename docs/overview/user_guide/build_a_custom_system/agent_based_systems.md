@@ -268,9 +268,9 @@ event of the whole road and not a draw of each car.
 
 How agents take turns is a setting of the solver, given to the system as `solver=MesaSolver(activation=...)`.
 
-- `'random'`, the default, activates every agent once per step in a new random order.
+- `'random-sequential'`, the default, activates every agent once per step in a new random order.
 - `'sequential'` activates them in their order of creation.
-- `'simultaneous'` lets every agent read the values of the start of the step, and its changes apply at the end.
+- `'synchronous'` lets every agent read the values of the start of the step, and its changes apply at the end.
 - `'by-type'` activates group after group, each in random order.
 
 A step may also run in named phases, the dict `phases` of the solver of the settings of every phase by name, each

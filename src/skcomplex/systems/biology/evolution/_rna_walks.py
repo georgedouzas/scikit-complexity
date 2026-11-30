@@ -246,7 +246,6 @@ class RNANeutralNetworksSystem(BaseSystem):
         (2, 30)
     """
 
-    field = 'biology/evolution'
     topics = ('rna', 'genotype networks', 'neutral networks', 'robustness', 'evolvability', 'monte carlo')
     references = ('Raman 2021', 'Wagner 2008', 'Lorenz et al. 2011')
     until = 300

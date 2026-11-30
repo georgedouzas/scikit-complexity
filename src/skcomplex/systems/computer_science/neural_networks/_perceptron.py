@@ -291,7 +291,6 @@ class PerceptronSatisfiabilitySystem(BaseSystem):
         2
     """
 
-    field = 'computer_science/neural_networks'
     topics = ('perceptron', 'satisfiability', 'disorder', 'critical load')
     references = ('Bertin 2021', 'Krauth and Mezard 1989')
     until = 31

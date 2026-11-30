@@ -189,7 +189,6 @@ class SaltzmanGlaciationSystem(BaseSystem):
         0.5
     """
 
-    field = 'physics/climate'
     topics = ('ode', 'limit cycle', 'ice ages', 'paleoclimate')
     references = ('Saltzman and Maasch 1991', 'Datseris and Parlitz 2022')
     until = 50.0
@@ -395,7 +394,6 @@ class CarbonCycleSystem(BaseSystem):
         0.1
     """
 
-    field = 'physics/climate'
     topics = ('ode', 'excitability', 'carbon cycle', 'mass extinctions')
     references = ('Rothman 2019', 'Datseris and Parlitz 2022')
     until = 20.0
@@ -545,7 +543,6 @@ class VanDerPolIceAgesSystem(BaseSystem):
         0.4
     """
 
-    field = 'physics/climate'
     topics = ('ode', 'limit cycle', 'relaxation oscillator', 'ice ages', 'paleoclimate')
     references = ('De Saedeleer, Crucifix, and Wieczorek 2013', 'Datseris and Parlitz 2022')
     until = 400.0

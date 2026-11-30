@@ -535,7 +535,6 @@ class TCRGeneTherapySystem(BaseSystem):
         100000.0
     """
 
-    field = 'biology/oncology'
     topics = ('gene therapy', 'immunotherapy', 'ode', 'predator-prey')
     references = (BOOK, 'Tsygvintsev, Marino, and Kirschner 2013')
     until = 1500.0
@@ -690,7 +689,6 @@ class SirnaTGFBetaSystem(BaseSystem):
         1000000.0
     """
 
-    field = 'biology/oncology'
     topics = ('gene therapy', 'immunotherapy', 'cytokines', 'ode')
     references = (BOOK, 'Arciero, Jackson, and Kirschner 2004')
     until = 200.0
@@ -878,7 +876,6 @@ class OncolyticVirusSystem(BaseSystem):
         1.5
     """
 
-    field = 'biology/oncology'
     topics = ('virotherapy', 'ode', 'infection', 'competition')
     references = (BOOK, 'Novozhilov et al. 2006')
     until = 60.0
@@ -991,7 +988,6 @@ class OncolyticVirusDendriticSystem(BaseSystem):
         0.0
     """
 
-    field = 'biology/oncology'
     topics = ('virotherapy', 'immunotherapy', 'dendritic cells', 'ode')
     references = (BOOK, 'Wares et al. 2015')
     until = 30.0

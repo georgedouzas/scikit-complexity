@@ -16,7 +16,7 @@ from scipy.special import expit, softmax
 from ....core.base import BaseSpec
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import categorical, uniform, where
+from ....core.components.laws.utils import draw, where
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.enums import ScheduleKind
 from ....core.errors import ValidationError
@@ -24,6 +24,13 @@ from ....core.types import Role
 
 RULES = ('logit', 'metropolis', 'fermi', 'best')
 PROPOSALS = ('others', 'all')
+SCHEDULES = (
+    None,
+    ScheduleKind.SYNCHRONOUS.value,
+    ScheduleKind.SEQUENTIAL.value,
+    ScheduleKind.RANDOM_SEQUENTIAL.value,
+    ScheduleKind.MEMBER.value,
+)
 TIES = ('random', 'first')
 MIN_OPTIONS = 2
 
@@ -99,10 +106,10 @@ class ChoiceInteraction(Interaction):
 
     Examples:
         >>> from skcomplex.systems.general.agents import ChoiceInteraction
-        >>> from skcomplex.core.components.laws.utils import mean
-        >>> choice = ChoiceInteraction(
-        ...     'choice', target='spins', state='spin', options=(-1, 1), utility=lambda s, o: o * mean(s.target.spin)
-        ... )
+        >>> from skcomplex.core.components.laws.utils import reduction
+        >>> def utility(s, option):
+        ...     return option * reduction(s.target.spin, kind='mean')
+        >>> choice = ChoiceInteraction('choice', target='spins', state='spin', options=(-1, 1), utility=utility)
         >>> choice.rule
         'logit'
         >>> agents = ChoiceInteraction(
@@ -161,7 +168,7 @@ class ChoiceInteraction(Interaction):
         """Raise an error for an unknown variant."""
         self._check_variant('rule', self.rule, RULES, (BaseSpec,))
         for name, value, variants in (
-            ('schedule', self.schedule, (None, *ScheduleKind)),
+            ('schedule', self.schedule, SCHEDULES),
             ('proposal', self.proposal, PROPOSALS),
             ('ties', self.ties, TIES),
         ):
@@ -211,7 +218,11 @@ class ChoiceInteraction(Interaction):
 
     def _draw_softmax(self, state: Expression, utilities: Sequence[Expression], intensity: Expression) -> Expression:
         """Return the option drawn with probabilities proportional to `exp(beta u_k)`."""
-        index = categorical(self._get_draw_name(state, 'option'), [exp(intensity * utility) for utility in utilities])
+        index = draw(
+            self._get_draw_name(state, 'option'),
+            'categorical',
+            weights=[exp(intensity * utility) for utility in utilities],
+        )
         return self._select(index, [SR(option) for option in self.options])
 
     def _draw_best(self, state: Expression, utilities: Sequence[Expression]) -> Expression:
@@ -224,7 +235,7 @@ class ChoiceInteraction(Interaction):
             weights = [
                 weight * where(sum(weights[:position], SR(0)) > 0, 0, 1) for position, weight in enumerate(weights)
             ]
-        index = categorical(self._get_draw_name(state, 'best'), weights)
+        index = draw(self._get_draw_name(state, 'best'), 'categorical', weights=weights)
         return self._select(index, [SR(option) for option in self.options])
 
     def _draw_proposal(self, state: Expression, utilities: Sequence[Expression], intensity: Expression) -> Expression:
@@ -233,7 +244,7 @@ class ChoiceInteraction(Interaction):
         The proposal is accepted by the Metropolis or the Fermi probability.
         """
         weights = [SR(1) if self.proposal == 'all' else where(state == option, 0, 1) for option in self.options]
-        index = categorical(self._get_draw_name(state, 'proposal'), weights)
+        index = draw(self._get_draw_name(state, 'proposal'), 'categorical', weights=weights)
         proposal = self._select(index, [SR(option) for option in self.options])
         gain = self._select(index, utilities) - sum(
             (where(state == option, utility, 0) for option, utility in zip(self.options, utilities, strict=True)),
@@ -243,7 +254,7 @@ class ChoiceInteraction(Interaction):
             acceptance = where(gain >= 0, 1, exp(intensity * gain))
         else:
             acceptance = 1 / (1 + exp(-intensity * gain))
-        return where(uniform(self._get_draw_name(state, 'acceptance')) < acceptance, proposal, state)
+        return where(draw(self._get_draw_name(state, 'acceptance'), 'uniform') < acceptance, proposal, state)
 
     def _draw_symbolic(self, namespace: SimpleNamespace) -> Expression:
         """Return the option a member draws, as a symbolic expression of the namespace."""
@@ -347,7 +358,7 @@ class ChoiceInteraction(Interaction):
             return [UpdateLaw(namespace, self.choose, phase=self.phase)]
         state = getattr(self._get_member(namespace, 'target'), self.state)
         revised = where(
-            uniform(self._get_draw_name(state, 'activity')) < self._get_parameter_symbol('activity', namespace),
+            draw(self._get_draw_name(state, 'activity'), 'uniform') < self._get_parameter_symbol('activity', namespace),
             self._draw_symbolic(namespace),
             state,
         )

@@ -608,7 +608,6 @@ class BeerGameSystem(BaseSystem):
         ['retailer', 'wholesaler', 'distributor', 'factory']
     """
 
-    field = 'economics/markets'
     topics = ('supply chain', 'bullwhip effect', 'delay', 'stocks and flows', 'system dynamics', 'ode')
     references = ('Sterman 1989',)
     until = 36.0

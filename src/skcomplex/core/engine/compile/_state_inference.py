@@ -377,7 +377,8 @@ class _StateInference:
     def _get_quantity(annotation: object) -> str | None:
         """Return the name of the quantity in the `Annotated` of a value, or `None`.
 
-        A value annotated as `Annotated[float, Quantity('energy')]` holds energy, which the conservation monitor reads.
+        A value annotated as `Annotated[float, Quantity('energy')]` holds energy, which the conservation monitor
+        reads.
         """
         for item in get_args(annotation)[1:] if get_origin(annotation) is Annotated else ():
             if isinstance(item, Quantity):
@@ -413,8 +414,8 @@ class _StateInference:
     def _get_symmetry(annotation: object) -> str | None:
         """Return the symmetry of the tensor in the `Annotated` of a value, or `None`.
 
-        A value annotated as `Annotated[object, Tensor('traceless')]` holds the independent components of a symmetric
-        traceless matrix, which laws read as a Sage matrix.
+        A value annotated as `Annotated[object, Tensor('traceless')]` holds the independent components of a
+        symmetric traceless matrix, which laws read as a Sage matrix.
         """
         for item in get_args(annotation)[1:] if get_origin(annotation) is Annotated else ():
             if isinstance(item, Tensor):

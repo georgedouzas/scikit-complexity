@@ -254,12 +254,11 @@ class CellCycleInvasionSystem(BaseSystem):
         32
     """
 
-    field = 'biology/oncology'
     topics = ('cell cycle', 'invasion', 'lattice', 'stochastic', 'scratch assay')
     references = ('Carr et al. 2021', 'Simpson et al. 2018', 'Wang et al. 2024')
     until = 48.0
     dt = 1.0
-    observables = tuple(Observable(f'{phase}_cells', group='cells', variable=phase, reduce='sum') for phase in PHASES)
+    observables = tuple(Observable(f'{phase}_cells', group='cells', variable=phase, kind='sum') for phase in PHASES)
 
     def __init__(
         self,

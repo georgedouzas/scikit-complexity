@@ -349,7 +349,6 @@ class AgentBasedSIRSystem(BaseSystem):
         6
     """
 
-    field = 'biology/epidemiology'
     topics = ('compartments', 'agents', 'grid', 'lockdown', 'mortality')
     references = ('Argun et al. 2021', 'Kermack and McKendrick 1927')
     until = 300
@@ -612,7 +611,6 @@ class RandomWalkerEpidemicsSystem(BaseSystem):
         1.0
     """
 
-    field = 'biology/epidemiology'
     topics = ('agents', 'grid', 'network', 'random walk', 'percolation')
     references = ('Charbonneau 2017',)
     until = 300
@@ -805,7 +803,6 @@ class NetworkSIRSystem(BaseSystem):
         15
     """
 
-    field = 'biology/epidemiology'
     topics = ('compartments', 'agents', 'network', 'transport')
     references = ('Datseris and Parlitz 2022', 'Thurner et al. 2018')
     until = 150

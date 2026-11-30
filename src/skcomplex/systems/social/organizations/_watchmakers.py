@@ -195,7 +195,6 @@ class WatchmakersSystem(BaseSystem):
         2
     """
 
-    field = 'social/organizations'
     topics = ('hierarchy', 'agents', 'stable intermediate forms', 'interruptions')
     references = ('Simon 1962', 'Meadows 2008')
     until = 5000

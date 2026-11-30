@@ -16,7 +16,7 @@ from ....core.base import BaseSpec
 from ....core.components import Tags
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, JumpLaw, UpdateLaw
-from ....core.components.laws.utils import categorical, neighbors, uniform, where
+from ....core.components.laws.utils import draw, neighbors, where
 from ....core.components.spaces import AdjacencyNeighborhood
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.enums import ScheduleKind
@@ -24,6 +24,13 @@ from ....core.errors import ValidationError
 from ....core.types import Role
 
 RULES = ('random', 'majority', 'best', 'better', 'fermi')
+SCHEDULES = (
+    None,
+    ScheduleKind.SYNCHRONOUS.value,
+    ScheduleKind.SEQUENTIAL.value,
+    ScheduleKind.RANDOM_SEQUENTIAL.value,
+    ScheduleKind.MEMBER.value,
+)
 TIES = ('first', 'random')
 
 
@@ -168,7 +175,7 @@ class ImitationInteraction(Interaction):
 
         It also raises it for ties other than first without a schedule.
         """
-        self._check_variant('schedule', self.schedule, (None, *ScheduleKind))
+        self._check_variant('schedule', self.schedule, SCHEDULES)
         self._check_variant('ties', self.ties, TIES)
         if self.schedule is None and self.ties != 'first':
             error_msg = (
@@ -220,7 +227,8 @@ class ImitationInteraction(Interaction):
         """Return the number of the neighbours of the target that hold every option."""
         source, over = self._get_member(namespace, 'source'), self._get_neighborhood()
         return {
-            option: neighbors(where(getattr(source, self.state) == option, 1, 0), over=over) for option in self.options
+            option: neighbors(where(getattr(source, self.state) == option, 1, 0), neighborhood=over)
+            for option in self.options
         }
 
     def _get_majority(self, namespace: SimpleNamespace) -> dict[float, Expression]:
@@ -245,8 +253,8 @@ class ImitationInteraction(Interaction):
         """
         source, over = self._get_member(namespace, 'source'), self._get_neighborhood()
         payoff = getattr(source, self.payoff)
-        best = neighbors(getattr(source, self.state), over=over, reduce='argmax', weight=payoff)
-        largest = neighbors(payoff, over=over, reduce='max')
+        best = neighbors(getattr(source, self.state), kind='argmax', neighborhood=over, weights=payoff)
+        largest = neighbors(payoff, kind='max', neighborhood=over)
         return best, where(largest > getattr(self._get_member(namespace, 'target'), self.payoff), 1, 0)
 
     def _switches(self, value: Expression, rate: Expression, chosen: Expression) -> list[BaseLaw]:
@@ -311,13 +319,13 @@ class ImitationInteraction(Interaction):
         if self.rule == 'fermi':
             fermi = self._get_fermi(target, source, self._get_parameter_symbol('intensity', namespace))
             weights = [
-                probability * neighbors(where(getattr(source, self.state) == option, 1, 0) * fermi, over=over)
+                probability * neighbors(where(getattr(source, self.state) == option, 1, 0) * fermi, neighborhood=over)
                 for option in self.options
             ]
         else:
             weights = [probability * counts[option] for option in self.options]
         stay = degree - sum(weights, SR(0)) + where(degree == 0, 1, 0)
-        index = categorical(self._get_draw_name(value, 'imitation'), [stay, *weights])
+        index = draw(self._get_draw_name(value, 'imitation'), 'categorical', weights=[stay, *weights])
         return value + sum(
             (where(index == position + 1, option - value, 0) for position, option in enumerate(self.options)),
             SR(0),
@@ -343,7 +351,7 @@ class ImitationInteraction(Interaction):
             UpdateLaw(
                 value,
                 where(
-                    uniform(self._get_draw_name(value, 'imitation'))
+                    draw(self._get_draw_name(value, 'imitation'), 'uniform')
                     < self._get_parameter_symbol('probability', namespace),
                     imitated,
                     value,

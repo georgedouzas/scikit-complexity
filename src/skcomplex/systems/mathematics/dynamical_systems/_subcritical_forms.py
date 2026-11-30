@@ -138,7 +138,6 @@ class SubcriticalHopfFormSystem(BaseSystem):
         0.1
     """
 
-    field = 'mathematics/dynamical_systems'
     topics = ('bifurcation', 'normal form', 'ode', 'limit cycle', 'bistability', 'hysteresis')
     references = ('Bertin 2021',)
     until = 50.0

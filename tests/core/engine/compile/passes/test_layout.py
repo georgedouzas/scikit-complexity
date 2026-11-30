@@ -11,7 +11,7 @@ from sage.sets.real_set import RealSet
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import count, total, where
+from skcomplex.core.components.laws.utils import reduction, where
 from skcomplex.core.components.spaces import LatticeSpace, NetworkSpace
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
@@ -142,7 +142,7 @@ class Coupling(Interaction):
         """Set the coupled update of every member."""
         super()._prepare(context)
         x = context.target.x
-        self.laws_ = [UpdateLaw(x, total(x, weights=context.a))]
+        self.laws_ = [UpdateLaw(x, reduction(x, weights=context.a))]
 
 
 @pytest.mark.parametrize('size', [3, 4])
@@ -163,7 +163,13 @@ def test_a_law_counts_the_members_of_a_group_with_no_values():
     growth = Interaction(
         'growth',
         roles={'target': 'nodes'},
-        laws=lambda s: [JumpLaw(where(count(over=s.target) < 5, 1.0, 0), ('add-node', request))],
+        laws=lambda s: [
+            JumpLaw(
+                where(reduction(1, kind='count', over=s.target) < 5, 1.0, 0),
+                request='add-node',
+                request_params=request,
+            ),
+        ],
     )
     system = System(
         elements=[Element('nodes', space=space)],
@@ -179,7 +185,7 @@ def test_a_law_counts_the_members_of_a_group_with_no_values_off_a_network():
     counting = Interaction(
         'counting',
         roles={'target': 'stock', 'source': 'cells'},
-        laws=lambda s: [RateLaw(s.target.x, count(over=s.source))],
+        laws=lambda s: [RateLaw(s.target.x, reduction(1, kind='count', over=s.source))],
     )
     system = System(elements=[Element('stock', values={'x': 0.0}), Element('cells', size=4)], interactions=[counting])
     assert system.prepare().simulate(until=1).get_values('stock.x')[-1] == pytest.approx(4.0)

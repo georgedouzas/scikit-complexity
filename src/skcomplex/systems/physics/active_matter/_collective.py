@@ -218,7 +218,7 @@ class SoftSphereInteraction(Interaction):
         r = sqrt(separation.dot_product(separation))
         distance = SR.var('r', domain='positive')
         slope = (s.k * (s.cutoff - distance) ** 2 / 2).diff(distance).subs({distance: r})
-        push = neighbors(-slope * separation / r, RadiusNeighborhood(self.cutoff))
+        push = neighbors(-slope * separation / r, neighborhood=RadiusNeighborhood(self.cutoff))
         if self.inertia:
             mass = getattr(s.target, 'm', None)
             self.laws_ = [RateLaw(x.diff(s.t, 2), push if mass is None else push / mass)]
@@ -287,7 +287,7 @@ class CuckerSmaleAlignmentInteraction(Interaction):
         s, t = context.target, context.t
         separation = s.x - s.other.x
         weight = (1 + separation.dot_product(separation)) ** (-context.beta)
-        pull = neighbors(weight * (s.other.x.diff(t) - s.x.diff(t)), over=RadiusNeighborhood(self.cutoff))
+        pull = neighbors(weight * (s.other.x.diff(t) - s.x.diff(t)), neighborhood=RadiusNeighborhood(self.cutoff))
         self.laws_ = [RateLaw(s.x.diff(t, 2), context.K / self.n_agents * pull)]
 
 
@@ -349,7 +349,7 @@ class PhoreticAttractionInteraction(Interaction):
         separation = x - s.target.other.x
         r = sqrt(separation.dot_product(separation))
         drift = -s.v0 * s.R**2 / r**2 * separation / r
-        self.laws_ = [RateLaw(x, neighbors(drift, RadiusNeighborhood(self.cutoff)))]
+        self.laws_ = [RateLaw(x, neighbors(drift, neighborhood=RadiusNeighborhood(self.cutoff)))]
 
 
 class MotilityInducedPhaseSeparationSystem(BaseSystem):
@@ -395,7 +395,6 @@ class MotilityInducedPhaseSeparationSystem(BaseSystem):
         50.0
     """
 
-    field = 'physics/active_matter'
     topics = ('active matter', 'sde', 'phase separation', 'pair interaction')
     references = ('Cates and Tailleur 2015', 'Bechinger et al. 2016', 'Fily and Marchetti 2012')
     until = 20.0
@@ -533,7 +532,6 @@ class LivingCrystalsSystem(BaseSystem):
         20.0
     """
 
-    field = 'physics/active_matter'
     topics = ('active matter', 'sde', 'clusters', 'phoresis', 'pair interaction')
     references = ('Argun et al. 2021', 'Palacci et al. 2013')
     until = 20.0
@@ -646,7 +644,6 @@ class CuckerSmaleFlockingSystem(BaseSystem):
         5
     """
 
-    field = 'physics/active_matter'
     topics = ('flocking', 'ode', 'alignment', 'pair interaction')
     references = ('Cucker and Smale 2007', 'Vicsek and Zafeiris 2012', 'Bellomo et al. 2017')
     until = 20.0
@@ -759,7 +756,6 @@ class TonerTuSystem(BaseSystem):
         (3, 64)
     """
 
-    field = 'physics/active_matter'
     topics = ('field', 'flocking', 'hydrodynamics', 'pde')
     references = ('Toner and Tu 1995', 'Marchetti et al. 2013')
     until = 20.0

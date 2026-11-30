@@ -152,7 +152,6 @@ class StochasticResonanceSystem(BaseSystem):
         0.2
     """
 
-    field = 'physics/soft_matter'
     topics = ('noise', 'sde', 'forcing', 'resonance')
     references = ('Benzi, Sutera, and Vulpiani 1981', 'Gammaitoni et al. 1998')
     until = 500.0
@@ -239,7 +238,6 @@ class BrownianNearWallSystem(BaseSystem):
         'ito'
     """
 
-    field = 'physics/soft_matter'
     topics = ('brownian motion', 'sde', 'multiplicative noise', 'hydrodynamics')
     references = ('Brenner 1961', 'Volpe and Wehr 2016')
     until = 10.0

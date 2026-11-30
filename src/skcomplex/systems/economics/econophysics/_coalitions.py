@@ -314,7 +314,6 @@ class ElFarolCoalitionsSystem(BaseSystem):
         10
     """
 
-    field = 'economics/econophysics'
     topics = ('el farol', 'agents', 'coalitions', 'group formation', 'cooperative game theory', 'bounded rationality')
     references = ('Carmichael et al. 2019 ch. 9',)
     until = 500

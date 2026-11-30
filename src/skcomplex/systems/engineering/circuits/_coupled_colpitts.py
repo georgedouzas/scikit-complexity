@@ -234,7 +234,6 @@ class CoupledColpittsSystem(BaseSystem):
         [1.02, 0.98]
     """
 
-    field = 'engineering/circuits'
     topics = ('circuit', 'synchronization', 'chaos', 'ode')
     references = ('Kennedy 1994', 'Datseris and Parlitz 2022')
     until = 500.0

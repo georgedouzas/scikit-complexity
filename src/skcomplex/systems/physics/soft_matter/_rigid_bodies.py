@@ -361,7 +361,6 @@ class AnisotropicBrownianParticlesSystem(BaseSystem):
         0.8
     """
 
-    field = 'physics/soft_matter'
     topics = ('brownian motion', 'sde', 'rotational diffusion', 'three dimensions', 'anisotropy', 'chirality')
     references = ('Perrin 1934', 'Han et al. 2006', 'Argun et al. 2021')
     until = 10.0
@@ -482,7 +481,6 @@ class RigidDimersSystem(BaseSystem):
         2.0
     """
 
-    field = 'physics/soft_matter'
     topics = ('brownian motion', 'sde', 'colloidal molecule', 'rotational diffusion', 'active matter')
     references = ('Argun et al. 2021',)
     until = 20.0

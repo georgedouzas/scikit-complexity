@@ -155,7 +155,6 @@ class ColoredNoiseLangevinSystem(BaseSystem):
         0.5
     """
 
-    field = 'physics/soft_matter'
     topics = ('noise', 'sde', 'colored noise', 'langevin equation')
     references = ('Bertin 2021', 'Hänggi and Jung 1995')
     until = 50.0

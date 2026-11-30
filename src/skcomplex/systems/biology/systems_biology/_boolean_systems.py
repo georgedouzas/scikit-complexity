@@ -18,7 +18,7 @@ from sage.sets.real_set import RealSet
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import total, uniform, where
+from ....core.components.laws.utils import draw, reduction, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
@@ -236,8 +236,10 @@ class NoisyMajorityInteraction(Interaction):
         super()._prepare(context)
         node = context.nodes
         weights = self.inputs if scipy.sparse.issparse(self.inputs) else np.asarray(self.inputs, dtype=float)
-        majority = where(total(node.sigma, weights=weights) > 0, 1, -1)
-        self.laws_: list[BaseLaw] = [UpdateLaw(node.sigma, where(uniform('flip') < node.eta, -majority, majority))]
+        majority = where(reduction(node.sigma, weights=weights) > 0, 1, -1)
+        self.laws_: list[BaseLaw] = [
+            UpdateLaw(node.sigma, where(draw('flip', 'uniform') < node.eta, -majority, majority)),
+        ]
 
 
 class ThreeGeneBooleanNetworkSystem(BaseSystem):
@@ -266,7 +268,6 @@ class ThreeGeneBooleanNetworkSystem(BaseSystem):
         (1, 0, 1, 1)
     """
 
-    field = 'biology/systems_biology'
     topics = ('boolean network', 'gene regulation', 'discrete map', 'attractors')
     references = (RAMAN,)
     until = 10
@@ -370,7 +371,6 @@ class MammalianCellCycleSystem(BaseSystem):
         ['CycD', 'Rb', 'p27', 'Cdh1']
     """
 
-    field = 'biology/systems_biology'
     topics = ('boolean network', 'cell cycle', 'discrete map', 'attractors', 'knock-out')
     references = (RAMAN, 'Faure et al. 2006')
     until = 21
@@ -442,7 +442,6 @@ class BooleanRepressilatorSystem(BaseSystem):
         ['LacI', 'TetR', 'cI', 'LacI_1', 'TetR_1', 'cI_1']
     """
 
-    field = 'biology/systems_biology'
     topics = ('boolean network', 'repressilator', 'oscillator', 'discrete map', 'delay')
     references = (RAMAN, 'Elowitz and Leibler 2000')
     until = 24
@@ -538,7 +537,6 @@ class NoisyBooleanNetworkSystem(BaseSystem):
         10
     """
 
-    field = 'biology/systems_biology'
     topics = ('boolean network', 'noise', 'phase transition', 'mean field', 'stochastic map')
     references = ('Huepe and Aldana-González 2002', 'Gros 2015')
     until = 200

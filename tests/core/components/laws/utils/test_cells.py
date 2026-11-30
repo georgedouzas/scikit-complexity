@@ -240,7 +240,7 @@ def test_coface_reduction_reads_the_oriented_sum_of_the_one_face(backend):
         'c',
         'links',
         'c',
-        lambda n: neighbors(cos(exterior_derivative(n.target.a)), over=CofaceNeighborhood()),
+        lambda n: neighbors(cos(exterior_derivative(n.target.a)), neighborhood=CofaceNeighborhood()),
     )
     rates = _rates(System(elements=_groups(space, links=links), interactions=[rate]), backend, 'links.c')
     d1 = space.incidences_[1]
@@ -258,7 +258,7 @@ def test_abelian_plaquette_is_the_exterior_derivative_at_the_faces(backend):
             'sum',
             'links',
             'c',
-            lambda n: neighbors(exterior_derivative(n.target.a), over=CofaceNeighborhood()),
+            lambda n: neighbors(exterior_derivative(n.target.a), neighborhood=CofaceNeighborhood()),
         ),
         _rate(
             'plaquette',
@@ -285,7 +285,7 @@ def test_coface_reduction_of_a_site_runs_over_its_edges():
         'sum',
         'sites',
         'v',
-        lambda n: neighbors(exterior_derivative(n.target.u), over=CofaceNeighborhood()),
+        lambda n: neighbors(exterior_derivative(n.target.u), neighborhood=CofaceNeighborhood()),
     )
     groups = [SiteElement('sites', space=space, **sites)]
     rates = _rates(System(elements=groups, interactions=[rate]), NumpyBackend, 'sites.v')

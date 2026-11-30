@@ -13,7 +13,7 @@ from sage.all__sagemath_symbolics import Expression
 
 from .....core.components.interactions import Interaction
 from .....core.components.laws import BaseLaw, RateLaw
-from .....core.components.laws.utils import total
+from .....core.components.laws.utils import reduction
 from .....core.errors import ValidationError
 from .....core.types import Role
 
@@ -35,7 +35,7 @@ class ReplicatorInteraction(Interaction):
 
         fitness:
             The function of the namespace that returns the fitness of a member, such as
-            `lambda s: total(s.target.x, weights=payoff)` for the payoff of a strategy against the others.
+            `lambda s: reduction(s.target.x, weights=payoff)` for the payoff of a strategy against the others.
 
         state:
             The name of the state of the members that holds the share.
@@ -45,13 +45,13 @@ class ReplicatorInteraction(Interaction):
             The fitness is not callable, raised by `prepare`.
 
     Examples:
-        >>> from skcomplex.core.components.laws.utils import total
+        >>> from skcomplex.core.components.laws.utils import reduction
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.biology.evolution import ReplicatorInteraction, StrategyElement
         >>> population = StrategyElement('population', x=[0.5, 0.5], size=2)
         >>> payoff = ((1.0, 1.0), (0.0, 0.0))
         >>> replication = ReplicatorInteraction(
-        ...     'replication', target='population', fitness=lambda s: total(s.target.x, weights=payoff)
+        ...     'replication', target='population', fitness=lambda s: reduction(s.target.x, weights=payoff)
         ... )
         >>> system = System(elements=[population], interactions=[replication])
         >>> trajectory = system.prepare().simulate(until=20.0, dt=0.1)
@@ -128,5 +128,5 @@ class ReplicatorInteraction(Interaction):
         """
         share = getattr(namespace.target, self.state)
         fitness = self._get_fitness(namespace)
-        rate: Expression = share * (fitness - total(share * fitness))
+        rate: Expression = share * (fitness - reduction(share * fitness))
         return rate

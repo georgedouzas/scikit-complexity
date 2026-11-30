@@ -15,7 +15,7 @@ from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import BaseLaw, ConstraintLaw
-from skcomplex.core.components.laws.utils import log_sum_exp, total
+from skcomplex.core.components.laws.utils import reduction
 from skcomplex.core.engine.compile import IssueSpec
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.runtime import Trajectory
@@ -49,13 +49,13 @@ def _no_solution(s):
 def _mean_field(s):
     """Return the equation of one member, which reads the total of its group."""
     x = s.target.x
-    return [ConstraintLaw(x == s.target.b + total(x) / 10, target=x)]
+    return [ConstraintLaw(x == s.target.b + reduction(x) / 10, target=x)]
 
 
 def _softmax_field(s):
     """Return the equation of one member, which reads the log-sum-exp of its group."""
     x = s.target.x
-    return [ConstraintLaw(x == s.target.b - log_sum_exp(x), target=x)]
+    return [ConstraintLaw(x == s.target.b - reduction(x, kind='logsumexp'), target=x)]
 
 
 def _scaled_fixed_point(s):

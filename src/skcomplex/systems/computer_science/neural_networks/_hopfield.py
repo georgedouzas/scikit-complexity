@@ -172,7 +172,6 @@ class HopfieldSystem(BaseSystem):
         16
     """
 
-    field = 'computer_science/neural_networks'
     topics = ('neural network', 'associative memory', 'agents', 'attractor')
     references = ('Hopfield 1982', 'Trzaska 2023')
     until = 10

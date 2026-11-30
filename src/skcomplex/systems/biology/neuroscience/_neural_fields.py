@@ -128,7 +128,6 @@ class AmariNeuralFieldSystem(BaseSystem):
         -0.2
     """
 
-    field = 'biology/neuroscience'
     topics = ('neural field', 'field', 'convolution', 'bump', 'working memory', 'pde')
     references = ('Amari 1977', 'arXiv:2112.12147')
     until = 40.0

@@ -421,7 +421,6 @@ class ProjectileSystem(systems.BaseSystem):
         (0.0, 5.0)
     """
 
-    field = 'physics/mechanics'
     topics = ('mechanics', 'ode')
     references = ('Newton 1687',)
     until = 2.0
@@ -503,7 +502,6 @@ class HarmonicOscillatorSystem(systems.BaseSystem):
         4.0
     """
 
-    field = 'physics/mechanics'
     topics = ('mechanics', 'ode', 'oscillation')
     references = ('Hooke 1678',)
     until = 20.0
@@ -580,7 +578,6 @@ class PendulumSystem(systems.BaseSystem):
         0.1
     """
 
-    field = 'physics/mechanics'
     topics = ('mechanics', 'ode', 'second order', 'oscillation')
     references = ('Newton 1687',)
     until = 10.0
@@ -665,7 +662,6 @@ class DrivenDampedOscillatorSystem(systems.BaseSystem):
         0.5
     """
 
-    field = 'physics/mechanics'
     topics = ('mechanics', 'ode', 'second order', 'oscillation', 'forcing')
     references = ('Hooke 1678',)
     until = 50.0
@@ -751,7 +747,6 @@ class BouncingBallSystem(systems.BaseSystem):
         0.451524
     """
 
-    field = 'physics/mechanics'
     topics = ('mechanics', 'events', 'impacts')
     references = ('Strogatz 2015', 'Hairer, Nørsett, and Wanner 1993')
     until = 3.0
@@ -835,7 +830,6 @@ class NewtonsCradleSystem(systems.BaseSystem):
         5
     """
 
-    field = 'physics/mechanics'
     topics = ('mechanics', 'events', 'impacts', 'momentum')
     references = ('Hinch and Saint-Jean 1999',)
     until = 5.0
@@ -934,7 +928,6 @@ class CircularBilliardSystem(systems.BaseSystem):
         2.0
     """
 
-    field = 'physics/mechanics'
     topics = ('mechanics', 'events', 'billiard', 'integrable')
     references = ('Tabachnikov 2005', 'Datseris and Parlitz 2022')
     until = 20.0

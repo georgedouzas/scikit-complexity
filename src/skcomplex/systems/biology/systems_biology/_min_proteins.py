@@ -70,7 +70,6 @@ class MinProteinSkeletonSystem(ReactionDiffusionSystem):
         120.0
     """
 
-    field = 'biology/systems_biology'
     topics = ('field', 'min proteins', 'mass conserving', 'reaction-diffusion', 'traveling waves', 'pde')
     references = ('Brauns and Marchetti 2024', 'Halatek and Frey 2018', 'Huang, Meir, and Wingreen 2003')
     until = 400.0

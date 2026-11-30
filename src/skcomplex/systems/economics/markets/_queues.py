@@ -409,7 +409,6 @@ class CarWashSystem(BaseSystem):
         5
     """
 
-    field = 'economics/markets'
     topics = ('queue', 'agents', 'labour')
     references = ('Chesney 2021',)
     until = 600

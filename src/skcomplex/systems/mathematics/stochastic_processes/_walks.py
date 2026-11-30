@@ -17,7 +17,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from ....core.components.laws.utils import bernoulli, both, normal, where
+from ....core.components.laws.utils import both, draw, where
 from ....core.components.spaces import BaseSpace, ContinuousSpace
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
@@ -112,7 +112,7 @@ class MemoryStepInteraction(Interaction):
         x, v = context.target.x, context.target.v
         self.laws_: list[BaseLaw] = [
             UpdateLaw(x, x + v),
-            UpdateLaw(v, context.alpha * v + normal('xi', 0, context.sigma)),
+            UpdateLaw(v, context.alpha * v + draw('xi', 'norm', loc=0, scale=context.sigma)),
         ]
 
 
@@ -194,7 +194,7 @@ class PersistentStepInteraction(Interaction):
         super()._prepare(context)
         d, x = context.target.d, context.target.x
         self.laws_: list[BaseLaw] = [
-            UpdateLaw(d, d * (1 - 2 * bernoulli('turn', 1 - context.persistence))),
+            UpdateLaw(d, d * (1 - 2 * draw('turn', 'bernoulli', p=1 - context.persistence))),
             UpdateLaw(x, x + d),
         ]
 
@@ -336,7 +336,7 @@ class DiscreteStepInteraction(Interaction):
         """
         super()._prepare(context)
         x = context.target.x
-        moved = x + 2 * bernoulli('up', self.bias) - 1
+        moved = x + 2 * draw('up', 'bernoulli', p=self.bias) - 1
         if self.floor is not None:
             moved = where(moved < self.floor, self.floor, moved)
         if self.absorbing is not None:
@@ -592,7 +592,6 @@ class RandomWalkSystem(BaseSystem):
         [2.0, 4.0, 2.0, 4.0]
     """
 
-    field = 'mathematics/stochastic_processes'
     topics = ('random walk', 'jump process', 'diffusion')
     references = ('Pearson 1905', 'Argun et al. 2021', 'Charbonneau 2017', 'Jensen 2023')
     until = 100.0
@@ -708,7 +707,6 @@ class WeakeningOrnsteinUhlenbeckSystem(BaseSystem):
         10
     """
 
-    field = 'mathematics/stochastic_processes'
     topics = ('random walk', 'sde', 'heavy tails', 'power law')
     references = ('Jensen 2023',)
     until = 50.0
@@ -782,7 +780,6 @@ class AgeingRandomWalkSystem(BaseSystem):
         5
     """
 
-    field = 'mathematics/stochastic_processes'
     topics = ('random walk', 'agents', 'history dependence', 'ageing')
     references = ('Hanel, Thurner, and Gell-Mann 2014', 'Thurner et al. 2018')
     until = 100
@@ -852,7 +849,6 @@ class PersistentRandomWalkSystem(BaseSystem):
         10
     """
 
-    field = 'mathematics/stochastic_processes'
     topics = ('random walk', 'discrete map', 'persistence', 'diffusion')
     references = ('Jensen 2023',)
     until = 200
@@ -925,7 +921,6 @@ class RandomWalkWithMemorySystem(BaseSystem):
         10
     """
 
-    field = 'mathematics/stochastic_processes'
     topics = ('random walk', 'discrete map', 'memory', 'autoregressive')
     references = ('Bertin 2021',)
     until = 200

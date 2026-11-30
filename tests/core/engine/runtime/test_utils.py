@@ -11,7 +11,7 @@ from skcomplex.core.components import Observable, Tags
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import normal
+from skcomplex.core.components.laws.utils import draw
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine.backends import JaxBackend
 from skcomplex.core.engine.runtime import RecorderObserver, Trajectory, _utils
@@ -130,7 +130,7 @@ def test_simulate_runs_a_solver_that_supports_the_tags():
 
 def test_tags_choose_the_default_solver_when_one_default_supports_them():
     """Test that tags that fit one default solver choose it, and that other tags leave the choice to the form."""
-    static = Tags(time=frozenset({'static'}), laws=frozenset({'equation'}))
+    static = Tags(time=frozenset({'static'}), laws=frozenset({'constraint'}))
     sampling = Tags(time=frozenset({'discrete'}), space=frozenset({'lattice'}), laws=frozenset({'sampling'}))
     assert isinstance(_choose_solver(static), RootSolver)
     assert isinstance(_choose_solver(sampling), MonteCarloSolver)
@@ -183,7 +183,7 @@ def _kicked(deviation: float, label: str = 'walker') -> System:
     kick = Interaction(
         'kick',
         roles={'target': label},
-        laws=lambda s: [UpdateLaw(s.target.x, s.target.x + normal(f'{label}_kick', 0, s.target.s))],
+        laws=lambda s: [UpdateLaw(s.target.x, s.target.x + draw(f'{label}_kick', 'norm', loc=0, scale=s.target.s))],
     )
     return System(elements=[Element(label, values={'x': 0.0, 's': deviation})], interactions=[kick]).prepare()
 

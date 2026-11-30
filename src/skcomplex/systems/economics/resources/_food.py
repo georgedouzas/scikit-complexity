@@ -430,7 +430,6 @@ class FoodSecuritySystem(BaseSystem):
         0.0
     """
 
-    field = 'economics/resources'
     topics = ('food security', 'agriculture', 'stocks and flows', 'system dynamics', 'ode')
     references = ('Bala et al. 2017',)
     until = 50.0

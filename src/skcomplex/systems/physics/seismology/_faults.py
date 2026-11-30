@@ -92,7 +92,6 @@ class EarthquakesSystem(BaseSystem):
         0.15
     """
 
-    field = 'physics/seismology'
     topics = ('lattice', 'earthquakes', 'power law')
     references = ('Olami, Feder, and Christensen 1992', 'Jensen 2023')
     until = 5000

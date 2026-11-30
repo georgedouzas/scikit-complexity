@@ -228,7 +228,6 @@ class EpisimsCitySystem(BaseSystem):
         100
     """
 
-    field = 'biology/epidemiology'
     topics = ('agents', 'contact network', 'bipartite', 'commuting', 'episims')
     references = ('Eubank et al. 2004', 'Raman 2021')
     until = 200

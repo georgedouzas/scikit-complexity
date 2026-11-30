@@ -8,8 +8,10 @@ from the random generator of the run, so two runs with the same `random_state` g
 ## Random draws
 
 This section puts random draws inside update laws and runs a group of random walkers. A draw is a symbolic random
-value that enters a law like any other expression. `uniform(name, low, high)`, `normal(name, mean, deviation)`,
-`bernoulli(name, p)`, and `categorical(name, weights)` build one.
+value that enters a law like any other expression. `draw(name, distribution, **parameters)` builds one from a
+distribution of `scipy.stats` by its name and its parameters, such as `draw('step', 'norm', loc=0, scale=1)`,
+`draw('u', 'uniform', loc=0, scale=2)`, or `draw('flip', 'bernoulli', p=0.3)`, or from `'categorical'` with
+`weights`.
 
 Here each walker of a persistent random walk keeps its direction with probability `q` and turns back otherwise, with a
 small normal jitter on every step. The interaction `Persistence` sets two
@@ -20,7 +22,7 @@ and an [`Element`](../core_components/elements.md#element) with `size=500` holds
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import bernoulli, normal, where
+from skcomplex.core.components.laws.utils import draw, where
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 
@@ -34,8 +36,8 @@ class Persistence(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         d, x = s.target.d, s.target.x
-        turn = where(bernoulli('turn', 1 - s.q) > 0, -d, d)
-        self.laws_ = [UpdateLaw(d, turn), UpdateLaw(x, x + turn + normal('jitter', 0, 0.1))]
+        turn = where(draw('turn', 'bernoulli', p=1 - s.q) > 0, -d, d)
+        self.laws_ = [UpdateLaw(d, turn), UpdateLaw(x, x + turn + draw('jitter', 'norm', loc=0, scale=0.1))]
 
 
 walkers = Element('walkers', values={'d': 1.0, 'x': 0.0}, size=500)
@@ -69,7 +71,7 @@ the trajectory does not record them. A system that wants to keep a draw assigns 
 This section steps a state over a finite alphabet with a transition matrix, and emits an observed symbol from a hidden
 state. A Markov chain draws its next value from a row of probabilities that its current value selects. In a hidden
 Markov source, the observer sees only a symbol drawn from a row that the hidden value selects. Both are update laws
-of a `categorical` draw, whose weights `where` picks from the row of the current value.
+of a categorical draw, whose weights `where` picks from the row of the current value.
 
 Here the weather, `0` for calm and `1` for a storm, stays calm with probability 0.9 and turns calm again from a storm
 with probability 0.4. Calm weather emits the symbol `0` more often, and a storm emits `1` more often.
@@ -78,7 +80,7 @@ with probability 0.4. Calm weather emits the symbol `0` more often, and a storm 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import categorical, where
+from skcomplex.core.components.laws.utils import draw, where
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 
@@ -86,7 +88,7 @@ from skcomplex.core.types import Role
 def draw_row(name, matrix, value):
     rows = range(len(matrix))
     weights = [sum(where(value == row, matrix[row][column], 0) for row in rows) for column in range(len(matrix[0]))]
-    return categorical(name, weights)
+    return draw(name, 'categorical', weights=weights)
 
 
 class Weather(Interaction):

@@ -487,7 +487,6 @@ class RotatingSwingSystem(BaseSystem):
         1.0
     """
 
-    field = 'physics/mechanics'
     topics = ('mechanics', 'ode', 'second order', 'rotation', 'lagrangian')
     references = ('Ryzhov et al. 2021',)
     until = 20.0
@@ -583,7 +582,6 @@ class RotatingBallsOnRodsSystem(BaseSystem):
         2.0
     """
 
-    field = 'physics/mechanics'
     topics = ('mechanics', 'ode', 'rotation', 'angular momentum')
     references = ('Ryzhov et al. 2021',)
     until = 10.0
@@ -681,7 +679,6 @@ class GimballedGyroscopeSystem(BaseSystem):
         10.0
     """
 
-    field = 'physics/mechanics'
     topics = ('mechanics', 'ode', 'second order', 'rotation', 'gyroscope', 'lagrangian')
     references = ('Ryzhov et al. 2021',)
     until = 10.0

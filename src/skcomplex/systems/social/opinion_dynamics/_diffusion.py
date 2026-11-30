@@ -296,7 +296,6 @@ class InfluentialsSystem(BaseSystem):
         20
     """
 
-    field = 'social/opinion_dynamics'
     topics = ('opinion', 'agents', 'grid', 'influentials')
     references = ('Chesney 2021',)
     until = 20
@@ -424,7 +423,6 @@ class ThresholdAdoptionSystem(BaseSystem):
         40
     """
 
-    field = 'social/opinion_dynamics'
     topics = ('opinion', 'agents', 'innovation', 'threshold')
     references = ('Granovetter 1978', 'Hamill and Gilbert 2016')
     until = 25

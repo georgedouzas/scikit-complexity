@@ -259,7 +259,6 @@ class KineticOpinionSystem(BaseSystem):
         5
     """
 
-    field = 'social/opinion_dynamics'
     topics = ('opinion', 'kinetic', 'distribution', 'polarization')
     references = OPINION_REFERENCES
     until = 60

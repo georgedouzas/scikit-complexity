@@ -9,12 +9,10 @@ a random event, or a transfer between members.
 
 from ._base import BaseInteraction
 from ._interaction import Interaction
-from ._random_partition import RandomPartition
 from ._training import TrainingInteraction
 
 __all__: list[str] = [
     'BaseInteraction',
     'Interaction',
-    'RandomPartition',
     'TrainingInteraction',
 ]

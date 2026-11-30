@@ -49,8 +49,8 @@ catalog renames nothing: it keeps the arguments of its parent and adds its own.
 This section chooses the variant of a general binding or law. A variant is given as a named value, a spec, or a
 function, and each argument takes some of these.
 
-- The binding `along` takes `True`, the name of a layer, `'hyperedges'`, `('hyperedges', k)`, `RandomPartition(k)`, or
-  `'neighborhoods'`.
+- The binding `along` takes `'edges'`, `'hyperedges'`, `'partition'`, or `'neighborhoods'`, with its settings, the layer
+  of the edges and the size of the hyperedges or groups, in `along_params`.
 - The `schedule` of a local rule takes `'synchronous'`, `'random-sequential'`, `'random-site'`, `'checkerboard'`, or
   `'colored'`, and a `RadiusNeighborhood` takes the `metric` of its distance, such as `'chebyshev'` or `'manhattan'`.
 - The pairing of `pairs` takes `'random'`, `'partners'`, or a function that returns the pairs.
@@ -261,7 +261,7 @@ derives from `BaseConfig`, which adds `run`. A system is prepared and simulated 
 analyses and the experiments, calibration among them, are functions of these estimators. Every ready-made system belongs to a field and a subfield of the catalog.
 
 ```python continuation
-issubclass(LotkaVolterraSystem, BaseSystem), LotkaVolterraSystem.field
+issubclass(LotkaVolterraSystem, BaseSystem), LotkaVolterraSystem.get_field()
 ```
 
 `LotkaVolterraSystem` is a `BaseSystem` of the field path `'biology/ecology'`. The packages of the core are layered,
@@ -305,9 +305,9 @@ One example for each step follows.
 
 1. [`Interaction`](core_components/interactions.md#interaction) binds roles, pairs within a neighbourhood, or the
    edges of a network, and `System` holds the components of a system, so both are structural bases of the core.
-2. [`RandomPartition`](core_components/interactions.md#randompartition) stays in the core, since a compile pass
-   lowers the binding `along=RandomPartition(k)` by type to kernels over random groups redrawn every step. Its name is
-   the mathematics it does, and economics and social science both form groups.
+2. The binding `along='partition'` of [`Interaction`](core_components/interactions.md#random-groups) stays in the
+   core, since a compile pass lowers it to kernels over random groups redrawn every step. Its name is the mathematics
+   it does, and economics and social science both form groups.
 3. [`MovementInteraction`](core_components/general.md#movementinteraction) returns agent rules, which the core already
    runs, and systems of biology, economics, engineering, mathematics, and social science use it, so it lives in
    `skcomplex.systems.general.agents`. The toppling of a sandpile serves several systems of physics only, so it lives

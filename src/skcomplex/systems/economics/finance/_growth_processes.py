@@ -351,7 +351,7 @@ def _get_size_observables() -> list[Observable]:
     """Return the mean and the largest size of the firms."""
     return [
         Observable('mean_size', group='firms', variable='x'),
-        Observable('max_size', group='firms', reduce='max', variable='x'),
+        Observable('max_size', group='firms', kind='max', variable='x'),
     ]
 
 
@@ -407,7 +407,6 @@ class GibratProcessSystem(BaseSystem):
         [0.6, 1.5]
     """
 
-    field = 'economics/finance'
     topics = ('multiplicative process', 'lognormal', 'agents')
     references = ('Caiani et al. 2016', 'Thurner et al. 2018', 'Gibrat 1931')
     until = 100
@@ -490,7 +489,6 @@ class MultiplicativeProcessSystem(BaseSystem):
         0.5
     """
 
-    field = 'economics/finance'
     topics = ('multiplicative process', 'power law', 'agents')
     references = ('Caiani et al. 2016', 'Thurner et al. 2018', 'Levy and Solomon 1996')
     until = 100
@@ -575,7 +573,6 @@ class KestenProcessSystem(BaseSystem):
         10
     """
 
-    field = 'economics/finance'
     topics = ('multiplicative process', 'power law', 'agents')
     references = ('Caiani et al. 2016', 'Thurner et al. 2018', 'Kesten 1973')
     until = 100

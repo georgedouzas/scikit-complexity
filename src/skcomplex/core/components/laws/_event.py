@@ -61,7 +61,7 @@ class EventLaw(BaseLaw):
         {v: -0.8*v}
     """
 
-    law_tag: ClassVar[str] = 'update'
+    law_tag: ClassVar[str] = 'event'
 
     guard: object
     reset: Mapping[Expression, object] | None = None

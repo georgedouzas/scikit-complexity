@@ -33,8 +33,8 @@ def _rate(field, function=None, *, reduce='sum', backend=NumpyBackend, D=0.0, si
         if function is not None:
             rate = rate + neighbors(
                 function(SimpleNamespace(member=s.target, other=s.target.other)),
-                over=NEAREST if isinstance(space, LatticeSpace) else None,
-                reduce=reduce,
+                kind=reduce,
+                neighborhood=NEAREST if isinstance(space, LatticeSpace) else None,
             )
         return [RateLaw(u, rate)]
 
@@ -248,7 +248,7 @@ def test_update_law_beside_rate_laws_corrects_the_state_after_each_step():
     'update',
     [
         lambda x: UpdateLaw(x, 1.0, increment=True),
-        lambda x: UpdateLaw(x, x + 1.0, order=0),
+        lambda x: UpdateLaw(x, x + 1.0, schedule='sequential', schedule_params={'order': 0}),
     ],
 )
 def test_update_law_that_steps_a_state_rates_change_is_rejected(update):

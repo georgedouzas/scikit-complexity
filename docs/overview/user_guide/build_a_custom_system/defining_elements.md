@@ -265,7 +265,7 @@ takes.
 | `JumpLaw` on a clock of waiting times | `waiting` | `f(rng, size=, t=, **values)` |
 | `EventLaw` | `guard`, and each value of `reset` | `f(t, values)` or `CallSpec(f, relative=True)` |
 | `LatticeSpace` | `scheme_params['speed']` | `f(t, values)`, which gives the wave speed of the Rusanov flux |
-| `reduction(function, expression)` | `function` | `f(array)` of the values of the members |
+| `reduction(expression, kind=function)` | `function` | `f(array)` of the values of the members |
 | `Observable` | `function` | `f(t, values)` |
 
 `CallSpec(f, (s.x, s.k))` calls `f(t, x, k)` once per member of a group. Three options change that.
@@ -318,7 +318,7 @@ class Herd(Interaction):
         super()._prepare(s)
         level = s.target.level
         if self.median:
-            value = reduction(np.median, level) - level
+            value = reduction(level, kind=np.median) - level
         else:
             value = CallSpec(lambda t, level, rate: rate * level, (level, s.rate), vectorized=True)
         self.laws_ = [RateLaw(level.diff(s.t), value)]

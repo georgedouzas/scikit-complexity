@@ -102,7 +102,6 @@ class DavidsenEbelBornholdtSystem(BaseSystem):
         50
     """
 
-    field = 'mathematics/networks'
     topics = ('network', 'triadic closure', 'clustering', 'node turnover', 'non-growing network')
     references = ('Davidsen, Ebel, and Bornholdt 2002', 'Thurner et al. 2018')
     until = 10000
@@ -132,12 +131,12 @@ class DavidsenEbelBornholdtSystem(BaseSystem):
         closure = Interaction(
             'closure',
             roles={'target': 'nodes'},
-            laws=lambda s: [UpdateLaw('close-triangle', 1, request_params={'one': True})],
+            laws=lambda s: [UpdateLaw(None, 1, request='close-triangle', request_params={'one': True})],
         )
         replacement = Interaction(
             'turnover',
             roles={'target': 'nodes'},
-            laws=lambda s: [UpdateLaw('replace-node', self.turnover, request_params={'one': True})],
+            laws=lambda s: [UpdateLaw(None, self.turnover, request='replace-node', request_params={'one': True})],
         )
         space = NetworkSpace(graph)
         nodes = ClosingNodeElement('nodes', space=space)

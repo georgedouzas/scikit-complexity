@@ -169,5 +169,7 @@ class ResidencesPass(BasePass):
             value = vector(SR(item).subs(counts) for item in value)
         elif isinstance(value, Expression):
             value = value.subs(counts)
-        order = law.order.subs(counts) if isinstance(law.order, Expression) else law.order
-        return BasePass._get_replaced(law, value=value, order=order)
+        order = law._get_sequence()
+        if isinstance(order, Expression):
+            return BasePass._get_replaced(law, value=value, schedule_params={'order': order.subs(counts)})
+        return BasePass._get_replaced(law, value=value)

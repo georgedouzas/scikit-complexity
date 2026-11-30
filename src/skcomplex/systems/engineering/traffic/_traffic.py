@@ -171,7 +171,6 @@ class NagelSchreckenbergSystem(BaseSystem):
         {'jam'}
     """
 
-    field = 'engineering/traffic'
     topics = ('lattice', 'traffic', 'jams', 'stochastic')
     references = ('Nagel and Schreckenberg 1992', 'Charbonneau 2017')
     until = 200

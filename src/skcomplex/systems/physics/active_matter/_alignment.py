@@ -81,7 +81,10 @@ class PolarAlignmentInteraction(Interaction):
         """
         super()._prepare(context)
         theta = context.target.theta
-        torque = neighbors(context.gamma * sin(context.target.other.theta - theta), RadiusNeighborhood(self.cutoff))
+        torque = neighbors(
+            context.gamma * sin(context.target.other.theta - theta),
+            neighborhood=RadiusNeighborhood(self.cutoff),
+        )
         self.laws_ = [RateLaw(theta.diff(context.t), torque)]
 
 
@@ -156,7 +159,6 @@ class AligningActiveBrownianParticlesSystem(BaseSystem):
         0.5
     """
 
-    field = 'physics/active_matter'
     topics = ('active matter', 'sde', 'flocking', 'alignment', 'pair interaction')
     references = ('Bertin 2021', 'Peruani, Deutsch, and Bär 2008', 'Chaté 2020')
     until = 100.0

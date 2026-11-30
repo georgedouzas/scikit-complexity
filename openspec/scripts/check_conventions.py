@@ -2008,17 +2008,17 @@ def _field_imports(path: Path, field: Path) -> set[Path]:
     return {module for module in _relative_imports(path) if module.is_relative_to(field) and module != path}
 
 
-def _defines_field(node: ast.ClassDef) -> bool:
-    """Return whether a class body gives the class variable `field`, which makes the class a system class."""
+def _defines_topics(node: ast.ClassDef) -> bool:
+    """Return whether a class body gives the class variable `topics`, which makes the class a system class."""
     return any(
-        isinstance(item, ast.Assign) and any(getattr(target, 'id', None) == 'field' for target in item.targets)
+        isinstance(item, ast.Assign) and any(getattr(target, 'id', None) == 'topics' for target in item.targets)
         for item in node.body
     )
 
 
 def _defines_system(path: Path) -> bool:
     """Return whether a module defines a system class."""
-    return any(isinstance(node, ast.ClassDef) and _defines_field(node) for node in ast.parse(path.read_text()).body)
+    return any(isinstance(node, ast.ClassDef) and _defines_topics(node) for node in ast.parse(path.read_text()).body)
 
 
 def _owners(field: Path) -> dict[Path, set[Path]]:

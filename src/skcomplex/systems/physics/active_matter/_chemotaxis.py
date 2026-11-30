@@ -173,7 +173,6 @@ class KellerSegelSystem(BaseSystem):
         0.5
     """
 
-    field = 'physics/active_matter'
     topics = ('field', 'chemotaxis', 'aggregation', 'collapse', 'pde')
     references = ('te Vrugt and Wittkowski 2024', 'Keller and Segel 1970', 'Horstmann 2003')
     until = 10.5

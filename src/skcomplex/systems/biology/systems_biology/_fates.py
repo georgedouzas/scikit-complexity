@@ -14,7 +14,7 @@ from sage.sets.real_set import RealSet
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
-from ....core.components.laws.utils import total
+from ....core.components.laws.utils import reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -212,7 +212,10 @@ class LateralInhibitionInteraction(Interaction):
         super()._prepare(context)
         s = context
         cell = s.cells
-        inhibition = total(self._get_sigmoid(cell.a - 1 / 2, cell.width), weights=np.asarray(self.kernel, dtype=float))
+        inhibition = reduction(
+            self._get_sigmoid(cell.a - 1 / 2, cell.width),
+            weights=np.asarray(self.kernel, dtype=float),
+        )
         self.laws_: list[BaseLaw] = [RateLaw(cell.a, self._get_sigmoid(cell.a - inhibition, cell.width) - cell.a)]
 
     def _get_sigmoid(self, u: Expression, width: Expression) -> Expression:
@@ -271,7 +274,6 @@ class ThreeWayFateDecisionSystem(BaseSystem):
         5
     """
 
-    field = 'biology/systems_biology'
     topics = ('cell fate', 'morse-smale', 'elliptic umbilic', 'landscape', 'ode')
     references = ('Rand et al. 2021',)
     until = 40.0
@@ -376,7 +378,6 @@ class BristleLateralInhibitionSystem(BaseSystem):
         10
     """
 
-    field = 'biology/systems_biology'
     topics = ('lateral inhibition', 'pattern formation', 'bristles', 'notch-delta', 'ode')
     references = ('Corson et al. 2017', 'Rand et al. 2021')
     until = 60.0

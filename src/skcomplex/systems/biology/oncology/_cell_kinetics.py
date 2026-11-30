@@ -331,7 +331,6 @@ class CellCycleChemotherapySystem(BaseSystem):
         'DormantCellCycleElement'
     """
 
-    field = 'biology/oncology'
     topics = ('chemotherapy', 'ode', 'cell cycle', 'compartments')
     references = (BOOK, 'Świerniak, Ledzewicz, and Schättler 2003')
     until = 100.0
@@ -491,7 +490,6 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
         85.0
     """
 
-    field = 'biology/oncology'
     topics = ('chemotherapy', 'dde', 'delay', 'haematopoiesis', 'leukaemia')
     references = (BOOK, 'Noble et al. 2010', 'Mackey 1978')
     until = 3000.0

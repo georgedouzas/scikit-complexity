@@ -207,7 +207,6 @@ class CommodityCycleSystem(BaseSystem):
         5.0
     """
 
-    field = 'economics/markets'
     topics = ('commodity cycle', 'delay', 'oscillations', 'stocks and flows', 'system dynamics', 'ode')
     references = ('Bala et al. 2017',)
     until = 60.0

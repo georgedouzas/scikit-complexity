@@ -451,7 +451,6 @@ class SuteraFraedrichTippingSystem(BaseSystem):
         291.6
     """
 
-    field = 'physics/climate'
     topics = ('tipping points', 'energy balance', 'sde', 'B-tipping', 'N-tipping', 'R-tipping')
     references = ('Fang, Wang, Kurths, and Fan 2025', 'Sutera 1981', 'Fraedrich 1978', 'Ashwin et al. 2012')
     until = 300.0
@@ -565,7 +564,6 @@ class RampedStochasticFoldSystem(BaseSystem):
         0.01
     """
 
-    field = 'physics/climate'
     topics = ('tipping points', 'fold', 'ramp', 'sde', 'early warning signals', 'critical slowing down')
     references = ('Fang, Wang, Kurths, and Fan 2025', 'Scheffer et al. 2009')
     until = 500.0
@@ -690,7 +688,6 @@ class LeadingFollowingCascadeSystem(BaseSystem):
         1.0
     """
 
-    field = 'physics/climate'
     topics = ('tipping points', 'cascades', 'fold', 'hopf bifurcation', 'ramp', 'sde')
     references = ('Dekker, von der Heydt, and Dijkstra 2018', 'Fang, Wang, Kurths, and Fan 2025')
     until = 500.0

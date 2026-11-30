@@ -90,7 +90,6 @@ class BoltzmannWealthSystem(BaseSystem):
         10
     """
 
-    field = 'economics/econophysics'
     topics = ('wealth', 'agents', 'exchange')
     references = ('Dragulescu and Yakovenko 2000',)
     until = 100

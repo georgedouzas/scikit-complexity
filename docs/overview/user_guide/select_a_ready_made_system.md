@@ -25,7 +25,8 @@ run. Its method `get_values` returns the values of a state, an observable, or a 
 A system class says what it is through plain attributes and methods.
 
 - The first line of its docstring describes it.
-- `field`, `topics`, and `references` are class attributes.
+- `topics` and `references` are class attributes, and `get_field()` returns the field path, the package of its
+  module.
 - `get_params()` returns the parameters of its model with their defaults, as for any scikit-learn estimator.
 - `get_tags()` returns its capability [tags](glossary.md#tag), such as its time, its space, the kinds of its laws, and
   its randomness.
@@ -33,7 +34,7 @@ A system class says what it is through plain attributes and methods.
   them out.
 
 ```python continuation
-SIRSystem.__doc__.splitlines()[0], SIRSystem.field, SIRSystem.topics, SIRSystem.references
+SIRSystem.__doc__.splitlines()[0], SIRSystem.get_field(), SIRSystem.topics, SIRSystem.references
 ```
 
 The docstring reads "An epidemic that moves individuals from susceptible to infected to recovered." The field path is
@@ -64,7 +65,7 @@ The first five systems of ecology are `AgentBasedLotkaVolterraSystem`, `CometsSy
 `CompetitionSystem`, and `ConsumerResourceSystem`. A field alone, such as `'chemistry'`, selects all its subfields.
 
 ```python continuation
-sorted({cls.field for _, cls in all_systems(field='chemistry')})
+sorted({cls.get_field() for _, cls in all_systems(field='chemistry')})
 ```
 
 The systems of chemistry belong to `'chemistry/kinetics'` and `'chemistry/pattern_formation'`. A topic selects systems

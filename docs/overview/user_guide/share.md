@@ -9,10 +9,10 @@ follows its placement rule.
 
 A system of the catalog is a subclass of [`BaseSystem`][skcomplex.core.systems.BaseSystem] whose name ends
 in `System`. It takes its model parameters as arguments, stores each under its own name, and builds its components in
-`_prepare`, which sets `system_`, the [`System`][skcomplex.core.systems.System] of its components. Four class
-variables describe it:
+`_prepare`, which sets `system_`, the [`System`][skcomplex.core.systems.System] of its components. Its field path,
+a field and a subfield of the catalog such as `'biology/ecology'`, is the package of its module, which `get_field()`
+returns, and three class variables describe it:
 
-- `field` is the field path, a field and a subfield of the catalog, such as `'biology/ecology'`.
 - `topics` are the words that `all_systems` filters by, such as `'predator-prey'`.
 - `references` are the works the model comes from, each an author and a year.
 - `until` and `dt` are the tuned run settings, which `simulate` reads when a call leaves them out.
@@ -65,7 +65,6 @@ class HareLynxSystem(BaseSystem):
         'hares'
     """
 
-    field = 'biology/ecology'
     topics = ('predator-prey', 'ode', 'oscillation', 'data')
     references = ('Hewitt 1921', 'Carpenter 2018')
     until = 20.0
@@ -158,8 +157,8 @@ data and the names, not a new model. The form says that the system is an ordinar
 the catalog also says what it is through its capability tags, which its catalog test and the inventory read from the
 class rather than repeating them.
 
-A class is listed by `all_systems` when its module lives in the package `skcomplex.systems` and its body sets `field`.
-The listing reads the sources without importing them, so `field`, `topics`, and `references` must be literal values.
+A class is listed by `all_systems` when its module lives in the package `skcomplex.systems` and its body sets
+`topics`. The listing reads the sources without importing them, so `topics` and `references` must be literal values.
 A class defined anywhere else, such as on this page, stays out of the listing.
 
 ```python continuation

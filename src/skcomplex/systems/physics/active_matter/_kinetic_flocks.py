@@ -230,7 +230,6 @@ class BertinDrozGregoireSystem(BaseSystem):
         32
     """
 
-    field = 'physics/active_matter'
     topics = ('field', 'kinetic', 'phase space', 'flocking', 'pde')
     references = ('Bertin, Droz, and Grégoire 2006', 'Bertin, Droz, and Grégoire 2009')
     until = 0.5

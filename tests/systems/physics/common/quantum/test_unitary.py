@@ -71,8 +71,16 @@ class DephasingInteraction(Interaction):
 class XXZInteraction(Interaction):
     """Anisotropic exchange along the bonds of a chain."""
 
-    def __init__(self, label: str, *, among: Role, along: bool = True, delta: float = 1.0) -> None:
-        super().__init__(label, among=among, along=along)
+    def __init__(
+        self,
+        label: str,
+        *,
+        among: Role,
+        along: str | None = 'edges',
+        along_params: dict[str, object] | None = None,
+        delta: float = 1.0,
+    ) -> None:
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.delta = delta
 
     def _prepare(self, context: SimpleNamespace) -> None:

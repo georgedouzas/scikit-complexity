@@ -97,7 +97,6 @@ class NeutralMacroecologySystem(BaseSystem):
         20
     """
 
-    field = 'biology/ecology'
     topics = ('macroecology', 'neutral theory', 'jump process', 'species abundance')
     references = ('Hubbell 2001', 'Volkov et al. 2003', 'Gros 2015')
     until = 100.0

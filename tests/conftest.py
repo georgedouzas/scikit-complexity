@@ -14,7 +14,7 @@ from sage.sets.real_set import RealSet
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import NoiseLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import mean, total
+from skcomplex.core.components.laws.utils import reduction
 from skcomplex.core.components.spaces import BaseSpace
 from skcomplex.core.engine.runtime import Trajectory
 from skcomplex.core.systems import System
@@ -219,8 +219,7 @@ class WeightedInputInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the weighted input of the target."""
         super()._prepare(context)
-        reduction = total if self.reduce == 'sum' else mean
-        self.laws_ = [RateLaw(context.target.x, reduction(context.source.x, weights=context.W))]
+        self.laws_ = [RateLaw(context.target.x, reduction(context.source.x, self.reduce, weights=context.W))]
 
 
 def _weighted(

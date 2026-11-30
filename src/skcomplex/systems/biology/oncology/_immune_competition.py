@@ -188,7 +188,6 @@ class ImmuneCompetitionSystem(BaseSystem):
         ['tumour', 'immune', 'host']
     """
 
-    field = 'biology/oncology'
     topics = ('tumour', 'immune', 'kinetic', 'distribution')
     references = IMMUNE_REFERENCES
     until = 40

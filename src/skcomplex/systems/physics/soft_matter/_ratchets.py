@@ -203,7 +203,6 @@ class TiltedPeriodicPotentialSystem(BaseSystem):
         2.0
     """
 
-    field = 'physics/soft_matter'
     topics = ('brownian motion', 'sde', 'nonequilibrium steady state', 'current')
     references = ('Bertin 2021', 'Risken 1996', 'Reimann 2002')
     until = 50.0
@@ -311,7 +310,6 @@ class FlashingRatchetSystem(BaseSystem):
         True
     """
 
-    field = 'physics/soft_matter'
     topics = ('brownian motion', 'sde', 'ratchet', 'nonequilibrium steady state', 'current')
     references = ('Bertin 2021', 'Ajdari and Prost 1992', 'Reimann 2002')
     until = 100.0

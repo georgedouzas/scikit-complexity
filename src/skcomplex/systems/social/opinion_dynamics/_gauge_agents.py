@@ -45,7 +45,10 @@ class TransportedCouplingInteraction(Interaction):
             The coupling strength.
 
         along:
-            The edges the laws run on, `True` for the edges of the network the agents live on.
+            The edges the laws run on, `'edges'` for the edges of the network the agents live on.
+
+        along_params:
+            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import TransportedCouplingInteraction
@@ -55,8 +58,16 @@ class TransportedCouplingInteraction(Interaction):
 
     law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, among: Role, K: float = 1.0, along: bool | str = True) -> None:
-        super().__init__(label, among=among, along=along)
+    def __init__(
+        self,
+        label: str,
+        *,
+        among: Role,
+        K: float = 1.0,
+        along: str | None = 'edges',
+        along_params: dict[str, object] | None = None,
+    ) -> None:
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.K = K
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -194,7 +205,6 @@ class GaugeNetworkAgentsSystem(BaseSystem):
         ['agents', 'links']
     """
 
-    field = 'social/opinion_dynamics'
     topics = ('gauge', 'opinions', 'frustration', 'network', 'cell complex')
     references = ('Mihaylov and Cacciatori 2025',)
     until = 100.0

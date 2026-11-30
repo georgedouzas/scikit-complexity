@@ -60,7 +60,7 @@ def _neighbor_rate(function, space):
     rule = Interaction(
         'c',
         roles={'target': 'm'},
-        laws=lambda s: [RateLaw(s.target.u, neighbors(function(s.target), reduce='sum'))],
+        laws=lambda s: [RateLaw(s.target.u, neighbors(function(s.target), kind='sum'))],
     )
     problem = System(elements=[Element('m', values={'u': field}, space=space)], interactions=[rule]).prepare()._problem
     return np.ravel(problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_parameters), 'm.u'))

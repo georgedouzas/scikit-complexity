@@ -18,7 +18,7 @@ from sage.sets.real_set import RealSet
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
-from ....core.components.laws.utils import total, where
+from ....core.components.laws.utils import reduction, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -200,8 +200,8 @@ class CliqueCompetitionInteraction(Interaction):
         excitatory = np.asarray(self.w, dtype=float)
         inhibitory = np.where(excitatory > 0, 0.0, -1.0)
         np.fill_diagonal(inhibitory, 0.0)
-        excitation = self._get_reservoir(site.phi, s.phi_w, s.f_w_min, s.width) * total(site.x, weights=excitatory)
-        inhibition = s.z * total(
+        excitation = self._get_reservoir(site.phi, s.phi_w, s.f_w_min, s.width) * reduction(site.x, weights=excitatory)
+        inhibition = s.z * reduction(
             self._get_reservoir(site.phi, s.phi_z, s.f_z_min, s.width) * site.x,
             weights=inhibitory,
         )
@@ -264,7 +264,6 @@ class AssociativeThoughtProcessSystem(BaseSystem):
         7
     """
 
-    field = 'biology/neuroscience'
     topics = ('associative memory', 'transient attractors', 'winners-take-all', 'cognitive systems', 'ode')
     references = ('Gros 2007', 'Gros 2015')
     until = 1500.0

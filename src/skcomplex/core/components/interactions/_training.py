@@ -13,13 +13,24 @@ from sage.sets.real_set import RealSet
 from ...enums import ElementKind, OptimizerKind
 from ...errors import NotPreparedError, ValidationError
 from .._observable_spec import Observable
-from .._parameter import _Parameter
 from .._role_spec import RoleSpec
 from ..laws import BaseLaw
 from ._interaction import Interaction
 
 DATA_KEYS = ('values', 'weights', 'times')
 MIN_DIMENSIONS = 2
+OPTIMIZERS = {
+    OptimizerKind.SGD: {'learning_rate': 1e-3},
+    OptimizerKind.MOMENTUM: {'learning_rate': 1e-3, 'momentum': 0.9},
+    OptimizerKind.RMSPROP: {'learning_rate': 1e-3, 'beta2': 0.999},
+    OptimizerKind.ADAM: {'learning_rate': 1e-3, 'beta1': 0.9, 'beta2': 0.999},
+}
+SETTING_DOMAINS = {
+    'learning_rate': RealSet.closed_open(0, oo),
+    'momentum': RealSet.closed_open(0, 1),
+    'beta1': RealSet.closed_open(0, 1),
+    'beta2': RealSet.closed_open(0, 1),
+}
 
 
 class TrainingInteraction(Interaction):
@@ -27,7 +38,8 @@ class TrainingInteraction(Interaction):
 
     The role `system` binds a nested system, which the training runs over the sequences of a dataset and differentiates.
     One step of the outer system is one epoch: shuffled batches, each followed by one step of the optimizer on the
-    parameters named in `trained`. The settings of the optimizer are parameters of the interaction, so a schedule of
+    parameters named in `trained`. The settings of the optimizer in `optimizer_params` become parameters of the
+    learning problem named by the label of the interaction, such as `training.learning_rate`, so a schedule of
     `simulate` can change them between epochs. It states no laws of its own, and `GradientDescentSolver` reads its
     settings. A recurrent neural network learns to predict a time series, an echo state network fits its readout, and a
     learning agent improves its policy between rounds.
@@ -58,20 +70,14 @@ class TrainingInteraction(Interaction):
             inner steps of a system of ordinary differential equations, `1, 2, ...` by default.
 
         optimizer:
-            The name of the optimizer, one of `OptimizerKind`. `'sgd'` reads the learning rate, `'momentum'` also
-            `momentum`, `'rmsprop'` also `beta2`, and `'adam'` also `beta1` and `beta2`.
+            The name of the optimizer, one of `OptimizerKind`, `'sgd'`, `'momentum'`, `'rmsprop'`, or `'adam'`.
 
-        learning_rate:
-            The learning rate of the optimizer.
-
-        momentum:
-            The momentum of `'momentum'`.
-
-        beta1:
-            The decay of the mean gradient of `'adam'`.
-
-        beta2:
-            The decay of the mean squared gradient of `'adam'` and `'rmsprop'`.
+        optimizer_params:
+            The settings of the optimizer, or `None` for the defaults of `OPTIMIZERS`. Every optimizer takes
+            `learning_rate`, `1e-3` by default, `'momentum'` also `momentum`, `0.9` by default, `'rmsprop'` also
+            `beta2`, the decay of the mean squared gradient, `0.999` by default, and `'adam'` also `beta1`, the decay
+            of the mean gradient, `0.9` by default, and `beta2`. A learning rate is at least 0, and the other settings
+            lie in `[0, 1)`.
 
         batch_size:
             The number of sequences of a batch.
@@ -85,9 +91,9 @@ class TrainingInteraction(Interaction):
 
     Raises:
         ValidationError:
-            The optimizer is unknown, the batch size or the truncation is not a positive integer, no parameter is
-            trained, the data is no dict, holds an unknown key or no values, or the loss, the data, or a metric has the
-            wrong type, shape, or label.
+            The optimizer or a key of `optimizer_params` is unknown, a setting lies outside its domain, the batch size
+            or the truncation is not a positive integer, no parameter is trained, the data is no dict, holds an unknown
+            key or no values, or the loss, the data, or a metric has the wrong type, shape, or label.
 
     See Also:
         Interaction: Runs its laws once for the elements its roles bind.
@@ -96,8 +102,8 @@ class TrainingInteraction(Interaction):
     Examples:
         >>> from skcomplex.core.components import Observable
         >>> from skcomplex.core.components.interactions import TrainingInteraction
-        >>> data = {'values': {'inputs.x': [[[0.0]], [[1.0]]]}}
-        >>> TrainingInteraction('fit', system='net', trained=['W'], loss=Observable('error', 0), data=data).optimizer
+        >>> data, loss = {'values': {'inputs.x': [[[0.0]], [[1.0]]]}}, Observable('error', 0)
+        >>> TrainingInteraction('fit', system='net', trained=['W'], loss=loss, data=data).optimizer
         'adam'
     """
 
@@ -114,10 +120,7 @@ class TrainingInteraction(Interaction):
         loss: Observable,
         data: Mapping[str, object],
         optimizer: str = 'adam',
-        learning_rate: Annotated[float, _Parameter(domain=RealSet.closed_open(0, oo))] = 1e-3,
-        momentum: Annotated[float, _Parameter(domain=RealSet.closed_open(0, 1))] = 0.9,
-        beta1: Annotated[float, _Parameter(domain=RealSet.closed_open(0, 1))] = 0.9,
-        beta2: Annotated[float, _Parameter(domain=RealSet.closed_open(0, 1))] = 0.999,
+        optimizer_params: Mapping[str, float] | None = None,
         batch_size: int = 32,
         truncation: int | None = None,
         metrics: Sequence[Observable] = (),
@@ -128,25 +131,54 @@ class TrainingInteraction(Interaction):
         self.loss = loss
         self.data = data
         self.optimizer = optimizer
-        self.learning_rate = learning_rate
-        self.momentum = momentum
-        self.beta1 = beta1
-        self.beta2 = beta2
+        self.optimizer_params = optimizer_params
         self.batch_size = batch_size
         self.truncation = truncation
         self.metrics = metrics
 
-    def _check_counts(self) -> None:
-        """Raise an error for an unknown optimizer, or bad batch size or truncation.
+    def _get_hyperparameters(self) -> dict[str, tuple[float, RealSet]]:
+        """Return the value and the domain of every setting of the optimizer.
 
-        The batch size and the truncation must be positive integers.
+        The defaults of `OPTIMIZERS` fill the settings that are not given.
+        The learning problem holds them as its parameters, which a schedule of `simulate` changes between epochs.
         """
+        settings = {**OPTIMIZERS[OptimizerKind(self.optimizer)], **(self.optimizer_params or {})}
+        return {name: (float(value), SETTING_DOMAINS[name]) for name, value in settings.items()}
+
+    def _check_optimizer(self) -> None:
+        """Raise an error for an unknown optimizer or a bad setting of it."""
         if self.optimizer not in OptimizerKind:
             error_msg = (
                 f'The optimizer of {self.label!r} is {self.optimizer!r}, which is not supported. Choose one of '
                 f'{", ".join(repr(str(name)) for name in OptimizerKind)}.'
             )
             raise ValidationError(error_msg)
+        params = self.optimizer_params or {}
+        if not isinstance(params, Mapping):
+            error_msg = f'The optimizer_params of {self.label!r} are {params!r}. Give a dict of the settings.'
+            raise ValidationError(error_msg)
+        accepted = OPTIMIZERS[OptimizerKind(self.optimizer)]
+        unknown = sorted(set(params) - set(accepted))
+        if unknown:
+            error_msg = (
+                f'The training {self.label!r} has the unknown key {unknown[0]!r} in optimizer_params. The optimizer '
+                f'{self.optimizer!r} takes {", ".join(accepted)}.'
+            )
+            raise ValidationError(error_msg)
+        for name, value in params.items():
+            number = not isinstance(value, bool) and isinstance(value, int | float)
+            if not number or float(value) not in SETTING_DOMAINS[name]:
+                error_msg = (
+                    f'The training {self.label!r} has {name}={value!r} in optimizer_params. Give a number in '
+                    f'{SETTING_DOMAINS[name]}.'
+                )
+                raise ValidationError(error_msg)
+
+    def _check_counts(self) -> None:
+        """Raise an error for a bad batch size or truncation.
+
+        The batch size and the truncation must be positive integers.
+        """
         for name in ('batch_size', 'truncation'):
             value = getattr(self, name)
             if name == 'truncation' and value is None:
@@ -219,10 +251,12 @@ class TrainingInteraction(Interaction):
 
         Raises:
             ValidationError:
-                The optimizer is unknown, the batch size or the truncation is not a positive integer, no parameter is
-                trained, the data is invalid, or the loss or a metric has the wrong type or label.
+                The optimizer or a setting of it is unknown or out of its domain, the batch size or the truncation is
+                not a positive integer, no parameter is trained, the data is invalid, or the loss or a metric has the
+                wrong type or label.
         """
         super()._check()
+        self._check_optimizer()
         self._check_counts()
         self._check_observables()
         self._check_data()

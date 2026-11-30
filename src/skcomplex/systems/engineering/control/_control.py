@@ -325,7 +325,6 @@ class ThermostatSystem(DynamicalSystem):
         0.3
     """
 
-    field = 'engineering/control'
     topics = ('control', 'feedback', 'stocks and flows', 'ode')
     references = ('Meadows 2008',)
     until = 24.0
@@ -448,7 +447,6 @@ class PidLoopSystem(DynamicalSystem):
         0.0
     """
 
-    field = 'engineering/control'
     topics = ('control', 'feedback', 'pid', 'governance', 'ode')
     references = ('Mobus 2022', 'Åström and Murray 2008')
     until = 40.0
@@ -574,7 +572,6 @@ class PendulumSwingUpSystem(DynamicalSystem):
         0.2
     """
 
-    field = 'engineering/control'
     topics = ('control', 'bang-bang', 'pendulum', 'energy', 'ode')
     references = ('Åström and Furuta 2000', 'Dilão 2023')
     until = 100.0
@@ -705,7 +702,6 @@ class SatelliteTransferSystem(DynamicalSystem):
         0.7
     """
 
-    field = 'engineering/control'
     topics = ('control', 'orbits', 'celestial mechanics', 'ode')
     references = ('Dilão et al. 2022', 'Dilão 2023')
     until = 20.0
@@ -857,7 +853,6 @@ class HeatedRoomSystem(BaseSystem):
         21.5
     """
 
-    field = 'engineering/control'
     topics = ('control', 'thermal', 'acausal components', 'hysteresis', 'ode', 'events')
     references = ('Fritzson 2015',)
     until = 14400.0

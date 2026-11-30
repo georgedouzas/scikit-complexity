@@ -591,7 +591,6 @@ class RiceMillingSystem(BaseSystem):
         1500.0
     """
 
-    field = 'engineering/processes'
     topics = ('agriculture', 'milling', 'stocks and flows', 'system dynamics', 'ode')
     references = ('Bala et al. 2017',)
     until = 120.0
@@ -694,7 +693,6 @@ class SolidWasteSystem(BaseSystem):
         1000000.0
     """
 
-    field = 'engineering/processes'
     topics = ('waste management', 'urban', 'stocks and flows', 'system dynamics', 'ode')
     references = ('Bala et al. 2017',)
     until = 40.0
@@ -795,7 +793,6 @@ class FoodReliefSystem(BaseSystem):
         7.0
     """
 
-    field = 'engineering/processes'
     topics = ('humanitarian logistics', 'supply chain', 'stocks and flows', 'system dynamics', 'ode')
     references = ('Bala et al. 2017',)
     until = 120.0
@@ -897,7 +894,6 @@ class IrrigationSystem(BaseSystem):
         0.0
     """
 
-    field = 'engineering/processes'
     topics = ('water resources', 'agriculture', 'stocks and flows', 'system dynamics', 'ode')
     references = ('Bala et al. 2017',)
     until = 730.0

@@ -1167,7 +1167,6 @@ class KirschnerPanettaSystem(BaseSystem):
         1.0
     """
 
-    field = 'biology/oncology'
     topics = ('immunotherapy', 'ode', 'adoptive therapy', 'IL-2', 'oscillations')
     references = (BOOK_REFERENCE, 'Kirschner and Panetta 1998')
     until = 1000.0
@@ -1332,7 +1331,6 @@ class DendriticCellVaccineSystem(BaseSystem):
         0.0
     """
 
-    field = 'biology/oncology'
     topics = ('immunotherapy', 'ode', 'vaccine', 'dendritic cells', 'dosing')
     references = (BOOK_REFERENCE, 'Castiglione and Piccoli 2006')
     until = 2880.0
@@ -1527,7 +1525,6 @@ class AntiPD1CheckpointSystem(BaseSystem):
         0.0
     """
 
-    field = 'biology/oncology'
     topics = ('immunotherapy', 'ode', 'checkpoint inhibitor', 'PD-1', 'dosing')
     references = (BOOK_REFERENCE, 'Nikolopoulou et al. 2018')
     until = 150.0
@@ -1701,7 +1698,6 @@ class DelayedDCVaccineSystem(BaseSystem):
         0.5
     """
 
-    field = 'biology/oncology'
     topics = ('immunotherapy', 'delay', 'vaccine', 'dendritic cells', 'regulatory T cells')
     references = (BOOK_REFERENCE, 'Qomlaqi et al. 2017')
     until = 30.0
@@ -2058,7 +2054,6 @@ class TumourImmuneSuppressionSystem(BaseSystem):
         1.0
     """
 
-    field = 'biology/oncology'
     topics = ('immunotherapy', 'ode', 'immunosuppression', 'cytokines', 'antigenicity')
     references = (BOOK_REFERENCE, 'Robertson-Tessi, El-Kareh, and Goriely 2012')
     until = 200.0

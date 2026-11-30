@@ -249,7 +249,6 @@ class BoltzmannEquationSystem(BaseSystem):
         256
     """
 
-    field = 'physics/fluids'
     topics = ('field', 'kinetic', 'phase space', 'collisions', 'pde')
     references = ('Bellomo et al. 2017', 'Mouhot and Pareschi 2006')
     until = 0.5
@@ -378,7 +377,6 @@ class EnskogSystem(BaseSystem):
         256
     """
 
-    field = 'physics/fluids'
     topics = ('field', 'kinetic', 'phase space', 'collisions', 'pde')
     references = ('Bellomo et al. 2017', 'Enskog 1922')
     until = 0.5
@@ -479,7 +477,6 @@ class BGKEquationSystem(BaseSystem):
         128
     """
 
-    field = 'physics/fluids'
     topics = ('field', 'kinetic', 'phase space', 'shocks', 'pde')
     references = ('Bhatnagar, Gross, and Krook 1954', 'Mieussens 2000', 'Sod 1978')
     until = 0.2
@@ -596,7 +593,6 @@ class VlasovEquationSystem(BaseSystem):
         128
     """
 
-    field = 'physics/fluids'
     topics = ('field', 'kinetic', 'phase space', 'plasma', 'pde')
     references = ('Bellomo et al. 2017', 'Cheng and Knorr 1976')
     until = 30.0

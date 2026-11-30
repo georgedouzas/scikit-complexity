@@ -203,7 +203,6 @@ class ForestSizeStructureSystem(BaseSystem):
         (8, 12)
     """
 
-    field = 'biology/ecology'
     topics = ('field', 'size structure', 'forest', 'integral operator', 'dispersal', 'pde')
     references = ('Grilletta et al. 2026',)
     until = 200.0

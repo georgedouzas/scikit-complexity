@@ -244,7 +244,6 @@ class LatticeGaugeFieldsSystem(BaseSystem):
         ['links', 'charges']
     """
 
-    field = 'physics/waves'
     topics = ('gauge', 'lattice', 'monte carlo', 'maxwell', 'cell complex')
     references = ('Schwichtenberg 2020', 'Wilson 1974')
     until = 5000

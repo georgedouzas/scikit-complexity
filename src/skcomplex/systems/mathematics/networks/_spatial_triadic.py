@@ -19,7 +19,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import bernoulli, components, where
+from ....core.components.laws.utils import components, draw, where
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -130,6 +130,9 @@ class SignedRegulationInteraction(Interaction):
         along:
             `'hyperedges'`, the hyperedges of the network the regulation runs along.
 
+        along_params:
+            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
+
         p:
             The probability that a link the regulation allows is active.
 
@@ -151,11 +154,12 @@ class SignedRegulationInteraction(Interaction):
         label: str,
         *,
         among: Role = 'nodes',
-        along: str = 'hyperedges',
+        along: str | None = 'hyperedges',
+        along_params: dict[str, object] | None = None,
         p: Annotated[float, RealSet.closed(0, 1)] = 0.5,
         phase: str | None = None,
     ) -> None:
-        super().__init__(label, among=among, along=along)
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.p = p
         self.phase = phase
 
@@ -176,7 +180,7 @@ class SignedRegulationInteraction(Interaction):
             silent *= 1 - positive * regulator.active
         allowed = blocked * where(positives > 0, 1 - silent, 1)
         self.laws_: list[BaseLaw] = [
-            UpdateLaw(s.edge.active, bernoulli('retained', s.p) * allowed, phase=self.phase),
+            UpdateLaw(s.edge.active, draw('retained', 'bernoulli', p=s.p) * allowed, phase=self.phase),
         ]
 
 
@@ -227,7 +231,7 @@ class PercolationInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        giant = components(context.links.active, reduce='giant')
+        giant = components(context.links.active, kind='giant')
         self.laws_: list[BaseLaw] = [UpdateLaw(context.nodes.active, giant, phase=self.phase)]
 
 
@@ -298,7 +302,6 @@ class SpatialTriadicPercolationSystem(BaseSystem):
         True
     """
 
-    field = 'mathematics/networks'
     topics = ('network', 'hypergraph', 'percolation', 'triadic interactions', 'spatial network', 'pattern formation')
     references = ('Millán, Sun, Torres, and Bianconi 2023', 'Waxman 1988')
     until = 100
@@ -389,9 +392,9 @@ class SpatialTriadicPercolationSystem(BaseSystem):
                 / scale,
             )
             draws = rng.uniform(size=decay.shape)
-            for row, (chance, draw) in enumerate(zip(decay, draws, strict=True)):
-                against = np.flatnonzero((draw >= positive * chance) & (draw < (positive + negative) * chance))
-                towards = np.flatnonzero(draw < positive * chance)
+            for row, (chance, drawn) in enumerate(zip(decay, draws, strict=True)):
+                against = np.flatnonzero((drawn >= positive * chance) & (drawn < (positive + negative) * chance))
+                towards = np.flatnonzero(drawn < positive * chance)
                 regulators.append((*ends[start + row].tolist(), *against.tolist(), *towards.tolist()))
                 negatives.append(against.size)
                 positives.append(towards.size)

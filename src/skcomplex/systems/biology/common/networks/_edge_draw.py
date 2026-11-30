@@ -15,7 +15,7 @@ from sage.sets.real_set import RealSet
 
 from .....core.components.interactions import Interaction
 from .....core.components.laws import BaseLaw, UpdateLaw
-from .....core.components.laws.utils import normal, uniform, where
+from .....core.components.laws.utils import draw, where
 from .....core.types import Role
 
 
@@ -48,7 +48,11 @@ class EdgeDrawInteraction(Interaction):
             The name of the state of the edges that holds the weight.
 
         along:
-            The edges the laws run on, `True` for the edges of the network the group lives on, or the name of a layer.
+            The edges the laws run on, `'edges'` for the edges of the network the group lives on, of the layer of
+            `along_params`.
+
+        along_params:
+            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
 
     Examples:
         >>> from skcomplex.systems.biology.common.networks import EdgeDrawInteraction
@@ -67,9 +71,10 @@ class EdgeDrawInteraction(Interaction):
         low: float = -1.0,
         high: float = 1.0,
         state: str = 'w',
-        along: bool | str = True,
+        along: str | None = 'edges',
+        along_params: dict[str, object] | None = None,
     ) -> None:
-        super().__init__(label, among=among, along=along)
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.noise = noise
         self.low = low
         self.high = high
@@ -89,8 +94,8 @@ class EdgeDrawInteraction(Interaction):
         super()._prepare(context)
         edge = context.edge
         weight = getattr(edge, self.state)
-        drawn = uniform(self._get_name('draw'), self.low, self.high)
-        kept = weight + context.noise * normal(self._get_name('drift')) if self.noise else weight
+        drawn = draw(self._get_name('draw'), 'uniform', loc=self.low, scale=self.high - self.low)
+        kept = weight + context.noise * draw(self._get_name('drift'), 'norm') if self.noise else weight
         self.laws_: list[BaseLaw] = [
             UpdateLaw(weight, where(edge.fresh > 1 / 2, drawn, kept)),
             UpdateLaw(edge.fresh, 0),

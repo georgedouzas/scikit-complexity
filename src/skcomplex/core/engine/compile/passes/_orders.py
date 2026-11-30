@@ -421,7 +421,12 @@ class OrdersPass(BasePass):
         """
         owner = f'A {law._get_name()} of {spec.owner}'
         if isinstance(law, JumpLaw):
-            return JumpLaw(OrdersPass._substitute(law.rate, spec, orders, owner), law.changes)
+            return JumpLaw(
+                OrdersPass._substitute(law.rate, spec, orders, owner),
+                law.changes,
+                request=law.request,
+                request_params=law.request_params,
+            )
         if isinstance(law, EventLaw | RenewalLaw):
             reset = {
                 OrdersPass._substitute(SR(target), spec, orders, owner): (

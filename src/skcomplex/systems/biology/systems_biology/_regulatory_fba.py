@@ -140,7 +140,6 @@ class RegulatoryFBASystem(BaseSystem):
         ['control', 'culture']
     """
 
-    field = 'biology/systems_biology'
     topics = ('regulatory flux balance', 'boolean network', 'linear program', 'metabolism', 'diauxie', 'co-simulation')
     references = ('Raman 2021', 'Covert et al. 2001')
     until = 8.0

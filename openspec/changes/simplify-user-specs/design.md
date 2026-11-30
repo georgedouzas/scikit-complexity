@@ -52,7 +52,7 @@ solvers, backends and observers, which stays public. Any change of behaviour or 
   | `GeometrySpec` | keywords `angle`, `step`, `contraction`, `symbols`, `dimension`, `heading` (12, at the limit) | `WordElement` | 4 / 12 / 2 |
   | `ModuleSpec` | tuple `(name, parameters)`, `parse_word` becomes a private method of the word kernel | `WordElement`, the word structure | 5 / 16 / 5 |
   | `PrototileSpec` | dict `{name: vertices}` | `PatchElement(prototiles=)` | 8 / 7 / 7 |
-  | `SymmetrySpec` | parameters `generator` and `label` | `noether` | 3 / 5 / 0 |
+  | `Tensor` | parameters `generator` and `label` | `noether` | 3 / 5 / 0 |
   | `SectorSpec` | tuple `(operator, value)` | `operator_measures(sector=)` | 2 / 3 / 1 |
   | `HilbertSpec` | **for the user** | `ModeElement`, `QubitElement`, `mode_space`, the spin systems | 6 / 7 / 0 |
   | `MatchSpec` | keyword arguments of the callback, `on_match(requester, provider, quantity, value, system)` | `MatchingInteraction(on_match=)` | 4 / 2 / 0 |
@@ -513,6 +513,80 @@ Documented but ignored, for the user to decide:
   dataclass must be a spec or end in `Result` under the conventions, so freezing it means renaming it
   `TrajectoryResult` across the library or changing that convention, which is the user's choice. The simulation builds
   a new trajectory with its draws in place of setting them on the one the recorder returns.
+- **One API for draws (W1).** `draw(name, distribution, *, temperature=None, hard=False, **parameters)` is the one
+  way to draw a random value in a law, with the names and the parameters of `scipy.stats`, as scikit-learn takes a
+  distribution by its scipy name in `ParameterSampler`. `uniform`, `normal`, `bernoulli` and `categorical` are gone:
+  `normal(name, mean, deviation)` is `draw(name, 'norm', loc=mean, scale=deviation)`, `uniform(name, low, high)` is
+  `draw(name, 'uniform', loc=low, scale=high - low)`, `bernoulli(name, p)` is `draw(name, 'bernoulli', p=p)`, and
+  `categorical(name, weights)` is `draw(name, 'categorical', weights=weights)`, the one name outside scipy, since
+  scipy has no categorical distribution of an index. `loc` and `scale` default to 0 and 1 as in scipy, and only the
+  Bernoulli and categorical draws take a temperature. `DrawKind` names the distributions every backend draws itself,
+  `'uniform'`, `'norm'`, `'bernoulli'` and `'categorical'`, and has no `'draw'`, since any other name is sampled by
+  its `rvs` method. `SystemViewProtocol.draw` of agent rules takes the same distributions and keywords, so
+  `system.draw('toss', 'uniform', loc=2, scale=3)` replaces `low` and `high`. The private record `_Draw` holds the
+  distribution in place of a kind, and the recorded arguments of a run are named `loc` and `scale`.
+- **One vocabulary for reductions (W1).** `reduction(expression, kind='sum', *, over=None, where=None, weights=None,
+  by=None)` is the one reduction over the members of a group, with the kinds `'sum'`, `'mean'`, `'max'`, `'min'`,
+  `'var'`, `'count'`, `'logsumexp'` and `'circular-mean'`, or a function of the array of the values in place of the
+  old `reduction(function, expression)`, as pandas takes `agg('mean')` or a function. `total`, `mean`, `variance`,
+  `log_sum_exp`, `count` and `circular_mean` are gone. `kind='count'` counts the members whose expression is not 0,
+  or that meet the expression when it is a condition, so `count(over=s.target)` is
+  `reduction(1, kind='count', over=s.target)`. `maximum` and `minimum` compare several expressions member by member
+  only, as NumPy's `maximum`, and their reduction is `kind='max'` or `kind='min'`. The neighbourhood reductions take
+  the same words: `neighbors(expression, kind='sum', neighborhood=None, weights=None)`,
+  `hyperedges(expression, kind='sum', size=None, weights=None, neighborhood=None)`,
+  `components(active, kind='label', neighborhood=None)` and `shortest_paths(active, kind='betweenness',
+  neighborhood=None)`, so `over` always names the group of members, `neighborhood` the neighbourhood, `weights` is
+  the one spelling of the weights, and `kind` replaces `reduce`, as the analysis proposal N1 names what is computed.
+  The kind `'logsumexp'` keeps the name of `scipy.special.logsumexp`. `Observable(reduce=...)` became
+  `Observable(kind=...)` with the same kinds. The equation text of `System.equations_` keeps the mathematical names,
+  such as `mean(crowd.x)`.
+- **One vocabulary for schedules (W1).** `ScheduleKind` is the one vocabulary of every owner that orders updates:
+  `'synchronous'`, `'sequential'`, `'random-sequential'`, `'random-site'`, `'checkerboard'`, `'colored'`, `'auto'`,
+  `'by-type'`, `'visits'` and `'member'`. Each owner takes the subset that applies to it as a module constant built
+  from `ScheduleKind`: a local rule `SCHEDULES`, discrete time its two schedules, a Monte Carlo sweep `SWEEPS`, the
+  phases of the agent solvers `ACTIVATIONS`, and the general agent and reaction interactions theirs. `SweepKind` and
+  `ActivationKind` are gone. The spelling is `'synchronous'`, so the Mesa activation `'simultaneous'` became
+  `'synchronous'` and `'random'` became `'random-sequential'`, its new default. `UpdateLaw(order=...)` became
+  `UpdateLaw(schedule='sequential', schedule_params={'order': ...})`, so `schedule` is the one word for the order of
+  the updates of a law, `'synchronous'` or `None` updating every member at once, and the engine reads the order
+  through the private `UpdateLaw._get_sequence`.
+- **One vocabulary for ties (W1).** `TieKind` takes `'first'` and `'random'`, the words of the agent interactions,
+  so `ties='order'` of `entropy` and `complexity` became `ties='first'`, its default.
+- **Network requests (S5).** `UpdateLaw` and `JumpLaw` take `request=` with `request_params=`, as they take `rule`
+  and `rule_params`. The target of `UpdateLaw` stays a symbol, so a request law is `UpdateLaw(None, 0.1,
+  request='rewire', request_params={'keep': 'target'})`, and a string target raises an error that names `request`.
+  `JumpLaw(rate, request='rewire', request_params=...)` replaces the pair `('rewire', params)` of `changes`, which
+  takes only the mapping of increments. This replaces the earlier decision on rule and request targets above.
+- **Along (S5).** `Interaction(along=...)` takes one string option, `'edges'`, `'hyperedges'`, `'partition'` or
+  `'neighborhoods'`, with its settings in `along_params`: `layer` for `'edges'`, `size` for `'hyperedges'`, and the
+  required `size` for `'partition'`. `along=True` is `along='edges'`, a layer name is
+  `along_params={'layer': name}`, `('hyperedges', k)` is `along_params={'size': k}`, and `RandomPartition(k)` is
+  `along='partition', along_params={'size': k}`, so `RandomPartition` is gone. Subclasses that pass `along` through
+  pass `along_params` too, and `DiscussionsInteraction` takes `size` in place of a partition.
+- **Optimizer (S5).** `TrainingInteraction(optimizer='adam', optimizer_params=None)` replaces the keywords
+  `learning_rate`, `momentum`, `beta1` and `beta2`. The module constant `OPTIMIZERS` holds the settings of every
+  optimizer with their defaults, `learning_rate` for all, `momentum` for `'momentum'`, `beta2` for `'rmsprop'`, and
+  `beta1` and `beta2` for `'adam'`, and a setting it does not take raises an error. Scheduling still works: the
+  learning compiler reads the settings through the private `TrainingInteraction._get_hyperparameters` and makes them
+  parameters of the learning problem named `<label>.<setting>`, such as `training.learning_rate`, which a schedule of
+  `simulate` changes between epochs as before. The interaction annotates no private `_Parameter` any more. This
+  replaces the earlier decision on training data that kept the settings as keywords.
+- **Law tags (N2).** `LawTag` names the seven law kinds, with `'constraint'` in place of `'equation'` and `'event'`
+  for `EventLaw`, which was tagged `'update'`. The private Monte Carlo sweep keeps the engine tag `'sampling'`,
+  because solvers that run updates cannot run it, so folding it into `'update'` would let the automatic choice of a
+  solver pick a map solver for a spin system.
+- **Spec names (N2).** The renames of the specs that users write were undone. The agent of the core vocabularies had
+  renamed `Observable`, `Tags`, `Period`, `Quantity`, `Member` and `Tensor` with the suffix `Spec`, and the user
+  decided that there is no spec concept, so every class keeps its plain name across the library, the tests, and the
+  guide.
+- **Field of a system (N2).** The class attribute `field` is gone from every system. `BaseSystem.get_field()`, a
+  class method, derives the field path from the package of the module, such as `'biology/ecology'`, and the empty
+  string for a system defined elsewhere. The catalog finds a system class by its class variable `topics` and reads
+  its field from the path of its module, so it still imports nothing to list.
+- **Exports (N2).** `EDGE_KINDS` left the exports of the laws, and the topology kernel asks the private request record
+  through `_TopologyRequest._is_edge_change`. `PowerSeriesAutomatonSystem(field=...)` became `ring=`, which no
+  longer shadows the catalog attribute `field`.
 
 ### Duplicates across packages (decided by the user, 2026-11-29)
 

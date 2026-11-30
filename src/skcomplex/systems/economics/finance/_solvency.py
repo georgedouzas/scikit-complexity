@@ -230,7 +230,6 @@ class DefaultCascadeSystem(BaseSystem):
         2
     """
 
-    field = 'economics/finance'
     topics = ('systemic risk', 'network', 'contagion', 'default cascade', 'agents')
     references = ('Thurner et al. 2018', 'Bardoscia et al. 2021', 'Gai and Kapadia 2010')
     until = 30
@@ -367,7 +366,6 @@ class EisenbergNoeClearingSystem(BaseSystem):
         2
     """
 
-    field = 'economics/finance'
     topics = ('systemic risk', 'network', 'clearing', 'payments', 'fixed point', 'agents')
     references = ('Bardoscia et al. 2021', 'Eisenberg and Noe 2001')
     until = 30

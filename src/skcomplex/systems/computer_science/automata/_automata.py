@@ -226,7 +226,6 @@ class ElementaryAutomatonSystem(BaseSystem):
         [0, 1, 0, 0, 0, 1, 0]
     """
 
-    field = 'computer_science/automata'
     topics = ('lattice', 'elementary', 'chaos')
     references = ('Wolfram 1983', 'Charbonneau 2017')
     until = 100
@@ -299,7 +298,6 @@ class GameOfLifeSystem(BaseSystem):
         (2, 20, 30)
     """
 
-    field = 'computer_science/automata'
     topics = ('lattice', 'life', 'emergence')
     references = ('Gardner 1970', 'Downey 2018')
     until = 100
@@ -391,7 +389,6 @@ class LangtonsAntSystem(BaseSystem):
         [(0, 0), (0, 1)]
     """
 
-    field = 'computer_science/automata'
     topics = ('lattice', 'ant', 'emergence')
     references = ('Langton 1986',)
     until = 11000

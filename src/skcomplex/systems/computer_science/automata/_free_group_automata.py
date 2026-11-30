@@ -216,7 +216,6 @@ class MullerAutomatonSystem(BaseSystem):
         (2, 17)
     """
 
-    field = 'computer_science/automata'
     topics = ('group', 'cellular automaton', 'free group', 'Garden of Eden')
     references = ('Ceccherini-Silberstein and Coornaert 2023',)
     until = 10
@@ -308,7 +307,6 @@ class SurjectiveLinearAutomatonSystem(BaseSystem):
         (2, 17)
     """
 
-    field = 'computer_science/automata'
     topics = ('group', 'cellular automaton', 'free group', 'linear', 'Garden of Eden')
     references = ('Ceccherini-Silberstein and Coornaert 2023',)
     until = 10
@@ -394,7 +392,6 @@ class LifeInATreeSystem(BaseSystem):
         (2, 65)
     """
 
-    field = 'computer_science/automata'
     topics = ('group', 'cellular automaton', 'life', 'free group', 'Garden of Eden')
     references = ('Ceccherini-Silberstein and Coornaert 2023',)
     until = 20

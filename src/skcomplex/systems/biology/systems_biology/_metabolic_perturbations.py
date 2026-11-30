@@ -47,7 +47,6 @@ class MetabolicPerturbationsSystem(BaseSystem):
         0.863
     """
 
-    field = 'biology/systems_biology'
     topics = ('flux balance', 'gene knock-out', 'linear program', 'metabolism', 'static')
     references = ('Raman 2021', 'Segre et al. 2002', 'Shlomi et al. 2005', 'Burgard et al. 2003')
     until = 0.0

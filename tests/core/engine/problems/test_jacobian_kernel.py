@@ -10,17 +10,12 @@ from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import (
     convolve,
-    count,
     displacement,
     inverse_helmholtz,
     laplacian,
-    maximum,
-    mean,
-    minimum,
     neighbors,
     partial,
-    total,
-    variance,
+    reduction,
     where,
 )
 from skcomplex.core.components.spaces import CellComplexSpace, ContinuousSpace, LatticeSpace, RadiusNeighborhood
@@ -66,15 +61,18 @@ def _finite_differences(problem, x, p, step=1e-6):
 @pytest.mark.parametrize(
     'laws',
     [
-        lambda x, y: [RateLaw(x, -x + tanh(total(x)) + mean(x**2))],
+        lambda x, y: [RateLaw(x, -x + tanh(reduction(x)) + reduction(x**2, kind='mean'))],
         lambda x, y: [
-            RateLaw(x, x * (total(x, weights=PAYOFF) - total(x * total(x, weights=PAYOFF)))),
+            RateLaw(x, x * (reduction(x, weights=PAYOFF) - reduction(x * reduction(x, weights=PAYOFF)))),
             RateLaw(
                 y,
-                maximum(x * y) + variance(y) - minimum(sin(x)) + mean(y, where=x > 0) * count(where=y > 0),
+                reduction(x * y, kind='max')
+                + reduction(y, kind='var')
+                - reduction(sin(x), kind='min')
+                + reduction(y, kind='mean', where=x > 0) * reduction(y > 0, kind='count'),
             ),
         ],
-        lambda x, y: [RateLaw(x, where(x > 0, total(y**2), -x)), RateLaw(y, -y)],
+        lambda x, y: [RateLaw(x, where(x > 0, reduction(y**2), -x)), RateLaw(y, -y)],
     ],
     ids=['tanh of total', 'every kind', 'condition'],
 )
@@ -99,7 +97,10 @@ def _pair_ring(size):
         'coupling',
         roles={'target': 'ring'},
         laws=lambda s: [
-            RateLaw(s.target.theta, neighbors(sin(s.target.other.theta - s.target.theta), RadiusNeighborhood(2.5))),
+            RateLaw(
+                s.target.theta,
+                neighbors(sin(s.target.other.theta - s.target.theta), neighborhood=RadiusNeighborhood(2.5)),
+            ),
         ],
     )
     space = ContinuousSpace(extent=(float(size),), boundary='periodic')
@@ -116,7 +117,7 @@ def test_jacobian_of_pair_sums_is_not_derived():
 def test_pattern_is_omitted_above_the_limit():
     """Test that the pattern of a dense block above the size limit is omitted."""
 
-    problem = _problem(_system('group', lambda s: [RateLaw(s.target.x, total(s.target.x))], {'x': 0.0}, size=3000))
+    problem = _problem(_system('group', lambda s: [RateLaw(s.target.x, reduction(s.target.x))], {'x': 0.0}, size=3000))
     assert problem.jacobian.get_pattern() is None
 
 

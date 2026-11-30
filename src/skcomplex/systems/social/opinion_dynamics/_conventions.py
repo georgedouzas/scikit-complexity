@@ -148,7 +148,6 @@ class NamingGameSystem(BaseSystem):
         10
     """
 
-    field = 'social/opinion_dynamics'
     topics = ('opinion', 'agents', 'language', 'consensus')
     references = ('Baronchelli et al. 2006', 'Castellano, Fortunato, and Loreto 2009')
     until = 50

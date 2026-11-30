@@ -17,7 +17,7 @@ from sage.sets.real_set import RealSet
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
-from ....core.components.laws.utils import laplacian, total
+from ....core.components.laws.utils import laplacian, reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -115,7 +115,6 @@ class HeterogeneousMeanFieldSISSystem(BaseSystem):
         4
     """
 
-    field = 'biology/epidemiology'
     topics = ('network', 'mean field', 'ode', 'epidemic threshold', 'scale-free')
     references = ('Pastor-Satorras and Vespignani 2001', 'Pastor-Satorras et al. 2015')
     until = 50.0
@@ -165,7 +164,7 @@ class HeterogeneousMeanFieldSISSystem(BaseSystem):
         pair = SimpleNamespace(member=s.target, other=s.target.other)
         infection = HeterogeneousMeanFieldSISSystem._get_infection(pair)
         weight = HeterogeneousMeanFieldSISSystem._get_edge_weight(pair)
-        mean = total(weight * infection, over=s.target.other) / total(weight, over=s.target.other)
+        mean = reduction(weight * infection, over=s.target.other) / reduction(weight, over=s.target.other)
         return [RateLaw(s.target.rho, mean)]
 
     def _prepare(self, context: None = None) -> None:
@@ -234,7 +233,6 @@ class MetapopulationSystem(NetworkDynamicalSystem):
         (1, 4)
     """
 
-    field = 'biology/epidemiology'
     topics = ('network', 'metapopulation', 'reaction-diffusion', 'ode', 'field')
     references = ('Colizza, Pastor-Satorras, and Vespignani 2007', 'Pastor-Satorras et al. 2015')
     until = 150.0

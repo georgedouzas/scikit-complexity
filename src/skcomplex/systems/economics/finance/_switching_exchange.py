@@ -11,7 +11,7 @@ from types import SimpleNamespace
 from sage.all__sagemath_symbolics import Expression
 
 from ....core.components import Observable
-from ....core.components.laws.utils import normal, uniform, where
+from ....core.components.laws.utils import draw, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ...general.dynamics import DynamicalSystem
@@ -85,7 +85,6 @@ class KirmanExchangeRateSystem(DynamicalSystem):
         1.2
     """
 
-    field = 'economics/finance'
     topics = ('exchange rate', 'fundamentalists', 'chartists', 'herding', 'ants', 'discrete map')
     references = ('Caiani et al. 2016 §1.3.2', 'Kirman 1993')
     until = 20000
@@ -159,7 +158,7 @@ class KirmanExchangeRateSystem(DynamicalSystem):
         deviation = (
             (1 - market.v * n + market.g * chartists) * market.x - market.g * chartists * market.x(t=s.t - 1)
         ) / (1 + market.r)
-        return deviation + market.sigma * normal('supply', 0, 1)
+        return deviation + market.sigma * draw('supply', 'norm', loc=0, scale=1)
 
     @staticmethod
     def _get_recruitment(s: SimpleNamespace) -> Expression:
@@ -169,5 +168,5 @@ class KirmanExchangeRateSystem(DynamicalSystem):
         recruit = (1 - market.delta) / (market.n_traders - 1)
         up = (1 - n) * (market.epsilon + recruit * market.k)
         down = n * (market.epsilon + recruit * (market.n_traders - market.k))
-        draw = uniform('meeting', 0, 1)
-        return market.k + where(draw < up, 1, where(draw < up + down, -1, 0))
+        meeting = draw('meeting', 'uniform')
+        return market.k + where(meeting < up, 1, where(meeting < up + down, -1, 0))

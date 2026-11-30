@@ -269,7 +269,6 @@ class SchwarzschildPrecessionSystem(BaseSystem):
         50.0
     """
 
-    field = 'physics/celestial_mechanics'
     topics = ('general relativity', 'ode', 'second order', 'gravity', 'geodesics')
     references = ('Schwichtenberg 2020', 'Satz 2022', 'Schwarzschild 1916', 'Einstein 1915', 'Carroll 2004')
     until = 20000.0
@@ -372,7 +371,6 @@ class LightBendingSystem(BaseSystem):
         1.001
     """
 
-    field = 'physics/celestial_mechanics'
     topics = ('general relativity', 'ode', 'second order', 'gravity', 'geodesics', 'light')
     references = ('Schwichtenberg 2020', 'Satz 2022', 'Einstein 1915', 'Dyson, Eddington, and Davidson 1920')
     until = 4000.0
@@ -470,7 +468,6 @@ class KerrFrameDraggingSystem(BaseSystem):
         0.00199
     """
 
-    field = 'physics/celestial_mechanics'
     topics = ('general relativity', 'ode', 'second order', 'gravity', 'geodesics', 'frame dragging')
     references = ('Schwichtenberg 2020', 'Kerr 1963', 'Bardeen, Press, and Teukolsky 1972')
     until = 33.0

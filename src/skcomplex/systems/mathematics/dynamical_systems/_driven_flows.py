@@ -126,7 +126,6 @@ class OUDrivenRosslerSystem(BaseSystem):
         10.0
     """
 
-    field = 'mathematics/dynamical_systems'
     topics = ('Rössler', 'Ornstein-Uhlenbeck', 'sde', 'bifurcation diagram', 'chaos', 'nonstationary')
     references = ('Cestnik and Martens 2025', 'Rössler 1976', 'Uhlenbeck and Ornstein 1930')
     until = 500.0

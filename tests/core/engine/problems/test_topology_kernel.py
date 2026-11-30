@@ -21,7 +21,10 @@ def test_topology_kernel_get_independent():
 
 def test_topology_kernel_changes_edges():
     """Test `TopologyKernel._changes_edges` on a small case."""
-    rewire, removal = UpdateLaw('rewire', 1)._get_request(), UpdateLaw('remove-node', 1)._get_request()
+    rewire, removal = (
+        UpdateLaw(None, 1, request='rewire')._get_request(),
+        UpdateLaw(None, 1, request='remove-node')._get_request(),
+    )
     assert (TopologyKernel._changes_edges(rewire), TopologyKernel._changes_edges(removal)) == (True, False)
 
 
@@ -31,7 +34,7 @@ def _grown_graph(closing: float, until: int = 30) -> nx.Graph:
     nodes = Element('nodes', values={'age': 0.0}, space=space)
     links = Element('links', space=space, on='edges')
     request = {'further': 2, 'closing': closing}
-    growth = Interaction('growth', laws=[UpdateLaw('add-node', 1, request_params=request)])
+    growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params=request)])
     system = System('system', elements=[nodes, links], interactions=[growth], space=space, random_state=0)
     return system.prepare().simulate(until=until).get_network(-1).get_graph()
 
@@ -63,8 +66,8 @@ def _linked_system(keep: str = 'source', mark: str | None = 'added') -> System:
     shortcut = Interaction(
         'shortcut',
         among='nodes',
-        along=True,
-        laws=lambda s: [UpdateLaw('add-edge', 1 - s.edge.added, request_params=request)],
+        along='edges',
+        laws=lambda s: [UpdateLaw(None, 1 - s.edge.added, request='add-edge', request_params=request)],
     )
     return System('system', elements=[nodes, links], interactions=[shortcut], space=space)
 
@@ -105,7 +108,7 @@ def test_topology_kernel_marks_the_node_a_request_fired_for():
     linking = Interaction(
         'linking',
         roles={'target': 'nodes'},
-        laws=lambda s: [UpdateLaw('add-edge', 1 - s.target.joined, request_params=request)],
+        laws=lambda s: [UpdateLaw(None, 1 - s.target.joined, request='add-edge', request_params=request)],
     )
     system = System('system', elements=[nodes, links], interactions=[linking], space=space, random_state=0)
     trajectory = system.prepare().simulate(until=1)

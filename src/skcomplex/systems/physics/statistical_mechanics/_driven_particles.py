@@ -384,7 +384,6 @@ class ZeroRangeProcessSystem(BaseSystem):
         (20.0, 1)
     """
 
-    field = 'physics/statistical_mechanics'
     topics = ('zero-range process', 'condensation', 'nonequilibrium', 'jump process')
     references = ('Evans and Hanney 2005', 'Bertin 2021')
     until = 2000.0
@@ -492,7 +491,6 @@ class DissipativeZeroRangeSystem(BaseSystem):
         (13, 14)
     """
 
-    field = 'physics/statistical_mechanics'
     topics = ('zero-range process', 'energy cascade', 'nonequilibrium', 'tree', 'jump process')
     references = ('Bertin 2021', 'Bertin 2005')
     until = 200.0
@@ -633,7 +631,6 @@ class ASEPSystem(BaseSystem):
         3
     """
 
-    field = 'physics/statistical_mechanics'
     topics = ('exclusion', 'nonequilibrium', 'phase transition', 'traffic', 'jump process')
     references = ('Derrida, Evans, Hakim, and Pasquier 1993', 'Bertin 2021')
     until = 500.0

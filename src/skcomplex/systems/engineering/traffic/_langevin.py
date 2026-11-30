@@ -266,7 +266,6 @@ class LangevinTrafficSystem(BaseSystem):
         0.5
     """
 
-    field = 'engineering/traffic'
     topics = ('traffic', 'sde', 'langevin', 'car following')
     references = ('Bertin 2021',)
     until = 200.0
@@ -376,7 +375,6 @@ class TrafficDensityEquationSystem(BaseSystem):
         0.2
     """
 
-    field = 'engineering/traffic'
     topics = ('traffic', 'field', 'jams', 'instability', 'pde')
     references = ('Bertin 2021',)
     until = 400.0

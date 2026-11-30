@@ -314,7 +314,6 @@ class WolfSheepSystem(BaseSystem):
         ['grass', 'sheep', 'wolves']
     """
 
-    field = 'biology/ecology'
     topics = ('predator-prey', 'agents', 'grid')
     references = ('Wilensky 1997',)
     until = 100

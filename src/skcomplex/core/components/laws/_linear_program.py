@@ -81,7 +81,7 @@ class _LinearProgramLaw(BaseLaw):
             `_check`.
     """
 
-    law_tag: ClassVar[str] = 'equation'
+    law_tag: ClassVar[str] = 'constraint'
 
     variables: Sequence[Expression]
     constraints: Sequence[Expression]

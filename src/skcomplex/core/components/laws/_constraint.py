@@ -57,7 +57,7 @@ class ConstraintLaw(BaseLaw):
         -g*sin(theta(t))
     """
 
-    law_tag: ClassVar[str] = 'equation'
+    law_tag: ClassVar[str] = 'constraint'
 
     lhs: object
     rhs: object = None

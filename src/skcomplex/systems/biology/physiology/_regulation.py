@@ -307,7 +307,6 @@ class GlucoseDualHormoneControlSystem(BaseSystem):
         0.0
     """
 
-    field = 'biology/physiology'
     topics = ('homeostasis', 'hormones', 'insulin', 'glucagon', 'negative feedback', 'ode')
     references = ('Konieczny et al. 2023',)
     until = 24.0
@@ -458,7 +457,6 @@ class CoagulationPositiveFeedbackSystem(BaseSystem):
         0.2
     """
 
-    field = 'biology/physiology'
     topics = ('coagulation', 'positive feedback', 'threshold', 'excitable', 'fibrinolysis', 'ode')
     references = ('Konieczny et al. 2023',)
     until = 120.0
@@ -617,7 +615,6 @@ class SteerableFeedbackLoopSystem(DynamicalSystem):
         3.0
     """
 
-    field = 'biology/physiology'
     topics = ('negative feedback', 'homeostasis', 'set point', 'fever', 'delay')
     references = ('Wach et al. 2015', 'Konieczny et al. 2023')
     until = 60.0

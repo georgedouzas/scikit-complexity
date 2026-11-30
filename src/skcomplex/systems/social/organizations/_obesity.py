@@ -464,7 +464,6 @@ class ObesitySystem(BaseSystem):
         [10, 4]
     """
 
-    field = 'social/organizations'
     topics = ('health', 'agents', 'continuous space', 'obesity')
     references = ('Lynch et al. 2019', 'Carmichael et al. 2019')
     until = 70

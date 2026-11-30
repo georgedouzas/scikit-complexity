@@ -264,7 +264,6 @@ class TwoLevelBirthDeathSystem(BaseSystem):
         10
     """
 
-    field = 'social/cooperation'
     topics = ('agents', 'multilevel selection', 'punishment', 'birth-death', 'gillespie')
     references = ('Cooney 2024', 'Luo 2014')
     until = 100

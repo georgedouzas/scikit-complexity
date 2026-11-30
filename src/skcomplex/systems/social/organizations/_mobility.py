@@ -380,7 +380,6 @@ class ExplorationPreferentialReturnSystem(BaseSystem):
         3
     """
 
-    field = 'social/organizations'
     topics = ('agents', 'human mobility', 'exploration', 'preferential return')
     references = ('Song, Koren, Wang, and Barabási 2010', 'Alessandretti, Aslak, and Lehmann 2020')
     until = 500
@@ -469,7 +468,6 @@ class ContainerMobilitySystem(BaseSystem):
         3
     """
 
-    field = 'social/organizations'
     topics = ('agents', 'human mobility', 'hierarchy', 'containers', 'scales')
     references = ('Alessandretti, Aslak, and Lehmann 2020',)
     until = 500

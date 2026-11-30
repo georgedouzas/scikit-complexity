@@ -211,7 +211,6 @@ class ExchangeRatesSystem(BaseSystem):
         0.885
     """
 
-    field = 'economics/macroeconomics'
     topics = ('international trade', 'exchange rate', 'discrete map')
     references = ('Hamill and Gilbert 2016',)
     until = 2

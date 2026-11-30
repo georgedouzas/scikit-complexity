@@ -358,7 +358,6 @@ class DoubleAuctionSystem(BaseSystem):
         [10, 8]
     """
 
-    field = 'economics/markets'
     topics = ('market', 'agents', 'double auction', 'zero intelligence')
     references = ('Gode and Sunder 1993',)
     until = 20

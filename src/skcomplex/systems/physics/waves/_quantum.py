@@ -325,7 +325,6 @@ class SchrodingerSystem(BaseSystem):
         'spectral'
     """
 
-    field = 'physics/waves'
     topics = ('waves', 'field', 'pde', 'quantum', 'spectral')
     references = ('Schrödinger 1926', 'Schwichtenberg 2020')
     until = 4.0

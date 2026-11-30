@@ -67,7 +67,6 @@ class CommunityFBASystem(BaseSystem):
         0.862
     """
 
-    field = 'biology/ecology'
     topics = ('community flux balance', 'SteadyCom', 'cross-feeding', 'linear program', 'metabolism', 'static')
     references = ('Raman 2021', 'Khandelwal et al. 2013', 'Chan et al. 2017', 'Diener et al. 2020')
     until = 0.0

@@ -428,7 +428,6 @@ class FHPLatticeGasSystem(BaseSystem):
         (3, 64)
     """
 
-    field = 'physics/fluids'
     topics = ('lattice', 'lattice gas', 'stochastic', 'conservation')
     references = ('Frisch, Hasslacher, and Pomeau 1986', 'Dilão 2023')
     until = 200
@@ -532,7 +531,6 @@ class HPPLatticeGasSystem(BaseSystem):
         (3, 64)
     """
 
-    field = 'physics/fluids'
     topics = ('lattice', 'lattice gas', 'deterministic', 'conservation', 'reversible')
     references = ('Hardy, de Pazzis, and Pomeau 1976', 'Lindgren 2024')
     until = 200

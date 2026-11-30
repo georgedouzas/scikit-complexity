@@ -22,7 +22,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element, Period
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
-from ....core.components.laws.utils import neighbors, uniform, where
+from ....core.components.laws.utils import draw, neighbors, where
 from ....core.components.spaces import (
     BaseNeighborhood,
     BaseSpace,
@@ -165,16 +165,16 @@ class CohesiveAlignmentInteraction(Interaction):
         dx, dy = member.other.x[0] - member.x[0], member.other.x[1] - member.x[1]
         distance = sqrt(dx**2 + dy**2)
         force = where(distance < s.r_c, -REPULSION, (distance - s.r_e) / (4 * (s.r_a - s.r_e)))
-        count = neighbors(1, over=near)
-        angle = uniform('noise', -math.pi, math.pi)
+        count = neighbors(1, neighborhood=near)
+        angle = draw('noise', 'uniform', loc=-math.pi, scale=math.pi - (-math.pi))
         along_x = (
-            s.alpha * neighbors(cos(member.other.theta), over=near)
-            + s.beta * neighbors(force * dx / distance, over=others)
+            s.alpha * neighbors(cos(member.other.theta), neighborhood=near)
+            + s.beta * neighbors(force * dx / distance, neighborhood=others)
             + s.eta * count * cos(angle)
         )
         along_y = (
-            s.alpha * neighbors(sin(member.other.theta), over=near)
-            + s.beta * neighbors(force * dy / distance, over=others)
+            s.alpha * neighbors(sin(member.other.theta), neighborhood=near)
+            + s.beta * neighbors(force * dy / distance, neighborhood=others)
             + s.eta * count * sin(angle)
         )
         self.laws_ = [UpdateLaw(member.theta, atan2(along_y, along_x))]
@@ -370,8 +370,13 @@ class HeadingAlignmentInteraction(Interaction):
         over = RadiusNeighborhood(1.0, center=True) if self.neighborhood is None else self.neighborhood
         side = where(cos(other.theta - member.theta) >= 0, 1, -1) if self.nematic else None
         heading = self._get_heading(other.theta, context.t)
-        mean = neighbors(heading, over=over, reduce='circular-mean', weight=side)
-        noise = uniform('noise', -member.eta * math.pi, member.eta * math.pi)
+        mean = neighbors(heading, kind='circular-mean', neighborhood=over, weights=side)
+        noise = draw(
+            'noise',
+            'uniform',
+            loc=-member.eta * math.pi,
+            scale=member.eta * math.pi - (-member.eta * math.pi),
+        )
         self.laws_ = [UpdateLaw(member.theta, mean + noise)]
 
 
@@ -490,7 +495,6 @@ class VicsekSystem(BaseSystem):
         'NearestNeighborhood'
     """
 
-    field = 'physics/active_matter'
     topics = ('active matter', 'flocking', 'alignment', 'discrete time', 'neighborhood')
     references = ('Vicsek et al. 1995', 'Argun et al. 2021', 'Jensen 2023', 'Vicsek and Zafeiris 2012')
     until = 200.0
@@ -632,7 +636,6 @@ class GregoireChateSystem(BaseSystem):
         2.0
     """
 
-    field = 'physics/active_matter'
     topics = ('active matter', 'flocking', 'cohesion', 'discrete time', 'neighborhood')
     references = ('Grégoire and Chaté 2004', 'Vicsek and Zafeiris 2012')
     until = 300.0
@@ -743,7 +746,6 @@ class GinelliNematicsSystem(BaseSystem):
         0.08
     """
 
-    field = 'physics/active_matter'
     topics = ('active matter', 'flocking', 'nematic', 'discrete time', 'neighborhood')
     references = ('Ginelli et al. 2010', 'Chaté 2020')
     until = 300.0

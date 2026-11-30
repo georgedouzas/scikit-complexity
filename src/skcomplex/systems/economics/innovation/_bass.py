@@ -59,7 +59,6 @@ class BassDiffusionSystem(StockFlowSystem):
         490.0
     """
 
-    field = 'economics/innovation'
     topics = ('diffusion', 'marketing', 'stocks and flows', 'system dynamics', 'ode')
     references = ('Bass 1969',)
     until = 20.0

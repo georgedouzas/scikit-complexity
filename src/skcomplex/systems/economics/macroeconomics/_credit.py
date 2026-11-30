@@ -478,19 +478,18 @@ class CreditNetworksSystem(BaseSystem):
         ['firms', 'banks']
     """
 
-    field = 'economics/macroeconomics'
     topics = ('credit', 'banks', 'agents', 'market', 'network')
     references = ('Caiani et al. 2016 ch. 2', 'Delli Gatti et al. 2010')
     until = 100
     observables = (
-        Observable('herfindahl', group='banks', variable='lent', reduce=_get_herfindahl),
-        Observable('largest_share', group='banks', variable='lent', reduce=_get_largest_share),
-        Observable('bank_equity', group='banks', variable='equity', reduce='sum'),
-        Observable('firm_worth', group='firms', variable='net_worth', reduce='sum'),
-        Observable('returns', group='firms', variable='gross_return', reduce='sum'),
-        Observable('injected', group='firms', variable='injected', reduce='sum'),
-        Observable('defaults', group='firms', variable='defaulted', reduce='sum'),
-        Observable('bad_debt', group='banks', variable='losses', reduce='sum'),
+        Observable('herfindahl', group='banks', variable='lent', kind=_get_herfindahl),
+        Observable('largest_share', group='banks', variable='lent', kind=_get_largest_share),
+        Observable('bank_equity', group='banks', variable='equity', kind='sum'),
+        Observable('firm_worth', group='firms', variable='net_worth', kind='sum'),
+        Observable('returns', group='firms', variable='gross_return', kind='sum'),
+        Observable('injected', group='firms', variable='injected', kind='sum'),
+        Observable('defaults', group='firms', variable='defaulted', kind='sum'),
+        Observable('bad_debt', group='banks', variable='losses', kind='sum'),
     )
 
     def __init__(

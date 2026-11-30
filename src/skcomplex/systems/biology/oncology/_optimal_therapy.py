@@ -338,7 +338,6 @@ class OptimalChemotherapySystem(BaseSystem):
         1.0
     """
 
-    field = 'biology/oncology'
     topics = ('optimal control', 'chemotherapy', 'pontryagin', 'ode')
     references = (BOOK, 'de Pillis and Radunskaya 2001')
     until = 30.0
@@ -448,7 +447,6 @@ class OptimalImmunotherapySystem(BaseSystem):
         0.5
     """
 
-    field = 'biology/oncology'
     topics = ('optimal control', 'immunotherapy', 'adoptive therapy', 'IL-2', 'pontryagin', 'ode')
     references = (BOOK, 'Kirschner and Panetta 1998')
     until = 50.0

@@ -189,15 +189,12 @@ class DrawKernel(BaseKernel):
         size = values.size
         columns = [np.broadcast_to(np.asarray(item, dtype=float), (size,)) for item in arguments]
         with np.errstate(divide='ignore', invalid='ignore'):
-            if draw.kind == 'uniform':
-                low, high = columns
-                return np.where(high != low, (values - low) / (high - low), 0.0)
-            if draw.kind == 'normal':
-                mean, deviation = columns
-                return np.where(deviation != 0, (values - mean) / deviation, 0.0)
-        if draw.kind == 'bernoulli':
+            if draw.distribution in {'uniform', 'norm'}:
+                loc, scale = columns
+                return np.where(scale != 0, (values - loc) / scale, 0.0)
+        if draw.distribution == 'bernoulli':
             return np.where(values != 0, 0.0, 1.0)
-        if draw.kind == 'categorical':
+        if draw.distribution == 'categorical':
             cumulative = np.cumsum(np.stack(columns, axis=-1), axis=-1)
             chosen = values.astype(int)
             rows = np.arange(size)
@@ -229,17 +226,17 @@ class DrawKernel(BaseKernel):
                 One value per member.
         """
         values = [np.broadcast_to(np.asarray(item, dtype=float), (size,)) for item in arguments]
-        if draw.kind == 'uniform':
-            return values[0] + (values[1] - values[0]) * rng.random(size)
-        if draw.kind == 'normal':
+        if draw.distribution == 'uniform':
+            return values[0] + values[1] * rng.random(size)
+        if draw.distribution == 'norm':
             return values[0] + values[1] * rng.standard_normal(size)
-        if draw.kind == 'bernoulli':
+        if draw.distribution == 'bernoulli':
             return (rng.random(size) < values[0]).astype(float)
-        if draw.kind == 'categorical':
+        if draw.distribution == 'categorical':
             weights = np.stack(values, axis=-1)
             cumulative = np.cumsum(weights, axis=-1)
             chosen = rng.random(size)[:, np.newaxis] * cumulative[:, -1:]
             return np.sum(chosen >= cumulative[:, :-1], axis=-1).astype(float)
-        distribution = getattr(stats, str(draw.distribution))
+        distribution = getattr(stats, draw.distribution)
         sampled = distribution.rvs(**dict(zip(draw.keywords, values, strict=True)), size=size, random_state=rng)
         return np.asarray(sampled, dtype=float)

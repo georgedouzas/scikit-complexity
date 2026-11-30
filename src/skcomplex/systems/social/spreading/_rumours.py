@@ -147,7 +147,6 @@ class MakiThompsonSystem(BaseSystem):
         [99, 1, 0]
     """
 
-    field = 'social/spreading'
     topics = ('rumours', 'jump process', 'stochastic')
     references = ('Maki and Thompson 1973', 'Pastor-Satorras et al. 2015')
     until = 20.0

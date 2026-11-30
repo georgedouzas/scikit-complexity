@@ -105,8 +105,8 @@ class OverloadInteraction(Interaction):
         node = context.target
         self.laws_: list[BaseLaw] = [
             UpdateLaw(node.load, shortest_paths(1)),
-            UpdateLaw(node.giant, components(1, reduce='largest')),
-            UpdateLaw('remove-node', where(shortest_paths(1) > node.capacity, 1, 0)),
+            UpdateLaw(node.giant, components(1, kind='largest')),
+            UpdateLaw(None, where(shortest_paths(1) > node.capacity, 1, 0), request='remove-node'),
         ]
 
 
@@ -157,7 +157,6 @@ class MotterLaiOverloadSystem(BaseSystem):
         True
     """
 
-    field = 'mathematics/networks'
     topics = ('network', 'robustness', 'cascade', 'betweenness', 'overload')
     references = ('Motter and Lai 2002', 'Artime et al. 2025')
     until = 20

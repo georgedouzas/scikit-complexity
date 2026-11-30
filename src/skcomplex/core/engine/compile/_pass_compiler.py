@@ -1571,10 +1571,10 @@ class PassCompiler(BaseCompiler):
                 continue
             found = {item.name: item for item in draws_in(record.law._get_values(include=('value',)))}
             for draw in found.values():
-                if draw.kind in RELAXED_KINDS and draw.temperature is None:
+                if draw.distribution in RELAXED_KINDS and draw.temperature is None:
                     message = (
-                        f'The {record.law._get_name()} of {record.path} draws the {draw.kind} draw {draw.name!r} '
-                        'without a temperature, which has no gradient on JAX.'
+                        f'The {record.law._get_name()} of {record.path} draws the {draw.distribution} draw '
+                        f'{draw.name!r} without a temperature, which has no gradient on JAX.'
                     )
                     fix = f'Give the draw {draw.name!r} a temperature, such as `temperature=0.1`, to relax it.'
                     issues.append(

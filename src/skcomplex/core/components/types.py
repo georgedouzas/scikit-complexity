@@ -176,8 +176,8 @@ class SystemViewProtocol(Protocol):
     def draw(self, name: str, distribution: str, **arguments: npt.ArrayLike) -> float:
         """Return a value drawn by name from a distribution, which runs record and replay.
 
-        The distribution is `'uniform'` with `low` and `high`, `'normal'` with `mean` and `deviation`, `'bernoulli'`
-        with `p`, `'categorical'` with `weights`, or a `scipy.stats` distribution with its keywords.
+        The distribution and its keywords are those of `draw` of the laws, the name of a distribution of `scipy.stats`
+        with its parameters, such as `'norm'` with `loc` and `scale`, or `'categorical'` with `weights`.
         """
 
     @property

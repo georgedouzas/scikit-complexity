@@ -180,7 +180,10 @@ class XXZExchangeInteraction(Interaction):
             The anisotropy `Δ`, 1 for the isotropic chain and 0 for the XX chain.
 
         along:
-            The pairs the exchange couples, `True` for the neighbours of the space of the spins.
+            The pairs the exchange couples, `'edges'` for the neighbours of the space of the spins.
+
+        along_params:
+            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import XXZExchangeInteraction
@@ -197,9 +200,10 @@ class XXZExchangeInteraction(Interaction):
         among: Role,
         J: float = 1.0,
         delta: float = 1.0,
-        along: bool | str = True,
+        along: str | None = 'edges',
+        along_params: dict[str, object] | None = None,
     ) -> None:
-        super().__init__(label, among=among, along=along)
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.J = J
         self.delta = delta
 
@@ -344,13 +348,12 @@ class QuantumHeisenbergSystem(BaseSystem):
         6
     """
 
-    field = 'physics/statistical_mechanics'
     topics = ('quantum', 'spins', 'lattice', 'magnetism', 'open system')
     references = ('Heisenberg 1928', 'Mihailović et al. 2023')
     until = 8.0
     dt = 0.05
     observables = (
-        Observable('sz', local_magnetization, group='chain', reduce=_get_sites),
+        Observable('sz', local_magnetization, group='chain', kind=_get_sites),
         Observable('magnetization', total_magnetization),
     )
 

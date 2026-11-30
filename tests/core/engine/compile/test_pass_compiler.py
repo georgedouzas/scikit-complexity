@@ -38,11 +38,10 @@ from skcomplex.core.components.laws.utils import (
     integration_variable,
     inverse_helmholtz,
     laplacian,
-    mean,
     mod,
     neighbors,
+    reduction,
     tensor_divergence,
-    variance,
 )
 from skcomplex.core.components.spaces import (
     BaseSpace,
@@ -302,12 +301,13 @@ class SingleInteraction(Interaction):
         self.laws_ = [NoiseLaw(context.target.n, 1.0, process=context.noise.dW)]
 
 
-def _spread(layer: str | bool = True) -> Interaction:
+def _spread(layer: str | None = None) -> Interaction:
     """Return the spread of the value of a node to its neighbours along the edges of a layer."""
     return Interaction(
         'spread',
         among='nodes',
-        along=layer,
+        along='edges',
+        along_params=None if layer is None else {'layer': layer},
         laws=lambda s: [RateLaw(s.target.x, s.source.x - s.target.x)],
     )
 
@@ -318,7 +318,7 @@ def _consensus() -> Interaction:
         'consensus',
         among='nodes',
         along='hyperedges',
-        laws=lambda s: [RateLaw(s.member.x, mean(s.members.x, over=s.members) - s.member.x)],
+        laws=lambda s: [RateLaw(s.member.x, reduction(s.members.x, kind='mean', over=s.members) - s.member.x)],
     )
 
 
@@ -705,7 +705,7 @@ def test_report_holds_no_degree_issue_for_a_group_mean_of_another_degree():
         'scaled',
         'links',
         'a',
-        lambda s: mean(cos(exterior_derivative(s.target.a)), over=s.source) * s.target.a,
+        lambda s: reduction(cos(exterior_derivative(s.target.a)), kind='mean', over=s.source) * s.target.a,
         source='faces',
     )
     issues = _report_of(System(elements=_cell_groups(), interactions=[rate])).issues
@@ -714,7 +714,7 @@ def test_report_holds_no_degree_issue_for_a_group_mean_of_another_degree():
 
 def test_report_holds_a_degree_issue_for_a_misapplied_operation_inside_a_group_mean():
     """Test that a codifferential of a site state inside a group mean is still reported."""
-    rate = _cell_rate('scaled', 'sites', 'u', lambda s: mean(codifferential(s.target.u)) * s.target.u)
+    rate = _cell_rate('scaled', 'sites', 'u', lambda s: reduction(codifferential(s.target.u), kind='mean') * s.target.u)
     issues = _report_of(System(elements=_cell_groups(), interactions=[rate])).issues
     assert [issue.path for issue in issues if issue.code == 'law-degree'] == ['scaled']
 
@@ -723,8 +723,8 @@ def test_report_holds_a_space_issue_for_cofaces_outside_a_cell_complex():
     """Test that a coface reduction of a rate or of a sampling outside a cell complex is a law-space issue."""
     space = NetworkSpace(nx.cycle_graph(4))
     sites = Element('sites', values={'u': 0.0}, space=space)
-    rate = _cell_rate('rate', 'sites', 'u', lambda s: neighbors(s.target.u, over=CofaceNeighborhood()))
-    sampling = _sampling('sites', 'u', lambda s: neighbors(s.target.u, over=CofaceNeighborhood()))
+    rate = _cell_rate('rate', 'sites', 'u', lambda s: neighbors(s.target.u, neighborhood=CofaceNeighborhood()))
+    sampling = _sampling('sites', 'u', lambda s: neighbors(s.target.u, neighborhood=CofaceNeighborhood()))
     issues = _report_of(System(elements=[sites], interactions=[rate])).issues
     assert [issue.code for issue in issues if issue.path == 'rate'] == ['law-space']
     solver = MetropolisSolver(moves={'sites.u': 'gaussian'}, schedule='colored')
@@ -1617,7 +1617,7 @@ def _ferromagnet(label: str = 'ferromagnet') -> Interaction:
         """Return the energy over the temperature."""
         memory = MemoryNeighborhood(('a', 'a^-1', 'b', 'b^-1'))
         spin = s.target.spin
-        energy = -spin * sum(neighbors(spin, memory, reduce='each'))
+        energy = -spin * sum(neighbors(spin, kind='each', neighborhood=memory))
         return [ObjectiveLaw(energy / s.target.T, spin)]
 
     return _rule(label, 'spins', laws)
@@ -1928,7 +1928,7 @@ def _hypergraph_variance() -> System:
         'spread',
         among='nodes',
         along='hyperedges',
-        laws=lambda s: [RateLaw(s.member.x, variance(s.members.x, over=s.members))],
+        laws=lambda s: [RateLaw(s.member.x, reduction(s.members.x, kind='var', over=s.members))],
     )
     return System(elements=[Element('nodes', values={'x': np.zeros(4)}, space=space)], interactions=[rule])
 

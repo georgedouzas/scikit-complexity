@@ -160,14 +160,13 @@ class NeutralClusteringSystem(BaseSystem):
         8
     """
 
-    field = 'biology/ecology'
     topics = ('neutral theory', 'clustering', 'jump process', 'lattice', 'birth-death', 'diffusion')
     references = ('Bertin 2021', 'Houchmandzadeh 2002', 'Houchmandzadeh 2009')
     until = 50.0
     dt = 0.5
     observables = (
-        Observable('mean', group='patches', variable='x', reduce='mean'),
-        Observable('variance', group='patches', variable='x', reduce='var'),
+        Observable('mean', group='patches', variable='x', kind='mean'),
+        Observable('variance', group='patches', variable='x', kind='var'),
     )
 
     def __init__(

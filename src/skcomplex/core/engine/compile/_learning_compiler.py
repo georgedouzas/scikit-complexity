@@ -16,7 +16,6 @@ from sage.all__sagemath_symbolics import SR, Expression
 from sklearn.base import clone
 
 from ...components import EntrySpec, Observable
-from ...components._parameter import _Parameter
 from ...components.interactions import TrainingInteraction
 from ...components.laws import ConstraintLaw, RateLaw, UpdateLaw
 from ...components.spaces._discrete_time import _DiscreteTime
@@ -351,9 +350,9 @@ class _LearningCompiler(BaseCompiler):
             expression = self._get_evaluated(observable, namespace)
             return self._get_printed(observable.label, expression, self._get_scalar_reads(problem), problem.time)
         element = next((item for item in problem.elements if item.path == observable.group), None)
-        if element is None or observable.reduce not in REDUCTIONS:
+        if element is None or observable.kind not in REDUCTIONS:
             error_msg = (
-                f'The observable {observable.label} reduces {observable.group} with {observable.reduce!r}, but '
+                f'The observable {observable.label} reduces {observable.group} with {observable.kind!r}, but '
                 f'learning reduces a group of the nested system with one of {", ".join(REDUCTIONS)}.'
             )
             raise ValidationError(error_msg)
@@ -369,7 +368,7 @@ class _LearningCompiler(BaseCompiler):
             member = self._get_evaluated(observable, members)
         value, kind, size = (
             self._get_printed(observable.label, member, reads, problem.time),
-            observable.reduce,
+            observable.kind,
             element.members or 1,
         )
 
@@ -444,10 +443,9 @@ class _LearningCompiler(BaseCompiler):
             entry = problem.states.get_entry(name)
             states.append(dataclasses.replace(entry, name=f'{training.system}/{name}', start=start))
             start += entry.size
-        hyperparameters = {name: spec for name, spec in training._get_specs().items() if isinstance(spec, _Parameter)}
         parameters = tuple(
-            EntrySpec(f'{training.label}.{name}', index, (), spec.domain)
-            for index, (name, spec) in enumerate(hyperparameters.items())
+            EntrySpec(f'{training.label}.{name}', index, (), domain)
+            for index, (name, (_, domain)) in enumerate(training._get_hyperparameters().items())
         )
         return LayoutSpec(tuple(states)), LayoutSpec(parameters), trained
 
@@ -471,7 +469,7 @@ class _LearningCompiler(BaseCompiler):
             [np.asarray(problem.states.read(problem.initial_state, name), dtype=float).ravel() for name in trained],
         )
         hyperparameters = {entry.name.rpartition('.')[2]: entry.name for entry in parameters.entries}
-        values = np.array([float(getattr(training, name)) for name in hyperparameters], dtype=float)
+        values = np.array([value for value, _ in training._get_hyperparameters().values()], dtype=float)
         step = self.step_
         learning = LearningProblemSpec(
             FormKind.LEARNING,

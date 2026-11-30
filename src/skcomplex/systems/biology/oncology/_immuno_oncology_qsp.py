@@ -137,7 +137,6 @@ class ImmunoOncologyQspSystem(BaseSystem):
         (1.7, 3.85)
     """
 
-    field = 'biology/oncology'
     topics = ('immunotherapy', 'ode', 'checkpoint inhibitor', 'PD-1', 'dosing', 'quantitative systems pharmacology')
     references = ('Wang et al. 2024', 'Jafarnejad et al. 2019', 'Milberg et al. 2019')
     until = 180.0

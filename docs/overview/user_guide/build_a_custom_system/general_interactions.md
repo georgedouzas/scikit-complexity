@@ -37,7 +37,7 @@ you need in the list below, then follow the link to its subsection.
 - Update a state in steps, search by trial and error, or run a cellular automaton: `EquationInteraction` with
   `time='discrete'` and an [`UpdateLaw`](../core_components/laws.md#updatelaw) with a neighbourhood, in
   [Discrete time](#discrete-time).
-- Couple members over the whole group or over close pairs: the reductions `total` and `count`, and the binding
+- Couple members over the whole group or over close pairs: the kinds `'sum'` and `'count'` of `reduction`, and the binding
   `within=RadiusNeighborhood(r)`, in [Coupling over a structure](#coupling-over-a-structure).
 - Move particles through a viscous fluid by the forces, torques, and active slip of all of them: the physics
   `StokesianMobilityInteraction`, in [Coupling over a structure](#coupling-over-a-structure).
@@ -53,7 +53,7 @@ you need in the list below, then follow the link to its subsection.
 - Write an operation as symbolic laws or as agent rules: in [Agent and symbolic forms](#agent-and-symbolic-forms).
 - Learn from payoffs: `EquationInteraction`, in [Learning](#learning).
 - Move amounts between stocks, form groups, or rewire a network: rate laws whose targets map stocks to signs and
-  [`FlowInteraction`](../core_components/general.md#flowinteraction), the binding `along=RandomPartition(k)`, and
+  [`FlowInteraction`](../core_components/general.md#flowinteraction), the binding `along='partition', along_params={'size': k}`, and
   update laws whose target is the kind of a change of a network, in [Agents, groups, and exchange](#agents-groups-and-exchange).
 - Move agents, create and remove them, let them choose, imitate, and evolve, match partners, fire reactions, or give
   the encounters of a kinetic system: the recipes that several fields share, in
@@ -450,7 +450,7 @@ This section lets members influence each other: neighbours on a lattice or a net
 pairs of points closer than a cutoff. Kuramoto oscillators, for example, couple every member of a group through the
 mean of a sine of their phase differences. The mean over the other members is a reduction over the group: since
 `sin(b - a) = sin b cos a - cos b sin a`, the sum over the group needs only the totals of `sin theta` and `cos theta`,
-which `total` gives, and `count()` gives the number of members.
+which `total` gives, and `reduction(1, kind='count')` gives the number of members.
 
 ```python
 import numpy as np
@@ -459,13 +459,13 @@ from sage.all__sagemath_symbolics import cos, sin
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import count, total
+from skcomplex.core.components.laws.utils import reduction
 from skcomplex.core.systems import System
 
 
 def kuramoto(s):
     theta = s.target.theta
-    pull = (total(sin(theta)) * cos(theta) - total(cos(theta)) * sin(theta)) / (count() - 1)
+    pull = (reduction(sin(theta)) * cos(theta) - reduction(cos(theta)) * sin(theta)) / (reduction(1, kind='count') - 1)
     return [RateLaw(theta, s.target.omega + 2.0 * pull)]
 
 
@@ -482,8 +482,8 @@ The order parameter, the length of the mean of `exp(i theta)`, reaches 0.97 at t
 
 The reductions of `skcomplex.core.components.laws.utils` give the other couplings.
 
-- `total`, `mean`, and `count` reduce over the whole group, and with `by=` over the members that share a value.
-- `neighbors(expression, reduce=...)` reduces over the neighbours of a lattice or a network, where `s.target.other`
+- `reduction` reduces over the whole group, and with `by=` over the members that share a value.
+- `neighbors(expression, kind=...)` reduces over the neighbours of a lattice or a network, where `s.target.other`
   reads the neighbour, as [Networks](networks.md#reductions-over-neighbourhoods) shows.
 - `hyperedges(expression, size=k)` reduces over the hyperedges of a member.
 
@@ -583,21 +583,21 @@ A reaction between species at a product propensity is a recipe on these jumps an
 
 A member moves between discrete values, such as states of health or of ownership, by an update law with a random draw
 in discrete time, or by a jump law in continuous time. Here each of 1000 holders leaves the value 1 for the value 2
-with the probability 0.2 per step. `bernoulli('leave', 0.2)` is a draw of 1 with probability 0.2 for every member at
+with the probability 0.2 per step. `draw('leave', 'bernoulli', p=0.2)` is a draw of 1 with probability 0.2 for every member at
 every step.
 
 ```python
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import bernoulli, neighbors, where
+from skcomplex.core.components.laws.utils import draw, neighbors, where
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.systems import System
 
 
 def leave(s):
     state = s.target.state
-    return [UpdateLaw(state, where(state == 1, 1 + bernoulli('leave', 0.2), state))]
+    return [UpdateLaw(state, where(state == 1, 1 + draw('leave', 'bernoulli', p=0.2), state))]
 
 
 holders = Element('holders', values={'state': 1}, size=1000)
@@ -614,7 +614,7 @@ fires for every site at its rate, which is 0 for a site its change does not appl
 ```python continuation
 def spread(s):
     state = s.target.state
-    infected = neighbors(where(s.target.other.state == 1, 1, 0), reduce='mean')
+    infected = neighbors(where(s.target.other.state == 1, 1, 0), kind='mean')
     return [JumpLaw(where(state == 0, 4.0 * infected, 0), {state: 1}), JumpLaw(where(state == 1, 1.0, 0), {state: -1})]
 
 
@@ -867,7 +867,7 @@ import numpy as np
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import bernoulli, shift_member
+from skcomplex.core.components.laws.utils import draw, shift_member
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 
@@ -881,7 +881,7 @@ class Hops(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         n = s.target.occupied
-        hop = n * (1 - shift_member(n, 1)) * bernoulli('hop', self.p)
+        hop = n * (1 - shift_member(n, 1)) * draw('hop', 'bernoulli', p=self.p)
         self.laws_ = [UpdateLaw(n, n - hop + shift_member(hop, -1))]
 
 
@@ -898,31 +898,31 @@ Every recorded step holds 10.0 particles.
 
 ### Grouping
 
-An [`Interaction`](../core_components/interactions.md#interaction) with `along=RandomPartition(k)` lets the members of
-the group `among` meet in random groups of `k` at every step and act together, here the majority vote of Galam's
+An [`Interaction`](../core_components/interactions.md#interaction) with `along='partition'` and
+`along_params={'size': k}` lets the members of the group `among` meet in random groups of `k` at every step and act together, here the majority vote of Galam's
 majority rule. The laws read the member they change as `s.member` and its group as `s.members`.
 
 ```python
 from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction, RandomPartition
+from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import mean, where
+from skcomplex.core.components.laws.utils import reduction, where
 from skcomplex.core.systems import System
 
 
 def majority(s):
-    return [UpdateLaw(s.member.s, where(mean(s.members.s, over=s.members) > 1 / 2, 1, 0))]
+    return [UpdateLaw(s.member.s, where(reduction(s.members.s, kind='mean', over=s.members) > 1 / 2, 1, 0))]
 
 
 voters = Element('voters', values={'s': [1.0, 1.0, 0.0]}, size=3)
-galam = Interaction('galam', among='voters', along=RandomPartition(3), laws=majority)
+galam = Interaction('galam', among='voters', along='partition', along_params={'size': 3}, laws=majority)
 trajectory = System(elements=[voters], interactions=[galam], random_state=0).prepare().simulate(until=1)
 trajectory.get_values('voters.s')[-1].tolist()
 ```
 
 The three voters held `[1.0, 1.0, 0.0]` and all hold 1.0 after one vote.
 
-`RandomPartition(2)` draws pairs, and `along='neighborhoods'` groups every member with the members around it in the
+`along_params={'size': 2}` draws pairs, and `along='neighborhoods'` groups every member with the members around it in the
 space, as [Networks](networks.md#random-groups-and-neighbourhoods) shows.
 
 ### Network topology
@@ -944,7 +944,7 @@ from skcomplex.core.systems import System
 
 space = NetworkSpace(nx.cycle_graph(5))
 nodes, links = Element('nodes', space=space), Element('links', space=space, on='edges')
-expiry = Interaction('expiry', among='nodes', along=True, laws=lambda s: [UpdateLaw('remove-edge', 1.0)])
+expiry = Interaction('expiry', among='nodes', along='edges', laws=lambda s: [UpdateLaw(None, 1.0, request='remove-edge')])
 system = System(elements=[nodes, links], interactions=[expiry], space=space, random_state=0).prepare()
 trajectory = system.simulate(until=1)
 len(trajectory.get_network(0).sources), len(trajectory.get_network(1).sources)
@@ -952,7 +952,7 @@ len(trajectory.get_network(0).sources), len(trajectory.get_network(1).sources)
 
 The ring has 5 edges at the start and none after the step.
 
-`UpdateLaw(kind, value, request_params={'edges': 1, 'toward': None, ...})` adds or removes nodes and edges of a
+`UpdateLaw(None, value, request=kind, request_params={'edges': 1, 'toward': None, ...})` adds or removes nodes and edges of a
 network, and rewires edges, preferentially towards a weight. An interaction without roles fires it once per step, such as a node that arrives from
 outside the network, as [Networks](networks.md#topology-requests) shows.
 
@@ -963,9 +963,9 @@ the general classes do not cover. They fix only which members the laws of an int
 
 - Named roles, such as `Interaction('pipe', roles={'upper': 'upper', 'lower': 'lower'}, laws=...)`, for laws over the
   elements the roles bind.
-- `among` and `along=True` or a layer name, over the edges of a lattice or a network.
+- `among` and `along='edges'` or a layer name, over the edges of a lattice or a network.
 - `within=RadiusNeighborhood(r)`, over the pairs of members closer than `r`.
-- `along='hyperedges'` or `along=('hyperedges', k)`, over the members of hyperedges.
+- `along='hyperedges'` or `along='hyperedges', along_params={'size': k}`, over the members of hyperedges.
 
 The sections [Groups of many elements](groups_of_many_elements.md), [Networks](networks.md), and
 [Pair interactions](groups_of_many_elements.md#pair-interactions) show them.
@@ -978,24 +978,24 @@ This section writes laws with the common functions of `skcomplex.core.components
 ```python
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.core.components.laws.utils import circular_mean, clip, hill, logistic, pulse_train, sign
+from skcomplex.core.components.laws.utils import clip, hill, logistic, pulse_train, reduction, sign
 
 x, t, theta = var('x t theta')
 pointwise = float(hill(x, 2, 3).subs(x=2)), float(logistic(x, 1, 2).subs(x=1))
 clipped = [clip(x, 0, 1).subs(x=value) for value in (-2, 0.5, 3)]
 signs = [sign(x).subs(x=value) for value in (-2, 0, 3)]
 pulses = [float(pulse_train(t, 10, 1, count=2).subs({t: time})) for time in (10.5, 20.5)]
-pointwise, clipped, signs, pulses, circular_mean(theta)
+pointwise, clipped, signs, pulses, reduction(theta, kind='circular-mean')
 ```
 
 The Hill function and the logistic function are both 0.5 at their centre. Clipping to `[0, 1]` gives `[0, 0.5, 1]`,
 the signs are `[-1, 0, 1]`, and a train of two pulses is on at 10.5 and off at 20.5, after its count. The circular mean
-is the symbolic `arctan2(total(sin(theta)), total(cos(theta)))`.
+is the symbolic `arctan2(reduction(sin(theta)), reduction(cos(theta)))`.
 
 - `where`, `either`, `both`, and `mod` select, combine conditions, and take remainders.
 - `hill(x, half, n)`, `logistic(x, center, width)`, `clip(x, low, high)`, and `sign(x)` are pointwise functions.
 - `minimum` and `maximum` of several expressions compare them. Of one expression, they reduce it over a group.
-- `total`, `mean`, `count`, and `circular_mean` reduce over a group. With `by=`, they reduce over the members that
+- `reduction` reduces over a group, with the kinds `'sum'`, `'mean'`, `'count'`, and `'circular-mean'`. With `by=`, they reduce over the members that
   share the value of a state, such as the members of one household or one cell.
 - `distributed_delay(value, time, order, conserved=True)` is the material delay of stock-and-flow systems, and the
   smoothing with `conserved=False`.

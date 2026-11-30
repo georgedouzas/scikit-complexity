@@ -38,7 +38,7 @@ class IsingSamplingInteraction(SpinSamplingInteraction):
         >>> ising = IsingSamplingInteraction('ising', target='spins')
         >>> other = SimpleNamespace(spin=var('t'))
         >>> ising.energy(SimpleNamespace(target=SimpleNamespace(spin=var('s'), J=1, h=var('h'), other=other)))
-        -h*s - s*neighbors(t, reduce='sum')
+        -h*s - s*neighbors(t, kind='sum')
     """
 
     def __init__(self, label: str, *, target: Role, state: str = 'spin') -> None:

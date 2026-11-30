@@ -185,7 +185,6 @@ class CircadianClockSystem(BaseSystem):
         1.2
     """
 
-    field = 'biology/systems_biology'
     topics = ('circadian rhythm', 'oscillations', 'gene regulation')
     references = ('Goldbeter 1995', 'Trzaska 2023')
     until = 240.0

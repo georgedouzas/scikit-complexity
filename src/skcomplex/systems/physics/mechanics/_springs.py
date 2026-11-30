@@ -158,7 +158,6 @@ class TwoMassSpringDamperSystem(BaseSystem):
         2.0
     """
 
-    field = 'physics/mechanics'
     topics = ('mechanics', 'ode', 'oscillation', 'normal modes', 'forcing')
     references = ('Ryzhov et al. 2021',)
     until = 30.0

@@ -63,7 +63,6 @@ class GraphIsingSystem(systems.BaseSystem):
         10
     """
 
-    field = 'physics/statistical_mechanics'
     topics = ('network', 'Monte Carlo', 'phase transition', 'spins')
     references = ('Argun et al. 2021', 'Dorogovtsev, Goltsev, and Mendes 2008')
     until = 200

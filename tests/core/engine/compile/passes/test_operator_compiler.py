@@ -54,8 +54,16 @@ class QubitSpace:
 class ExchangeInteraction(Interaction):
     """Isotropic exchange of every pair of neighbouring spins, set from the namespace of the pair."""
 
-    def __init__(self, label: str, *, among: Role, J: float = 1.0, along: bool = True) -> None:
-        super().__init__(label, among=among, along=along)
+    def __init__(
+        self,
+        label: str,
+        *,
+        among: Role,
+        J: float = 1.0,
+        along: str | None = 'edges',
+        along_params: dict[str, object] | None = None,
+    ) -> None:
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.J = J
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -207,8 +215,8 @@ def test_observable_evaluator_reads_local_magnetization():
     """Test that a group observable gives one expectation of the local z per site, and their sum."""
     system = _chain(8, ['up', 'down'] * 4)
     observables = [
-        Observable('sz', local_z, group='chain', reduce=np.asarray),
-        Observable('total', local_z, group='chain', reduce='sum'),
+        Observable('sz', local_z, group='chain', kind=np.asarray),
+        Observable('total', local_z, group='chain', kind='sum'),
     ]
     problem = QuantumCompiler(observables=observables).prepare(system).run().problem_
     values = ObservableEvaluator(problem).prepare().evaluate(0.0, problem.initial_state, problem.initial_parameters)

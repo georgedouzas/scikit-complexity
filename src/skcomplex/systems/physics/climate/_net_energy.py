@@ -176,7 +176,6 @@ class EnergyReturnSystem(BaseSystem):
         20.0
     """
 
-    field = 'physics/climate'
     topics = ('energy', 'net energy', 'stocks and flows', 'system dynamics', 'ode')
     references = ('Mobus 2022',)
     until = 250.0

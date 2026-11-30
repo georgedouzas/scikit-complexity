@@ -137,7 +137,6 @@ class NextGenerationReservoirSystem(BaseSystem):
         ('reservoir.v', 'reservoir.v[-1]')
     """
 
-    field = 'computer_science/neural_networks'
     topics = ('neural network', 'reservoir computing', 'next generation', 'lags', 'discrete map')
     references = ('Gauthier et al. 2021', 'Cestnik and Martens 2025')
     until = 200

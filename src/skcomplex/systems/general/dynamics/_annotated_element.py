@@ -12,11 +12,11 @@ from ....core.components.elements import Element, Quantity
 class AnnotatedElement(Element):
     """An element of values by name, with the allowed values and quantities of some.
 
-    It holds what a class would write in `Annotated`, for values known only as data. The values
-    `{'n': 40.0}` with `allowed={'n': RealSet.closed_open(0, oo)}` and `quantities={'n': 'people'}` are read as
-    `n: Annotated[float, RealSet.closed_open(0, oo), Quantity('people')] = 40.0`, so a negative `n` is rejected and the
-    conservation monitor follows the people. The generic systems that build one element from a mapping of states, such
-    as `DynamicalSystem` and `StockFlowSystem`, build this element.
+    It holds what a class would write in `Annotated`, for values known only as data. The values `{'n': 40.0}` with
+    `allowed={'n': RealSet.closed_open(0, oo)}` and `quantities={'n': 'people'}` are read as `n: Annotated[float,
+    RealSet.closed_open(0, oo), Quantity('people')] = 40.0`, so a negative `n` is rejected and the conservation
+    monitor follows the people. The generic systems that build one element from a mapping of states, such as
+    `DynamicalSystem` and `StockFlowSystem`, build this element.
 
     Unlike `Element`, whose subclass writes the allowed values and quantities in `Annotated` on its arguments, it takes
     them as data. Choose it when the names of the values are known only when a system is built.

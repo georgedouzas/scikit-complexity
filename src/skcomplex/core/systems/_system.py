@@ -261,15 +261,15 @@ class System(BaseSystem):
             if entry is not None:
                 names[str(symbol)] = f'{LayoutSpec._get_display_name(entry.name)}{indices.get(read.side, "")}'
         argument = self._get_readable(kernel.argument, names)
-        weight = '' if str(kernel.weight) == '1' else f', weight={self._get_readable(kernel.weight, names)}'
-        return f"neighbors({argument}{weight}, reduce='{kernel.kind}')"
+        weight = '' if str(kernel.weight) == '1' else f', weights={self._get_readable(kernel.weight, names)}'
+        return f"neighbors({argument}{weight}, kind='{kernel.kind}')"
 
     @staticmethod
     def _get_readable_rules(problem: BaseProblemSpec, entries: Sequence[EntrySpec]) -> dict[str, str]:
         """Return the local rules of a problem as text, by the states they set.
 
         A rule reads the ordered values of the neighbours of a cell, such as
-        `life(neighbors(cells.alive, reduce='each'))`, and the rules of one state run one after the other.
+        `life(neighbors(cells.alive, kind='each'))`, and the rules of one state run one after the other.
         """
         names = {entry.name: entry.generic_names for entry in entries}
         display = LayoutSpec._get_display_name
@@ -277,7 +277,7 @@ class System(BaseSystem):
         for step in getattr(problem, 'lattice', None) or ():
             if not isinstance(step, RuleKernel):
                 continue
-            reads = ', '.join(f"neighbors({display(state.name)}, reduce='each')" for state in step.reads)
+            reads = ', '.join(f"neighbors({display(state.name)}, kind='each')" for state in step.reads)
             for state in step.targets:
                 for name in names.get(state.name, ()):
                     rules.setdefault(display(name), []).append(f'{step.name}({reads})')

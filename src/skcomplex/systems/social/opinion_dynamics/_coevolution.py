@@ -17,7 +17,7 @@ from sage.sets.real_set import RealSet
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.laws.utils import neighbors, uniform, where
+from ....core.components.laws.utils import draw, neighbors, where
 from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -170,7 +170,10 @@ class SeparationInteraction(Interaction):
             The opinion of the end that acts, 0 or 1.
 
         along:
-            The edges the laws run on, `True` for the edges of the network of the voters.
+            The edges the laws run on, `'edges'` for the edges of the network of the voters.
+
+        along_params:
+            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import SeparationInteraction
@@ -187,9 +190,10 @@ class SeparationInteraction(Interaction):
         among: Role,
         keep: str = 'source',
         opinion: float = 1.0,
-        along: bool | str = True,
+        along: str | None = 'edges',
+        along_params: dict[str, object] | None = None,
     ) -> None:
-        super().__init__(label, among=among, along=along)
+        super().__init__(label, among=among, along=along, along_params=along_params)
         self.keep = keep
         self.opinion = opinion
 
@@ -202,7 +206,9 @@ class SeparationInteraction(Interaction):
         """
         super()._prepare(context)
         request = {'toward': self._get_weight, 'keep': self.keep}
-        self.laws_: list[BaseLaw] = [UpdateLaw('rewire', self._get_chance(context), request_params=request)]
+        self.laws_: list[BaseLaw] = [
+            UpdateLaw(None, self._get_chance(context), request='rewire', request_params=request),
+        ]
 
     def _get_weight(self, node: SimpleNamespace) -> object:
         """Return the weight of a candidate node as a new end.
@@ -264,7 +270,6 @@ class CoevolvingVoterSystem(BaseSystem):
         True
     """
 
-    field = 'social/opinion_dynamics'
     topics = ('opinion', 'voter', 'adaptive network', 'rewiring', 'fragmentation')
     references = ('Holme and Newman 2006', 'Vazquez, Eguíluz, and San Miguel 2008', 'Thurner et al. 2018')
     until = 200
@@ -333,7 +338,7 @@ class CoevolvingVoterSystem(BaseSystem):
         voter = namespace.target
         discordant = neighbors(abs(voter.other.opinion - voter.opinion))
         copying = voter.activity * (1 - voter.rewiring) * discordant / (neighbors(1) + SMALLEST_DEGREE)
-        return where(uniform('u') < copying, 1 - voter.opinion, voter.opinion)
+        return where(draw('u', 'uniform') < copying, 1 - voter.opinion, voter.opinion)
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
@@ -401,7 +406,6 @@ class JoinAClubSystem(BaseSystem):
         'ClubMemberElement'
     """
 
-    field = 'social/opinion_dynamics'
     topics = ('opinion', 'spins', 'clubs', 'adaptive network', 'heat bath')
     references = ('Thurner et al. 2018', 'Biely, Hanel, and Thurner 2009')
     until = 150
@@ -436,8 +440,8 @@ class JoinAClubSystem(BaseSystem):
         agent = namespace.target
         field = neighbors(2 * agent.other.opinion - 1) + agent.appeal
         joining = 1 / (1 + exp(-2 * agent.beta * field))
-        choice = where(uniform('u') < joining, 1, 0)
-        return where(uniform('d') < agent.deciding, choice, agent.opinion)
+        choice = where(draw('u', 'uniform') < joining, 1, 0)
+        return where(draw('d', 'uniform') < agent.deciding, choice, agent.opinion)
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""

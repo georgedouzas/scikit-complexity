@@ -20,7 +20,7 @@ from skcomplex.core.components.laws import (
     RateLaw,
     UpdateLaw,
 )
-from skcomplex.core.components.laws.utils import count, mean, neighbors, series, total
+from skcomplex.core.components.laws.utils import neighbors, reduction, series
 from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, NetworkSpace, RadiusNeighborhood
 from skcomplex.core.engine.backends import NumbaBackend
 from skcomplex.core.engine.solvers import (
@@ -187,7 +187,7 @@ class _Consensus(Interaction):
         """Set the pull toward the neighbours or toward the mean."""
         super()._prepare(context)
         x = context.target.x
-        pull = neighbors(context.target.other.x - x) if self.over == 'neighbours' else mean(x) - x
+        pull = neighbors(context.target.other.x - x) if self.over == 'neighbours' else reduction(x, kind='mean') - x
         self.laws_: list[BaseLaw] = [RateLaw(x.diff(context.t), pull)]
 
 
@@ -199,7 +199,7 @@ def test_prepare_writes_reductions_readably():
         elements=[nodes, crowd],
         interactions=[_Consensus('consensus'), _Consensus('pull', target='crowd', over='group')],
     ).prepare()
-    assert system.equations_['nodes.x[i]'] == "neighbors(-nodes.x[i] + nodes.x[j], reduce='sum')"
+    assert system.equations_['nodes.x[i]'] == "neighbors(-nodes.x[i] + nodes.x[j], kind='sum')"
     assert system.equations_['crowd.x[i]'] == 'mean(crowd.x) - crowd.x[i]'
     assert not any(re.search(r'(?<![\w.])_\w', equation) for equation in system.equations_.values())
 
@@ -231,7 +231,7 @@ def test_prepare_writes_local_rules_by_their_names():
     """Test that local rules appear in the equations by name and the neighbours they read, one after the other."""
     cells = Element('cells', values={'alive': [0.0, 1.0, 0.0]}, space=LatticeSpace(3))
     system = System(elements=[cells], interactions=[_Rules('rules')]).prepare()
-    reads = "neighbors(cells.alive, reduce='each')"
+    reads = "neighbors(cells.alive, kind='each')"
     assert system.equations_ == {'cells.alive[i]': f'keep({reads}), then parity({reads})'}
 
 
@@ -413,20 +413,31 @@ class _Attraction(Interaction):
         """Set the pull of every member towards the others."""
         super()._prepare(context)
         x = context.target.x
-        self.laws_: list[BaseLaw] = [RateLaw(x.diff(context.t), total(context.target.other.x - x) / count())]
+        self.laws_: list[BaseLaw] = [
+            RateLaw(x.diff(context.t), reduction(context.target.other.x - x) / reduction(1, kind='count')),
+        ]
 
 
 class _Majority(Interaction):
     """Interaction that pulls every member of a hyperedge towards the mean of its members."""
 
-    def __init__(self, label: str, *, among: Role = 'nodes', along: bool | str | None = 'hyperedges') -> None:
-        super().__init__(label, among=among, along=along)
+    def __init__(
+        self,
+        label: str,
+        *,
+        among: Role = 'nodes',
+        along: str | None = 'hyperedges',
+        along_params: dict[str, object] | None = None,
+    ) -> None:
+        super().__init__(label, among=among, along=along, along_params=along_params)
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the pull towards the mean of the members of the hyperedge."""
         super()._prepare(context)
         s = context
-        self.laws_ = [RateLaw(s.member.x.diff(s.t), 2.0 * (mean(s.members.x, over=s.members) - s.member.x))]
+        self.laws_ = [
+            RateLaw(s.member.x.diff(s.t), 2.0 * (reduction(s.members.x, kind='mean', over=s.members) - s.member.x)),
+        ]
 
 
 def test_prepare_names_the_other_members_a_law_reads():
@@ -442,7 +453,7 @@ def test_prepare_names_the_other_members_a_law_reads():
 
 
 def test_prepare_reduces_over_the_members_of_a_hyperedge():
-    """Test that `mean(..., over=s.members)` on a hyperedge pulls its three members to their mean, and others not."""
+    """Test that a mean over `s.members` on a hyperedge pulls its three members to their mean, and others not."""
     space = NetworkSpace(nx.empty_graph(4), hyperedges=[(0, 1, 2)])
     nodes = Element('nodes', values={'x': np.array([3.0, 0.0, 0.0, 5.0])}, space=space)
     system = System(elements=[nodes], interactions=[_Majority('majority')]).prepare()

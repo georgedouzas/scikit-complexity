@@ -90,7 +90,7 @@ nearest = LatticeNeighborhood(((-1, 0), (0, -1), (0, 1), (1, 0)))
 
 def ising(s):
     spin = s.target.spin
-    return [ObjectiveLaw(-spin * sum(neighbors(spin, nearest, reduce='each')) / 1.5, spin)]
+    return [ObjectiveLaw(-spin * sum(neighbors(spin, kind='each', neighborhood=nearest)) / 1.5, spin)]
 
 
 spins = Element('spins', values={'spin': np.ones(256)}, space=LatticeSpace((16, 16)))

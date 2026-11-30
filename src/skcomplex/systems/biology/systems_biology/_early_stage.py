@@ -342,7 +342,6 @@ class EarlyStageFoldingIntermediateSystem(BaseSystem):
         (1, 58)
     """
 
-    field = 'biology/systems_biology'
     topics = ('protein', 'ramachandran', 'early stage', 'heat bath', 'monte carlo')
     references = ('Konieczny et al. 2023', 'Brylinski et al. 2004', 'Brylinski et al. 2005')
     until = 300

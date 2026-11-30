@@ -10,7 +10,7 @@ import numpy as np
 import numpy.typing as npt
 
 from ...components import EntrySpec
-from ...components.laws import EDGE_KINDS, JumpLaw, UpdateLaw
+from ...components.laws import JumpLaw, UpdateLaw
 from ...components.laws._topology_request import _TopologyRequest
 from ...errors import CapacityError, ValidationError
 from ...types import Array, Indices, Pair
@@ -1595,4 +1595,4 @@ class TopologyKernel(BaseKernel):
                 Whether the request adds, removes, or rewires edges of its layer.
         """
         joins = request.edges > 0 or request.independent
-        return request.kind in EDGE_KINDS or (request.kind in {'add-node', 'replace-node'} and joins)
+        return request._is_edge_change() or (request.kind in {'add-node', 'replace-node'} and joins)

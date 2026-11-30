@@ -342,7 +342,7 @@ class FunctionsPass(BasePass):
         for kernel in lowered.kernels.get(UpdateLaw, []):
             for item in kernel.outputs:
                 spec, law = lowered.laws[id(item)]
-                if not isinstance(law, UpdateLaw) or law.order is None or item.target is None:
+                if not isinstance(law, UpdateLaw) or law._get_sequence() is None or item.target is None:
                     continue
                 if not isinstance(spec, KernelSpec):
                     error_msg = f'The update law {law.label!r} has no kernel spec to order its members by.'
@@ -355,7 +355,7 @@ class FunctionsPass(BasePass):
                 )
                 found.setdefault(id(law), (spec, law, []))[2].append(indices)
         return [
-            (np.stack(columns, axis=1), FunctionsPass._get_key_function(spec, law.order, time))
+            (np.stack(columns, axis=1), FunctionsPass._get_key_function(spec, law._get_sequence(), time))
             for spec, law, columns in found.values()
         ]
 
@@ -451,7 +451,7 @@ class FunctionsPass(BasePass):
                 error_msg = (
                     f'The phase {phase.name!r} has the activation {phase.activation!r}, but update laws change all '
                     'members at once, and their phases take only a period and an offset. Remove the activation, or '
-                    'order the members with `UpdateLaw(order=...)`.'
+                    "order the members with `UpdateLaw(schedule='sequential', schedule_params={'order': ...})`."
                 )
                 raise ValidationError(error_msg)
         return [(phase, kernels[phase.name]) for phase in plan if phase.name in kernels]

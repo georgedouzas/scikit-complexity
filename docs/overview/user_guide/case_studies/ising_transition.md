@@ -37,7 +37,7 @@ import numpy as np
 from skcomplex.core.components import Observable
 from skcomplex.systems.physics.statistical_mechanics import IsingSystem
 
-magnetization = Observable('magnetization', group='spins', variable='spin', reduce='mean')
+magnetization = Observable('magnetization', group='spins', variable='spin', kind='mean')
 lattice = IsingSystem(16, temperature=1.8, initial='up')
 tags = lattice.get_tags()
 order = []
@@ -66,7 +66,7 @@ from skcomplex.core.experiments import sweep
 from skcomplex.core.components import Observable
 from skcomplex.systems.physics.statistical_mechanics import IsingSystem
 
-magnetization = Observable('magnetization', group='spins', variable='spin', reduce='mean')
+magnetization = Observable('magnetization', group='spins', variable='spin', kind='mean')
 
 
 def moments(trajectory):

@@ -69,6 +69,20 @@ def test_training_states_no_laws():
     assert _training(truncation=1).prepare(SimpleNamespace()).laws_ == []
 
 
-def test_get_params_lists_the_hyperparameters():
-    """Test that the hyperparameters of the optimizer are parameters of the interaction."""
-    assert {'learning_rate', 'momentum', 'beta1', 'beta2'} <= set(_training().get_params())
+def test_optimizer_params_take_the_defaults_of_the_optimizer():
+    """Test that the settings of the optimizer are its defaults, with the given ones in place of them."""
+    training = _training(optimizer='momentum', optimizer_params={'momentum': 0.5})
+    assert {name: value for name, (value, _) in training._get_hyperparameters().items()} == {
+        'learning_rate': 1e-3,
+        'momentum': 0.5,
+    }
+
+
+@pytest.mark.parametrize(
+    ('optimizer', 'params', 'match'),
+    [('sgd', {'momentum': 0.5}, "unknown key 'momentum'"), ('adam', {'beta1': 1.5}, 'beta1=1.5')],
+)
+def test_optimizer_params_are_checked(optimizer, params, match):
+    """Test that a setting the optimizer does not take, or one outside its domain, raises an error."""
+    with pytest.raises(ValidationError, match=match):
+        _training(optimizer=optimizer, optimizer_params=params)._check()

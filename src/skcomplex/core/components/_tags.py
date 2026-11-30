@@ -12,12 +12,12 @@ from ..enums import DomainTag, LawTag, RandomnessTag, SpaceTag, StructureTag, Ti
 from ..errors import ValidationError
 
 STOCHASTIC_LAWS = frozenset({LawTag.NOISE, LawTag.JUMP, LawTag.SAMPLING})
-DIFFERENTIABLE_LAWS = frozenset({LawTag.RATE, LawTag.UPDATE, LawTag.EQUATION})
+DIFFERENTIABLE_LAWS = frozenset({LawTag.RATE, LawTag.UPDATE, LawTag.CONSTRAINT})
 
 
 @dataclass(frozen=True)
 class Tags(BaseSpec):
-    """A set of tags that say what a component, a solver, or a backend handles.
+    """A spec of the tags that say what a component, a solver, or a backend handles.
 
     They say the times a component runs in, the domains of its values, its spaces, the kinds of its laws, whether it
     draws random numbers, and whether its structure changes, such as a continuous time and rate and noise laws for a
@@ -41,8 +41,8 @@ class Tags(BaseSpec):
             `'phase space'`, and `'curved spacetime'`.
 
         laws:
-            The kinds of the laws, among `'rate'`, `'noise'`, `'jump'`, `'update'`, `'equation'`, `'objective'`, and
-            `'sampling'`, or `None` when the arguments do not show them.
+            The kinds of the laws, among `'rate'`, `'noise'`, `'jump'`, `'update'`, `'constraint'`, `'event'`,
+            `'objective'`, and `'sampling'`, or `None` when the arguments do not show them.
 
         randomness:
             `'deterministic'`, `'stochastic'`, or `None` when the arguments do not show it.
