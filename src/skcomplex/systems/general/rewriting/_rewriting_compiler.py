@@ -225,7 +225,7 @@ class RewritingCompiler(BaseCompiler):
     def _get_arguments_of(interaction: BaseInteraction) -> dict[str, tuple[object, object]]:
         """Return the allowed values and value of each numeric argument, by name."""
         allowed = interaction._get_allowed()
-        roles = interaction.get_declarations()
+        roles = type(interaction)._get_class_declarations()
         params = interaction.get_params(deep=False)
         arguments = {}
         for name in inspect.signature(type(interaction)).parameters:
