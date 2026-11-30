@@ -189,12 +189,12 @@ def _kicked(deviation: float, label: str = 'walker') -> System:
 
 
 def test_simulate_records_the_draws_of_a_law():
-    """Test that a noisy map run with `record_draws=True` holds 100 kicks, each with its deviation."""
+    """Test that a noisy map run with `record_draws=True` holds 100 kicks, each with its scale."""
     trajectory = _kicked(0.5).set_params(random_state=0).prepare().simulate(until=100, record_draws=True)
     record = trajectory.draws.draws['kick.walker_kick']
     assert record.values.size == 100
     assert record.steps.tolist() == list(range(1, 101))
-    assert np.all(record.arguments['deviation'] == 0.5)
+    assert np.all(record.arguments['scale'] == 0.5)
     np.testing.assert_allclose(np.cumsum(record.values), trajectory.get_values('walker.x')[1:])
     assert trajectory.log_probability == pytest.approx(stats.norm.logpdf(record.values, 0, 0.5).sum())
 
