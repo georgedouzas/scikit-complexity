@@ -61,7 +61,7 @@ stream = rng.integers(0, 2, 600).astype(float)
 stream[2::3] = np.logical_xor(stream[0::3], stream[1::3])
 fig, (losses, positions) = plt.subplots(1, 2, figsize=(10, 4))
 for name in ('loss', 'xor_error', 'random_error'):
-    losses.plot(trajectory.times, trajectory.get_values(f'training/{name}'), label=name)
+    losses.plot(trajectory.times, trajectory.get_values(f'solver/{name}'), label=name)
 losses.set_xlabel('epoch')
 losses.set_ylabel('mean squared error')
 losses.set_title('Training')

@@ -126,7 +126,7 @@ these arguments.
   reading member and one column per reduced member. Member `i` then reads `sum_j W_ij a_j`, such as a payoff matrix.
   A vector with one weight per reduced member is a row that every reading member shares, such as the activities of a
   moment. A parameter of a matrix shape, such as `weights=s.W`, gives weights that a schedule, an experiment, or a
-  training interaction changes, as [Shaped parameters](learning_by_gradient_steps.md#shaped-parameters) and
+  training changes, as [Shaped parameters](learning_by_gradient_steps.md#shaped-parameters) and
   [Coupling tensors](learning_by_gradient_steps.md#coupling-tensors) show.
 - `over` names the group by its namespace, such as `over=s.neurons`, when the expression reads no symbol of it.
 

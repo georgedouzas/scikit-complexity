@@ -177,7 +177,7 @@ class PassCompiler(BaseCompiler):
             system.
 
         learning_:
-            The compiler of a system that holds a `TrainingInteraction`, which compiles its nested system into the
+            The compiler of a system whose solver is `GradientDescentSolver`, which compiles its nested system into the
             inner problem of a `LearningProblem`, or `None` for other systems.
 
         probed_:
@@ -396,7 +396,7 @@ class PassCompiler(BaseCompiler):
 
         The compilation is planned along the way.
         """
-        if _LearningCompiler._find_training(system) is not None:
+        if _LearningCompiler._is_learning(self.solver):
             inner = PassCompiler(passes=self.passes)
             self.learning_ = _LearningCompiler(inner, self.backend, self.solver).prepare(system)
             self.compilation_ = None
