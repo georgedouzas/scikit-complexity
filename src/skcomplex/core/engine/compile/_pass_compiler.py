@@ -87,28 +87,28 @@ from ..problems._neighborhood_kernel import NeighborhoodKernel
 from ..problems._partition import Partition
 from ..problems._topology_kernel import TopologyKernel
 from ._base import FIXES, BaseCompiler, BasePass
+from ._cells import DEGREES
+from ._census import CensusPass
+from ._check_fractional_noise import BROWNIAN_HURST
 from ._compilation import Compilation, _Census, _CensusRecord, _Node
+from ._compile_encounters import CompileEncountersPass
+from ._conserved_noise import ConservedNoisePass
+from ._core import PASSES
 from ._field_lowering import FieldLowering
+from ._flatten import FlattenPass
+from ._fractional_form import FractionalFormPass
 from ._issue import Issue
+from ._kernels import KernelsPass
+from ._lattices import LatticeProblemPass
+from ._layout import LayoutPass
 from ._learning_compiler import _LearningCompiler
+from ._linear_programs import LinearProgramsPass
+from ._noise import NoisePass
 from ._observables import ObservableEvaluator, _HeldReduction
+from ._operator_compiler import OperatorCompiler
+from ._orders import OrdersPass
+from ._reduction_lowering import ReductionLowering
 from ._state_inference import _StateInference
-from .passes._cells import DEGREES
-from .passes._census import CensusPass
-from .passes._check_fractional_noise import BROWNIAN_HURST
-from .passes._compile_encounters import CompileEncountersPass
-from .passes._conserved_noise import ConservedNoisePass
-from .passes._core import PASSES
-from .passes._flatten import FlattenPass
-from .passes._fractional_form import FractionalFormPass
-from .passes._kernels import KernelsPass
-from .passes._lattices import LatticeProblemPass
-from .passes._layout import LayoutPass
-from .passes._linear_programs import LinearProgramsPass
-from .passes._noise import NoisePass
-from .passes._operator_compiler import OperatorCompiler
-from .passes._orders import OrdersPass
-from .passes._reduction_lowering import ReductionLowering
 
 COVARIANCE_TOLERANCE = 1e-12
 PROBABILITY_TOLERANCE = 1e-9

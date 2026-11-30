@@ -17,8 +17,8 @@ from skcomplex.core.components.spaces import LatticeSpace, NetworkSpace
 from skcomplex.core.engine._utils import symbol
 from skcomplex.core.engine.backends import NumpyBackend
 from skcomplex.core.engine.compile._observables import ObservableEvaluator
+from skcomplex.core.engine.compile._operator_compiler import OperatorCompiler
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.compile.passes._operator_compiler import OperatorCompiler
 from skcomplex.core.errors import RoleError, ValidationError
 from skcomplex.core.systems import BaseSystem, System
 from skcomplex.core.types import Role

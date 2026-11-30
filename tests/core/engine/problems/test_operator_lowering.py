@@ -10,7 +10,7 @@ from sage.all__sagemath_symbolics import SR, var
 
 from skcomplex.core.components.laws.utils import local_operator
 from skcomplex.core.engine._utils import symbol
-from skcomplex.core.engine.compile.passes._operator_compiler import OperatorCompiler
+from skcomplex.core.engine.compile._operator_compiler import OperatorCompiler
 from skcomplex.core.engine.problems._operator_lowering import OperatorLowering, _LocalOperator, _Operator
 from skcomplex.core.errors import ValidationError
 from skcomplex.systems.physics.common.quantum import ModeElement, QubitElement, mode_space

@@ -42,10 +42,10 @@ from ..problems._transfer_network import _Recorded
 from ..types import AgentsFunction, Declared, ObservableFunction
 from ._base import BaseCompiler, BasePass
 from ._compilation import ACTIVE, _Node
+from ._complex import LowerComplexPass
 from ._flows import TransferLowering
 from ._member_reductions import _MemberReductions
 from ._members import MemberLowering
-from .passes._complex import LowerComplexPass
 
 
 @dataclass(frozen=True)

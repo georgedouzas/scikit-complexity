@@ -1,6 +1,6 @@
 """Test the visual of operator elements and groups."""
 
-from skcomplex.core.engine.compile.passes._operator_compiler import OperatorCompiler
+from skcomplex.core.engine.compile._operator_compiler import OperatorCompiler
 from skcomplex.core.engine.viz._expectation import ExpectationVisual
 from skcomplex.core.systems import System
 from skcomplex.systems.physics.common.quantum import QubitElement

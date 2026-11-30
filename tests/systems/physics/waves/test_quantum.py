@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 from skcomplex.core.components.spaces import LatticeSpace, NetworkSpace
-from skcomplex.core.engine.compile.passes._operator_compiler import OperatorCompiler
+from skcomplex.core.engine.compile._operator_compiler import OperatorCompiler
 from skcomplex.core.engine.solvers import ETDRK4Solver
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.core.errors import ValidationError

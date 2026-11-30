@@ -14,7 +14,7 @@ from sage.all__sagemath_symbolics import SR
 from ...components.spaces import LatticeSpace
 from ...errors import ValidationError
 from ...types import Array
-from ..compile.passes._operator_compiler import OperatorCompiler
+from ..compile._operator_compiler import OperatorCompiler
 from ..problems import BaseProblem, CompiledElement, Frame
 from ..problems._base_problem import _CompiledAgents
 from ..problems._operator_kernel import OperatorKernel
