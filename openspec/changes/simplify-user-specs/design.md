@@ -666,6 +666,51 @@ Documented but ignored, for the user to decide:
   as private test functions parametrised over every concrete solver, backend, law, analysis, and experiment, and over
   sample systems of each form, where it checks that the declared tags agree with the compiled problem and that the
   default solver fits. A public `check_*` function would add API that only the tests use, so it stays in the tests.
+- **Solver methods (8.3.2).** Each family of schemes is one solver whose `method` picks the scheme, and whose
+  `method_params` holds the settings of the scheme, as scikit-learn pairs `metric` with `metric_params`.
+  `SDESolver(method='euler-maruyama' | 'heun' | 'milstein', dt)` replaces `EulerMaruyamaSolver`, `HeunSolver`,
+  `MilsteinSolver`, and the abstract SDE base. `SplitSolver(method='imex-euler' | 'imex2' | 'crank-nicolson' |
+  'etdrk4', dt)` replaces `IMEXEulerSolver`, `IMEX2Solver`, `CrankNicolsonSolver`, and `ETDRK4Solver`.
+  `FractionalSolver(method='abm' | 'l1' | 'grunwald-letnikov', dt, method_params)` replaces `CaputoSolver`,
+  `ConvolutionSolver`, `FractionalABMSolver`, `L1Solver`, and `GrunwaldLetnikovSolver`, with `memory` in
+  `method_params` of `'l1'` and `'grunwald-letnikov'`. `RungeKuttaSolver(method='euler' | 'rk4' | 'ssprk', dt,
+  method_params)` replaces `EulerSolver`, `RK4Solver`, and `SSPRKSolver`, with `order` and `cfl` in `method_params`
+  of `'ssprk'`. `SymplecticSolver(order=2 | 4, dt)` replaces `VelocityVerletSolver` and `Yoshida4Solver`.
+  `OptimalControlSolver(method='collocation' | 'pontryagin', objective, terminal, sense, max_iterations,
+  method_params)` replaces `CollocationSolver` and `PontryaginSolver`. The settings of collocation are `nodes`,
+  `scheme`, `optimizer`, and `tolerance`, and those of Pontryagin are `nodes`, `relaxation`, and `tolerance`, since
+  the two methods take other defaults for the number of nodes and the tolerance. The `method` of collocation, the
+  method of `scipy.optimize.minimize`, became the setting `optimizer`, because `method` now names the approach. The
+  default methods are the ones `'auto'` picked before, Euler-Maruyama, ABM, RK4, and collocation, so
+  `DEFAULT_SOLVERS` still maps each form to a class and the runtime picks `OptimalControlSolver()` for an objective in
+  continuous time. `SplitSolver` defaults to `'imex-euler'`, `SymplecticSolver` to order 2, velocity Verlet, and a
+  `RungeKuttaSolver` keeps the step `1e-3` of Euler and RK4, so a call site of `SSPRKSolver()` became
+  `RungeKuttaSolver(method='ssprk', dt=0.01)` to keep its step.
+- **Checks and tags of the methods (8.3.2).** A solver with methods lists them in the private class attribute
+  `_methods`, from each method to the defaults of its settings, as scikit-learn lists `_parameter_constraints`.
+  `BaseSolver._check` refuses an unknown method, a `method_params` that is no dict, and a key the method does not
+  take, naming the solver and the parameter, and `_get_method_params` returns the defaults updated by
+  `method_params`. Each solver then checks the values of its settings, such as the order of `'ssprk'`. The tags are
+  those of the method, narrowed where the old classes differed: Euler-Maruyama fires jumps and renewals, Heun runs
+  linear programs, Milstein runs diagonal noise only, Euler runs systems without space, RK4 fires renewals and runs
+  bilinear laws, constraints, jumps, and linear programs, the strong stability preserving steps run no events, and
+  collocation runs no boundary laws and no space. A `TagError` names a solver with methods with its method, such as
+  `SDESolver(method='milstein')`, and the advice of the simulation, the solver page of the documentation, and the
+  common check suite go through every method. The numerics are unchanged, and every check of a step that only some
+  variants made, such as a positive `dt`, now holds for every method.
+- **Monte Carlo (8.3.2).** `MonteCarloSolver` was `LatticeSolver` with other tags and the same stepping, so it became
+  part of `LatticeSolver` with no option: `LatticeSolver` solves the forms lattice dynamics and Monte Carlo sampling
+  and runs sampling laws besides its own. An option that only narrowed the tags would be a second way to say the same.
+- **Fractional noise (8.3.2).** `FractionalEulerMaruyamaSolver` stays its own solver. It solves stochastic
+  differential equations of integer order driven by fractional noise, not fractional derivatives, takes its own
+  settings `horizon` and `max_increments`, and draws all its increments up front, so it shares neither the problem nor
+  the stepping of `FractionalSolver`.
+- **Intermediate bases (8.3.2).** `BaseObjectiveSolver` held one method only, so it is gone: its
+  `_get_objective_function` is a private method of `Solver`, the common base of `MinimizeSolver`,
+  `GradientFlowSolver`, and `MetropolisSolver`, which now derive from `Solver`. `Solver` stays, since it is not a
+  middle layer: it holds what every problem of the general compiler needs besides its laws, the events, renewals,
+  delays, boundary laws, warm up, and stability warning that about twenty solvers share, while `BaseSolver` also
+  serves the solvers of rewriting, operators, and learning, whose problems have none of these.
 
 ### Duplicates across packages (decided by the user, 2026-11-29)
 

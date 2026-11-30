@@ -1589,7 +1589,7 @@ def test_validate_noise_with_an_optimal_control_solver():
     system = System(elements=[PlantElement('plant')], interactions=[_plant(noisy=True)])
     issues = PassCompiler(solver=OptimalControlSolver(method='pontryagin')).prepare(system).report_.errors
     issue = next(issue for issue in issues if issue.code == 'solver-unsupported')
-    assert 'OptimalControlSolver does not fit the law forms noise' in issue.message
+    assert "OptimalControlSolver(method='pontryagin') does not fit the law forms noise" in issue.message
 
 
 class SpinElement(Element):

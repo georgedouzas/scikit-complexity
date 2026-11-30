@@ -22,19 +22,15 @@ from ._solver import Solver
 class SDESolver(Solver):
     """A solver of stochastic differential equations with a fixed step.
 
-    Each step of length `h` adds the drift and one random increment `dW` of variance `h` of the noise, such as the
-    daily shocks of a stock price. The scheme is the `method`:
-
-    - `'euler-maruyama'` sets `x + f(x) h + g(x) dW`, the drift `f` plus the noise `g` times the increment, such as a
-      stock price of 100 that ends near 131 after a year in one run. It is the default for noise in continuous time.
-    - `'heun'` takes the predictor `X~ = X + f(X) h + g(X) dW` and the corrector `X + (f(X) + f(X~)) h / 2 + g(X) dW`,
-      which averages the drift over the step, so it is of strong order 1 for noise of fixed size.
-    - `'milstein'` is the derivative-free scheme of Platen. It takes a helper value `Y = X + f h + g sqrt(h)` and
-      corrects the noise by `(g(Y) - g(X)) (dW^2 - h) / (2 sqrt(h))`, so it is of strong order 1 for diagonal noise
-      whose size depends on the state.
-
-    The steps stop at breakpoints, read delays by straight lines between steps, and find events within them. It solves
-    stock prices, diffusing particles, and noisy genes.
+    Each step of length `h` adds the drift `f` and the noise `g` times a random increment `dW` of variance `h`, such
+    as the daily shocks of a stock price, and the `method` picks the scheme. `'euler-maruyama'`, the default for noise
+    in continuous time, sets `x + f(x) h + g(x) dW`, so a stock price of 100 ends near 131 after a year in one run.
+    `'heun'` corrects the step with the drift averaged over its start and its predicted end and keeps the noise of the
+    start, so it is of strong order 1 for noise of fixed size. `'milstein'`, the derivative-free scheme of Platen,
+    corrects the noise by `(g(Y) - g(X)) (dW^2 - h) / (2 sqrt(h))` at the helper value `Y = X + f h + g sqrt(h)`, so it
+    is of strong order 1 for diagonal noise whose size depends on the state. The steps stop at breakpoints, read
+    delays by straight lines between steps, and find events within them. It solves stock prices, diffusing particles,
+    and noisy genes.
 
     Read more in the user guide, under Solvers.
 
@@ -52,13 +48,9 @@ class SDESolver(Solver):
     Examples:
         >>> from skcomplex.core.engine.solvers import SDESolver
         >>> from skcomplex.systems.economics.finance import GeometricBrownianMotionSystem
-        >>> for method in ('euler-maruyama', 'heun', 'milstein'):
-        ...     solver = SDESolver(method=method, dt=0.01)
-        ...     system = GeometricBrownianMotionSystem(solver=solver, random_state=0).prepare()
-        ...     print(system.simulate(until=1, dt=1).get_values('asset.price').round(2).tolist())
-        [100.0, 131.0]
+        >>> system = GeometricBrownianMotionSystem(solver=SDESolver('heun', dt=0.01), random_state=0).prepare()
+        >>> system.simulate(until=1, dt=1).get_values('asset.price').round(2).tolist()
         [100.0, 131.01]
-        [100.0, 130.8]
     """
 
     _methods: ClassVar[Mapping[str, Mapping[str, object]]] = {'euler-maruyama': {}, 'heun': {}, 'milstein': {}}
@@ -144,7 +136,7 @@ class SDESolver(Solver):
         return state + (drift + field(end, predictor, p)) * step / 2 + diffusion
 
     def _increment_milstein(self, time: float, state: Array, p: Array, step: float | Array, noise: Array) -> Array:
-        """Return the state after one derivative-free Milstein step with given Wiener increments."""
+        """Return the state after one Milstein step with given Wiener increments."""
         problem, diffusion = self.problem_, self._get_diffusion()
         drift = self._get_drift()(time, state, p)
         amplitudes = diffusion(time, state, p)
@@ -261,7 +253,7 @@ class SDESolver(Solver):
         )
 
     def _advance(self, t: float, x: Array, p: Array, until: float) -> Array:
-        """Integrate the drift and the noise from time `t` to time `until` in steps no longer than `dt`.
+        """Integrate the drift and the noise from time `t` to time `until`.
 
         Euler-Maruyama fires renewals, and runs in compiled code with the Numba backend. The other methods take the
         path of delays and events throughout.

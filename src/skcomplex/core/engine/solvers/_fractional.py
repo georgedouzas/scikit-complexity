@@ -29,24 +29,13 @@ class FractionalSolver(Solver):
 
     A state of order `alpha` follows `D^alpha x = f(t, x)`, whose rate remembers the whole past of the state, such as
     the slow relaxation of a polymer from 1 to 0.43 in one time unit, and a state of order 1 follows `dx/dt = f(t, x)`.
-    The scheme is the `method`:
-
-    - `'abm'`, the default, is the Adams-Bashforth-Moulton method of Diethelm, Ford, and Freed. It solves
-      `x(t) = x_0 + (1 / Gamma(alpha)) int_0^t (t - s)^(alpha - 1) f(s, x(s)) ds`, the same equation written as an
-      integral over the past, with a rectangle rule that predicts the next state and a trapezoidal rule that corrects
-      it, so it is of order `1 + alpha`. States of order 1 take Heun steps.
-    - `'l1'` draws the state as straight lines between grid points inside the fractional integral, so a step sets
-      `Gamma(2 - alpha) dt^alpha f(t_(k-1), x_(k-1)) = sum_(j=0)^(k-1) b_j (x_(k-j) - x_(k-j-1))` with the weights
-      `b_j = (j + 1)^(1 - alpha) - j^(1 - alpha)`. It is of order 1 and suits orders below 1 with a smooth solution.
-    - `'grunwald-letnikov'` sets `dt^alpha f(t_(k-1), x_(k-1)) = sum_(j=0)^k w_j (x_(k-j) - x_0)` with the weights
-      `w_j = (-1)^j binomial(alpha, j)`, so it is of order 1.
-
-    The explicit schemes `'l1'` and `'grunwald-letnikov'` take explicit Euler steps for states of order 1 and accept
-    the setting `memory` in `method_params`, the length of time over which the history enters with its exact weights,
-    or `None`, the default, for the whole run. The history older than the window enters through exponential modes
-    fitted to the weights, so a step costs the same however long the run. The solver keeps the history of the run on
-    the grid `t0 + k dt` from the start of the run. A change of a fractional state between frames starts a new history
-    from the changed state, and a change of a state of order 1 goes on. It solves materials with memory, anomalous
+    The `method` picks the scheme. `'abm'`, the default, is the predictor and corrector of Adams, Bashforth, and
+    Moulton as Diethelm, Ford, and Freed propose, of order `1 + alpha`, with Heun steps for states of order 1. `'l1'`
+    draws the state as straight lines between grid points inside the fractional integral, and `'grunwald-letnikov'`
+    weighs the past moves by `w_j = (-1)^j binomial(alpha, j)`. Both are explicit, of order 1, take explicit Euler
+    steps for states of order 1, and take `memory` in `method_params`, the length of time over which the history enters
+    with its exact weights, or `None` for the whole run, while older history enters through fitted exponential modes.
+    A change of a fractional state between frames starts a new history. It solves materials with memory, anomalous
     diffusion, and epidemics with memory.
 
     Read more in the user guide, under Solvers.
@@ -71,11 +60,8 @@ class FractionalSolver(Solver):
     Examples:
         >>> from skcomplex.core.engine.solvers import FractionalSolver
         >>> from skcomplex.systems.mathematics.fractional_dynamics import FractionalRelaxationSystem
-        >>> for method in ('abm', 'l1', 'grunwald-letnikov'):
-        ...     system = FractionalRelaxationSystem(order=0.5, solver=FractionalSolver(method, dt=0.001)).prepare()
-        ...     print(system.simulate(until=1, dt=1).get_values('relaxation.x').round(2).tolist())
-        [1.0, 0.43]
-        [1.0, 0.43]
+        >>> system = FractionalRelaxationSystem(order=0.5, solver=FractionalSolver('l1', dt=0.001)).prepare()
+        >>> system.simulate(until=1, dt=1).get_values('relaxation.x').round(2).tolist()
         [1.0, 0.43]
     """
 
@@ -109,7 +95,7 @@ class FractionalSolver(Solver):
         )
 
     def _check(self) -> None:
-        """Raise an error for an unknown method, a step that is not positive, or a memory that is not positive.
+        """Raise an error for an unknown method, a bad step, or a bad memory.
 
         Raises:
             ValidationError:
@@ -224,25 +210,28 @@ class FractionalSolver(Solver):
         self._state = self._get_bounded(time + self.dt, corrected, p)
 
     def _get_weights(self, alpha: Array, count: int) -> Array:
-        """Return the weights `c_0` to `c_count` of the explicit method on the displacements, one column per order."""
+        """Return the weights `c_0` to `c_count` of the explicit method by order."""
         if self.method == 'l1':
             return self._get_l1_weights(alpha, count)
         return self._get_grunwald_letnikov_weights(alpha, count)
 
     def _get_tail(self, alpha: Array, rates: Array, window: int) -> Array:
-        """Return the coefficients of the exponential modes of the weights of the explicit method past a window."""
+        """Return the coefficients of the exponential modes of the weights past a window."""
         if self.method == 'l1':
             return self._get_l1_tail(alpha, rates, window)
         return self._get_grunwald_letnikov_tail(alpha, rates, window)
 
     def _get_gain(self, alpha: Array) -> Array:
-        """Return the factor `g` of the drift of every order, `Gamma(2 - alpha)` for L1 and 1 for Grünwald-Letnikov."""
+        """Return the factor `g` of the drift of every order.
+
+        It is `Gamma(2 - alpha)` for L1 and 1 for Grünwald-Letnikov.
+        """
         if self.method == 'l1':
             return np.asarray(gamma(2 - alpha))
         return np.ones_like(alpha)
 
     def _restart_explicit(self, x: Array) -> None:
-        """Start the history of displacements, the weights, and the exponential modes of the tail."""
+        """Start the history of displacements, the weights, and the modes of the tail."""
         memory = self._get_method_params().get('memory')
         self._window = max(1, round(memory / self.dt)) if isinstance(memory, int | float) else None
         self._rows = _Rows(np.zeros(x.size), self._window)

@@ -1,4 +1,4 @@
-"""Explicit Runge-Kutta integrators of ordinary differential equations with fixed steps."""
+"""Explicit Runge-Kutta integrators of ordinary differential equations."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
@@ -24,21 +24,15 @@ SECOND_ORDER = 2
 class RungeKuttaSolver(Solver):
     """A solver of ordinary differential equations by explicit Runge-Kutta steps.
 
-    It steps the rates `f(t, x)` with steps no longer than `dt`. The scheme is the `method`:
-
-    - `'euler'` sets `x + h f(t, x)` every step of length `h`, so a population that doubles its rate grows from 1 to
-      2.25 over one time unit in two steps of 0.5. It is the rule that Vensim and Stella use by default, so a run with
-      the time step of a model file of those tools matches it step by step. It suits teaching and quick checks.
-    - `'rk4'`, the default, is the classical rule of fourth order, which evaluates the rates four times per step, so
-      its error falls with the fourth power of the step, such as `e` to six places for a population that grows at rate
-      1 over one time unit. With the Numba backend every step of a frame runs in compiled code. It suits smooth flows,
-      such as orbits, oscillators, and epidemics.
-    - `'ssprk'` takes the strong stability preserving steps of Shu and Osher of order 2 or 3. Each step is an average
-      of Euler steps, so a field with shocks, such as a traffic jam, gains no new wiggles and keeps its total. With
-      finite volume fields the step is the smallest of `dt`, `cfl * h / s`, for the cell size `h` and the largest wave
-      speed `s`, and the stability limit of the diffusion. It suits conservation laws with shocks, in traffic, gas
-      flows, and shallow water. Its settings in `method_params` are `order`, 2 or 3 with the default 3, and `cfl`,
-      the Courant number with the default 0.4.
+    It steps the rates `f(t, x)` with steps no longer than `dt`, and the `method` picks the scheme. `'euler'` sets
+    `x + h f(t, x)`, the rule that Vensim and Stella use by default, so a population that doubles its rate grows from 1
+    to 2.25 over one time unit in two steps of 0.5. `'rk4'`, the default, is the classical rule of order 4, which gives
+    `e` to six places for a population that grows at rate 1 over one time unit, and runs every step of a frame in
+    compiled code with the Numba backend. `'ssprk'` takes the strong stability preserving steps of Shu and Osher, each
+    an average of Euler steps, so a traffic jam gains no new wiggles and keeps its total, and with finite volume fields
+    it shortens the step to `cfl * h / s` for the cell size `h` and the largest wave speed `s`. Its `method_params` are
+    `order`, 2 or 3 with the default 3, and `cfl`, the Courant number with the default 0.4. It solves orbits,
+    epidemics, traffic, and shallow water.
 
     Read more in the user guide, under Solvers.
 
@@ -62,14 +56,6 @@ class RungeKuttaSolver(Solver):
         >>> system = ExponentialGrowthSystem(n=1.0, r=1.0, solver=RungeKuttaSolver('euler', dt=0.5)).prepare()
         >>> system.simulate(until=1, dt=1).get_values('population.x').tolist()
         [1.0, 2.25]
-        >>> system = ExponentialGrowthSystem(n=1.0, r=1.0, solver=RungeKuttaSolver('rk4', dt=0.001)).prepare()
-        >>> system.simulate(until=1, dt=1).get_values('population.x').round(6).tolist()
-        [1.0, 2.718282]
-        >>> from skcomplex.systems.physics.fluids import BurgersSystem
-        >>> solver = RungeKuttaSolver('ssprk', dt=0.01)
-        >>> u = BurgersSystem(64, solver=solver).prepare().simulate(until=1, dt=1).get_values('line.u')
-        >>> round(float(u[0].sum()), 6), round(float(u[-1].sum()), 6)
-        (96.0, 96.0)
     """
 
     _methods: ClassVar[Mapping[str, Mapping[str, object]]] = {
@@ -114,7 +100,7 @@ class RungeKuttaSolver(Solver):
         )
 
     def _check(self) -> None:
-        """Raise an error for an unknown method, a step that is not positive, or an order other than 2 or 3.
+        """Raise an error for an unknown method, a bad step, or a bad setting of `'ssprk'`.
 
         Raises:
             ValidationError:
@@ -136,7 +122,7 @@ class RungeKuttaSolver(Solver):
             raise ValidationError(error_msg)
 
     def _prepare(self, context: Problem | None) -> None:
-        """Prepare the stepper, and the smallest spacing of the finite volume fields for `'ssprk'`.
+        """Prepare the stepper and the smallest spacing of the finite volume fields.
 
         Args:
             context:
@@ -223,7 +209,10 @@ class RungeKuttaSolver(Solver):
         return state
 
     def _advance_rk4(self, t: float, x: Array, p: Array, until: float) -> Array:
-        """Integrate the drift in equal RK4 steps no longer than `dt`, with renewals, delays, and events."""
+        """Integrate the drift in equal RK4 steps no longer than `dt`.
+
+        The steps fire renewals, read delays, and find events.
+        """
         if self.problem_.renewals:
             return self._advance_renewals(t, x, p, until, dt=self.dt, step=self._step)
         if BaseSolver._is_hybrid(self.problem_, t, until):

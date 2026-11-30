@@ -192,7 +192,7 @@ def test_solver_with_methods_rejects_an_unknown_setting_of_the_method():
     """Test that a key of `method_params` the method does not take is refused with the settings it takes."""
     with pytest.raises(ValidationError, match=r"unknown key 'order' in `method_params`. The method 'rk4' takes no"):
         RungeKuttaSolver(method_params={'order': 2}).prepare(None)
-    with pytest.raises(ValidationError, match=r"unknown key 'memory' in `method_params`. The method 'ssprk' takes order"):
+    with pytest.raises(ValidationError, match=r"key 'memory' in `method_params`\. The method 'ssprk' takes order"):
         RungeKuttaSolver('ssprk', method_params={'memory': 2}).prepare(None)
 
 

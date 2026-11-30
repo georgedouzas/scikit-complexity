@@ -36,24 +36,15 @@ class SplitSolver(Solver):
     """A solver that steps the linear part of the rates of fields on its own.
 
     The rates of a field split into a linear part `L`, such as the diffusion `D ∇²u` of heat, and the rest `N`, such as
-    a reaction. The linear part is held as a small matrix per Fourier mode for spectral fields and as one sparse matrix
-    over all states for the other fields, so a large step stays stable where an explicit step would blow up. The scheme
-    is the `method`:
-
-    - `'imex-euler'`, of order 1, solves `(I - h L) x_{n+1} = x_n + h N(x_n)`. It is a stable first try on a stiff
-      field.
-    - `'imex2'`, of order 2, solves `(I - h L / 2) x_{n+1} = (I + h L / 2) x_n + h (3 N_n - N_{n-1}) / 2`, the
-      trapezoidal rule for `L` and a guess of `N` from the last two steps. It starts with one Crank-Nicolson step, and a
-      call that does not go on from the time and state of the last call starts again.
-    - `'crank-nicolson'` predicts a trapezoidal step with `N` at the start of the step and corrects it with `N`
-      averaged over the start and the predicted end, so it is of order 2.
-    - `'etdrk4'` solves the linear part of a spectral field exactly per Fourier mode and steps the rest with the
-      exponential time differencing of Cox and Matthews of order 4, with the weights computed by contour integrals as
-      Kassam and Trefethen propose. Linked states of a field use a small matrix exponential per mode, and states
-      outside spectral fields take classical Runge-Kutta steps.
-
-    It solves heat flow, the patterns of reaction and diffusion, such as Gray-Scott and Swift-Hohenberg, and option
-    prices.
+    a reaction, and `L` is held as a small matrix per Fourier mode for spectral fields and as one sparse matrix for the
+    other fields, so a large step stays stable where an explicit step would blow up. The `method` picks the scheme.
+    `'imex-euler'`, of order 1 and a stable first try, solves `(I - h L) x_{n+1} = x_n + h N(x_n)`. `'imex2'`, of order
+    2, takes the trapezoidal rule for `L` and guesses `N` from the last two steps, starting with one Crank-Nicolson
+    step and again after a call that does not go on from the last one. `'crank-nicolson'` predicts a trapezoidal step
+    with `N` at the start and corrects it with `N` averaged over the start and the predicted end, so it is of order 2.
+    `'etdrk4'` solves `L` of a spectral field exactly per Fourier mode and steps `N` by the exponential time
+    differencing of order 4 of Cox and Matthews, with the weights of Kassam and Trefethen. It solves heat flow, the
+    patterns of reaction and diffusion, and option prices.
 
     Read more in the user guide, under Solvers.
 
@@ -76,16 +67,8 @@ class SplitSolver(Solver):
 
     Examples:
         >>> from skcomplex.core.engine.solvers import SplitSolver
-        >>> from skcomplex.systems.physics.heat import HeatDiffusionSystem
-        >>> for method in ('imex-euler', 'imex2', 'crank-nicolson'):
-        ...     system = HeatDiffusionSystem((16, 16), solver=SplitSolver(method=method, dt=0.5)).prepare()
-        ...     u = system.simulate(until=2).get_values('plate.u')
-        ...     print(round(float(u[0].sum()), 6), round(float(u[-1].sum()), 6))
-        16.0 16.0
-        16.0 16.0
-        16.0 16.0
         >>> from skcomplex.systems.physics.pattern_formation import SwiftHohenbergSystem
-        >>> system = SwiftHohenbergSystem(shape=(32, 32), solver=SplitSolver(method='etdrk4', dt=0.25)).prepare()
+        >>> system = SwiftHohenbergSystem(shape=(32, 32), solver=SplitSolver('etdrk4', dt=0.25)).prepare()
         >>> system.simulate(until=1, dt=1).get_values('cells.u').shape
         (2, 1024)
     """
@@ -175,16 +158,15 @@ class SplitSolver(Solver):
             self.blocks_ = [self._get_spectral_block(terms) for terms in groups.values()]
             self._inverses: dict[float, tuple[SuperLU | None, list[ComplexArray]]] = {}
             self._parameters = p.copy()
-            self._check_built(p)
+            self._check_built()
 
-    def _check_built(self, p: Array) -> None:
-        """Forget the steps and the coefficients of the old linear part, and check the new one for `'etdrk4'`.
+    def _check_built(self) -> None:
+        """Forget what the old linear part gave, and check the new one for `'etdrk4'`.
 
         Raises:
             SolverError:
                 The method `'etdrk4'` finds a linear part outside spectral fields.
         """
-        del p
         if self.method == 'imex2':
             self._forget()
         if self.method == 'etdrk4' and self.sparse_ is not None:

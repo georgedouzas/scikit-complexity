@@ -42,7 +42,7 @@ TAGS_ATTRIBUTE = '_tags'
 
 
 def _get_name(side: object) -> str:
-    """Return how an error names one side of a check, such as `RungeKuttaSolver(method='euler')`.
+    """Return how an error names one side of a check, such as `RungeKuttaSolver`.
 
     A solver with several methods is named with its method.
     """

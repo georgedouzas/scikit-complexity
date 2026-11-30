@@ -1,4 +1,4 @@
-"""Solver of lattice dynamics and Monte Carlo sampling that applies every lattice law once per step."""
+"""Solver that applies every law of a lattice once per step."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
@@ -15,15 +15,12 @@ from ._solver import Solver
 class LatticeSolver(Solver):
     """A solver that applies every law of a lattice once per step.
 
-    The laws are local rules, drives, and relaxations, such as rule 30 that sets each cell from itself and its two
-    neighbours. They apply in the order they are declared and read the time at the start of the step, as maps do. The
-    boundary laws apply after every step at its end time, and a relaxation records the size, duration, area, and profile
-    of every cascade as an event. An update law with an activity records every burst of activity connected in space and
-    time as an event, read at the start of the run and at the end of every step. It also runs Monte Carlo sampling,
-    where every unit of time is a sweep that visits each site once and redraws its value by the sampling law of the
-    lattice, such as a spin of a magnet that flips with the Boltzmann weight of its neighbours, so a cold magnet of 64
-    spins lines up within 50 sweeps. It runs cellular automata, the sandpiles of earthquakes, the fires of a forest,
-    magnets, lattice gases, and the opinions of voters on a grid.
+    The laws are local rules, drives, relaxations, and sampling laws, such as rule 30 that sets each cell from itself
+    and its two neighbours, applied in the order they are declared at the time of the start of the step. The boundary
+    laws apply after every step, a relaxation records every cascade, and an update law with an activity records every
+    burst of activity, as events. A sampling law makes every unit of time a Monte Carlo sweep that redraws each site,
+    such as a spin of a magnet that flips with the Boltzmann weight of its neighbours. It runs cellular automata,
+    sandpiles, forest fires, magnets, and the opinions of voters on a grid.
 
     Read more in the user guide, under Solvers.
 
@@ -37,12 +34,6 @@ class LatticeSolver(Solver):
         >>> system = ElementaryAutomatonSystem(30, size=11, solver=LatticeSolver()).prepare()
         >>> system.simulate(until=1).get_values('cells.alive')[-1].astype(int).tolist()
         [0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0]
-        >>> from skcomplex.core.engine.solvers import Step
-        >>> from skcomplex.systems.physics.statistical_mechanics import IsingSystem
-        >>> problem = IsingSystem(size=8, temperature=1.0).prepare().simulate(until=0).problem
-        >>> step = Step(0.0, problem.initial_state, problem.initial_parameters, 50.0)
-        >>> bool(abs(LatticeSolver().prepare(problem).run(step).state_.mean()) > 0.9)
-        True
     """
 
     def _get_tags(self) -> Tags:

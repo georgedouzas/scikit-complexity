@@ -296,7 +296,7 @@ def test_prepare_names_the_solvers_of_a_map_given_an_ode_solver():
     """Test that a map prepared with an ODE solver raises an error naming the map and the solvers that run it."""
     with pytest.raises(
         TagError,
-        match=r'RungeKuttaSolver does not fit the time discrete.*The laws fit .*IterationSolver',
+        match=r"RungeKuttaSolver\(method='rk4'\) does not fit the time discrete.*The laws fit .*IterationSolver",
     ):
         _process('map', RungeKuttaSolver()).prepare()
 

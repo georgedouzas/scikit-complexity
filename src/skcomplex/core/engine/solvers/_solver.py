@@ -65,7 +65,7 @@ class Solver(BaseSolver[Problem]):
             raise SolverError(error_msg)
 
     def _get_objective_function(self, problem: Problem) -> Callable[[Array, Array], tuple[float, Array]]:
-        """Return the function that gives the objective of a static system and its slope over the target states.
+        """Return the function that gives the objective of a static system and its slope.
 
         It turns the sum of the objective laws, such as the energy `(x - 2)^2` of a ball in a well, into a function
         that the solvers of objectives minimise, follow down, or sample by their Boltzmann weight.

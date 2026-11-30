@@ -201,19 +201,21 @@ def _builds(klass):
     return True
 
 
+BACKENDS = [klass for klass in _concrete(BaseBackend) if _builds(klass)]
+
+
 def _variants(klass):
     """Return a solver class built with its defaults, once per method of a solver with methods."""
     return [klass(method=method) for method in klass._methods] if klass._methods else [klass()]
+
+
+SOLVERS = [solver for klass in _concrete(BaseSolver) if _builds(klass) for solver in _variants(klass)]
 
 
 def _name(solver):
     """Return the name of a solver, with its method for a solver with methods."""
     name = type(solver).__name__
     return f'{name}-{solver.method}' if type(solver)._methods else name
-
-
-SOLVERS = [solver for klass in _concrete(BaseSolver) if _builds(klass) for solver in _variants(klass)]
-BACKENDS = [klass for klass in _concrete(BaseBackend) if _builds(klass)]
 
 
 @pytest.mark.parametrize('solver', SOLVERS, ids=_name)

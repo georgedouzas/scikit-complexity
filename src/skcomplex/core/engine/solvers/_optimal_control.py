@@ -173,33 +173,18 @@ class _ControlSolution:
 class OptimalControlSolver(Solver):
     """A solver that finds the controls of a run that minimise a cost.
 
-    A system states the cost with an objective law that names its controls, such as
+    An objective law names the controls and the cost, such as
     `ObjectiveLaw(s.plant.x**2 + s.plant.u**2, controls=[s.plant.u], terminal=...)`, whose running cost adds up over the
-    run and whose terminal cost counts at the end time `until`. The bounds of a control are the allowed values of its
-    element. Without such a law the solver takes the bounded adaptive parameters as controls and the costs from its
-    arguments `objective` and `terminal`, minimised for `sense='min'` and maximised for `'max'`. It solves the whole run
-    from the starting values and then hands it on frame by frame. The approach is the `method`:
-
-    - `'collocation'`, the default, is direct collocation. The states and controls at the points of a time grid become
-      the unknowns of one large optimisation. The trapezoidal scheme asks the states of neighbouring points to differ by
-      the trapezoidal integral of their rates, and the Hermite-Simpson scheme adds a midpoint to every interval. The
-      cost is the sum of the running cost over the points plus the terminal cost, the controls stay within their
-      bounds, and states that cannot be negative stay nonnegative. SciPy's `minimize` solves it with the slope of the
-      cost and of the constraints derived by Sage, such as the fishing effort of 1 that a fishery keeps at the start.
-      Its settings are `nodes`, the number of times of the grid with the default 101, `scheme`, `'trapezoidal'` or the
-      default `'hermite-simpson'`, `optimizer`, the method of `scipy.optimize.minimize`, the default `'SLSQP'` or
-      `'trust-constr'`, and `tolerance`, the tolerance of the optimiser with the default `1e-10`.
-    - `'pontryagin'` follows the maximum principle of Pontryagin. It builds the Hamiltonian `H = L + λ · f` from the
-      running cost `L` and the rates `f` of the states, and derives by Sage the costate equations `λ' = -∂H/∂x` with
-      `λ(T) = ∂φ/∂x` at the end time for the terminal cost `φ`. The controls solve `∂H/∂u = 0` within their bounds, or
-      take the bound that minimises `H` where `H` is linear in them. A forward and backward sweep steps the states
-      forward and the costates backward with Runge-Kutta steps, and moves the controls towards their update until they
-      settle, such as a vaccination rate of 0.153 at the start of an epidemic. It suits smooth problems with few
-      states. Its settings are `nodes`, with the default 201, `relaxation`, the initial weight of the update of the
-      controls at every sweep, between 0 and 1 with the default 0.5, and `tolerance`, the largest relative change of
-      the states, costates, and controls between sweeps at convergence, with the default `1e-6`.
-
-    It solves vaccination plans, the harvest of a fishery, the treatment of a tumour, and the growth of an economy.
+    run and whose terminal cost counts at the end time. Without one, the bounded adaptive parameters are the controls
+    and `objective` and `terminal` the costs, minimised for `sense='min'` and maximised for `'max'`. The whole run is
+    solved at once and then handed on frame by frame, and the `method` picks the approach. `'collocation'`, the
+    default, turns the states and controls on a grid into the unknowns of one optimisation by SciPy's `minimize`, with
+    the trapezoidal or Hermite-Simpson scheme, such as the fishing effort of 1 that a fishery keeps at the start. Its
+    `method_params` are `nodes`, 101, `scheme`, `'hermite-simpson'` or `'trapezoidal'`, `optimizer`, `'SLSQP'` or
+    `'trust-constr'`, and `tolerance`, `1e-10`. `'pontryagin'` derives the costates and the controls that make the
+    Hamiltonian stationary by Sage, and sweeps forward and backward until the controls settle, such as a vaccination
+    rate of 0.153 at the start of an epidemic. Its `method_params` are `nodes`, 201, `relaxation`, the weight of an
+    update between 0 and 1 with the default 0.5, and `tolerance`, `1e-6`. It solves vaccination, harvests, and growth.
 
     Read more in the user guide, under Solvers.
 
@@ -246,11 +231,6 @@ class OptimalControlSolver(Solver):
         RungeKuttaSolver: Steps the rates without controls.
 
     Examples:
-        >>> from skcomplex.systems.economics.resources import OptimalHarvestingSystem
-        >>> system = OptimalHarvestingSystem().prepare()
-        >>> trajectory = system.simulate(until=5.0)
-        >>> system.system_.solver_.method, float(trajectory.get_values('resource.effort')[0].round(3))
-        ('collocation', 1.0)
         >>> from skcomplex.systems.biology.epidemiology import SIRVaccinationSystem
         >>> system = SIRVaccinationSystem().prepare()
         >>> trajectory = system.simulate(until=5.0)
@@ -352,7 +332,7 @@ class OptimalControlSolver(Solver):
         return _ControlSolution(times, full, dict(costates or {}), cost, iterations)
 
     def _check(self) -> None:
-        """Raise an error for an unknown method, sense, scheme, or optimizer, too few nodes, or a bad relaxation.
+        """Raise an error for an unknown or bad setting of the solver or of its method.
 
         Raises:
             ValidationError:

@@ -16,6 +16,8 @@ from skcomplex.core.engine.solvers import OptimalControlSolver, Step
 from skcomplex.core.errors import SolverError, ValidationError
 from skcomplex.core.systems import System
 
+HORIZON = 1.0
+
 
 @pytest.mark.parametrize('method', ['pontryagin', 'collocation'])
 def test_optimal_control_needs_an_objective(linear_quadratic, method):
@@ -105,9 +107,6 @@ def test_default_solver_follows_the_laws(linear_quadratic):
     trajectory = linear_quadratic(cost=False).simulate(until=1.0, dt=0.5)
     np.testing.assert_allclose(trajectory.get_values('plant.u'), 0.0)
     np.testing.assert_allclose(trajectory.get_values('plant.x'), 1.0)
-
-
-HORIZON = 1.0
 
 
 class IntegratorElement(Element):
@@ -286,7 +285,7 @@ def test_pontryagin_rejects_stationarity_without_unique_solution():
         interactions=[regulator],
         solver=OptimalControlSolver(method='pontryagin'),
     )
-    with pytest.raises(SolverError, match="no unique explicit solution. Use the method 'collocation'"):
+    with pytest.raises(SolverError, match=r"no unique explicit solution\. Use the method 'collocation'"):
         system.prepare().simulate(until=1.0)
 
 

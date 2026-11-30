@@ -86,7 +86,11 @@ def test_conserved_noise_keeps_total(backend, method, boundary):
     values = np.random.default_rng(0).random((8, 6))
     space = LatticeSpace((8, 6), boundary={'rho': boundary})
     system = _density(
-        space, _shake, {'rho': values, 'a': 0.5}, solver=SDESolver(method=method, dt=0.01), backend=backend,
+        space,
+        _shake,
+        {'rho': values, 'a': 0.5},
+        solver=SDESolver(method=method, dt=0.01),
+        backend=backend,
     )
     trajectory = system.set_params(random_state=0).prepare().simulate(until=10, dt=1.0)
     sites = trajectory.get_values('f.rho').reshape(len(trajectory.times), -1)

@@ -24,19 +24,16 @@ WEIGHTS = np.array([OUTER_WEIGHT, 1 - 2 * OUTER_WEIGHT, OUTER_WEIGHT])
 
 
 class SymplecticSolver(Solver):
-    """A solver of moving particles by symplectic steps, whose energy stays bounded over long runs.
+    """A solver of moving particles by symplectic steps, stable over long runs.
 
-    It keeps the energy of conservative forces from drifting over long runs, such as a spring that swings from 1 to -1
-    in half a period. With the Numba backend every step of a frame runs in compiled code. The scheme is the `order`:
-
-    - `2` is velocity Verlet. Every step kicks the velocities by half a step, moves the positions, applies the boundary
-      laws, and kicks the velocities again with the accelerations at the new positions, so a step costs one evaluation
-      of the forces. Every state is a position or a velocity, with `dx/dt = v`.
-    - `4` is the method of Yoshida. It splits the states into two blocks whose rates each read only the other block,
-      such as the positions and the momenta of a planet, and composes three velocity Verlet steps of the lengths
-      `w1 h`, `w0 h`, and `w1 h`, with `w1 = 1 / (2 - 2^(1/3))` and `w0 = 1 - 2 w1`.
-
-    It solves Newtonian particles over long runs, in molecules, planets, crowds, and particle beams.
+    The steps keep the energy of conservative forces bounded over long runs, such as a spring that swings from 1 to -1
+    in half a period, and run every step of a frame in compiled code with the Numba backend. The `order` picks the
+    scheme. Order 2 is velocity Verlet, which kicks the velocities by half a step, moves the positions, applies the
+    boundary laws, and kicks the velocities again, for states that are positions and velocities with `dx/dt = v`.
+    Order 4 is the method of Yoshida, which splits the states into two blocks whose rates each read only the other
+    block, such as the positions and the momenta of a planet, and composes three velocity Verlet steps of the lengths
+    `w1 h`, `w0 h`, and `w1 h`, with `w1 = 1 / (2 - 2^(1/3))` and `w0 = 1 - 2 w1`. It solves molecules, planets,
+    crowds, and particle beams.
 
     Read more in the user guide, under Solvers.
 
@@ -66,10 +63,8 @@ class SymplecticSolver(Solver):
     Examples:
         >>> from skcomplex.core.engine.solvers import SymplecticSolver
         >>> from skcomplex.systems.physics.mechanics import HarmonicOscillatorSystem
-        >>> for order in (2, 4):
-        ...     system = HarmonicOscillatorSystem(solver=SymplecticSolver(order=order, dt=0.01)).prepare()
-        ...     print(system.simulate(until=3.1416, dt=3.1416).get_values('mass.x').round(3).tolist())
-        [1.0, -1.0]
+        >>> system = HarmonicOscillatorSystem(solver=SymplecticSolver(order=4, dt=0.01)).prepare()
+        >>> system.simulate(until=3.1416, dt=3.1416).get_values('mass.x').round(3).tolist()
         [1.0, -1.0]
     """
 
@@ -94,7 +89,7 @@ class SymplecticSolver(Solver):
         )
 
     def _check(self) -> None:
-        """Raise an error for an order other than 2 or 4, or an internal step that is not positive.
+        """Raise an error for an order other than 2 or 4, or a step that is not positive.
 
         Raises:
             ValidationError:
@@ -110,7 +105,7 @@ class SymplecticSolver(Solver):
             raise ValidationError(error_msg)
 
     def _prepare(self, context: Problem | None) -> None:
-        """Prepare the stepper and split the states of the problem into the block that drifts and the one that kicks.
+        """Prepare the stepper and split the states into two blocks.
 
         Args:
             context:
@@ -225,7 +220,7 @@ class SymplecticSolver(Solver):
         return state, rates
 
     def _advance_velocity_verlet(self, t: float, x: Array, p: Array, until: float) -> Array:
-        """Integrate positions and velocities in equal velocity Verlet steps no longer than `dt`."""
+        """Integrate positions and velocities in equal velocity Verlet steps."""
         drift = self._get_drift()
         positions, velocities = self.first_, self.second_
         accelerated = self.problem_.accelerated
@@ -262,7 +257,7 @@ class SymplecticSolver(Solver):
         return state
 
     def _advance(self, t: float, x: Array, p: Array, until: float) -> Array:
-        """Integrate the two blocks from time `t` to time `until` in equal steps no longer than `dt`.
+        """Integrate the two blocks from time `t` to time `until` in equal steps.
 
         Args:
             t:
