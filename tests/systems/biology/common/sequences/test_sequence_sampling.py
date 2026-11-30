@@ -211,7 +211,7 @@ def test_row_score_rejects_a_function_that_is_not_callable():
     """Test that a row score of a value raises an error, also when the compiler prepares the system on its space."""
     with pytest.raises(ValidationError, match='callable'):
         _bits(objective=1.0).interactions[0].prepare()
-    with pytest.raises(ValidationError, match='walk: .*callable'):
+    with pytest.raises(ValidationError, match=r'walk: .*callable'):
         PassCompiler().prepare(_bits(objective=1.0))
 
 
