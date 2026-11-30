@@ -145,7 +145,7 @@ class NetworkWalkerElement(Element):
         5
     """
 
-    visual = ('agents', {'color_by': 'steps'})
+    _visual = ('agents', {'color_by': 'steps'})
 
     def __init__(
         self,
@@ -179,7 +179,7 @@ class NetworkStepInteraction(Interaction):
     """
 
     _law_classes = (UpdateLaw,)
-    draws = True
+    _draws = True
 
     def __init__(self, label: str, *, target: Role = 'walkers') -> None:
         super().__init__(label)

@@ -49,7 +49,7 @@ class ClusterNodeElement(Element):
         1.0
     """
 
-    visual = SIZE_VISUAL
+    _visual = SIZE_VISUAL
 
     def __init__(
         self,

@@ -37,4 +37,4 @@ def test_point_holds_one_position_and_velocity_per_member():
 
 def test_point_is_drawn_at_its_position():
     """Test that a point is drawn as a point at its position."""
-    assert PointElement.visual == ('points', {'position': 'x'})
+    assert PointElement._visual == ('points', {'position': 'x'})

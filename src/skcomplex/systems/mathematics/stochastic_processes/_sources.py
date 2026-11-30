@@ -101,7 +101,7 @@ class MarkovChainInteraction(Interaction):
     """
 
     _law_classes = (UpdateLaw,)
-    draws = True
+    _draws = True
 
     def __init__(
         self,

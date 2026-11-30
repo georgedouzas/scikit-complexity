@@ -123,7 +123,7 @@ class HenonHeilesElement(Element):
         0.35
     """
 
-    visual = ('bodies', {'positions': ('x', 'y'), 'trail': None})
+    _visual = ('bodies', {'positions': ('x', 'y'), 'trail': None})
 
     def __init__(self, label: str, *, x: float = 0.0, y: float = 0.1, px: float = 0.35, py: float = 0.0) -> None:
         super().__init__(label)
@@ -209,7 +209,7 @@ class QuadrupoleElement(Element):
         0.5
     """
 
-    visual = ('bodies', {'positions': ('q1', 'q2'), 'trail': None})
+    _visual = ('bodies', {'positions': ('q1', 'q2'), 'trail': None})
 
     def __init__(
         self,

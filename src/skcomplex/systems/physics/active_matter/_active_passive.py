@@ -67,7 +67,7 @@ class FlockingAgentElement(PointElement):
         0.0
     """
 
-    visual = (
+    _visual = (
         'points',
         {'position': 'x', 'radius': 'radius', 'color_by': 'active', 'color_range': (0.0, 1.0)},
     )

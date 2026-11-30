@@ -139,7 +139,7 @@ class BirthDeathInteraction(Interaction):
         [2.0, 2.0, 2.0, 2.0]
     """
 
-    reports: ClassVar[tuple[str, ...]] = ('births', 'deaths', 'arrivals')
+    _reports: ClassVar[tuple[str, ...]] = ('births', 'deaths', 'arrivals')
 
     _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
 

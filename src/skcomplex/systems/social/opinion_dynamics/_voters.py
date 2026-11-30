@@ -106,7 +106,7 @@ class VariantVoterElement(Element):
         ('voters', 'VariantVoterElement', 10)
     """
 
-    visual = ('agents', {'color_by': 'opinion', 'color_range': (0.0, 1.0)})
+    _visual = ('agents', {'color_by': 'opinion', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,
@@ -154,7 +154,7 @@ class VoterElement(Element):
         ('voters', 'VoterElement', 20)
     """
 
-    visual = ('agents', {'color_by': 'opinion', 'color_range': (0.0, 1.0)})
+    _visual = ('agents', {'color_by': 'opinion', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,
@@ -190,7 +190,7 @@ class VariantVotingInteraction(Interaction):
     """
 
     _law_classes = (UpdateLaw,)
-    draws = True
+    _draws = True
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)
@@ -264,7 +264,7 @@ class VoterImitationInteraction(Interaction):
     """
 
     _law_classes = (UpdateLaw,)
-    draws = True
+    _draws = True
 
     def __init__(self, label: str, *, target: Role, update: str = 'random-sequential') -> None:
         super().__init__(label)

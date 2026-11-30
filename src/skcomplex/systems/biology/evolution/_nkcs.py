@@ -116,7 +116,7 @@ class CoevolutionaryClimbingInteraction(Interaction):
         4
     """
 
-    draws = True
+    _draws = True
 
     _law_classes = (UpdateLaw,)
 

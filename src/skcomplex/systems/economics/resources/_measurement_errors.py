@@ -114,7 +114,7 @@ class QuotaHarvestInteraction(Interaction):
         'fisheries'
     """
 
-    draws = True
+    _draws = True
 
     _law_classes = (UpdateLaw,)
 

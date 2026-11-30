@@ -64,7 +64,7 @@ class SiteElement(SubsystemElement):
         3
     """
 
-    visual = ('expectations', {})
+    _visual = ('expectations', {})
 
     def __init__(
         self,

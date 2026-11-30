@@ -155,7 +155,7 @@ class EmployeeElement(Element):
         ('employees', 10)
     """
 
-    visual = ('agents', {'color_by': 'risk', 'color_range': (0.0, 5.0)})
+    _visual = ('agents', {'color_by': 'risk', 'color_range': (0.0, 5.0)})
 
     def __init__(
         self,

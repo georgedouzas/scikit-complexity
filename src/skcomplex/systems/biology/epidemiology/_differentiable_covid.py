@@ -162,8 +162,8 @@ class CovidTransmissionInteraction(Interaction):
     """
 
     _law_classes = (UpdateLaw,)
-    draws = True
-    reparameterized = True
+    _draws = True
+    _reparameterized = True
 
     def __init__(
         self,

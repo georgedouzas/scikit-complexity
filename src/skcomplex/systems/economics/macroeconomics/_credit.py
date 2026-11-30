@@ -251,7 +251,7 @@ class BalanceSheetsInteraction(Interaction):
     """
 
     _law_classes = (UpdateLaw,)
-    draws = True
+    _draws = True
 
     def __init__(self, label: str, *, firms: Role, banks: Role) -> None:
         super().__init__(label)
@@ -367,11 +367,11 @@ class CreditMarketInteraction(MatchingInteraction[SystemView]):
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import CreditMarketInteraction
-        >>> CreditMarketInteraction('credit', requesters='firms', providers='banks').reports[-1]
+        >>> CreditMarketInteraction('credit', requesters='firms', providers='banks')._reports[-1]
         'spread'
     """
 
-    reports: ClassVar[tuple[str, ...]] = (*MatchingInteraction.reports, 'spread')
+    _reports: ClassVar[tuple[str, ...]] = (*MatchingInteraction._reports, 'spread')
 
     def _report_matches(self, matches: list[Match], unmatched: float, system: SystemView) -> None:
         """Report the price, the volume, the unmatched quantity, and the spread.

@@ -72,7 +72,7 @@ class BondSpinElement(Element):
         -1.0
     """
 
-    visual = ('image', {'states': ('spin',), 'low': -1.0, 'high': 1.0})
+    _visual = ('image', {'states': ('spin',), 'low': -1.0, 'high': 1.0})
 
     def __init__(
         self,
@@ -139,7 +139,7 @@ class MattisSpinElement(BondSpinElement):
         -1.0
     """
 
-    visual = ('image', {'states': ()})
+    _visual = ('image', {'states': ()})
 
     def __init__(
         self,

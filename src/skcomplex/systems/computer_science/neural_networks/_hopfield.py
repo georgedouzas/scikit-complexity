@@ -63,7 +63,7 @@ class NeuronElement(Element):
         ('neurons', 4)
     """
 
-    visual = ('agents', {'color_by': 'spin', 'color_range': (-1.0, 1.0)})
+    _visual = ('agents', {'color_by': 'spin', 'color_range': (-1.0, 1.0)})
 
     def __init__(
         self,

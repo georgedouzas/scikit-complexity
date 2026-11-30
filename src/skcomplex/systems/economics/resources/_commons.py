@@ -148,7 +148,7 @@ class CowElement(Element):
         3
     """
 
-    visual = ('agents', {'color_by': 'energy'})
+    _visual = ('agents', {'color_by': 'energy'})
 
     def __init__(
         self,
@@ -214,7 +214,7 @@ class PastureElement(Element):
         4
     """
 
-    visual = ('agents', {'color_by': 'grass', 'color_range': (0.0, 2.0)})
+    _visual = ('agents', {'color_by': 'grass', 'color_range': (0.0, 2.0)})
 
     def __init__(
         self,

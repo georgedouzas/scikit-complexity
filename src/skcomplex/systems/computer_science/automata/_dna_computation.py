@@ -108,7 +108,7 @@ class LigationInteraction(Interaction):
         ((0, 1),)
     """
 
-    draws = True
+    _draws = True
 
     _law_classes = (UpdateLaw,)
 

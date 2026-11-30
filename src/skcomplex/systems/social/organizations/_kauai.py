@@ -163,7 +163,7 @@ class ResidentElement(Element):
         10
     """
 
-    visual = ('agents', {'color_by': 'sentiment', 'color_range': (-1.0, 1.0)})
+    _visual = ('agents', {'color_by': 'sentiment', 'color_range': (-1.0, 1.0)})
 
     def __init__(
         self,
@@ -315,7 +315,7 @@ class SentimentInteraction(Interaction):
         [(1, 0, 0.5)]
     """
 
-    draws = True
+    _draws = True
 
     def __init__(
         self,

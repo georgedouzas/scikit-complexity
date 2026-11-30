@@ -92,7 +92,7 @@ class KeplerBodyElement(Element):
         10.0
     """
 
-    visual = ('bodies', {'positions': ('x', 'y'), 'trail': None, 'marks': _get_star})
+    _visual = ('bodies', {'positions': ('x', 'y'), 'trail': None, 'marks': _get_star})
 
     def __init__(
         self,
@@ -152,7 +152,7 @@ class RotatingFrameBodyElement(Element):
         0.1
     """
 
-    visual = ('bodies', {'positions': ('x', 'y'), 'trail': None, 'marks': _get_primaries})
+    _visual = ('bodies', {'positions': ('x', 'y'), 'trail': None, 'marks': _get_primaries})
 
     def __init__(
         self,

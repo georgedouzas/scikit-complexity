@@ -61,7 +61,7 @@ class WordElement(Element):
         1.0
     """
 
-    visual = ('histograms', {'color_by': 'probability'})
+    _visual = ('histograms', {'color_by': 'probability'})
 
     def __init__(
         self,

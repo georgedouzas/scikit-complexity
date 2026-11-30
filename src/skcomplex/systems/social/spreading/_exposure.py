@@ -53,7 +53,7 @@ class ParticipantElement(Element):
         0.05
     """
 
-    visual = ('sites', {'states': ['infected'], 'low': 0.0, 'high': 1.0})
+    _visual = ('sites', {'states': ['infected'], 'low': 0.0, 'high': 1.0})
 
     def __init__(
         self,
@@ -97,7 +97,7 @@ class ExposureInteraction(Interaction):
     """
 
     _law_classes = (UpdateLaw,)
-    draws = True
+    _draws = True
 
     def __init__(
         self,

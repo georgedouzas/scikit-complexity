@@ -112,7 +112,7 @@ class TwoLevelBirthDeathInteraction(Interaction):
         20
     """
 
-    draws = True
+    _draws = True
 
     _law_classes = (UpdateLaw,)
 

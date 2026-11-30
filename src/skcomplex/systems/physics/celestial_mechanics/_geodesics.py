@@ -65,7 +65,7 @@ class GeodesicParticleElement(Element):
         [0.0, 10.0, 1.5708, 0.0]
     """
 
-    visual = (
+    _visual = (
         'bodies',
         {
             'positions': _get_equatorial_position,

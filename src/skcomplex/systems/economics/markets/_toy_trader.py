@@ -96,7 +96,7 @@ class ToyTraderElement(Element):
         3
     """
 
-    visual = ('agents', {'color_by': 'money'})
+    _visual = ('agents', {'color_by': 'money'})
 
     def __init__(
         self,
@@ -182,13 +182,13 @@ class ToyMarketInteraction(PolicyRuleInteraction[SystemView]):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import ToyMarketInteraction
-        >>> ToyMarketInteraction('market', traders='traders').reports[:2]
+        >>> ToyMarketInteraction('market', traders='traders')._reports[:2]
         ('average_price', 'trades')
     """
 
-    draws = True
+    _draws = True
 
-    reports: ClassVar[tuple[str, ...]] = ('average_price', 'trades', 'money_gini', 'asset_gini')
+    _reports: ClassVar[tuple[str, ...]] = ('average_price', 'trades', 'money_gini', 'asset_gini')
 
     def __init__(
         self,

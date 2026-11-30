@@ -59,7 +59,7 @@ class LearnerElement(Element):
         1.0
     """
 
-    visual = ('histograms', {'color_by': 'temperature', 'histogram_first': True})
+    _visual = ('histograms', {'color_by': 'temperature', 'histogram_first': True})
 
     def __init__(
         self,

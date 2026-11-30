@@ -74,7 +74,7 @@ class ContenderElement(Element):
         ('contenders', 'ContenderElement', 10)
     """
 
-    visual = ('agents', {'color_by': 'strength'})
+    _visual = ('agents', {'color_by': 'strength'})
 
     def __init__(
         self,
@@ -118,7 +118,7 @@ class WanderInteraction(Interaction):
     """
 
     _law_classes = (UpdateLaw,)
-    draws = True
+    _draws = True
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)

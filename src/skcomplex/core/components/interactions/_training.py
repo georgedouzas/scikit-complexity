@@ -107,7 +107,7 @@ class TrainingInteraction(Interaction):
         'adam'
     """
 
-    draws = True
+    _draws = True
 
     _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = ()
 

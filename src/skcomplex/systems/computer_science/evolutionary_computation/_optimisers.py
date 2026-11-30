@@ -104,11 +104,11 @@ class OptimizationInteraction(Interaction):
         'particle-swarm'
     """
 
-    reports: ClassVar[tuple[str, ...]] = ('best', 'mean')
+    _reports: ClassVar[tuple[str, ...]] = ('best', 'mean')
 
     _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
 
-    draws = True
+    _draws = True
 
     def __init__(
         self,

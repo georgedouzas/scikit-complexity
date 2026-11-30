@@ -42,7 +42,7 @@ class SimplexElement(Element):
 
     Attributes:
         default_visual_:
-            How the triangle is drawn by default, the `visual` of its class.
+            How the triangle is drawn by default, the `_visual` of its class.
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import SimplexElement
@@ -81,7 +81,7 @@ class WalkerDensityElement(Element):
 
     Attributes:
         default_visual_:
-            How the node is drawn by default, the `visual` of its class.
+            How the node is drawn by default, the `_visual` of its class.
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import WalkerDensityElement
@@ -89,7 +89,7 @@ class WalkerDensityElement(Element):
         4.0
     """
 
-    visual = ('sites', {'states': ['p'], 'low': 0.0, 'high': 1.0})
+    _visual = ('sites', {'states': ['p'], 'low': 0.0, 'high': 1.0})
 
     def __init__(
         self,

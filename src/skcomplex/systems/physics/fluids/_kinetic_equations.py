@@ -51,7 +51,7 @@ class GasDensityElement(PhaseSpaceDensityElement):
         0.5
     """
 
-    visual = ('image', {'moments': (0,)})
+    _visual = ('image', {'moments': (0,)})
 
 
 class RelaxationTimeInteraction(Interaction):

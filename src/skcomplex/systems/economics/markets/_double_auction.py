@@ -274,11 +274,11 @@ class AuctionLedgerInteraction(PolicyRuleInteraction[SystemView]):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import AuctionLedgerInteraction
-        >>> AuctionLedgerInteraction('ledger', phase='close').reports
+        >>> AuctionLedgerInteraction('ledger', phase='close')._reports
         ('surplus', 'efficiency')
     """
 
-    reports: ClassVar[tuple[str, ...]] = ('surplus', 'efficiency')
+    _reports: ClassVar[tuple[str, ...]] = ('surplus', 'efficiency')
 
     def act(self, system: SystemView) -> None:
         """Report the surplus and the efficiency of the trading period.

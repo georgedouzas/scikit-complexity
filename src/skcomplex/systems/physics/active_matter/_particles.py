@@ -55,7 +55,7 @@ class DepotParticleElement(Element):
         1.0
     """
 
-    visual = POINTS
+    _visual = POINTS
 
     def __init__(
         self,
@@ -178,7 +178,7 @@ class InertialActiveParticleElement(Element):
         1.0
     """
 
-    visual = POINTS
+    _visual = POINTS
 
     def __init__(
         self,
@@ -298,7 +298,7 @@ class OrnsteinUhlenbeckParticleElement(Element):
         (1.0, 0.0)
     """
 
-    visual = POINTS
+    _visual = POINTS
 
     def __init__(
         self,
@@ -439,7 +439,7 @@ class TumblerElement(Element):
         0.1
     """
 
-    visual = ('agents', {'color_by': 'theta'})
+    _visual = ('agents', {'color_by': 'theta'})
 
     def __init__(
         self,
@@ -483,7 +483,7 @@ class RunAndTumbleInteraction(Interaction):
     """
 
     _law_classes = (UpdateLaw,)
-    draws = True
+    _draws = True
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)

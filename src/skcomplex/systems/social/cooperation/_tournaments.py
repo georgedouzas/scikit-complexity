@@ -65,7 +65,7 @@ class StrategistElement(Element):
         ('agents', 10)
     """
 
-    visual = ('histograms', {'color_by': 'fitness'})
+    _visual = ('histograms', {'color_by': 'fitness'})
 
     def __init__(
         self,
@@ -157,7 +157,7 @@ class TournamentInteraction(Interaction):
     """
 
     _law_classes = (UpdateLaw,)
-    draws = True
+    _draws = True
 
     def __init__(
         self,

@@ -58,7 +58,7 @@ class SpeciesElement(Element):
         0.2
     """
 
-    visual = ('image', {'states': ('fitness',), 'low': 0.0, 'high': 1.0, 'history': 256})
+    _visual = ('image', {'states': ('fitness',), 'low': 0.0, 'high': 1.0, 'history': 256})
 
     def __init__(
         self,
@@ -108,7 +108,7 @@ class ExtinctionInteraction(Interaction):
     """
 
     _law_classes = (UpdateLaw,)
-    draws = True
+    _draws = True
 
     def __init__(self, label: str, *, target: Role, neighbors: str = 'ring', k: int = 3) -> None:
         super().__init__(label)

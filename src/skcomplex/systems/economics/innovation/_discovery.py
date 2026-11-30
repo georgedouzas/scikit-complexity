@@ -192,7 +192,7 @@ class TriggeringInteraction(Interaction):
         'balls'
     """
 
-    draws = True
+    _draws = True
 
     _law_classes = (UpdateLaw,)
 

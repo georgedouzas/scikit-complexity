@@ -105,7 +105,7 @@ class ProbabilisticFunctionInteraction(Interaction):
         (0.7, 0.3)
     """
 
-    draws = True
+    _draws = True
 
     _law_classes = (UpdateLaw,)
 

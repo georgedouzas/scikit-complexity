@@ -48,7 +48,7 @@ class InflationInteraction(Interaction):
 class CentralBankInteraction(PolicyRuleInteraction):
     """Central bank that raises its rate whenever inflation of the price level exceeds the target."""
 
-    reports: ClassVar[tuple[str, ...]] = ('inflation',)
+    _reports: ClassVar[tuple[str, ...]] = ('inflation',)
 
     def __init__(
         self,

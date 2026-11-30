@@ -40,7 +40,7 @@ class MetabolicCellElement(Element):
         1000.0
     """
 
-    visual = ('linear_program', {})
+    _visual = ('linear_program', {})
 
 
 class FluxBalanceInteraction(Interaction):

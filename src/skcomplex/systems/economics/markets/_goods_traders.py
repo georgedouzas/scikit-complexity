@@ -67,7 +67,7 @@ class GoodsTraderElement(Element):
         4
     """
 
-    visual = ('agents', {'color_by': 'sugar_weight', 'color_range': (0.0, 1.0)})
+    _visual = ('agents', {'color_by': 'sugar_weight', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,

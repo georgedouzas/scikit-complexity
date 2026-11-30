@@ -33,7 +33,7 @@ class CountInteraction(Interaction):
 class ControllerInteraction(PolicyRuleInteraction):
     """Feedback that raises its rate whenever the total level exceeds the target."""
 
-    reports = ('total',)
+    _reports = ('total',)
 
     def __init__(
         self,

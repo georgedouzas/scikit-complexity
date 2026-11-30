@@ -565,7 +565,7 @@ class KuramotoSakaguchiChimeraSystem(BaseSystem):
 class RingSitedOscillatorElement(SitedOscillatorElement):
     """Phase oscillator with a place, drawn on the phase ring at its place."""
 
-    visual = ('phase_ring', {'phase': 'theta', 'position': 'x'})
+    _visual = ('phase_ring', {'phase': 'theta', 'position': 'x'})
 
 
 class NonlocalRingChimeraSystem(BaseSystem):

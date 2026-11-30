@@ -55,7 +55,7 @@ class DeformableParticleElement(Element):
         (1.0, 0.0)
     """
 
-    visual = POINTS
+    _visual = POINTS
 
     def __init__(
         self,

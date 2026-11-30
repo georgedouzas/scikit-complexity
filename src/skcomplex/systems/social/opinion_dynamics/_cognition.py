@@ -69,7 +69,7 @@ class ThinkerElement(Element):
         ('thinkers', 'ThinkerElement', 5)
     """
 
-    visual = ('agents', {'color_by': 'attitude', 'color_range': (-1.0, 1.0)})
+    _visual = ('agents', {'color_by': 'attitude', 'color_range': (-1.0, 1.0)})
 
     def __init__(
         self,

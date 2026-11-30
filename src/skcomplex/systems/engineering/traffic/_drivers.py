@@ -82,7 +82,7 @@ class MotoristElement(Element):
         3
     """
 
-    visual = ('agents', {'position': 'x', 'color_by': 'v'})
+    _visual = ('agents', {'position': 'x', 'color_by': 'v'})
 
     def __init__(
         self,
@@ -223,7 +223,7 @@ class DriverElement(Element):
         2
     """
 
-    visual = ('agents', {'color_by': 'speed'})
+    _visual = ('agents', {'color_by': 'speed'})
 
     def __init__(
         self,
@@ -271,7 +271,7 @@ class RingRoadDrivingInteraction(Interaction):
         'drivers'
     """
 
-    draws = True
+    _draws = True
 
     _law_classes = (UpdateLaw,)
 

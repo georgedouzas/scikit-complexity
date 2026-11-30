@@ -190,7 +190,7 @@ class PolymerJoiningInteraction(Interaction):
         'directed'
     """
 
-    draws = True
+    _draws = True
 
     _law_classes = (UpdateLaw,)
 

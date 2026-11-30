@@ -114,7 +114,7 @@ class ExplorationInteraction(Interaction):
         0.6
     """
 
-    draws = True
+    _draws = True
 
     _law_classes = (UpdateLaw,)
 
@@ -215,7 +215,7 @@ class ContainerMobilityInteraction(Interaction):
         3
     """
 
-    draws = True
+    _draws = True
 
     _law_classes = (UpdateLaw,)
 

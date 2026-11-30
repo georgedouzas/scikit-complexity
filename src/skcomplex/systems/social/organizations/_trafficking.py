@@ -90,7 +90,7 @@ class PremisesElement(Element):
         ('premises', 3)
     """
 
-    visual = ('agents', {'color_by': 'brothel', 'color_range': (0.0, 1.0)})
+    _visual = ('agents', {'color_by': 'brothel', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,
@@ -154,7 +154,7 @@ class TravellerElement(Element):
         ('women', 4)
     """
 
-    visual = ('agents', {'color_by': 'victim', 'color_range': (0.0, 1.0)})
+    _visual = ('agents', {'color_by': 'victim', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,

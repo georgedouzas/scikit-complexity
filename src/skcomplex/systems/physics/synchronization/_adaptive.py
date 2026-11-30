@@ -139,7 +139,7 @@ class AdaptiveCouplingInteraction(Interaction):
 class NodeOscillatorElement(PhaseOscillatorElement):
     """Phase oscillator on a node, drawn with its phase."""
 
-    visual = ('sites', {'states': ['theta'], 'low': 0.0, 'high': 2 * math.pi})
+    _visual = ('sites', {'states': ['theta'], 'low': 0.0, 'high': 2 * math.pi})
 
 
 class AdaptiveKuramotoSystem(BaseSystem):

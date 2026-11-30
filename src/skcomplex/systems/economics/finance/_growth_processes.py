@@ -65,7 +65,7 @@ class GibratFirmElement(Element):
         10
     """
 
-    draws = True
+    _draws = True
 
     def __init__(
         self,
@@ -130,7 +130,7 @@ class KestenFirmElement(Element):
         10
     """
 
-    draws = True
+    _draws = True
 
     def __init__(
         self,
@@ -182,7 +182,7 @@ class GibratGrowthInteraction(Interaction):
     """
 
     _law_classes = (UpdateLaw,)
-    draws = True
+    _draws = True
 
     def __init__(
         self,
@@ -262,7 +262,7 @@ class KestenGrowthInteraction(Interaction):
     """
 
     _law_classes = (UpdateLaw,)
-    draws = True
+    _draws = True
 
     def __init__(self, label: str, *, target: Role = 'firms') -> None:
         super().__init__(label)

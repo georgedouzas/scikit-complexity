@@ -59,7 +59,7 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
 class BodyElement(Element):
     """Body at the vector position `x` with the mass `m`, whose velocity is the value `x'`."""
 
-    visual = ('points', {'position': 'x'})
+    _visual = ('points', {'position': 'x'})
 
     def __init__(
         self,
@@ -272,7 +272,7 @@ def _two_populations() -> System:
 class QueueInteraction(Interaction):
     """Rule of agents with a queue of pending orders that they append to and pop from, each order an id."""
 
-    reports: ClassVar[tuple[str, ...]] = ('longest',)
+    _reports: ClassVar[tuple[str, ...]] = ('longest',)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)

@@ -56,7 +56,7 @@ class InfectiveElement(Element):
         1.0
     """
 
-    visual = ('sites', {'states': ['infected'], 'low': 0.0, 'high': 1.0})
+    _visual = ('sites', {'states': ['infected'], 'low': 0.0, 'high': 1.0})
 
     def __init__(
         self,

@@ -59,13 +59,13 @@ class ExchangeInteraction(Interaction):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import ExchangeInteraction
-        >>> ExchangeInteraction('exchange', target='traders').reports
+        >>> ExchangeInteraction('exchange', target='traders')._reports
         ('price', 'dispersion', 'volume')
     """
 
     _law_classes = (UpdateLaw,)
 
-    reports: ClassVar[tuple[str, ...]] = ('price', 'dispersion', 'volume')
+    _reports: ClassVar[tuple[str, ...]] = ('price', 'dispersion', 'volume')
 
     def __init__(
         self,

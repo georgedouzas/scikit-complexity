@@ -65,7 +65,7 @@ class ProgramMemberElement(Element):
         3
     """
 
-    visual = ('agents', {'color_by': 'level'})
+    _visual = ('agents', {'color_by': 'level'})
 
     def __init__(
         self,
@@ -114,11 +114,11 @@ class FairFoodMarketInteraction(PolicyRuleInteraction[SystemView]):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import FairFoodMarketInteraction
-        >>> FairFoodMarketInteraction('market', shops='shops', farms='farms').reports[:2]
+        >>> FairFoodMarketInteraction('market', shops='shops', farms='farms')._reports[:2]
         ('committed_shops', 'member_shops')
     """
 
-    reports: ClassVar[tuple[str, ...]] = ('committed_shops', 'member_shops', 'member_farms', 'unfulfilled', 'unsold')
+    _reports: ClassVar[tuple[str, ...]] = ('committed_shops', 'member_shops', 'member_farms', 'unfulfilled', 'unsold')
 
     def __init__(
         self,

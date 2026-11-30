@@ -150,7 +150,7 @@ class TriadicRegulationInteraction(Interaction):
         'hyperedges'
     """
 
-    draws = True
+    _draws = True
 
     _law_classes = (UpdateLaw,)
 

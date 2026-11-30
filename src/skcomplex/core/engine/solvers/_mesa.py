@@ -579,7 +579,7 @@ class SystemView:
         """Publish a value of the owner as the reporter `<owner>.<name>`.
 
         The value is added to the reporter's history. The owner declares the names it reports in its class variable
-        `reports`, so every frame records them, `NaN` before the first report.
+        `_reports`, so every frame records them, `NaN` before the first report.
 
         Args:
             name:
@@ -590,13 +590,13 @@ class SystemView:
 
         Raises:
             SimulationError:
-                The owner does not declare the name in `reports`.
+                The owner does not declare the name in `_reports`.
         """
         full = self._report_name(name)
         if full not in self._stepper.reports_:
             error_msg = (
                 f'{self._owner or "The system"} reports {name!r}, which it does not declare. List it in the class '
-                'variable `reports` of the interaction or element type.'
+                'variable `_reports` of the interaction or element type.'
             )
             raise SimulationError(error_msg)
         kept = float(value) if isinstance(value, numbers.Real) else value
@@ -1291,7 +1291,7 @@ class MesaSolver(ExternalSolver):
             for spec in problem.agents
         ]
         for path, component in owners:
-            for name in getattr(component, 'reports', ()):
+            for name in getattr(component, '_reports', ()):
                 self.reports_[f'{path}.{name}'] = math.nan
         for spec in problem.agents:
             self._populate(spec)

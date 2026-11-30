@@ -51,7 +51,7 @@ def _member_settings(element: Element) -> dict[str, object]:
     """
     if isinstance(element, _DeclaredElement):
         settings = element.get_params(deep=False)
-        return {name: value for name, value in settings.items() if name not in {'label', 'visual'}}
+        return {name: value for name, value in settings.items() if name != 'label'}
     return {name: getattr(element, name) for name in _value_names(element)}
 
 

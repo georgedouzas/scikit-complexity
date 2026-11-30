@@ -71,7 +71,7 @@ class PredatorElement(Element):
         50
     """
 
-    visual = ('agents', {'radius': 0.4})
+    _visual = ('agents', {'radius': 0.4})
 
     def __init__(
         self,
@@ -128,7 +128,7 @@ class PreyElement(Element):
         200
     """
 
-    visual = ('agents', {'radius': 0.3})
+    _visual = ('agents', {'radius': 0.3})
 
     def __init__(
         self,

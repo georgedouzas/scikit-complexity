@@ -151,7 +151,7 @@ class AntElement(Element):
         5
     """
 
-    visual = ('agents', {'color_by': 'carrying', 'color_range': (0.0, 1.0)})
+    _visual = ('agents', {'color_by': 'carrying', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,

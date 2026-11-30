@@ -57,7 +57,7 @@ class WillingVoterElement(Element):
         1.0
     """
 
-    visual = ('agents', {'color_by': 'opinion', 'color_range': (0.0, 1.0)})
+    _visual = ('agents', {'color_by': 'opinion', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,
@@ -95,7 +95,7 @@ class WillingMajorityInteraction(Interaction):
         3
     """
 
-    draws = True
+    _draws = True
 
     _law_classes = (UpdateLaw,)
 

@@ -149,10 +149,10 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
     def _get_draws(self) -> bool:
         """Return whether the interaction draws.
 
-        It draws, by `draws`, a random order of its agents, or random ties or picks.
+        It draws, by `_draws`, a random order of its agents, or random ties or picks.
         """
         return (
-            self.draws
+            self._draws
             or self._get_argument('schedule') in ('random-sequential', 'member')
             or 'random' in (self._get_argument('ties'), self._get_argument('pick'))
         )

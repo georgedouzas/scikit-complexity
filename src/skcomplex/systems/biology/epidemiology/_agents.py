@@ -111,7 +111,7 @@ class PersonElement(Element):
         100
     """
 
-    visual = ('agents', {'color_by': 'health', 'color_range': (0.0, 4.0)})
+    _visual = ('agents', {'color_by': 'health', 'color_range': (0.0, 4.0)})
 
     def __init__(
         self,
@@ -192,7 +192,7 @@ class TravellerElement(Element):
         10
     """
 
-    visual = ('agents', {'color_by': 'health', 'color_range': (0.0, 3.0)})
+    _visual = ('agents', {'color_by': 'health', 'color_range': (0.0, 3.0)})
 
     def __init__(
         self,
@@ -259,7 +259,7 @@ class WalkerElement(Element):
         10
     """
 
-    visual = ('agents', {'color_by': 'health', 'color_range': (0.0, 2.0)})
+    _visual = ('agents', {'color_by': 'health', 'color_range': (0.0, 2.0)})
 
     def __init__(
         self,

@@ -255,7 +255,7 @@ class SwarmRobotElement(Element):
         2
     """
 
-    visual = ('agents', {'color_by': 'illuminated', 'color_range': (0.0, 1.0)})
+    _visual = ('agents', {'color_by': 'illuminated', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,
@@ -315,7 +315,7 @@ class SwarmtaxisInteraction(Interaction):
         'robots'
     """
 
-    draws = True
+    _draws = True
 
     _law_classes = (UpdateLaw,)
 

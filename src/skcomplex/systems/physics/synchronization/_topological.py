@@ -34,7 +34,7 @@ MODELS = ('NL', 'NLT')
 class LinkOscillatorElement(PhaseOscillatorElement):
     """Phase oscillator on a link, drawn as a cell coloured by its phase."""
 
-    visual = ('cell', {'state': 'theta'})
+    _visual = ('cell', {'state': 'theta'})
 
 
 class NodeCouplingInteraction(Interaction):

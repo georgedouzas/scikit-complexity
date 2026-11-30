@@ -48,7 +48,7 @@ from ..problems._field_element import _FieldElement
 from ..problems._group_element import _GroupElement
 from ._compilation import Compilation
 
-RESERVED = ('label', 'visual', 'size', 'space', 'values', 'on')
+RESERVED = ('label', 'size', 'space', 'values', 'on')
 REGION = 'region'
 LINKS = ('edges', 'hyperedges')
 MIN_RANK = 2

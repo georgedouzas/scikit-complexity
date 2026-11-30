@@ -51,7 +51,7 @@ class LocusElement(Element):
         0.05
     """
 
-    visual = ('image', {'low': -1.0, 'high': 1.0, 'history': 64})
+    _visual = ('image', {'low': -1.0, 'high': 1.0, 'history': 64})
 
     def __init__(
         self,

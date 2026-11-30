@@ -84,7 +84,7 @@ class BelieverElement(Element):
         ('people', 'BelieverElement', 4)
     """
 
-    visual = ('agents', {'color_by': 'caring', 'color_range': (0.0, 3.0)})
+    _visual = ('agents', {'color_by': 'caring', 'color_range': (0.0, 3.0)})
 
     def __init__(
         self,
@@ -149,7 +149,7 @@ class AdopterElement(Element):
         ('people', 'AdopterElement', 10)
     """
 
-    visual = ('agents', {'color_by': 'adopted', 'color_range': (0.0, 1.0)})
+    _visual = ('agents', {'color_by': 'adopted', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,

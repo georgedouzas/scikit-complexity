@@ -104,7 +104,7 @@ def _get_polarization(s: SimpleNamespace) -> Expression:
 class SwimmerElement(ActiveParticleElement):
     """Active particle drawn as a point coloured by its heading."""
 
-    visual = HEADINGS
+    _visual = HEADINGS
 
 
 class AligningActiveBrownianParticlesSystem(BaseSystem):

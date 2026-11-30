@@ -80,7 +80,7 @@ class InverseJuliaInteraction(Interaction):
     """
 
     _law_classes = (UpdateLaw,)
-    draws = True
+    _draws = True
 
     def __init__(
         self,
@@ -135,7 +135,7 @@ class QuadraticMapElement(Element):
         0.25
     """
 
-    visual = ('image', {'states': ('n',), 'low': 0.0})
+    _visual = ('image', {'states': ('n',), 'low': 0.0})
 
     def __init__(
         self,

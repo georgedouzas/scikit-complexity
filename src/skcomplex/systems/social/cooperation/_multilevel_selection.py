@@ -148,7 +148,7 @@ class SimplexSpace(PhaseSpace):
 class GroupDensityElement(ActivityDensityElement):
     """Density of groups over their strategy fractions, drawn as a simplex."""
 
-    visual = ('image', {'slices': {0: 0}})
+    _visual = ('image', {'slices': {0: 0}})
 
 
 class SelectionDriftInteraction(Interaction):

@@ -48,7 +48,7 @@ class PayoffFeedback(Interaction):
     """Reporter of a constant payoff of option 1 after every choice."""
 
     _law_classes = (UpdateLaw,)
-    reports: ClassVar[tuple[str, ...]] = ('payoff',)
+    _reports: ClassVar[tuple[str, ...]] = ('payoff',)
 
     def __init__(self, label: str, *, phase: str | None = None) -> None:
         super().__init__(label)

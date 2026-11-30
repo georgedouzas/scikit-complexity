@@ -54,7 +54,7 @@ class MotileCellElement(Element):
         1.0
     """
 
-    visual = ('points', {'position': 'x', 'radius': 0.5, 'color_by': 'theta'})
+    _visual = ('points', {'position': 'x', 'radius': 0.5, 'color_by': 'theta'})
 
     def __init__(
         self,

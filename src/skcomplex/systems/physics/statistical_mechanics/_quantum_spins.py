@@ -96,7 +96,7 @@ class SpinElement(SubsystemElement):
         2
     """
 
-    visual = ('expectations', {})
+    _visual = ('expectations', {})
 
     def __init__(
         self,

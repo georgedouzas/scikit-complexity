@@ -49,7 +49,7 @@ class OpinionElement(Element):
         0.5
     """
 
-    visual = ('sites', {'states': ['x'], 'low': -1.0, 'high': 1.0})
+    _visual = ('sites', {'states': ['x'], 'low': -1.0, 'high': 1.0})
 
     def __init__(
         self,

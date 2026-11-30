@@ -135,11 +135,11 @@ class ColonySearchInteraction(Interaction):
         20
     """
 
-    draws = True
+    _draws = True
 
     _law_classes = (UpdateLaw,)
 
-    reports: ClassVar[tuple[str, ...]] = ('shortest',)
+    _reports: ClassVar[tuple[str, ...]] = ('shortest',)
 
     def __init__(
         self,

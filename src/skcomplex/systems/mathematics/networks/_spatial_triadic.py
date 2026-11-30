@@ -51,7 +51,7 @@ class PercolatingNodeElement(Element):
         1.0
     """
 
-    visual = ACTIVITY_VISUAL
+    _visual = ACTIVITY_VISUAL
 
     def __init__(
         self,
@@ -145,7 +145,7 @@ class SignedRegulationInteraction(Interaction):
         0.5
     """
 
-    draws = True
+    _draws = True
 
     _law_classes = (UpdateLaw,)
 

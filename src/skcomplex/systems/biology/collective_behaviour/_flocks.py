@@ -107,7 +107,7 @@ class BoidElement(Element):
         10
     """
 
-    visual = ('agents', {'color_by': "x'"})
+    _visual = ('agents', {'color_by': "x'"})
 
     def __init__(
         self,
@@ -218,7 +218,7 @@ class SpatialBoidElement(Element):
         10
     """
 
-    visual = ('agents', {})
+    _visual = ('agents', {})
 
     def __init__(
         self,

@@ -148,7 +148,7 @@ class TissueSiteElement(Element):
 
     Attributes:
         default_visual_:
-            How the site is drawn by default, the `visual` of its class.
+            How the site is drawn by default, the `_visual` of its class.
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import TissueSiteElement

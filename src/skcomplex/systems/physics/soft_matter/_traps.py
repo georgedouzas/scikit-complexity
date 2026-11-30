@@ -61,7 +61,7 @@ class TrapSiteElement(Element):
         3.0
     """
 
-    visual = VISITED
+    _visual = VISITED
 
     def __init__(
         self,

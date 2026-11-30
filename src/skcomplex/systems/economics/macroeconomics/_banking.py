@@ -184,7 +184,7 @@ class PaymentsInteraction(Interaction):
     """
 
     _law_classes = (UpdateLaw,)
-    draws = True
+    _draws = True
 
     def __init__(self, label: str, *, customers: Role, phase: str | None = 'pay') -> None:
         super().__init__(label)

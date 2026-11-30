@@ -602,7 +602,7 @@ class BirdElement(PointElement):
         [0.0, 1.0]
     """
 
-    visual = ('points', {'position': 'x', 'color_by': "x'", 'states': ()})
+    _visual = ('points', {'position': 'x', 'color_by': "x'", 'states': ()})
 
 
 class CuckerSmaleFlockingSystem(BaseSystem):

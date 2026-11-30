@@ -96,7 +96,7 @@ class DiscBilliardElement(Element):
         2.0
     """
 
-    visual = ('bodies', {'positions': ('x', 'y'), 'trail': None, 'outline': _get_disc_wall})
+    _visual = ('bodies', {'positions': ('x', 'y'), 'trail': None, 'outline': _get_disc_wall})
 
     def __init__(
         self,

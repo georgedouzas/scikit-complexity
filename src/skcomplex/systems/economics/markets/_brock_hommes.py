@@ -168,11 +168,11 @@ class HeuristicPricingInteraction(PolicyRuleInteraction[SystemView]):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import HeuristicPricingInteraction
-        >>> HeuristicPricingInteraction('pricing', traders='traders').reports
+        >>> HeuristicPricingInteraction('pricing', traders='traders')._reports
         ('deviation', 'trend_share', 'fitness_fundamentalist', 'fitness_trend')
     """
 
-    reports: ClassVar[tuple[str, ...]] = ('deviation', 'trend_share', 'fitness_fundamentalist', 'fitness_trend')
+    _reports: ClassVar[tuple[str, ...]] = ('deviation', 'trend_share', 'fitness_fundamentalist', 'fitness_trend')
 
     def __init__(
         self,

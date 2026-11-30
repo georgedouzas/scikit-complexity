@@ -109,7 +109,7 @@ class CabElement(Element):
         3
     """
 
-    visual = ('agents', {'color_by': 'task', 'color_range': (0.0, 2.0)})
+    _visual = ('agents', {'color_by': 'task', 'color_range': (0.0, 2.0)})
 
     def __init__(
         self,
@@ -292,7 +292,7 @@ class RiderElement(Element):
         2
     """
 
-    visual = ('agents', {'color_by': 'waited'})
+    _visual = ('agents', {'color_by': 'waited'})
 
     def __init__(
         self,
@@ -342,7 +342,7 @@ class ArrivalInteraction(BirthDeathInteraction):
 
     Examples:
         >>> from skcomplex.systems.engineering.traffic import ArrivalInteraction
-        >>> ArrivalInteraction('arrival', target='riders').reports
+        >>> ArrivalInteraction('arrival', target='riders')._reports
         ('births', 'deaths', 'arrivals')
     """
 

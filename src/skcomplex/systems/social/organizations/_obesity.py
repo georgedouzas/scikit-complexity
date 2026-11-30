@@ -167,7 +167,7 @@ class EaterElement(Element):
         ('people', 5)
     """
 
-    visual = ('agents', {'color_by': 'bmi', 'color_range': (18.5, 35.0)})
+    _visual = ('agents', {'color_by': 'bmi', 'color_range': (18.5, 35.0)})
 
     def __init__(
         self,

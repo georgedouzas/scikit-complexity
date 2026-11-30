@@ -72,7 +72,7 @@ class FarmerElement(Element):
         1.5
     """
 
-    visual = ('agents', {'color_by': 'wage', 'color_range': (0.0, 2.0)})
+    _visual = ('agents', {'color_by': 'wage', 'color_range': (0.0, 2.0)})
 
     def __init__(
         self,
@@ -121,7 +121,7 @@ class HarvesterElement(Element):
         1.0
     """
 
-    visual = ('agents', {'color_by': 'pay', 'color_range': (0.0, 2.0)})
+    _visual = ('agents', {'color_by': 'pay', 'color_range': (0.0, 2.0)})
 
     def __init__(
         self,
@@ -178,11 +178,11 @@ class HarvestInteraction(Interaction):
         3
     """
 
-    draws = True
+    _draws = True
 
     _law_classes = (UpdateLaw,)
 
-    reports: ClassVar[tuple[str, ...]] = ('slaves', 'in_work')
+    _reports: ClassVar[tuple[str, ...]] = ('slaves', 'in_work')
 
     def __init__(
         self,

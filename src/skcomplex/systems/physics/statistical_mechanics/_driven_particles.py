@@ -76,7 +76,7 @@ class TreeNodeElement(Element):
         0.0
     """
 
-    visual = (
+    _visual = (
         'points',
         {'position': 'x', 'radius': 0.04, 'color_by': 'n', 'color_range': (0.0, 2.0), 'states': (), 'trail': 0},
     )

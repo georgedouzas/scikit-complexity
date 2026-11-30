@@ -160,7 +160,7 @@ class WalkerElement(Element):
         4
     """
 
-    visual = ('agents', {'color_by': 'goal_x'})
+    _visual = ('agents', {'color_by': 'goal_x'})
 
     def __init__(
         self,

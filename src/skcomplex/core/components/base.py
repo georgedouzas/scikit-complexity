@@ -43,8 +43,8 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
     of its system and an interaction against the elements its roles bind. Which values are states and which are
     parameters follows from the laws. `get_tags` returns what a component can do, read from its arguments alone, so the
     tags are known before `prepare`. A component whose rules draw random numbers that its laws do not show sets the
-    class attribute `draws`. It is the base of the populations and contacts of an epidemic and of the accounts and
-    payments of an economy.
+    private class attribute `_draws`. It is the base of the populations and contacts of an epidemic and of the accounts
+    and payments of an economy.
 
     Read more in the user guide, under Extend the library.
 
@@ -64,10 +64,10 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         (True, 'ball')
     """
 
-    draws: ClassVar[bool] = False
+    _draws: ClassVar[bool] = False
     """Whether the run of the component draws random numbers that the kinds of its laws do not show."""
 
-    reparameterized: ClassVar[bool] = False
+    _reparameterized: ClassVar[bool] = False
     """Whether every draw of the component is a uniform, normal, or relaxed draw that JAX differentiates."""
 
     def __init__(self, label: str) -> None:
@@ -265,9 +265,9 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
     def _get_draws(self) -> bool:
         """Return whether the component draws random numbers its law kinds do not show.
 
-        The default is `draws`.
+        The default is `_draws`.
         """
-        return self.draws
+        return self._draws
 
     def get_tags(self) -> Tags:
         """Return the tags of the component: what it is and holds.
@@ -292,7 +292,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         if held is None:
             return tags
         held = replace(held, randomness='stochastic') if self._get_draws() else held
-        held = replace(held, reparameterized=True) if self.reparameterized else held
+        held = replace(held, reparameterized=True) if self._reparameterized else held
         return replace(tags, system_tags=held)
 
     def _get_declared(self) -> Mapping[str, _DeclaredVariable]:

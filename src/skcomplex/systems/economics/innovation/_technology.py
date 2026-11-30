@@ -233,7 +233,7 @@ class RedesignInteraction(Interaction):
         [[1.0]]
     """
 
-    draws = True
+    _draws = True
 
     _law_classes = (UpdateLaw,)
 

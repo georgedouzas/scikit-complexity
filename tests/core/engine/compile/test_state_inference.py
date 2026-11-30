@@ -1200,7 +1200,7 @@ def test_get_declared_reads_a_matrix_value_as_a_matrix_state(members):
 class Body(Element):
     """Body drawn as a point at its position."""
 
-    visual = ('points', {'position': 'x'})
+    _visual = ('points', {'position': 'x'})
 
     def __init__(self, label: str, x: float = 0.0, *, size: int | None = None) -> None:
         super().__init__(label, size=size)

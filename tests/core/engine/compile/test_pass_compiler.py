@@ -1640,7 +1640,7 @@ def test_group_space_draws_an_image_member_as_the_group_space():
     class ImageSpinElement(SpinElement):
         """Spin drawn as an image."""
 
-        visual = ('image', {})
+        _visual = ('image', {})
 
     space = CayleySpace(libgap.FreeGroup(['a', 'b']), ball=2)
     compiler = PassCompiler().prepare(System(elements=[ImageSpinElement('spins', space=space)]))

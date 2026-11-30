@@ -112,7 +112,7 @@ class BernoulliTrialElement(Element):
         2.0
     """
 
-    visual = ('histograms', {'color_by': 'successes'})
+    _visual = ('histograms', {'color_by': 'successes'})
 
     def __init__(
         self,
@@ -149,7 +149,7 @@ class BernoulliTrialInteraction(Interaction):
     """
 
     _law_classes = (UpdateLaw,)
-    draws = True
+    _draws = True
 
     def __init__(self, label: str, *, target: Role = 'trials', p: float = 0.5) -> None:
         super().__init__(label)

@@ -37,13 +37,13 @@ DEFAULT_DEGREE = 6.0
 class AdaptiveHostElement(HostElement):
     """Host of an adaptive network, drawn by whether it is infected."""
 
-    visual = ('sites', {'states': ['i'], 'low': 0, 'high': 1})
+    _visual = ('sites', {'states': ['i'], 'low': 0, 'high': 1})
 
 
 class ContactEdgeElement(Element):
     """Contact between two hosts, hidden from the drawing."""
 
-    visual = ('sites', {'states': []})
+    _visual = ('sites', {'states': []})
 
 
 class ActiveHostElement(Element):
@@ -80,7 +80,7 @@ class ActiveHostElement(Element):
         0.1
     """
 
-    visual = ('sites', {'states': ['i'], 'low': 0, 'high': 1})
+    _visual = ('sites', {'states': ['i'], 'low': 0, 'high': 1})
 
     def __init__(
         self,
@@ -120,7 +120,7 @@ class ContactHostElement(Element):
         1.0
     """
 
-    visual = ('sites', {'states': ['state'], 'low': 0, 'high': 2})
+    _visual = ('sites', {'states': ['state'], 'low': 0, 'high': 2})
 
     def __init__(
         self,

@@ -70,7 +70,7 @@ class Element(BaseElement):
 
     Attributes:
         default_visual_:
-            How the element is drawn by default, the `visual` of its class.
+            How the element is drawn by default, the `_visual` of its class.
 
     See Also:
         BaseElement: The base of every element.

@@ -542,7 +542,7 @@ def test_default_blueprint_shows_other_states_of_points_over_whole_run():
     class WalkerElement(Element):
         """Walker element."""
 
-        visual = ('points', {'position': 'x'})
+        _visual = ('points', {'position': 'x'})
 
         def __init__(self, label: str, *, x: object = 0.0, energy: object = 0.0, size: int | None = None) -> None:
             super().__init__(label, size=size)
@@ -703,7 +703,7 @@ def test_rerun_observer_reads_a_radius_from_the_parameters_of_an_element():
     class CellElement(Element):
         """Cell drawn with half its diameter as radius."""
 
-        visual = ('points', {'position': 'x', 'radius': 'R_0 / 2'})
+        _visual = ('points', {'position': 'x', 'radius': 'R_0 / 2'})
 
         def __init__(self, label: str, x: object = 0.0, R_0: float = 1.0, size: int | None = None) -> None:
             super().__init__(label, size=size)
@@ -729,7 +729,7 @@ def test_rerun_observer_evaluates_an_expression_only_for_a_numeric_option():
     class CellElement(Element):
         """Cell drawn with an expression for both its radius and its title."""
 
-        visual = (LabelledPointsVisual, {'position': 'x', 'radius': 'R_0 / 2', 'title': 'R_0 / 2'})
+        _visual = (LabelledPointsVisual, {'position': 'x', 'radius': 'R_0 / 2', 'title': 'R_0 / 2'})
 
         def __init__(self, label: str, x: object = 0.0, R_0: float = 1.0, size: int | None = None) -> None:
             super().__init__(label, size=size)

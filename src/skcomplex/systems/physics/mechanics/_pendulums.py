@@ -130,7 +130,7 @@ class CartPendulumElement(Element):
         5.0
     """
 
-    visual = ('bodies', {'positions': _get_cart_and_bob, 'rods': True, 'traced': [1]})
+    _visual = ('bodies', {'positions': _get_cart_and_bob, 'rods': True, 'traced': [1]})
 
     def __init__(
         self,
@@ -276,7 +276,7 @@ class DoublePendulumElement(Element):
         2.0
     """
 
-    visual = (
+    _visual = (
         'bodies',
         {'positions': _get_double_bobs, 'pivot': (0.0, 0.0), 'rods': True, 'traced': [1]},
     )

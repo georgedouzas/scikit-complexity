@@ -60,7 +60,7 @@ class CityDwellerElement(Element):
         1.5
     """
 
-    visual = MEETINGS_VISUAL
+    _visual = MEETINGS_VISUAL
 
     def __init__(
         self,

@@ -56,7 +56,7 @@ class RadicalElement(Element):
         0.1
     """
 
-    visual = ('agents', {'color_by': 'opinion', 'color_range': (-3.0, 3.0)})
+    _visual = ('agents', {'color_by': 'opinion', 'color_range': (-3.0, 3.0)})
 
     def __init__(
         self,
@@ -115,7 +115,7 @@ class RadicalizationInteraction(Interaction):
         10
     """
 
-    draws = True
+    _draws = True
 
     _law_classes = (UpdateLaw,)
 

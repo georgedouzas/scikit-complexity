@@ -37,7 +37,7 @@ class RegulatedNodeElement(Element):
         1.0
     """
 
-    visual = ACTIVITY_VISUAL
+    _visual = ACTIVITY_VISUAL
 
     def __init__(
         self,

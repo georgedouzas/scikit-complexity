@@ -88,7 +88,7 @@ class KirmanExchangeRateSystem(DynamicalSystem):
     topics = ('exchange rate', 'fundamentalists', 'chartists', 'herding', 'ants', 'discrete map')
     references = ('Caiani et al. 2016 §1.3.2', 'Kirman 1993')
     until = 20000
-    draws = True
+    _draws = True
     observables = (Observable('fundamentalists', _get_share, element='market'),)
 
     def __init__(

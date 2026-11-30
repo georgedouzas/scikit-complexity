@@ -46,7 +46,7 @@ class FullyConnectedSpinElement(Element):
         1.0
     """
 
-    visual = ('image', {'states': ('spin',), 'low': -1.0, 'high': 1.0})
+    _visual = ('image', {'states': ('spin',), 'low': -1.0, 'high': 1.0})
 
     def __init__(self, label: str, *, spin: object = 1.0, space: BaseSpace | None = None) -> None:
         super().__init__(label, space=space)

@@ -51,7 +51,7 @@ class CombinatorialEntityElement(Element):
         3
     """
 
-    visual = ('agents', {'color_by': 'exists'})
+    _visual = ('agents', {'color_by': 'exists'})
 
     def __init__(
         self,
@@ -98,13 +98,13 @@ class CombinatorialUpdateInteraction(PolicyRuleInteraction[SystemView]):
 
     Examples:
         >>> from skcomplex.systems.economics.innovation import CombinatorialUpdateInteraction
-        >>> CombinatorialUpdateInteraction('update', entities='entities').reports
+        >>> CombinatorialUpdateInteraction('update', entities='entities')._reports
         ('diversity', 'changes')
     """
 
-    draws = True
+    _draws = True
 
-    reports: ClassVar[tuple[str, ...]] = ('diversity', 'changes')
+    _reports: ClassVar[tuple[str, ...]] = ('diversity', 'changes')
 
     def __init__(
         self,

@@ -90,7 +90,7 @@ class WritingInteraction(Interaction):
         100
     """
 
-    draws = True
+    _draws = True
 
     _law_classes = (UpdateLaw,)
 

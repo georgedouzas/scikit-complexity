@@ -63,7 +63,7 @@ class QubitElement(SubsystemElement):
         ['minus', 'plus', 'x', 'y', 'z']
     """
 
-    visual = ('expectations', {})
+    _visual = ('expectations', {})
 
     def __init__(
         self,

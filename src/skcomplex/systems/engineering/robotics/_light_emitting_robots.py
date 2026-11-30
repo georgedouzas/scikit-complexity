@@ -67,7 +67,7 @@ class LightEmittingRobotElement(Element):
         1.0
     """
 
-    visual = ('agents', {'color_by': 'light'})
+    _visual = ('agents', {'color_by': 'light'})
 
     def __init__(
         self,
@@ -133,7 +133,7 @@ class SensoryDelayInteraction(Interaction):
         -10.0
     """
 
-    draws = True
+    _draws = True
 
     _law_classes = (UpdateLaw,)
 

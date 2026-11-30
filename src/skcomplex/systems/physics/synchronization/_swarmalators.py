@@ -57,7 +57,7 @@ class SwarmalatorElement(SitedOscillatorElement):
         [0.0, 1.0]
     """
 
-    visual = ('points', {'position': 'x', 'color_by': 'theta', 'radius': 0.03})
+    _visual = ('points', {'position': 'x', 'color_by': 'theta', 'radius': 0.03})
 
 
 class SwarmalatorCouplingInteraction(Interaction):

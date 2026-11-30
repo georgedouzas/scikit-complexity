@@ -362,7 +362,7 @@ class BeadElement(MassPointElement):
         2.0
     """
 
-    visual = POINTS
+    _visual = POINTS
 
 
 class BrownianParticleElement(Element):
@@ -395,7 +395,7 @@ class BrownianParticleElement(Element):
         2.0
     """
 
-    visual = POINTS
+    _visual = POINTS
 
     def __init__(
         self,

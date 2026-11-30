@@ -234,7 +234,7 @@ class IntrinsicInstabilitySystem(BaseSystem):
         0.01
     """
 
-    draws = True
+    _draws = True
 
     topics = ('tipping point', 'stochastic', 'discrete map', 'early warning')
     references = ('Jensen 2023',)

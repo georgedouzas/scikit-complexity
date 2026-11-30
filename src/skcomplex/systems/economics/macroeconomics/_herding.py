@@ -168,7 +168,7 @@ class NetworkHerdingSystem(BaseSystem):
         2
     """
 
-    draws = True
+    _draws = True
 
     topics = ('herding', 'network', 'aggregation', 'agents', 'linear map')
     references = ('Caiani et al. 2016 §1.1.6',)

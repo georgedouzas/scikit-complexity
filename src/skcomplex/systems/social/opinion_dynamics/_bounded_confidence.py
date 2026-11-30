@@ -58,7 +58,7 @@ class ConfidentElement(Element):
         0.1
     """
 
-    visual = ('histograms', {'color_range': (0.0, 1.0), 'histogram_first': True})
+    _visual = ('histograms', {'color_range': (0.0, 1.0), 'histogram_first': True})
 
     def __init__(
         self,
@@ -110,7 +110,7 @@ class DiscussantElement(Element):
         ('people', 'DiscussantElement', 10)
     """
 
-    visual = ('histograms', {'color_by': 'opinion', 'color_range': (0.0, 1.0), 'histogram_first': True})
+    _visual = ('histograms', {'color_by': 'opinion', 'color_range': (0.0, 1.0), 'histogram_first': True})
 
     def __init__(
         self,

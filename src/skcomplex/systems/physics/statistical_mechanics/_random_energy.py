@@ -74,7 +74,7 @@ class EnergyLevelElement(Element):
         -1.5
     """
 
-    visual = ('histograms', {'color_by': 'energy'})
+    _visual = ('histograms', {'color_by': 'energy'})
 
     def __init__(self, label: str, energy: object = 0.0, *, size: int | None = None) -> None:
         super().__init__(label, size=size)

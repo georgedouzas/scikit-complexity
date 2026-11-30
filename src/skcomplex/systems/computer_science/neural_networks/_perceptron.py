@@ -84,7 +84,7 @@ class SatisfiabilityInteraction(Interaction):
         'at-most'
     """
 
-    reports: ClassVar[tuple[str, ...]] = ('satisfiable', 'revealed')
+    _reports: ClassVar[tuple[str, ...]] = ('satisfiable', 'revealed')
 
     _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
 

@@ -72,7 +72,7 @@ class CohesiveParticleElement(Element):
         1.0
     """
 
-    visual = HEADINGS
+    _visual = HEADINGS
 
     def __init__(
         self,
@@ -212,7 +212,7 @@ class NematicParticleElement(Element):
         0.2
     """
 
-    visual = HEADINGS
+    _visual = HEADINGS
 
     def __init__(
         self,
@@ -263,7 +263,7 @@ class VicsekParticleElement(Element):
         0.1
     """
 
-    visual = HEADINGS
+    _visual = HEADINGS
 
     def __init__(
         self,
@@ -323,7 +323,7 @@ class HeadingAlignmentInteraction(Interaction):
     """
 
     _law_classes = (UpdateLaw,)
-    draws = True
+    _draws = True
 
     def __init__(
         self,

@@ -235,7 +235,7 @@ class LevyJumpInteraction(Interaction):
     """
 
     _law_classes = (UpdateLaw,)
-    draws = True
+    _draws = True
 
     def __init__(
         self,
@@ -851,7 +851,7 @@ class LevyFlightSystem(BaseSystem):
         1.5
     """
 
-    draws = True
+    _draws = True
 
     topics = ('anomalous diffusion', 'superdiffusion', 'random walk', 'stochastic map')
     references = ('Bertin 2021', 'Shlesinger, Zaslavsky, and Frisch 1995')

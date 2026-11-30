@@ -107,7 +107,7 @@ class TypingInteraction(Interaction):
         5
     """
 
-    draws = True
+    _draws = True
 
     _law_classes = (UpdateLaw,)
 

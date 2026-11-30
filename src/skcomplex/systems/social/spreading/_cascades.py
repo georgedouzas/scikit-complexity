@@ -66,7 +66,7 @@ class ThresholdActivationInteraction(Interaction):
     """
 
     _law_classes = (UpdateLaw,)
-    draws = True
+    _draws = True
 
     def __init__(self, label: str, *, target: Role, update: str = 'random-sequential') -> None:
         super().__init__(label)
@@ -137,7 +137,7 @@ class ThresholdNodeElement(Element):
         ('nodes', 0.18, 10)
     """
 
-    visual = ('agents', {'color_by': 'active', 'color_range': (0.0, 1.0)})
+    _visual = ('agents', {'color_by': 'active', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,

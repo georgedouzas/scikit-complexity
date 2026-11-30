@@ -37,7 +37,7 @@ CLIQUE = 5
 class PlayerElement(ContributorElement):
     """Contributor of the hypergraph public goods game, drawn by its strategy."""
 
-    visual = ('sites', {'states': ['strategy'], 'low': 0.0, 'high': 1.0})
+    _visual = ('sites', {'states': ['strategy'], 'low': 0.0, 'high': 1.0})
 
 
 class DilemmaElement(Element):
@@ -69,7 +69,7 @@ class DilemmaElement(Element):
         1.0
     """
 
-    visual = ('sites', {'states': ['strategy'], 'low': 0.0, 'high': 1.0})
+    _visual = ('sites', {'states': ['strategy'], 'low': 0.0, 'high': 1.0})
 
     def __init__(
         self,

@@ -57,7 +57,7 @@ class DependentNodeElement(Element):
         0.0
     """
 
-    visual = ACTIVITY_VISUAL
+    _visual = ACTIVITY_VISUAL
 
     def __init__(
         self,
@@ -143,7 +143,7 @@ class EnsembleNodeElement(Element):
         0.1
     """
 
-    visual = DEGREE_VISUAL
+    _visual = DEGREE_VISUAL
 
     def __init__(
         self,
@@ -222,7 +222,7 @@ class FailingElement(Element):
         3.0
     """
 
-    visual = DEGREE_VISUAL
+    _visual = DEGREE_VISUAL
 
     def __init__(
         self,
@@ -262,7 +262,7 @@ class AttackInteraction(Interaction):
     """
 
     _law_classes = (UpdateLaw,)
-    draws = True
+    _draws = True
 
     def __init__(self, label: str, *, target: Role = 'nodes', rate: float = 0.01, targeted: bool = True) -> None:
         super().__init__(label)

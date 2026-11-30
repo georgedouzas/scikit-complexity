@@ -46,7 +46,7 @@ class GoodSiteElement(Element):
 
     Attributes:
         default_visual_:
-            How the site is drawn by default, the `visual` of its class.
+            How the site is drawn by default, the `_visual` of its class.
 
     Examples:
         >>> from skcomplex.systems.economics.finance import GoodSiteElement
@@ -88,7 +88,7 @@ class ExchangeLinkElement(Element):
 
     Attributes:
         default_visual_:
-            How the link is drawn by default, the `visual` of its class.
+            How the link is drawn by default, the `_visual` of its class.
 
     Examples:
         >>> from skcomplex.systems.economics.finance import ExchangeLinkElement
@@ -96,7 +96,7 @@ class ExchangeLinkElement(Element):
         0.5
     """
 
-    visual = ('cell', {'state': 'A'})
+    _visual = ('cell', {'state': 'A'})
 
     def __init__(
         self,

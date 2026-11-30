@@ -57,7 +57,7 @@ class NonreciprocalMoverElement(Element):
         1.0
     """
 
-    visual = SPECIES
+    _visual = SPECIES
 
     def __init__(
         self,

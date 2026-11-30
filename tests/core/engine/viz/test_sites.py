@@ -21,7 +21,7 @@ def test_fields_keep_the_visual_of_their_member_class():
     class SitedHeatElement(HeatElement):
         """Heat drawn on sites."""
 
-        visual = ('sites', {})
+        _visual = ('sites', {})
 
     field = SitedHeatElement('plate', space=LatticeSpace((4, 4)))
     assert System(elements=[field]).prepare()._problem.elements[0].visual[0] == 'sites'

@@ -117,7 +117,7 @@ class ImitationInteraction(Interaction):
 
     _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (JumpLaw, UpdateLaw)
 
-    draws = True
+    _draws = True
 
     def _get_tags(self) -> Tags:
         """Return the tags of the rule, the updates, or the jumps of the imitation.

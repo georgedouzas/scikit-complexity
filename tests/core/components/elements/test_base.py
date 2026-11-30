@@ -17,7 +17,7 @@ from skcomplex.core.types import Visual
 class PopulationElement(Element):
     """Population with two values and a visual of its own."""
 
-    visual: ClassVar[Visual] = ('line', {})
+    _visual: ClassVar[Visual] = ('line', {})
 
     def __init__(self, label: str, n: float = 1.0, r: float = 0.5) -> None:
         super().__init__(label)

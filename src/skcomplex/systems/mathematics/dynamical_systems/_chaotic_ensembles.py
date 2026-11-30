@@ -50,7 +50,7 @@ class CubicWalkElement(Element):
         0.4
     """
 
-    visual = ('points', {'position': 'x', 'states': ()})
+    _visual = ('points', {'position': 'x', 'states': ()})
 
     def __init__(
         self,

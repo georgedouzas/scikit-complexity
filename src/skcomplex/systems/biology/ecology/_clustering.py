@@ -49,7 +49,7 @@ class HabitatPatchElement(Element):
         5.0
     """
 
-    visual = ('image', {'low': 0.0})
+    _visual = ('image', {'low': 0.0})
 
     def __init__(
         self,

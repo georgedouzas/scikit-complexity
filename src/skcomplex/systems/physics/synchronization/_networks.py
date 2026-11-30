@@ -59,7 +59,7 @@ class LogisticNodeElement(Element):
         0.5
     """
 
-    visual = ('sites', {'states': ['x'], 'low': 0.0, 'high': 1.0})
+    _visual = ('sites', {'states': ['x'], 'low': 0.0, 'high': 1.0})
 
     def __init__(
         self,
@@ -196,7 +196,7 @@ class LogisticCouplingInteraction(Interaction):
 class NodeOscillatorElement(PhaseOscillatorElement):
     """Phase oscillator on a node, drawn with its phase."""
 
-    visual = ('sites', {'states': ['theta'], 'low': 0.0, 'high': 2 * math.pi})
+    _visual = ('sites', {'states': ['theta'], 'low': 0.0, 'high': 2 * math.pi})
 
 
 class KuramotoOnNetworksSystem(BaseSystem):

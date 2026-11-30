@@ -49,7 +49,7 @@ class OrganismElement(Element):
         10
     """
 
-    visual = ('agents', {'color_by': 'species'})
+    _visual = ('agents', {'color_by': 'species'})
 
     def __init__(
         self,
