@@ -16,10 +16,10 @@ PRECISE = ScipyODESolver(method='LSODA', rtol=1e-8, atol=1e-10)
 STIFF = ScipyODESolver(method='LSODA', rtol=1e-6, atol=1e-6)
 
 
-def _run(system, until, dt, solver=None, observables=()):
+def _run(system, until, dt, solver=None):
     """Return the trajectory of a system, prepared and simulated with a solver if given."""
     system = system if solver is None else system.set_params(solver=solver)
-    return system.set_params(random_state=0, observables=observables).prepare().simulate(until, dt=dt)
+    return system.prepare().simulate(until, dt=dt)
 
 
 def test_chemovirotherapy_combination_beats_each_therapy_alone():

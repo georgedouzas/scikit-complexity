@@ -208,13 +208,11 @@ def test_row_score_samples_a_categorical_state_with_labels():
 
 
 def test_row_score_rejects_a_function_that_is_not_callable():
-    """Test that a row score of a value raises an error, which the compiler reports as a value issue."""
+    """Test that a row score of a value raises an error, also when the compiler prepares the system on its space."""
     with pytest.raises(ValidationError, match='callable'):
         _bits(objective=1.0).interactions[0].prepare()
-    report = PassCompiler().prepare(_bits(objective=1.0)).report_
-    assert not report.ok
-    assert {('value', 'walk')} <= {(issue.code, issue.path) for issue in report.issues}
-    assert any('callable' in issue.message for issue in report.issues)
+    with pytest.raises(ValidationError, match='walk: .*callable'):
+        PassCompiler().prepare(_bits(objective=1.0))
 
 
 def test_row_score_rejects_too_few_proposals():
