@@ -582,6 +582,9 @@ class ZombieOutbreakSystem(ReactionNetworkSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -612,6 +615,7 @@ class ZombieOutbreakSystem(ReactionNetworkSystem):
         zeta: float = 0.0001,
         stochastic: bool = False,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -625,6 +629,7 @@ class ZombieOutbreakSystem(ReactionNetworkSystem):
         self.delta = delta
         self.zeta = zeta
         self.stochastic = stochastic
+        self.random_state = random_state
 
     def _get_species(self) -> dict[str, float]:
         """Return the initial numbers of humans, zombies, and removed."""
