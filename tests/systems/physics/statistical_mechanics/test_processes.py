@@ -31,7 +31,7 @@ def test_site_percolation_burns_the_clusters_of_the_top_row(p, spans):
     """Test that the fire burns the clusters touching the top row, which span the lattice only above threshold."""
     system = SitePercolationSystem((40, 40), p=p, random_state=1).prepare()
     occupied = np.reshape(system.system_.elements[0].cover, (40, 40)) > 0
-    trajectory = system.set_params(random_state=0).prepare().simulate(until=200)
+    trajectory = system.simulate(until=200)
     burnt = trajectory.get_lattice('lattice.cover')[-1] == 3
     labels, _ = ndimage.label(occupied)
     lit = np.isin(labels, np.setdiff1d(labels[0], [0]))

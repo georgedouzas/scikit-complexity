@@ -12,8 +12,7 @@ LAST_TEN_TIME_UNITS = 20
 
 def _distances(alpha, seed):
     """Return the mean distances within the active and the passive agents at the end of a run of figure 10.7."""
-    settings = {'until': 50.0, 'dt': 0.5, 'random_state': seed}
-    found = ActivePassiveFlockingSystem(alpha=alpha, random_state=seed).prepare().simulate(**settings)
+    found = ActivePassiveFlockingSystem(alpha=alpha, random_state=seed).prepare().simulate(until=50.0, dt=0.5)
     return tuple(
         found.get_values(name)[-LAST_TEN_TIME_UNITS:].mean() for name in ('active_distance', 'passive_distance')
     )
@@ -21,8 +20,8 @@ def _distances(alpha, seed):
 
 def test_active_passive_flocking_flocks_when_every_agent_is_active():
     """Test that the polarization of the velocities rises above 0.9 with every agent active and flocking on."""
-    settings = {'until': 30.0, 'dt': 0.5, 'random_state': 1}
-    found = ActivePassiveFlockingSystem(n_agents=114, n_active=114).prepare().simulate(**settings)
+    system = ActivePassiveFlockingSystem(n_agents=114, n_active=114, random_state=1)
+    found = system.prepare().simulate(until=30.0, dt=0.5)
     polarization = found.get_values('polarization')
     assert polarization[0] < 0.3
     assert polarization[-LAST_TEN_TIME_UNITS:].mean() > 0.9
@@ -42,9 +41,8 @@ def test_active_passive_flocking_does_not_gather_active_agents_with_flocking_off
 
 def test_active_passive_flocking_keeps_passive_agents_near_rest():
     """Test that passive agents move far slower than active ones, as the polar diagrams of figure 10.7 show."""
-    settings = {'until': 20.0, 'dt': 0.5, 'random_state': 0}
-    system = ActivePassiveFlockingSystem(n_agents=114).prepare()
-    velocities = system.simulate(**settings).get_values("agents.x'")[-1]
+    system = ActivePassiveFlockingSystem(n_agents=114, random_state=0).prepare()
+    velocities = system.simulate(until=20.0, dt=0.5).get_values("agents.x'")[-1]
     speeds = np.linalg.norm(velocities, axis=-1)
     assert speeds[:45].mean() > 3 * speeds[45:].mean()
 
