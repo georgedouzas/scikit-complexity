@@ -21,7 +21,7 @@ from sage.structure.element import Matrix
 from ..._tags import STOCHASTIC_LAWS, LawTags, SystemTags, Tags
 from ...enums import TopologyKind
 from ...errors import ValidationError
-from ._call import Call
+from ...types import Call
 from ._topology_request import DIRECTIONS, ENDS, HYPEREDGE_KINDS, MIN_HYPEREDGE, REQUEST_PARAMS, _TopologyRequest
 
 

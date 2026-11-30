@@ -11,12 +11,12 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression
 
 from .._tags import AnalysisTags, Tags, carry_tags
-from ..components import Observable
 from ..engine.compile._observables import ObservableEvaluator
 from ..engine.problems import Problem
 from ..engine.problems._composite_system import _CompositeSystem
 from ..errors import AnalysisError
 from ..systems import System
+from ..types import Observable
 from ._base import _get_system, _read_system, _validate_source
 from ._expressions import express
 from ._stability import StabilityResult, _Dynamics
@@ -63,7 +63,7 @@ class InvariantsResult:
 
     Examples:
         >>> from skcomplex.core.analysis import invariants
-        >>> from skcomplex.core.components import Observable
+        >>> from skcomplex.core.types import Observable
         >>> from skcomplex.systems.physics.mechanics import HarmonicOscillatorSystem
         >>> position = Observable('position', lambda s: s.mass.x)
         >>> invariants(HarmonicOscillatorSystem(), expressions=[position]).rates['position']
@@ -127,7 +127,7 @@ def invariants(
 
     Examples:
         >>> from skcomplex.core.analysis import invariants
-        >>> from skcomplex.core.components import Observable
+        >>> from skcomplex.core.types import Observable
         >>> from skcomplex.systems.physics.mechanics import HarmonicOscillatorSystem
         >>> energy = Observable('energy', lambda s: s.mass.x**2 + s.mass.x_d1**2)
         >>> invariants(HarmonicOscillatorSystem(), expressions=[energy]).conserved

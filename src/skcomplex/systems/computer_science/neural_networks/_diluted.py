@@ -15,12 +15,12 @@ import scipy.sparse
 from sage.all__sagemath_symbolics import ZZ, Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.laws.utils import reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 from ...general.agents import ChoiceInteraction
 
 

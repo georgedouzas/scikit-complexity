@@ -13,7 +13,6 @@ from typing import Annotated
 import numpy as np
 from sage.all__sagemath_symbolics import ZZ
 
-from ....core.components import Observable, Subshift
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -21,7 +20,7 @@ from ....core.components.spaces import BaseNeighborhood, BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role, Subshift
 from ..common.automata import CayleySpace, MemoryNeighborhood
 from ._binary_cell import BinaryCellElement
 from ._generator_neighborhood import GeneratorNeighborhood

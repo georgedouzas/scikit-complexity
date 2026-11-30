@@ -17,10 +17,10 @@ from sage.sets.real_set import RealSet
 from shapely import Polygon
 from sklearn.base import clone
 
-from ...components import Entry, MatrixGroup
+from ...components import Entry
 from ...components._declared_variable import _DeclaredVariable, _Parameter, _State
 from ...components.base import BaseComponent
-from ...components.elements import BaseElement, Element, Member, Period, Quantity, Tensor
+from ...components.elements import BaseElement, Element
 from ...components.laws import (
     BaseLaw,
     ConstraintLaw,
@@ -37,6 +37,7 @@ from ...components.laws.utils._history import delayed, derivative, lag
 from ...components.spaces import BaseSpace, CellComplexSpace, ContinuousSpace, LatticeSpace, NetworkSpace
 from ...enums import TopologyKind, VariableKind
 from ...errors import SkcomplexError, SpaceError, ValidationError
+from ...types import MatrixGroup, Member, Period, Quantity, Tensor
 from .._utils import binding_of, bound_labels, declarations_of
 from ..compile._laws import _BilinearLaw
 from ..problems import Problem

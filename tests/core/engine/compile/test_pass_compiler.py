@@ -15,8 +15,7 @@ from sage.modules.free_module_element import FreeModuleElement
 from sage.sets.real_set import RealSet
 
 from skcomplex.core import LawTags, Tags
-from skcomplex.core.components import Observable
-from skcomplex.core.components.elements import Element, Tensor
+from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import (
     BaseLaw,
@@ -82,7 +81,7 @@ from skcomplex.core.errors import (
     ValidationError,
 )
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role, WienerProcess
+from skcomplex.core.types import Observable, Role, Tensor, WienerProcess
 from skcomplex.systems.biology.common.populations import (
     ExponentialGrowthInteraction,
     LogisticGrowthInteraction,

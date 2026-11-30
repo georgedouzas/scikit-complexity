@@ -12,7 +12,6 @@ from dataclasses import replace
 
 from ..._tags import SystemTags, Tags, check_compatible
 from ...base import BaseConfig
-from ...components import Observable
 from ...components._declared_variable import _Parameter, _State
 from ...components.base import BaseComponent
 from ...components.elements import BaseElement
@@ -20,6 +19,7 @@ from ...components.interactions import BaseInteraction
 from ...components.spaces import BaseSpace
 from ...enums import TimeTag
 from ...errors import RoleElementError, TagError, ValidationError
+from ...types import Observable
 
 
 class _CompositeSystem(BaseComponent[BaseSpace]):

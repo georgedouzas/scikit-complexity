@@ -10,10 +10,10 @@ from sage.all__sagemath_symbolics import Expression
 from sage.modules.free_module_element import FreeModuleElement
 
 from ...base import BaseConfig
-from ...components import Observable
 from ...components.interactions import BaseInteraction
 from ...components.laws.utils import reduction
 from ...errors import ValidationError
+from ...types import Observable
 from .._utils import vector
 from ..enums import ReadKind
 from ..problems import Problem

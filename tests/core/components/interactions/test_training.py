@@ -5,10 +5,10 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from skcomplex.core.components import Observable
 from skcomplex.core.components.interactions import TrainingInteraction
 from skcomplex.core.enums import OptimizerKind
 from skcomplex.core.errors import ValidationError
+from skcomplex.core.types import Observable
 
 DATA = {'values': {'inputs.x': np.zeros((4, 3, 1))}}
 LOSS = Observable('error', 0.0)

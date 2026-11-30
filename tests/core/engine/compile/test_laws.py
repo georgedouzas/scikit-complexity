@@ -7,7 +7,6 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.core.components import MatrixGroup
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import NoiseLaw, RateLaw, UpdateLaw
@@ -16,7 +15,7 @@ from skcomplex.core.components.spaces import BaseSpace, CellComplexSpace, Lattic
 from skcomplex.core.engine.compile._laws import _ArrayUpdateLaw, _BilinearLaw
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import MatrixGroup, Role
 
 U1 = MatrixGroup('U', 1)
 F, G, H, MU, Q = var('f g h mu q')

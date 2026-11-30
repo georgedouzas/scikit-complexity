@@ -111,7 +111,8 @@ from typing import Annotated
 import numpy as np
 from sage.all__sagemath_symbolics import cos, pi
 
-from skcomplex.core.components.elements import Element, Period
+from skcomplex.core.components.elements import Element
+from skcomplex.core.types import Period
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import ObjectiveLaw
 from skcomplex.core.components.laws.utils import exterior_derivative, neighbors
@@ -160,7 +161,7 @@ group, and multiplies matrices along paths. Here 32 random SU(3) matrices sit on
 import numpy as np
 
 from skcomplex.core.components.spaces import CellComplexSpace, LatticeSpace
-from skcomplex.core.components import MatrixGroup
+from skcomplex.core.types import MatrixGroup
 
 group = MatrixGroup('SU', 3)
 space = CellComplexSpace(LatticeSpace((4, 4))).prepare()

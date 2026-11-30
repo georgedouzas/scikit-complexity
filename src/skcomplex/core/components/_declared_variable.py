@@ -8,9 +8,8 @@ from dataclasses import dataclass
 
 from sage.all__sagemath_symbolics import RR
 
+from ..types import MatrixGroup, PowerSeries
 from ._entry import Entry
-from ._matrix_group import MatrixGroup
-from ._power_series import PowerSeries
 from ._role_binding import RoleBinding
 
 type _Declaration = _State | _Parameter | RoleBinding

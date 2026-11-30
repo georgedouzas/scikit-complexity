@@ -11,7 +11,6 @@ from types import SimpleNamespace
 import numpy as np
 from sage.all__sagemath_symbolics import Expression, floor
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -20,7 +19,7 @@ from ....core.components.spaces import BaseSpace, ContinuousSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 DOUBLING_DENOMINATOR = 1125899906840747.0
 

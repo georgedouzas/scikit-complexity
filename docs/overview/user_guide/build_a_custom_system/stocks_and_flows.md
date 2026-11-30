@@ -17,7 +17,7 @@ through `series(x, points, values)`, a table function that is piecewise linear b
 them.
 
 ```python
-from skcomplex.core.components import Observable
+from skcomplex.core.types import Observable
 from skcomplex.core.components.laws.utils import series
 from skcomplex.core.systems import System
 from skcomplex.systems.general.dynamics import AnnotatedElement, FlowInteraction
@@ -141,8 +141,9 @@ total net worth.
 ```python
 from typing import Annotated
 
-from skcomplex.core.components import Observable
-from skcomplex.core.components.elements import Element, Quantity
+from skcomplex.core.types import Observable
+from skcomplex.core.components.elements import Element
+from skcomplex.core.types import Quantity
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.laws.utils import transfer

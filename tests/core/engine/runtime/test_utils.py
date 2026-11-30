@@ -8,7 +8,6 @@ import pytest
 from scipy import stats
 
 from skcomplex.core import SystemTags, Tags
-from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw, RateLaw, UpdateLaw
@@ -20,6 +19,7 @@ from skcomplex.core.engine.runtime._simulations import Simulation
 from skcomplex.core.engine.solvers import FractionalEulerMaruyamaSolver, GillespieSolver, LatticeSolver, RootSolver
 from skcomplex.core.errors import ConservationError, TagError, ValidationError
 from skcomplex.core.systems import BaseSystem, System
+from skcomplex.core.types import Observable
 
 
 def _decay(label: str = 'decay', target: str = 'tank', k: float = 1.0) -> Interaction:

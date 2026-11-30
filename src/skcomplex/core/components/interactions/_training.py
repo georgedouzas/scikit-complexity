@@ -12,7 +12,7 @@ from sage.sets.real_set import RealSet
 
 from ...enums import ElementKind, OptimizerKind
 from ...errors import NotPreparedError, ValidationError
-from .._observable import Observable
+from ...types import Observable
 from .._role_binding import RoleBinding
 from ..laws import BaseLaw
 from ._interaction import Interaction
@@ -100,7 +100,7 @@ class TrainingInteraction(Interaction):
         GradientDescentSolver: Runs the epochs of a training.
 
     Examples:
-        >>> from skcomplex.core.components import Observable
+        >>> from skcomplex.core.types import Observable
         >>> from skcomplex.core.components.interactions import TrainingInteraction
         >>> data, loss = {'values': {'inputs.x': [[[0.0]], [[1.0]]]}}, Observable('error', 0)
         >>> TrainingInteraction('fit', system='net', trained=['W'], loss=loss, data=data).optimizer

@@ -18,7 +18,6 @@ from sage.all__sagemath_symbolics import SR, Expression, oo, sqrt
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, NoiseLaw, RateLaw
 from ....core.components.laws.utils import neighbors
@@ -27,7 +26,7 @@ from ....core.engine.backends import BaseBackend, NumbaBackend
 from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role
 from ...general.elements import PointElement
 
 SOFTENING = 1e-12

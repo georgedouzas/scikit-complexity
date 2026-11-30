@@ -20,7 +20,7 @@ from sklearn.base import clone
 
 from ..._tags import STOCHASTIC_LAWS, SystemTags, Tags, check_compatible
 from ...base import BaseConfig
-from ...components import Entry, Observable, RoleBinding
+from ...components import Entry, RoleBinding
 from ...components.elements import BaseElement
 from ...components.interactions import BaseInteraction
 from ...components.interactions._wiener_process import _WienerProcess
@@ -68,7 +68,7 @@ from ...errors import (
     TagError,
     ValidationError,
 )
-from ...types import Array, ProcessKey, VectorFunction
+from ...types import Array, Observable, ProcessKey, VectorFunction
 from .._utils import binding_of, bound_labels, declarations_of, default_of, symbol
 from ..backends import BaseBackend
 from ..compile._laws import _BilinearLaw

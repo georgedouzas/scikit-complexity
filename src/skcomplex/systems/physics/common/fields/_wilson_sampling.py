@@ -19,13 +19,12 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, cos, oo
 from sage.sets.real_set import RealSet
 
-from .....core.components import MatrixGroup
 from .....core.components.interactions import Interaction
 from .....core.components.laws import BaseLaw, ObjectiveLaw, UpdateLaw
 from .....core.components.laws.utils import exterior_derivative, neighbors
 from .....core.components.spaces import BaseSpace, CellComplexSpace, Neighborhood
 from .....core.errors import ValidationError
-from .....core.types import Array, ComplexArray, Indices, Role
+from .....core.types import Array, ComplexArray, Indices, MatrixGroup, Role
 
 HOLONOMY_MOVES = ('rotate', 'random-value')
 HOLONOMY_SCHEDULES = ('colored', 'random-sequential')
@@ -94,7 +93,7 @@ class WilsonSamplingInteraction(Interaction):
         >>> from skcomplex.systems.physics.common.fields import WilsonSamplingInteraction
         >>> WilsonSamplingInteraction('wilson', target='links', beta=2.0).beta
         2.0
-        >>> from skcomplex.core.components import MatrixGroup
+        >>> from skcomplex.core.types import MatrixGroup
         >>> color = WilsonSamplingInteraction('wilson', target='links', state='U', group=MatrixGroup('SU', 3))
         >>> color.group.degree
         3

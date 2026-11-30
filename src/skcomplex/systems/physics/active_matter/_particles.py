@@ -15,7 +15,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, cos, oo, sin, sqrt, vector
 from sage.sets.real_set import RealSet
 
-from ....core.components.elements import Element, Period
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import NoiseLaw, RateLaw, UpdateLaw
 from ....core.components.spaces import BaseSpace, ContinuousSpace
@@ -23,7 +23,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SDESolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Period, Role
 from ..common.particles import POINTS, ActiveDiffusionInteraction, ActiveParticleElement, SelfPropulsionInteraction
 
 

@@ -2,9 +2,9 @@
 
 from collections.abc import Sequence
 
-from skcomplex.core.components import Observable
 from skcomplex.core.engine.runtime import Trajectory
 from skcomplex.core.systems import BaseSystem
+from skcomplex.core.types import Observable
 
 from ..conftest import _configured
 

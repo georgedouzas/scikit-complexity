@@ -7,9 +7,9 @@ from collections.abc import Callable, Sequence
 from concurrent.futures import Executor
 
 from .._tags import ExperimentTags, Tags, carry_tags
-from ..components import Observable
 from ..engine.runtime import Trajectory
 from ..engine.solvers import BaseSolver
+from ..types import Observable
 from ._results import ExperimentResult
 from ._runs import _check_source, _run_experiment, _Scenario
 from ._utils import _check_experiment, build_system

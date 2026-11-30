@@ -11,7 +11,6 @@ import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN, vector
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, JumpLaw, UpdateLaw
@@ -20,7 +19,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 TIMES = ('continuous', 'discrete')
 MIN_COLOURS = 2

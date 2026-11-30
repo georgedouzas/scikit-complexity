@@ -14,10 +14,10 @@ from sage.modules.free_module_element import FreeModuleElement
 from ..._tags import LawTags, Tags
 from ...enums import ScheduleKind
 from ...errors import ValidationError
+from ...types import Call
 from ..spaces import BaseNeighborhood
 from ..types import Target
 from ._base import BaseLaw
-from ._call import Call
 from ._local_rule import SCHEDULES, _LinearRule, _LocalRuleLaw, _OuterTotalisticRule, _TableRule, _TotalisticRule
 from ._topology_request import _TopologyRequest
 

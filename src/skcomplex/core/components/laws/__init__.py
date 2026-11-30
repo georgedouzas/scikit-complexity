@@ -9,7 +9,6 @@ turns them into a problem that a solver runs. The specs here hold the settings t
 # License: MIT
 
 from ._base import BaseLaw
-from ._call import Call
 from ._constraint import ConstraintLaw
 from ._event import EventLaw
 from ._jump import JumpLaw
@@ -21,7 +20,6 @@ from ._update import UpdateLaw
 
 __all__: list[str] = [
     'BaseLaw',
-    'Call',
     'ConstraintLaw',
     'EventLaw',
     'JumpLaw',

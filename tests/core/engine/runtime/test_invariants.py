@@ -3,7 +3,6 @@
 import numpy as np
 import pytest
 
-from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw, UpdateLaw
@@ -11,6 +10,7 @@ from skcomplex.core.components.laws.utils import transfer
 from skcomplex.core.engine.runtime import InvariantObserver
 from skcomplex.core.errors import ConservationError, ValidationError
 from skcomplex.core.systems import System
+from skcomplex.core.types import Observable
 
 TOTAL_WEALTH = Observable('total_wealth', group='traders', variable='wealth', kind='sum')
 

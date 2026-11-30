@@ -6,19 +6,11 @@ places the members of a group. The frozen values here name observables, tensors,
 """
 
 from ._entry import Entry
-from ._matrix_group import MatrixGroup
-from ._observable import Observable
-from ._power_series import PowerSeries
 from ._role_binding import RoleBinding
-from ._subshift import Subshift
 from ._tensor_entries import TensorEntries
 
 __all__: list[str] = [
     'Entry',
-    'MatrixGroup',
-    'Observable',
-    'PowerSeries',
     'RoleBinding',
-    'Subshift',
     'TensorEntries',
 ]

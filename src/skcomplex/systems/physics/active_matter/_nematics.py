@@ -16,8 +16,7 @@ from sage.modules.free_module_element import FreeModuleElement
 from sage.sets.real_set import RealSet
 from sage.structure.element import Matrix
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Tensor
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import (
@@ -37,7 +36,7 @@ from ....core.engine.backends import BaseBackend, NumbaBackend
 from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.errors import TensorShapeError, ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role, Tensor
 from ...general.gradients import GradientInteraction
 
 GEL_ORDERS = ('nematic', 'polar')

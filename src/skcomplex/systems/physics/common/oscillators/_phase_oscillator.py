@@ -7,8 +7,9 @@ import math
 from collections.abc import Mapping
 from typing import Annotated
 
-from .....core.components.elements import Element, Period
+from .....core.components.elements import Element
 from .....core.components.spaces import BaseSpace
+from .....core.types import Period
 
 
 class PhaseOscillatorElement(Element):

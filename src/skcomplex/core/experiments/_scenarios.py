@@ -7,10 +7,10 @@ from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import Executor
 from typing import Any
 
-from ..components import Observable
 from ..engine.runtime import Trajectory
 from ..engine.solvers import BaseSolver
 from ..errors import ValidationError
+from ..types import Observable
 from ._results import ExperimentResult
 from ._runs import SCENARIO_SETTINGS, _run_experiment, _Scenario
 from .types import Output, SystemSource

@@ -19,10 +19,10 @@ from sklearn.base import clone
 
 from ..._tags import SystemTags, Tags, check_compatible
 from ...base import BaseConfig
-from ...components import Entry, Observable
+from ...components import Entry
 from ...enums import FormKind, NoiseKind
 from ...errors import CapacityError, ParameterError, SimulationError, TagError, ValidationError
-from ...types import Array
+from ...types import Array, Observable
 from .. import solvers
 from ..backends import BaseBackend
 from ..compile import BaseCompiler

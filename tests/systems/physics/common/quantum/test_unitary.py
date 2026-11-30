@@ -5,14 +5,13 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from skcomplex.core.components import Observable
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws.utils import local_operator
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine.solvers import BaseSolver
 from skcomplex.core.errors import SolverError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Observable, Role
 from skcomplex.systems.physics.common.quantum import (
     DissipatorLaw,
     GeneratorLaw,

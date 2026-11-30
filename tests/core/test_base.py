@@ -10,7 +10,7 @@ from sklearn.base import clone
 
 from skcomplex.core import errors
 from skcomplex.core.base import BaseConfig
-from skcomplex.core.components import Observable, RoleBinding
+from skcomplex.core.components import RoleBinding
 from skcomplex.core.components.base import BaseComponent
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
@@ -18,6 +18,7 @@ from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import series
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
+from skcomplex.core.types import Observable
 
 
 class ScalingConfig(BaseConfig):

@@ -3,13 +3,13 @@
 import numpy as np
 import pytest
 
-from skcomplex.core.components import Observable
 from skcomplex.core.components.interactions import TrainingInteraction
 from skcomplex.core.engine.backends import JaxBackend
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.problems._learning_problem import LearningProblem
 from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.systems import System
+from skcomplex.core.types import Observable
 from skcomplex.systems.computer_science.neural_networks import ElmanNetworkSystem
 from skcomplex.systems.computer_science.neural_networks._elman import TRAINED
 

@@ -4,8 +4,8 @@ import numpy as np
 import pytest
 
 from skcomplex.core.analysis import scaling
-from skcomplex.core.components import Observable
 from skcomplex.core.experiments import sweep
+from skcomplex.core.types import Observable
 from skcomplex.systems.social.organizations import GravityUrbanScalingSystem
 
 POPULATIONS = [100, 200, 400, 800, 1600]

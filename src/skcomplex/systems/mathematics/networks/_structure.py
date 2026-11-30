@@ -12,13 +12,13 @@ import networkx as nx
 import numpy as np
 
 from ....core.analysis import motifs, network_measures
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.spaces import NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import AnalysisError
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 from ..common.networks import NetworkNodeElement
 
 BLOCKS = 4

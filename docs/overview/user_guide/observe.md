@@ -21,7 +21,7 @@ The hares rise from 30.0 to 81.2 thousand in 1903 and fall to 18.6 thousand in 1
 ## Observables
 
 An observable is a quantity that a run computes at every frame from the states, such as the total of two populations.
-An [`Observable`][skcomplex.core.components.Observable] pairs a label with an expression, a function of the
+An [`Observable`][skcomplex.core.types.Observable] pairs a label with an expression, a function of the
 namespace `s` of the system that returns a symbolic expression. `simulate` takes the observables in `observables`,
 records them in the trajectory under their labels, and logs them to Rerun when an observer runs.
 
@@ -32,7 +32,7 @@ The Lotka and Volterra model conserves a quantity along every cycle,
 import numpy as np
 from sage.all__sagemath_symbolics import log
 
-from skcomplex.core.components import Observable
+from skcomplex.core.types import Observable
 
 
 def total(s):
@@ -97,7 +97,7 @@ near 1 means the phases sit together, and near 0 that they spread around the cir
 import numpy as np
 from sage.all__sagemath_symbolics import I, exp
 
-from skcomplex.core.components import Observable
+from skcomplex.core.types import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw

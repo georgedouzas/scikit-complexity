@@ -7,7 +7,7 @@ import pytest
 from sage.all__sagemath_symbolics import var
 
 from skcomplex.core.analysis import loops, symbolic
-from skcomplex.core.components.elements import Element, Quantity
+from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw, UpdateLaw
 from skcomplex.core.components.laws._flow_term import FlowTermLaw
@@ -16,6 +16,7 @@ from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine.runtime import ConservationObserver
 from skcomplex.core.errors import ConservationError, ValidationError
 from skcomplex.core.systems import System
+from skcomplex.core.types import Quantity
 
 alive, dead, d = var('alive dead d')
 

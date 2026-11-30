@@ -13,13 +13,12 @@ import numpy as np
 from sage.all__sagemath_symbolics import Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components import Observable
 from ...components.elements import Element
 from ...components.interactions import BaseInteraction
 from ...components.laws import BaseLaw
 from ...components.spaces import BaseSpace
 from ...enums import FormKind
-from ...types import Array, Visual
+from ...types import Array, Observable, Visual
 from ._compiled_element import CompiledElement, _Variable
 from ._composite_system import _CompositeSystem
 from ._group_element import _GroupElement

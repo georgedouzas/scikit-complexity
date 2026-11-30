@@ -284,7 +284,7 @@ The angle is -0.1 at the time 3.2, as with the rate law written by hand.
 
 ```python continuation
 from skcomplex.core.analysis import invariants
-from skcomplex.core.components import Observable
+from skcomplex.core.types import Observable
 
 momentum = Observable('angular_momentum', lambda s: s.planet.x * s.planet.py - s.planet.y * s.planet.px)
 invariants(system, expressions=[momentum]).conserved
@@ -1014,7 +1014,8 @@ from typing import Annotated
 
 import numpy as np
 
-from skcomplex.core.components.elements import Element, Tensor
+from skcomplex.core.components.elements import Element
+from skcomplex.core.types import Tensor
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import (

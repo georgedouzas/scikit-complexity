@@ -11,11 +11,11 @@ import numpy as np
 import numpy.typing as npt
 
 from .._tags import AnalysisTags, Tags, carry_tags
-from ..components.laws import BaseLaw, Call, UpdateLaw
+from ..components.laws import BaseLaw, UpdateLaw
 from ..engine._utils import vector
 from ..errors import AnalysisError
 from ..systems import System
-from ..types import Array
+from ..types import Array, Call
 from ._base import _read_samples, _Samples, _validate_source
 from ._sparse_identification import (
     _check_horizon,

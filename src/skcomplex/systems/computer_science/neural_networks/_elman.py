@@ -11,7 +11,6 @@ from types import SimpleNamespace
 import numpy as np
 from sage.all__sagemath_symbolics import exp
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction, TrainingInteraction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -19,7 +18,7 @@ from ....core.components.laws.utils import reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role
 
 TRAINED = ('input.D', 'recurrence.A', 'readout.W', 'hidden.b', 'outputs.c')
 WEIGHT_SCALE = 0.5

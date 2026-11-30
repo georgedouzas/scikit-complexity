@@ -15,7 +15,6 @@ from typing import Protocol, cast
 
 import numpy as np
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -24,7 +23,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.errors import ParameterError
 from ....core.systems import BaseSystem, System
-from ....core.types import AnyArray, IntArray, Role
+from ....core.types import AnyArray, IntArray, Observable, Role
 
 ADLEMAN_EDGES = (
     (0, 1),

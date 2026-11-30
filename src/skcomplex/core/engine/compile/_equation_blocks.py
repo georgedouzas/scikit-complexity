@@ -15,10 +15,10 @@ from sage.all__sagemath_symbolics import SR, Expression, matrix
 from sage.modules.free_module_element import FreeModuleElement
 from scipy.optimize import root
 
-from ...components.laws import BaseLaw, Call, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from ...components.laws import BaseLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...components.laws._boundary import _BoundaryLaw
 from ...errors import SolverError, ValidationError
-from ...types import Array
+from ...types import Array, Call
 from .._utils import symbols_of, vector
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._kernel_scope import KernelScope

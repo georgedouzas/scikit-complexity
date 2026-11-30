@@ -15,11 +15,12 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression
 from sklearn.base import clone
 
-from ...components import Entry, Observable
+from ...components import Entry
 from ...components.interactions import TrainingInteraction
 from ...components.laws import ConstraintLaw, RateLaw, UpdateLaw
 from ...enums import FormKind
 from ...errors import SkcomplexError, SolverError, ValidationError
+from ...types import Observable
 from .._utils import symbol, symbols_of
 from ..backends import BaseBackend, JaxBackend
 from ..problems import BaseProblem, Layout, Problem

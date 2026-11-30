@@ -30,12 +30,13 @@ from skcomplex.core.analysis._base import (
     _read_snapshots,
 )
 from skcomplex.core.analysis._discovery import ANALYSES
-from skcomplex.core.components.elements import Element, Period
+from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw, UpdateLaw
 from skcomplex.core.components.spaces import BaseSpace, ContinuousSpace
 from skcomplex.core.errors import AnalysisError, TagError, ValidationError
 from skcomplex.core.systems import System
+from skcomplex.core.types import Period
 from skcomplex.systems.biology.ecology import (
     GeneralizedLotkaVolterraSystem,
     LogisticGrowthSystem,

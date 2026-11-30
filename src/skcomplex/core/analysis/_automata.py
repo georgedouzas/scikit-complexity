@@ -19,14 +19,9 @@ from sage.structure.element import Matrix
 from sklearn.base import clone
 
 from .._tags import AnalysisTags, Tags, carry_tags
-from ..components import Subshift
 from ..components._declared_variable import _Parameter
 from ..components.interactions import BaseInteraction, Interaction
-from ..components.laws import (
-    BaseLaw,
-    Call,
-    UpdateLaw,
-)
+from ..components.laws import BaseLaw, UpdateLaw
 from ..components.laws._local_rule import _LinearRule, _LocalRuleLaw, _OuterTotalisticRule, _TableRule, _TotalisticRule
 from ..components.spaces import BaseNeighborhood, BaseSpace, LatticeSpace, Neighborhood
 from ..engine.compile._pass_compiler import PassCompiler
@@ -35,7 +30,7 @@ from ..engine.problems._declared_element import _DeclaredElement
 from ..engine.problems._group_element import _GroupElement
 from ..errors import AnalysisError
 from ..systems import System
-from ..types import Indices, IntArray
+from ..types import Call, Indices, IntArray, Subshift
 from ._base import _check_choice, _check_settings, _composite, _get_system, _validate_source
 from ._utils import load_module
 from .types import DataSource

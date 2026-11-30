@@ -15,9 +15,9 @@ on those bits toward 0, while the error on the random bits stays at 0.25, the er
 import matplotlib.pyplot as plt
 import numpy as np
 
-from skcomplex.core.components import Observable
 from skcomplex.core.engine.backends import NumpyBackend
 from skcomplex.core.engine.viz import RerunObserver
+from skcomplex.core.types import Observable
 from skcomplex.systems.computer_science.neural_networks import ElmanNetworkSystem
 
 SYSTEM = 'elman_network'

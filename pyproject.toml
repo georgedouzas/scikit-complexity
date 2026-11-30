@@ -375,7 +375,8 @@ layers = [
     "skcomplex.core.components",
     "skcomplex.core.base",
     "skcomplex.core._tags",
-    "skcomplex.core.types | skcomplex.core.enums | skcomplex.core.errors",
+    "skcomplex.core.types",
+    "skcomplex.core.enums | skcomplex.core.errors",
 ]
 
 [[tool.importlinter.contracts]]

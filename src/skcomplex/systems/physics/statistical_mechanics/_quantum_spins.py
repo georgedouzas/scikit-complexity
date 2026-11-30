@@ -15,7 +15,6 @@ import qutip
 from sage.all__sagemath_symbolics import CC, Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import BaseLaw
 from ....core.components.laws.utils import local_operator
@@ -24,7 +23,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ..common.quantum import DissipatorLaw, GeneratorLaw, SubsystemElement
 
 MIN_SPIN_DIMENSION = 2

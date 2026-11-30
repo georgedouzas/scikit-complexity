@@ -17,17 +17,7 @@ from sage.symbolic.function import SymbolicFunction
 from ...components import Entry, TensorEntries
 from ...components.base import BaseComponent
 from ...components.interactions import BaseInteraction
-from ...components.laws import (
-    BaseLaw,
-    Call,
-    ConstraintLaw,
-    EventLaw,
-    JumpLaw,
-    NoiseLaw,
-    ObjectiveLaw,
-    RateLaw,
-    UpdateLaw,
-)
+from ...components.laws import BaseLaw, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
 from ...components.laws._boundary import _BoundaryLaw
 from ...components.laws._flow_term import FlowTermLaw
 from ...components.laws._linear_program import _LinearObjective, _LinearProgramLaw
@@ -44,7 +34,7 @@ from ...components.laws.utils._tensors import distribute_operators
 from ...components.spaces import CellComplexSpace, LatticeSpace, Neighborhood
 from ...enums import ElementKind, FormKind, VariableKind
 from ...errors import RoleElementError, SkcomplexError, TensorShapeError, TensorSymmetryError, ValidationError
-from ...types import ProcessKey
+from ...types import Call, ProcessKey
 from .._utils import components_of, declarations_of, symbol, symbols_of, vector
 from ..compile._laws import _BilinearLaw
 from ..enums import ReadKind

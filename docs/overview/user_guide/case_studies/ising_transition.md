@@ -28,13 +28,13 @@ same model as the Ising system of the [running examples](../index.md#the-running
 every site of a `LatticeSpace`, an interaction that gives the energy of each spin over the temperature, and a
 `MetropolisSolver` that flips the spins. The class adds a magnetic field `h` and a choice of the starting spins. One unit of
 time is one sweep, an attempt to flip every spin once by the Metropolis rule. An
-[Observable][skcomplex.core.components.Observable] records the magnetization at every sweep, the mean of the variable
+[Observable][skcomplex.core.types.Observable] records the magnetization at every sweep, the mean of the variable
 `spin` over the group `spins`.
 
 ```python
 import numpy as np
 
-from skcomplex.core.components import Observable
+from skcomplex.core.types import Observable
 from skcomplex.systems.physics.statistical_mechanics import IsingSystem
 
 magnetization = Observable('magnetization', group='spins', variable='spin', kind='mean')
@@ -63,7 +63,7 @@ An output function returns the moments of `|m|` of a run after 300 sweeps of war
 import numpy as np
 
 from skcomplex.core.experiments import sweep
-from skcomplex.core.components import Observable
+from skcomplex.core.types import Observable
 from skcomplex.systems.physics.statistical_mechanics import IsingSystem
 
 magnetization = Observable('magnetization', group='spins', variable='spin', kind='mean')

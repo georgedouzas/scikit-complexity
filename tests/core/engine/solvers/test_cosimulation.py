@@ -3,7 +3,6 @@
 import numpy as np
 import pytest
 
-from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import ObjectiveLaw, RateLaw, UpdateLaw
@@ -15,6 +14,7 @@ from skcomplex.core.engine.solvers import CoSimulationSolver, MetropolisSolver, 
 from skcomplex.core.enums import FormKind
 from skcomplex.core.errors import IncompatibleLawsError, SolverError, ValidationError
 from skcomplex.core.systems import System
+from skcomplex.core.types import Observable
 from skcomplex.systems.biology.common.populations import (
     ExponentialGrowthInteraction,
     LogisticGrowthInteraction,

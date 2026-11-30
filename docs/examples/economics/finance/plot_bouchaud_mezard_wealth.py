@@ -19,8 +19,8 @@ import rerun.blueprint as rrb
 from scipy import stats
 
 from skcomplex.core.analysis import distribution
-from skcomplex.core.components import Observable
 from skcomplex.core.engine.viz import RerunObserver
+from skcomplex.core.types import Observable
 from skcomplex.systems.economics.finance import BouchaudMezardWealthSystem
 
 SYSTEM = 'bouchaud_mezard_wealth'

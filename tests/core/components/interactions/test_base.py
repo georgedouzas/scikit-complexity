@@ -13,14 +13,7 @@ from sage.sets.real_set import RealSet
 from skcomplex.core.components import RoleBinding, interactions
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import BaseInteraction, Interaction, TrainingInteraction
-from skcomplex.core.components.laws import (
-    BaseLaw,
-    Call,
-    NoiseLaw,
-    ObjectiveLaw,
-    RateLaw,
-    UpdateLaw,
-)
+from skcomplex.core.components.laws import BaseLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws._local_rule import _TotalisticRule
 from skcomplex.core.components.laws.utils import clip
 from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood
@@ -28,7 +21,7 @@ from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.solvers import RungeKuttaSolver, SymplecticSolver
 from skcomplex.core.errors import ParameterShapeError, SpaceError, ValidationError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role, WienerProcess
+from skcomplex.core.types import Call, Role, WienerProcess
 from skcomplex.systems.general.agents import (
     BirthDeathInteraction,
     ChoiceInteraction,

@@ -9,7 +9,6 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
 from skcomplex.core.analysis import coarse_grain, spectrum
-from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
@@ -17,6 +16,7 @@ from skcomplex.core.components.laws.utils import moment
 from skcomplex.core.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.core.errors import AnalysisError
 from skcomplex.core.systems import System
+from skcomplex.core.types import Observable
 from skcomplex.systems.physics.active_matter import RunAndTumbleSystem
 from skcomplex.systems.physics.statistical_mechanics import IsingSystem
 

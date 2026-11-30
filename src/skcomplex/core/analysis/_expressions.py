@@ -8,8 +8,8 @@ from types import SimpleNamespace
 from sage.all__sagemath_symbolics import SR, Expression
 
 from .._tags import AnalysisTags, Tags, carry_tags
-from ..components import Observable
 from ..errors import AnalysisError
+from ..types import Observable
 
 
 @carry_tags(Tags('analysis', analysis_tags=AnalysisTags('system')))
@@ -45,7 +45,7 @@ def express(namespace: SimpleNamespace, expression: Observable | str) -> Express
 
     Examples:
         >>> from skcomplex.core.analysis import express, invariants
-        >>> from skcomplex.core.components import Observable
+        >>> from skcomplex.core.types import Observable
         >>> from skcomplex.systems.biology.epidemiology import SIRSystem
         >>> namespace = invariants(SIRSystem()).namespace
         >>> express(namespace, Observable('total', lambda s: s.S.x + s.I.x + s.R.x)), express(namespace, 'I.x')

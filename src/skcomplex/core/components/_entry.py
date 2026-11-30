@@ -15,9 +15,7 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
 from ..enums import DomainKind
-from ..types import Array, ComplexArray
-from ._power_series import PowerSeries
-from ._subshift import Subshift
+from ..types import Array, ComplexArray, PowerSeries, Subshift
 from ._tensor_entries import TensorEntries
 
 PARTS = 2

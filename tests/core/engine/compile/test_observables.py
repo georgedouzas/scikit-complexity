@@ -8,7 +8,6 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import I, exp
 
-from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw, UpdateLaw
@@ -21,7 +20,7 @@ from skcomplex.core.engine.compile._operator_compiler import OperatorCompiler
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.errors import RoleError, ValidationError
 from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Observable, Role
 from skcomplex.systems import all_systems
 from skcomplex.systems.biology.common.populations import PopulationElement
 from skcomplex.systems.economics.resources import HarvestingSystem

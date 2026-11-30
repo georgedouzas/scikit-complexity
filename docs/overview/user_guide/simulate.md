@@ -140,7 +140,7 @@ An [observable](glossary.md#observable) is a value computed from the states at e
 `V = b H - d ln H + a L - r ln L` constant along every orbit, so it serves as a check of the numerical integration.
 
 ```python continuation
-from skcomplex.core.components import Observable
+from skcomplex.core.types import Observable
 
 
 def get_constant(t, values):
@@ -153,7 +153,7 @@ observed = system.set_params(observables=[constant], invariants={'constant': 1e-
 observed.get_values('constant').round(4)[[0, -1]].tolist()
 ```
 
-The [Observable][skcomplex.core.components.Observable] reads the dotted names of the states and returns a number,
+The [Observable][skcomplex.core.types.Observable] reads the dotted names of the states and returns a number,
 which the trajectory records under its label. The constant is -2.6514 at the start and at the end, and the run raises
 no error, because it stays within the tolerance of 0.001 that `invariants` gives it. The section on solvers below shows
 a run that leaves it.
@@ -364,7 +364,8 @@ import numba
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import Call, RateLaw
+from skcomplex.core.components.laws import RateLaw
+from skcomplex.core.types import Call
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 

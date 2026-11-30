@@ -6,8 +6,8 @@ import pytest
 from sage.all__sagemath_symbolics import SR
 
 from skcomplex.core.analysis import express, invariants
-from skcomplex.core.components import Observable
 from skcomplex.core.errors import AnalysisError
+from skcomplex.core.types import Observable
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 from skcomplex.systems.biology.epidemiology import SIRSystem
 

@@ -6,11 +6,11 @@ import numpy as np
 import pytest
 from scipy.special import iv
 
-from skcomplex.core.components import MatrixGroup
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.spaces import BaseSpace, CellComplexSpace, LatticeSpace
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
+from skcomplex.core.types import MatrixGroup
 from skcomplex.systems.physics.common.fields import WilsonSamplingInteraction
 
 ISOSPIN = MatrixGroup('SU', 2)

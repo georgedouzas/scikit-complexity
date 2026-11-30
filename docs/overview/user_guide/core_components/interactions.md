@@ -212,7 +212,7 @@ series of concentrations that fall to 0.8 of their value each hour.
 ```python
 import numpy as np
 
-from skcomplex.core.components import Observable
+from skcomplex.core.types import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction, TrainingInteraction
 from skcomplex.core.components.laws import UpdateLaw

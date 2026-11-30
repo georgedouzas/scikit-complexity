@@ -4,12 +4,12 @@ import pytest
 from sage.all__sagemath_symbolics import SR, sqrt
 
 from skcomplex.core.analysis import invariants
-from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.errors import AnalysisError
 from skcomplex.core.systems import System
+from skcomplex.core.types import Observable
 from skcomplex.systems.general.mechanics import EulerLagrangeInteraction
 from skcomplex.systems.physics.celestial_mechanics import TwoBodyOrbitSystem
 from skcomplex.systems.physics.nonlinear_oscillators import HenonHeilesSystem

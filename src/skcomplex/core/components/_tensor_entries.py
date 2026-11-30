@@ -14,9 +14,8 @@ from sage.structure.element import Matrix
 
 from ..enums import SymmetryKind
 from ..errors import ValidationError
-from ..types import Array, IntArray
+from ..types import TENSOR_DIMENSIONS, Array, IntArray
 
-TENSOR_DIMENSIONS = (2, 3)
 AXIS_NAMES = 'xyz'
 
 

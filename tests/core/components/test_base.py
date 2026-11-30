@@ -10,7 +10,7 @@ from sage.all__sagemath_symbolics import var
 from sklearn.base import clone
 
 from skcomplex.core.base import BaseConfig
-from skcomplex.core.components import MatrixGroup, RoleBinding
+from skcomplex.core.components import RoleBinding
 from skcomplex.core.components._declared_variable import _DeclaredVariable, _Parameter, _State
 from skcomplex.core.components.base import BaseComponent
 from skcomplex.core.components.elements import BaseElement, Element
@@ -19,7 +19,7 @@ from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.spaces import BaseNeighborhood, BaseSpace
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Role
+from skcomplex.core.types import MatrixGroup, Role
 
 
 class DoublingComponent(BaseComponent):

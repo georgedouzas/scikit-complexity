@@ -18,9 +18,9 @@ as a sound wave.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from skcomplex.core.components import Observable
 from skcomplex.core.engine.solvers import RungeKuttaSolver, SemiLagrangianSolver, StrangSplittingSolver
 from skcomplex.core.engine.viz import RerunObserver
+from skcomplex.core.types import Observable
 from skcomplex.systems.physics.fluids import BoltzmannEquationSystem, EnskogSystem
 
 SYSTEM = 'enskog'

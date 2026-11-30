@@ -15,14 +15,14 @@ from sage.modules.free_module_element import FreeModuleElement
 from scipy import stats
 
 from ...components import Entry
-from ...components.laws import BaseLaw, Call, UpdateLaw
+from ...components.laws import BaseLaw, UpdateLaw
 from ...components.laws._draw import _Draw
 from ...components.laws.utils import clip, logistic, stop_gradient, where
 from ...components.laws.utils._draws import draws_in
 from ...components.laws.utils._reductions import reductions_in
 from ...enums import DrawKind
 from ...errors import ValidationError
-from ...types import Array, Indices
+from ...types import Array, Call, Indices
 from .._utils import components_of, symbol, symbols_of, vector
 from ..enums import ReadKind
 from ..problems._draw_kernel import DrawKernel, _NamedDraw

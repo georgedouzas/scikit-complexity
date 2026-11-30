@@ -17,9 +17,9 @@ density, which grows exponentially and saturates.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from skcomplex.core.components import Observable
 from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.engine.viz import RerunObserver
+from skcomplex.core.types import Observable
 from skcomplex.systems.physics.active_matter import BertinDrozGregoireSystem
 
 SYSTEM = 'bertin_droz_gregoire'

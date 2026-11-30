@@ -11,9 +11,8 @@ import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression
 
-from ...components.laws import Call
 from ...errors import ValidationError
-from ...types import Array, Indices
+from ...types import Array, Call, Indices
 from ..enums import ReadKind
 from ..types import NumericFunction, OptionalPairs, ReadFunction
 from ._base import BaseKernel

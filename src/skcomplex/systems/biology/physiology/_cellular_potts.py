@@ -23,7 +23,6 @@ from sage.sets.real_set import RealSet
 from scipy.spatial import Voronoi
 
 from ....core import Tags
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -32,7 +31,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Indices, Role
+from ....core.types import Array, Indices, Observable, Role
 
 MATRIX_AXES = 2
 LATTICES = ('square', 'triangular', 'disordered')

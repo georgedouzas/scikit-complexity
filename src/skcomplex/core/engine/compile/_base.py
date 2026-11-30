@@ -14,7 +14,6 @@ from sage.all__sagemath_symbolics import Expression
 
 from ..._tags import BackendTags, SolverTags, Tags
 from ...base import BaseConfig
-from ...components import Observable
 from ...components.laws import BaseLaw
 from ...enums import SeverityKind
 from ...errors import (
@@ -30,6 +29,7 @@ from ...errors import (
     ValidationError,
     ValidationWarning,
 )
+from ...types import Observable
 from ..backends import BaseBackend, NumbaBackend, NumpyBackend
 from ..backends._base import AUTO_MEMBERS
 from ..problems import BaseProblem

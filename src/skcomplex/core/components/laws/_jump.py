@@ -10,8 +10,8 @@ from sage.all__sagemath_symbolics import SR, Expression
 
 from ..._tags import LawTags, Tags
 from ...errors import ValidationError
+from ...types import Call
 from ._base import BaseLaw
-from ._call import Call
 from ._topology_request import _TopologyRequest
 
 

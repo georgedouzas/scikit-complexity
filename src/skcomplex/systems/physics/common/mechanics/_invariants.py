@@ -14,10 +14,10 @@ from sage.modules.free_module_element import FreeModuleElement
 
 from .....core.analysis import InvariantsResult, express, invariants
 from .....core.analysis.types import DataSource
-from .....core.components import Observable
 from .....core.components.interactions import BaseInteraction
 from .....core.errors import AnalysisError
 from .....core.systems import System
+from .....core.types import Observable
 from ....general.mechanics import EulerLagrangeInteraction
 from ._hamiltonian import HamiltonianInteraction
 
@@ -67,7 +67,7 @@ def poisson_brackets(source: DataSource, expressions: Sequence[Observable]) -> d
             The system has no Hamiltonian interaction, or an expression is not one of the system.
 
     Examples:
-        >>> from skcomplex.core.components import Observable
+        >>> from skcomplex.core.types import Observable
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.common.mechanics import HamiltonianInteraction, poisson_brackets

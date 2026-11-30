@@ -224,10 +224,11 @@ crosses 2.0 upward. One tank sits at the top of the system and one inside a nest
 ```python
 import numpy as np
 
-from skcomplex.core.components import Observable
+from skcomplex.core.types import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import Call, EventLaw, JumpLaw, RateLaw, UpdateLaw
+from skcomplex.core.components.laws import EventLaw, JumpLaw, RateLaw, UpdateLaw
+from skcomplex.core.types import Call
 from skcomplex.core.components.laws.utils import reduction
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
@@ -444,7 +445,8 @@ from typing import Annotated
 
 from sage.all__sagemath_symbolics import pi
 
-from skcomplex.core.components.elements import Element, Period
+from skcomplex.core.components.elements import Element
+from skcomplex.core.types import Period
 
 HEALTH = {'susceptible', 'infected', 'recovered'}
 

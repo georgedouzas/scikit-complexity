@@ -4,10 +4,10 @@ from collections.abc import Callable, Sequence
 
 import numpy as np
 
-from skcomplex.core.components import Observable
 from skcomplex.core.engine.problems import BaseProblem, Frame
 from skcomplex.core.engine.runtime import BaseObserver, ConservationObserver, Trajectory
 from skcomplex.core.systems import BaseSystem
+from skcomplex.core.types import Observable
 
 
 def _configured(system: BaseSystem, **settings: object) -> BaseSystem:

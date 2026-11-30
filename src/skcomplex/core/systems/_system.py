@@ -10,7 +10,7 @@ from collections.abc import Mapping, Sequence
 
 import numpy as np
 
-from ..components import Entry, Observable
+from ..components import Entry
 from ..components.base import BaseComponent
 from ..components.elements import BaseElement
 from ..components.interactions import BaseInteraction
@@ -25,6 +25,7 @@ from ..engine.runtime._utils import compile_problem
 from ..engine.solvers import BaseSolver
 from ..enums import FormKind
 from ..errors import ValidationError
+from ..types import Observable
 from ._base import AUTO, BaseSystem
 
 SETTINGS = ('space', 'solver', 'backend')

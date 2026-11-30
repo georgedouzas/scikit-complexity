@@ -141,7 +141,7 @@ Euler drifts off it.
 ```python
 import numpy as np
 
-from skcomplex.core.components import Observable
+from skcomplex.core.types import Observable
 from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import ConservationError
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
@@ -198,7 +198,8 @@ from typing import Annotated
 
 from sage.all__sagemath_symbolics import SR, matrix
 
-from skcomplex.core.components.elements import Element, Tensor
+from skcomplex.core.components.elements import Element
+from skcomplex.core.types import Tensor
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.spaces import LatticeSpace

@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 from sage.all__sagemath_symbolics import Expression, I, exp
 
-from .....core.components import Observable
+from .....core.types import Observable
 
 
 def _phase_vector(member: SimpleNamespace) -> Expression:
