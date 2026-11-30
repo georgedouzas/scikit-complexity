@@ -20,7 +20,7 @@ def test_dc_motor_records_its_observables():
     trajectory = DcMotorSystem().prepare().simulate(until=20.0, dt=0.1)
     assert trajectory.get_values('speed')[-1] == pytest.approx(trajectory.get_values("rotor.phi'")[-1])
     assert trajectory.get_values('current')[-1] == pytest.approx(trajectory.get_values('winding.i')[-1])
-    assert DcMotorSystem.field == 'engineering/mechatronics'
+    assert DcMotorSystem.get_field() == 'engineering/mechatronics'
 
 
 def test_quarter_car_settles_at_the_step_height():

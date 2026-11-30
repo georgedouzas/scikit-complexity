@@ -93,4 +93,4 @@ def test_koopman_model_predictive_control_default_solver_is_co_simulation():
     """Test that a default run schedules the plant and the controller with the co-simulation solver."""
     trajectory = KoopmanModelPredictiveControlSystem(controlled=False).prepare().simulate(until=2.0, dt=1.0)
     assert trajectory.problem.form == FormKind.COUPLED
-    assert KoopmanModelPredictiveControlSystem.field == 'engineering/control'
+    assert KoopmanModelPredictiveControlSystem.get_field() == 'engineering/control'
