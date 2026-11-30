@@ -5,14 +5,12 @@
 
 from collections.abc import Mapping
 from dataclasses import KW_ONLY, dataclass
-from typing import ClassVar
 
 from sage.all__sagemath_symbolics import Expression
 
+from ..._tags import LawTags, Tags
 from ...errors import ValidationError
-from ..spaces._continuous_time import _ContinuousTime
 from ._base import BaseLaw
-from ._requirements_result import RequirementsResult
 
 
 @dataclass(frozen=True)
@@ -61,8 +59,6 @@ class EventLaw(BaseLaw):
         {v: -0.8*v}
     """
 
-    law_tag: ClassVar[str] = 'event'
-
     guard: object
     reset: Mapping[Expression, object] | None = None
     direction: int = 0
@@ -75,9 +71,9 @@ class EventLaw(BaseLaw):
         return tuple(self.reset or {})
 
     @classmethod
-    def _get_requirements(cls) -> RequirementsResult:
-        """Return what the law requires of a system: continuous time."""
-        return RequirementsResult(time=(_ContinuousTime,))
+    def _get_tags(cls) -> Tags:
+        """Return the tags of the law: the event kind, the event form, and continuous time."""
+        return Tags('law', law_tags=LawTags('event', 'event', time=frozenset({'continuous'})))
 
     def _check(self) -> None:
         """Raise an error for a direction that is not -1, 0, or 1."""

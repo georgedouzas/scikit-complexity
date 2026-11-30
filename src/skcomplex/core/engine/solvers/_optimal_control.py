@@ -197,11 +197,6 @@ class OptimalControlSolver(Solver):
         True
     """
 
-    @classmethod
-    def _get_form(cls) -> FormKind:
-        """Return the form the solver solves."""
-        return FormKind.ODE
-
     objective: Cost | None
     terminal: Cost
     sense: str

@@ -4,15 +4,13 @@
 # License: MIT
 
 from dataclasses import KW_ONLY, dataclass
-from typing import ClassVar
 
 import numpy as np
 from sage.all__sagemath_symbolics import Expression
 
-from ...components.laws import BaseLaw, RateLaw, RequirementsResult
+from ..._tags import LawTags, Tags
+from ...components.laws import BaseLaw, RateLaw
 from ...components.laws.utils._bilinear import bilinears_in, unpack_bilinear
-from ...components.spaces import LatticeSpace
-from ...components.spaces._continuous_time import _ContinuousTime
 from ...errors import ValidationError
 
 
@@ -63,8 +61,6 @@ class BilinearLaw(BaseLaw):
         -0.5
     """
 
-    law_tag: ClassVar[str] = 'rate'
-
     target: Expression
     first: Expression
     second: Expression | None
@@ -84,9 +80,17 @@ class BilinearLaw(BaseLaw):
         return (self.first,) if self.target is self.first else (self.first, self.target)
 
     @classmethod
-    def _get_requirements(cls) -> RequirementsResult:
-        """Return what the law requires: continuous time on lattices of classes."""
-        return RequirementsResult(time=(_ContinuousTime,), space=(LatticeSpace,))
+    def _get_tags(cls) -> Tags:
+        """Return the tags of the law: the rate kind, the bilinear form, and continuous time on a lattice."""
+        return Tags(
+            'law',
+            law_tags=LawTags(
+                'rate',
+                'bilinear',
+                time=frozenset({'continuous'}),
+                space=frozenset({'lattice', 'phase space'}),
+            ),
+        )
 
     def _get_value(self, inputs: object) -> object:
         """Return the rate and the outcome table at given symbol values.

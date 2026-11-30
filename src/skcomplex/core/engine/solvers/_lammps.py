@@ -21,16 +21,15 @@ from sage.all__sagemath_symbolics import SR, Expression, oo, vector
 from sage.sets.real_set import RealSet
 from sklearn.base import clone
 
+from ..._tags import SolverTags, Tags
 from ...components.interactions import BaseInteraction
-from ...components.laws import ConstraintLaw, NoiseLaw, ObjectiveLaw, RateLaw
-from ...components.laws._boundary import _BoundaryLaw
+from ...components.laws import ObjectiveLaw
 from ...components.spaces import BaseSpace, ContinuousSpace, RadiusNeighborhood
-from ...components.spaces._continuous_time import _ContinuousTime
-from ...enums import FormKind, NoiseKind, OrderKind, VariableKind
+from ...enums import FormKind, VariableKind
 from ...errors import BackendError, SolverError
 from ...types import Array
 from .._utils import declarations_of, symbol, symbols_of
-from ..backends import NumpyBackend, Support
+from ..backends import NumpyBackend
 from ..compile._pass_compiler import PassCompiler
 from ..problems import CompiledElement, Problem
 from ..problems._base_problem import _CompiledInteraction
@@ -119,31 +118,24 @@ class LammpsSolver(ExternalSolver):
         (True, 0.005)
     """
 
-    @classmethod
-    def _get_support(cls) -> Support:
-        """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return Support(
-            time={_ContinuousTime},
-            space={None, BaseSpace},
-            laws={RateLaw, NoiseLaw, ConstraintLaw, _BoundaryLaw},
-            noise=frozenset({NoiseKind.DIAGONAL}),
-            orders=frozenset({OrderKind.INTEGER}),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'ordinary differential equations',
+                other_forms=frozenset({'ordinary differential equations', 'stochastic differential equations'}),
+                time=frozenset({'continuous'}),
+                law_forms=frozenset({'boundary', 'constraint', 'noise', 'rate'}),
+                noise=frozenset({'diagonal'}),
+                orders=frozenset({'integer'}),
+            ),
         )
 
     @classmethod
     def _get_name(cls) -> str:
         """Return the name of the external library the solver wraps."""
         return 'LAMMPS'
-
-    @classmethod
-    def _get_form(cls) -> FormKind:
-        """Return the form the solver solves."""
-        return FormKind.ODE
-
-    @classmethod
-    def _get_forms(cls) -> frozenset[FormKind]:
-        """Return the other forms the solver also solves."""
-        return frozenset({FormKind.ODE, FormKind.SDE})
 
     def __init__(
         self,

@@ -5,7 +5,6 @@
 
 import itertools
 from collections.abc import Mapping, Sequence
-from typing import ClassVar
 
 import networkx as nx
 import numpy as np
@@ -14,9 +13,9 @@ import scipy.sparse
 import skfem
 import xgi
 
+from ..._tags import SystemTags, Tags
 from ...errors import SpaceError, ValidationError
 from ...types import Array, Indices
-from .._tags import Tags
 from ._base import BaseSpace
 from ._lattice import LatticeSpace
 from ._network import NetworkSpace
@@ -137,11 +136,9 @@ class CellComplexSpace(NetworkSpace):
         [(128, 64), (64, 128)]
     """
 
-    space_tags: ClassVar[tuple[str, ...]] = ('cell complex',)
-
     def _get_tags(self) -> Tags:
-        """Return the tags of the cell complex, and no laws."""
-        return Tags(space=frozenset(self.space_tags))
+        """Return the tags of the cell complex, which holds no laws."""
+        return Tags('space', system_tags=SystemTags(space=frozenset({'cell complex'})))
 
     def __init__(
         self,

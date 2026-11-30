@@ -21,18 +21,16 @@ from mesa.experimental.continuous_space import ContinuousSpaceAgent
 from scipy import stats
 from shapely import Point, Polygon, STRtree
 
+from ..._tags import SolverTags, Tags
 from ...components.elements import BaseElement
 from ...components.laws import BaseLaw
-from ...components.laws._boundary import _BoundaryLaw
 from ...components.laws._draw import _Draw
 from ...components.laws._rule import _RuleLaw
 from ...components.spaces import BaseSpace, ContinuousSpace, DelaunayNeighborhood, LatticeSpace, NetworkSpace
-from ...components.spaces._discrete_time import _DiscreteTime
-from ...enums import DrawKind, FormKind, OrderKind, VariableKind
+from ...enums import DrawKind, VariableKind
 from ...errors import ConservationError, SimulationError, SpaceError, ValidationError
 from ...types import Array
 from .._utils import declarations_of, default_of
-from ..backends import Support
 from ..compile._observables import ObservableEvaluator
 from ..compile._phase import ACTIVATIONS, DEFAULT_PHASE, _Phase
 from ..problems import AgentSnapshotResult, Problem
@@ -1178,25 +1176,22 @@ class MesaSolver(ExternalSolver):
         self.activation = activation
         self.phases = phases
 
-    @classmethod
-    def _get_support(cls) -> Support:
-        """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return Support(
-            time={_DiscreteTime},
-            space={None, LatticeSpace, NetworkSpace, ContinuousSpace},
-            laws={_RuleLaw, _BoundaryLaw},
-            orders=frozenset({OrderKind.INTEGER}),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'agent-based system',
+                time=frozenset({'discrete'}),
+                space=frozenset(
+                    {'cell complex', 'continuous', 'hypergraph', 'lattice', 'network', 'none', 'phase space'},
+                ),
+                law_forms=frozenset({'agent', 'boundary'}),
+                orders=frozenset({'integer'}),
+                stepwise=True,
+                reads_inputs=True,
+            ),
         )
-
-    @classmethod
-    def _get_form(cls) -> FormKind:
-        """Return the form the solver solves."""
-        return FormKind.AGENT
-
-    @classmethod
-    def _reads_inputs(cls) -> bool:
-        """Return whether the solver reads the inputs of other partitions."""
-        return True
 
     def _seed(self) -> int:
         """Return a seed for Mesa drawn from the stepper's random number generator."""

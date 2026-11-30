@@ -5,16 +5,13 @@
 
 import math
 from collections.abc import Mapping
-from typing import ClassVar
 
 import numpy as np
 
+from ..._tags import Tags
 from ...base import BaseConfig
-from ...components import Tags
-from ...enums import FormKind
 from ...errors import ContextError, SolverError, ValidationError
 from ...types import Array
-from ..backends import Support
 from ..problems import BaseProblem, BaseRecord, Problem
 from ..problems._draw_recorder import DrawRecorder
 from ..types import BoundaryFunction, InterpolatingStepFunction
@@ -30,7 +27,7 @@ class BaseSolver[P: BaseProblem](BaseConfig[P, Step]):
     problem from one time to the next, such as the `ScipyODESolver` that `LogisticGrowthSystem` picks.
     `prepare(problem)` readies it for a problem, and `run(step)` moves the state of a `Step` from its time to its
     end time and keeps the state there in `state_`. The last call `run(step, final=True)` frees what `prepare` took,
-    such as an outside program. A subclass writes the private methods `_get_form`, `_get_support`, and `_advance`,
+    such as an outside program. A subclass writes the private methods `_get_tags` and `_advance`,
     and checks its options in `_check`, which `prepare` and the `prepare` of a system that holds it call first. A
     solver that draws random numbers whatever laws it solves, such as a Monte Carlo run of particles, sets the class
     attribute `draws`. Solvers move the populations of an ecosystem, the spins of a magnet, and the prices of a market.
@@ -78,9 +75,6 @@ class BaseSolver[P: BaseProblem](BaseConfig[P, Step]):
         (True, 'ScipyODESolver')
     """
 
-    draws: ClassVar[bool] = False
-    """Whether the solver draws random numbers whatever the laws it solves."""
-
     problem_: P
     rng_: np.random.Generator
     initial_state_: Array
@@ -91,88 +85,22 @@ class BaseSolver[P: BaseProblem](BaseConfig[P, Step]):
     state_: Array
     draw_recorder_: DrawRecorder | None
 
-    @classmethod
-    def _get_form(cls) -> FormKind | str:
-        """Return the form the solver solves.
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps.
 
-        Returns:
-            form:
-                The form.
+        They are its form, and the times, spaces, laws, noise, and orders it runs.
 
-        Raises:
-            NotImplementedError:
-                The subclass does not implement the hook.
-        """
-        raise NotImplementedError
-
-    @classmethod
-    def _get_forms(cls) -> frozenset[FormKind | str]:
-        """Return the other forms the solver also solves, none by default."""
-        return frozenset()
-
-    @classmethod
-    def _get_support(cls) -> Support:
-        """Return the times, spaces, laws, noise, and orders the solver solves.
-
-        Returns:
-            support:
-                What the solver solves.
-
-        Raises:
-            NotImplementedError:
-                The subclass does not implement the hook.
-        """
-        raise NotImplementedError
-
-    @classmethod
-    def get_supported_tags(cls) -> Tags:
-        """Return the capability tags the solver supports.
-
-        They come from the classes of time, space, and laws it supports.
+        A subclass returns `Tags('solver', solver_tags=SolverTags(...))`.
 
         Returns:
             tags:
-                The supported times, spaces, and law kinds, where an empty field supports any value.
+                The tags of the solver.
 
-        Examples:
-            >>> from skcomplex.core.engine.solvers import GillespieSolver
-            >>> sorted(GillespieSolver.get_supported_tags().laws)
-            ['jump', 'update']
+        Raises:
+            NotImplementedError:
+                The subclass does not implement the hook.
         """
-        return cls._get_support().get_tags()
-
-    @classmethod
-    def _is_stepwise(cls) -> bool:
-        """Return whether the solver advances in whole steps.
-
-        Frames of a stepwise solver are a positive integer number of steps apart. The solvers of discrete maps, agents,
-        lattices, and Monte Carlo sampling are stepwise through their forms. A solver of a form defined outside the
-        engine, such as rewriting, says so here.
-        """
-        return False
-
-    @classmethod
-    def _is_implicit(cls) -> bool:
-        """Return whether the solver treats diffusion implicitly.
-
-        Explicit stability limits then do not apply.
-        """
-        return False
-
-    @classmethod
-    def _is_renewing(cls) -> bool:
-        """Return whether the solver fires renewal laws."""
-        return False
-
-    @classmethod
-    def _is_fractional(cls) -> bool:
-        """Return whether the solver integrates fractional noise."""
-        return False
-
-    @classmethod
-    def _reads_inputs(cls) -> bool:
-        """Return whether the solver reads the inputs of other partitions."""
-        return False
+        raise NotImplementedError
 
     def _prepare(self, context: P | None) -> None:
         """Prepare the solver for a problem.
@@ -187,17 +115,11 @@ class BaseSolver[P: BaseProblem](BaseConfig[P, Step]):
             ContextError:
                 No problem is passed.
 
-            SolverError:
-                The problem has a form the solver does not solve.
         """
         if context is None:
             error_msg = f'{type(self).__name__} prepares on a compiled problem. Pass the problem to `prepare`.'
             raise ContextError(error_msg)
         problem = context
-        form = self._get_form()
-        if problem.form != form and problem.form not in self._get_forms():
-            error_msg = f'{type(self).__name__} solves the {form} form, but the problem has the {problem.form} form.'
-            raise SolverError(error_msg)
         self.problem_ = problem
         self.rng_ = self._get_generator(problem)
         if isinstance(problem, Problem):

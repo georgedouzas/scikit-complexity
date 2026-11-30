@@ -11,7 +11,6 @@ from ._observable import Observable
 from ._power_series import PowerSeries
 from ._role_binding import RoleBinding
 from ._subshift import Subshift
-from ._tags import Tags
 from ._tensor_entries import TensorEntries
 
 __all__: list[str] = [
@@ -21,6 +20,5 @@ __all__: list[str] = [
     'PowerSeries',
     'RoleBinding',
     'Subshift',
-    'Tags',
     'TensorEntries',
 ]

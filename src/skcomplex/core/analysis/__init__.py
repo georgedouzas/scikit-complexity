@@ -5,7 +5,6 @@ forest fire, or the friendships of a school, and each analysis takes a system, a
 """
 
 from ._alignment import AlignmentResult, alignment
-from ._analysis_tags import AnalysisTags
 from ._autocatalytic import AutocatalyticSetsResult, autocatalytic_sets
 from ._automata import AutomatonResult, automaton
 from ._base import bind_analysis
@@ -63,7 +62,6 @@ from ._symbolic import SymbolicResult, symbolic
 
 __all__: list[str] = [
     'AlignmentResult',
-    'AnalysisTags',
     'ApplicableAnalysesResult',
     'AutocatalyticSetsResult',
     'AutomatonResult',

@@ -8,13 +8,10 @@ from collections.abc import Callable, Mapping, Sequence
 
 import numpy as np
 
-from ...components.laws import ObjectiveLaw
-from ...components.spaces import BaseNeighborhood, ContinuousSpace, LatticeSpace, NetworkSpace
-from ...components.spaces._static_time import _StaticTime
-from ...enums import FormKind, OrderKind
+from ..._tags import SolverTags, Tags
+from ...components.spaces import BaseNeighborhood
 from ...errors import ValidationError
 from ...types import Array
-from ..backends import Support
 from ..problems import Problem
 from ._monte_carlo import MonteCarloSolver
 from ._objective import BaseObjectiveSolver
@@ -102,20 +99,20 @@ class MetropolisSolver(BaseObjectiveSolver):
         """Return the solver of the sweeps of members, which carries the moves."""
         return _MemberMetropolisSolver(metropolis=self)
 
-    @classmethod
-    def _get_support(cls) -> Support:
-        """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return Support(
-            time={_StaticTime},
-            space={None, LatticeSpace, NetworkSpace, ContinuousSpace},
-            laws={ObjectiveLaw},
-            orders=frozenset({OrderKind.INTEGER}),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'static solution',
+                time=frozenset({'static'}),
+                space=frozenset(
+                    {'cell complex', 'continuous', 'hypergraph', 'lattice', 'network', 'none', 'phase space'},
+                ),
+                law_forms=frozenset({'objective'}),
+                orders=frozenset({'integer'}),
+            ),
         )
-
-    @classmethod
-    def _get_form(cls) -> FormKind:
-        """Return the form the solver solves."""
-        return FormKind.STATIC
 
     def _check(self) -> None:
         """Raise an error for a temperature or a step that is not positive.

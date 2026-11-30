@@ -15,13 +15,13 @@ import numpy as np
 from sage.all__sagemath_symbolics import CC, RR, ZZ
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 
+from ..._tags import Tags
 from ...errors import ValidationError
 from .._matrix_group import MatrixGroup
 from .._parameter import _Parameter
 from .._power_series import PowerSeries
 from .._state import _State
 from .._subshift import Subshift
-from .._tags import Tags
 from ..spaces import BaseSpace, NetworkSpace
 from ._base import BaseElement
 
@@ -210,9 +210,10 @@ class Element(BaseElement):
         A field on a phase space thus asks for a solver that supports phase spaces, as a group on it does.
         """
         tags = super()._get_tags()
-        if not isinstance(self.space, BaseSpace):
+        held, space = tags.system_tags, self.space.get_tags().system_tags if isinstance(self.space, BaseSpace) else None
+        if held is None or space is None:
             return tags
-        return replace(tags, space=self.space.get_tags().space)
+        return replace(tags, system_tags=replace(held, space=space.space))
 
     def _check_on(self, space: BaseSpace | None) -> None:
         """Raise an error for an `on` that names no part of a network space.

@@ -9,16 +9,16 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.problems import Layout, Problem
 from ..engine.problems._event_kernel import EventKernel
 from ..engine.runtime._simulations import Simulation
 from ..engine.solvers import Solver
 from ..engine.solvers._event_locator import _EventRecord
-from ..enums import DataKind, FormKind
+from ..enums import FormKind
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _check_tags, _composite, _read_system
+from ._base import _check_choice, _check_settings, _composite, _read_system, _validate_source
 from ._utils import get_general_problem
 from .types import DataSource
 
@@ -29,7 +29,6 @@ SETTINGS = {
 }
 DIRECTIONS = (-1, 0, 1)
 SECTION = '__section'
-TAGS = AnalysisTags(DataKind.SYSTEM, time=frozenset({'continuous'}))
 
 
 @dataclass(frozen=True)
@@ -72,6 +71,7 @@ class SectionResult:
     values: dict[str, Array]
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('system', time=frozenset({'continuous'}))))
 def section(
     source: DataSource,
     *,
@@ -158,9 +158,9 @@ def section(
         >>> len(section(HarmonicOscillatorSystem(), state='mass.x', until=20.0).times) > 2
         True
     """
+    _validate_source(section, source, kind)
     source = _composite(source)
     _check_choice('section', 'kind', kind, KINDS)
-    _check_tags(section, source, kind)
     _check_settings(
         section,
         'kind',

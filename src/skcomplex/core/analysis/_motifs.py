@@ -11,10 +11,9 @@ import networkx as nx
 import numpy as np
 import numpy.typing as npt
 
-from ..enums import DataKind
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..errors import AnalysisError
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _check_tags, _read_networks
+from ._base import _check_choice, _check_settings, _read_networks, _validate_source
 from ._utils import load_module
 from .types import DataSource
 
@@ -38,7 +37,6 @@ UNDIRECTED_FOUR = {
 }
 ISOCLASSES = {(3, False): 4, (3, True): 16, (4, False): 11, (4, True): 218}
 PERMUTATIONS = tuple(itertools.permutations(range(4)))
-TAGS = AnalysisTags(DataKind.NETWORK, space=frozenset({'network'}))
 
 
 @dataclass(frozen=True)
@@ -84,6 +82,7 @@ class MotifsResult:
     z_scores: list[dict[str, float]] | None = None
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('network', space=frozenset({'network'}))))
 def motifs(
     source: DataSource,
     *,
@@ -147,8 +146,8 @@ def motifs(
         >>> motifs(nx.complete_graph(4)).counts
         [{'path': 0, 'triangle': 4}]
     """
+    _validate_source(motifs, source, kind)
     _check_choice('motifs', 'kind', kind, KINDS)
-    _check_tags(motifs, source, kind)
     _check_choice('motifs', 'size', size, SIZES)
     _check_choice('motifs', 'null', null, NULLS)
     _check_settings(

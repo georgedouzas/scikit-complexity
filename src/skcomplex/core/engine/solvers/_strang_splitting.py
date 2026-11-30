@@ -8,15 +8,11 @@ from dataclasses import replace
 import numpy as np
 from sklearn.base import clone
 
+from ..._tags import SolverTags, Tags
 from ...components.laws import RateLaw
-from ...components.spaces import LatticeSpace, PhaseSpace
-from ...components.spaces._continuous_time import _ContinuousTime
-from ...enums import FormKind, OrderKind
 from ...errors import SolverError, ValidationError
 from ...types import Array
-from ..backends import Support
 from ..problems import Problem, RunState
-from ..problems._bilinear_law import BilinearLaw
 from ..problems._steps import step_count
 from ._rk4 import RK4Solver
 from ._solver import Solver
@@ -61,28 +57,19 @@ class StrangSplittingSolver(Solver):
         ('StrangSplittingSolver', 'SSPRKSolver', 'RK4Solver')
     """
 
-    @classmethod
-    def _get_support(cls) -> Support:
-        """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return Support(
-            time={_ContinuousTime},
-            space={PhaseSpace, LatticeSpace},
-            laws={RateLaw, BilinearLaw},
-            orders=frozenset({OrderKind.INTEGER}),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'ordinary differential equations',
+                time=frozenset({'continuous'}),
+                space=frozenset({'lattice', 'phase space'}),
+                law_forms=frozenset({'bilinear', 'rate'}),
+                orders=frozenset({'integer'}),
+                implicit=True,
+            ),
         )
-
-    @classmethod
-    def _get_form(cls) -> FormKind:
-        """Return the form the solver solves."""
-        return FormKind.ODE
-
-    @classmethod
-    def _is_implicit(cls) -> bool:
-        """Return whether explicit stability limits do not apply.
-
-        The inner solvers answer for it.
-        """
-        return True
 
     def __init__(
         self,
@@ -116,7 +103,8 @@ class StrangSplittingSolver(Solver):
             inner = getattr(self, name)
             if inner is None:
                 continue
-            if inner._get_support().get_missing('laws', {RateLaw}):
+            held = inner.get_tags().solver_tags
+            if held is None or (held.law_forms and 'rate' not in held.law_forms):
                 error_msg = (
                     f'The {name} of StrangSplittingSolver is {type(inner).__name__}, which does not advance '
                     f'{RateLaw._get_name()}. Give a solver of rate laws, such as RK4Solver.'

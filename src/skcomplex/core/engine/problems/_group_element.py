@@ -9,10 +9,12 @@ from dataclasses import replace
 import numpy as np
 from sage.all__sagemath_symbolics import ZZ
 
-from ...components import RoleBinding, Tags
+from ..._tags import Tags
+from ...components import RoleBinding
 from ...components._role_binding import _Declaration
 from ...components._state import _State
 from ...components.elements import BaseElement
+from ...components.laws import BaseLaw
 from ...components.spaces import BaseSpace, NetworkSpace
 from ...errors import SpaceError, ValidationError
 from ._declared_element import _DeclaredElement
@@ -191,10 +193,11 @@ class _GroupElement(BaseElement):
 
         They are those of its members, on its own space, with a variable membership or not.
         """
-        tags = replace(self._get_law_tags(self.element._get_declared_laws()), domains=self._get_domain_tags())
-        space = frozenset() if self.space is None else self.space.get_tags().space
+        held = replace(BaseLaw._get_tags_of_laws(self.element._get_declared_laws()), domains=self._get_domain_tags())
+        space = None if self.space is None else self.space.get_tags().system_tags
         structure = frozenset({'variable membership'}) if self.variable else frozenset()
-        return replace(tags, space=space, structure=structure)
+        held = replace(held, space=frozenset() if space is None else space.space, structure=structure)
+        return Tags('element', system_tags=held)
 
     def _get_draws(self) -> bool:
         """Return whether the group draws.

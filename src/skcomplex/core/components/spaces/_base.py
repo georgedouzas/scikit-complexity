@@ -6,14 +6,13 @@
 from __future__ import annotations
 
 from collections.abc import Hashable, Sequence
-from typing import ClassVar
 
 import numpy as np
 import numpy.typing as npt
 
+from ..._tags import SystemTags, Tags
 from ...errors import SpaceError
 from ...types import IntTuple
-from .._tags import Tags
 from ..base import BaseComponent
 
 
@@ -192,11 +191,9 @@ class BaseSpace(BaseComponent[None]):
         (True, 100)
     """
 
-    space_tags: ClassVar[tuple[str, ...]] = ()
-
     def _get_tags(self) -> Tags:
-        """Return the tags of the space: the first space tag of its class, and no laws."""
-        return Tags(space=frozenset(self.space_tags[:1]))
+        """Return the tags of a space of any kind, which holds no laws."""
+        return Tags('space', system_tags=SystemTags())
 
     def _get_lacks(self) -> frozenset[str]:
         """Return the options lattices offer that the space does not.
@@ -375,8 +372,6 @@ class _BaseTime(BaseComponent[None]):
             The schedule of a discrete time, or `None`.
     """
 
-    time_tag: ClassVar[str] = ''
-
     def _get_tags(self) -> Tags:
-        """Return the tags of the time: the time tag of its class, and no laws."""
-        return Tags(time=frozenset({self.time_tag} - {''}))
+        """Return the tags of a time of any kind, which holds no laws."""
+        return Tags('time', system_tags=SystemTags())

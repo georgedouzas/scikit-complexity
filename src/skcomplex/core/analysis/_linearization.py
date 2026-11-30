@@ -11,17 +11,15 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression
 from scipy.linalg import solve_continuous_are
 
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.problems import Layout, Problem
-from ..enums import DataKind, FormKind
+from ..enums import FormKind
 from ..errors import AnalysisError, ValidationError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _composite, _read_system
+from ._base import _composite, _read_system, _validate_source
 from ._stability import StabilityResult
 from ._utils import get_general_problem
 from .types import DataSource
-
-TAGS = AnalysisTags(DataKind.SYSTEM)
 
 
 @dataclass(frozen=True)
@@ -92,6 +90,7 @@ class LinearizationResult:
     gain: Array | None
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('system')))
 def linearization(
     source: DataSource,
     *,
@@ -158,6 +157,7 @@ def linearization(
         >>> result.B.tolist(), result.controllability
         ([[0.0], [-1.0]], 2)
     """
+    _validate_source(linearization, source, None)
     source = _composite(source)
     if (state_weights is None) != (control_weights is None):
         error_msg = (

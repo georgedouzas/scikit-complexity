@@ -14,21 +14,19 @@ from cysignals.alarm import AlarmInterrupt, alarm, cancel_alarm
 from sage.all__sagemath_polyhedra import Polyhedron
 from sage.rings.rational_field import QQ
 
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.compile._pass_compiler import PassCompiler
 from ..engine.problems import Problem, RunState
 from ..engine.problems._composite_system import _CompositeSystem
 from ..engine.problems._linear_program_kernel import LinearProgramKernel
-from ..enums import DataKind
 from ..errors import AnalysisError, EnumerationLimitError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _composite
+from ._base import _composite, _validate_source
 from .types import DataSource
 
 KINDS = ('modes', 'pathways')
 MAXIMUM_DENOMINATOR = 10**6
 ROUNDING_LIMIT = 1e-9
-TAGS = AnalysisTags(DataKind.SERIES)
 
 
 @dataclass(frozen=True)
@@ -81,6 +79,7 @@ class ElementaryModesResult:
     lines: npt.NDArray[np.object_]
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series')))
 def elementary_modes(
     source: DataSource,
     *,
@@ -155,6 +154,7 @@ def elementary_modes(
         >>> elementary_modes(np.array([[1.0, -1.0, 0.0], [0.0, 1.0, -1.0]]), normalize='v0').modes.tolist()
         [[Fraction(1, 1), Fraction(1, 1), Fraction(1, 1)]]
     """
+    _validate_source(elementary_modes, source, kind)
     source = _composite(source)
     if kind not in KINDS:
         error_msg = f'Unknown kind {kind!r}. Use one of {", ".join(KINDS)}.'

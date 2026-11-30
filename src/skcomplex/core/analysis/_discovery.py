@@ -5,20 +5,23 @@
 
 import inspect
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass
 from functools import partial
 
 import networkx as nx
 import numpy as np
 
+from .._tags import Tags, check_compatible, get_tags
 from ..engine.problems import NetworkSnapshotResult
 from ..engine.problems._composite_system import _CompositeSystem
 from ..engine.runtime import Trajectory
 from ..enums import DataKind
+from ..errors import TagError
 from ._alignment import alignment
 from ._autocatalytic import autocatalytic_sets
 from ._automata import automaton
-from ._base import SERIES_DIMENSIONS, _composite, _get_analysis_tags, _get_data_kinds, _get_source_tags, bind_analysis
+from ._base import SERIES_DIMENSIONS, _composite, _get_data_kinds, _get_source_tags, bind_analysis
 from ._cell_complex import cell_complex
 from ._clusters import clusters
 from ._coarse_grain import coarse_grain
@@ -179,7 +182,7 @@ def applicable_analyses(source: DataSource) -> ApplicableAnalysesResult:
             The data kinds of the source, how they are read, and the analyses of every kind.
 
     See Also:
-        AnalysisTags: Names what an analysis needs of its data.
+        get_tags: Returns the tags an analysis carries.
         bind_analysis: Fixes the settings of an analysis.
 
     Examples:
@@ -201,14 +204,26 @@ def applicable_analyses(source: DataSource) -> ApplicableAnalysesResult:
         if any(parameter.default is inspect.Parameter.empty for parameter in parameters):
             continue
         family = getattr(sys.modules[function.__module__], 'KINDS', None)
+        needs = get_tags(function).analysis_tags
+        if needs is None or (tags is not None and not _fits(function, tags)):
+            continue
         if family is not None and any(parameter.name == 'kind' for parameter in parameters):
-            bound = [(bind_analysis(function, kind=kind), _get_analysis_tags(function, kind)) for kind in family]
+            bound = [(bind_analysis(function, kind=kind), needs.get_data(kind)) for kind in family]
         else:
-            bound = [(bind_analysis(function), _get_analysis_tags(function))]
-        for analysis, needed in bound:
-            if needed.data in analyses and (tags is None or not needed.get_missing(tags)):
-                analyses[needed.data].append(analysis)
+            bound = [(bind_analysis(function), needs.data)]
+        for analysis, data in bound:
+            if data in analyses:
+                analyses[data].append(analysis)
     return ApplicableAnalysesResult(kinds, readings, analyses)
+
+
+def _fits(analysis: Callable[..., object], tags: Tags) -> bool:
+    """Return whether the tags of a system give what an analysis needs."""
+    try:
+        check_compatible(analysis, tags)
+    except TagError:
+        return False
+    return True
 
 
 def _get_array_reading(kind: DataKind, dimensions: int) -> str:

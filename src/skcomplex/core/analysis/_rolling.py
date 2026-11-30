@@ -10,16 +10,14 @@ import numpy as np
 import numpy.typing as npt
 from scipy import stats
 
-from ..enums import DataKind
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _read_real, _read_series
+from ._base import _check_choice, _read_real, _read_series, _validate_source
 from .types import DataSource
 
 KINDS = ('variance', 'autocorrelation', 'skewness', 'reddening')
 MIN_WINDOW = 3
-TAGS = AnalysisTags(DataKind.SERIES)
 
 
 @dataclass(frozen=True)
@@ -60,6 +58,7 @@ class RollingResult:
     trend: Array
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series')))
 def rolling(
     source: DataSource,
     *,
@@ -117,6 +116,7 @@ def rolling(
         >>> rolling([3, -3, 3, -2, 2, -1, 1, 0, 1, 1], kind='reddening', window=4).trend.round(2).tolist()
         [0.9]
     """
+    _validate_source(rolling, source, kind)
     _check_choice('rolling', 'kind', kind, KINDS)
     if window is None or window < MIN_WINDOW:
         error_msg = f'rolling has window={window!r}. Give a window of {MIN_WINDOW} or more.'

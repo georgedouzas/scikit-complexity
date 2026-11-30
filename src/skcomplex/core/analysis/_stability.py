@@ -15,6 +15,7 @@ from sage.all__sagemath_symbolics import SR, Expression, matrix, solve
 from sage.structure.element import Matrix
 from scipy import optimize
 
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..components.interactions import BaseInteraction
 from ..components.laws import RateLaw
 from ..components.spaces import LatticeSpace
@@ -23,12 +24,11 @@ from ..engine.compile._pass_compiler import PassCompiler
 from ..engine.problems import BaseProblem, Problem
 from ..engine.problems._composite_system import _CompositeSystem
 from ..engine.problems._field_element import _FieldElement
-from ..enums import DataKind, FormKind, VariableKind
+from ..enums import FormKind, VariableKind
 from ..errors import AnalysisError
 from ..systems import System
 from ..types import Array, ComplexArray
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _composite, _get_system, _read_system
+from ._base import _check_choice, _check_settings, _composite, _get_system, _read_system, _validate_source
 from ._groups import _Expansion
 from ._symbolic import _declare_domains
 from ._utils import get_general_problem
@@ -44,7 +44,6 @@ EIGENVALUE = symbol('_eigenvalue_')
 DERIVATIVE = '_derivative_{}_'
 ZERO = 1e-9
 MEMBER_LIMIT = 64
-TAGS = AnalysisTags(DataKind.SYSTEM)
 
 
 @dataclass(frozen=True)
@@ -329,6 +328,7 @@ class StabilityResult:
         )
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('system')))
 def stability(
     source: DataSource,
     *,
@@ -394,6 +394,7 @@ def stability(
         ['0', 'K_growth']
 
     """
+    _validate_source(stability, source, kind)
     system = _get_system(source)
     source = _composite(system)
     _check_choice('stability', 'kind', kind, KINDS)

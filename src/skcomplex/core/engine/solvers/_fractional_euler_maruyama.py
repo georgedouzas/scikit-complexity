@@ -10,14 +10,9 @@ import numpy.typing as npt
 import scipy.fft
 import scipy.linalg
 
-from ...components.laws import ConstraintLaw, EventLaw, NoiseLaw, RateLaw
-from ...components.laws._boundary import _BoundaryLaw
-from ...components.spaces import BaseSpace
-from ...components.spaces._continuous_time import _ContinuousTime
-from ...enums import FormKind, NoiseKind, OrderKind
+from ..._tags import SolverTags, Tags
 from ...errors import HorizonError, SolverError, ValidationError
 from ...types import Array
-from ..backends import Support
 from ..problems import Problem
 from ._solver import Solver
 
@@ -64,26 +59,18 @@ class FractionalEulerMaruyamaSolver(Solver):
         ('FractionalEulerMaruyamaSolver', (2, 10, 2))
     """
 
-    @classmethod
-    def _get_support(cls) -> Support:
-        """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return Support(
-            time={_ContinuousTime},
-            space={None, BaseSpace},
-            laws={RateLaw, ConstraintLaw, EventLaw, _BoundaryLaw, NoiseLaw},
-            noise=frozenset({NoiseKind.DIAGONAL, NoiseKind.FRACTIONAL}),
-            orders=frozenset({OrderKind.INTEGER}),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'stochastic differential equations',
+                time=frozenset({'continuous'}),
+                law_forms=frozenset({'boundary', 'constraint', 'event', 'noise', 'rate'}),
+                noise=frozenset({'diagonal', 'fractional'}),
+                orders=frozenset({'integer'}),
+            ),
         )
-
-    @classmethod
-    def _get_form(cls) -> FormKind:
-        """Return the form the solver solves."""
-        return FormKind.SDE
-
-    @classmethod
-    def _is_fractional(cls) -> bool:
-        """Return whether the solver integrates fractional noise."""
-        return True
 
     def __init__(
         self,

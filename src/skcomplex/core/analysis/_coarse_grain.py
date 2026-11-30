@@ -9,15 +9,13 @@ from dataclasses import dataclass
 import numpy as np
 import numpy.typing as npt
 
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.runtime import Trajectory
-from ..enums import DataKind
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import SNAPSHOT_DIMENSIONS, _read_fields, _read_snapshots
+from ._base import SNAPSHOT_DIMENSIONS, _read_fields, _read_snapshots, _validate_source
 from .types import DataSource
 
-TAGS = AnalysisTags(DataKind.AGENTS)
 RULES = ('majority', 'mean')
 
 
@@ -58,6 +56,7 @@ class CoarseGrainResult:
     field: Array
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('agents')))
 def coarse_grain(
     source: DataSource,
     *,
@@ -135,6 +134,7 @@ def coarse_grain(
         >>> coarse_grain(positions, shape=[2, 2], box=[1.0, 1.0]).field.tolist()
         [[2.0, 0.0], [0.0, 1.0]]
     """
+    _validate_source(coarse_grain, source, None)
     if blocks is not None:
         return _coarse_grain_blocks(
             source,

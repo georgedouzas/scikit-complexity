@@ -14,12 +14,11 @@ import numpy as np
 import numpy.typing as npt
 from scipy import stats
 
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.runtime import Trajectory
-from ..enums import DataKind
 from ..errors import AnalysisError, UnobservedStatesWarning
 from ..types import AnyArray, Array, IntArray
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _read_series
+from ._base import _check_choice, _check_settings, _read_series, _validate_source
 from ._information import _knn_chain, _log_determinant, _row_codes
 from ._markov import _stationary_distribution
 from .types import DataSource, Partition
@@ -38,11 +37,6 @@ SETTINGS = {
 }
 MAX_EXHAUSTIVE_STATES = 10
 TOLERANCE = 1e-12
-TAGS = AnalysisTags(DataKind.SERIES)
-KIND_TAGS = {
-    'effective-information': AnalysisTags(DataKind.PATH),
-    'causal': AnalysisTags(DataKind.PATH),
-}
 
 
 @dataclass(frozen=True)
@@ -143,6 +137,9 @@ class EmergenceResult:
     gap: float | None = None
 
 
+@carry_tags(
+    Tags('analysis', analysis_tags=AnalysisTags('series', kinds={'effective-information': 'path', 'causal': 'path'})),
+)
 def emergence(
     source: DataSource,
     *,
@@ -233,6 +230,7 @@ def emergence(
         >>> emergence(np.eye(4), kind='effective-information').information
         2.0
     """
+    _validate_source(emergence, source, kind)
     for name, value, choices in (
         ('kind', kind, KINDS),
         ('weighting', weighting, WEIGHTINGS),

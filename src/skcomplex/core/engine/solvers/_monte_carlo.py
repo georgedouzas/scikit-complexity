@@ -4,11 +4,7 @@
 # License: MIT
 
 
-from ...components.laws._sample import _SampleLaw
-from ...components.spaces import LatticeSpace, NetworkSpace
-from ...components.spaces._discrete_time import _DiscreteTime
-from ...enums import FormKind, OrderKind
-from ..backends import Support
+from ..._tags import SolverTags, Tags
 from ._lattice import LatticeSolver
 
 
@@ -34,17 +30,16 @@ class MonteCarloSolver(LatticeSolver):
         True
     """
 
-    @classmethod
-    def _get_support(cls) -> Support:
-        """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return Support(
-            time={_DiscreteTime},
-            space={LatticeSpace, NetworkSpace},
-            laws={_SampleLaw},
-            orders=frozenset({OrderKind.INTEGER}),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'Monte Carlo sampling',
+                time=frozenset({'discrete'}),
+                space=frozenset({'cell complex', 'hypergraph', 'lattice', 'network', 'phase space'}),
+                law_forms=frozenset({'sampling'}),
+                orders=frozenset({'integer'}),
+                stepwise=True,
+            ),
         )
-
-    @classmethod
-    def _get_form(cls) -> FormKind:
-        """Return the form the solver solves."""
-        return FormKind.MONTE_CARLO

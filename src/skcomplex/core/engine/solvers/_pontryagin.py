@@ -8,24 +8,14 @@ import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression, solve
 
-from ...components.laws import ConstraintLaw, ObjectiveLaw, RateLaw
-from ...components.laws._boundary import _BoundaryLaw
-from ...components.spaces._continuous_time import _ContinuousTime
-from ...enums import OrderKind
+from ..._tags import SolverTags, Tags
 from ...errors import SolverError, ValidationError
 from ...types import Array
-from ..backends import Support
 from ..types import Cost, GridFunction
 from ._optimal_control import OptimalControlSolver, _ControlProblem, _ControlSolution
 
 MIN_RELAXATION = 1e-3
 MIN_NODES = 2
-CONTROL_SUPPORT = Support(
-    time={_ContinuousTime},
-    space={None},
-    laws={RateLaw, ConstraintLaw, _BoundaryLaw, ObjectiveLaw},
-    orders=frozenset({OrderKind.INTEGER}),
-)
 
 
 class PontryaginSolver(OptimalControlSolver):
@@ -87,10 +77,18 @@ class PontryaginSolver(OptimalControlSolver):
         ('PontryaginSolver', 0.153)
     """
 
-    @classmethod
-    def _get_support(cls) -> Support:
-        """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return CONTROL_SUPPORT
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'ordinary differential equations',
+                time=frozenset({'continuous'}),
+                space=frozenset({'none'}),
+                law_forms=frozenset({'boundary', 'constraint', 'objective', 'rate'}),
+                orders=frozenset({'integer'}),
+            ),
+        )
 
     def __init__(
         self,

@@ -15,7 +15,7 @@ import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import RR, SR, ConditionSet, Expression
 
-from .....core.components import Tags
+from .....core import Tags
 from .....core.components.interactions import Interaction
 from .....core.components.laws import BaseLaw, UpdateLaw
 from .....core.enums import MoveKind

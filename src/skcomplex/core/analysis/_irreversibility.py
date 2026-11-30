@@ -10,12 +10,11 @@ import numpy as np
 import numpy.typing as npt
 from scipy import stats
 
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.runtime import Trajectory
-from ..enums import DataKind
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _read_path, _read_series
+from ._base import _check_choice, _check_settings, _read_path, _read_series, _validate_source
 from ._markov import _stationary_distribution, _transition_counts
 from .types import DataSource
 
@@ -45,14 +44,6 @@ SETTINGS = {
     'fluctuation-dissipation': {'unperturbed', 'field', 'correlation', 'intensity'},
 }
 PATH_KINDS = ('jump-entropy-production', 'count-entropy-production', 'detailed-balance')
-TAGS = AnalysisTags(DataKind.PATH)
-KIND_TAGS = {
-    'langevin-entropy-production': AnalysisTags(DataKind.ENSEMBLE),
-    'fluctuation-theorem': AnalysisTags(DataKind.ENSEMBLE),
-    'uncertainty-relation': AnalysisTags(DataKind.ENSEMBLE),
-    'response': AnalysisTags(DataKind.ENSEMBLE),
-    'fluctuation-dissipation': AnalysisTags(DataKind.ENSEMBLE),
-}
 
 
 @dataclass(frozen=True)
@@ -151,6 +142,21 @@ class IrreversibilityResult:
     fluctuation_dissipation_ratio: float | None = None
 
 
+@carry_tags(
+    Tags(
+        'analysis',
+        analysis_tags=AnalysisTags(
+            'path',
+            kinds={
+                'langevin-entropy-production': 'ensemble',
+                'fluctuation-theorem': 'ensemble',
+                'uncertainty-relation': 'ensemble',
+                'response': 'ensemble',
+                'fluctuation-dissipation': 'ensemble',
+            },
+        ),
+    ),
+)
 def irreversibility(
     source: DataSource,
     *,
@@ -271,6 +277,7 @@ def irreversibility(
         >>> bool(abs(production - np.log(2)) < 1e-12)
         True
     """
+    _validate_source(irreversibility, source, kind)
     _check_choice('irreversibility', 'kind', kind, KINDS)
     _check_settings(
         irreversibility,

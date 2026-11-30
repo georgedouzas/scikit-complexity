@@ -11,17 +11,16 @@ import numpy as np
 import numpy.typing as npt
 from scipy import linalg, special
 
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.problems import Problem
 from ..engine.problems._composite_system import _CompositeSystem
 from ..engine.runtime import Trajectory
 from ..engine.runtime._simulations import Simulation
 from ..engine.runtime._utils import compile_problem
-from ..enums import DataKind
 from ..errors import AnalysisError
 from ..systems import System
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _composite, _get_system, _read_series
+from ._base import _check_choice, _check_settings, _composite, _get_system, _read_series, _validate_source
 from .types import DataSource
 
 MIN_SIZES = 2
@@ -35,12 +34,6 @@ SETTINGS = {
     'reweight': {'log_weights'},
 }
 KINDS = ('tilted', 'block', 'cloning', 'histogram', 'reweight')
-TAGS = AnalysisTags(DataKind.PATH)
-KIND_TAGS = {
-    'block': AnalysisTags(DataKind.SERIES),
-    'histogram': AnalysisTags(DataKind.ENSEMBLE),
-    'reweight': AnalysisTags(DataKind.ENSEMBLE),
-}
 
 
 @dataclass(frozen=True)
@@ -118,6 +111,12 @@ class LargeDeviationsResult:
     effective_size: float | None = None
 
 
+@carry_tags(
+    Tags(
+        'analysis',
+        analysis_tags=AnalysisTags('path', kinds={'block': 'series', 'histogram': 'ensemble', 'reweight': 'ensemble'}),
+    ),
+)
 def large_deviations(
     source: DataSource | Problem | Mapping[int, npt.ArrayLike],
     *,
@@ -236,6 +235,7 @@ def large_deviations(
         >>> round(float(rate.rate_function[0]), 4)
         0.2164
     """
+    _validate_source(large_deviations, source, kind)
     given = _get_system(source)
     source = _composite(given)
     _check_choice('large_deviations', 'kind', kind, KINDS)

@@ -8,16 +8,14 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..enums import DataKind
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _read_fields
+from ._base import _read_fields, _validate_source
 from .types import DataSource
 
 FIELD_RANK = 2
 CHARGE_TOLERANCE = 1e-6
-TAGS = AnalysisTags(DataKind.FIELD)
 
 
 @dataclass(frozen=True)
@@ -57,6 +55,7 @@ class DefectsResult:
     charges: list[Array]
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('field')))
 def defects(
     source: DataSource,
     *,
@@ -108,6 +107,7 @@ def defects(
         >>> result.positions[0].tolist(), result.charges[0].tolist()
         ([[3.5, 3.5]], [1.0])
     """
+    _validate_source(defects, source, None)
     if not period > 0:
         error_msg = f'The period of the angles is {period!r}. Give a positive number.'
         raise AnalysisError(error_msg)

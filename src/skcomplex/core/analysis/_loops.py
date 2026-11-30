@@ -12,17 +12,16 @@ import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression, dirac_delta
 
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..components.laws.utils._delays import delay_parts
 from ..engine._utils import symbols_of
 from ..engine.problems import Problem
 from ..engine.problems._expression_printer import ExpressionPrinter
 from ..engine.problems._loop_term import LoopTerm
 from ..engine.runtime import Trajectory
-from ..enums import DataKind
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _composite, _read_system
+from ._base import _check_choice, _check_settings, _composite, _read_system, _validate_source
 from ._stability import StabilityResult
 from ._symbolic import _transfer_network
 from ._utils import get_general_problem
@@ -35,7 +34,6 @@ SETTINGS = {
     'flow-matrix': {'frame', 'quantity'},
 }
 POLARITIES = {1: 'reinforcing', -1: 'balancing', 0: 'neutral'}
-TAGS = AnalysisTags(DataKind.SYSTEM)
 
 
 class _Graph:
@@ -269,6 +267,7 @@ class LoopsResult:
     matrix: Array | None = None
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('system')))
 def loops(
     source: DataSource,
     *,
@@ -338,6 +337,7 @@ def loops(
         >>> loops(trajectory, kind='dominance').gains.shape
         (3, 2)
     """
+    _validate_source(loops, source, kind)
     source = _composite(source)
     _check_choice('loops', 'kind', kind, KINDS)
     _check_settings(loops, 'kind', SETTINGS[kind], kind=kind, at=at, frame=frame, quantity=quantity)

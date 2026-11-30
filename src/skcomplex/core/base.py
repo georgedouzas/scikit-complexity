@@ -15,6 +15,7 @@ from sage.structure.parent import Parent
 from sage.symbolic.function import Function
 from sklearn.base import BaseEstimator, clone
 
+from ._tags import Tags
 from .errors import NotPreparedError
 
 
@@ -81,6 +82,28 @@ class _BaseEstimator[ContextT](BaseEstimator, ABC):
         if isinstance(value, list | tuple | set | frozenset) and type(value) in {list, tuple, set, frozenset}:
             return type(value)([_BaseEstimator._get_cloned(item) for item in value])
         return clone(value, safe=False)
+
+    def _get_tags(self) -> Tags:
+        """Return the tags of the object, empty by default.
+
+        A base fills the part of its kind and a child changes it through `super()._get_tags()`, as the mixins of
+        scikit-learn do.
+        """
+        return Tags()
+
+    def get_tags(self) -> Tags:
+        """Return the tags of the object: what it is, holds, runs, or needs.
+
+        Returns:
+            tags:
+                The tags, known before the object is prepared.
+
+        Examples:
+            >>> from skcomplex.core.engine.solvers import RK4Solver
+            >>> RK4Solver().get_tags().solver_tags.form
+            'ordinary differential equations'
+        """
+        return self._get_tags()
 
     def prepare(self, context: ContextT | None = None) -> Self:
         """Check the object and prepare it against the one thing it serves.

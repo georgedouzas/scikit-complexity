@@ -130,7 +130,7 @@ class LatticeProblemPass(BasePass):
         compilation = self.compilation_
         declarations = Compilation._get_required(compilation.layout, 'layout')
         members = declarations.members
-        fused = BaseCompiler._resolve_backend(compilation.backend, members)._get_name() == 'numba'
+        fused = BaseCompiler._get_backend_tags(BaseCompiler._resolve_backend(compilation.backend, members)).compiled
         compilation.problem = replace(
             Compilation._get_required(compilation.problem, 'problem'),
             lattice=self._compile_lattice(

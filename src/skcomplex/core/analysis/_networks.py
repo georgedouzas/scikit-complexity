@@ -12,11 +12,10 @@ import numpy as np
 import numpy.typing as npt
 from sklearn.metrics import normalized_mutual_info_score
 
-from ..enums import DataKind
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _check_tags, _read_networks
+from ._base import _check_choice, _check_settings, _read_networks, _validate_source
 from ._fit import fit_law
 from ._utils import load_module
 from .types import DataSource
@@ -49,7 +48,6 @@ MIN_FIT_NODES = 50
 HEAVY_TAIL = 5
 FIT_CANDIDATES = 20
 KATZ_SHARE = 0.9
-TAGS = AnalysisTags(DataKind.NETWORK, space=frozenset({'network'}))
 
 
 @dataclass(frozen=True)
@@ -211,6 +209,7 @@ class NetworkMeasuresResult:
     reciprocity: Array | None = None
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('network', space=frozenset({'network'}))))
 def network_measures(
     source: DataSource,
     *,
@@ -330,8 +329,8 @@ def network_measures(
         >>> halves.modularity.round(3).tolist()
         [0.167]
     """
+    _validate_source(network_measures, source, kind)
     _check_choice('network_measures', 'kind', kind, KINDS)
-    _check_tags(network_measures, source, kind)
     _check_choice('network_measures', 'measure', measure, CENTRALITIES)
     _check_choice('network_measures', 'method', method, METHODS)
     for name in measures or ():

@@ -4,15 +4,13 @@
 # License: MIT
 
 from collections.abc import Callable
-from dataclasses import KW_ONLY, dataclass
-from typing import ClassVar
+from dataclasses import KW_ONLY, dataclass, replace
 
 from sage.all__sagemath_symbolics import Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components.laws import BaseLaw, RequirementsResult
-from ...components.spaces import LatticeSpace, NetworkSpace
-from ...components.spaces._discrete_time import _DiscreteTime
+from ..._tags import LawTags, Tags
+from ...components.laws import BaseLaw
 from ...errors import ValidationError
 
 
@@ -61,8 +59,6 @@ class ArrayUpdateLaw(BaseLaw):
         (False, None)
     """
 
-    law_tag: ClassVar[str] = 'update'
-
     target: Expression | FreeModuleElement
     function: Callable[..., object]
     _: KW_ONLY
@@ -80,15 +76,22 @@ class ArrayUpdateLaw(BaseLaw):
         return tuple(self.target) if isinstance(self.target, FreeModuleElement) else (self.target,)
 
     @classmethod
-    def _get_requirements(cls) -> RequirementsResult:
-        """Return what array updates require: discrete time on a lattice or a network."""
-        return RequirementsResult(time=(_DiscreteTime,), space=(LatticeSpace, NetworkSpace))
+    def _get_tags(cls) -> Tags:
+        """Return the tags of the law: the update kind, the array form, and discrete time on a lattice or a network."""
+        return Tags(
+            'law',
+            law_tags=LawTags(
+                'update',
+                'array',
+                time=frozenset({'discrete'}),
+                space=frozenset({'lattice', 'phase space', 'network', 'hypergraph', 'cell complex'}),
+            ),
+        )
 
-    def _get_law_requirements(self) -> RequirementsResult:
-        """Return what this array update requires of a system: only a lattice with a score."""
-        if self.score is None:
-            return self._get_requirements()
-        return RequirementsResult(time=(_DiscreteTime,), space=(LatticeSpace,))
+    def _get_law_tags(self) -> LawTags:
+        """Return the tags of this array update, which runs only on a lattice when it has a score."""
+        tags = super()._get_law_tags()
+        return tags if self.score is None else replace(tags, space=frozenset({'lattice', 'phase space'}))
 
     def _check(self) -> None:
         """Raise an error for a function that cannot be called."""

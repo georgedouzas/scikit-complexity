@@ -9,7 +9,7 @@ A speed adaptation brings a speed or a flow towards a desired one over an adapta
 from collections.abc import Callable
 from types import SimpleNamespace
 
-from .....core.components import Tags
+from .....core import Tags
 from .....core.components.interactions import Interaction
 from .....core.components.laws import BaseLaw, NoiseLaw, RateLaw
 from .....core.errors import ValidationError

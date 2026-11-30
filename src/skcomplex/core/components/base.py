@@ -16,6 +16,7 @@ from typing import Annotated, ClassVar, TypeAliasType, Union, get_args, get_orig
 import numpy as np
 from sklearn.base import BaseEstimator
 
+from .._tags import SystemTags, Tags
 from ..base import _BaseEstimator
 from ..enums import SymmetryKind
 from ..errors import LabelError, ValidationError
@@ -24,7 +25,6 @@ from ._declared_variable import _DeclaredVariable
 from ._parameter import _Parameter
 from ._role_binding import RoleBinding, _Declaration
 from ._state import _State
-from ._tags import STOCHASTIC_LAWS, Tags
 from ._tensor_entries import TENSOR_DIMENSIONS
 
 MATRIX_AXES = 2
@@ -221,35 +221,6 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         return None
 
     @staticmethod
-    def _get_law_tags(classes: Sequence[type] | None) -> Tags:
-        """Return the tags of laws of some classes.
-
-        The tags are their kinds, the times they all run in, and their randomness. The laws are stochastic when one of
-        them has a kind that draws, such as noise or jumps, or its class declares that it draws.
-
-        Args:
-            classes:
-                The law classes, or `None` when they are unknown.
-
-        Returns:
-            tags:
-                The kinds and the randomness of the laws, `None` for unknown classes, and the times they share.
-        """
-        if classes is None:
-            return Tags(laws=None, randomness=None)
-        laws = frozenset(getattr(law, 'law_tag', '') for law in classes) - {''}
-        times = [
-            frozenset(getattr(time, 'time_tag', '') for time in law.get_requirements().time) - {''}
-            for law in classes
-            if hasattr(law, 'get_requirements')
-        ]
-        known = [time for time in times if time]
-        common = functools.reduce(frozenset.intersection, known) if known else frozenset()
-        drawn = laws & STOCHASTIC_LAWS or any(getattr(law, 'draws', False) for law in classes)
-        randomness = 'stochastic' if drawn else 'deterministic'
-        return Tags(time=common, laws=laws, randomness=randomness)
-
-    @staticmethod
     def _is_equal(old: object, new: object) -> bool:
         """Return whether two values of a model parameter are equal by value.
 
@@ -288,8 +259,8 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         return equal
 
     def _get_tags(self) -> Tags:
-        """Return the tags the declarations of the component show, none by default."""
-        return Tags(laws=None, randomness=None)
+        """Return the tags the declarations of the component show, with unknown laws by default."""
+        return Tags(system_tags=SystemTags(laws=None, law_forms=None, randomness=None))
 
     def _get_draws(self) -> bool:
         """Return whether the component draws random numbers its law kinds do not show.
@@ -299,13 +270,13 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         return self.draws
 
     def get_tags(self) -> Tags:
-        """Return the capability tags of the component.
+        """Return the tags of the component: what it is and holds.
 
-        They come from its declarations and its arguments alone.
+        They come from its declarations and its arguments alone, and a component that draws is stochastic.
 
         Returns:
             tags:
-                The tags of the component, known before it is prepared.
+                The tags of the component, known before it is prepared, whose `system_tags` hold what it holds.
 
         Examples:
             A component whose rules draw random numbers declares it, so its randomness is stochastic:
@@ -313,12 +284,16 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
             >>> from skcomplex.core.components.elements import Element
             >>> class WalkerElement(Element):
             ...     draws = True
-            >>> WalkerElement('walker').get_tags().randomness
+            >>> WalkerElement('walker').get_tags().system_tags.randomness
             'stochastic'
         """
         tags = self._get_tags()
-        tags = replace(tags, randomness='stochastic') if self._get_draws() else tags
-        return replace(tags, reparameterized=True) if self.reparameterized else tags
+        held = tags.system_tags
+        if held is None:
+            return tags
+        held = replace(held, randomness='stochastic') if self._get_draws() else held
+        held = replace(held, reparameterized=True) if self.reparameterized else held
+        return replace(tags, system_tags=held)
 
     def _get_declared(self) -> Mapping[str, _DeclaredVariable]:
         """Return the variables the component declares from data, by name, none by default."""

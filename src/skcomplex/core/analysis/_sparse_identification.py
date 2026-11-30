@@ -15,21 +15,19 @@ import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, RealSet
 
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..components.elements import Element
 from ..components.interactions import Interaction
 from ..components.laws import BaseLaw, RateLaw
-from ..enums import DataKind
 from ..errors import AnalysisError
 from ..systems import System
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _read_samples, _Samples
+from ._base import _read_samples, _Samples, _validate_source
 from ._utils import load_module
 from .types import Runs
 
 DIFFERENCE_POINTS = 3
 RESERVED_NAMES = frozenset({'label', 'values', 'size', 'space', 'on', 'bounds'})
-TAGS = AnalysisTags(DataKind.SERIES)
 
 
 class _SurrogateElement(Element):
@@ -126,6 +124,7 @@ class SparseIdentificationResult:
     forecast: Array
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series')))
 def sparse_identification(
     source: Runs,
     *,
@@ -198,6 +197,7 @@ def sparse_identification(
         >>> result.features, result.coefficients.round(3).tolist()
         (['1', 'x'], [[0.0, -2.0]])
     """
+    _validate_source(sparse_identification, source, None)
     _check_validation(validation)
     _check_horizon(horizon)
     samples = _read_samples(source, variables, dt)

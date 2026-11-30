@@ -8,12 +8,12 @@ from dataclasses import dataclass
 import networkx as nx
 import numpy as np
 
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.runtime import Trajectory
 from ..enums import DataKind, FormKind
 from ..errors import AnalysisError
 from ..types import Array
 from ._alignment import _mean_rotation, _mean_vector_length
-from ._analysis_tags import AnalysisTags
 from ._base import (
     _composite,
     _get_data_kinds,
@@ -25,6 +25,7 @@ from ._base import (
     _read_snapshots,
     _Series,
     _Snapshots,
+    _validate_source,
 )
 from ._correlation import _autocorrelation_time, _correlation_length
 from ._distribution import _ccdf, _dispersion_index
@@ -36,7 +37,6 @@ from .types import DataSource
 
 SERIES_COLUMNS = 3
 PLANE = 2
-TAGS = AnalysisTags(DataKind.SYSTEM)
 
 
 @dataclass(frozen=True)
@@ -100,6 +100,7 @@ class SignaturesResult:
     series: _Series | None = None
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('system')))
 def signatures(source: DataSource) -> SignaturesResult:
     """Return the default analysis of every kind of data of a trajectory.
 
@@ -135,6 +136,7 @@ def signatures(source: DataSource) -> SignaturesResult:
         >>> [signature.title for signature in signatures(trajectory).signatures]
         ['Power spectrum']
     """
+    _validate_source(signatures, source, None)
     source = _composite(source)
     if not isinstance(source, Trajectory):
         error_msg = f'signatures reads a trajectory, not {type(source).__name__}.'

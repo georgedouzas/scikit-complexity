@@ -10,7 +10,7 @@ from collections.abc import Mapping, Sequence
 from importlib.resources import files
 from pathlib import Path
 
-from ..core.components import Tags
+from ..core import SystemTags
 from ..core.errors import RegistryError, ValidationError
 from ..core.systems import BaseSystem
 
@@ -56,8 +56,8 @@ class _SystemClasses:
                 The topic, or the topics, that every kept class lists.
 
             tags:
-                The capability tags to keep, by field of `Tags`, each a value or a sequence of values that the tags
-                of a kept class hold, or `None` for any tags.
+                The capability tags to keep, by field of `SystemTags`, each a value or a sequence of values that the
+                tags of a kept class hold, or `None` for any tags.
 
         Returns:
             classes:
@@ -69,7 +69,7 @@ class _SystemClasses:
                 value computed at run time.
 
             ValidationError:
-                A tag names no field of `Tags`.
+                A tag names no field of `SystemTags`.
         """
         wanted = {topics} if isinstance(topics, str) else set(topics)
         found = []
@@ -79,12 +79,25 @@ class _SystemClasses:
             if not wanted <= set(listed):
                 continue
             system_class: type[BaseSystem] = getattr(importlib.import_module(module), name)
-            if tags is None or self._has_tags(system_class().get_tags(), tags):
+            if tags is None or self._has_tags(self._get_system_tags(system_class, tags), tags):
                 found.append((name, system_class))
         return sorted(found, key=lambda pair: pair[0])
 
     @staticmethod
-    def _has_tags(tags: Tags, wanted: Mapping[str, str | Sequence[str]]) -> bool:
+    def _get_system_tags(system_class: type[BaseSystem], wanted: Mapping[str, object]) -> SystemTags:
+        """Return the system tags of a system class built with its default model parameters.
+
+        A system whose declarations leave a wanted field unknown, such as the kinds of laws an interaction learns only
+        when it is prepared, is prepared to learn it.
+        """
+        system = system_class()
+        held = system.get_tags().system_tags or SystemTags()
+        if any(getattr(held, name, '') is None for name in wanted):
+            held = system.prepare().get_tags().system_tags or held
+        return held
+
+    @staticmethod
+    def _has_tags(tags: SystemTags, wanted: Mapping[str, str | Sequence[str]]) -> bool:
         """Return whether capability tags hold every wanted value of every field.
 
         Args:
@@ -92,7 +105,7 @@ class _SystemClasses:
                 The tags of a system.
 
             wanted:
-                The wanted values, by field of `Tags`, each a value or a sequence of values.
+                The wanted values, by field of `SystemTags`, each a value or a sequence of values.
 
         Returns:
             held:
@@ -100,9 +113,9 @@ class _SystemClasses:
 
         Raises:
             ValidationError:
-                A wanted field is no field of `Tags`.
+                A wanted field is no field of `SystemTags`.
         """
-        names = [item.name for item in dataclasses.fields(Tags)]
+        names = [item.name for item in dataclasses.fields(SystemTags)]
         for name, value in wanted.items():
             if name not in names:
                 error_msg = f'The tag {name!r} is unknown. Use one of {", ".join(map(repr, names))}.'
@@ -297,7 +310,8 @@ def all_systems(
     The systems can be selected by field, by topics, or by capability tags. It takes the role of
     `sklearn.utils.all_estimators`. The field and the topics of every class are read from the sources, so selecting by
     them imports the modules of the selected classes alone. Filtering by capability tags builds every selected class
-    with its default model parameters and reads its tags.
+    with its default model parameters and reads its tags, and prepares it when its declarations leave a wanted tag
+    unknown.
 
     Args:
         field:
@@ -308,8 +322,8 @@ def all_systems(
             The topic, or the topics, that every kept system lists, such as `'oscillation'`.
 
         tags:
-            The capability tags to keep, by field of `Tags`, each a value or a sequence of values that the tags of a
-            kept system hold, such as `{'randomness': 'stochastic'}`, or `None` for any tags.
+            The capability tags to keep, by field of `SystemTags`, each a value or a sequence of values that the tags of
+            a kept system hold, such as `{'randomness': 'stochastic'}`, or `None` for any tags.
 
     Returns:
         systems:
@@ -321,7 +335,7 @@ def all_systems(
             value computed at run time.
 
         ValidationError:
-            A tag names no field of `Tags`.
+            A tag names no field of `SystemTags`.
 
     Examples:
         >>> from skcomplex.systems import all_systems

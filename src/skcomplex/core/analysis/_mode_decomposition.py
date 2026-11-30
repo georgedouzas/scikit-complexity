@@ -10,14 +10,13 @@ from types import SimpleNamespace
 import numpy as np
 from sklearn.base import TransformerMixin, clone
 
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..components.laws import BaseLaw, RateLaw
 from ..engine._utils import vector
-from ..enums import DataKind
 from ..errors import AnalysisError
 from ..systems import System
 from ..types import Array, ComplexArray
-from ._analysis_tags import AnalysisTags
-from ._base import _read_samples, _Samples
+from ._base import _read_samples, _Samples, _validate_source
 from ._sparse_identification import (
     _check_horizon,
     _check_validation,
@@ -31,7 +30,6 @@ from ._utils import load_module
 from .types import Runs
 
 SMALL_EXPONENT = 1e-12
-TAGS = AnalysisTags(DataKind.SERIES)
 
 
 @dataclass(frozen=True)
@@ -132,6 +130,7 @@ class ModeDecompositionResult:
     forecast: Array
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series')))
 def mode_decomposition(
     source: Runs,
     *,
@@ -210,6 +209,7 @@ def mode_decomposition(
         >>> np.sort(result.eigenvalues.imag).round(6).tolist()
         [-1.0, 1.0]
     """
+    _validate_source(mode_decomposition, source, None)
     _check_validation(validation)
     _check_horizon(horizon)
     added = [name for name in inputs or () if name not in (variables or ())]

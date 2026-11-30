@@ -6,14 +6,9 @@
 
 import numpy as np
 
-from ...components.laws import JumpLaw
-from ...components.laws._boundary import _BoundaryLaw
-from ...components.spaces import BaseSpace
-from ...components.spaces._continuous_time import _ContinuousTime
-from ...enums import FormKind, OrderKind
+from ..._tags import SolverTags, Tags
 from ...errors import SolverError, ValidationError
 from ...types import Array
-from ..backends import Support
 from ..problems import Problem
 from ..problems._draw_recorder import DrawRecorder
 from ._base import BaseSolver
@@ -42,20 +37,17 @@ class GillespieSolver(Solver):
         [6.0, 11.0, 5.0]
     """
 
-    @classmethod
-    def _get_support(cls) -> Support:
-        """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return Support(
-            time={_ContinuousTime},
-            space={None, BaseSpace},
-            laws={JumpLaw, _BoundaryLaw},
-            orders=frozenset({OrderKind.INTEGER}),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'jump process',
+                time=frozenset({'continuous'}),
+                law_forms=frozenset({'boundary', 'jump'}),
+                orders=frozenset({'integer'}),
+            ),
         )
-
-    @classmethod
-    def _get_form(cls) -> FormKind:
-        """Return the form the solver solves."""
-        return FormKind.JUMP
 
     def _prepare(self, context: Problem | None) -> None:
         """Prepare the stepper for a problem.

@@ -5,20 +5,18 @@
 
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import KW_ONLY, dataclass
-from typing import ClassVar
 
 import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import GF, QQ, Expression
 from sage.rings.ring import Field
 
+from ..._tags import LawTags, Tags
 from ...enums import ScheduleKind
 from ...errors import ValidationError
 from ...types import IntArray
-from ..spaces import BaseNeighborhood, BaseSpace, LatticeNeighborhood, LatticeSpace, NetworkSpace
-from ..spaces._discrete_time import _DiscreteTime
+from ..spaces import BaseNeighborhood, BaseSpace, LatticeNeighborhood
 from ._base import BaseLaw
-from ._requirements_result import RequirementsResult
 
 SCHEDULES = (
     ScheduleKind.SYNCHRONOUS,
@@ -160,8 +158,6 @@ class _LocalRuleLaw(BaseLaw):
             The schedule is invalid, or a run lacks the space or a read state.
     """
 
-    law_tag: ClassVar[str] = 'update'
-
     targets: Expression | tuple[Expression, ...]
     over: BaseNeighborhood
     rule: object
@@ -182,12 +178,18 @@ class _LocalRuleLaw(BaseLaw):
         return self.targets if isinstance(self.targets, tuple) else (self.targets,)
 
     @classmethod
-    def _get_requirements(cls) -> RequirementsResult:
-        """Return what the rule requires of a system.
-
-        It requires discrete time on a space of sites, such as a lattice, a network, or a Cayley graph.
-        """
-        return RequirementsResult(time=(_DiscreteTime,), space=(LatticeSpace, NetworkSpace), sites=True)
+    def _get_tags(cls) -> Tags:
+        """Return the tags of the law: the update kind, the lattice form, and discrete time on a space of sites."""
+        return Tags(
+            'law',
+            law_tags=LawTags(
+                'update',
+                'lattice',
+                time=frozenset({'discrete'}),
+                space=frozenset({'lattice', 'phase space', 'network', 'hypergraph', 'cell complex'}),
+                sites=True,
+            ),
+        )
 
     def _check(self) -> None:
         """Raise an error for an unknown schedule."""

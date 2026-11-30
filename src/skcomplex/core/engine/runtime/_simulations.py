@@ -7,7 +7,8 @@ import copy
 import dataclasses
 import inspect
 import math
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import replace
 from typing import Self, cast
 
 import numpy as np
@@ -16,15 +17,16 @@ from sage.all__sagemath_symbolics import ZZ, oo
 from sage.sets.real_set import RealSet
 from sklearn.base import clone
 
+from ..._tags import SystemTags, Tags, check_compatible
 from ...base import BaseConfig
 from ...components import Entry, Observable
-from ...components.laws import JumpLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
-from ...enums import FormKind
-from ...errors import CapacityError, ParameterError, SimulationError, SolverError, ValidationError
+from ...enums import FormKind, NoiseKind
+from ...errors import CapacityError, ParameterError, SimulationError, TagError, ValidationError
 from ...types import Array
 from .. import solvers
 from ..backends import BaseBackend
 from ..compile import BaseCompiler
+from ..compile._compilation import Compilation
 from ..compile._observables import ObservableEvaluator
 from ..compile._pass_compiler import PassCompiler
 from ..problems import BaseProblem, Frame, Layout, Problem
@@ -50,13 +52,6 @@ from ._recorder import RecorderObserver
 from ._trajectories import Trajectory
 
 DEFAULT_DT = 0.01
-PROBLEMS = (
-    (UpdateLaw, 'a discrete map'),
-    (JumpLaw, 'a jump process'),
-    (NoiseLaw, 'stochastic differential equations'),
-    (ObjectiveLaw, 'a static or optimal control problem'),
-    (RateLaw, 'ordinary differential equations'),
-)
 SOLVERS = tuple(
     item
     for item in vars(solvers).values()
@@ -65,9 +60,6 @@ SOLVERS = tuple(
 MAX_FRAMES = 1000
 FRAME_MANTISSAS = (1, 2, 5)
 TIME_TOLERANCE = 1e-9
-STEPWISE_FORMS = frozenset(
-    {FormKind.DISCRETE, FormKind.AGENT, FormKind.LATTICE, FormKind.MONTE_CARLO, FormKind.LEARNING},
-)
 
 
 class Simulation(BaseConfig[None, float]):
@@ -165,6 +157,9 @@ class Simulation(BaseConfig[None, float]):
         stepper_:
             The stepper that advances the problem.
 
+        tags_:
+            The tags of the system with what its laws and its compiled form show, which choose the default solver.
+
         time_:
             The simulated time of the last frame.
 
@@ -235,7 +230,7 @@ class Simulation(BaseConfig[None, float]):
         """
         partitions = [item for item in self._partition_problems(problem) if not getattr(item, 'programs', ())]
         forms = {problem.form, *(item.form for item in partitions)}
-        stepwise = bool(forms & STEPWISE_FORMS) or self.stepper_._is_stepwise()
+        stepwise = any(self._is_stepwise_form(form) for form in forms) or self._is_stepwise(self.stepper_)
         default = 1.0 if stepwise else self._get_default_dt(until)
         dt = default if self.dt is None else self.dt
         if not Entry._contains(RealSet.open(0, oo), dt):
@@ -279,6 +274,7 @@ class Simulation(BaseConfig[None, float]):
             raise ValidationError(error_msg)
         initial = {Layout._get_internal_name(name): value for name, value in (self.initial_state or {}).items()}
         named: object = None
+        compiler: BaseCompiler | None = None
         if isinstance(self.system, BaseProblem):
             self.problem_ = PassCompiler._copy_with_initial_state(self.system, initial)
         else:
@@ -286,6 +282,9 @@ class Simulation(BaseConfig[None, float]):
             self._check_report(compiler)
             self.problem_ = compiler.run(initial).problem_
             named = compiler.solver_
+        self.tags_ = self._get_learned_tags(compiler)
+        if self.solver is not None:
+            check_compatible(self.solver, self.tags_)
         if named is not None and not isinstance(named, BaseSolver):
             error_msg = f'A compiler names a solver, not a {type(named).__name__}.'
             raise TypeError(error_msg)
@@ -293,7 +292,7 @@ class Simulation(BaseConfig[None, float]):
         if self.solver is not None:
             self.stepper_ = clone(self.solver)
         else:
-            self.stepper_ = clone(named) if named is not None else self._get_default_solver(self.problem_)
+            self.stepper_ = clone(named) if named is not None else self._get_default_solver(self.tags_)
         self.observables_ = ObservableEvaluator(self.problem_).prepare()
         self.clock_ = self.clock if self.clock is not None else AsFastAsPossibleClock()
         self.recorder_ = RecorderObserver() if self.record else None
@@ -636,46 +635,78 @@ class Simulation(BaseConfig[None, float]):
                     return named
         return None
 
+    def _get_learned_tags(self, compiler: BaseCompiler | None) -> Tags:
+        """Return the tags of the system with what its laws and its compiled form show.
+
+        The declared tags of the components come first. The census of a system the pass compiler compiled adds the
+        kinds and forms of its laws, its noise, and its randomness, and the compiled problem adds its form.
+        """
+        source = self.system.system if isinstance(self.system, BaseProblem) else self.system
+        declared = source.get_tags().system_tags if isinstance(source, _CompositeSystem) else None
+        held = declared or SystemTags(laws=None, law_forms=None, randomness=None)
+        compilation = getattr(compiler, 'compilation_', None)
+        if isinstance(compiler, PassCompiler) and isinstance(compilation, Compilation) and compilation.census:
+            learned = PassCompiler._get_learned_tags(compilation)
+            randomness = 'stochastic' if 'stochastic' in (learned.randomness, held.randomness) else learned.randomness
+            held = replace(
+                held,
+                time=held.time or learned.time,
+                laws=learned.laws,
+                law_forms=learned.law_forms,
+                noise=learned.noise,
+                randomness=randomness,
+            )
+        return Tags('system', system_tags=replace(held, form=str(self.problem_.form)))
+
     def _check_report(self, compiler: BaseCompiler) -> None:
-        """Raise the issues of the system, naming the solvers that support it."""
+        """Raise the issues of the system, naming the solvers whose tags fit it."""
         try:
             compiler._check_report()
-        except SolverError as error:
+        except TagError as error:
             advice = self._get_solver_advice(compiler)
-            raise SolverError(f'{error} {advice}'.strip()) from error
+            raise TagError(f'{error} {advice}'.strip()) from error
 
     @staticmethod
-    def _supports(solver: type[BaseSolver], needs: Mapping[str, Iterable[object]]) -> bool:
-        """Return whether a solver class supports every need of a system."""
-        try:
-            support = BaseCompiler._support_of(solver)
-        except NotImplementedError:
-            return False
-        return not any(support.get_missing(category, terms) for category, terms in needs.items())
+    def _is_stepwise(solver: BaseSolver) -> bool:
+        """Return whether a solver advances in whole steps, by its tags."""
+        held = solver.get_tags().solver_tags
+        return held is not None and held.stepwise
+
+    @staticmethod
+    def _is_stepwise_form(form: object) -> bool:
+        """Return whether the default solver of a form advances in whole steps."""
+        solver = DEFAULT_SOLVERS.get(FormKind(form)) if form in FormKind else None
+        return solver is not None and Simulation._is_stepwise(solver())
 
     def _get_solver_advice(self, compiler: BaseCompiler) -> str:
-        """Return the problem the laws of the system make and the solvers that support it."""
-        census = getattr(getattr(compiler, 'compilation_', None), 'census', None)
-        if census is None or not isinstance(self.system, _CompositeSystem):
+        """Return the solvers of the library whose tags fit the tags the laws of the system show."""
+        compilation = getattr(compiler, 'compilation_', None)
+        if not isinstance(compilation, Compilation) or compilation.census is None:
             return ''
-        needs = PassCompiler._get_needs(census, self.system)
-        laws = [item for item in needs['laws'] if isinstance(item, type)]
-        problem = next((name for law, name in PROBLEMS if any(issubclass(item, law) for item in laws)), 'a problem')
-        supported = [solver.__name__ for solver in SOLVERS if self._supports(solver, needs)]
+        learned = Tags('system', system_tags=PassCompiler._get_learned_tags(compilation))
+        supported = []
+        for solver in SOLVERS:
+            try:
+                check_compatible(solver(), learned)
+            except (TagError, TypeError, NotImplementedError):
+                continue
+            supported.append(solver.__name__)
         if not supported:
-            return f'The laws make {problem}, which no solver of the library supports.'
-        return f'The laws make {problem}, which {", ".join(supported)} support.'
+            return 'No solver of the library fits these laws.'
+        return f'The laws fit {", ".join(supported)}.'
 
-    def _get_default_solver(self, problem: BaseProblem) -> BaseSolver:
-        """Return the default solver of the form of a problem.
+    @staticmethod
+    def _get_default_solver(tags: Tags) -> BaseSolver:
+        """Return the default solver that the tags of a compiled system choose.
 
-        A problem that runs as partitions takes `CoSimulationSolver`, a stochastic problem driven by fractional
-        noise takes `FractionalEulerMaruyamaSolver`, which draws the correlated increments that the default
-        `EulerMaruyamaSolver` does not, and a problem whose objective law steers controls takes `CollocationSolver`.
+        The form chooses it through `DEFAULT_SOLVERS`. A system that runs as partitions takes `CoSimulationSolver`, a
+        stochastic system driven by fractional noise takes `FractionalEulerMaruyamaSolver`, which draws the correlated
+        increments that the default `EulerMaruyamaSolver` does not, a static system with objectives takes
+        `MinimizeSolver`, and a system whose objective law steers controls in continuous time takes `CollocationSolver`.
 
         Args:
-            problem:
-                The compiled problem.
+            tags:
+                The tags of the compiled system.
 
         Returns:
             solver:
@@ -683,21 +714,22 @@ class Simulation(BaseConfig[None, float]):
 
         Raises:
             ValidationError:
-                The form of the problem has no default solver.
+                The form of the system has no default solver.
         """
-        form = problem.form
-        if not isinstance(form, FormKind) or (form not in DEFAULT_SOLVERS and form != FormKind.COUPLED):
-            error_msg = f'The {form} form has no default solver. Give a solver, or a compiler that names one.'
-            raise ValidationError(error_msg)
+        held = tags.system_tags or SystemTags()
+        form, laws = held.form, held.laws or frozenset()
         if form == FormKind.COUPLED:
             return CoSimulationSolver()
-        if form == FormKind.SDE and isinstance(problem, Problem) and problem.fractional:
+        if form not in FormKind or FormKind(form) not in DEFAULT_SOLVERS:
+            error_msg = f'The {form} form has no default solver. Give a solver, or a compiler that names one.'
+            raise ValidationError(error_msg)
+        if form == FormKind.SDE and NoiseKind.FRACTIONAL in held.noise:
             return FractionalEulerMaruyamaSolver()
-        if form == FormKind.STATIC and isinstance(problem, Problem) and problem.objective is not None:
+        if form == FormKind.STATIC and 'objective' in laws:
             return MinimizeSolver()
-        if form == FormKind.ODE and isinstance(problem, Problem) and problem.terminal is not None:
+        if form == FormKind.ODE and 'objective' in laws:
             return CollocationSolver()
-        return DEFAULT_SOLVERS[form]()
+        return DEFAULT_SOLVERS[FormKind(form)]()
 
     def prepare(self, context: None = None) -> Self:
         """Compile the system of the checked simulation and choose the solver.

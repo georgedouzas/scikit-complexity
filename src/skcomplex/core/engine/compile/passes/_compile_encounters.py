@@ -71,7 +71,7 @@ class CompileEncountersPass(BasePass):
         if not any(isinstance(law, BilinearLaw) for _, laws in specs for law in laws):
             return ()
         members = declarations.members
-        fused = BaseCompiler._resolve_backend(backend, members)._get_name() == 'numba'
+        fused = BaseCompiler._get_backend_tags(BaseCompiler._resolve_backend(backend, members)).compiled
         components = [(spec.owner, dict(spec.references), laws) for spec, laws in specs]
         phases = {
             entry.name: block.node.component.space

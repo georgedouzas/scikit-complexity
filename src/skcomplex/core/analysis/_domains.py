@@ -10,12 +10,11 @@ import networkx as nx
 import numpy as np
 import numpy.typing as npt
 
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.runtime import Trajectory
-from ..enums import DataKind
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _read_fields, _read_networks
+from ._base import _check_choice, _check_settings, _read_fields, _read_networks, _validate_source
 from ._correlation import _correlation_function
 from ._neighbors import _pairs
 from ._spectrum import _mode_power, _structure_factor
@@ -30,7 +29,6 @@ SETTINGS = {
     'interface-density': {'attribute', 'times'},
 }
 MIN_LINE_POINTS = 2
-TAGS = AnalysisTags(DataKind.FIELD)
 
 
 @dataclass(frozen=True)
@@ -87,6 +85,7 @@ class DomainsResult:
     density: Array | None = None
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('field')))
 def domains(
     source: DataSource,
     *,
@@ -156,6 +155,7 @@ def domains(
         >>> domains([[1, 1, -1, -1]] * 4, kind='interface-density').density.tolist()
         [0.25]
     """
+    _validate_source(domains, source, kind)
     _check_choice('domains', 'kind', kind, KINDS)
     _check_choice('domains', 'method', method, METHODS)
     _check_settings(

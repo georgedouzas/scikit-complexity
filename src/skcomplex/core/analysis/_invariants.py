@@ -10,21 +10,19 @@ from types import SimpleNamespace
 import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression
 
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..components import Observable
 from ..engine.compile._observables import ObservableEvaluator
 from ..engine.problems import Problem
 from ..engine.problems._composite_system import _CompositeSystem
-from ..enums import DataKind
 from ..errors import AnalysisError
 from ..systems import System
-from ._analysis_tags import AnalysisTags
-from ._base import _get_system, _read_system
+from ._base import _get_system, _read_system, _validate_source
 from ._expressions import express
 from ._stability import StabilityResult, _Dynamics
 from .types import DataSource
 
 TOLERANCE = 1e-9
-TAGS = AnalysisTags(DataKind.SYSTEM)
 
 
 @dataclass(frozen=True)
@@ -81,6 +79,7 @@ class InvariantsResult:
     methods: dict[str, str]
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('system')))
 def invariants(
     source: DataSource,
     *,
@@ -134,6 +133,7 @@ def invariants(
         >>> invariants(HarmonicOscillatorSystem(), expressions=[energy]).conserved
         {'energy': True}
     """
+    _validate_source(invariants, source, None)
     _check_inputs(expressions, samples)
     system = _get_system(source)
     declared = _read_system(system)

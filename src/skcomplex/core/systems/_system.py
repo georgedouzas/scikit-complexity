@@ -331,7 +331,7 @@ class System(BaseSystem):
         self._composite = self._get_composite()
         solver = self.solver if isinstance(self.solver, BaseSolver) else None
         self._backend = self.backend if isinstance(self.backend, BaseBackend) else None
-        self._problem, self.solver_ = compile_problem(
+        self._problem, self.solver_, self._tags = compile_problem(
             self._composite,
             solver=solver,
             backend=self._backend,

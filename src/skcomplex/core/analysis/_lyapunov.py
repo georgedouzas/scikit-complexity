@@ -13,6 +13,7 @@ import numba
 import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, dirac_delta, sgn
 
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.backends import JaxBackend
 from ..engine.compile._pass_compiler import PassCompiler
 from ..engine.problems import BaseProblem, Problem
@@ -21,11 +22,10 @@ from ..engine.problems._expression_printer import ExpressionPrinter
 from ..engine.problems._source_loader import SourceLoader
 from ..engine.runtime import Trajectory
 from ..engine.types import TracedArray, TracedFunction
-from ..enums import DataKind, FormKind
+from ..enums import FormKind
 from ..errors import AnalysisError, SkcomplexError
 from ..types import Array, VectorFunction
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _check_tags, _composite, _read_series, _read_system
+from ._base import _check_choice, _check_settings, _composite, _read_series, _read_system, _validate_source
 from ._stability import StabilityResult, _Dynamics
 from .types import DataSource, TangentFunction
 
@@ -36,10 +36,6 @@ SETTINGS = {
 }
 FUNCTIONS: dict[str, Callable[..., Array]] = {}
 DIFFERENCE_STEP = 1e-6
-TAGS = AnalysisTags(DataKind.SYSTEM, randomness='deterministic')
-KIND_TAGS = {
-    'largest': AnalysisTags(DataKind.SERIES, randomness='deterministic'),
-}
 
 
 @numba.njit
@@ -158,6 +154,9 @@ class LyapunovResult:
     largest_exponent: Array | None = None
 
 
+@carry_tags(
+    Tags('analysis', analysis_tags=AnalysisTags('system', kinds={'largest': 'series'}, randomness='deterministic')),
+)
 def lyapunov(
     source: DataSource,
     *,
@@ -259,9 +258,9 @@ def lyapunov(
         >>> float(lyapunov(LogisticMapSystem(r=4.0), until=20000).exponents[0].round(2))
         0.69
     """
+    _validate_source(lyapunov, source, kind)
     source = _composite(source)
     _check_choice('lyapunov', 'kind', kind, KINDS)
-    _check_tags(lyapunov, source, kind)
     _check_settings(
         lyapunov,
         'kind',

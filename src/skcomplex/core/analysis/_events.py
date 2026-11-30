@@ -14,13 +14,12 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.problems._cascade_kernel import _CascadeRecord
 from ..engine.runtime import Trajectory
-from ..enums import DataKind
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _read_path, _read_real, _read_series
+from ._base import _check_choice, _check_settings, _read_path, _read_real, _read_series, _validate_source
 from ._utils import load_module
 from .types import DataSource
 
@@ -34,10 +33,6 @@ SETTINGS = {
 }
 KINDS = ('detect', 'counts', 'laminar-durations', 'excursions', 'branching', 'activity')
 RECORD_KINDS = ('excursions', 'activity')
-TAGS = AnalysisTags(DataKind.SERIES)
-KIND_TAGS = {
-    'counts': AnalysisTags(DataKind.PATH),
-}
 
 
 @dataclass(frozen=True)
@@ -110,6 +105,7 @@ class EventsResult:
     branching_ratio: float | None = None
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series', kinds={'counts': 'path'})))
 def events(
     source: DataSource,
     *,
@@ -195,6 +191,7 @@ def events(
         >>> found.sizes.tolist(), found.durations.tolist(), found.waiting_times.tolist()
         ([4.0, 2.0], [2.0, 1.0], [2.0])
     """
+    _validate_source(events, source, kind)
     _check_choice('events', 'kind', kind, KINDS)
     _check_settings(
         events,

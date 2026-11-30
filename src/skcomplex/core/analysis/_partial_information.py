@@ -9,11 +9,10 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..enums import DataKind
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _read_series
+from ._base import _read_series, _validate_source
 from ._information import _dit_distribution
 from ._utils import load_module
 from .types import DataSource
@@ -27,7 +26,6 @@ REDUNDANCIES = {
     'dep': 'PID_dep',
 }
 SERIES = 3
-TAGS = AnalysisTags(DataKind.SERIES)
 
 
 @dataclass(frozen=True)
@@ -81,6 +79,7 @@ class PartialInformationResult:
     total: float
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series')))
 def partial_information(
     source: DataSource,
     *,
@@ -131,6 +130,7 @@ def partial_information(
         >>> round(parts.synergy, 6), round(parts.redundancy, 6)
         (1.0, 0.0)
     """
+    _validate_source(partial_information, source, None)
     if redundancy not in REDUNDANCIES:
         error_msg = f'partial_information has redundancy={redundancy!r}. Use one of {", ".join(REDUNDANCIES)}.'
         raise AnalysisError(error_msg)

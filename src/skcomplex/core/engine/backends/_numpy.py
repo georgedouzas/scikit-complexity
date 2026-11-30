@@ -6,24 +6,16 @@
 from collections.abc import Mapping
 from dataclasses import replace
 
-from ...components.laws import ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from ..._tags import BackendTags, Tags
+from ...components.laws import JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...components.laws._boundary import _BoundaryLaw
-from ...components.laws._local_rule import _LocalRuleLaw
-from ...components.laws._rule import _RuleLaw
-from ...components.laws._sample import _SampleLaw
-from ...components.spaces import BaseSpace
-from ...components.spaces._continuous_time import _ContinuousTime
-from ...components.spaces._discrete_time import _DiscreteTime
-from ...components.spaces._static_time import _StaticTime
-from ...enums import FormKind, NoiseKind, OrderKind
+from ...enums import FormKind
 from ...errors import ValidationError
 from ...types import VectorFunction
-from ..problems._bilinear_law import BilinearLaw
 from ..problems._law_kernel import LawKernel
 from ..problems._lowered_kernels import LoweredKernels
 from ..problems._neighborhood_kernel import _ReductionSchedule
 from ._base import BaseBackend, _LoweredFunctions
-from ._support import Support
 
 
 class NumpyBackend(BaseBackend):
@@ -49,30 +41,32 @@ class NumpyBackend(BaseBackend):
         'numpy'
     """
 
-    @classmethod
-    def _get_support(cls) -> Support:
-        """Return what the backend writes functions of.
-
-        It is the times, spaces, laws, noise, and orders.
-        """
-        return Support(
-            time={_ContinuousTime, _DiscreteTime, _StaticTime},
-            space={None, BaseSpace},
-            laws={
-                _BoundaryLaw,
-                EventLaw,
-                ConstraintLaw,
-                JumpLaw,
-                _LocalRuleLaw,
-                NoiseLaw,
-                BilinearLaw,
-                RateLaw,
-                _RuleLaw,
-                _SampleLaw,
-                UpdateLaw,
-            },
-            noise=frozenset(NoiseKind),
-            orders=frozenset(OrderKind),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the backend runs and can do."""
+        return Tags(
+            'backend',
+            backend_tags=BackendTags(
+                time=frozenset({'continuous', 'discrete', 'static'}),
+                law_forms=frozenset(
+                    {
+                        'agent',
+                        'bilinear',
+                        'boundary',
+                        'constraint',
+                        'event',
+                        'jump',
+                        'lattice',
+                        'map',
+                        'noise',
+                        'rate',
+                        'renewal',
+                        'sampling',
+                    },
+                ),
+                noise=frozenset({'conserved', 'correlated', 'diagonal', 'fractional', 'shared'}),
+                orders=frozenset({'fractional', 'integer'}),
+                neighbor_sets=True,
+            ),
         )
 
     @classmethod

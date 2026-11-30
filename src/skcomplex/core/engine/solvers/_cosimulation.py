@@ -10,20 +10,12 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, ZZ, Expression
 from sklearn.base import clone
 
+from ..._tags import SolverTags, Tags
 from ...components import Entry
-from ...components.laws import ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from ...components.laws._boundary import _BoundaryLaw
-from ...components.laws._linear_program import _LinearProgramLaw
-from ...components.laws._local_rule import _LocalRuleLaw
-from ...components.laws._rule import _RuleLaw
-from ...components.laws._sample import _SampleLaw
-from ...components.spaces import BaseSpace
-from ...components.spaces._continuous_time import _ContinuousTime
-from ...components.spaces._discrete_time import _DiscreteTime
-from ...enums import FormKind, NoiseKind, OrderKind
+from ...enums import FormKind
 from ...errors import ContextError, SolverError, ValidationError
 from ...types import Array
-from ..backends import NumbaBackend, NumpyBackend, Support
+from ..backends import NumbaBackend, NumpyBackend
 from ..compile._observables import ObservableEvaluator, _HeldReduction
 from ..compile._pass_compiler import PassCompiler
 from ..problems import AgentSnapshotResult, Problem
@@ -85,33 +77,39 @@ class CoSimulationSolver(Solver):
         (2, 2)
     """
 
-    @classmethod
-    def _get_support(cls) -> Support:
-        """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return Support(
-            time={_ContinuousTime, _DiscreteTime},
-            space={None, BaseSpace},
-            laws={
-                RateLaw,
-                NoiseLaw,
-                ConstraintLaw,
-                JumpLaw,
-                _LinearProgramLaw,
-                EventLaw,
-                UpdateLaw,
-                _RuleLaw,
-                _LocalRuleLaw,
-                _SampleLaw,
-                _BoundaryLaw,
-            },
-            noise=frozenset(NoiseKind) - {NoiseKind.FRACTIONAL},
-            orders=frozenset(OrderKind),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'co-simulation',
+                time=frozenset({'continuous', 'discrete'}),
+                law_forms=frozenset(
+                    {
+                        'agent',
+                        'boundary',
+                        'constraint',
+                        'event',
+                        'jump',
+                        'lattice',
+                        'linear program',
+                        'map',
+                        'noise',
+                        'rate',
+                        'renewal',
+                        'sampling',
+                    },
+                ),
+                noise=frozenset({'conserved', 'correlated', 'diagonal', 'shared'}),
+                orders=frozenset({'fractional', 'integer'}),
+            ),
         )
 
-    @classmethod
-    def _get_form(cls) -> FormKind:
-        """Return the form the solver solves."""
-        return FormKind.COUPLED
+    @staticmethod
+    def _is_stepwise(stepper: BaseSolver) -> bool:
+        """Return whether the solver of a partition advances in whole steps, by its tags."""
+        held = stepper.get_tags().solver_tags
+        return held is not None and held.stepwise
 
     def __init__(
         self,
@@ -265,7 +263,7 @@ class CoSimulationSolver(Solver):
                 partition.problem.form in STEPWISE_FORMS
                 and not (isinstance(partition.problem, Problem) and partition.problem.programs)
             )
-            or self.steppers_[partition.name]._is_stepwise()
+            or self._is_stepwise(self.steppers_[partition.name])
             for partition in self.problem_.partitions
         )
         if count < 1 or abs(count * interval - duration) > TOLERANCE * max(1.0, duration):
@@ -342,7 +340,8 @@ class CoSimulationSolver(Solver):
             drawn = (stepper.rng_,) if problem.stochastic else ()
             state = problem.update(start, source.copy(), p, *drawn)
             return state if boundary is None else boundary(end, state, p)
-        if stepper._reads_inputs():
+        held = stepper.get_tags().solver_tags
+        if held is not None and held.reads_inputs:
             stepper.inputs_ = problem.states.get_values(source)
         state = stepper.run(Step(start, source.copy(), p, end)).state_
         if boundary is not None:

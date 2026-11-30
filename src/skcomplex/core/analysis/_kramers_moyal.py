@@ -9,16 +9,14 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.signal import convolve
 
-from ..enums import DataKind
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _read_series
+from ._base import _read_series, _validate_source
 from .types import DataSource
 
 MIN_SERIES_SIZE = 2
 ZERO_MASS = 1e-10
-TAGS = AnalysisTags(DataKind.SERIES)
 
 
 @dataclass(frozen=True)
@@ -61,6 +59,7 @@ class KramersMoyalResult:
     diffusion: Array
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series')))
 def kramers_moyal(
     source: DataSource,
     *,
@@ -115,6 +114,7 @@ def kramers_moyal(
         >>> round(float(np.median(kramers_moyal(x, dt=0.01, bins=21).diffusion)), 1)
         1.0
     """
+    _validate_source(kramers_moyal, source, None)
     if dt <= 0 or bins < 1 or (bandwidth is not None and bandwidth <= 0):
         error_msg = f'kramers_moyal has dt={dt!r}, bins={bins!r}, and bandwidth={bandwidth!r}. Use positive values.'
         raise AnalysisError(error_msg)

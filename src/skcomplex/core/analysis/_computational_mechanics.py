@@ -10,14 +10,11 @@ from dataclasses import dataclass
 import numpy as np
 from scipy import stats
 
-from ..enums import DataKind
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..errors import AnalysisError
 from ..types import Array, IntArray, IntTuple
-from ._analysis_tags import AnalysisTags
-from ._base import _read_series
+from ._base import _read_series, _validate_source
 from .types import DataSource
-
-TAGS = AnalysisTags(DataKind.SERIES)
 
 
 @dataclass(frozen=True)
@@ -80,6 +77,7 @@ class EpsilonMachineResult:
     entropy_rate: float
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series')))
 def epsilon_machine(
     source: DataSource,
     *,
@@ -128,6 +126,7 @@ def epsilon_machine(
         >>> len(machine.histories), round(machine.statistical_complexity, 3), round(machine.entropy_rate, 3)
         (3, 1.585, 0.0)
     """
+    _validate_source(epsilon_machine, source, None)
     if max_length < 1 or not 0 < significance < 1:
         error_msg = (
             f'epsilon_machine has max_length={max_length!r} and significance={significance!r}. Use a longest history '

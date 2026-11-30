@@ -12,12 +12,11 @@ from pydtmc import MarkovChain
 from scipy import linalg
 from scipy.sparse import csgraph
 
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.runtime import Trajectory
-from ..enums import DataKind
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _read_path
+from ._base import _check_choice, _check_settings, _read_path, _validate_source
 from .types import DataSource
 
 MATRIX_DIMENSIONS = 2
@@ -34,7 +33,6 @@ SETTINGS = {
     'timescales': {'lags', 'n_timescales', 'reversible', 'dt'},
 }
 MATRICES = ('transition', 'rate')
-TAGS = AnalysisTags(DataKind.PATH)
 
 
 @dataclass(frozen=True)
@@ -102,6 +100,7 @@ class MarkovResult:
     metastable_sets: list[npt.NDArray[np.int64]] | None = None
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('path')))
 def markov(
     source: DataSource,
     *,
@@ -184,6 +183,7 @@ def markov(
         >>> markov([0, 1, 0, 1, 1]).transition_matrix.tolist()
         [[0.0, 1.0], [0.5, 0.5]]
     """
+    _validate_source(markov, source, kind)
     _check_choice('markov', 'kind', kind, KINDS)
     if matrix is not None:
         _check_choice('markov', 'matrix', matrix, MATRICES)

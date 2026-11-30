@@ -8,14 +8,9 @@ from scipy.optimize import root
 from scipy.sparse import csc_matrix
 from scipy.sparse.linalg import splu
 
-from ...components.laws import ConstraintLaw
-from ...components.laws._linear_program import _LinearProgramLaw
-from ...components.spaces import BaseSpace
-from ...components.spaces._static_time import _StaticTime
-from ...enums import FormKind, OrderKind
+from ..._tags import SolverTags, Tags
 from ...errors import SolverError
 from ...types import Array
-from ..backends import Support
 from ..problems import Problem, RunState
 from ..problems._jacobian_kernel import JacobianKernel
 from ._solver import Solver
@@ -67,20 +62,17 @@ class RootSolver(Solver):
         self.method = method
         self.tolerance = tolerance
 
-    @classmethod
-    def _get_support(cls) -> Support:
-        """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return Support(
-            time={_StaticTime},
-            space={None, BaseSpace},
-            laws={_LinearProgramLaw, ConstraintLaw},
-            orders=frozenset({OrderKind.INTEGER}),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'static solution',
+                time=frozenset({'static'}),
+                law_forms=frozenset({'constraint', 'linear program'}),
+                orders=frozenset({'integer'}),
+            ),
         )
-
-    @classmethod
-    def _get_form(cls) -> FormKind:
-        """Return the form the solver solves."""
-        return FormKind.STATIC
 
     def _get_residuals(self, unknowns: Array, x: Array, p: Array) -> Array:
         """Return the residuals of the equations at values of their unknowns."""

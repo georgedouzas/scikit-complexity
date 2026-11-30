@@ -3,8 +3,8 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from typing import ClassVar
 
+from ..._tags import SystemTags, Tags
 from ._base import _BaseTime
 
 
@@ -24,7 +24,9 @@ class _StaticTime(_BaseTime):
             The label of the time in its system.
     """
 
-    time_tag: ClassVar[str] = 'static'
+    def _get_tags(self) -> Tags:
+        """Return the tags of static time, which holds no laws."""
+        return Tags('time', system_tags=SystemTags(time=frozenset({'static'})))
 
     def __init__(self, *, label: str = 'time') -> None:
         super().__init__(label)

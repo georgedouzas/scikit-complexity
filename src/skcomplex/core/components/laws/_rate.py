@@ -5,15 +5,13 @@
 
 from collections.abc import Mapping
 from dataclasses import KW_ONLY, dataclass
-from typing import ClassVar
 
 from sage.all__sagemath_symbolics import Expression
 from sage.structure.element import Matrix
 
-from ..spaces._continuous_time import _ContinuousTime
+from ..._tags import LawTags, Tags
 from ..types import Target
 from ._base import BaseLaw
-from ._requirements_result import RequirementsResult
 
 
 @dataclass(frozen=True)
@@ -60,8 +58,6 @@ class RateLaw(BaseLaw):
         -g
     """
 
-    law_tag: ClassVar[str] = 'rate'
-
     target: Target | Matrix | Mapping[Expression, int]
     value: object
     _: KW_ONLY
@@ -78,9 +74,9 @@ class RateLaw(BaseLaw):
         return (self.target,)
 
     @classmethod
-    def _get_requirements(cls) -> RequirementsResult:
-        """Return what the law requires of a system: continuous time."""
-        return RequirementsResult(time=(_ContinuousTime,))
+    def _get_tags(cls) -> Tags:
+        """Return the tags of the law: the rate kind, the rate form, and continuous time."""
+        return Tags('law', law_tags=LawTags('rate', 'rate', time=frozenset({'continuous'})))
 
     def _check(self) -> None:
         """Raise an error for a value that is a NumPy array."""

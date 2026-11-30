@@ -4,7 +4,6 @@
 # License: MIT
 
 from collections.abc import Mapping, Sequence
-from typing import ClassVar
 
 import networkx as nx
 import numpy as np
@@ -12,9 +11,9 @@ import numpy.typing as npt
 import scipy.sparse
 import xgi
 
+from ..._tags import SystemTags, Tags
 from ...errors import SpaceError, ValidationError
 from ...types import Indices
-from .._tags import Tags
 from ._adjacency import AdjacencyNeighborhood
 from ._base import BaseNeighborhood, BaseSpace
 
@@ -93,12 +92,10 @@ class NetworkSpace(BaseSpace):
         (3, [[0, 1], [1, 2]])
     """
 
-    space_tags: ClassVar[tuple[str, ...]] = ('network', 'hypergraph')
-
     def _get_tags(self) -> Tags:
         """Return the tags of the network: a hypergraph with hyperedges, and no laws."""
         hypergraph = isinstance(self.hyperedges, xgi.Hypergraph) or len(self.hyperedges) > 0
-        return Tags(space=frozenset({'hypergraph' if hypergraph else 'network'}))
+        return Tags('space', system_tags=SystemTags(space=frozenset({'hypergraph' if hypergraph else 'network'})))
 
     def __init__(
         self,

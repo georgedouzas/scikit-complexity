@@ -13,13 +13,12 @@ from scipy import ndimage, sparse
 from scipy.sparse import csgraph
 from scipy.spatial import cKDTree
 
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..components.spaces import ContinuousSpace
 from ..engine.runtime import Trajectory
-from ..enums import DataKind
 from ..errors import AnalysisError
 from ..types import IntArray
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _get_missing_error, _read_fields
+from ._base import _check_choice, _check_settings, _get_missing_error, _read_fields, _validate_source
 from .types import DataSource
 
 KINDS = ('labels', 'sizes', 'percolation', 'spanning')
@@ -29,7 +28,6 @@ SETTINGS = {
     'percolation': {'diagonal', 'axis', 'radius'},
     'spanning': {'diagonal', 'axis', 'radius'},
 }
-TAGS = AnalysisTags(DataKind.FIELD)
 
 
 @dataclass(frozen=True)
@@ -110,6 +108,7 @@ class ClustersResult:
     probability: float | None = None
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('field')))
 def clusters(
     source: DataSource,
     *,
@@ -176,6 +175,7 @@ def clusters(
         >>> result.strength, result.mean_size, result.spanning
         (0.5, 1.0, True)
     """
+    _validate_source(clusters, source, kind)
     _check_choice('clusters', 'kind', kind, KINDS)
     _check_settings(
         clusters,

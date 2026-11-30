@@ -9,15 +9,13 @@ from dataclasses import dataclass
 import numpy as np
 import numpy.typing as npt
 
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.problems import NetworkSnapshotResult
 from ..engine.runtime import Trajectory
-from ..enums import DataKind
 from ..errors import AnalysisError
 from ..types import Array, Indices
-from ._analysis_tags import AnalysisTags
+from ._base import _validate_source
 from .types import DataSource
-
-TAGS = AnalysisTags(DataKind.NETWORK)
 
 
 @dataclass(frozen=True)
@@ -66,6 +64,7 @@ class AutocatalyticSetsResult:
     exists: npt.NDArray[np.bool_]
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('network')))
 def autocatalytic_sets(
     source: DataSource,
     *,
@@ -114,6 +113,7 @@ def autocatalytic_sets(
         >>> autocatalytic_sets(NetworkSnapshotResult(np.arange(5), *edges, np.arange(3), reactions)).reactions[0]
         array([0, 1, 2])
     """
+    _validate_source(autocatalytic_sets, source, None)
     if isinstance(source, NetworkSnapshotResult):
         snapshots = [source]
     elif isinstance(source, Trajectory):

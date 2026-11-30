@@ -5,22 +5,23 @@
 
 from __future__ import annotations
 
+import functools
 import inspect
 import numbers
 from abc import ABC, abstractmethod
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, fields
-from typing import Any, ClassVar
+from typing import Any
 
 import numpy as np
 from sage.all__sagemath_symbolics import Expression
 from sage.modules.free_module_element import FreeModuleElement
 from sage.structure.element import Matrix
 
+from ..._tags import STOCHASTIC_LAWS, LawTags, SystemTags, Tags
 from ...enums import TopologyKind
 from ...errors import ValidationError
 from ._call import Call
-from ._requirements_result import RequirementsResult
 from ._topology_request import DIRECTIONS, ENDS, HYPEREDGE_KINDS, MIN_HYPEREDGE, REQUEST_PARAMS, _TopologyRequest
 
 
@@ -51,8 +52,6 @@ class BaseLaw(ABC):
         (True, True)
     """
 
-    law_tag: ClassVar[str] = ''
-
     def _check(self) -> None:
         """Raise an error for a field the law cannot take.
 
@@ -73,10 +72,10 @@ class BaseLaw(ABC):
 
     @classmethod
     @abstractmethod
-    def _get_requirements(cls) -> RequirementsResult:
-        """Return what the laws of the class require of a system.
+    def _get_tags(cls) -> Tags:
+        """Return the tags of the laws of the class: their kind, their form, and the times and spaces they run in.
 
-        An example is continuous or discrete time.
+        A subclass declares them here, as strings, such as `Tags('law', law_tags=LawTags('rate', 'rate'))`.
         """
 
     @classmethod
@@ -84,28 +83,61 @@ class BaseLaw(ABC):
         """Return the name of the law in messages, the class users write it with."""
         return cls.__name__
 
-    def _get_law_requirements(self) -> RequirementsResult:
-        """Return what this law requires of a system.
+    def _get_law_tags(self) -> LawTags:
+        """Return the tags of this law, which its fields may narrow, those of its class by default."""
+        tags = self._get_tags().law_tags
+        if tags is None:
+            error_msg = f'{type(self).__name__} gives no law tags. Return them from `_get_tags`.'
+            raise ValidationError(error_msg)
+        return tags
 
-        Its arguments may narrow it.
-        """
-        return self._get_requirements()
+    @staticmethod
+    def _get_tags_of_laws(classes: Sequence[type[BaseLaw]] | None) -> SystemTags:
+        """Return the system tags of laws of some classes.
 
-    @classmethod
-    def get_requirements(cls) -> RequirementsResult:
-        """Return what the laws of the class require of a system before any law exists.
+        The tags are their kinds, their forms, the times they all run in, and their randomness. The laws are stochastic
+        when one of them has a kind that draws, such as noise or jumps, or its tags or its class declare that it draws.
+
+        Args:
+            classes:
+                The law classes, or `None` when they are unknown.
 
         Returns:
-            requirements:
-                The classes of time and of space the laws run in, where an empty field accepts any class. A law whose
-                arguments narrow them, such as an `UpdateLaw` of a whole array, returns the widest it can run in.
+            tags:
+                The kinds, forms, and randomness of the laws, `None` for unknown classes, and the times they share.
+        """
+        if classes is None:
+            return SystemTags(laws=None, law_forms=None, randomness=None)
+        tags = [law_tags for law in classes if (law_tags := law.get_tags().law_tags) is not None]
+        laws = frozenset(item.kind for item in tags)
+        known = [item.time for item in tags if item.time]
+        common = functools.reduce(frozenset.intersection, known) if known else frozenset()
+        drawn = laws & STOCHASTIC_LAWS or any(item.draws for item in tags)
+        drawn = drawn or any(getattr(law, 'draws', False) for law in classes)
+        return SystemTags(
+            time=common,
+            laws=laws,
+            law_forms=frozenset(item.form for item in tags),
+            randomness='stochastic' if drawn else 'deterministic',
+        )
+
+    @classmethod
+    def get_tags(cls) -> Tags:
+        """Return the tags of the laws of the class, known before any law exists.
+
+        Returns:
+            tags:
+                The tags, whose `law_tags` hold the kind, the form, and the times and spaces the laws run in, where an
+                empty set accepts any. A law whose fields narrow them, such as an `UpdateLaw` of a whole array, gives
+                the widest it can run in.
 
         Examples:
             >>> from skcomplex.core.components.laws import UpdateLaw
-            >>> UpdateLaw.get_requirements().space
-            ()
+            >>> tags = UpdateLaw.get_tags().law_tags
+            >>> tags.kind, tags.form, sorted(tags.time)
+            ('update', 'map', ['discrete'])
         """
-        return cls._get_requirements()
+        return cls._get_tags()
 
     def _get_value(self, inputs: object) -> object:
         """Return the values of the arguments of the law at given symbol values.

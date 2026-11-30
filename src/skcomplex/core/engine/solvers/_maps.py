@@ -6,14 +6,8 @@
 import math
 from collections.abc import Mapping
 
-from ...components.laws import UpdateLaw
-from ...components.laws._boundary import _BoundaryLaw
-from ...components.laws._linear_program import _LinearProgramLaw
-from ...components.spaces import BaseSpace
-from ...components.spaces._discrete_time import _DiscreteTime
-from ...enums import FormKind, OrderKind
+from ..._tags import SolverTags, Tags
 from ...types import Array
-from ..backends import Support
 from ..compile._phase import _Phase
 from ..problems import Problem
 from ._base import BaseSolver
@@ -59,20 +53,18 @@ class IterationSolver(Solver):
         super().__init__()
         self.phases = phases
 
-    @classmethod
-    def _get_support(cls) -> Support:
-        """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return Support(
-            time={_DiscreteTime},
-            space={None, BaseSpace},
-            laws={UpdateLaw, _LinearProgramLaw, _BoundaryLaw},
-            orders=frozenset({OrderKind.INTEGER}),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'discrete map',
+                time=frozenset({'discrete'}),
+                law_forms=frozenset({'boundary', 'linear program', 'map'}),
+                orders=frozenset({'integer'}),
+                stepwise=True,
+            ),
         )
-
-    @classmethod
-    def _get_form(cls) -> FormKind:
-        """Return the form the solver solves."""
-        return FormKind.DISCRETE
 
     def _prepare(self, context: Problem | None) -> None:
         """Prepare the stepper for a problem.

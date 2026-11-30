@@ -148,13 +148,15 @@ class FractionalFormPass(BasePass):
         """Return the fractional states the solver or backend passed does not integrate."""
         issues = []
         for item in states:
-            if solver is not None and OrderKind.FRACTIONAL not in BaseCompiler._support_of(type(solver)).orders:
+            orders = BaseCompiler._get_solver_tags(solver).orders if solver is not None else frozenset()
+            if orders and OrderKind.FRACTIONAL not in orders:
                 message = (
                     f'The solver {type(solver).__name__} does not integrate {item.name}, a state of order {item.order}.'
                 )
                 fix = 'Pass a solver that integrates fractional orders, such as `FractionalABMSolver`.'
                 issues.append(Issue('order-unsupported', item.path, message, fix, error=SolverError))
-            if backend is not None and OrderKind.FRACTIONAL not in type(backend)._get_support().orders:
+            orders = BaseCompiler._get_backend_tags(backend).orders if backend is not None else frozenset()
+            if orders and OrderKind.FRACTIONAL not in orders:
                 message = (
                     f'The backend {type(backend).__name__} does not run {item.name}, a state of order {item.order}.'
                 )

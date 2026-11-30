@@ -6,11 +6,12 @@
 from dataclasses import replace
 from typing import ClassVar, Self
 
+from ..._tags import Tags
 from ...errors import ValidationError
 from ...types import Visual
 from .._state import _State
-from .._tags import Tags
 from ..base import BaseComponent
+from ..laws import BaseLaw
 from ..spaces import BaseSpace
 
 
@@ -114,7 +115,8 @@ class BaseElement(BaseComponent[BaseSpace]):
 
         The tags are the domains of its states and the laws its class lists.
         """
-        return replace(self._get_law_tags(self._get_declared_laws()), domains=self._get_domain_tags())
+        held = replace(BaseLaw._get_tags_of_laws(self._get_declared_laws()), domains=self._get_domain_tags())
+        return replace(super()._get_tags(), kind='element', system_tags=held)
 
     def get_states(self) -> dict[str, _State]:
         """Return the states of the element with their specs.

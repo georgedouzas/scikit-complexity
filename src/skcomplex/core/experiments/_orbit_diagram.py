@@ -10,10 +10,12 @@ from dataclasses import dataclass
 import numpy as np
 import numpy.typing as npt
 
+from .._tags import ExperimentTags, Tags, carry_tags
 from ..errors import ValidationError
 from ..types import Array
 from ._replicate import _run_replicated
 from ._runs import _check_count, _check_source, _run_experiment, _Scenario
+from ._utils import check_experiment
 from .types import SystemSource
 
 
@@ -49,6 +51,7 @@ class OrbitDiagramResult:
     periods: npt.NDArray[np.int64]
 
 
+@carry_tags(Tags('experiment', experiment_tags=ExperimentTags()))
 def orbit_diagram(
     system: SystemSource,
     parameter: str,
@@ -133,6 +136,7 @@ def orbit_diagram(
         [1, 2]
     """
     _check_source(system)
+    check_experiment(orbit_diagram, system, None)
     if not len(values):
         error_msg = 'An orbit diagram needs at least one value of the parameter.'
         raise ValidationError(error_msg)

@@ -12,10 +12,9 @@ import numpy as np
 import scipy.sparse
 from jax.scipy.special import logsumexp
 
-from ...components.laws import ConstraintLaw, RateLaw, UpdateLaw
-from ...components.spaces._continuous_time import _ContinuousTime
-from ...components.spaces._discrete_time import _DiscreteTime
-from ...enums import FormKind, OrderKind
+from ..._tags import BackendTags, Tags
+from ...components.laws import RateLaw, UpdateLaw
+from ...enums import FormKind
 from ...errors import BackendError, ValidationError
 from ...types import Array
 from ..enums import ReadKind
@@ -28,7 +27,6 @@ from ..problems._reduction_kernel import ReductionKernel, _Read
 from ..problems._reference import Reference
 from ..types import TracedArray, TracedFunction
 from ._base import BaseBackend, _LoweredFunctions
-from ._support import Support
 
 FORMS = (FormKind.ODE, FormKind.DISCRETE)
 MEMBER_READS = (ReadKind.MEMBER, ReadKind.REDUCED)
@@ -265,15 +263,17 @@ class JaxBackend(BaseBackend):
 
         return extend
 
-    @classmethod
-    def _get_support(cls) -> Support:
-        """Return the times, laws, and orders the backend writes functions of."""
-        return Support(
-            time={_ContinuousTime, _DiscreteTime},
-            space={None},
-            laws={ConstraintLaw, RateLaw, UpdateLaw},
-            noise=frozenset(),
-            orders=frozenset({OrderKind.INTEGER}),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the backend runs and can do."""
+        return Tags(
+            'backend',
+            backend_tags=BackendTags(
+                time=frozenset({'continuous', 'discrete'}),
+                space=frozenset({'none'}),
+                law_forms=frozenset({'constraint', 'map', 'rate'}),
+                orders=frozenset({'integer'}),
+                differentiable=True,
+            ),
         )
 
     @classmethod

@@ -5,11 +5,11 @@
 
 from collections.abc import Mapping, Sequence
 from dataclasses import KW_ONLY, dataclass
-from typing import ClassVar
 
 import numpy as np
 
-from ....core.components.laws import BaseLaw, RequirementsResult, UpdateLaw
+from ....core import LawTags, Tags
+from ....core.components.laws import BaseLaw
 from ....core.errors import RewritingError
 from ._patch_structure import PLACEMENT_DEFAULTS
 from .types import Placement
@@ -52,8 +52,6 @@ class SubstitutionLaw(BaseLaw):
         1
     """
 
-    law_tag: ClassVar[str] = 'update'
-
     prototile: str
     pieces: Sequence[tuple[str, Placement]]
     _: KW_ONLY
@@ -67,9 +65,9 @@ class SubstitutionLaw(BaseLaw):
         return ()
 
     @classmethod
-    def _get_requirements(cls) -> RequirementsResult:
-        """Return what the law requires of a system: the discrete time of an update."""
-        return UpdateLaw.get_requirements()
+    def _get_tags(cls) -> Tags:
+        """Return the tags of the law: the update kind, the rewriting form, and discrete time."""
+        return Tags('law', law_tags=LawTags('update', 'rewriting', time=frozenset({'discrete'})))
 
     def _check(self) -> None:
         """Raise an error for a piece that is no pair of a name and a valid map.

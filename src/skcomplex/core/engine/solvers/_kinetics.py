@@ -8,14 +8,10 @@ import math
 import numpy as np
 from sage.all__sagemath_symbolics import SR
 
-from ...components.spaces import LatticeSpace
-from ...components.spaces._continuous_time import _ContinuousTime
-from ...enums import FormKind, OrderKind
+from ..._tags import SolverTags, Tags
 from ...errors import SolverError
 from ...types import Array, Indices, IntArray
-from ..backends import Support
 from ..problems import Problem
-from ..problems._bilinear_law import BilinearLaw
 from ..problems._encounter_kernel import EncounterKernel
 from ..problems._kinetic_problem import KineticProblem
 from ._solver import Solver
@@ -51,20 +47,19 @@ class KineticSolver(Solver):
 
     draws = True
 
-    @classmethod
-    def _get_support(cls) -> Support:
-        """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return Support(
-            time={_ContinuousTime},
-            space={LatticeSpace},
-            laws={BilinearLaw},
-            orders=frozenset({OrderKind.INTEGER}),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'ordinary differential equations',
+                time=frozenset({'continuous'}),
+                space=frozenset({'lattice', 'phase space'}),
+                law_forms=frozenset({'bilinear'}),
+                orders=frozenset({'integer'}),
+                draws=True,
+            ),
         )
-
-    @classmethod
-    def _get_form(cls) -> FormKind:
-        """Return the form the solver solves."""
-        return FormKind.ODE
 
     def __init__(
         self,

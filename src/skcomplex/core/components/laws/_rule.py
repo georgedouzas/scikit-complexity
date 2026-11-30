@@ -5,12 +5,10 @@
 
 from collections.abc import Callable, Sequence
 from dataclasses import KW_ONLY, dataclass
-from typing import ClassVar
 
+from ..._tags import LawTags, Tags
 from ...errors import ValidationError
-from ..spaces._discrete_time import _DiscreteTime
 from ._base import BaseLaw
-from ._requirements_result import RequirementsResult
 
 
 @dataclass(frozen=True)
@@ -43,8 +41,6 @@ class _RuleLaw(BaseLaw):
             The name of the law, or the empty string for a law without one.
     """
 
-    law_tag: ClassVar[str] = 'update'
-
     function: Callable[..., object]
     phase: str | None = None
     _: KW_ONLY
@@ -61,9 +57,9 @@ class _RuleLaw(BaseLaw):
         return ()
 
     @classmethod
-    def _get_requirements(cls) -> RequirementsResult:
-        """Return what the rule requires of a system: discrete time."""
-        return RequirementsResult(time=(_DiscreteTime,))
+    def _get_tags(cls) -> Tags:
+        """Return the tags of the law: the update kind, the agent form, and discrete time."""
+        return Tags('law', law_tags=LawTags('update', 'agent', time=frozenset({'discrete'})))
 
     def _check(self) -> None:
         """Raise an error for an uncallable function, or members that name no role."""

@@ -9,13 +9,9 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR
 from scipy.optimize import minimize
 
-from ...components.laws import ConstraintLaw, ObjectiveLaw
-from ...components.spaces import ContinuousSpace, LatticeSpace, NetworkSpace
-from ...components.spaces._static_time import _StaticTime
-from ...enums import FormKind, OrderKind
+from ..._tags import SolverTags, Tags
 from ...errors import SolverError
 from ...types import Array
-from ..backends import Support
 from ..problems import Problem
 from ._objective import BaseObjectiveSolver
 
@@ -64,20 +60,20 @@ class MinimizeSolver(BaseObjectiveSolver):
         self.method = method
         self.tolerance = tolerance
 
-    @classmethod
-    def _get_support(cls) -> Support:
-        """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return Support(
-            time={_StaticTime},
-            space={None, LatticeSpace, NetworkSpace, ContinuousSpace},
-            laws={ObjectiveLaw, ConstraintLaw},
-            orders=frozenset({OrderKind.INTEGER}),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'static solution',
+                time=frozenset({'static'}),
+                space=frozenset(
+                    {'cell complex', 'continuous', 'hypergraph', 'lattice', 'network', 'none', 'phase space'},
+                ),
+                law_forms=frozenset({'constraint', 'objective'}),
+                orders=frozenset({'integer'}),
+            ),
         )
-
-    @classmethod
-    def _get_form(cls) -> FormKind:
-        """Return the form the solver solves."""
-        return FormKind.STATIC
 
     def _get_constraints(
         self,

@@ -9,7 +9,7 @@ import heapq
 import inspect
 import math
 from collections import defaultdict
-from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Collection, Iterator, Mapping, Sequence
 
 import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression
@@ -18,6 +18,7 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from shapely import Polygon
 from sklearn.base import clone
 
+from ..._tags import STOCHASTIC_LAWS, SystemTags, Tags, check_compatible
 from ...base import BaseConfig
 from ...components import Entry, Observable, RoleBinding
 from ...components.elements import BaseElement
@@ -54,6 +55,7 @@ from ...components.spaces import (
     PhaseSpace,
     RadiusNeighborhood,
 )
+from ...components.spaces._base import _BaseTime
 from ...components.spaces._continuous_time import _ContinuousTime
 from ...enums import DomainKind, ElementKind, FormKind, NoiseKind, SeverityKind, VariableKind
 from ...errors import (
@@ -66,9 +68,9 @@ from ...errors import (
     RoleElementError,
     RoleError,
     SkcomplexError,
-    SolverError,
     SpaceError,
     SpaceTooLargeError,
+    TagError,
     ValidationError,
 )
 from ...types import Array, ProcessKey, VectorFunction
@@ -123,7 +125,6 @@ POLYGON_COORDINATES = 2
 NONLOCAL_OPERATORS = ('convolve', 'shifted', 'inverse_helmholtz', 'integral_transform', 'cumulative_integral')
 LOCAL_OPERATORS = ('laplacian', 'partial', 'upwind')
 KERNEL_OPERATORS = ('convolve', 'integral_transform')
-NEIGHBOR_SET_BACKENDS = ('numpy', 'numba')
 PLANNING = frozenset({'nodes', 'census', 'plan'})
 FIELDS = (
     'system',
@@ -936,9 +937,13 @@ class PassCompiler(BaseCompiler):
         issues += FractionalFormPass._get_order_issues(compilation)
         issues += PassCompiler._get_probability_issues(compilation)
         issues += PassCompiler._request_issues(compilation)
-        if solver is not None:
-            issues += PassCompiler._get_solver_issues(solver, census, system)
         issues += PassCompiler._get_noise_issues(compilation, records)
+        if any(issue.severity == SeverityKind.ERROR for issue in issues):
+            return issues
+        if solver is not None:
+            issues += PassCompiler._get_solver_issues(solver, compilation)
+        if compilation.backend is not None:
+            issues += PassCompiler._get_tag_issue(compilation.backend, 'backend', compilation)
         return issues
 
     @staticmethod
@@ -1072,9 +1077,20 @@ class PassCompiler(BaseCompiler):
         return ' or '.join('no space' if item is None else item.__name__ for item in classes)
 
     @staticmethod
-    def _get_time_names(classes: tuple[type, ...]) -> str:
-        """Return the kinds of time classes joined by `or`, such as `discrete time`."""
-        return ' or '.join(f"{getattr(item, 'time_tag', '')} time" for item in classes)
+    def _get_space_tags(space: object) -> frozenset[str]:
+        """Return the space tags of the space of a component, `'none'` for no space."""
+        held = space.get_tags().system_tags if isinstance(space, BaseSpace) else None
+        if space is None or held is None:
+            return frozenset({'none'})
+        return held.space
+
+    @staticmethod
+    def _get_time_tag(time: type | None) -> str | None:
+        """Return the time tag of a time class, such as `'discrete'`, or `None` for an unknown time."""
+        if time is None or not issubclass(time, _BaseTime):
+            return None
+        held = time().get_tags().system_tags
+        return next(iter(held.time), None) if held is not None else None
 
     @staticmethod
     def _get_layer_issues(node: _Node, space: BaseSpace | None) -> list[Issue]:
@@ -1363,26 +1379,23 @@ class PassCompiler(BaseCompiler):
 
     @staticmethod
     def _get_law_issues(records: list[_CensusRecord], times: dict[str, type | None]) -> list[Issue]:
-        """Return the laws whose space or time their requirements do not accept."""
+        """Return the laws whose space or time their tags do not accept."""
         issues = []
         for record in records:
-            time = times.get(record.path.rpartition('/')[0])
-            law = record.law
-            requires = law._get_law_requirements()
+            time = PassCompiler._get_time_tag(times.get(record.path.rpartition('/')[0]))
+            tags = record.law._get_law_tags()
             name = PassCompiler._get_law_name(record)
-            sites = requires.sites and isinstance(record.space, BaseSpace) and record.space._has_sites()
-            if requires.space and not isinstance(record.space, requires.space) and not sites:
+            sites = tags.sites and isinstance(record.space, BaseSpace) and record.space._has_sites()
+            if tags.space and not tags.space & PassCompiler._get_space_tags(record.space) and not sites:
                 lives = type(record.space).__name__ if record.space is not None else 'no space'
-                needs = PassCompiler._get_names(requires.space)
-                message = f'The {name} needs a {needs}, but the component lives on {lives}.'
+                needs = ', '.join(sorted(tags.space))
+                message = f'The {name} needs a space among {needs}, but the component lives on {lives}.'
                 issues.append(
-                    Issue('law-space', record.path, message, 'Give the system a space of a supported class.'),
+                    Issue('law-space', record.path, message, 'Give the system a space of a supported kind.'),
                 )
-            if time is not None and requires.time and not issubclass(time, requires.time):
-                needs = PassCompiler._get_time_names(requires.time)
-                given = PassCompiler._get_time_names((time,))
-                message = f'The {name} needs {needs}, but its system runs in {given}.'
-                fix = f'Use laws that run in {given}, or move the law to a nested system of its own.'
+            if time is not None and tags.time and time not in tags.time:
+                message = f'The {name} needs {" or ".join(sorted(tags.time))} time, but its system runs in {time} time.'
+                fix = f'Use laws that run in {time} time, or move the law to a nested system of its own.'
                 issues.append(Issue('law-time', record.path, message, fix))
             issues += PassCompiler._get_finite_rate_issues(record, name)
         return issues
@@ -1563,7 +1576,7 @@ class PassCompiler(BaseCompiler):
         The JAX backend runs such a draw exactly, so runs have no gradient through it, and differentiable runs stop at
         the warning.
         """
-        if backend is None or backend._get_name() != 'jax':
+        if backend is None or not BaseCompiler._get_backend_tags(backend).differentiable:
             return []
         issues = []
         for record in records:
@@ -1905,7 +1918,7 @@ class PassCompiler(BaseCompiler):
             )
             fix = 'Give the group a continuous space, or reduce over the hyperedges of a network without `over`.'
             return Issue('law-space', record.path, message, fix)
-        if backend is not None and backend._get_name() not in NEIGHBOR_SET_BACKENDS:
+        if backend is not None and not BaseCompiler._get_backend_tags(backend).neighbor_sets:
             message = (
                 f'The {name} reduces over the hyperedges of current neighbours in {over!r}, which the backend '
                 f'{type(backend).__name__} does not search.'
@@ -2001,39 +2014,64 @@ class PassCompiler(BaseCompiler):
         return issues
 
     @staticmethod
-    def _get_needs(census: _Census, system: _CompositeSystem) -> dict[str, Iterable[object]]:
-        """Return the times, law classes, and spaces a solver must support to run a system."""
+    def _get_learned_tags(compilation: Compilation) -> SystemTags:
+        """Return the system tags that the census of the laws of a system shows.
+
+        They are the kinds and forms of its laws, the times and spaces they run in, the structures of its noise, and its
+        randomness, so a solver and a backend are checked by tags alone.
+
+        Args:
+            compilation:
+                The compilation, run through the census.
+
+        Returns:
+            tags:
+                The tags the laws show.
+        """
+        census = Compilation._get_required(compilation.census, 'census')
         records = census.records
-        return {
-            'time': {kind for kind in FractionalFormPass._get_declared_times(system).values() if kind is not None},
-            'laws': {KernelsPass._get_kind_of(record.law) for record in records},
-            'space': {None if record.space is None else type(record.space) for record in records},
-        }
+        kinds = [KernelsPass._get_kind_of(record.law) for record in records]
+        laws = [tags for kind in kinds if (tags := kind.get_tags().law_tags) is not None]
+        times = FractionalFormPass._get_declared_times(compilation.system).values()
+        held = {tag for time in times if (tag := PassCompiler._get_time_tag(time)) is not None}
+        spaces = frozenset().union(*(PassCompiler._get_space_tags(record.space) for record in records))
+        noise: frozenset[str] = frozenset()
+        if compilation.nodes is not None:
+            wieners = LayoutPass._get_noise_processes(compilation.nodes)
+            noise = frozenset(map(str, PassCompiler._get_noise_needs(records, wieners)))
+        drawn = any(item.kind in STOCHASTIC_LAWS or item.draws for item in laws)
+        return SystemTags(
+            time=frozenset(held),
+            space=spaces,
+            laws=frozenset(item.kind for item in laws),
+            law_forms=frozenset(item.form for item in laws),
+            noise=noise,
+            randomness='stochastic' if drawn else 'deterministic',
+        )
 
     @staticmethod
-    def _get_solver_issues(solver: object, census: _Census, system: _CompositeSystem) -> list[Issue]:
-        """Return the solver arguments rejected and the requirements it does not support.
+    def _get_tag_issue(runner: object, role: str, compilation: Compilation) -> list[Issue]:
+        """Return the issue of a solver or a backend whose tags do not fit the tags the laws show, or none."""
+        learned = Tags('system', system_tags=PassCompiler._get_learned_tags(compilation))
+        try:
+            check_compatible(runner, learned)
+        except TagError as error:
+            fix = f'Pass a {role} whose tags fit the system, or none for the default.'
+            return [Issue(f'{role}-unsupported', compilation.system.label, str(error), fix, error=TagError)]
+        return []
 
-        They are the arguments the solver passed rejects and the requirements of a system it does not support.
-        """
-        stepper = type(solver)
-        needs = PassCompiler._get_needs(census, system)
+    @staticmethod
+    def _get_solver_issues(solver: object, compilation: Compilation) -> list[Issue]:
+        """Return the solver arguments rejected and the tags of the system it does not fit."""
         issues = []
         try:
             if isinstance(solver, BaseConfig):
                 clone(solver).prepare()
         except SkcomplexError as error:
             if not isinstance(error, ContextError):
-                fix = f'Correct the arguments of {stepper.__name__} as the message describes.'
-                issues.append(Issue('solver-argument', system.label, str(error), fix, error=type(error)))
-        support = BaseCompiler._support_of(stepper)
-        for category, terms in needs.items():
-            missing = support.get_missing(category, terms)
-            if missing:
-                message = f'The solver {stepper.__name__} does not support the {category} {", ".join(missing)}.'
-                fix = f'Pass a solver that supports the {category} {", ".join(missing)}.'
-                issues.append(Issue('solver-unsupported', system.label, message, fix, error=SolverError))
-        return issues
+                fix = f'Correct the arguments of {type(solver).__name__} as the message describes.'
+                issues.append(Issue('solver-argument', compilation.system.label, str(error), fix, error=type(error)))
+        return issues + PassCompiler._get_tag_issue(solver, 'solver', compilation)
 
     @staticmethod
     def _get_matrix_problem(matrix: np.ndarray) -> str | None:
@@ -2243,65 +2281,15 @@ class PassCompiler(BaseCompiler):
         return needs
 
     @staticmethod
-    def _get_noise_runners(solver: object, backend: object) -> list[tuple[str, type]]:
-        """Return the classes of the solver and backend passed that run the noise.
-
-        It is the noise of a system.
-        """
-        runners: list[tuple[str, type]] = []
-        if solver is not None:
-            runners.append(('solver', type(solver)))
-        if backend is not None:
-            runners.append(('backend', type(backend)))
-        return runners
-
-    @staticmethod
-    def _get_noise_fix(term: NoiseKind) -> str:
-        """Return the fix of a noise structure the solver or backend passed lacks.
-
-        The solver or backend passed does not support the structure.
-        """
-        if term == NoiseKind.FRACTIONAL:
-            return 'Use the fractional Euler-Maruyama stepper, FractionalEulerMaruyamaSolver.'
-        return f'Pass a solver and a backend that support {term} noise.'
-
-    @staticmethod
-    def _get_noise_support_issues(
-        records: list[_CensusRecord],
-        wieners: dict[str, _WienerProcess],
-        solver: object,
-        backend: object,
-    ) -> list[Issue]:
-        """Return the noise structures of a system the solver or backend lacks.
-
-        The chosen solver or backend does not support them.
-        """
-        needs = PassCompiler._get_noise_needs(records, wieners)
-        if not needs:
-            return []
-        issues = []
-        for role, runner in PassCompiler._get_noise_runners(solver, backend):
-            supported = BaseCompiler._support_of(runner).noise
-            for term, record in needs.items():
-                if term not in supported:
-                    name = PassCompiler._get_law_name(record)
-                    message = f'The {name} needs {term} noise, which the {role} {runner.__name__} lacks.'
-                    fix = PassCompiler._get_noise_fix(term)
-                    issues.append(Issue('noise-unsupported', record.path, message, fix, error=SolverError))
-        return issues
-
-    @staticmethod
     def _get_noise_issues(compilation: Compilation, records: list[_CensusRecord]) -> list[Issue]:
         """Return the problems of the Wiener processes and the noise laws of a system."""
         nodes = Compilation._get_required(compilation.nodes, 'nodes')
-        solver, backend = compilation.solver, compilation.backend
         wieners = LayoutPass._get_noise_processes(nodes)
         issues = PassCompiler._get_wiener_issues(compilation.system, nodes) + PassCompiler._handle_issues(records)
         if any(issue.code == 'wiener-covariance' for issue in issues):
             return issues
         issues += PassCompiler._get_convention_issues(records)
-        issues += PassCompiler._get_scope_issues(records, wieners)
-        return issues + PassCompiler._get_noise_support_issues(records, wieners, solver, backend)
+        return issues + PassCompiler._get_scope_issues(records, wieners)
 
     @staticmethod
     def _get_law_values(record: _CensusRecord) -> Iterator[object]:

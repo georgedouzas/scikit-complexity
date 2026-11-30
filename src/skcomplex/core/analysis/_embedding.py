@@ -10,11 +10,10 @@ import numpy as np
 import numpy.typing as npt
 from scipy.spatial import cKDTree
 
-from ..enums import DataKind
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _read_series
+from ._base import _check_choice, _check_settings, _read_series, _validate_source
 from ._information import _delayed_information, _symbolize
 from .types import DataSource
 
@@ -23,7 +22,6 @@ SETTINGS = {
     'false-nearest-neighbors': {'delay', 'max_delay', 'max_dimension', 'bins', 'ratio', 'escape'},
 }
 KINDS = ('delay', 'false-nearest-neighbors')
-TAGS = AnalysisTags(DataKind.SERIES)
 
 
 @dataclass(frozen=True)
@@ -77,6 +75,7 @@ class EmbeddingResult:
     false_neighbors: Array | None = None
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series')))
 def embedding(
     source: DataSource,
     *,
@@ -156,6 +155,7 @@ def embedding(
         >>> embedding([0, 1, 2, 3, 4], delay=2, dimension=2).points.tolist()
         [[0.0, 2.0], [1.0, 3.0], [2.0, 4.0]]
     """
+    _validate_source(embedding, source, kind)
     _check_choice('embedding', 'kind', kind, KINDS)
     _check_settings(
         embedding,

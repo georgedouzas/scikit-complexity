@@ -10,14 +10,13 @@ from types import SimpleNamespace
 import numpy as np
 import numpy.typing as npt
 
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..components.laws import BaseLaw, Call, UpdateLaw
 from ..engine._utils import vector
-from ..enums import DataKind
 from ..errors import AnalysisError
 from ..systems import System
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _read_samples, _Samples
+from ._base import _read_samples, _Samples, _validate_source
 from ._sparse_identification import (
     _check_horizon,
     _check_validation,
@@ -32,7 +31,6 @@ from .types import ReservoirNodeProtocol, Runs
 
 RESERVOIR_KINDS = ('next_generation', 'echo_state')
 ECHO_STATE_WARMUP = 100
-TAGS = AnalysisTags(DataKind.SERIES)
 
 
 class _ReservoirStep:
@@ -220,6 +218,7 @@ class ReservoirResult:
     forecast: Array
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series')))
 def reservoir(
     source: Runs,
     *,
@@ -326,6 +325,7 @@ def reservoir(
         >>> bool(abs(result.forecast[-1, 0] - np.sin(0.1 * 409)) < 0.01)
         True
     """
+    _validate_source(reservoir, source, kind)
     _check_validation(validation)
     _check_horizon(horizon)
     if kind not in RESERVOIR_KINDS:

@@ -5,11 +5,9 @@
 
 from collections.abc import Sequence
 from dataclasses import KW_ONLY, dataclass
-from typing import ClassVar
 
-from ...components.laws import BaseLaw, RequirementsResult
-from ...components.spaces import CellComplexSpace, LatticeSpace
-from ...components.spaces._continuous_time import _ContinuousTime
+from ..._tags import LawTags, Tags
+from ...components.laws import BaseLaw
 from ...components.types import Target
 
 
@@ -41,8 +39,6 @@ class _FluxLaw(BaseLaw):
             The name of the rate law the flux comes from.
     """
 
-    law_tag: ClassVar[str] = 'rate'
-
     target: Target
     flux: Sequence[object]
     _: KW_ONLY
@@ -61,9 +57,17 @@ class _FluxLaw(BaseLaw):
         return (self.target,)
 
     @classmethod
-    def _get_requirements(cls) -> RequirementsResult:
-        """Return what the law requires: continuous time on a lattice or a mesh."""
-        return RequirementsResult(time=(_ContinuousTime,), space=(LatticeSpace, CellComplexSpace))
+    def _get_tags(cls) -> Tags:
+        """Return the tags of the law: the rate kind, the flux form, and continuous time on a lattice or a mesh."""
+        return Tags(
+            'law',
+            law_tags=LawTags(
+                'rate',
+                'flux',
+                time=frozenset({'continuous'}),
+                space=frozenset({'lattice', 'phase space', 'cell complex'}),
+            ),
+        )
 
     def _get_value(self, inputs: object) -> object:
         """Return the flux at given values of the symbols it reads.

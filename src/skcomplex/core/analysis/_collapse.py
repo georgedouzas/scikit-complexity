@@ -10,11 +10,10 @@ from dataclasses import dataclass
 import numpy as np
 from scipy import optimize
 
-from ..enums import DataKind
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings
+from ._base import _check_choice, _check_settings, _validate_source
 from .types import DataSource
 
 KINDS = ('scaling', 'aging', 'distribution', 'crossings')
@@ -27,7 +26,6 @@ SETTINGS = {
 }
 MIN_SIZES = 2
 GRID = 50
-TAGS = AnalysisTags(DataKind.ENSEMBLE)
 
 
 @dataclass(frozen=True)
@@ -102,6 +100,7 @@ class DataCollapseResult:
     crossings: Array | None = None
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('ensemble')))
 def data_collapse(
     source: DataSource,
     *,
@@ -180,6 +179,7 @@ def data_collapse(
         >>> round(data_collapse(curves, parameters=grid, critical=0.2, nu=1.5, fit=('critical', 'nu')).nu, 1)
         1.0
     """
+    _validate_source(data_collapse, source, kind)
     _check_choice('data_collapse', 'kind', kind, KINDS)
     for name in fit:
         _check_choice('data_collapse', 'fit', name, FITTED)

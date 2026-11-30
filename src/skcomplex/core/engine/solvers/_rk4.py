@@ -7,16 +7,9 @@ from collections.abc import Callable
 
 import numpy as np
 
-from ...components.laws import ConstraintLaw, EventLaw, JumpLaw, RateLaw
-from ...components.laws._boundary import _BoundaryLaw
-from ...components.laws._linear_program import _LinearProgramLaw
-from ...components.spaces import BaseSpace
-from ...components.spaces._continuous_time import _ContinuousTime
-from ...enums import FormKind, OrderKind
+from ..._tags import SolverTags, Tags
 from ...errors import ValidationError
 from ...types import Array
-from ..backends import Support
-from ..problems._bilinear_law import BilinearLaw
 from ..problems._steps import step_count
 from ..types import Interpolant
 from ._base import BaseSolver
@@ -50,33 +43,20 @@ class RK4Solver(Solver):
         [1.0, 2.718282]
     """
 
-    @classmethod
-    def _get_support(cls) -> Support:
-        """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return Support(
-            time={_ContinuousTime},
-            space={None, BaseSpace},
-            laws={
-                JumpLaw,
-                _LinearProgramLaw,
-                RateLaw,
-                ConstraintLaw,
-                EventLaw,
-                _BoundaryLaw,
-                BilinearLaw,
-            },
-            orders=frozenset({OrderKind.INTEGER}),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'ordinary differential equations',
+                time=frozenset({'continuous'}),
+                law_forms=frozenset(
+                    {'bilinear', 'boundary', 'constraint', 'event', 'jump', 'linear program', 'rate', 'renewal'},
+                ),
+                orders=frozenset({'integer'}),
+                renewing=True,
+            ),
         )
-
-    @classmethod
-    def _get_form(cls) -> FormKind:
-        """Return the form the solver solves."""
-        return FormKind.ODE
-
-    @classmethod
-    def _is_renewing(cls) -> bool:
-        """Return whether the solver fires renewal laws."""
-        return True
 
     def __init__(
         self,

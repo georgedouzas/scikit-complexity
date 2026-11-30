@@ -8,8 +8,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from ..._tags import Tags
 from ...base import BaseConfig
-from ...components import Tags
 from ...errors import ValidationError
 from ...types import Array, Indices, VectorFunction
 from ..enums import ReadKind
@@ -19,7 +19,6 @@ from ..problems._lowered_kernels import LoweredKernels
 from ..problems._problem import _Accelerated
 from ..problems._reference import Reference
 from ..types import OptionalPairs
-from ._support import Support
 
 AUTO_MEMBERS = 1000
 
@@ -90,7 +89,7 @@ class BaseBackend(BaseConfig[None, LoweredKernels]):
     A system compiles its laws into kernels, and a backend turns them into the functions a solver calls, such as the
     rate function `f(t, x, p)` of `x' = f(t, x, p)`. It stores its settings in `__init__` and checks them in `_check`,
     `prepare()` takes nothing, and `run(kernels)` keeps the functions in `functions_`. A subclass names itself with
-    `_get_name` and says what it can write with `_get_support`. One backend runs the growth of a herd, a spin lattice,
+    `_get_name` and says what it can write with `_get_tags`. One backend runs the growth of a herd, a spin lattice,
     and an epidemic on a network.
 
     Read more in the user guide, under Backends.
@@ -145,38 +144,20 @@ class BaseBackend(BaseConfig[None, LoweredKernels]):
         """
         raise NotImplementedError
 
-    @classmethod
-    def _get_support(cls) -> Support:
-        """Return what the backend writes functions of.
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the backend runs and can do.
 
-        It is the times, spaces, laws, noise, and orders.
+        A subclass returns `Tags('backend', backend_tags=BackendTags(...))`.
 
         Returns:
-            support:
-                What the backend writes functions of.
+            tags:
+                The tags of the backend.
 
         Raises:
             NotImplementedError:
                 The subclass does not implement the hook.
         """
         raise NotImplementedError
-
-    @classmethod
-    def get_supported_tags(cls) -> Tags:
-        """Return the capability tags the backend supports.
-
-        They come from the classes of time, space, and laws it supports.
-
-        Returns:
-            tags:
-                The supported times, spaces, and law kinds, where an empty field supports any value.
-
-        Examples:
-            >>> from skcomplex.core.engine.backends import JaxBackend
-            >>> sorted(JaxBackend.get_supported_tags().space)
-            ['none']
-        """
-        return cls._get_support().get_tags()
 
     @staticmethod
     def _get_outputs_of(kernel: LawKernel, state: RunState) -> tuple[OptionalPairs, list[Array]]:
