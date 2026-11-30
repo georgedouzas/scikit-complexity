@@ -40,7 +40,7 @@ def test_kinetic_wealth_runs_with_the_particle_solver():
 @pytest.mark.parametrize('system', [ImmuneCompetitionSystem, KineticOpinionSystem, EvacuationSystem])
 def test_kinetic_systems_run_with_the_particle_solver(system):
     """Test that the kinetic systems of encounters alone validate and start with the particle solver."""
-    trajectory = system(solver=KineticSolver()).set_params(random_state=0).prepare().simulate(until=0)
+    trajectory = system(solver=KineticSolver()).prepare().simulate(until=0)
     assert trajectory.times.tolist() == [0.0]
 
 

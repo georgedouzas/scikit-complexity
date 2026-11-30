@@ -67,7 +67,7 @@ def test_act_changes_a_parameter_only_above_the_target():
         elements=[Element('counters', values={'level': 0.0}, size=1)],
         interactions=[CountInteraction('count'), ControllerInteraction('controller')],
     )
-    observables = [Observable('total', group='counters', variable='level', reduce='sum')]
+    observables = [Observable('total', group='counters', variable='level', kind='sum')]
     trajectory = system.set_params(random_state=0, observables=observables).prepare().simulate(until=10)
     totals = trajectory.get_values('controller.total')[1:]
     changes = np.diff(trajectory.get_values('controller.rate'))

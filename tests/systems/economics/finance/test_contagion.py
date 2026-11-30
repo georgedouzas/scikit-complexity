@@ -34,9 +34,7 @@ def test_debtrank_exposes_the_drawn_exposures_that_reproduce_its_cascade():
     drawn = DebtrankSystem(random_state=1).prepare()
     assert drawn.liabilities_.shape == (10, 10)
     assert drawn.capital_.shape == (10,)
-    given = DebtrankSystem(drawn.liabilities_.tolist(), drawn.capital_.tolist()).prepare()
-    first, second = drawn.set_params(random_state=0).prepare().simulate(until=10), given.set_params(
-        random_state=0,
-    ).prepare().simulate(until=10)
+    given = DebtrankSystem(drawn.liabilities_.tolist(), drawn.capital_.tolist(), random_state=1).prepare()
+    first, second = drawn.simulate(until=10), given.simulate(until=10)
     for frame in range(len(first.times)):
         np.testing.assert_array_equal(_agents(first, 'banks', frame)['h'], _agents(second, 'banks', frame)['h'])
