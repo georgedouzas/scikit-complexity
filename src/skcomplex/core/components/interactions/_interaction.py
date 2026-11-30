@@ -74,7 +74,6 @@ class Interaction(BaseInteraction):
 
     See Also:
         BaseInteraction: The base of every interaction.
-        TrainingInteraction: Trains the parameters of a nested system.
 
     Examples:
         >>> from skcomplex.core.components.interactions import Interaction

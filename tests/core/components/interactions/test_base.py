@@ -12,7 +12,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.core.components import RoleBinding, interactions
 from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import BaseInteraction, Interaction, TrainingInteraction
+from skcomplex.core.components.interactions import BaseInteraction, Interaction
 from skcomplex.core.components.laws import BaseLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws._local_rule import _TotalisticRule
 from skcomplex.core.components.laws.utils import clip
@@ -422,12 +422,9 @@ def test_every_core_interaction_declares_its_roles():
 
 
 def test_every_core_interaction_with_laws_lists_them():
-    """Test that every interaction of the core lists its laws.
-
-    The bases a subclass writes laws for and the training, whose solver reads its settings, state none.
-    """
+    """Test that every interaction of the core lists its laws, except the bases a subclass writes laws for."""
     bases = {BaseInteraction, Interaction}
-    for kind in set(_interaction_classes()) - bases - {TrainingInteraction}:
+    for kind in set(_interaction_classes()) - bases:
         assert kind._law_classes, kind.__name__
 
 
