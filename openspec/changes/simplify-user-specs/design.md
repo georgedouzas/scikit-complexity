@@ -867,3 +867,56 @@ The proposals are applied in waves so that no two agents edit the same files, an
 3. Systems by field, each agent applying every system-level proposal to its fields: R1, R2, R3, S1, S6, S7, B1, B3,
    W5, W6, N1, the `stochastic` fold of S5, and the hidden sizes, seeds and tuned solvers.
 4. Privacy and docs: E1, S2 and D1 across the repository.
+
+## Compatibility and core size (task 8.2)
+
+### How scikit-learn states compatibility
+
+One frozen `Tags` per estimator (`sklearn/utils/_tags.py`), with a string `estimator_type`, input and target parts,
+and parts per type that are `None` when they do not apply. `get_tags` reads it, the mixins fill their part through
+`super()`, the predicates `is_classifier` and `is_regressor` read only tags, and consumers such as `cross_validate`,
+scorers, metrics, meta-estimators and `check_estimator` refuse an incompatible estimator before working, with a message
+that names what was expected. A common check suite keeps declared tags honest.
+
+### Findings
+
+- Six overlapping mechanisms: `Tags` and `get_tags`, the `law_tag`, `time_tag` and `space_tags` class attributes,
+  `law_classes`, `get_requirements` with time and space as classes, `SupportSpec` with `get_supported_tags`, and
+  `AnalysisTags` with module `TAGS`, plus four tables from laws to forms (`FORMS`, `STEPWISE_FORMS`, `PROBLEMS`,
+  `DEFAULT_SOLVERS`). Time, space and laws are stated as strings in some and classes in others.
+- One solver mismatch is checked three times and raises `TagError`, a compile issue raised as `SolverError`, or
+  `SolverError` from the form check.
+- Only 5 of 52 analysis modules check their tags when called, and `DataKind` is checked only by
+  `applicable_analyses`. Experiments declare nothing and check ad hoc. Tags cannot tell the map, lattice and agent
+  solvers apart, nor fractional noise. Noise and orders are missing from `Tags`. Backend abilities are name checks
+  such as `== 'jax'`. A system without `law_classes` learns its tags by cloning and compiling itself. `LawTag` has an
+  eighth kind, `'sampling'`. There is no common suite that checks tags against behaviour.
+- The core holds about 420 files and 400 public classes.
+
+### Proposals
+
+- **T1. One tag system.** One frozen `Tags` with a string `kind` (element, interaction, space, time, system, solver,
+  backend, analysis, experiment) and parts per kind that are `None` when they do not apply, read through `get_tags`
+  and filled by each base through `super()`. Laws declare their kind, time and space as strings. Analyses and
+  experiments carry tags and run one entry check like `validate_data`. Predicates such as `is_stochastic` read only
+  tags. One `check_compatible` raises one `TagError` that names both sides and lists what fits, at `System.prepare`
+  for solvers and backends, and at every analysis and experiment entry. `'auto'` picks the solver from the tags alone.
+  It replaces `SupportSpec`, `get_supported_tags`, `AnalysisTags`, module `TAGS`, the time and space of
+  `RequirementsResult`, `PROBLEMS`, `_choose_solver`, the backend name checks and the duplicate compile checks. A
+  common check suite verifies the declared tags. Breaking.
+- **T2. Solver variants as options.** `SDESolver(method=...)`, `SplitSolver(method=...)`, one `FractionalSolver`,
+  `RungeKuttaSolver(method=...)`, `SymplecticSolver(order=...)`, `OptimalControlSolver(method=...)`, Monte Carlo as an
+  option of `LatticeSolver`, and no intermediate solver base. About 45 solvers become about 25. Breaking.
+- **T3. One time class.** The three private time classes become one, or a string option. Breaking internally.
+- **T4. Neighbourhoods as options.** The six neighbourhood classes become one class or a `neighborhood=` option with
+  `neighborhood_params`. Breaking.
+- **T5. Engine laws private.** The law classes in the engine become private in the compile laws module.
+- **T6. Fewer compile passes.** Passes that split one step per form become one pass with an option, about 62 modules
+  to 40.
+- **T7. One search.** The five search classes become one with `method=`.
+- **T8. Engine records private.** One-class modules of `engine/problems` become private records in the modules that
+  build them, and the problem forms follow `FormKind`.
+- **T9. Small modules merged.** The annotation markers into one module, the declared variables into one, the ordered
+  laws into their laws, the reductions into one, and the signature result into its analysis.
+- **Needs approval, as package moves:** a root module for tags, moving `BilinearLaw`, merging `compile/passes` into
+  `compile`, and the viz, translator and composite placement.
