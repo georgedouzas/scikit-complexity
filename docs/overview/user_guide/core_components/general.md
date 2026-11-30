@@ -2136,15 +2136,15 @@ family `avalanches` of the physics `common` package, under the physics name `Top
 `SatisfiabilityInteraction` lives in the module of `PerceptronSatisfiabilitySystem`.
 
 ```python
-from skcomplex.core.components.interactions import Interaction, TrainingInteraction
+from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws.utils import bilinear
 from skcomplex.systems.general.agents import ChoiceInteraction
 
-components = [Interaction, TrainingInteraction, bilinear, ChoiceInteraction]
+components = [Interaction, bilinear, ChoiceInteraction]
 [component.__module__.rsplit('.', 1)[0] for component in components]
 ```
 
-The first three components live in `skcomplex.core.components` and the choice in `skcomplex.systems.general.agents`. The
+The first two components live in `skcomplex.core.components` and the choice in `skcomplex.systems.general.agents`. The
 toppling lives in the physics `common` package and the satisfiability in the module of its system, so the guide names
 them without importing them, since only system classes are imported from a field.
 
