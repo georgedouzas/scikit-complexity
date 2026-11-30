@@ -165,7 +165,7 @@ here.
 - **Answers of the user while applying (2026-11-29).** `TrainingInteraction` takes only its data as a dict, and its
   optimizer settings `learning_rate`, `momentum`, `beta1` and `beta2` stay keywords, since a `simulate` schedule
   changes them between epochs. The public base `SubsystemElement` in `physics/common/quantum` stays as the shared
-  base of the qubit, mode, spin and site elements.
+  base of the qubit, mode, spin and site elements. (Superseded on 2026-11-29 by the accepted proposal S5: the optimizer settings are `optimizer_params`, which a schedule still reaches as `<label>.<setting>`.)
 
 ## Removal and dead code (asked by the user, 2026-11-29)
 
@@ -248,7 +248,7 @@ Removed:
 Kept although they look unused:
 
 - The optimizer settings `learning_rate`, `momentum`, `beta1` and `beta2` of `TrainingInteraction`, which the learning
-  compiler reads as declared parameters through `_get_specs`.
+  compiler reads as declared parameters through `_get_specs`. (Superseded on 2026-11-29 by the accepted proposal S5: the optimizer settings are `optimizer_params`, which a schedule still reaches as `<label>.<setting>`.)
 - Roles that only name the elements an interaction binds, such as `cows`, `banks`, `traders` and `customers`, which the
   engine reads through their role specs.
 - Values of agents that no rule reads, such as `HouseholdElement.social_class`, and counters that rules write, such as
@@ -332,7 +332,7 @@ Documented but ignored, for the user to decide:
   parameter paths to arrays, `weights` and `times`, as the answer on owners with many settings asks. The settings of
   the optimizer, `learning_rate`, `momentum`, `beta1` and `beta2`, stay keywords, because they are declared parameters
   that a schedule of `simulate` changes between epochs, which a dict could not do. The interaction counts the
-  sequences and steps of its data in a private method that the solver and the learning compiler read.
+  sequences and steps of its data in a private method that the solver and the learning compiler read. (Superseded on 2026-11-29 by the accepted proposal S5: the optimizer settings are `optimizer_params`, which a schedule still reaches as `<label>.<setting>`.)
 - **LAMMPS fixes.** The functions of `LammpsSolver(fixes=...)` are typed `FixCommand` in `skcomplex.core.engine.types`,
   beside `PairArguments`.
 - **Record tuples are complete.** Every record tuple of the field records, the radii of a zone coupling, the
