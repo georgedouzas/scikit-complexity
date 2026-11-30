@@ -317,7 +317,7 @@ to fill in as the project takes shape.
   type declares its fields with `state`, `parameter`, and `role`, and a constructor setting
   that is not a declaration is taken by an explicit keyword-only `__init__` of the type. No element class is turned
   into a dataclass or given generated attributes. Every law derives from `BaseLaw` in `skcomplex.core.components.laws`
-  and declares its kind, its time class, and its traits as class variables, and `label` is a field only of the
+  and declares its kind, form, time and space through its private hook `_get_tags`, read by `get_tags`, and `label` is a field only of the
   concrete laws that take one, such as a jump whose firings a trajectory records. The only magic methods beyond `__init__` are the arithmetic of the
   local operators.
 - Language: Python >=3.12, <3.15.
@@ -416,4 +416,4 @@ to fill in as the project takes shape.
   `BaseObserver`, and `BaseVisual`. Forms, space kinds, and traits are open vocabularies, and the law kinds are the
   seven above.
 
-**Version**: 1.17.0 | **Ratified**: 2023-01-01 | **Last Amended**: 2026-11-30
+**Version**: 1.17.1 | **Ratified**: 2023-01-01 | **Last Amended**: 2026-11-30
