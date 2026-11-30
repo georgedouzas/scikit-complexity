@@ -22,7 +22,7 @@ from ..engine.problems._layout import Layout
 from ..engine.runtime import Trajectory
 from ..engine.runtime._utils import compile_problem
 from ..enums import DataKind, DomainKind, FormKind
-from ..errors import AnalysisError, TagError, ValidationError
+from ..errors import AnalysisError, ValidationError
 from ..types import Array
 from .types import DataSource, Run, Runs
 
@@ -444,27 +444,13 @@ def _get_data_kinds(source: DataSource | BaseProblem) -> list[DataKind]:
     return [kind for kind in KIND_ORDER if present[kind]]
 
 
-def _check_data(analysis: Callable[..., object], source: object, data: str) -> None:
-    """Raise an error for an array given to a system analysis, or a source of no data."""
-    systemic = (Trajectory, _CompositeSystem, BaseProblem, systems.BaseSystem)
-    if data == DataKind.SYSTEM and isinstance(source, np.ndarray):
-        error_msg = f'{analysis.__name__} reads a system, not an array. Pass a system, a problem, or a trajectory.'
-        raise TagError(error_msg)
-    if data not in KIND_ORDER or not isinstance(source, systemic):
-        return
-    present = _get_data_kinds(source)
-    if not present:
-        error_msg = f'{analysis.__name__} reads {data} data, but the source holds no data. Pass a source with {data}.'
-        raise TagError(error_msg)
-
-
-def _validate_source(analysis: Callable[..., object], source: object, kind: str | None = None) -> None:
+def _validate_source(analysis: Callable[..., object], source: object) -> None:
     """Raise an error for a source that does not fit the tags an analysis carries.
 
     It checks as `validate_data` of scikit-learn does.
 
-    The source must hold the kind of data the analysis, or its kind, reads, and the system behind it must have the
-    times, spaces, and randomness the analysis needs.
+    The system behind the source must have the times, spaces, and randomness the analysis needs. The kind of data
+    the analysis, or its kind, reads is read by its readers, which name a missing kind, and by `applicable_analyses`.
 
     Args:
         analysis:
@@ -473,17 +459,13 @@ def _validate_source(analysis: Callable[..., object], source: object, kind: str 
         source:
             The source of the analysis.
 
-        kind:
-            The kind of a family, or `None`.
-
     Raises:
         TagError:
-            The source or its system does not fit, named in the message.
+            The system of the source does not fit, named in the message.
     """
     needs = get_tags(analysis).analysis_tags
     if needs is None:
         return
-    _check_data(analysis, source, needs.get_data(kind))
     system = _get_source_tags(source)
     if system is not None:
         check_compatible(analysis, system)

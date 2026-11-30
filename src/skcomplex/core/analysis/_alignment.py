@@ -159,7 +159,7 @@ def alignment(
         >>> phases.order.round(6).tolist()
         [1.0, 0.0]
     """
-    _validate_source(alignment, source, kind)
+    _validate_source(alignment, source)
     _check_choice('alignment', 'kind', kind, KINDS)
     _check_settings(alignment, 'kind', SETTINGS[kind], kind=kind, variables=variables, group=group, vectors=vectors)
     if isinstance(source, Trajectory):

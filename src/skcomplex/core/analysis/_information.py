@@ -201,7 +201,7 @@ def information(
         >>> transfer.information.round(1).tolist()
         [[nan, 1.0], [0.0, nan]]
     """
-    _validate_source(information, source, kind)
+    _validate_source(information, source)
     _check_choice('information', 'kind', kind, KINDS)
     _check_choice('information', 'symbols', symbols, (None, *SYMBOLS))
     _check_settings(

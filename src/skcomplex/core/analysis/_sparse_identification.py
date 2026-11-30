@@ -197,7 +197,7 @@ def sparse_identification(
         >>> result.features, result.coefficients.round(3).tolist()
         (['1', 'x'], [[0.0, -2.0]])
     """
-    _validate_source(sparse_identification, source, None)
+    _validate_source(sparse_identification, source)
     _check_validation(validation)
     _check_horizon(horizon)
     samples = _read_samples(source, variables, dt)

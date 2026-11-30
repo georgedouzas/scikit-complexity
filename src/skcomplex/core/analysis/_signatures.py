@@ -136,7 +136,7 @@ def signatures(source: DataSource) -> SignaturesResult:
         >>> [signature.title for signature in signatures(trajectory).signatures]
         ['Power spectrum']
     """
-    _validate_source(signatures, source, None)
+    _validate_source(signatures, source)
     source = _composite(source)
     if not isinstance(source, Trajectory):
         error_msg = f'signatures reads a trajectory, not {type(source).__name__}.'

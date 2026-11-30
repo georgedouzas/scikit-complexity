@@ -122,7 +122,7 @@ def complexity(
         >>> plane.entropy.round(2).tolist(), plane.complexity.round(2).tolist()
         ([1.0], [0.0])
     """
-    _validate_source(complexity, source, None)
+    _validate_source(complexity, source)
     if ties not in TieKind:
         error_msg = f'complexity has ties={ties!r}. Use one of {", ".join(TieKind)}.'
         raise AnalysisError(error_msg)

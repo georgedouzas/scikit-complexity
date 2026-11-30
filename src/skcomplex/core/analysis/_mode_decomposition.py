@@ -209,7 +209,7 @@ def mode_decomposition(
         >>> np.sort(result.eigenvalues.imag).round(6).tolist()
         [-1.0, 1.0]
     """
-    _validate_source(mode_decomposition, source, None)
+    _validate_source(mode_decomposition, source)
     _check_validation(validation)
     _check_horizon(horizon)
     added = [name for name in inputs or () if name not in (variables or ())]

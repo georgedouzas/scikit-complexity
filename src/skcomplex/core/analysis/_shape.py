@@ -103,7 +103,7 @@ def chain_shape(
         >>> chain_shape(chain, kind='end-to-end').values.tolist()
         [5.0]
     """
-    _validate_source(chain_shape, source, kind)
+    _validate_source(chain_shape, source)
     _check_choice('chain_shape', 'kind', kind, SHAPE_KINDS)
     if kind == 'rmsd' and reference is None:
         error_msg = "chain_shape(kind='rmsd') compares with a reference. Pass `reference`."

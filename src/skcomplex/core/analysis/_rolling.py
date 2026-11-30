@@ -116,7 +116,7 @@ def rolling(
         >>> rolling([3, -3, 3, -2, 2, -1, 1, 0, 1, 1], kind='reddening', window=4).trend.round(2).tolist()
         [0.9]
     """
-    _validate_source(rolling, source, kind)
+    _validate_source(rolling, source)
     _check_choice('rolling', 'kind', kind, KINDS)
     if window is None or window < MIN_WINDOW:
         error_msg = f'rolling has window={window!r}. Give a window of {MIN_WINDOW} or more.'

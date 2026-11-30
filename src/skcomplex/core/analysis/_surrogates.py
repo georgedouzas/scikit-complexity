@@ -122,7 +122,7 @@ def surrogate_test(
         >>> surrogate_test(bits, analysis=measure, attribute='information', n=19, random_state=0).p_value
         0.05
     """
-    _validate_source(surrogate_test, source, None)
+    _validate_source(surrogate_test, source)
     if alternative not in ALTERNATIVES:
         error_msg = f'Unknown alternative {alternative!r}. Use one of {", ".join(ALTERNATIVES)}.'
         raise AnalysisError(error_msg)

@@ -277,7 +277,7 @@ def irreversibility(
         >>> bool(abs(production - np.log(2)) < 1e-12)
         True
     """
-    _validate_source(irreversibility, source, kind)
+    _validate_source(irreversibility, source)
     _check_choice('irreversibility', 'kind', kind, KINDS)
     _check_settings(
         irreversibility,

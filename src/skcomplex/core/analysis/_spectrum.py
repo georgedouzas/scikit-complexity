@@ -137,7 +137,7 @@ def spectrum(
         >>> round(float(result.frequencies[result.power[0].argmax()]))
         5
     """
-    _validate_source(spectrum, source, kind)
+    _validate_source(spectrum, source)
     _check_choice('spectrum', 'kind', kind, KINDS)
     _check_settings(
         spectrum,

@@ -235,7 +235,7 @@ def large_deviations(
         >>> round(float(rate.rate_function[0]), 4)
         0.2164
     """
-    _validate_source(large_deviations, source, kind)
+    _validate_source(large_deviations, source)
     given = _get_system(source)
     source = _composite(given)
     _check_choice('large_deviations', 'kind', kind, KINDS)

@@ -191,7 +191,7 @@ def events(
         >>> found.sizes.tolist(), found.durations.tolist(), found.waiting_times.tolist()
         ([4.0, 2.0], [2.0, 1.0], [2.0])
     """
-    _validate_source(events, source, kind)
+    _validate_source(events, source)
     _check_choice('events', 'kind', kind, KINDS)
     _check_settings(
         events,

@@ -107,7 +107,7 @@ def defects(
         >>> result.positions[0].tolist(), result.charges[0].tolist()
         ([[3.5, 3.5]], [1.0])
     """
-    _validate_source(defects, source, None)
+    _validate_source(defects, source)
     if not period > 0:
         error_msg = f'The period of the angles is {period!r}. Give a positive number.'
         raise AnalysisError(error_msg)

@@ -325,7 +325,7 @@ def reservoir(
         >>> bool(abs(result.forecast[-1, 0] - np.sin(0.1 * 409)) < 0.01)
         True
     """
-    _validate_source(reservoir, source, kind)
+    _validate_source(reservoir, source)
     _check_validation(validation)
     _check_horizon(horizon)
     if kind not in RESERVOIR_KINDS:

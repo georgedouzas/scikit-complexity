@@ -126,7 +126,7 @@ def epsilon_machine(
         >>> len(machine.histories), round(machine.statistical_complexity, 3), round(machine.entropy_rate, 3)
         (3, 1.585, 0.0)
     """
-    _validate_source(epsilon_machine, source, None)
+    _validate_source(epsilon_machine, source)
     if max_length < 1 or not 0 < significance < 1:
         error_msg = (
             f'epsilon_machine has max_length={max_length!r} and significance={significance!r}. Use a longest history '

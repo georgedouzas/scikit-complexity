@@ -155,7 +155,7 @@ def renormalization(
         >>> sorted(renormalization(blocks, steps=1).graphs[1].degree())
         [(0, 1), (1, 1)]
     """
-    _validate_source(renormalization, source, kind)
+    _validate_source(renormalization, source)
     _check_choice('renormalization', 'kind', kind, KINDS)
     _check_settings(
         renormalization,

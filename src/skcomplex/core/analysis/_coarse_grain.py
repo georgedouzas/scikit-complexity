@@ -134,7 +134,7 @@ def coarse_grain(
         >>> coarse_grain(positions, shape=[2, 2], box=[1.0, 1.0]).field.tolist()
         [[2.0, 0.0], [0.0, 1.0]]
     """
-    _validate_source(coarse_grain, source, None)
+    _validate_source(coarse_grain, source)
     if blocks is not None:
         return _coarse_grain_blocks(
             source,

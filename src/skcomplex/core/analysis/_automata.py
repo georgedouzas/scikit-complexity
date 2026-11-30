@@ -447,7 +447,7 @@ def automaton(
         >>> automaton(ElementaryAutomatonSystem(rule=30, size=8), kind='injective').injective
         False
     """
-    _validate_source(automaton, source, kind)
+    _validate_source(automaton, source)
     system = _get_system(source)
     source = _get_declared(system)
     second_system = None if second is None else _get_system(second)

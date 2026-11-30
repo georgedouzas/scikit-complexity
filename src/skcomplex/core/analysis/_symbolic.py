@@ -352,7 +352,7 @@ def symbolic(source: DataSource, *, kind: str = 'equations', use_initial_state: 
         >>> symbolic(ExponentialGrowthSystem()).equations['population.x']
         diff(x_population(t), t) == r_growth*x_population(t)
     """
-    _validate_source(symbolic, source, kind)
+    _validate_source(symbolic, source)
     source = _composite(source)
     _check_choice('symbolic', 'kind', kind, KINDS)
     _check_settings(symbolic, 'kind', SETTINGS[kind], kind=kind, use_initial_state=use_initial_state)

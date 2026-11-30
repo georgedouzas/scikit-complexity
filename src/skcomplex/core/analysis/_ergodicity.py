@@ -180,7 +180,7 @@ def ergodicity(
         >>> ergodicity(runs).ergodicity_breaking
         0.0
     """
-    _validate_source(ergodicity, source, kind)
+    _validate_source(ergodicity, source)
     _check_choice('ergodicity', 'kind', kind, KINDS)
     _check_settings(
         ergodicity,

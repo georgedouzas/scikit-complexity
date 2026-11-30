@@ -183,7 +183,7 @@ def markov(
         >>> markov([0, 1, 0, 1, 1]).transition_matrix.tolist()
         [[0.0, 1.0], [0.5, 0.5]]
     """
-    _validate_source(markov, source, kind)
+    _validate_source(markov, source)
     _check_choice('markov', 'kind', kind, KINDS)
     if matrix is not None:
         _check_choice('markov', 'matrix', matrix, MATRICES)

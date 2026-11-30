@@ -154,7 +154,7 @@ def elementary_modes(
         >>> elementary_modes(np.array([[1.0, -1.0, 0.0], [0.0, 1.0, -1.0]]), normalize='v0').modes.tolist()
         [[Fraction(1, 1), Fraction(1, 1), Fraction(1, 1)]]
     """
-    _validate_source(elementary_modes, source, kind)
+    _validate_source(elementary_modes, source)
     source = _composite(source)
     if kind not in KINDS:
         error_msg = f'Unknown kind {kind!r}. Use one of {", ".join(KINDS)}.'

@@ -155,7 +155,7 @@ def domains(
         >>> domains([[1, 1, -1, -1]] * 4, kind='interface-density').density.tolist()
         [0.25]
     """
-    _validate_source(domains, source, kind)
+    _validate_source(domains, source)
     _check_choice('domains', 'kind', kind, KINDS)
     _check_choice('domains', 'method', method, METHODS)
     _check_settings(

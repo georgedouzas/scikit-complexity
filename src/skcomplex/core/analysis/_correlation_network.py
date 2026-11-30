@@ -137,7 +137,7 @@ def correlation_network(
         >>> correlation_network(np.column_stack([x, x + y, z])).links
         [('0', '1')]
     """
-    _validate_source(correlation_network, source, None)
+    _validate_source(correlation_network, source)
     _check_choice('correlation_network', 'method', method, METHODS)
     _check_choice('correlation_network', 'correction', correction, (*CORRECTIONS, None))
     _check_choice('correlation_network', 'backbone', backbone, (*BACKBONES, None))

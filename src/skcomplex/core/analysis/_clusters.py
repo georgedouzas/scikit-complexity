@@ -175,7 +175,7 @@ def clusters(
         >>> result.strength, result.mean_size, result.spanning
         (0.5, 1.0, True)
     """
-    _validate_source(clusters, source, kind)
+    _validate_source(clusters, source)
     _check_choice('clusters', 'kind', kind, KINDS)
     _check_settings(
         clusters,

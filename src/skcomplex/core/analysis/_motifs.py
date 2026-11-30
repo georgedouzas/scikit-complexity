@@ -146,7 +146,7 @@ def motifs(
         >>> motifs(nx.complete_graph(4)).counts
         [{'path': 0, 'triangle': 4}]
     """
-    _validate_source(motifs, source, kind)
+    _validate_source(motifs, source)
     _check_choice('motifs', 'kind', kind, KINDS)
     _check_choice('motifs', 'size', size, SIZES)
     _check_choice('motifs', 'null', null, NULLS)

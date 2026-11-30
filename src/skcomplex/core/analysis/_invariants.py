@@ -133,7 +133,7 @@ def invariants(
         >>> invariants(HarmonicOscillatorSystem(), expressions=[energy]).conserved
         {'energy': True}
     """
-    _validate_source(invariants, source, None)
+    _validate_source(invariants, source)
     _check_inputs(expressions, samples)
     system = _get_system(source)
     declared = _read_system(system)

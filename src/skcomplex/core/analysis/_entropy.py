@@ -207,7 +207,7 @@ def entropy(
         >>> entropy([0, 1, 0, 1]).entropy.tolist()
         [1.0]
     """
-    _validate_source(entropy, source, kind)
+    _validate_source(entropy, source)
     _check_choice('entropy', 'kind', kind, KINDS)
     _check_choice('entropy', 'measure', measure, MEASURES)
     _check_choice('entropy', 'ties', ties, TieKind)

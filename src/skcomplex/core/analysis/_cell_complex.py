@@ -138,7 +138,7 @@ def cell_complex(
         >>> cell_complex(None, kind='betti', space=space).betti
         (1, 2, 1)
     """
-    _validate_source(cell_complex, source, kind)
+    _validate_source(cell_complex, source)
     _check_choice('cell_complex', 'kind', kind, KINDS)
     if space is not None and not isinstance(space, CellComplexSpace):
         error_msg = f'cell_complex reads a CellComplexSpace, not {space!r}.'

@@ -258,7 +258,7 @@ def lyapunov(
         >>> float(lyapunov(LogisticMapSystem(r=4.0), until=20000).exponents[0].round(2))
         0.69
     """
-    _validate_source(lyapunov, source, kind)
+    _validate_source(lyapunov, source)
     source = _composite(source)
     _check_choice('lyapunov', 'kind', kind, KINDS)
     _check_settings(

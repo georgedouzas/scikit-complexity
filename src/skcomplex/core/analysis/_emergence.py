@@ -230,7 +230,7 @@ def emergence(
         >>> emergence(np.eye(4), kind='effective-information').information
         2.0
     """
-    _validate_source(emergence, source, kind)
+    _validate_source(emergence, source)
     for name, value, choices in (
         ('kind', kind, KINDS),
         ('weighting', weighting, WEIGHTINGS),

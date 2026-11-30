@@ -185,7 +185,7 @@ def correlation(
         >>> correlation([[1, -1, 1, 1], [1, -1, -1, 1]], kind='overlap').overlap
         0.5
     """
-    _validate_source(correlation, source, kind)
+    _validate_source(correlation, source)
     _check_choice('correlation', 'kind', kind, KINDS)
     _check_choice('correlation', 'method', method, METHODS)
     _check_settings(

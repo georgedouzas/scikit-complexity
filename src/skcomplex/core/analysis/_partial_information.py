@@ -130,7 +130,7 @@ def partial_information(
         >>> round(parts.synergy, 6), round(parts.redundancy, 6)
         (1.0, 0.0)
     """
-    _validate_source(partial_information, source, None)
+    _validate_source(partial_information, source)
     if redundancy not in REDUNDANCIES:
         error_msg = f'partial_information has redundancy={redundancy!r}. Use one of {", ".join(REDUNDANCIES)}.'
         raise AnalysisError(error_msg)

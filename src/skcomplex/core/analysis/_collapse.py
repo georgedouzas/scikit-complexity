@@ -179,7 +179,7 @@ def data_collapse(
         >>> round(data_collapse(curves, parameters=grid, critical=0.2, nu=1.5, fit=('critical', 'nu')).nu, 1)
         1.0
     """
-    _validate_source(data_collapse, source, kind)
+    _validate_source(data_collapse, source)
     _check_choice('data_collapse', 'kind', kind, KINDS)
     for name in fit:
         _check_choice('data_collapse', 'fit', name, FITTED)

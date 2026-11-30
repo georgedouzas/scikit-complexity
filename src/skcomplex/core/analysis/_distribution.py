@@ -214,7 +214,7 @@ def distribution(
         >>> distribution([1, 1, 2, 4], kind='ccdf').survival.tolist()
         [1.0, 0.5, 0.25]
     """
-    _validate_source(distribution, source, kind)
+    _validate_source(distribution, source)
     _check_choice('distribution', 'kind', kind, KINDS)
     _check_settings(
         distribution,

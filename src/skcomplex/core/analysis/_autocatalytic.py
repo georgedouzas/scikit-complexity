@@ -113,7 +113,7 @@ def autocatalytic_sets(
         >>> autocatalytic_sets(NetworkSnapshotResult(np.arange(5), *edges, np.arange(3), reactions)).reactions[0]
         array([0, 1, 2])
     """
-    _validate_source(autocatalytic_sets, source, None)
+    _validate_source(autocatalytic_sets, source)
     if isinstance(source, NetworkSnapshotResult):
         snapshots = [source]
     elif isinstance(source, Trajectory):

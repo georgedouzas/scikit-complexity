@@ -120,7 +120,7 @@ def displacement(
         >>> round(displacement(walks).exponent, 1)
         1.0
     """
-    _validate_source(displacement, source, None)
+    _validate_source(displacement, source)
     if dt <= 0:
         error_msg = f'displacement has dt={dt!r}. Use a positive time step.'
         raise AnalysisError(error_msg)

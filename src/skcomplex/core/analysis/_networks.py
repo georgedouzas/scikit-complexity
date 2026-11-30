@@ -329,7 +329,7 @@ def network_measures(
         >>> halves.modularity.round(3).tolist()
         [0.167]
     """
-    _validate_source(network_measures, source, kind)
+    _validate_source(network_measures, source)
     _check_choice('network_measures', 'kind', kind, KINDS)
     _check_choice('network_measures', 'measure', measure, CENTRALITIES)
     _check_choice('network_measures', 'method', method, METHODS)

@@ -126,7 +126,7 @@ def local_information(
         >>> local.information[0, 1].round(3).tolist()
         [0.415, 0.415, 1.0, -0.585]
     """
-    _validate_source(local_information, source, kind)
+    _validate_source(local_information, source)
     _check_choice('local_information', 'kind', kind, KINDS)
     _check_choice('local_information', 'estimator', estimator, ESTIMATORS)
     _check_settings(

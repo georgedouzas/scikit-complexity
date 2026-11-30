@@ -173,7 +173,7 @@ def neighbors(
         >>> neighbors([[0.5, 0.0], [9.5, 0.0]], box=[10.0, 10.0]).distances.tolist()
         [[1.0, 1.0]]
     """
-    _validate_source(neighbors, source, kind)
+    _validate_source(neighbors, source)
     if kind not in KINDS:
         error_msg = f'neighbors has kind={kind!r}. Use one of {", ".join(KINDS)}.'
         raise AnalysisError(error_msg)

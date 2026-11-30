@@ -235,7 +235,7 @@ def fit_law(
         >>> round(fit_law(samples, law='power', minimum=1.0, bootstrap=0).exponent, 1)
         2.5
     """
-    _validate_source(fit_law, source, None)
+    _validate_source(fit_law, source)
     if law not in LAWS:
         error_msg = f'fit_law has law={law!r}. Use one of {", ".join(LAWS)}.'
         raise AnalysisError(error_msg)

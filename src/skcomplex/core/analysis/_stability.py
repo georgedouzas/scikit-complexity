@@ -394,7 +394,7 @@ def stability(
         ['0', 'K_growth']
 
     """
-    _validate_source(stability, source, kind)
+    _validate_source(stability, source)
     system = _get_system(source)
     source = _composite(system)
     _check_choice('stability', 'kind', kind, KINDS)

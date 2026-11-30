@@ -245,7 +245,7 @@ def scaling(
         >>> scaling(walk).exponent.round(1).tolist()
         [1.5]
     """
-    _validate_source(scaling, source, kind)
+    _validate_source(scaling, source)
     _check_choice('scaling', 'kind', kind, KINDS)
     _check_choice('scaling', 'against', against, AGAINST)
     _check_settings(

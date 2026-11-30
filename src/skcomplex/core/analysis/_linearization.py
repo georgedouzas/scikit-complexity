@@ -157,7 +157,7 @@ def linearization(
         >>> result.B.tolist(), result.controllability
         ([[0.0], [-1.0]], 2)
     """
-    _validate_source(linearization, source, None)
+    _validate_source(linearization, source)
     source = _composite(source)
     if (state_weights is None) != (control_weights is None):
         error_msg = (

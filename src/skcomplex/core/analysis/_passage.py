@@ -193,7 +193,7 @@ def passage(
         >>> passage([0, 1, 0, -1, -2, -1, 0], kind='return-times').return_times.tolist()
         [2.0, 4.0]
     """
-    _validate_source(passage, source, kind)
+    _validate_source(passage, source)
     _check_choice('passage', 'kind', kind, KINDS)
     _check_choice('passage', 'direction', direction, DIRECTIONS)
     _check_settings(

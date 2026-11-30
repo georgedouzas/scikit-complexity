@@ -337,7 +337,7 @@ def loops(
         >>> loops(trajectory, kind='dominance').gains.shape
         (3, 2)
     """
-    _validate_source(loops, source, kind)
+    _validate_source(loops, source)
     source = _composite(source)
     _check_choice('loops', 'kind', kind, KINDS)
     _check_settings(loops, 'kind', SETTINGS[kind], kind=kind, at=at, frame=frame, quantity=quantity)

@@ -149,7 +149,7 @@ def recurrence(
         >>> bool(recurrence(sine.points).determinism > 0.95)
         True
     """
-    _validate_source(recurrence, source, None)
+    _validate_source(recurrence, source)
     if (radius is not None and radius <= 0) or not 0 < rate < 1:
         error_msg = (
             f'recurrence has radius={radius!r} and rate={rate!r}. Use a positive radius or None, and a rate between 0 '

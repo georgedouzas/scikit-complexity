@@ -155,7 +155,7 @@ def embedding(
         >>> embedding([0, 1, 2, 3, 4], delay=2, dimension=2).points.tolist()
         [[0.0, 2.0], [1.0, 3.0], [2.0, 4.0]]
     """
-    _validate_source(embedding, source, kind)
+    _validate_source(embedding, source)
     _check_choice('embedding', 'kind', kind, KINDS)
     _check_settings(
         embedding,

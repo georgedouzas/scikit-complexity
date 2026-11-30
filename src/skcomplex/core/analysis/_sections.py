@@ -158,7 +158,7 @@ def section(
         >>> len(section(HarmonicOscillatorSystem(), state='mass.x', until=20.0).times) > 2
         True
     """
-    _validate_source(section, source, kind)
+    _validate_source(section, source)
     source = _composite(source)
     _check_choice('section', 'kind', kind, KINDS)
     _check_settings(

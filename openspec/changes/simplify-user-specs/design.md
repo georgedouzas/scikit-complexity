@@ -651,11 +651,12 @@ Documented but ignored, for the user to decide:
   A system that trains learns its form, not its law kinds.
 - **Analyses (8.3.1, C6).** Every analysis carries its tags through the decorator `carry_tags`, which returns the
   function itself, so its doctests and signature stay, and its first statement is the shared entry check
-  `_validate_source(analysis, source, kind)`, in the way of `validate_data`. It refuses an array given to an analysis
-  of systems, a system or a trajectory that holds no data at all, and a system whose tags miss the times, spaces, or
-  randomness the analysis needs. It does not refuse a trajectory by its data kinds, since `_get_data_kinds` misses
-  some of them, such as the phases of rotors that `alignment` reads, and the readers of the analyses already name a
-  missing kind. Arrays, graphs, and runs are read as they are. `AnalysisTags` of the
+  `_validate_source(analysis, source, kind)`, in the way of `validate_data`. It refuses a system whose tags miss the
+  times, spaces, or randomness the analysis needs, which only 5 of the 52 analyses checked before. It does not refuse
+  a source by its data kind: `_get_data_kinds` misses some kinds, such as the phases of rotors that `alignment` reads,
+  analyses of systems also read arrays, such as `automaton`, `signatures`, and `stability`, and the readers of the
+  analyses already name a missing kind. The data kind of every analysis and kind stays in its tags for
+  `applicable_analyses`, the guide, and the check suite. `AnalysisTags` of the
   package, the module `TAGS`, `KIND_TAGS`, `_get_analysis_tags`, and `_check_tags` are gone. `express` carries tags
   but has no entry check, since it reads a namespace, not a source.
 - **Experiments (8.3.1).** `ensemble`, `calibrate`, `basin_stability`, `orbit_diagram`, `sweep`, and `sensitivity`
