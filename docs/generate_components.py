@@ -618,7 +618,8 @@ round(system.simulate(until=1).get_values('tank.x')[-1], 2)
 ```
 
 The system is a stochastic differential equation, and the solver runs the law forms `boundary`, `constraint`, `event`,
-`jump`, `noise`, `rate`, and `renewal`. With the seed 0 the tank holds 6.15 after one time unit, near the 6.07 of the decay without noise.
+`jump`, `noise`, `rate`, and `renewal`. With the seed 0 the tank holds 6.15 after one time unit, near the 6.07 of the
+decay without noise.
 
 ## An incompatible solver
 
@@ -754,11 +755,11 @@ def _analyses_page() -> str:
         rows.append([f'`{function.__name__}`', *_needs(tags), _kind_cell(tags)])
     intro = """
 An analysis is a function of a source, which is a system, a trajectory, or measured data, and it returns a frozen
-result. Each analysis reads one kind of data, such as a series, a field, or a network, and may need a capability tag
-of the system behind the source. Lyapunov exponents, for instance, need the randomness `deterministic`. Every analysis
-carries its tags, which `get_tags` reads, and checks the source and the system behind it before it does any work, and
-raises a `TagError` that names the tag it lacks. Measured data carries no tags, so only its kind is checked. The table lists what every
-analysis needs, and the kinds of an analysis whose needs differ from its own.
+result. Each analysis reads one kind of data, such as a series, a field, or a network, and may need a capability tag of
+the system behind the source. Lyapunov exponents, for instance, need the randomness `deterministic`. Every analysis
+carries its tags, which `get_tags` reads, and checks the system behind the source before it does any work, and raises a
+`TagError` that names the tag it lacks. Measured data carries no tags, so its readers alone check it. The table lists
+what every analysis needs, and the kinds of an analysis that read another kind of data.
 """
     examples = """
 ## A compatible analysis
