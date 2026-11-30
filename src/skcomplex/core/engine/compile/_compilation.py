@@ -21,7 +21,6 @@ from ...components.elements import Element
 from ...components.interactions import BaseInteraction
 from ...components.interactions._wiener_process import _WienerProcess
 from ...components.laws import BaseLaw, ConstraintLaw, EventLaw, ObjectiveLaw
-from ...components.laws._rule import _RuleLaw
 from ...components.laws._topology_request import _TopologyRequest
 from ...components.spaces import BaseSpace
 from ...enums import ElementKind, FormKind, VariableKind
@@ -48,7 +47,7 @@ from ..problems._reference import Reference
 from ..problems._topology_kernel import TopologyKernel
 from ..problems._transfer_network import TransferNetwork, _CompiledDelay, _CompiledFlow
 from ._issue import Issue
-from ._laws import _LinearProgramLaw, _RenewalLaw
+from ._laws import _LinearProgramLaw, _RenewalLaw, _RuleLaw
 
 TIME_FUNCTIONS = ('derivative', 'lag', 'delayed')
 ACTIVE = '_active'

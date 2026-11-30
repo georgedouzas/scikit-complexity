@@ -13,7 +13,6 @@ from sage.all__sagemath_symbolics import RR, SR, Expression
 
 from ...components import Entry
 from ...components.laws import BaseLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from ...components.laws._flow_term import FlowTermLaw
 from ...components.laws.utils._delays import delay_parts
 from ...components.laws.utils._draws import draws_in
 from ...enums import VariableKind
@@ -27,6 +26,7 @@ from ..problems._reference import Reference
 from ..problems._transfer_network import LoopTerm, TransferNetwork, _CompiledDelay, _CompiledFlow, _Recorded
 from ._base import BaseLowering, BasePass
 from ._compilation import Compilation, _Block, _Born, _Declarations, _FlowTerm, _Record, _TransferState
+from ._laws import _FlowTermLaw
 
 BOUNDARY_PREFIX = '__boundary'
 ENVIRONMENT = 'environment'
@@ -246,9 +246,9 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
                 A flow connects holders of different quantities.
         """
         expanded: list[BaseLaw] = []
-        labelled: dict[str, list[FlowTermLaw]] = defaultdict(list)
+        labelled: dict[str, list[_FlowTermLaw]] = defaultdict(list)
         for law in laws:
-            if isinstance(law, FlowTermLaw):
+            if isinstance(law, _FlowTermLaw):
                 self._check_flow_term(law, spec)
                 labelled[law.label].append(law)
             elif (
@@ -264,7 +264,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
         return expanded
 
     @staticmethod
-    def _check_flow_term(law: FlowTermLaw, spec: KernelScope) -> None:
+    def _check_flow_term(law: _FlowTermLaw, spec: KernelScope) -> None:
         """Raise an error for a flow whose stock is no real scalar state.
 
         A stock is a real scalar state of one element or of every member of a group, and the amount of its flow is a
@@ -295,7 +295,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
             )
             raise ValidationError(error_msg)
 
-    def _record_flow(self, spec: KernelScope, label: str, terms: list[FlowTermLaw]) -> None:
+    def _record_flow(self, spec: KernelScope, label: str, terms: list[_FlowTermLaw]) -> None:
         """Record the terms of the flows of a spec that share a label as one flow.
 
         The term with the sign `-1` is on the stock the flow leaves and the term with the sign `+1` on the stock it
@@ -548,7 +548,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
         declared = self.compilation_.system.time == 'discrete'
         discrete = declared or any(
             (isinstance(law, UpdateLaw) and id(law) not in self.born_)
-            or (isinstance(law, FlowTermLaw) and law.increment)
+            or (isinstance(law, _FlowTermLaw) and law.increment)
             for _, laws in specs
             for law in laws
         )

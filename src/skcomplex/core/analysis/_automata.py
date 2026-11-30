@@ -22,8 +22,8 @@ from .._tags import AnalysisTags, Tags, carry_tags
 from ..components._declared_variable import _Parameter
 from ..components.interactions import BaseInteraction, Interaction
 from ..components.laws import BaseLaw, UpdateLaw
-from ..components.laws._local_rule import _LinearRule, _LocalRuleLaw, _OuterTotalisticRule, _TableRule, _TotalisticRule
 from ..components.spaces import BaseNeighborhood, BaseSpace, LatticeSpace, Neighborhood
+from ..engine.compile._laws import _LinearRule, _LocalRuleLaw, _OuterTotalisticRule, _TableRule, _TotalisticRule
 from ..engine.compile._pass_compiler import PassCompiler
 from ..engine.problems._composite_system import _CompositeSystem
 from ..engine.problems._declared_element import _DeclaredElement
@@ -708,7 +708,11 @@ def _get_local_rule(interaction: BaseInteraction, system: _CompositeSystem) -> _
         roles[role] = (path, SimpleNamespace(**states, **_get_parameters(element)))
     namespace = SimpleNamespace(**{role: states for role, (_, states) in roles.items()}, t=SR.var('t'))
     laws = [
-        item._get_local_rule() if isinstance(item, UpdateLaw) and item.neighborhood is not None else item
+        (
+            _LocalRuleLaw._get_local_rule_of(item)
+            if isinstance(item, UpdateLaw) and item.neighborhood is not None
+            else item
+        )
         for item in clone(interaction).prepare(namespace).laws_
     ]
     law = next((item for item in laws if isinstance(item, _LocalRuleLaw)), None)

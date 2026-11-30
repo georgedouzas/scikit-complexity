@@ -224,52 +224,6 @@ def test_update_check_rejects_an_increment_with_a_source():
         UpdateLaw(x, x + 1, increment=True, source=0)._check()
 
 
-@pytest.mark.parametrize(
-    ('value', 'rule', 'expected'),
-    [
-        (lambda total: total % 2, 'totalistic', [0, 1, 1, 1, 0]),
-        ({(0, 1): 1}, 'outer-totalistic', [0, 1, 0, 1, 0]),
-        (lambda center, left, right, **kwargs: left, None, [0, 0, 0, 1, 0]),
-    ],
-)
-def test_update_with_a_neighborhood_runs_a_local_rule(value, rule, expected):
-    """Test that an update with a neighbourhood sets every cell from the ordered values of its neighbours."""
-    x = var('x')
-    law = UpdateLaw(x, value, neighborhood=AROUND, rule=rule)
-    assert law._get_value({'space': ROW, 'x': [0, 0, 1, 0, 0]}).tolist() == expected
-
-
-def test_update_with_a_neighborhood_becomes_a_local_rule():
-    """Test that a local rule keeps the settings of its law, `stochastic` among them."""
-    a, b = var('a b')
-
-    def flip(*values, random, **kwargs):
-        """Return the first value flipped."""
-        return 1 - values[0]
-
-    law = UpdateLaw(
-        (a, b),
-        flip,
-        neighborhood=AROUND,
-        reads=[b],
-        schedule='checkerboard',
-        label='flip',
-        stochastic=True,
-    )
-    rule = law._get_local_rule()
-    assert (rule.targets, rule.over, rule.rule, rule.reads, rule.schedule, rule.stochastic, rule.label) == (
-        (a, b),
-        AROUND,
-        flip,
-        (b,),
-        'checkerboard',
-        True,
-        'flip',
-    )
-    assert law._get_targets() == (a, b)
-    assert not UpdateLaw(a, flip, neighborhood=AROUND)._get_local_rule().stochastic
-
-
 def _record(stochastic, settings):
     """Return the keywords a rule of a row receives first, and the tags of its system."""
     received = []
@@ -415,19 +369,6 @@ def test_update_activity_needs_a_label_and_an_expression():
     with pytest.raises(ValidationError, match='no symbolic expression'):
         UpdateLaw(x, x + 1, activity=lambda x: x, label='burst')._check()
     UpdateLaw(x, x + 1, activity=where(x > 0, x, 0), label='burst')._check()
-
-
-def test_update_rule_params_set_the_default_and_the_states():
-    """Test that the settings of a table give the next value of the patterns a mapping leaves out."""
-    x = var('x')
-    law = UpdateLaw(
-        x,
-        {(1,): 2},
-        neighborhood=Neighborhood('lattice', {'offsets': ((1,),)}),
-        rule='table',
-        rule_params={'default': 1},
-    )
-    assert law._get_value({'space': ROW, 'x': [0, 1, 0, 0, 0]}).tolist() == [2, 1, 1, 1, 1]
 
 
 @pytest.mark.parametrize(

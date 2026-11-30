@@ -25,12 +25,12 @@ from ..._tags import SolverTags, Tags
 from ...components.elements import BaseElement
 from ...components.laws import BaseLaw
 from ...components.laws._draw import _Draw
-from ...components.laws._rule import _RuleLaw
 from ...components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
 from ...enums import DrawKind, VariableKind
 from ...errors import ConservationError, SimulationError, SpaceError, ValidationError
 from ...types import Array
 from .._utils import declarations_of, default_of
+from ..compile._laws import _RuleLaw
 from ..compile._observables import ObservableEvaluator
 from ..compile._phase import ACTIVATIONS, DEFAULT_PHASE, _Phase
 from ..problems import AgentSnapshotResult, Problem

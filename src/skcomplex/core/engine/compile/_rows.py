@@ -9,7 +9,6 @@ import numpy as np
 from sage.all__sagemath_symbolics import Expression
 
 from ...components.laws import BaseLaw, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from ...components.laws._flow_term import FlowTermLaw
 from ...components.laws.utils._cells import cell_operations_in
 from ...components.laws.utils._draws import draws_in
 from ...components.laws.utils._phase import axis_reductions_in
@@ -24,7 +23,7 @@ from ..problems._reference import _NeighborRead
 from ._base import BasePass
 from ._compilation import Compilation, _Declarations
 from ._draw_lowering import DrawLowering
-from ._laws import _LinearProgramLaw, _RenewalLaw
+from ._laws import _FlowTermLaw, _LinearProgramLaw, _RenewalLaw
 
 RANDOM_FIELDS = ('value', 'rate', 'changes', 'lhs', 'rhs', 'guard', 'reset', 'waiting')
 
@@ -92,7 +91,7 @@ class RowsPass(BasePass):
         born = compilation.transfer.born if compilation.transfer is not None else {}
         declared = compilation.system.time == 'discrete'
         if not declared and not any(
-            (isinstance(law, UpdateLaw) and id(law) not in born) or (isinstance(law, FlowTermLaw) and law.increment)
+            (isinstance(law, UpdateLaw) and id(law) not in born) or (isinstance(law, _FlowTermLaw) and law.increment)
             for items in laws
             for law in items
         ):

@@ -20,6 +20,7 @@ from ..components.interactions import BaseInteraction
 from ..components.laws import RateLaw
 from ..components.spaces import LatticeSpace
 from ..engine._utils import binding_of, bound_labels, components_of, declarations_of, default_of, symbol
+from ..engine.compile import BasePass
 from ..engine.compile._pass_compiler import PassCompiler
 from ..engine.problems import BaseProblem, Problem
 from ..engine.problems._composite_system import _CompositeSystem
@@ -679,7 +680,7 @@ def _linearised_rates(
         roles = {
             name: SimpleNamespace(**names, **parameters) for name in declarations_of(interaction, VariableKind.ROLE)
         }
-        for law in interaction._get_laws_of(SimpleNamespace(**roles, **own, t=time)):
+        for law in BasePass._get_laws_of(interaction, SimpleNamespace(**roles, **own, t=time)):
             _add_rate(rates, names, law, field.label)
     return {name: rates[name] for name in states if name in rates}, names, values
 

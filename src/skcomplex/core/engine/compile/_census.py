@@ -18,10 +18,6 @@ from ...components import Entry, TensorEntries
 from ...components.base import BaseComponent
 from ...components.interactions import BaseInteraction
 from ...components.laws import BaseLaw, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
-from ...components.laws._flow_term import FlowTermLaw
-from ...components.laws._local_rule import _LocalRuleLaw
-from ...components.laws._rate import _OrderedRateLaw
-from ...components.laws._rule import _RuleLaw
 from ...components.laws.utils import laplacian, shifted
 from ...components.laws.utils._history import derivative
 from ...components.laws.utils._operators import _OperatorFunction
@@ -51,10 +47,14 @@ from ._hyperedges import HYPEREDGE_LAWS, HyperedgeTables
 from ._kernels import KernelsPass
 from ._laws import (
     _ArrayUpdateLaw,
+    _FlowTermLaw,
     _LinearObjective,
     _LinearProgramLaw,
+    _LocalRuleLaw,
+    _OrderedRateLaw,
     _RelaxationLaw,
     _RenewalLaw,
+    _RuleLaw,
     _SampleLaw,
     _SiteObjective,
 )
@@ -917,7 +917,7 @@ class CensusPass(BasePass):
             return CensusPass._get_array_update(law)
         rules = tuple(
             (
-                rule._get_local_rule()
+                _LocalRuleLaw._get_local_rule_of(rule)
                 if isinstance(rule, UpdateLaw) and rule.neighborhood is not None
                 else CensusPass._get_array_update(rule)
             )
@@ -1023,7 +1023,7 @@ class CensusPass(BasePass):
                 An interaction reads a name that the element bound to a role does not have.
         """
         try:
-            return component._get_laws_of(spec.namespace) if isinstance(component, BaseInteraction) else []
+            return BasePass._get_laws_of(component, spec.namespace) if isinstance(component, BaseInteraction) else []
         except AttributeError as error:
             holder = error.obj
             if not isinstance(component, BaseInteraction) or not isinstance(holder, SimpleNamespace):
@@ -1293,7 +1293,7 @@ class CensusPass(BasePass):
             return [law]
         changes = law._get_changes()
         if law.label and all(change in (-1, 1) for change in changes.values()):
-            return list(FlowTermLaw._get_terms(RateLaw(dict(changes), law.rate, label=law.label), law.label))
+            return list(_FlowTermLaw._get_terms(RateLaw(dict(changes), law.rate, label=law.label), law.label))
         return [RateLaw(target, SR(change) * law.rate) for target, change in changes.items()]
 
     @staticmethod

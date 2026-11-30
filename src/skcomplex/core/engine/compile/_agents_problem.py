@@ -7,7 +7,6 @@ from dataclasses import replace
 
 from sage.all__sagemath_symbolics import CC
 
-from ...components.laws._rule import _RuleLaw
 from ...components.spaces import BaseSpace
 from ...enums import VariableKind
 from ...errors import BackendError, LabelError, ValidationError
@@ -17,6 +16,7 @@ from ..problems._base_problem import _CompiledAgents
 from ..problems._kernel_scope import KernelScope
 from ._base import BasePass
 from ._compilation import Compilation, _Block, _Node
+from ._laws import _RuleLaw
 from ._layout import LayoutPass
 from ._problem import ProblemPass
 

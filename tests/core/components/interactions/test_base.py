@@ -14,7 +14,6 @@ from skcomplex.core.components import RoleBinding, interactions
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import BaseInteraction, Interaction, TrainingInteraction
 from skcomplex.core.components.laws import BaseLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws._local_rule import _TotalisticRule
 from skcomplex.core.components.laws.utils import clip
 from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
@@ -528,62 +527,12 @@ def _shift(agent, system):
     agent.x += 1
 
 
-def test_update_of_a_group_with_a_function_is_an_agent_rule():
-    """Test that an update law whose target is a bound group runs its function for every member of the role."""
-    walkers = SimpleNamespace(x=var('x'))
-    laws = RuleInteraction('shift', target='walkers', rule=_shift)._get_laws_of(SimpleNamespace(target=walkers))
-    assert [(law.function, law.members, law.phase) for law in laws] == [(_shift, 'target', 'move')]
-
-
 @pytest.mark.parametrize('rule', [3.0, 'move'])
 def test_rule_that_is_no_function_of_an_agent_and_the_system_raises(rule):
     """Test that the value of an update law of a group must be a function, whose signature goes unread."""
     interaction = RuleInteraction('shift', target='walkers', rule=rule)
     with pytest.raises(ValidationError, match='A rule is a function of one agent and the system'):
         interaction._get_laws_of(SimpleNamespace(target=SimpleNamespace(x=var('x'))))
-
-
-class ParityInteraction(Interaction):
-    """Interaction whose law sets every cell to the parity of its neighbourhood."""
-
-    def __init__(self, label, *, target: Role = 'cells', phase=None):
-        super().__init__(label)
-        self.target = target
-        self.phase = phase
-
-    def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the parity of the cells as a local rule."""
-        super()._prepare(context)
-        neighborhood = Neighborhood('radius', {'radius': 1, 'center': True})
-        self.laws_ = [
-            UpdateLaw(
-                context.target.alive,
-                self._get_parity,
-                neighborhood=neighborhood,
-                rule='totalistic',
-                phase=self.phase,
-            ),
-        ]
-
-    @staticmethod
-    def _get_parity(total):
-        """Return the parity of the sums of the neighbours."""
-        return total % 2
-
-
-def test_update_with_a_neighborhood_is_a_local_rule():
-    """Test that an update law with a neighbourhood runs as a local rule of the states of the cells."""
-    alive = var('alive')
-    laws = ParityInteraction('parity')._get_laws_of(SimpleNamespace(target=SimpleNamespace(alive=alive)))
-    assert [(law.targets, law.label) for law in laws] == [(alive, '')]
-    assert isinstance(laws[0].rule, _TotalisticRule)
-
-
-def test_local_rule_with_a_setting_of_one_member_raises():
-    """Test that a local rule rejects a phase, which only an update of one member takes."""
-    interaction = ParityInteraction('parity', phase='move')
-    with pytest.raises(ValidationError, match='neighbourhood and phase'):
-        interaction._get_laws_of(SimpleNamespace(target=SimpleNamespace(alive=var('alive'))))
 
 
 def test_rule_on_a_namespace_no_role_binds_raises():

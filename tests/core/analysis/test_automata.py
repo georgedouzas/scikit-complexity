@@ -21,6 +21,7 @@ from skcomplex.core.components.laws import (
     UpdateLaw,
 )
 from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
+from skcomplex.core.engine.compile._laws import _LocalRuleLaw
 from skcomplex.core.errors import AnalysisError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role, Subshift
@@ -97,7 +98,7 @@ def _law(system):
     """Return the local rule that the one interaction of a system sets on the cells."""
     namespace = SimpleNamespace(target=SimpleNamespace(alive=var('alive')), t=var('t'))
     law = clone(system.interactions[0]).prepare(namespace).laws_[0]
-    return law._get_local_rule()
+    return _LocalRuleLaw._get_local_rule_of(law)
 
 
 def _step(system, configuration):

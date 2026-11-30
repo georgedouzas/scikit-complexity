@@ -18,13 +18,6 @@ from ...components.laws import (
     BaseLaw,
     UpdateLaw,
 )
-from ...components.laws._local_rule import (
-    _LinearRule,
-    _LocalRuleLaw,
-    _OuterTotalisticRule,
-    _TableRule,
-    _TotalisticRule,
-)
 from ...components.laws.utils._reductions import neighborhoods_in
 from ...components.spaces import (
     BaseNeighborhood,
@@ -48,7 +41,18 @@ from ._base import BaseCompiler, BasePass
 from ._cells import DEGREES
 from ._compilation import Compilation, _Declarations
 from ._issue import Issue
-from ._laws import LATTICE_LAWS, _ArrayUpdateLaw, _RelaxationLaw, _SampleLaw, _SiteObjective
+from ._laws import (
+    LATTICE_LAWS,
+    _ArrayUpdateLaw,
+    _LinearRule,
+    _LocalRuleLaw,
+    _OuterTotalisticRule,
+    _RelaxationLaw,
+    _SampleLaw,
+    _SiteObjective,
+    _TableRule,
+    _TotalisticRule,
+)
 
 COLORING_STRATEGY = 'largest_first'
 

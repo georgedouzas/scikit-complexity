@@ -30,8 +30,6 @@ from ...components.laws import (
     RateLaw,
     UpdateLaw,
 )
-from ...components.laws._local_rule import _LocalRuleLaw
-from ...components.laws._rule import _RuleLaw
 from ...components.laws.utils._history import delayed, derivative, lag
 from ...components.spaces import BaseSpace, CellComplexSpace, ContinuousSpace, LatticeSpace, NetworkSpace
 from ...enums import TopologyKind, VariableKind
@@ -45,7 +43,7 @@ from ..problems._declared_element import _DeclaredElement
 from ..problems._field_element import _FieldElement
 from ..problems._group_element import _GroupElement
 from ._compilation import Compilation
-from ._laws import _LinearProgramLaw
+from ._laws import _LinearProgramLaw, _LocalRuleLaw, _RuleLaw
 
 RESERVED = ('label', 'size', 'space', 'values', 'on')
 REGION = 'region'

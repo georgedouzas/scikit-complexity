@@ -36,7 +36,7 @@ from ..problems._operator_kernel import OperatorKernel
 from ..problems._operator_lowering import OperatorLowering, _OperatorView, _Subsystem
 from ..problems._operator_problem import REAL_TOLERANCE, OperatorProblem
 from ..types import Dissipators, Generators, HilbertSpaceProtocol
-from ._base import BaseCompiler
+from ._base import BaseCompiler, BasePass
 from ._compilation import _Node
 from ._flatten import FlattenPass
 from ._hilbert_space_error import HilbertSpaceError
@@ -645,7 +645,7 @@ class OperatorCompiler(BaseCompiler):
                     generators,
                     dissipators,
                     f'{node.path} on the pair ({source}, {target})',
-                    interaction._get_laws_of(namespace),
+                    BasePass._get_laws_of(interaction, namespace),
                 )
             return
         roles = {
@@ -656,7 +656,7 @@ class OperatorCompiler(BaseCompiler):
             generators,
             dissipators,
             node.path,
-            interaction._get_laws_of(SimpleNamespace(**roles, **parameters)),
+            BasePass._get_laws_of(interaction, SimpleNamespace(**roles, **parameters)),
         )
 
     @staticmethod

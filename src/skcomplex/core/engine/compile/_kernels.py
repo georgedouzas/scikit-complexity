@@ -16,8 +16,6 @@ from sage.modules.free_module_element import FreeModuleElement
 
 from ...components.interactions._wiener_process import _WienerProcess
 from ...components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from ...components.laws._flow_term import FlowTermLaw
-from ...components.laws._rate import _OrderedRateLaw
 from ...errors import PipelineError, ValidationError
 from ...types import Call, ProcessKey
 from .._utils import components_of, symbols_of
@@ -30,7 +28,7 @@ from ..problems._random_stream import RandomStream
 from ..problems._reference import Reference
 from ._base import BasePass
 from ._compilation import Compilation, Laws, _Declarations
-from ._laws import KERNEL_FREE_LAWS
+from ._laws import KERNEL_FREE_LAWS, _FlowTermLaw, _OrderedRateLaw
 from ._noise import NoisePass
 
 ASSIGNED_KINDS = (UpdateLaw, _BoundaryLaw)
@@ -383,7 +381,7 @@ class KernelsPass(BasePass):
             kind:
                 The class.
         """
-        if isinstance(law, FlowTermLaw):
+        if isinstance(law, _FlowTermLaw):
             return UpdateLaw if law.increment else RateLaw
         if isinstance(law, _OrderedRateLaw):
             return RateLaw

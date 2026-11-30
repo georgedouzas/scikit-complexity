@@ -21,7 +21,7 @@ from ..problems._declared_element import _DeclaredElement
 from ..problems._group_element import _GroupElement
 from ._base import BasePass
 from ._compilation import _Node
-from ._laws import AGENT_LAWS
+from ._laws import _RuleLaw
 
 LABEL_PATTERN = re.compile(r'^[A-Za-z0-9_\-]+$')
 TOPOLOGY_PARTS = ('sites', 'edges', 'hyperedges')
@@ -318,7 +318,7 @@ class FlattenPass(BasePass):
             return False
         if not isinstance(space, NetworkSpace):
             return False
-        return not any(isinstance(law, AGENT_LAWS) for law in probe_laws(component) or [])
+        return not any(_RuleLaw._is_stated(law) for law in probe_laws(component) or [])
 
     @staticmethod
     def _copy_with_capacity(
