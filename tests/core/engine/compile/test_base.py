@@ -52,7 +52,10 @@ def test_bases_and_the_operator_compiler_are_public():
     """
     expected = {'BaseCompiler', 'BasePass', 'BaseLowering', 'FlattenPass', 'HilbertSpaceError', 'OperatorCompiler'}
     assert expected <= set(package.__all__)
-    assert all(name.endswith('Spec') for name in set(package.__all__) - expected)
+    for name in set(package.__all__) - expected:
+        item = getattr(package, name)
+        assert dataclasses.is_dataclass(item), name
+        assert item.__dataclass_params__.frozen, name
     for compiler in (PassCompiler, OperatorCompiler):
         assert issubclass(compiler, package.BaseCompiler)
     assert not hasattr(package, PassCompiler.__name__)
