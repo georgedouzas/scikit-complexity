@@ -122,7 +122,7 @@ from skcomplex.core.types import Role
 
 class Exchange(Interaction):
     def __init__(self, label, *, among: Role = 'cities', along='edges'):
-        super().__init__(label, among=among, along=along, along_params=along_params)
+        super().__init__(label, among=among, along=along)
 
     def _prepare(self, s):
         super()._prepare(s)
