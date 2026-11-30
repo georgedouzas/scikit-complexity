@@ -152,6 +152,16 @@ COMPONENT_PACKAGES = (
 )
 SYSTEM_PACKAGES = ('skcomplex.core.systems', SYSTEMS)
 SYSTEM_VERBS = ('prepare', 'simulate')
+CONCEPT_ROOTS = {
+    Path('core') / 'components' / 'laws': ('BaseLaw',),
+    Path('core') / 'components' / 'interactions': ('BaseInteraction',),
+    Path('core') / 'components' / 'elements': ('BaseElement',),
+    Path('core') / 'components' / 'spaces': ('BaseSpace', 'BaseNeighborhood'),
+}
+CONCEPT_EXCEPTIONS = (Path('core') / 'components' / 'laws' / 'utils',)
+COMPONENTS_ROOT = Path('core') / 'components'
+COMPONENTS_TYPES = 'types.py'
+DECLARATION_RECORDS = ('_State', '_Parameter', '_RoleBinding')
 COMPONENT_HOOKS = ('run', '_get_laws')
 GENERATED_CLASSES_ALLOWED = {'core/engine/solvers/_mesa.py': 2}
 FIELDS = (
@@ -2146,6 +2156,72 @@ def _mirrored_module(path: Path) -> Path | None:
     return next((module for module in (folder / f'_{name}.py', folder / f'{name}.py') if module.is_file()), None)
 
 
+def _base_name(node: ast.expr) -> str:
+    """Return the name of a base of a class, without its module or its type arguments."""
+    if isinstance(node, ast.Subscript):
+        return _base_name(node.value)
+    if isinstance(node, ast.Attribute):
+        return node.attr
+    return node.id if isinstance(node, ast.Name) else ''
+
+
+def _foreign_concept_classes(paths: list[Path], roots: tuple[str, ...]) -> list[tuple[Path, int, str]]:
+    """Return every class of the modules that is neither a root nor derived from a root through classes they define.
+
+    A class counts as derived when one of its bases is a root or a class of the modules that derives from a root.
+    """
+    classes = [(path, node) for path in paths for node in ast.walk(_read_tree(path)) if isinstance(node, ast.ClassDef)]
+    allowed = set(roots)
+    grown = True
+    while grown:
+        known = len(allowed)
+        allowed |= {node.name for _, node in classes if any(_base_name(base) in allowed for base in node.bases)}
+        grown = len(allowed) > known
+    return [(path, node.lineno, node.name) for path, node in classes if node.name not in allowed]
+
+
+def _concept_findings(source: Path) -> list[tuple[Path, int, str]]:
+    """Return every class of a concept package of the components, or of their root, that is not its concept.
+
+    A concept package holds its bases and their subclasses alone, private classes included, and `laws/utils` holds the
+    functions laws are written with. The root of the components holds its bases, the declaration records its base
+    module builds, and its module of types.
+    """
+    found = []
+    for package, roots in CONCEPT_ROOTS.items():
+        paths = [
+            path
+            for path in sorted((source / package).rglob('*.py'))
+            if not any(path.is_relative_to(source / folder) for folder in CONCEPT_EXCEPTIONS)
+        ]
+        found += _foreign_concept_classes(paths, roots)
+    for path in sorted((source / COMPONENTS_ROOT).glob('*.py')):
+        if path.name == COMPONENTS_TYPES:
+            continue
+        found += [
+            (path, node.lineno, node.name)
+            for node in ast.walk(_read_tree(path))
+            if isinstance(node, ast.ClassDef)
+            and not node.name.startswith('Base')
+            and not (path.name == 'base.py' and node.name in DECLARATION_RECORDS)
+        ]
+    return found
+
+
+def check_concept_packages_hold_only_their_concept(root: Path) -> list[str]:
+    """Return every class of a concept package of the components that is not its concept.
+
+    The laws hold `BaseLaw` and its laws, the interactions `BaseInteraction` and its interactions, the elements
+    `BaseElement` and its elements, the spaces their bases with the spaces and neighbourhoods, and the root of the
+    components its bases.
+    """
+    source = root / SOURCE
+    return [
+        f'{path.relative_to(root)}:{line}: {name} is not the concept of its package'
+        for path, line, name in _concept_findings(source)
+    ]
+
+
 def check_tests_mirror_the_sources(root: Path) -> list[str]:
     """Return every test file that mirrors no module, as `tests/<package>/test_<module>.py` does `_<module>.py`."""
     return [
@@ -2393,6 +2469,36 @@ def check_generated_classes_finds_a_planted_signature(folder: Path) -> list[str]
     return _expected('_generated_classes', _generated_classes(folder), {'planted.py': [1, 2, 3]})
 
 
+def check_concept_faults_are_named(folder: Path) -> list[str]:
+    """Return a finding unless a planted record in a concept package and in the components root are named."""
+    laws = folder / 'core' / 'components' / 'laws'
+    (laws / 'utils').mkdir(parents=True)
+    _write_module(
+        laws,
+        '_rate',
+        """
+        class RateLaw(BaseLaw):
+            pass
+
+
+        class _OrderedRateLaw(RateLaw):
+            pass
+
+
+        class _Draw:
+            pass
+        """,
+    )
+    _write_module(laws / 'utils', '_draws', 'class _DrawFunction:\n    pass\n')
+    _write_module(laws.parent, 'base', 'class BaseComponent:\n    pass\n\n\nclass _State:\n    pass\n')
+    _write_module(laws.parent, '_entry', 'class Entry:\n    pass\n')
+    for package in ('interactions', 'elements', 'spaces'):
+        (laws.parent / package).mkdir()
+    found = [(path.relative_to(folder).as_posix(), line, name) for path, line, name in _concept_findings(folder)]
+    expected = [('core/components/laws/_rate.py', 10, '_Draw'), ('core/components/_entry.py', 1, 'Entry')]
+    return _expected('_concept_findings', found, expected)
+
+
 def check_part_names_are_named(folder: Path) -> list[str]:
     """Return a finding unless a class and a docstring that call a component a part are named, and kept meanings not."""
     path = _write_module(
@@ -2484,6 +2590,7 @@ SELF_CHECKS = (
     check_private_names_are_named,
     check_generated_classes_finds_a_planted_signature,
     check_part_names_are_named,
+    check_concept_faults_are_named,
 )
 CHECKS = (
     check_tests_mirror_the_sources,
@@ -2498,6 +2605,7 @@ CHECKS = (
     check_core_never_imports_the_systems,
     check_shared_packages_hold_only_subpackages,
     check_core_components_obey_the_placement_rule,
+    check_concept_packages_hold_only_their_concept,
     check_module_constants_lead_their_module,
     check_constant_blocks_hold_no_gap,
     check_classes_own_the_functions_they_read,
