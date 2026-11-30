@@ -379,7 +379,7 @@ class MatrixGroup:
 
 
 class Declaration(TypedDict, total=False):
-    """A declaration of a state, a parameter, or a role of a component, as a plain dict of its fields.
+    """A declaration of a state, a parameter, or a role, as a dict of its fields.
 
     A component gives it from `get_declarations` and `get_declared`, and a component that declares variables from data
     returns it with each value, such as `(100.0, {'kind': 'state', 'order': 2})` for a state of order 2. A state sets
@@ -468,6 +468,9 @@ class Declaration(TypedDict, total=False):
 
         domains:
             The domain tags a role accepts, empty for any.
+
+    See Also:
+        BaseComponent: Gives the declarations of a component.
 
     Examples:
         >>> from skcomplex.core.components.interactions import Interaction

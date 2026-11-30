@@ -233,7 +233,7 @@ class _CompositeSystem(BaseComponent[BaseSpace]):
 
     @staticmethod
     def _get_parameter_states(element: BaseElement) -> dict[str, Declaration]:
-        """Return the declarations of the parameters of an element, whose domain tags are those of states, by name."""
+        """Return the declarations of the parameters of an element, by name."""
         declared = {name: fields for name, (_, fields) in element.get_declared().items()}
         declarations = {**type(element).get_declarations(), **declared}
         return {name: fields for name, fields in declarations.items() if fields['kind'] == 'parameter'}

@@ -46,31 +46,8 @@ class _Parameter:
     tensor: str | None = None
 
     def _get_domain_tag(self) -> str | None:
-        """Return the domain tag the parameter would have as a state of its domain, vector, and tensor."""
+        """Return the domain tag of a state of the domain, vector, and tensor."""
         return _State(domain=self.domain, vector=self.vector, tensor=self.tensor)._get_domain_tag()
-
-
-@dataclass(frozen=True)
-class _RoleBinding:
-    """A role of an interaction: what it binds and which values it reads."""
-
-    variadic: bool = False
-    noise: bool = False
-    optional: bool = False
-    elements: tuple[ElementKind, ...] = ()
-    states: tuple[str, ...] = ()
-    domains: tuple[str, ...] = ()
-
-    def _check(self) -> None:
-        """Raise an error for a role that is both variadic and a noise role.
-
-        Raises:
-            ValidationError:
-                The role is both variadic and a noise role.
-        """
-        if self.variadic and self.noise:
-            error_msg = 'A role takes either variadic=True or noise=True, not both.'
-            raise ValidationError(error_msg)
 
 
 @dataclass(frozen=True)
@@ -106,6 +83,29 @@ class _State:
         if self.domain is None or self.domain is object:
             return None
         return str(get_domain_kind(self.domain))
+
+
+@dataclass(frozen=True)
+class _RoleBinding:
+    """A role of an interaction: what it binds and which values it reads."""
+
+    variadic: bool = False
+    noise: bool = False
+    optional: bool = False
+    elements: tuple[ElementKind, ...] = ()
+    states: tuple[str, ...] = ()
+    domains: tuple[str, ...] = ()
+
+    def _check(self) -> None:
+        """Raise an error for a role that is both variadic and a noise role.
+
+        Raises:
+            ValidationError:
+                The role is both variadic and a noise role.
+        """
+        if self.variadic and self.noise:
+            error_msg = 'A role takes either variadic=True or noise=True, not both.'
+            raise ValidationError(error_msg)
 
 
 ROLE_ANNOTATIONS = {Role: Annotated[str, _RoleBinding()], WienerProcess: Annotated[tuple, _RoleBinding(noise=True)]}
@@ -383,7 +383,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         return {}
 
     def _get_declared_specs(self) -> dict[str, _Declaration]:
-        """Return the declaration of every variable the component declares from data, by name."""
+        """Return the declaration of every variable declared from data."""
         return {name: self._get_spec_of(fields) for name, (_, fields) in self._get_declared().items()}
 
     def _get_component_specs(self) -> dict[str, _Declaration]:
@@ -395,12 +395,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
 
     @staticmethod
     def _get_spec_of(fields: Declaration) -> _Declaration:
-        """Return the declaration a dict of its kind and fields gives.
-
-        Raises:
-            ValidationError:
-                The kind is not `'state'`, `'parameter'`, or `'role'`, or a field is unknown.
-        """
+        """Return the declaration a dict of its kind and fields gives."""
         kind = fields.get('kind')
         if kind not in DECLARATION_CLASSES:
             error_msg = f'A declaration has the kind {kind!r}. Use one of {", ".join(DECLARATION_CLASSES)}.'
@@ -415,7 +410,10 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
 
     @staticmethod
     def _get_fields_of(spec: _Declaration) -> Declaration:
-        """Return a declaration as a dict of its kind, its fields, and the domain tag of a state or a parameter."""
+        """Return a declaration as a dict of its kind and fields.
+
+        A state and a parameter also give their domain tag.
+        """
         kind = next(name for name, spec_class in DECLARATION_CLASSES.items() if isinstance(spec, spec_class))
         fields = cast(Declaration, {'kind': kind, **vars(spec)})
         if not isinstance(spec, _RoleBinding):
@@ -424,7 +422,9 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
 
     @classmethod
     def get_declarations(cls) -> dict[str, Declaration]:
-        """Return the declaration of every argument of the constructor that declares a variable.
+        """Return the declaration of every variable the class declares.
+
+        The variables are the arguments of the constructor annotated as states, parameters, or roles.
 
         A declaration is a dict of its kind, `'state'`, `'parameter'`, or `'role'`, and its fields. A state gives its
         `domain`, `vector`, `order`, `lags`, `initial`, `period`, `quantity`, `history`, `reference`, `role`,
@@ -438,6 +438,9 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         Returns:
             declarations:
                 The declaration of every such argument, by name, in the order of the constructor.
+
+        See Also:
+            get_declared: Returns the variables an instance declares from data.
 
         Examples:
             >>> from skcomplex.core.components.interactions import Interaction
@@ -453,7 +456,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         return {name: cls._get_fields_of(spec) for name, spec in cls._get_specs().items()}
 
     def get_declared(self) -> dict[str, tuple[object, Declaration]]:
-        """Return the variables the component declares from its values, each with its value and its declaration.
+        """Return the variables declared from data, with their values and declarations.
 
         A declaration is a dict of its kind and its fields, as `get_declarations` gives it. An element declares the
         values it takes as data, and an interaction its numeric arguments as parameters and its `roles` as roles.
@@ -464,6 +467,9 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         Returns:
             declared:
                 The value and the declaration of every variable declared from data, by name.
+
+        See Also:
+            get_declarations: Returns the variables the class declares.
 
         Examples:
             >>> from skcomplex.core.components.interactions import Interaction

@@ -478,7 +478,7 @@ def default_of(component: object, name: str) -> object:
 
 
 def all_declarations_of(component: BaseComponent) -> dict[str, Declaration]:
-    """Return the declaration of every variable of a component, those of its class and those from its values.
+    """Return the declaration of every variable of a component and its class.
 
     A declaration is a dict of its kind, `'state'`, `'parameter'`, or `'role'`, and its fields, as `get_declarations`
     of a component gives it. The declarations of the class come first, and a value declared from data replaces one of

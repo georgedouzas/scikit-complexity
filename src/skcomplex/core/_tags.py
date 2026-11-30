@@ -85,6 +85,9 @@ def get_domain_kind(domain: object, period: object = None) -> DomainKind:
         kind:
             The kind of value.
 
+    See Also:
+        SystemTags: Holds the domain tags of a system.
+
     Examples:
         >>> from sage.all__sagemath_symbolics import ZZ
         >>> from sage.sets.finite_enumerated_set import FiniteEnumeratedSet

@@ -67,7 +67,9 @@ class _HeldReduction:
 
 
 class _HeldElement(_DeclaredElement):
-    """Element that holds the value of a held reduction in its state `value`, which starts at zero.
+    """Element that holds the value of a held reduction in its state `value`.
+
+    The state starts at zero.
 
     Laws of other partitions read this state.
     """

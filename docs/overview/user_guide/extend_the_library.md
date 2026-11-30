@@ -242,8 +242,10 @@ message, hasattr(tank, 'free_'), TankElement('tank').prepare().free_
 The message reads "The capacity of TankElement 'tank' is -1.0. Give a positive capacity." The failed tank sets no `free_`, and a
 tank with the default capacity of 10 and level of 1 has 9.0 free. The fix is a positive capacity.
 
-A value such as `RoleBinding` is a plain frozen dataclass, not an estimator, so it has neither `prepare` nor `run`. The
-component that reads it checks it, through the private method `_check` of the value when it has one.
+A value such as `MatrixGroup` is a plain frozen dataclass, not an estimator, so it has neither `prepare` nor `run`. The
+component that reads it checks it, through the private method `_check` of the value when it has one. The states,
+parameters, and roles a component declares are read as plain dicts, the `Declaration` of `skcomplex.core.types`,
+through `get_declarations` of its class and `get_declared` of an instance.
 
 ## Package layout
 
@@ -342,8 +344,9 @@ This section lists the modules that every package of the core shares.
 - `skcomplex.core.types` holds the types that every layer reads, such as arrays, functions, and keys.
 - `skcomplex.core.enums` holds the kinds that every layer reads, such as `DataKind`, `FormKind`, and `ElementKind`.
 - `skcomplex.core.base` holds `BaseConfig`, the base of the engine classes. The frozen values that declare, record, or
-  hold what the classes read derive from no base, and each lives beside the class that reads it, such as `RoleBinding`
-  beside the components.
+  hold what the classes read derive from no base, and each lives beside the class that reads it, such as `Entry` beside
+  the problems of the engine. The values users write, such as `Observable` and `MatrixGroup`, live in
+  `skcomplex.core.types`.
 
 ### The core
 
