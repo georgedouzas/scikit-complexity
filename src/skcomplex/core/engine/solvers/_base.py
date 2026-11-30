@@ -33,7 +33,8 @@ class BaseSolver[P: BaseProblem](BaseConfig[P, Step]):
     solver with several schemes takes the scheme as `method`, with its settings in `method_params`, as scikit-learn
     pairs `metric` with `metric_params`, and lists them in the private class attribute `_methods`. A solver that draws
     random numbers whatever laws it solves, such as a Monte Carlo run of particles, states it through its tags, in
-    `solver_tags.draws`. Solvers move the populations of an ecosystem, the spins of a magnet, and the prices of a market.
+    `solver_tags.draws`. Solvers move the populations of an ecosystem, the spins of a magnet, and the prices of a
+    market.
 
     Read more in the user guide, under Solvers.
 
