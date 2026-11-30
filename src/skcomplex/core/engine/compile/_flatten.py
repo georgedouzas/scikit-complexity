@@ -456,7 +456,7 @@ class FlattenPass(BasePass):
                 scope,
                 interaction,
                 space,
-                interaction if interaction._get_declared() else type(interaction),
+                interaction if interaction.get_declared() else type(interaction),
                 interaction=True,
             )
             for interaction in system.interactions

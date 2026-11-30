@@ -20,7 +20,6 @@ from sklearn.base import clone
 
 from ..._tags import STOCHASTIC_LAWS, SystemTags, Tags, check_compatible
 from ...base import BaseConfig
-from ...components import RoleBinding
 from ...components.elements import BaseElement
 from ...components.interactions import BaseInteraction
 from ...components.laws import (
@@ -67,7 +66,7 @@ from ...errors import (
     TagError,
     ValidationError,
 )
-from ...types import Array, Observable, ProcessKey, VectorFunction
+from ...types import Array, Declaration, Observable, ProcessKey, VectorFunction
 from .._utils import _WienerProcess, binding_of, bound_labels, declarations_of, default_of, symbol
 from ..backends import BaseBackend
 from ..compile._laws import _BilinearLaw
@@ -1212,7 +1211,7 @@ class PassCompiler(BaseCompiler):
         return found
 
     @staticmethod
-    def _get_carried_issues(node: _Node, role: str, needs: RoleBinding, bound: _Node) -> list[Issue]:
+    def _get_carried_issues(node: _Node, role: str, needs: Declaration, bound: _Node) -> list[Issue]:
         """Return the states a role reads that its bound element or group lacks.
 
         The element or group it binds does not carry these states.
@@ -1220,7 +1219,7 @@ class PassCompiler(BaseCompiler):
         kinds = (VariableKind.STATE, VariableKind.PARAMETER)
         carried = sorted(name for kind in kinds for name in declarations_of(bound.component_type, kind))
         issues = []
-        for state in needs.states:
+        for state in needs['states']:
             if state in carried or Layout._get_internal_name(state) in carried:
                 continue
             message = (
@@ -1253,9 +1252,10 @@ class PassCompiler(BaseCompiler):
             for role, needs in node.component.get_requirements().roles.items():
                 for kind, bound in PassCompiler._get_bound_nodes(node, role, by_path):
                     issues += PassCompiler._get_carried_issues(node, role, needs, bound)
-                    if needs.accepts(kind):
+                    elements = needs['elements']
+                    if not elements or ElementKind.ANY in elements or kind in elements:
                         continue
-                    accepted = ', '.join(needs.elements)
+                    accepted = ', '.join(elements)
                     message = (
                         f'The role {role!r} of {node.path} accepts {accepted}, but {bound.path} is of kind {kind}.'
                     )

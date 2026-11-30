@@ -19,7 +19,6 @@ from sage.structure.element import Matrix
 from sklearn.base import clone
 
 from .._tags import AnalysisTags, Tags, carry_tags
-from ..components._declared_variable import _Parameter
 from ..components.interactions import BaseInteraction, Interaction
 from ..components.laws import BaseLaw, UpdateLaw
 from ..components.laws._local_rule import _LinearRule, _LocalRuleLaw, _OuterTotalisticRule, _TableRule, _TotalisticRule
@@ -749,7 +748,7 @@ def _find_subshift(system: _CompositeSystem) -> tuple[_GroupElement, Subshift] |
         if not isinstance(element, _GroupElement):
             continue
         for spec in element._get_member_specs().values():
-            domain = getattr(spec, 'domain', None)
+            domain = spec.get('domain')
             if isinstance(domain, Subshift):
                 domain._check()
                 return element, domain
@@ -809,7 +808,7 @@ def _read_automaton(system: _CompositeSystem, rule: _LocalRule) -> _Automaton:
     law = rule.law
     law._check()
     space = _get_space(system, element)
-    states = _get_states(element.get_states()[rule.state].domain, law._get_rule())
+    states = _get_states(element.get_states()[rule.state]['domain'], law._get_rule())
     read = _Automaton(system, rule, law, rule.state, space, int(space.size_ or 0), states)
     return replace(read, local_map=_get_local_map(read))
 
@@ -1365,11 +1364,11 @@ def _read_network(system: _CompositeSystem) -> _Network:
             start = sum(item.size for item in columns.values())
             columns[str(symbol)] = np.arange(start, start + size)
             symbols[name] = symbol
-            count = _get_states(spec.domain, None)
+            count = _get_states(spec['domain'], None)
             if count is None:
                 error_msg = (
                     f'A finite network has states of finitely many values, but {element.label}.{name} has the domain '
-                    f'{spec.domain}. Give it the values 0 to m - 1, such as `x: Annotated[int, {{0, 1}}]`.'
+                    f'{spec["domain"]}. Give it the values 0 to m - 1, such as `x: Annotated[int, {{0, 1}}]`.'
                 )
                 raise AnalysisError(error_msg)
             counts.add(count)
@@ -1392,14 +1391,14 @@ def _get_parameters(element: object) -> dict[str, object]:
     A parameter of a group with a row per member gives one column per entry of the rows, as laws read it.
     """
     if isinstance(element, _DeclaredElement):
-        variables = element.variables or {}
-        return {name: item.value for name, item in variables.items() if isinstance(item.spec, _Parameter)}
+        declared = element.get_declared()
+        return {name: value for name, (value, fields) in declared.items() if fields['kind'] == 'parameter'}
     if not isinstance(element, _GroupElement):
         return {}
     values = element.values or {}
     parameters = {}
     for name, spec in element._get_member_specs().items():
-        if isinstance(spec, _Parameter) and name in values:
+        if spec['kind'] == 'parameter' and name in values:
             array = np.asarray(values[name])
             parameters[name] = tuple(array.T) if array.ndim == MATRIX_AXES else values[name]
     return parameters

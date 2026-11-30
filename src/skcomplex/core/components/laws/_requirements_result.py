@@ -6,7 +6,7 @@
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
-from .._role_binding import RoleBinding
+from ...types import Declaration
 
 
 @dataclass(frozen=True)
@@ -22,7 +22,8 @@ class RequirementsResult:
 
     Args:
         roles:
-            The role of every name of an interaction, whose `states` hold the names of the states it reads.
+            The declaration of every role by name, a dict of its fields as `get_declarations` gives it, whose `states`
+            hold the names of the states it reads.
 
         laws:
             The law classes an interaction may return, or empty when only running the interaction shows them.
@@ -38,5 +39,5 @@ class RequirementsResult:
         (['target'], ())
     """
 
-    roles: Mapping[str, RoleBinding] = field(default_factory=dict)
+    roles: Mapping[str, Declaration] = field(default_factory=dict)
     laws: tuple[type, ...] = ()

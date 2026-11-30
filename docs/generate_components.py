@@ -25,7 +25,7 @@ from skcomplex.core import (
     get_tags,
     systems,
 )
-from skcomplex.core.components import RoleBinding, elements, interactions, laws, spaces
+from skcomplex.core.components import elements, interactions, laws, spaces
 from skcomplex.core.components.base import BaseComponent
 from skcomplex.core.components.elements import BaseElement
 from skcomplex.core.components.interactions import BaseInteraction
@@ -37,6 +37,7 @@ from skcomplex.core.engine.solvers import BaseSolver
 from skcomplex.core.enums import SpaceTag, TimeTag
 from skcomplex.core.errors import TagError, ValidationError
 from skcomplex.core.systems import BaseSystem
+from skcomplex.core.types import Declaration
 from skcomplex.systems import all_systems
 from skcomplex.systems.general import dynamics
 from skcomplex.systems.general.reactions import ReactionNetworkSystem
@@ -402,11 +403,11 @@ finite set `{0, 1}`. Change the value with an `UpdateLaw` or a `JumpLaw`, or all
     return _page('Elements', intro, header, rows, f'{facts}\n\n{examples.strip()}')
 
 
-def _role_cell(name: str, role: RoleBinding) -> str:
+def _role_cell(name: str, role: Declaration) -> str:
     """Return one role of an interaction with the domains it accepts."""
-    if role.noise:
+    if role['noise']:
         return f'`{name}`: Wiener processes `(label, dimension, covariance)`'
-    return f'`{name}`: {_values(role.domains, empty="any domain")}'
+    return f'`{name}`: {_values(role["domains"], empty="any domain")}'
 
 
 def _interactions_page() -> str:
@@ -416,7 +417,8 @@ def _interactions_page() -> str:
     """
     rows = []
     for interaction in _public_classes(interactions, BaseInteraction):
-        roles = [(name, spec) for name, spec in interaction._get_specs().items() if isinstance(spec, RoleBinding)]
+        declarations = interaction.get_declarations()
+        roles = [(name, fields) for name, fields in declarations.items() if fields['kind'] == 'role']
         cells = '<br>'.join(_role_cell(name, role) for name, role in roles) or 'from a subclass'
         tags = BaseLaw._get_tags_of_laws(interaction._get_declared_laws())
         rows.append([f'`{interaction.__name__}`', cells, _values(tags.laws, empty='from a subclass')])

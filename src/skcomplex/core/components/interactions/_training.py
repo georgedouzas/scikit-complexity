@@ -13,7 +13,7 @@ from sage.sets.real_set import RealSet
 from ...enums import ElementKind, OptimizerKind
 from ...errors import NotPreparedError, ValidationError
 from ...types import Observable
-from .._role_binding import RoleBinding
+from ..base import _RoleBinding
 from ..laws import BaseLaw
 from ._interaction import Interaction
 
@@ -115,7 +115,7 @@ class TrainingInteraction(Interaction):
         self,
         label: str,
         *,
-        system: Annotated[str, RoleBinding(elements=(ElementKind.ANY,))],
+        system: Annotated[str, _RoleBinding(elements=(ElementKind.ANY,))],
         trained: Sequence[str],
         loss: Observable,
         data: Mapping[str, object],

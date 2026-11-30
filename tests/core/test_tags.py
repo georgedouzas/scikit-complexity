@@ -4,6 +4,8 @@ import inspect
 import sys
 
 import pytest
+from sage.all__sagemath_symbolics import CC, RR, ZZ
+from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 
 from skcomplex.core import (
     AnalysisTags,
@@ -14,6 +16,7 @@ from skcomplex.core import (
     Tags,
     carry_tags,
     check_compatible,
+    get_domain_kind,
     get_tags,
 )
 from skcomplex.core.analysis._discovery import ANALYSES
@@ -307,3 +310,20 @@ def test_check_tags_of_a_stochastic_system_choose_its_solver():
         'jump process',
         'GillespieSolver',
     )
+
+
+@pytest.mark.parametrize(
+    ('domain', 'period', 'kind'),
+    [
+        (RR, None, 'real'),
+        (ZZ, None, 'integer'),
+        (FiniteEnumeratedSet([0, 1]), None, 'boolean'),
+        (FiniteEnumeratedSet([-1, 1]), None, 'integer'),
+        (FiniteEnumeratedSet(['S', 'I']), None, 'categorical'),
+        (CC, None, 'complex'),
+        (RR, 2.0, 'angle'),
+    ],
+)
+def test_get_domain_kind_names_the_kind_of_a_sage_set(domain, period, kind):
+    """Test that the kind of a Sage set is real, integer, boolean, categorical, complex, or an angle."""
+    assert get_domain_kind(domain, period) == kind

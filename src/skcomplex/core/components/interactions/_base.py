@@ -23,9 +23,8 @@ from sage.symbolic.operators import FDerivativeOperator
 
 from ..._tags import Tags
 from ...errors import ParameterShapeError, RoleError, SpaceError, ValidationError
-from .._declared_variable import _DeclaredVariable, _Parameter, _State
-from .._role_binding import RoleBinding
-from ..base import BaseComponent
+from ...types import Declaration
+from ..base import BaseComponent, _Parameter, _RoleBinding, _State
 from ..laws import BaseLaw, NoiseLaw, ObjectiveLaw, RateLaw, RequirementsResult, UpdateLaw
 from ..laws._flow_term import FlowTermLaw
 from ..laws._noise import _OrderedNoiseLaw
@@ -155,7 +154,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             or 'random' in (self._get_argument('ties'), self._get_argument('pick'))
         )
 
-    def _get_declared(self) -> Mapping[str, _DeclaredVariable]:
+    def _get_declared(self) -> Mapping[str, tuple[object, Declaration]]:
         """Return the numeric arguments of an interaction as parameters, by name.
 
         An argument annotated with a spec keeps its spec, and a role or a setting that is no number declares nothing.
@@ -176,8 +175,14 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             vector, n_dim, tensor = self._get_shape_of(value)
             first = np.asarray(value).ravel()[0].item() if vector or tensor else value
             domain = allowed.get(name, self._get_domain_of(first))
-            spec = _Parameter(domain=domain, vector=vector, n_dim=n_dim, tensor=tensor)
-            declared[name] = _DeclaredVariable(self._get_matrix_entries(value, tensor), spec)
+            fields: Declaration = {
+                'kind': 'parameter',
+                'domain': domain,
+                'vector': vector,
+                'n_dim': n_dim,
+                'tensor': tensor,
+            }
+            declared[name] = (self._get_matrix_entries(value, tensor), fields)
         return declared
 
     @classmethod
@@ -192,7 +197,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         return tuple(
             name
             for name, spec in cls._get_specs().items()
-            if isinstance(spec, RoleBinding) and not (single and (spec.variadic or spec.noise))
+            if isinstance(spec, _RoleBinding) and not (single and (spec.variadic or spec.noise))
         )
 
     @staticmethod
@@ -1052,7 +1057,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 a dimension that is no positive whole number.
         """
         for name, spec in self._get_specs().items():
-            if not isinstance(spec, RoleBinding) or not spec.noise:
+            if not isinstance(spec, _RoleBinding) or not spec.noise:
                 continue
             value = self._get_binding(name)
             if value is None:
@@ -1155,7 +1160,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         return ()
 
     @classmethod
-    def _get_state_arguments(cls, role: RoleBinding) -> tuple[str, ...]:
+    def _get_state_arguments(cls, role: _RoleBinding) -> tuple[str, ...]:
         """Return the arguments that name the states a role of one element reads.
 
         They follow from the type hints.
@@ -1272,9 +1277,11 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         laws = self._get_law_classes()
         return RequirementsResult(
             roles={
-                name: replace(spec, states=self._get_state_names(spec.states or self._get_state_arguments(spec)))
+                name: self._get_fields_of(
+                    replace(spec, states=self._get_state_names(spec.states or self._get_state_arguments(spec))),
+                )
                 for name, spec in self._get_component_specs().items()
-                if isinstance(spec, RoleBinding)
+                if isinstance(spec, _RoleBinding)
             },
             laws=laws,
         )

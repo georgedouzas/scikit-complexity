@@ -22,6 +22,7 @@ import pickle
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from multiprocessing.reduction import ForkingPickler
+from typing import TypedDict
 
 import numpy as np
 import numpy.typing as npt
@@ -32,7 +33,7 @@ from sage.rings.power_series_ring import PowerSeriesRing_generic
 from sage.rings.ring import Field
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 
-from .enums import SymmetryKind
+from .enums import ElementKind, SymmetryKind
 from .errors import ValidationError
 
 MATRIX_GROUPS = ('SU', 'U')
@@ -375,6 +376,133 @@ class MatrixGroup:
             factor = np.where((turn[..., step] < 0)[..., None, None], np.conj(np.swapaxes(factor, -1, -2)), factor)
             product = product @ np.where((turn[..., step] == 0)[..., None, None], identity, factor)
         return product
+
+
+class Declaration(TypedDict, total=False):
+    """A declaration of a state, a parameter, or a role of a component, as a plain dict of its fields.
+
+    A component gives it from `get_declarations` and `get_declared`, and a component that declares variables from data
+    returns it with each value, such as `(100.0, {'kind': 'state', 'order': 2})` for a state of order 2. A state sets
+    `domain`, `vector`, `order`, `lags`, `initial`, `period`, `quantity`, `history`, `reference`, `role`, `tensor`,
+    `algebraic`, `group`, and `n_dim`. A parameter sets `domain`, `vector`, `per`, `adaptive`, `bounds`, `shape`,
+    `n_dim`, and `tensor`. A role sets `variadic`, `noise`, `optional`, `elements`, `states`, and `domains`. It declares
+    the number of infected people, the rate of a reaction, and the prey of a predator.
+
+    Read more in the user guide, under Extend the library.
+
+    Args:
+        kind:
+            `'state'`, `'parameter'`, or `'role'`.
+
+        domain_tag:
+            The domain tag of a state or a parameter, such as `'real'`, which a component gives and never reads.
+
+        domain:
+            The Sage set of the values, such as `RR`, or a `Subshift`, or `None` for a structure rewritten as a whole.
+
+        vector:
+            Whether the value has one component per dimension of its space.
+
+        order:
+            The order of the highest time derivative of a state that laws give.
+
+        lags:
+            The number of past values a state keeps for difference equations.
+
+        initial:
+            The initial values of the derivatives or of the past values of a state.
+
+        period:
+            The period the values of a state wrap around, or `None`.
+
+        quantity:
+            The conserved quantity a state holds, or `None`.
+
+        history:
+            The values of a state before the start, which delayed laws read, or `None`.
+
+        reference:
+            The path of the group a member of which a state names by its id, or `None`.
+
+        role:
+            What a state means in space, such as `'position'`, or `None`.
+
+        tensor:
+            The symmetry of a rank 2 tensor value, such as `'symmetric'`, or `None`.
+
+        algebraic:
+            Whether the equations of the system fix a state at every time.
+
+        group:
+            The matrix group whose elements a state takes, or `None`.
+
+        n_dim:
+            The number of components of a vector value, or `None` for the dimensions of its space.
+
+        per:
+            The variadic role a parameter holds one value per entry of, or `None`.
+
+        adaptive:
+            Whether laws may change a parameter.
+
+        bounds:
+            The lower and upper bound of an adaptive parameter, or `None`.
+
+        shape:
+            The roles whose group sizes give the shape of a parameter, or `None`.
+
+        variadic:
+            Whether a role binds a sequence of entries.
+
+        noise:
+            Whether a role binds Wiener processes.
+
+        optional:
+            Whether a role may bind nothing.
+
+        elements:
+            The kinds of element a role accepts, empty for any.
+
+        states:
+            The names of the states a role reads.
+
+        domains:
+            The domain tags a role accepts, empty for any.
+
+    Examples:
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.types import Declaration
+        >>> declaration: Declaration = Interaction('pull', roles={'target': 'ball'}).get_declared()['target'][1]
+        >>> declaration['kind'], declaration['optional']
+        ('role', False)
+    """
+
+    kind: str
+    domain_tag: str | None
+    domain: object
+    vector: bool
+    order: float
+    lags: int
+    initial: Sequence[object]
+    period: float | None
+    quantity: str | None
+    history: object
+    reference: str | None
+    role: str | None
+    tensor: str | None
+    algebraic: bool
+    group: MatrixGroup | None
+    n_dim: int | None
+    per: str | None
+    adaptive: bool
+    bounds: tuple[float, float] | None
+    shape: tuple[str, ...] | None
+    variadic: bool
+    noise: bool
+    optional: bool
+    elements: tuple[ElementKind, ...]
+    states: tuple[str, ...]
+    domains: tuple[str, ...]
 
 
 @dataclass(frozen=True)

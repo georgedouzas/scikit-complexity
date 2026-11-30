@@ -10,7 +10,6 @@ from typing import cast
 import numpy as np
 from sage.structure.element import Matrix
 
-from ...components._declared_variable import _State
 from ...components.elements import BaseElement
 from ...components.spaces import BaseSpace, CellComplexSpace, LatticeSpace, NetworkSpace
 from ...errors import ValidationError
@@ -134,17 +133,20 @@ class _FieldElement(_GroupElement):
         """Return the scheme of a finite-volume field, the default one without a scheme."""
         if self.scheme is None:
             return _FiniteVolumeScheme()
-        return _FiniteVolumeScheme(riemann=self.scheme, **dict(self.scheme_params or {}))
+        params = dict(self.scheme_params or {})
+        limiter = cast(str | None, params.get('limiter', 'minmod'))
+        speed = cast(Callable[..., object] | tuple[Callable[..., object], ...] | None, params.get('speed'))
+        return _FiniteVolumeScheme(limiter, self.scheme, speed)
 
     def _get_tensor_of(self, state: str) -> TensorEntries | None:
         """Return the independent components of a tensor state of the element.
 
         The result is `None` for any other state.
         """
-        spec = self._get_member_specs().get(state)
-        if not isinstance(spec, _State) or spec.tensor is None:
+        fields = self._get_member_specs().get(state)
+        if fields is None or fields['kind'] != 'state' or fields['tensor'] is None:
             return None
-        tensor = TensorEntries(spec.tensor, int(cast(BaseSpace, self.space).prepare().n_dim_))
+        tensor = TensorEntries(str(fields['tensor']), int(cast(BaseSpace, self.space).prepare().n_dim_))
         tensor._check()
         return tensor
 

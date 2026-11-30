@@ -9,6 +9,7 @@ import scipy.sparse
 from ...components.spaces import CellComplexSpace, LatticeSpace
 from ...errors import SpaceError
 from ...types import Array
+from .._utils import all_declarations_of
 from ..problems._declared_element import _DeclaredElement
 from ..problems._group_element import _GroupElement
 from ._compilation import _Declarations
@@ -57,7 +58,7 @@ class CellTables:
             ):
                 continue
             member = component.element(component.label).set_params(**(component.values or {}))
-            if STAR_PARAMETER in member._get_component_specs():
+            if STAR_PARAMETER in all_declarations_of(member):
                 weights = (
                     member.get_value(STAR_PARAMETER)
                     if isinstance(member, _DeclaredElement)

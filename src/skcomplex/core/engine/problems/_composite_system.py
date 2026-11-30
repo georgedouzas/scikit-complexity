@@ -12,14 +12,13 @@ from dataclasses import replace
 
 from ..._tags import SystemTags, Tags, check_compatible
 from ...base import BaseConfig
-from ...components._declared_variable import _Parameter, _State
 from ...components.base import BaseComponent
 from ...components.elements import BaseElement
 from ...components.interactions import BaseInteraction
 from ...components.spaces import BaseSpace
 from ...enums import TimeTag
 from ...errors import RoleElementError, TagError, ValidationError
-from ...types import Observable
+from ...types import Declaration, Observable
 
 
 class _CompositeSystem(BaseComponent[BaseSpace]):
@@ -213,33 +212,31 @@ class _CompositeSystem(BaseComponent[BaseSpace]):
         """
         for interaction in self.interactions:
             for role, needs in interaction.get_requirements().roles.items():
-                if not needs.domains:
+                if not needs['domains']:
                     continue
                 for path in self._get_bound_labels(interaction._get_binding(role)):
                     element = self._find_element(path)
                     if element is None:
                         continue
                     states = element.get_states() or self._get_parameter_states(element)
-                    read = {name: states[name] for name in needs.states if name in states} or states
+                    read = {name: states[name] for name in needs['states'] if name in states} or states
                     for name, spec in read.items():
-                        domain = spec._get_domain_tag()
-                        if domain is None or domain in needs.domains:
+                        domain = spec['domain_tag']
+                        if domain is None or domain in needs['domains']:
                             continue
                         error_msg = (
                             f'The role {role!r} of {interaction.label!r} accepts the domains '
-                            f'{", ".join(needs.domains)}, but the element {path!r} bound to it has the state {name!r} '
-                            f'of the domain {domain!r}.'
+                            f'{", ".join(needs["domains"])}, but the element {path!r} bound to it has the state '
+                            f'{name!r} of the domain {domain!r}.'
                         )
                         raise RoleElementError(error_msg)
 
     @staticmethod
-    def _get_parameter_states(element: BaseElement) -> dict[str, _State]:
-        """Return the parameters of an element as states of their domains, by name."""
-        return {
-            name: _State(domain=spec.domain, vector=spec.vector, tensor=spec.tensor)
-            for name, spec in element._get_component_specs().items()
-            if isinstance(spec, _Parameter)
-        }
+    def _get_parameter_states(element: BaseElement) -> dict[str, Declaration]:
+        """Return the declarations of the parameters of an element, whose domain tags are those of states, by name."""
+        declared = {name: fields for name, (_, fields) in element.get_declared().items()}
+        declarations = {**type(element).get_declarations(), **declared}
+        return {name: fields for name, fields in declarations.items() if fields['kind'] == 'parameter'}
 
     @staticmethod
     def _join_tag(name: str, components: Mapping[str, BaseComponent], joining: frozenset[str]) -> frozenset[str]:

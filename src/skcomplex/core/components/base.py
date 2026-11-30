@@ -9,25 +9,107 @@ import functools
 import inspect
 import math
 from collections.abc import Mapping, Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
+from dataclasses import fields as dataclass_fields
 from types import NoneType, UnionType
-from typing import Annotated, ClassVar, TypeAliasType, Union, get_args, get_origin
+from typing import Annotated, ClassVar, TypeAliasType, Union, cast, get_args, get_origin
 
 import numpy as np
+from sage.all__sagemath_symbolics import RR
 from sklearn.base import BaseEstimator
 
-from .._tags import SystemTags, Tags
+from .._tags import SystemTags, Tags, get_domain_kind
 from ..base import _BaseEstimator
-from ..enums import SymmetryKind
+from ..enums import ElementKind, SymmetryKind
 from ..errors import LabelError, ValidationError
-from ..types import TENSOR_DIMENSIONS, Role, WienerProcess
-from ._declared_variable import _Declaration, _DeclaredVariable, _Parameter, _State
-from ._role_binding import RoleBinding
+from ..types import TENSOR_DIMENSIONS, Declaration, MatrixGroup, PowerSeries, Role, WienerProcess
 
 MATRIX_AXES = 2
 ROLE_CONTAINERS = (tuple, list, Sequence, Mapping, dict)
 STATE_ROLES = ('position', 'site', 'direction', 'phase', 'velocity', None)
-ROLE_ANNOTATIONS = {Role: Annotated[str, RoleBinding()], WienerProcess: Annotated[tuple, RoleBinding(noise=True)]}
+HIDDEN_FIELDS = ('kind', 'domain_tag')
+
+type _Declaration = _State | _Parameter | _RoleBinding
+
+
+@dataclass(frozen=True)
+class _Parameter:
+    """A parameter of an element or an interaction."""
+
+    domain: object = RR
+    vector: bool = False
+    per: str | None = None
+    adaptive: bool = False
+    bounds: tuple[float, float] | None = None
+    shape: tuple[str, ...] | None = None
+    n_dim: int | None = None
+    tensor: str | None = None
+
+    def _get_domain_tag(self) -> str | None:
+        """Return the domain tag the parameter would have as a state of its domain, vector, and tensor."""
+        return _State(domain=self.domain, vector=self.vector, tensor=self.tensor)._get_domain_tag()
+
+
+@dataclass(frozen=True)
+class _RoleBinding:
+    """A role of an interaction: what it binds and which values it reads."""
+
+    variadic: bool = False
+    noise: bool = False
+    optional: bool = False
+    elements: tuple[ElementKind, ...] = ()
+    states: tuple[str, ...] = ()
+    domains: tuple[str, ...] = ()
+
+    def _check(self) -> None:
+        """Raise an error for a role that is both variadic and a noise role.
+
+        Raises:
+            ValidationError:
+                The role is both variadic and a noise role.
+        """
+        if self.variadic and self.noise:
+            error_msg = 'A role takes either variadic=True or noise=True, not both.'
+            raise ValidationError(error_msg)
+
+
+@dataclass(frozen=True)
+class _State:
+    """A state of an element, its domain, order, and lags."""
+
+    domain: object = RR
+    vector: bool = False
+    order: float = 1
+    lags: int = 0
+    initial: Sequence[object] = ()
+    period: float | None = None
+    quantity: str | None = None
+    history: object = None
+    reference: str | None = None
+    role: str | None = None
+    tensor: str | None = None
+    algebraic: bool = False
+    group: MatrixGroup | None = None
+    n_dim: int | None = None
+
+    def _get_domain_tag(self) -> str | None:
+        """Return the domain tag of the state.
+
+        It returns `None` for a structure rewritten as a whole, such as a word.
+        """
+        if self.group is not None:
+            return 'matrix group'
+        if self.vector or self.tensor is not None:
+            return 'vector'
+        if isinstance(self.domain, PowerSeries):
+            return 'power series'
+        if self.domain is None or self.domain is object:
+            return None
+        return str(get_domain_kind(self.domain))
+
+
+ROLE_ANNOTATIONS = {Role: Annotated[str, _RoleBinding()], WienerProcess: Annotated[tuple, _RoleBinding(noise=True)]}
+DECLARATION_CLASSES = {'state': _State, 'parameter': _Parameter, 'role': _RoleBinding}
 
 
 class BaseComponent[ContextT](_BaseEstimator[ContextT]):
@@ -132,7 +214,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
             if get_origin(inner) is not Annotated:
                 return annotation
             base, *metadata = get_args(inner)
-            optional = [replace(item, optional=True) if isinstance(item, RoleBinding) else item for item in metadata]
+            optional = [replace(item, optional=True) if isinstance(item, _RoleBinding) else item for item in metadata]
             return Annotated[base | None, *optional]
         if get_origin(annotation) is Annotated:
             inner, *extra = get_args(annotation)
@@ -168,19 +250,19 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
             for name, argument in inspect.signature(init, eval_str=True).parameters.items():
                 metadata = getattr(cls._get_annotated(argument.annotation), '__metadata__', ())
                 for item in metadata:
-                    if isinstance(item, _State | _Parameter | RoleBinding):
+                    if isinstance(item, _State | _Parameter | _RoleBinding):
                         specs[name] = item
                 hinted = None if metadata else cls._get_role_of(argument.annotation)
                 if hinted is not None:
                     specs[name] = hinted
                 domains = tuple(item for item in metadata if isinstance(item, str))
                 role = specs.get(name)
-                if domains and isinstance(role, RoleBinding) and role in metadata:
+                if domains and isinstance(role, _RoleBinding) and role in metadata:
                     specs[name] = replace(role, domains=(*role.domains, *domains))
         return {name: specs[name] for name in inspect.signature(cls).parameters if name in specs}
 
     @staticmethod
-    def _get_role_of(annotation: object) -> RoleBinding | None:
+    def _get_role_of(annotation: object) -> _RoleBinding | None:
         """Return the role a type hint states, or `None` for a hint of no role.
 
         `Role` binds one element, `Role | None` one element or none, and a container of roles binds several, such as
@@ -188,7 +270,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         """
         annotated = BaseComponent._get_annotated(annotation)
         if get_origin(annotated) is Annotated:
-            return next((item for item in get_args(annotated)[1:] if isinstance(item, RoleBinding)), None)
+            return next((item for item in get_args(annotated)[1:] if isinstance(item, _RoleBinding)), None)
         origin, args = get_origin(annotated), get_args(annotated)
         if origin is Union or origin is UnionType:
             found = [role for arg in args if (role := BaseComponent._get_role_of(arg)) is not None]
@@ -197,7 +279,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
             role = next((role for role in found if role.variadic), found[0])
             return replace(role, optional=NoneType in args)
         if origin in ROLE_CONTAINERS and any(BaseComponent._get_role_of(arg) is not None for arg in args):
-            return RoleBinding(variadic=True)
+            return _RoleBinding(variadic=True)
         return None
 
     @classmethod
@@ -292,16 +374,112 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         held = replace(held, reparameterized=True) if self._reparameterized else held
         return replace(tags, system_tags=held)
 
-    def _get_declared(self) -> Mapping[str, _DeclaredVariable]:
-        """Return the variables the component declares from data, by name, none by default."""
+    def _get_declared(self) -> Mapping[str, tuple[object, Declaration]]:
+        """Return the variables the component declares from data, none by default.
+
+        Each name maps to its value and its declaration, a dict of its kind, `'state'`, `'parameter'`, or `'role'`,
+        and the fields it sets, such as `(100.0, {'kind': 'state', 'order': 2})`.
+        """
         return {}
+
+    def _get_declared_specs(self) -> dict[str, _Declaration]:
+        """Return the declaration of every variable the component declares from data, by name."""
+        return {name: self._get_spec_of(fields) for name, (_, fields) in self._get_declared().items()}
 
     def _get_component_specs(self) -> dict[str, _Declaration]:
         """Return the specs of this component.
 
         They are those of its class, then those it declares from data.
         """
-        return {**self._get_specs(), **{name: item.spec for name, item in self._get_declared().items()}}
+        return {**self._get_specs(), **self._get_declared_specs()}
+
+    @staticmethod
+    def _get_spec_of(fields: Declaration) -> _Declaration:
+        """Return the declaration a dict of its kind and fields gives.
+
+        Raises:
+            ValidationError:
+                The kind is not `'state'`, `'parameter'`, or `'role'`, or a field is unknown.
+        """
+        kind = fields.get('kind')
+        if kind not in DECLARATION_CLASSES:
+            error_msg = f'A declaration has the kind {kind!r}. Use one of {", ".join(DECLARATION_CLASSES)}.'
+            raise ValidationError(error_msg)
+        spec_class = DECLARATION_CLASSES[str(kind)]
+        given = {name: value for name, value in fields.items() if name not in HIDDEN_FIELDS}
+        unknown = sorted(set(given) - {item.name for item in dataclass_fields(spec_class)})
+        if unknown:
+            error_msg = f'A declaration of the kind {kind!r} has the unknown field {unknown[0]!r}.'
+            raise ValidationError(error_msg)
+        return spec_class(**given)
+
+    @staticmethod
+    def _get_fields_of(spec: _Declaration) -> Declaration:
+        """Return a declaration as a dict of its kind, its fields, and the domain tag of a state or a parameter."""
+        kind = next(name for name, spec_class in DECLARATION_CLASSES.items() if isinstance(spec, spec_class))
+        fields = cast(Declaration, {'kind': kind, **vars(spec)})
+        if not isinstance(spec, _RoleBinding):
+            fields['domain_tag'] = spec._get_domain_tag()
+        return fields
+
+    @classmethod
+    def get_declarations(cls) -> dict[str, Declaration]:
+        """Return the declaration of every argument of the constructor that declares a variable.
+
+        A declaration is a dict of its kind, `'state'`, `'parameter'`, or `'role'`, and its fields. A state gives its
+        `domain`, `vector`, `order`, `lags`, `initial`, `period`, `quantity`, `history`, `reference`, `role`,
+        `tensor`, `algebraic`, `group`, and `n_dim`, a parameter its `domain`, `vector`, `per`, `adaptive`, `bounds`,
+        `shape`, `n_dim`, and `tensor`, and a role its `variadic`, `noise`, `optional`, `elements`, `states`, and
+        `domains`. A state and a parameter also give their `domain_tag`, such as `'real'`. It lists the target of a
+        force, the prey of a predator, and the reactants of a reaction.
+
+        Read more in the user guide, under Extend the library.
+
+        Returns:
+            declarations:
+                The declaration of every such argument, by name, in the order of the constructor.
+
+        Examples:
+            >>> from skcomplex.core.components.interactions import Interaction
+            >>> from skcomplex.core.types import Role
+            >>> class PullInteraction(Interaction):
+            ...     def __init__(self, label: str, target: Role = 'ball') -> None:
+            ...         super().__init__(label)
+            ...         self.target = target
+            >>> declaration = PullInteraction.get_declarations()['target']
+            >>> declaration['kind'], declaration['variadic']
+            ('role', False)
+        """
+        return {name: cls._get_fields_of(spec) for name, spec in cls._get_specs().items()}
+
+    def get_declared(self) -> dict[str, tuple[object, Declaration]]:
+        """Return the variables the component declares from its values, each with its value and its declaration.
+
+        A declaration is a dict of its kind and its fields, as `get_declarations` gives it. An element declares the
+        values it takes as data, and an interaction its numeric arguments as parameters and its `roles` as roles.
+        The result is read once for the same declarations, since compiling a system reads it often.
+
+        Read more in the user guide, under Extend the library.
+
+        Returns:
+            declared:
+                The value and the declaration of every variable declared from data, by name.
+
+        Examples:
+            >>> from skcomplex.core.components.interactions import Interaction
+            >>> value, declaration = Interaction('pull', roles={'target': 'ball'}).get_declared()['target']
+            >>> value, declaration['kind']
+            ('ball', 'role')
+        """
+        given = self._get_declared()
+        known = getattr(self, '_declared_fields', None)
+        if known is not None and known[0] is given:
+            return known[1]
+        declared = {
+            name: (value, self._get_fields_of(self._get_spec_of(fields))) for name, (value, fields) in given.items()
+        }
+        self._declared_fields = (given, declared)
+        return declared
 
     def _check(self) -> None:
         """Raise an error for a label or a declared spec that is invalid.
@@ -334,15 +512,14 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
                 state, a parameter, or a role is invalid.
         """
         self._check_label()
-        declared = self._get_declared()
-        for name, item in declared.items():
-            if not isinstance(item.spec, _State | _Parameter | RoleBinding):
-                error_msg = (
-                    f'The declared variable {name} of {self._get_owner()} is a state, a parameter, or a role, but its '
-                    f'spec is {item.spec!r}.'
-                )
-                raise ValidationError(error_msg)
-        specs = {**self._get_specs(), **{name: item.spec for name, item in declared.items()}}
+        declared = {}
+        for name, (_, fields) in self._get_declared().items():
+            try:
+                declared[name] = self._get_spec_of(fields)
+            except ValidationError as error:
+                error_msg = f'The declared variable {name} of {self._get_owner()} is invalid. {error}'
+                raise ValidationError(error_msg) from error
+        specs = {**self._get_specs(), **declared}
         for name, spec in specs.items():
             try:
                 self._check_declared(spec)

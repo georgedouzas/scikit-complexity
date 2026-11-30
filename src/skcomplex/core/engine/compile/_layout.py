@@ -611,9 +611,9 @@ class LayoutPass(BasePass):
 
         An interaction gives the value it declares, such as the entries of a square matrix of weights.
         """
-        declared = component._get_declared() if isinstance(component, BaseInteraction) else {}
+        declared = component.get_declared() if isinstance(component, BaseInteraction) else {}
         if variable in declared:
-            return declared[variable].value
+            return declared[variable][0]
         return getattr(component, variable) if hasattr(component, variable) else default_of(component, variable)
 
     @staticmethod
