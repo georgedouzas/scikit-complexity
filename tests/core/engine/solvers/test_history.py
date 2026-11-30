@@ -23,7 +23,7 @@ from skcomplex.core.engine.solvers import (
     Step,
     VelocityVerletSolver,
 )
-from skcomplex.core.errors import SolverError, ValidationError
+from skcomplex.core.errors import SolverError, TagError, ValidationError
 from skcomplex.core.systems import System
 from skcomplex.systems.biology.ecology import HutchinsonSystem
 from skcomplex.systems.biology.physiology import MackeyGlassSystem
@@ -293,7 +293,7 @@ def test_steppers_without_hybrid_path_reject_events():
     problem = BouncingBallSystem().prepare().system_._problem
     with pytest.raises(SolverError, match='does not integrate delays or events'):
         VelocityVerletSolver().prepare(dataclasses.replace(problem, random_state=0))
-    with pytest.raises(SolverError):
+    with pytest.raises(TagError, match='GillespieSolver'):
         GillespieSolver().prepare(dataclasses.replace(problem, random_state=0))
 
 
