@@ -35,12 +35,10 @@ from ...types import Array, Indices
 from ..types import Pairs
 from ._base import BaseKernel
 from ._compiled_element import _Variable
-from ._edge_row_search import EdgeRowSearch
 from ._expression_printer import ExpressionPrinter
-from ._metric_search import MetricSearch, _Direction
+from ._neighbor_search import NeighborSearch, _Direction
 from ._reduction_kernel import ReductionKernel, _Read
 from ._run_state import RunState
-from ._static_search import StaticSearch
 
 SPACES_OF: tuple[tuple[type | tuple[type, ...], tuple[type, ...]], ...] = (
     (AdjacencyNeighborhood, (NetworkSpace,)),
@@ -50,9 +48,6 @@ SPACES_OF: tuple[tuple[type | tuple[type, ...], tuple[type, ...]], ...] = (
     (CofaceNeighborhood, (CellComplexSpace,)),
 )
 PLANE = 2
-
-
-type NeighborSearch = StaticSearch | EdgeRowSearch | MetricSearch
 
 
 @dataclass(frozen=True)
@@ -157,7 +152,7 @@ class NeighborhoodKernel(BaseKernel):
 
     See Also:
         ReductionKernel: A reduction over the members of a group.
-        StaticSearch: The neighbours a reduction runs over.
+        NeighborSearch: The neighbours a reduction runs over.
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import BarabasiAlbertSystem
@@ -261,7 +256,7 @@ class NeighborhoodKernel(BaseKernel):
         A position is read by its minimum image from the reader, and a state with edges of its own by its own sites.
         """
         if pair.image:
-            if not isinstance(self.search, MetricSearch):
+            if self.search.method != 'metric':
                 error_msg = f'The reduction {self.symbol} reads a periodic image, which only a metric search finds.'
                 raise ValidationError(error_msg)
             if pair.position not in differences:
@@ -530,7 +525,7 @@ class NeighborhoodKernel(BaseKernel):
             return indptr, others, edges
         readers = np.repeat(np.arange(size, dtype=np.intp), np.diff(indptr))
         keep = readers != others
-        readers, others = MetricSearch._copy_with_center(readers[keep], others[keep], size)
+        readers, others = NeighborSearch._copy_with_center(readers[keep], others[keep], size)
         edges = np.concatenate([edges[keep], np.full(size, -1, dtype=np.intp)])
         order = np.lexsort((others, readers))
         counts = np.bincount(readers, minlength=size)
@@ -743,12 +738,22 @@ class NeighborhoodKernel(BaseKernel):
             if changing is not None and over.layer in changing:
                 source, target, active = changing[over.layer]
                 directed = space.graphs_[over.layer].is_directed()
-                return EdgeRowSearch(source, target, active, rows, directed, center=over.center).prepare()
+                return NeighborSearch(
+                    'edge_rows',
+                    source=source,
+                    target=target,
+                    active=active,
+                    size=rows,
+                    directed=directed,
+                    center=over.center,
+                ).prepare()
             NeighborhoodKernel._check_rows(space, rows)
-            return StaticSearch(*NeighborhoodKernel._get_network_rows(space, over)).prepare()
+            indptr, indices, edges = NeighborhoodKernel._get_network_rows(space, over)
+            return NeighborSearch(indptr=indptr, indices=indices, edges=edges).prepare()
         if isinstance(space, BaseSpace) and space._has_sites():
             NeighborhoodKernel._check_rows(space, rows)
-            return StaticSearch(*NeighborhoodKernel._get_lattice_rows(space, over)).prepare()
+            indptr, indices = NeighborhoodKernel._get_lattice_rows(space, over)
+            return NeighborSearch(indptr=indptr, indices=indices).prepare()
         if isinstance(over, RadiusNeighborhood) and over.metric != 'euclidean':
             error_msg = (
                 f'The neighbourhood {over!r} measures {over.metric} distances, but a continuous space measures '
@@ -779,7 +784,13 @@ class NeighborhoodKernel(BaseKernel):
             if direction is None:
                 error_msg = f'The cone reads the direction {name!r}, which the members do not hold.'
                 raise ValidationError(error_msg)
-        return MetricSearch(over, positions, periods, direction).prepare()
+        return NeighborSearch(
+            'metric',
+            neighbourhood=over,
+            positions=positions,
+            periods=periods,
+            direction=direction,
+        ).prepare()
 
     @staticmethod
     def _get_spaces_of(neighborhood: BaseNeighborhood) -> tuple[type, ...]:

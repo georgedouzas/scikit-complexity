@@ -22,10 +22,8 @@ from ..problems import (
     Problem,
 )
 from ..problems._draw_recorder import _DrawLog
-from ..problems._metric_search import MetricSearch
 from ..problems._monte_carlo_kernel import MonteCarloKernel
 from ..problems._rule_kernel import RuleKernel
-from ..problems._static_search import StaticSearch
 from .types import SimulatorProtocol
 
 
@@ -356,10 +354,12 @@ class Trajectory:
         spaces = {element.path: getattr(element.element, 'space', None) for element in self.problem.elements}
         for kernel in self.problem.neighbourhoods:
             search = kernel.search
-            if not isinstance(search, StaticSearch) or not isinstance(spaces.get(kernel.group), LatticeSpace):
+            if search.method != 'static' or not isinstance(spaces.get(kernel.group), LatticeSpace):
                 continue
             if nodes not in (None, kernel.group):
                 continue
+            assert search.indptr is not None
+            assert search.indices is not None
             return kernel.size, np.repeat(np.arange(kernel.size), np.diff(search.indptr)), search.indices
         return None
 
@@ -373,7 +373,7 @@ class Trajectory:
             return None
         for kernel in self.problem.neighbourhoods:
             search = kernel.search
-            if not isinstance(search, MetricSearch) or not isinstance(search.neighbourhood, RadiusNeighborhood):
+            if search.method != 'metric' or not isinstance(search.neighbourhood, RadiusNeighborhood):
                 continue
             if float(search.neighbourhood.angle) < math.pi or nodes not in (None, kernel.group):
                 continue

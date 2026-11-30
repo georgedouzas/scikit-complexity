@@ -82,7 +82,6 @@ def test_public_records_are_the_solver_contract():
         'DiffusiveLimit',
         'Frame',
         'KernelScope',
-        'KineticProblem',
         'Layout',
         'LearningProblem',
         'LinearTerm',

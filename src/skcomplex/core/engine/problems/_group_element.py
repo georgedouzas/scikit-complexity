@@ -11,8 +11,7 @@ from sage.all__sagemath_symbolics import ZZ
 
 from ..._tags import Tags
 from ...components import RoleBinding
-from ...components._role_binding import _Declaration
-from ...components._state import _State
+from ...components._declared_variable import _Declaration, _State
 from ...components.elements import BaseElement
 from ...components.laws import BaseLaw
 from ...components.spaces import BaseSpace, NetworkSpace

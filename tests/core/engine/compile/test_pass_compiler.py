@@ -57,9 +57,9 @@ from skcomplex.core.engine._utils import domain_of, symbol
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.compile import BasePass, Issue
 from skcomplex.core.engine.compile._base import _ValidationReport
+from skcomplex.core.engine.compile._flatten import FlattenPass
+from skcomplex.core.engine.compile._operator_compiler import OperatorCompiler
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.compile.passes._flatten import FlattenPass
-from skcomplex.core.engine.compile.passes._operator_compiler import OperatorCompiler
 from skcomplex.core.engine.problems import Problem
 from skcomplex.core.engine.solvers import (
     GillespieSolver,

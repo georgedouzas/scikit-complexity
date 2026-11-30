@@ -21,8 +21,8 @@ from skcomplex.core.components.spaces import (
     LatticeSpace,
     NetworkSpace,
 )
+from skcomplex.core.engine.compile._agents_problem import AGENT_RESERVED_NAMES
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.compile.passes._agents_problem import AGENT_RESERVED_NAMES
 from skcomplex.core.engine.solvers import AgentView, MesaSolver, Step
 from skcomplex.core.enums import FormKind
 from skcomplex.core.errors import (

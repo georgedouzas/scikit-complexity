@@ -23,15 +23,13 @@ from sage.symbolic.operators import FDerivativeOperator
 
 from ..._tags import Tags
 from ...errors import ParameterShapeError, RoleError, SpaceError, ValidationError
-from .._declared_variable import _DeclaredVariable
-from .._parameter import _Parameter
+from .._declared_variable import _DeclaredVariable, _Parameter, _State
 from .._role_binding import RoleBinding
-from .._state import _State
 from ..base import BaseComponent
 from ..laws import BaseLaw, NoiseLaw, ObjectiveLaw, RateLaw, RequirementsResult, UpdateLaw
 from ..laws._flow_term import FlowTermLaw
-from ..laws._ordered_noise import _OrderedNoiseLaw
-from ..laws._ordered_rate import _OrderedRateLaw
+from ..laws._noise import _OrderedNoiseLaw
+from ..laws._rate import _OrderedRateLaw
 from ..laws._rule import _RuleLaw
 from ..laws.utils import relax
 from ..laws.utils._fractional import fractional_of

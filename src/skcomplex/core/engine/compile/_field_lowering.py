@@ -49,7 +49,7 @@ from ..problems._law_kernel import LATTICE_BOUNDARIES, MODES
 from ..problems._reference import Reference, _NeighborRead
 from ._base import BaseLowering, BasePass
 from ._compilation import Compilation, _Declarations
-from ._flux_law import _FluxLaw
+from ._laws import _FluxLaw
 
 OPERATOR_NAMES = (
     'laplacian',

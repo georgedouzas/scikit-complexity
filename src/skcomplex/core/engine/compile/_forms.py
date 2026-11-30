@@ -10,13 +10,11 @@ from ...components.laws._local_rule import _LocalRuleLaw
 from ...components.laws._rule import _RuleLaw
 from ...components.laws._sample import _SampleLaw
 from ...enums import FormKind
-from ._array_update_law import ArrayUpdateLaw
-from ._relaxation_law import RelaxationLaw
-from ._renewal_law import RenewalLaw
+from ._laws import _ArrayUpdateLaw, _RelaxationLaw, _RenewalLaw
 
-LATTICE_LAWS: tuple[type, ...] = (_LocalRuleLaw, ArrayUpdateLaw, RelaxationLaw)
+LATTICE_LAWS: tuple[type, ...] = (_LocalRuleLaw, _ArrayUpdateLaw, _RelaxationLaw)
 STEPWISE_FORMS: dict[frozenset[type[BaseLaw]], FormKind] = {
-    frozenset({RenewalLaw}): FormKind.RENEWAL,
+    frozenset({_RenewalLaw}): FormKind.RENEWAL,
     frozenset({_RuleLaw}): FormKind.AGENT,
     frozenset({_SampleLaw}): FormKind.MONTE_CARLO,
     **{
@@ -34,4 +32,4 @@ FORMS: dict[frozenset[type[BaseLaw]], FormKind] = {
     frozenset({UpdateLaw}): FormKind.DISCRETE,
     **STEPWISE_FORMS,
 }
-COMBINED: dict[type[BaseLaw], frozenset[type[BaseLaw]]] = {RenewalLaw: frozenset({RateLaw, NoiseLaw})}
+COMBINED: dict[type[BaseLaw], frozenset[type[BaseLaw]]] = {_RenewalLaw: frozenset({RateLaw, NoiseLaw})}

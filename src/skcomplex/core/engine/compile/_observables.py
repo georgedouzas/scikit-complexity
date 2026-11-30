@@ -15,7 +15,7 @@ from sage.all__sagemath_symbolics import SR, Expression, I, function
 from sage.modules.free_module_element import FreeModuleElement
 
 from ...components import Entry, Observable
-from ...components._state import _State
+from ...components._declared_variable import _State
 from ...components.elements import Element
 from ...components.interactions import BaseInteraction
 from ...components.laws.utils import local_operator
@@ -42,10 +42,10 @@ from ..problems._transfer_network import _Recorded
 from ..types import AgentsFunction, Declared, ObservableFunction
 from ._base import BaseCompiler, BasePass
 from ._compilation import ACTIVE, _Node
+from ._complex import LowerComplexPass
 from ._flows import TransferLowering
 from ._member_reductions import _MemberReductions
 from ._members import MemberLowering
-from .passes._complex import LowerComplexPass
 
 
 @dataclass(frozen=True)

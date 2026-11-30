@@ -102,8 +102,8 @@ class EncounterKernel(BaseKernel):
             The contribution of the encounter to the rate of every state at the last run.
 
     See Also:
-        BilinearLaw: The law an encounter comes from.
-        KineticProblem: A problem that holds encounters.
+        _BilinearLaw: The law an encounter comes from.
+        Problem: The problem that holds encounters.
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import KineticOpinionSystem

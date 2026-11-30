@@ -36,8 +36,7 @@ from ...components.laws import (
 from ...components.laws._draw import RELAXED_KINDS
 from ...components.laws._flow_term import FlowTermLaw
 from ...components.laws._linear_program import _LinearProgramLaw
-from ...components.laws._neighbor_reduction import _NeighborReduction
-from ...components.laws._reduction import _Reduction
+from ...components.laws._reduction import _NeighborReduction, _Reduction
 from ...components.laws._sample import _SampleLaw
 from ...components.laws._topology_request import _TopologyRequest
 from ...components.laws.utils._cells import cell_operations_in
@@ -77,8 +76,8 @@ from ...errors import (
 from ...types import Array, ProcessKey, VectorFunction
 from .._utils import binding_of, bound_labels, declarations_of, default_of, symbol
 from ..backends import BaseBackend
+from ..compile._laws import _BilinearLaw
 from ..problems import BaseProblem, CompiledElement, Problem
-from ..problems._bilinear_law import BilinearLaw
 from ..problems._composite_system import _CompositeSystem
 from ..problems._field_element import _FieldElement
 from ..problems._group_element import _GroupElement
@@ -87,28 +86,28 @@ from ..problems._neighborhood_kernel import NeighborhoodKernel
 from ..problems._partition import Partition
 from ..problems._topology_kernel import TopologyKernel
 from ._base import FIXES, BaseCompiler, BasePass
+from ._cells import DEGREES
+from ._census import CensusPass
+from ._check_fractional_noise import BROWNIAN_HURST
 from ._compilation import Compilation, _Census, _CensusRecord, _Node
+from ._compile_encounters import CompileEncountersPass
+from ._conserved_noise import ConservedNoisePass
+from ._core import PASSES
 from ._field_lowering import FieldLowering
+from ._flatten import FlattenPass
+from ._fractional_form import FractionalFormPass
 from ._issue import Issue
+from ._kernels import KernelsPass
+from ._lattices import LatticeProblemPass
+from ._layout import LayoutPass
 from ._learning_compiler import _LearningCompiler
+from ._linear_programs import LinearProgramsPass
+from ._noise import NoisePass
 from ._observables import ObservableEvaluator, _HeldReduction
+from ._operator_compiler import OperatorCompiler
+from ._orders import OrdersPass
+from ._reduction_lowering import ReductionLowering
 from ._state_inference import _StateInference
-from .passes._cells import DEGREES
-from .passes._census import CensusPass
-from .passes._check_fractional_noise import BROWNIAN_HURST
-from .passes._compile_encounters import CompileEncountersPass
-from .passes._conserved_noise import ConservedNoisePass
-from .passes._core import PASSES
-from .passes._flatten import FlattenPass
-from .passes._fractional_form import FractionalFormPass
-from .passes._kernels import KernelsPass
-from .passes._lattices import LatticeProblemPass
-from .passes._layout import LayoutPass
-from .passes._linear_programs import LinearProgramsPass
-from .passes._noise import NoisePass
-from .passes._operator_compiler import OperatorCompiler
-from .passes._orders import OrdersPass
-from .passes._reduction_lowering import ReductionLowering
 
 COVARIANCE_TOLERANCE = 1e-12
 PROBABILITY_TOLERANCE = 1e-9
@@ -253,7 +252,7 @@ class PassCompiler(BaseCompiler):
 
     def _set_passes(self) -> None:
         """Set `passes_`, copies of the passes of the compiler or of the default ones."""
-        passes = self.passes if self.passes is not None else [item() for item in PASSES]
+        passes = self.passes if self.passes is not None else PASSES
         self.passes_ = tuple(clone(item) for item in passes)
 
     def _get_census_of(self, system: _CompositeSystem, nodes: list[_Node] | None = None) -> Compilation:
@@ -1068,7 +1067,7 @@ class PassCompiler(BaseCompiler):
                     heapq.heappush(ready, target)
         if len(ordered) < len(passes):
             names = ', '.join(type(item).__name__ for index, item in enumerate(passes) if index not in set(ordered))
-            error_msg = f'The passes {names} read each other\'s fields in a cycle. Split one of them.'
+            error_msg = f"The passes {names} read each other's fields in a cycle. Split one of them."
             raise PipelineError(error_msg)
         return [passes[index] for index in ordered]
 
@@ -1107,10 +1106,7 @@ class PassCompiler(BaseCompiler):
         message = (
             f'The interaction runs on the layer {layer!r}, which the network does not have. Its layers are {known}.'
         )
-        fix = (
-            f'Name one of the layers {known}, or add the layer with '
-            f'`NetworkSpace(graph, layers={{{layer!r}: ...}})`.'
-        )
+        fix = f'Name one of the layers {known}, or add the layer with `NetworkSpace(graph, layers={{{layer!r}: ...}})`.'
         return [Issue('binding', node.path, message, fix)]
 
     @staticmethod
@@ -2376,7 +2372,7 @@ class PassCompiler(BaseCompiler):
         return float(value) if value.is_numeric() else None
 
     @staticmethod
-    def _get_unnormalized(law: BilinearLaw) -> list[tuple[int, int, float]]:
+    def _get_unnormalized(law: _BilinearLaw) -> list[tuple[int, int, float]]:
         """Return the activities of the encounters whose probabilities do not sum to one.
 
         The activities are candidate and field activities, and the probabilities are those of the outcomes.
@@ -2413,7 +2409,7 @@ class PassCompiler(BaseCompiler):
         issues = []
         for record in Compilation._get_required(compilation.census, 'census').records:
             law = record.law
-            if not isinstance(law, BilinearLaw):
+            if not isinstance(law, _BilinearLaw):
                 continue
             found = PassCompiler._get_unnormalized(law)
             if not found:

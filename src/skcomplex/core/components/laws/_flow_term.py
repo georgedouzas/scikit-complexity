@@ -10,8 +10,7 @@ from sage.all__sagemath_symbolics import SR, Expression
 
 from ...errors import ValidationError
 from ..spaces._lattice import BOUNDARIES
-from ._ordered_rate import _OrderedRateLaw
-from ._rate import RateLaw
+from ._rate import RateLaw, _OrderedRateLaw
 from ._update import UpdateLaw
 from .utils._reductions import shift_member
 

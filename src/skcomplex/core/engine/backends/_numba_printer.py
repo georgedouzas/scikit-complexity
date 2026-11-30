@@ -18,16 +18,12 @@ from ...errors import BackendError, ValidationError
 from .._utils import symbols_of
 from ..enums import ReadKind
 from ..problems import BasePrinter
-from ..problems._edge_row_search import EdgeRowSearch
-from ..problems._edge_search import EdgeSearch
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._law_kernel import LawKernel, _Output
-from ..problems._metric_search import MetricSearch
+from ..problems._neighbor_search import NeighborSearch
 from ..problems._neighborhood_kernel import NeighborhoodKernel, _ReductionSchedule
-from ..problems._pair_search import PairSearch
 from ..problems._reduction_kernel import ReductionKernel, _Read
 from ..problems._reference import Reference
-from ..problems._static_search import StaticSearch
 from ._base import AUTO_MEMBERS
 from ._numba_components import GIANT, LABEL, LARGEST, SIZE
 
@@ -120,7 +116,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
             names = []
             for index, kernel in enumerate(kernels):
                 name = f'_{label}{index}_'
-                if isinstance(kernel.pairs, EdgeSearch):
+                if kernel.pairs is not None and kernel.pairs.method == 'edges':
                     self._get_edge_kernel(kernel, name, mode)
                 elif kernel.pairs is not None:
                     self._add_pair_kernel(kernel, name, self._is_parallel(kernel, AUTO_MEMBERS))
@@ -309,7 +305,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         return output.target
 
     @staticmethod
-    def _get_pair_search_of(kernel: LawKernel) -> PairSearch:
+    def _get_pair_search_of(kernel: LawKernel) -> NeighborSearch:
         """Return the pair search of a pair kernel.
 
         Args:
@@ -324,7 +320,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
             TypeError:
                 The kernel holds no pair search.
         """
-        if not isinstance(kernel.pairs, PairSearch):
+        if kernel.pairs is None or kernel.pairs.method != 'pairs':
             error_msg = f'A pair kernel holds a pair search, not a {type(kernel.pairs).__name__}.'
             raise TypeError(error_msg)
         return kernel.pairs
@@ -395,7 +391,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
             if (reference := kernel.references.get(item)) is not None and NumbaPrinter._is_shared(reference)
         ]
 
-    def _get_edge_rows(self, search: EdgeSearch) -> tuple[str, list[str]]:
+    def _get_edge_rows(self, search: NeighborSearch) -> tuple[str, list[str]]:
         """Return the edge count code and the lines that read the ends of the edge `_m_`.
 
         The ends are `_a_` and `_b_`.
@@ -407,6 +403,8 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
                 f'{pad}_a_ = int(p[_L{2 * first}_ + _m_])',
                 f'{pad}_b_ = int(p[_L{2 * second}_ + _m_])',
             ]
+        assert search.sources is not None
+        assert search.targets is not None
         digest = hashlib.sha256(search.sources.tobytes() + search.targets.tobytes()).hexdigest()[:16]
         first = self._get_data_slot(f'__edge_sources_{digest}', search.sources)
         second = self._get_data_slot(f'__edge_targets_{digest}', search.targets)
@@ -449,7 +447,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
 
         It is its outputs times its rows.
         """
-        if isinstance(kernel.pairs, EdgeSearch):
+        if kernel.pairs is not None and kernel.pairs.method == 'edges':
             rows, _ = self._get_edge_rows(kernel.pairs)
             return f'{len(kernel.outputs)} * L[{rows[2:-1]}]'
         if any(NumbaPrinter._is_gathered(reference) for reference in kernel.references.values()):
@@ -474,6 +472,8 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         They are added within the cutoff.
         """
         pairs = self._get_pair_search_of(kernel)
+        assert pairs.first is not None
+        assert pairs.second is not None
         pad = INDENT * depth
         lines = []
         for column in range(pairs.first.columns):
@@ -517,6 +517,8 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         own = 'a' if loop == '_a_' else 'b'
         second_positions = 'positions_a' if same else 'positions_b'
         pairs = self._get_pair_search_of(kernel)
+        assert pairs.first is not None
+        assert pairs.second is not None
         n_dim = pairs.first.columns
         lines = [f'{INDENT}for _i_ in prange(rows_{loop}):', f'{INDENT * 2}{loop} = order_{own}[_i_]']
         lines += [f'{INDENT * 2}_acc{index}_ = 0.0' for index, _ in outputs]
@@ -680,8 +682,11 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         The neighbours are found in the bounded cell grids.
         """
         pairs = self._get_pair_search_of(kernel)
+        assert pairs.first is not None
+        assert pairs.second is not None
         same = pairs.first == pairs.second
         columns = pairs.first.columns
+        assert pairs.cutoff is not None
         if isinstance(pairs.cutoff, float):
             read = repr(pairs.cutoff)
         else:
@@ -723,7 +728,8 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         Its laws read the ends and the edge member.
         """
         search = kernel.pairs
-        assert isinstance(search, EdgeSearch)
+        assert search is not None
+        assert search.method == 'edges'
         rows, ends = self._get_edge_rows(search)
         lines = ['@njit(cache=CACHE)', f'def {name}(t, x, p, L, out, offset):', f'{INDENT}rows = {rows}']
         lines += self._get_single_reads(kernel, kernel.outputs)
@@ -940,7 +946,9 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         They give rows `_ip<k>_` and neighbours `_ix<k>_`.
         """
         search = reduction.search
-        if isinstance(search, StaticSearch):
+        if search.method == 'static':
+            assert search.indptr is not None
+            assert search.indices is not None
             rows = self._get_data_slot(f'__neighbours_{index}_indptr', search.indptr)
             neighbours = self._get_data_slot(f'__neighbours_{index}_indices', search.indices)
             lines = [
@@ -951,7 +959,10 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
                 edges = self._get_data_slot(f'__neighbours_{index}_edges', search.edges)
                 lines.append(f'{INDENT}_ie{index}_ = L[_L{2 * edges}_ : _L{2 * edges}_ + _L{2 * edges + 1}_]')
             return lines
-        if isinstance(search, EdgeRowSearch):
+        if search.method == 'edge_rows':
+            assert search.source is not None
+            assert search.target is not None
+            assert search.active is not None
             starts = ', '.join(
                 f'_L{2 * self._get_slot(entry)}_' for entry in (search.source, search.target, search.active)
             )
@@ -960,7 +971,9 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
                 f'({search.directed}, {search.center}))'
             )
             return [f'{INDENT}_ip{index}_, _ix{index}_, _ie{index}_ = {call}']
-        assert isinstance(search, MetricSearch)
+        assert search.method == 'metric'
+        assert search.positions is not None
+        assert search.neighbourhood is not None
         placed = search.positions if isinstance(search.positions, tuple) else (search.positions,)
         columns = sum(entry.columns for entry in placed)
         periods = search.periods if search.periods is not None else (1.0,) * columns
@@ -1031,7 +1044,9 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         if not pair.image:
             return value
         search = reduction.search
-        assert isinstance(search, MetricSearch)
+        assert search.method == 'metric'
+        assert search.positions is not None
+        assert search.neighbourhood is not None
         assert search.periods is not None
         period = repr(float(search.periods[read.column if pair.axis is None else pair.axis]))
         own = f'{vector}[{start} + _i_ * {read.stride} + {read.column}]'

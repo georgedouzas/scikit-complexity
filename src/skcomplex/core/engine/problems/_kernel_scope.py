@@ -14,8 +14,9 @@ from sage.all__sagemath_symbolics import Expression
 from ...errors import ValidationError
 from ...types import Indices
 from ._field_element import _FieldElement
+from ._neighbor_search import NeighborSearch
 from ._problem import Problem
-from ._reference import PairsSearch, Reference
+from ._reference import Reference
 
 
 @dataclass(frozen=True)
@@ -126,7 +127,7 @@ class KernelScope:
     namespace: SimpleNamespace
     references: Mapping[Expression, Reference]
     rows: int
-    pairs: PairsSearch | None = None
+    pairs: NeighborSearch | None = None
     roles: dict[str, str | tuple[str, ...]] = field(default_factory=dict)
     group: str | None = None
     groups: dict[str, int] = field(default_factory=dict)

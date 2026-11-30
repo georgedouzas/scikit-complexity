@@ -21,10 +21,8 @@ from ..base import _BaseEstimator
 from ..enums import SymmetryKind
 from ..errors import LabelError, ValidationError
 from ..types import Role, WienerProcess
-from ._declared_variable import _DeclaredVariable
-from ._parameter import _Parameter
-from ._role_binding import RoleBinding, _Declaration
-from ._state import _State
+from ._declared_variable import _Declaration, _DeclaredVariable, _Parameter, _State
+from ._role_binding import RoleBinding
 from ._tensor_entries import TENSOR_DIMENSIONS
 
 MATRIX_AXES = 2

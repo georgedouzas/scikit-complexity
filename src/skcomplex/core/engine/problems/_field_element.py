@@ -10,7 +10,7 @@ import numpy as np
 from sage.structure.element import Matrix
 
 from ...components import TensorEntries
-from ...components._state import _State
+from ...components._declared_variable import _State
 from ...components.elements import BaseElement
 from ...components.spaces import BaseSpace, CellComplexSpace, LatticeSpace, NetworkSpace
 from ...components.spaces._lattice import _FiniteVolumeScheme

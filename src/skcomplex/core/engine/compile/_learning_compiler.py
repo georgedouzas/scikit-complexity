@@ -30,9 +30,9 @@ from ..problems._learning_problem import LearningProblem
 from ..types import TracedArray, TracedFunction
 from ._base import BaseCompiler
 from ._compilation import Compilation
+from ._functions import FunctionsPass
 from ._issue import Issue
 from ._observables import ObservableEvaluator
-from .passes._functions import FunctionsPass
 
 DIFFERENTIABLE = (ConstraintLaw, RateLaw, UpdateLaw)
 INNER_FORMS = (FormKind.DISCRETE, FormKind.ODE)

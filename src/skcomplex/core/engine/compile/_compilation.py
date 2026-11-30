@@ -50,7 +50,7 @@ from ..problems._reference import Reference
 from ..problems._topology_kernel import TopologyKernel
 from ..problems._transfer_network import TransferNetwork, _CompiledDelay, _CompiledFlow
 from ._issue import Issue
-from ._renewal_law import RenewalLaw
+from ._laws import _RenewalLaw
 
 TIME_FUNCTIONS = ('derivative', 'lag', 'delayed')
 ACTIVE = '_active'
@@ -600,7 +600,7 @@ class _BoundRenewal:
     """
 
     spec: KernelScope
-    law: RenewalLaw
+    law: _RenewalLaw
     label: str
     group: str
     entry: Entry

@@ -9,8 +9,7 @@ import numpy as np
 import numpy.typing as npt
 from sklearn.base import clone
 
-from ..components._parameter import _Parameter
-from ..components._state import _State
+from ..components._declared_variable import _Parameter, _State
 from ..components.elements import BaseElement, Element
 from ..engine._utils import declared_variables
 from ..engine.problems._compiled_element import _Variable

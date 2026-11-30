@@ -9,7 +9,7 @@ from typing import ClassVar, Self
 from ..._tags import Tags
 from ...errors import ValidationError
 from ...types import Visual
-from .._state import _State
+from .._declared_variable import _State
 from ..base import BaseComponent
 from ..laws import BaseLaw
 from ..spaces import BaseSpace

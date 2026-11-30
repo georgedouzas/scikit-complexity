@@ -13,7 +13,6 @@ from ...errors import SolverError
 from ...types import Array, Indices, IntArray
 from ..problems import Problem
 from ..problems._encounter_kernel import EncounterKernel
-from ..problems._kinetic_problem import KineticProblem
 from ._solver import Solver
 
 
@@ -67,12 +66,12 @@ class KineticSolver(Solver):
         self.n = n
         self.dt = dt
 
-    def _check_problem(self, problem: Problem) -> KineticProblem:
+    def _check_problem(self, problem: Problem) -> Problem:
         """Return a problem of encounter laws.
 
         An error is raised for laws other than encounters, or no encounter.
         """
-        if not isinstance(problem, KineticProblem) or not problem.encounters:
+        if not problem.encounters:
             error_msg = 'KineticSolver samples encounter laws, but the problem has none. Use an ODE solver.'
             raise SolverError(error_msg)
         if any(encounter.positions > 1 or not encounter.field.size for encounter in problem.encounters):
@@ -91,8 +90,7 @@ class KineticSolver(Solver):
             raise SolverError(error_msg)
         if not (isinstance(self.n, int) and self.n > 0 and self.dt > 0):
             error_msg = (
-                f'KineticSolver needs a positive integer n and a positive dt, not n = {self.n!r} and '
-                f'dt = {self.dt!r}.'
+                f'KineticSolver needs a positive integer n and a positive dt, not n = {self.n!r} and dt = {self.dt!r}.'
             )
             raise SolverError(error_msg)
         return problem

@@ -8,9 +8,7 @@ from collections.abc import Mapping
 from dataclasses import replace
 from typing import Self
 
-from ...components._declared_variable import _DeclaredVariable
-from ...components._parameter import _Parameter
-from ...components._state import _State
+from ...components._declared_variable import _DeclaredVariable, _Parameter, _State
 from ...components.elements import Element
 from ...components.spaces import BaseSpace
 from ...errors import ValidationError
