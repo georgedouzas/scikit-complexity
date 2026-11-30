@@ -175,6 +175,14 @@ def test_get_tags_reads_the_laws_of_a_one_off_interaction_once_prepared() -> Non
     assert (tags.laws, tags.law_forms, tags.time, tags.form) == ({'update'}, {'map'}, {'discrete'}, 'discrete map')
 
 
+def test_get_tags_drops_the_learned_tags_once_a_parameter_changes() -> None:
+    """A parameter set after `prepare` makes the system give its declared tags, not the tags of the old compile."""
+    flip = Interaction('flip', roles={'target': 'voter'}, laws=lambda s: [UpdateLaw(s.target.n, 1 - s.target.n)])
+    system = System(elements=[Element('voter', values={'n': 0})], interactions=[flip]).prepare()
+    assert system.get_tags().system_tags.laws == {'update'}
+    assert system.set_params(dt=0.5).get_tags().system_tags.laws is None
+
+
 def test_get_tags_of_a_system_that_trains_reads_its_form() -> None:
     """The tags of a prepared system that trains a nested network name the form of learning by gradient steps."""
     assert ElmanNetworkSystem().prepare().get_tags().system_tags.form == 'learning by gradient steps'

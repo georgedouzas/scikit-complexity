@@ -177,9 +177,11 @@ class BaseSystem(BaseComponent[None]):
         A prepared system gives the tags its compile learned, with the kinds and forms of the laws, the noise, and the
         form of the problem. A system not prepared gives the tags its components declare, so the kinds of laws that
         interactions learn only when they are prepared, such as those of `Interaction('flip', laws=...)`, are unknown
-        until `prepare`, which compiles the system once anyway.
+        until `prepare`, which compiles the system once anyway. A system whose parameters changed since `prepare` gives
+        the tags its components declare, since the learned tags may no longer hold.
         """
-        learned = getattr(self.system_, '_tags', None) if getattr(self, '_prepared', False) else None
+        current = getattr(self, '_prepared', False) and not self._get_changed()
+        learned = getattr(self.system_, '_tags', None) if current else None
         if isinstance(learned, Tags):
             return learned
         return self._get_composite().get_tags()
@@ -187,6 +189,11 @@ class BaseSystem(BaseComponent[None]):
     def _get_values(self) -> dict[str, object]:
         """Return the parameters of the system and of its components by name."""
         return self.get_params(deep=True)
+
+    def _get_changed(self) -> list[str]:
+        """Return the names of the parameters that changed since the system was prepared."""
+        prepared: dict[str, object] = getattr(self, '_prepared_from', {})
+        return [name for name, value in self._get_values().items() if not self._is_equal(prepared.get(name), value)]
 
     def _check_prepared(self) -> None:
         """Raise an error for a system not prepared, or changed since it was prepared.
@@ -198,8 +205,7 @@ class BaseSystem(BaseComponent[None]):
         if not getattr(self, '_prepared', False):
             error_msg = f'The system {self.label!r} must be prepared before it simulates. Call `prepare()` first.'
             raise NotPreparedError(error_msg)
-        prepared: dict[str, object] = getattr(self, '_prepared_from', {})
-        changed = [name for name, value in self._get_values().items() if not self._is_equal(prepared.get(name), value)]
+        changed = self._get_changed()
         if changed:
             error_msg = (
                 f'The parameters {", ".join(changed)} of the system {self.label!r} changed since it was prepared. '
