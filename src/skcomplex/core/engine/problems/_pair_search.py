@@ -16,10 +16,11 @@ from ._run_state import RunState
 class PairSearch(BaseSearch):
     """A search of the pairs of members of two groups that are closer than a cutoff.
 
-    An interaction with `within=RadiusNeighborhood(r)` runs its laws once for every pair of members closer than `r`,
-    such as two molecules that repel each other. The search reads the positions of both groups at every evaluation and
-    returns the pairs, with distances that wrap around a periodic box when it has one. It finds the colliding molecules
-    of a gas, the pedestrians of two crowds who avoid each other, and the cells of a tissue that touch.
+    An interaction with `within=Neighborhood('radius', {'radius': r})` runs its laws once for every pair of members
+    closer than `r`, such as two molecules that repel each other. The search reads the positions of both groups at every
+    evaluation and returns the pairs, with distances that wrap around a periodic box when it has one. It finds the
+    colliding molecules of a gas, the pedestrians of two crowds who avoid each other, and the cells of a tissue that
+    touch.
 
     Read more in the user guide, under Spaces.
 

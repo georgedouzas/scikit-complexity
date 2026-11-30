@@ -17,8 +17,7 @@ from ...enums import BoundaryKind
 from ...errors import ValidationError
 from ._base import BaseNeighborhood, BaseSpace
 from ._continuous import AXES
-from ._lattice_neighborhood import LatticeNeighborhood
-from ._radius import RadiusNeighborhood
+from ._neighborhood import Neighborhood
 
 BOUNDARIES = (BoundaryKind.PERIODIC, BoundaryKind.FIXED, BoundaryKind.REFLECTING)
 GEOMETRIES = ('square', 'triangular')
@@ -321,9 +320,9 @@ class LatticeSpace(BaseSpace):
         """Check whether the space has sites joined by neighbours, which its cells are."""
         return True
 
-    def _get_default_neighborhood(self) -> RadiusNeighborhood:
+    def _get_default_neighborhood(self) -> Neighborhood:
         """Return the neighbourhood agents query, the unit ball under the lattice metric."""
-        return RadiusNeighborhood(1, metric=self.metric_)
+        return Neighborhood('radius', {'radius': 1, 'metric': self.metric_})
 
     def _get_index_table(self, neighborhood: BaseNeighborhood) -> npt.NDArray[np.intp]:
         """Return the member index of every neighbour of every site.
@@ -361,12 +360,15 @@ class LatticeSpace(BaseSpace):
             table[:, column] = np.where(outside, self.size_, flat)
         return table
 
-    def _get_ball(self, radius: int) -> LatticeNeighborhood:
+    def _get_ball(self, radius: int) -> Neighborhood:
         """Return the box of offsets within a radius along every dimension.
 
         It is the Chebyshev ball with the site itself in its lexicographic place, on both geometries.
         """
-        return LatticeNeighborhood(tuple(itertools.product(range(-radius, radius + 1), repeat=self.n_dim_)))
+        return Neighborhood(
+            'lattice',
+            {'offsets': tuple(itertools.product(range(-radius, radius + 1), repeat=self.n_dim_))},
+        )
 
     def _get_neighbor_pairs(self, layer: str | None = None) -> list[tuple[int, int]]:
         """Return the pairs of distinct sites one step apart along a dimension.

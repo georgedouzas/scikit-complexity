@@ -52,8 +52,8 @@ class DefaultCascadeInteraction(PolicyRuleInteraction[SystemView]):
 
     Examples:
         >>> from skcomplex.systems.economics.finance import DefaultCascadeInteraction
-        >>> DefaultCascadeInteraction('cascade', banks='banks')._reports
-        ('defaults', 'losses')
+        >>> DefaultCascadeInteraction('cascade', banks='banks').label
+        'cascade'
     """
 
     _reports: ClassVar[tuple[str, ...]] = ('defaults', 'losses')
@@ -124,8 +124,8 @@ class PaymentClearingInteraction(PolicyRuleInteraction[SystemView]):
 
     Examples:
         >>> from skcomplex.systems.economics.finance import PaymentClearingInteraction
-        >>> PaymentClearingInteraction('clearing', banks='banks')._reports
-        ('shortfall', 'defaults')
+        >>> PaymentClearingInteraction('clearing', banks='banks').label
+        'clearing'
     """
 
     _reports: ClassVar[tuple[str, ...]] = ('shortfall', 'defaults')

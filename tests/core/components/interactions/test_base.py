@@ -23,11 +23,7 @@ from skcomplex.core.components.laws import (
 )
 from skcomplex.core.components.laws._local_rule import _TotalisticRule
 from skcomplex.core.components.laws.utils import clip
-from skcomplex.core.components.spaces import (
-    ContinuousSpace,
-    LatticeSpace,
-    RadiusNeighborhood,
-)
+from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.solvers import RK4Solver, VelocityVerletSolver
 from skcomplex.core.errors import ParameterShapeError, SpaceError, ValidationError
@@ -565,7 +561,7 @@ class ParityInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the parity of the cells as a local rule."""
         super()._prepare(context)
-        neighborhood = RadiusNeighborhood(1, center=True)
+        neighborhood = Neighborhood('radius', {'radius': 1, 'center': True})
         self.laws_ = [
             UpdateLaw(
                 context.target.alive,
@@ -893,7 +889,12 @@ def _lennard_jones_gas(laws, backend, masses=None):
     space = ContinuousSpace(n_dim=2)
     values = {'x': grid + rng.normal(0, 0.05, (16, 2)), "x'": rng.normal(0, 0.5, (16, 2))} | (masses or {})
     gas = Element('gas', values=values, size=16, space=space)
-    pairs = Interaction('lj', roles={'first': 'gas', 'second': 'gas'}, within=RadiusNeighborhood(2.5), laws=laws)
+    pairs = Interaction(
+        'lj',
+        roles={'first': 'gas', 'second': 'gas'},
+        within=Neighborhood('radius', {'radius': 2.5}),
+        laws=laws,
+    )
     solver = VelocityVerletSolver(dt=0.005)
     system = System(elements=[gas], interactions=[pairs], space=space, solver=solver, backend=backend())
     return system.prepare().simulate(until=0.5, dt=0.05).get_values('gas.x')
@@ -922,7 +923,7 @@ def test_pair_energy_with_targets_is_rejected():
     pairs = Interaction(
         'soft',
         roles={'first': 'gas', 'second': 'gas'},
-        within=RadiusNeighborhood(2.0),
+        within=Neighborhood('radius', {'radius': 2.0}),
         laws=lambda s: [ObjectiveLaw(_distance(s)[1] ** 2, s.first.x[0])],
     )
     with pytest.raises(ValidationError, match='names targets or controls'):

@@ -1262,7 +1262,7 @@ class ScopesPass(BasePass):
         period = getattr(interaction, 'period', None)
         period = period if period is not None else ScopesPass._get_space_period(node)
         within = interaction._get_within()
-        cutoff = block.entries['cutoff'] if within is None else float(within.prepare().radius)
+        cutoff = block.entries['cutoff'] if within is None else within._get_number('radius')
         pairs = PairSearch(first.entries[position], second.entries[position], cutoff, period).prepare()
         namespace = SimpleNamespace(
             t=time,

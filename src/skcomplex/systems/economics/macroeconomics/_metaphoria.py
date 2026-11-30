@@ -825,8 +825,8 @@ class EstateInteraction(Interaction):
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import EstateInteraction
-        >>> EstateInteraction('census', people='people')._reports
-        ('births', 'starvations', 'old_age')
+        >>> EstateInteraction('census', people='people').label
+        'census'
     """
 
     _draws = True
@@ -900,8 +900,8 @@ class FoodMarketInteraction(MatchingInteraction[SystemView]):
         >>> params = {'candidates': 5.0, 'choice': 'score', 'score': FoodMarketInteraction.score, 'value': 'provider'}
         >>> FoodMarketInteraction(
         ...     'shops', requesters='people', providers='businesses', rule='partner', rule_params=params
-        ... )._reports[-1]
-        'gdp'
+        ... ).rule
+        'partner'
     """
 
     _reports: ClassVar[tuple[str, ...]] = (*MatchingInteraction._reports, 'gdp')

@@ -15,7 +15,7 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.spaces import BaseSpace, LatticeNeighborhood, LatticeSpace
+from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -23,7 +23,7 @@ from ....core.types import Array, Role
 
 TAKEOVER = 3
 KEEP = 2
-NEIGHBORS = LatticeNeighborhood(((0, 0), (0, 1), (0, -1), (1, 0), (-1, 0)))
+NEIGHBORS = Neighborhood('lattice', {'offsets': ((0, 0), (0, 1), (0, -1), (1, 0), (-1, 0))})
 
 
 class WorkplaceElement(Element):

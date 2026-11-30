@@ -13,7 +13,7 @@ from sage.sets.real_set import RealSet
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import hyperedges, neighbors
-from ....core.components.spaces import ContinuousSpace, RadiusNeighborhood
+from ....core.components.spaces import ContinuousSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -156,7 +156,7 @@ class MorseAlignmentInteraction(Interaction):
         slope = -s.C_r / s.l_r * exp(-rho / s.l_r) + s.C_a / s.l_a * exp(-rho / s.l_a)
         cutoff = (1 - rho**2 / self.R**2) ** 2
         term = cutoff * (slope * offset / rho + s.gamma * exp(-rho / s.l_v) * (other.diff(t) - x.diff(t)))
-        self.laws_ = [RateLaw(x.diff(t, 2), neighbors(term, neighborhood=RadiusNeighborhood(self.R)))]
+        self.laws_ = [RateLaw(x.diff(t, 2), neighbors(term, neighborhood=Neighborhood('radius', {'radius': self.R})))]
 
 
 class FlankingInteraction(Interaction):
@@ -223,7 +223,12 @@ class FlankingInteraction(Interaction):
             relative += other.x.diff(t) - member.x.diff(t)
         cosine = directions[0].dot_product(directions[1])
         term = s.kappa_v * weight * (1 - cosine) / 2 * relative / 2
-        self.laws_ = [RateLaw(member.x.diff(t, 2), hyperedges(term, size=3, neighborhood=RadiusNeighborhood(self.R)))]
+        self.laws_ = [
+            RateLaw(
+                member.x.diff(t, 2),
+                hyperedges(term, size=3, neighborhood=Neighborhood('radius', {'radius': self.R})),
+            ),
+        ]
 
 
 class EncirclementInteraction(Interaction):
@@ -290,7 +295,12 @@ class EncirclementInteraction(Interaction):
             directions += offset / rho
             relative += other.x.diff(t) - member.x.diff(t)
         term = s.kappa_4 * weight * (1 - directions.dot_product(directions) / 9) * relative / 3
-        self.laws_ = [RateLaw(member.x.diff(t, 2), hyperedges(term, size=4, neighborhood=RadiusNeighborhood(self.R)))]
+        self.laws_ = [
+            RateLaw(
+                member.x.diff(t, 2),
+                hyperedges(term, size=4, neighborhood=Neighborhood('radius', {'radius': self.R})),
+            ),
+        ]
 
 
 class ManyBodyAlignmentSwarmSystem(BaseSystem):

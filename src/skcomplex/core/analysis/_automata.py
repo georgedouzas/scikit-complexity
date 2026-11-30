@@ -28,7 +28,7 @@ from ..components.laws import (
     UpdateLaw,
 )
 from ..components.laws._local_rule import _LinearRule, _LocalRuleLaw, _OuterTotalisticRule, _TableRule, _TotalisticRule
-from ..components.spaces import BaseNeighborhood, BaseSpace, LatticeNeighborhood, LatticeSpace
+from ..components.spaces import BaseNeighborhood, BaseSpace, LatticeSpace, Neighborhood
 from ..engine.compile._pass_compiler import PassCompiler
 from ..engine.problems._composite_system import _CompositeSystem
 from ..engine.problems._declared_element import _DeclaredElement
@@ -1022,7 +1022,7 @@ def _ball_neighborhood(automaton: _Automaton, radius: int) -> BaseNeighborhood:
     It has fixed slots, such as a box of offsets or a ball of group elements.
     """
     reach = automaton.law._get_neighborhood(_fitted(automaton.space))
-    if isinstance(automaton.space, LatticeSpace) and not isinstance(reach, LatticeNeighborhood):
+    if isinstance(automaton.space, LatticeSpace) and not (isinstance(reach, Neighborhood) and reach.kind == 'lattice'):
         error_msg = 'An inverse is searched on a lattice with a neighbourhood of offsets or on a group space.'
         raise AnalysisError(error_msg)
     ball = automaton.space._get_ball(radius)
@@ -1553,11 +1553,11 @@ def _get_polynomial(automaton: _Automaton) -> LaurentPolynomial:
     """
     rule = _get_linear_rule(automaton)
     reach = automaton.law._get_neighborhood(_fitted(automaton.space))
-    if not isinstance(reach, LatticeNeighborhood):
+    if not (isinstance(reach, Neighborhood) and reach.kind == 'lattice'):
         error_msg = 'A Laurent polynomial describes a linear automaton on a lattice, with offsets.'
         raise AnalysisError(error_msg)
     field = rule.sage_field
-    offsets = reach.prepare().offsets_
+    offsets = reach._get_offsets() or ()
     ring = LaurentPolynomialRing(field, [f'x{axis}' for axis in range(len(offsets[0]))])
     terms = (
         field(QQ(coefficient)) * np.prod([variable**step for variable, step in zip(ring.gens(), offset, strict=True)])

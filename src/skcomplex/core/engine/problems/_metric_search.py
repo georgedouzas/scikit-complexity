@@ -4,7 +4,6 @@
 # License: MIT
 
 
-import math
 from dataclasses import dataclass
 
 import numpy as np
@@ -12,7 +11,7 @@ import numpy.typing as npt
 from scipy.spatial import Delaunay, QhullError, cKDTree
 
 from ...components import Entry
-from ...components.spaces import DelaunayNeighborhood, NearestNeighborhood, RadiusNeighborhood
+from ...components.spaces import Neighborhood
 from ...types import Array, Indices
 from ..types import EdgesFound, Pairs
 from ._base import BaseSearch
@@ -97,14 +96,14 @@ class MetricSearch(BaseSearch):
         >>> from skcomplex.systems.physics.statistical_mechanics import LennardJonesFluidSystem
         >>> search = LennardJonesFluidSystem().prepare().simulate(until=0).problem.neighbourhoods[0].search
         >>> type(search).__name__, search.neighbourhood
-        ('MetricSearch', RadiusNeighborhood(radius=2.5))
+        ('MetricSearch', Neighborhood(kind='radius', kind_params={'radius': 2.5}))
     """
 
     pairs_: EdgesFound
 
     def __init__(
         self,
-        neighbourhood: RadiusNeighborhood | NearestNeighborhood | DelaunayNeighborhood,
+        neighbourhood: Neighborhood,
         positions: Entry | tuple[Entry, ...],
         periods: tuple[float, ...] | None = None,
         direction: _Direction | None = None,
@@ -183,18 +182,18 @@ class MetricSearch(BaseSearch):
         size = positions.shape[0]
         tree = cKDTree(positions, boxsize=np.asarray(self.periods) if self.periods is not None else None)
         neighbourhood = self.neighbourhood
-        if isinstance(neighbourhood, DelaunayNeighborhood):
+        if neighbourhood.kind == 'delaunay':
             readers, others = self._get_delaunay(positions, self.periods)
-        elif isinstance(neighbourhood, NearestNeighborhood):
-            readers, others = self._get_nearest(tree, positions, neighbourhood.k)
+        elif neighbourhood.kind == 'nearest':
+            readers, others = self._get_nearest(tree, positions, int(neighbourhood._get_number('k')))
         else:
-            pairs = tree.query_pairs(neighbourhood.radius, output_type='ndarray').astype(np.intp)
+            pairs = tree.query_pairs(neighbourhood._get_number('radius'), output_type='ndarray').astype(np.intp)
             readers = np.concatenate([pairs[:, 0], pairs[:, 1]])
             others = np.concatenate([pairs[:, 1], pairs[:, 0]])
-            if isinstance(neighbourhood, RadiusNeighborhood) and float(neighbourhood.angle) < math.pi:
+            if neighbourhood._is_cone():
                 keep = self._get_inside(x, q, readers, others, neighbourhood)
                 readers, others = readers[keep], others[keep]
-        if neighbourhood.center:
+        if neighbourhood._get_center():
             readers, others = self._copy_with_center(readers, others, size)
         self.pairs_ = (*self._get_rows(readers, others, size), None)
 
@@ -247,7 +246,7 @@ class MetricSearch(BaseSearch):
         q: Array,
         readers: Indices,
         others: Indices,
-        cone: RadiusNeighborhood,
+        cone: Neighborhood,
     ) -> npt.NDArray[np.bool_]:
         """Return whether every pair has its neighbour inside the reader's cone."""
         assert self.direction is not None
@@ -255,7 +254,7 @@ class MetricSearch(BaseSearch):
         direction = self.direction.get_vectors(x, q)[readers]
         dot = np.sum(direction * separation, axis=1)
         norms = np.sqrt(np.sum(direction * direction, axis=1)) * np.sqrt(np.sum(separation * separation, axis=1))
-        return dot >= np.cos(cone.angle) * norms
+        return dot >= np.cos(cone._get_number('angle')) * norms
 
     @staticmethod
     def _get_rows(readers: Indices, others: Indices, size: int) -> Pairs:

@@ -464,8 +464,8 @@ universes, where they are decidable: periodic configurations on a torus or a fin
 It does not decide them on infinite groups. A cellular automaton is a `System` whose interaction sets an
 [`UpdateLaw`](../core_components/laws.md#updatelaw) with a neighbourhood, and the analysis reads the system. The cells
 allow the values 0 and 1, written in `Annotated`. The first system is the Game of Life on a torus of 6 by 6 cells,
-whose rule a [`RadiusNeighborhood`](../core_components/spaces.md#radiusneighborhood) of the eight surrounding cells
-reads.
+whose rule a [`Neighborhood`](../core_components/spaces.md#neighborhood) of the kind `'radius'` with the eight
+surrounding cells reads.
 
 ```python
 from typing import Annotated
@@ -474,7 +474,7 @@ from skcomplex.core.analysis import automaton
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import LatticeNeighborhood, LatticeSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.core.systems import System
 
 
@@ -494,7 +494,7 @@ def cellular_automaton(space, neighborhood, value, rule, alive=0):
 
 
 life_rule = {(0, 3): 1, (1, 2): 1, (1, 3): 1}
-moore = RadiusNeighborhood(1, metric='chebyshev')
+moore = Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'})
 life = cellular_automaton(LatticeSpace((6, 6)), moore, life_rule, rule='outer-totalistic')
 automaton(life, kind='surjective').surjective
 ```
@@ -507,12 +507,12 @@ automaton(life, kind='garden-of-eden', random_state=0).pattern is not None
 ```
 
 The block returns `True`, a pattern without a preimage. A shift moves every cell one site along a ring of eight cells,
-through a [`LatticeNeighborhood`](../core_components/spaces.md#latticeneighborhood) with the one offset `(1,)`. It is
-reversible, so the kind `'inverse'` finds its inverse, and the kind `'compose'` composes the two.
+through a [`Neighborhood`](../core_components/spaces.md#neighborhood) of the kind `'lattice'` with the one offset
+`(1,)`. It is reversible, so the kind `'inverse'` finds its inverse, and the kind `'compose'` composes the two.
 
 ```python continuation
 ring = LatticeSpace(8)
-right = LatticeNeighborhood(((1,),))
+right = Neighborhood('lattice', {'offsets': ((1,),)})
 shift = cellular_automaton(ring, right, {(1,): 1}, rule='table')
 back = automaton(shift, kind='inverse').inverse
 composition = automaton(shift, kind='compose', second=back).composition
@@ -554,7 +554,7 @@ from skcomplex.core.analysis import automaton
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import LatticeNeighborhood, LatticeSpace
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.core.components import Subshift
 from skcomplex.core.systems import System
 
@@ -573,7 +573,7 @@ def local_rule(label, value, neighborhood, **settings):
     )
 
 
-three = LatticeNeighborhood(((-1,), (0,), (1,)))
+three = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
 laplacian = System(
     elements=[Cells('cells', space=LatticeSpace(5))],
     interactions=[local_rule('laplacian', (1, -2, 1), three, rule='linear', rule_params={'field': 'GF(2)'})],
@@ -602,7 +602,7 @@ patterns, read through the `neighborhood`. The golden mean shift forbids two nei
 the kind `'count'` counts its configurations on windows of one to seven cells.
 
 ```python continuation
-GOLDEN_MEAN = Subshift(LatticeNeighborhood(((0,), (1,))), ((1, 1),))
+GOLDEN_MEAN = Subshift(Neighborhood('lattice', {'offsets': ((0,), (1,))}), ((1, 1),))
 
 
 class GoldenCells(Element):
@@ -633,7 +633,7 @@ every cell holds a value of the alphabet, so it runs from a configuration with a
 
 ```python continuation
 forbidden = [1, 1, 0, 0, 0]
-keep = local_rule('keep', {(1,): 1}, LatticeNeighborhood(((0,),)), rule='table')
+keep = local_rule('keep', {(1,): 1}, Neighborhood('lattice', {'offsets': ((0,),)}), rule='table')
 held = System(elements=[GoldenCells('cells', alive=forbidden, space=LatticeSpace(5))], interactions=[keep])
 automaton(held, kind='admissible', configuration=forbidden).admissible
 ```

@@ -16,7 +16,7 @@ from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, ConstraintLaw
 from ....core.components.laws.utils import neighbors
-from ....core.components.spaces import BaseSpace, ContinuousSpace, RadiusNeighborhood
+from ....core.components.spaces import BaseSpace, ContinuousSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -115,7 +115,10 @@ class GravityContactInteraction(Interaction):
         """
         super()._prepare(s)
         dx, dy = s.target.other.x - s.target.x, s.target.other.y - s.target.y
-        contacts = neighbors((dx**2 + dy**2) ** (-s.gamma / 2), neighborhood=RadiusNeighborhood(self.reach))
+        contacts = neighbors(
+            (dx**2 + dy**2) ** (-s.gamma / 2),
+            neighborhood=Neighborhood('radius', {'radius': self.reach}),
+        )
         self.laws_: list[BaseLaw] = [ConstraintLaw(s.target.contacts == contacts, target=s.target.contacts)]
 
 

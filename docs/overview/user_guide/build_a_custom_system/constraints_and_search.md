@@ -19,7 +19,7 @@ import numpy as np
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import ObjectiveLaw
-from skcomplex.core.components.spaces import LatticeSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.core.engine.solvers import MetropolisSolver
 from skcomplex.core.systems import System
 
@@ -33,7 +33,7 @@ candidates = Element('candidates', values={'x': np.zeros(20), 'T': 1.0}, space=L
 anneal = Interaction('anneal', roles={'target': 'candidates'}, laws=cooled)
 solver = MetropolisSolver(
     moves={'candidates.x': 'gaussian'},
-    neighborhood=RadiusNeighborhood(1, metric='manhattan'),
+    neighborhood=Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'}),
 )
 system = System(elements=[candidates], interactions=[anneal], solver=solver, random_state=0)
 values = system.prepare().simulate(until=200).get_values('candidates.x')

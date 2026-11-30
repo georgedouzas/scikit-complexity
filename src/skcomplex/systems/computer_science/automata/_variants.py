@@ -20,7 +20,7 @@ from sage.sets.real_set import RealSet
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.spaces import BaseSpace, LatticeNeighborhood, LatticeSpace, RadiusNeighborhood
+from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ParameterError
@@ -32,9 +32,9 @@ from ._life_rule import LifeRuleInteraction
 from ._pascal_cell import PascalCellElement
 
 LIFE_RULE = re.compile(r'^B(?P<born>[0-8]*)/S(?P<survive>[0-8]*)$')
-PREDECESSORS = LatticeNeighborhood(((-1,), (0,)))
-ELEMENTARY = LatticeNeighborhood(((-1,), (0,), (1,)))
-VON_NEUMANN = RadiusNeighborhood(1, metric='manhattan', center=True)
+PREDECESSORS = Neighborhood('lattice', {'offsets': ((-1,), (0,))})
+ELEMENTARY = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
+VON_NEUMANN = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
 
 
 class DiffusionCellElement(Element):

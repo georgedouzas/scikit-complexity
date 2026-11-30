@@ -20,7 +20,7 @@ from ....core.components import PowerSeries
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.spaces import BaseSpace, LatticeNeighborhood, LatticeSpace
+from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ParameterError
@@ -31,7 +31,7 @@ from ._groups import free_group
 from ._pascal_cell import PascalCellElement
 
 RATIONAL_SERIES = PowerSeries()
-FORWARD = LatticeNeighborhood(((0,), (1,)))
+FORWARD = Neighborhood('lattice', {'offsets': ((0,), (1,))})
 NO_ELEMENT = -1
 
 

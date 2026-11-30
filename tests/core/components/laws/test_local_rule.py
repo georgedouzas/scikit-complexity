@@ -14,12 +14,7 @@ from skcomplex.core.components.laws._local_rule import (
     _TableRule,
     _TotalisticRule,
 )
-from skcomplex.core.components.spaces import (
-    AdjacencyNeighborhood,
-    LatticeNeighborhood,
-    LatticeSpace,
-    RadiusNeighborhood,
-)
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.core.errors import ValidationError
 from skcomplex.systems.computer_science.automata import Wolfram
 from skcomplex.systems.computer_science.common.automata import (
@@ -36,12 +31,12 @@ def test_local_rule_targets_one_state_or_several_together():
     height, grains = var('height grains')
     assert _LocalRuleLaw(
         height,
-        LatticeNeighborhood(((-1,), (0,), (1,))),
+        Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}),
         _TotalisticRule({2: 1}),
     )._get_targets() == (height,)
     together = _LocalRuleLaw(
         (height, grains),
-        LatticeNeighborhood(((-1,), (0,), (1,))),
+        Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}),
         lambda z, *n: (z, z),
     )
     assert together._get_targets() == (height, grains)
@@ -51,7 +46,7 @@ def test_local_rule_requires_discrete_time_on_sites():
     """Test that a local rule runs in discrete time on a lattice, a network, or another space with sites."""
     tags = _LocalRuleLaw(
         var('cell'),
-        LatticeNeighborhood(((-1,), (0,), (1,))),
+        Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}),
         _TotalisticRule({2: 1}),
     )._get_law_tags()
     assert (tags.kind, tags.form, tags.time, tags.sites) == ('update', 'lattice', {'discrete'}, True)
@@ -64,7 +59,7 @@ def test_local_rule_rejects_an_unknown_schedule():
     with pytest.raises(ValidationError, match='Unknown schedule'):
         _LocalRuleLaw(
             var('cell'),
-            LatticeNeighborhood(((-1,), (0,), (1,))),
+            Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}),
             _TotalisticRule({2: 1}),
             schedule='parallel',
         )._check()
@@ -86,19 +81,24 @@ def _local_map(rule, neighborhood, space, site, states=2):
 def test_run_shift_moves_every_cell_one_site():
     """Test that the shift reads the right neighbour, so every step rolls the ring to the left."""
     configuration = np.array([1, 0, 0, 1, 1, 0])
-    image = _run(_TableRule({(1,): 1}), LatticeNeighborhood(((1,),)), LatticeSpace(6), configuration)
+    image = _run(_TableRule({(1,): 1}), Neighborhood('lattice', {'offsets': ((1,),)}), LatticeSpace(6), configuration)
     np.testing.assert_array_equal(image, np.roll(configuration, -1))
 
 
 def test_run_reads_a_rule_code_through_its_table():
     """Test that a Wolfram code gives rule 90, the sum of the two neighbours modulo 2."""
-    image = _run(Wolfram(90), LatticeNeighborhood(((-1,), (0,), (1,))), LatticeSpace(7), [0, 0, 0, 1, 0, 0, 0])
+    image = _run(
+        Wolfram(90),
+        Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}),
+        LatticeSpace(7),
+        [0, 0, 0, 1, 0, 0, 0],
+    )
     np.testing.assert_array_equal(image, [0, 0, 1, 0, 1, 0, 0])
 
 
 def test_run_outer_totalistic_rule_reads_the_cell_first():
     """Test that Life turns a blinker and keeps the recorded steps of a glider."""
-    space, around = LatticeSpace((5, 5)), RadiusNeighborhood(1, metric='chebyshev')
+    space, around = LatticeSpace((5, 5)), Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'})
     blinker = np.zeros((5, 5), dtype=int)
     blinker[2, 1:4] = 1
     np.testing.assert_array_equal(_run(LIFE, around, space, blinker.ravel()).reshape(5, 5), blinker.T)
@@ -117,10 +117,15 @@ def test_run_keeps_the_values_of_elementary_rules():
     current = np.eye(11, dtype=int)[5]
     rows = [current]
     for _ in range(4):
-        current = _run(Wolfram(90), LatticeNeighborhood(((-1,), (0,), (1,))), space, current)
+        current = _run(Wolfram(90), Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}), space, current)
         rows.append(current)
     assert [np.flatnonzero(row).tolist() for row in rows] == [[5], [4, 6], [3, 7], [2, 4, 6, 8], [1, 9]]
-    assert _local_map(Wolfram(90), LatticeNeighborhood(((-1,), (0,), (1,))), LatticeSpace(3), 1).tolist() == [
+    assert _local_map(
+        Wolfram(90),
+        Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}),
+        LatticeSpace(3),
+        1,
+    ).tolist() == [
         0,
         1,
         0,
@@ -130,9 +135,19 @@ def test_run_keeps_the_values_of_elementary_rules():
         1,
         0,
     ]
-    batch = _run(Wolfram(90), LatticeNeighborhood(((-1,), (0,), (1,))), space, np.eye(11, dtype=int)[:2])
+    batch = _run(
+        Wolfram(90),
+        Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}),
+        space,
+        np.eye(11, dtype=int)[:2],
+    )
     assert [np.flatnonzero(row).tolist() for row in batch] == [[1, 10], [0, 2]]
-    assert _local_map(Wolfram(30), LatticeNeighborhood(((-1,), (0,), (1,))), LatticeSpace(3), 1).tolist() == [
+    assert _local_map(
+        Wolfram(30),
+        Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}),
+        LatticeSpace(3),
+        1,
+    ).tolist() == [
         0,
         1,
         1,
@@ -144,14 +159,24 @@ def test_run_keeps_the_values_of_elementary_rules():
     ]
     current = np.eye(41, dtype=int)[20]
     for _ in range(10):
-        current = _run(Wolfram(30), LatticeNeighborhood(((-1,), (0,), (1,))), LatticeSpace(41), current)
+        current = _run(
+            Wolfram(30),
+            Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}),
+            LatticeSpace(41),
+            current,
+        )
     assert np.flatnonzero(current).tolist() == [10, 11, 14, 19, 21, 22, 23, 24, 26, 27, 30]
 
 
 def test_run_keeps_the_values_of_other_rules():
     """Test that fixed edges with a fill, totalistic, function, and three-state rules keep their recorded steps."""
     fixed = LatticeSpace(5, boundary='fixed', fill=1)
-    assert _run(Wolfram(90), LatticeNeighborhood(((-1,), (0,), (1,))), fixed, [0, 0, 1, 0, 0]).tolist() == [
+    assert _run(
+        Wolfram(90),
+        Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}),
+        fixed,
+        [0, 0, 1, 0, 0],
+    ).tolist() == [
         1,
         1,
         0,
@@ -159,7 +184,12 @@ def test_run_keeps_the_values_of_other_rules():
         1,
     ]
     parity = _TotalisticRule(lambda total: total % 2)
-    assert _run(parity, LatticeNeighborhood(((-1,), (0,), (1,))), LatticeSpace(5), [0, 0, 1, 0, 0]).tolist() == [
+    assert _run(
+        parity,
+        Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}),
+        LatticeSpace(5),
+        [0, 0, 1, 0, 0],
+    ).tolist() == [
         0,
         1,
         1,
@@ -171,7 +201,12 @@ def test_run_keeps_the_values_of_other_rules():
         """Return the sum of the outer neighbours modulo 2."""
         return (left + right) % 2
 
-    assert _run(outer_sum, LatticeNeighborhood(((-1,), (0,), (1,))), LatticeSpace(5), [0, 0, 1, 0, 0]).tolist() == [
+    assert _run(
+        outer_sum,
+        Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}),
+        LatticeSpace(5),
+        [0, 0, 1, 0, 0],
+    ).tolist() == [
         0,
         1,
         0,
@@ -179,17 +214,27 @@ def test_run_keeps_the_values_of_other_rules():
         0,
     ]
     three = _TotalisticRule(lambda total: total % 3, states=3)
-    assert _run(three, LatticeNeighborhood(((-1,), (0,), (1,))), LatticeSpace(5), [0, 2, 1, 0, 0]).tolist() == [
+    assert _run(
+        three,
+        Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}),
+        LatticeSpace(5),
+        [0, 2, 1, 0, 0],
+    ).tolist() == [
         2,
         0,
         0,
         1,
         0,
     ]
-    pair = LatticeNeighborhood(((0,), (1,)))
+    pair = Neighborhood('lattice', {'offsets': ((0,), (1,))})
     assert _local_map(three, pair, LatticeSpace(2), 0, states=3).tolist() == [0, 1, 2, 1, 2, 0, 2, 0, 1]
     mapping = _TotalisticRule({1: 1}, default=0)
-    assert _run(mapping, LatticeNeighborhood(((-1,), (0,), (1,))), LatticeSpace(5), [0, 0, 1, 0, 0]).tolist() == [
+    assert _run(
+        mapping,
+        Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}),
+        LatticeSpace(5),
+        [0, 0, 1, 0, 0],
+    ).tolist() == [
         0,
         1,
         1,
@@ -197,17 +242,22 @@ def test_run_keeps_the_values_of_other_rules():
         0,
     ]
     outer = _OuterTotalisticRule(lambda center, total: (center + total) % 2)
-    assert _run(outer, LatticeNeighborhood(((1,),)), LatticeSpace(3), [1, 0, 0]).tolist() == [1, 0, 1]
+    assert _run(outer, Neighborhood('lattice', {'offsets': ((1,),)}), LatticeSpace(3), [1, 0, 0]).tolist() == [1, 0, 1]
 
 
 def test_run_keeps_the_values_of_linear_rules():
     """Test that linear rules keep their recorded steps over a prime field and the rationals."""
-    around = LatticeNeighborhood(((-1,), (1,)))
+    around = Neighborhood('lattice', {'offsets': ((-1,), (1,))})
     rule90 = _LinearRule((1, 1), 'GF(2)')
     assert _run(rule90, around, LatticeSpace(6), [0, 0, 1, 0, 0, 0]).tolist() == [0, 1, 0, 1, 0, 0]
     assert _run(rule90, around, LatticeSpace(6), [1, 0, 1, 1, 0, 0]).tolist() == [0, 0, 1, 1, 1, 1]
     laplacian = _LinearRule((1, -2, 1), 'QQ')
-    assert _run(laplacian, LatticeNeighborhood(((-1,), (0,), (1,))), LatticeSpace(5), [1, 0, 0, 1, 0]).tolist() == [
+    assert _run(
+        laplacian,
+        Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}),
+        LatticeSpace(5),
+        [1, 0, 0, 1, 0],
+    ).tolist() == [
         -2,
         1,
         1,
@@ -215,10 +265,15 @@ def test_run_keeps_the_values_of_linear_rules():
         2,
     ]
     fractions = _LinearRule((0.5, 0.25), 'QQ')
-    pair = LatticeNeighborhood(((0,), (1,)))
+    pair = Neighborhood('lattice', {'offsets': ((0,), (1,))})
     assert _run(fractions, pair, LatticeSpace(3), [1, 2, 4]).tolist() == [1.0, 2.0, 2.25]
     modular = _LinearRule((1, -2, 1), 'GF(3)')
-    assert _run(modular, LatticeNeighborhood(((-1,), (0,), (1,))), LatticeSpace(5), [1, 0, 0, 2, 0]).tolist() == [
+    assert _run(
+        modular,
+        Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}),
+        LatticeSpace(5),
+        [1, 0, 0, 2, 0],
+    ).tolist() == [
         1,
         1,
         2,
@@ -230,27 +285,27 @@ def test_run_keeps_the_values_of_linear_rules():
 def test_run_function_rule_reads_keywords_and_sets_several_targets():
     """Test that a function rule reads the keywords of the input, and returns one array per target."""
     height, grains = var('height grains')
-    own = LatticeNeighborhood(((0,),))
+    own = Neighborhood('lattice', {'offsets': ((0,),)})
     reading = _LocalRuleLaw((height, grains), own, lambda x, y: (x + y, x - y), reads=(height, grains))
     first, second = reading._get_value({'space': LatticeSpace(2), 'height': [1, 2], 'grains': [3, 5]})
     assert first.tolist() == [4, 7]
     assert second.tolist() == [-2, -3]
-    scaled = _LocalRuleLaw(var('cell'), LatticeNeighborhood(((0,),)), lambda x, *, scale: x * scale)
+    scaled = _LocalRuleLaw(var('cell'), Neighborhood('lattice', {'offsets': ((0,),)}), lambda x, *, scale: x * scale)
     assert scaled._get_value({'space': LatticeSpace(2), 'cell': [1, 2], 'scale': 0.5}).tolist() == [0.5, 1.0]
 
 
 def test_run_rejects_invalid_inputs_and_rules():
     """Test that a run without the space or a state, or with an unknown rule or coefficients, raises an error."""
-    law = _LocalRuleLaw(var('cell'), LatticeNeighborhood(((-1,), (0,), (1,))), Wolfram(90))
+    law = _LocalRuleLaw(var('cell'), Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}), Wolfram(90))
     with pytest.raises(ValidationError, match='reads a mapping'):
         law._get_value({'cell': [0, 1, 0]})
     with pytest.raises(ValidationError, match='reads a mapping'):
         law._get_value({'space': LatticeSpace(3)})
     with pytest.raises(ValidationError, match='is not a table'):
-        _run(object(), LatticeNeighborhood(((-1,), (0,), (1,))), LatticeSpace(3), [0, 1, 0])
+        _run(object(), Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}), LatticeSpace(3), [0, 1, 0])
     with pytest.raises(ValidationError, match='not a linear rule of 3 neighbours'):
-        _run(_LinearRule((1,)), LatticeNeighborhood(((-1,), (0,), (1,))), LatticeSpace(3), [0, 1, 0])
-    graph = AdjacencyNeighborhood()
+        _run(_LinearRule((1,)), Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}), LatticeSpace(3), [0, 1, 0])
+    graph = Neighborhood('adjacency')
     with pytest.raises(ValidationError, match='gives no fixed places'):
         _run(LIFE, graph, LatticeSpace(3), [0, 1, 0])
 

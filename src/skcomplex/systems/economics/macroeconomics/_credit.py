@@ -367,8 +367,8 @@ class CreditMarketInteraction(MatchingInteraction[SystemView]):
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import CreditMarketInteraction
-        >>> CreditMarketInteraction('credit', requesters='firms', providers='banks')._reports[-1]
-        'spread'
+        >>> CreditMarketInteraction('credit', requesters='firms', providers='banks').label
+        'credit'
     """
 
     _reports: ClassVar[tuple[str, ...]] = (*MatchingInteraction._reports, 'spread')

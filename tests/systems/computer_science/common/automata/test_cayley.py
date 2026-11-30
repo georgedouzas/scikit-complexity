@@ -13,7 +13,7 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import BaseSpace, LatticeNeighborhood, LatticeSpace
+from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.core.engine.problems import Frame
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.core.errors import SpaceError, SpaceTooLargeError, ValidationError
@@ -134,7 +134,7 @@ def test_cayley_space_index_table_needs_a_memory_set():
     """Test that a neighbourhood of offsets and a word of unknown generators are rejected on a Cayley space."""
     space = CayleySpace(PermutationGroup([[(1, 2)]])).prepare()
     with pytest.raises(ValidationError, match='memory set'):
-        space._get_index_table(LatticeNeighborhood(((-1,), (0,), (1,))))
+        space._get_index_table(Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}))
     with pytest.raises(ValidationError, match='not a generator'):
         space._get_index_table(MemoryNeighborhood(('z',)))
 

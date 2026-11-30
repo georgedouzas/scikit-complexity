@@ -14,7 +14,7 @@ from sage.all__sagemath_symbolics import ZZ
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.spaces import LatticeNeighborhood, LatticeSpace
+from ....core.components.spaces import LatticeSpace, Neighborhood
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -25,7 +25,7 @@ from ._binary_cell import BinaryCellElement
 from ._codes import Wolfram
 from ._life_rule import LifeRuleInteraction
 
-ELEMENTARY = LatticeNeighborhood(((-1,), (0,), (1,)))
+ELEMENTARY = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
 MOVES = ((-1, 0), (0, 1), (1, 0), (0, -1))
 
 

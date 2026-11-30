@@ -24,7 +24,7 @@ from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, ObjectiveLaw, UpdateLaw
 from ....core.components.laws.utils import where
-from ....core.components.spaces import BaseSpace, LatticeSpace, RadiusNeighborhood
+from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.components.types import SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MetropolisSolver
@@ -608,7 +608,7 @@ class EvolutionaryOptimisersSystem(BaseSystem):
         solver = MetropolisSolver(
             moves={'candidates.x': 'gaussian', 'candidates.y': 'gaussian'},
             schedule='colored',
-            neighborhood=RadiusNeighborhood(1, metric='manhattan'),
+            neighborhood=Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'}),
             width=self.width,
         )
         return System(

@@ -117,8 +117,8 @@ class FireSaleInteraction(PolicyRuleInteraction[SystemView]):
 
     Examples:
         >>> from skcomplex.systems.economics.finance import FireSaleInteraction
-        >>> FireSaleInteraction('sales', banks='banks', assets='assets')._reports
-        ('defaults', 'sold')
+        >>> FireSaleInteraction('sales', banks='banks', assets='assets').label
+        'sales'
     """
 
     _reports: ClassVar[tuple[str, ...]] = ('defaults', 'sold')

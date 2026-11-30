@@ -25,15 +25,7 @@ from ...components.laws._boundary import _BoundaryLaw
 from ...components.laws.utils import coordinate, displacement, integration_variable, where
 from ...components.laws.utils._operators import COLLISION_COSINE, COLLISION_SPEED, INVERSION_BOUNDARIES
 from ...components.laws.utils._phase import COORDINATE_PREFIX
-from ...components.spaces import (
-    AdjacencyNeighborhood,
-    BaseSpace,
-    CellComplexSpace,
-    LatticeNeighborhood,
-    LatticeSpace,
-    NetworkSpace,
-    PhaseSpace,
-)
+from ...components.spaces import BaseSpace, CellComplexSpace, LatticeSpace, Neighborhood, NetworkSpace, PhaseSpace
 from ...errors import ValidationError
 from ...types import Array, Indices, IntTuple
 from .._utils import domain_of, symbol
@@ -286,7 +278,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         if key not in self.tables_:
             space = place.space
             if isinstance(space, NetworkSpace):
-                table = space._get_index_table(AdjacencyNeighborhood())
+                table = space._get_index_table(Neighborhood('adjacency'))
                 sites = np.arange(table.shape[0])[:, None]
                 self.tables_[key] = (np.where(table == table.shape[0], sites, table)[:, offset], None)
             else:
@@ -297,7 +289,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
                     )
                     raise ValidationError(error_msg)
                 lattice = space._copy_with_edges(LATTICE_BOUNDARIES[kind], value)
-                table = lattice._get_index_table(LatticeNeighborhood((offset,)))[:, 0]
+                table = lattice._get_index_table(Neighborhood('lattice', {'offsets': (offset,)}))[:, 0]
                 self.tables_[key] = (table, value if kind == 'fixed' else None)
         table, ghost = self.tables_[key]
         return table, ghost, self._read_mode(place.space, kind, offset)
@@ -429,7 +421,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         """
         space = place.space
         if isinstance(space, NetworkSpace) and isinstance(offset, int):
-            table = space._get_index_table(AdjacencyNeighborhood())
+            table = space._get_index_table(Neighborhood('adjacency'))
             sites = np.arange(table.shape[0])[:, None]
             return np.asarray(np.where(table == table.shape[0], sites, table)[:, offset], dtype=np.intp)
         if not isinstance(space, LatticeSpace) or isinstance(offset, int) or not isinstance(value, float):
@@ -439,7 +431,10 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
             )
             raise ValidationError(error_msg)
         lattice = space._copy_with_edges(LATTICE_BOUNDARIES[kind], value)
-        return np.asarray(lattice._get_index_table(LatticeNeighborhood((offset,)))[:, 0], dtype=np.intp)
+        return np.asarray(
+            lattice._get_index_table(Neighborhood('lattice', {'offsets': (offset,)}))[:, 0],
+            dtype=np.intp,
+        )
 
     def _get_shifted_derived(self, base: Expression, total: IntTuple | int) -> Expression:
         """Return the symbol of a derived value read at a neighbouring site.
@@ -531,7 +526,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         """Return the stencil of the Laplacian of an expression."""
         space = self._get_space(expression)
         if isinstance(space, NetworkSpace):
-            width = space._get_index_table(AdjacencyNeighborhood()).shape[1]
+            width = space._get_index_table(Neighborhood('adjacency')).shape[1]
             return sum((self._shift(expression, slot) - expression for slot in range(width)), SR(0))
         total = SR(0)
         for axis in range(space.n_dim_):
@@ -1732,7 +1727,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
             apply:
                 The function of the right-hand side at every node.
         """
-        table = space._get_index_table(AdjacencyNeighborhood())
+        table = space._get_index_table(Neighborhood('adjacency'))
         size = table.shape[0]
         rows = np.repeat(np.arange(size), table.shape[1])
         columns = table.ravel()

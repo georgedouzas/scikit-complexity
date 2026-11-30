@@ -8,12 +8,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import laplacian
-from skcomplex.core.components.spaces import (
-    AdjacencyNeighborhood,
-    LatticeNeighborhood,
-    LatticeSpace,
-    NetworkSpace,
-)
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 
@@ -93,7 +88,7 @@ def test_lattice_space_reads_the_neighbours_of_its_own_neighbourhood():
     triangular = LatticeSpace((3, 3), geometry='triangular').prepare()
     assert fixed._get_neighbors(0).tolist() == [1]
     assert len(LatticeSpace((3, 3)).prepare()._get_neighbors(4)) == 8
-    box = LatticeNeighborhood(((-1,), (0,), (1,)))
+    box = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
     assert LatticeSpace(5).prepare()._get_neighbors(0, box).tolist() == [4, 0, 1]
     assert triangular._get_default_neighborhood()._get_offsets(2) == (
         (0, 1),
@@ -119,17 +114,27 @@ def test_lattice_space_ball_keeps_the_site_inline():
 def test_lattice_space_reflects_at_reflecting_edges():
     """Test that a reflecting lattice reads the mirror image of the box outside it."""
     space = LatticeSpace(4, boundary='reflecting').prepare()
-    assert space._get_index_table(LatticeNeighborhood(((-1,), (0,), (1,))))[:, 0].tolist() == [0, 0, 1, 2]
-    assert space._get_index_table(LatticeNeighborhood(((-1,), (0,), (1,))))[:, 2].tolist() == [1, 2, 3, 3]
+    assert space._get_index_table(Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}))[:, 0].tolist() == [
+        0,
+        0,
+        1,
+        2,
+    ]
+    assert space._get_index_table(Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}))[:, 2].tolist() == [
+        1,
+        2,
+        3,
+        3,
+    ]
 
 
 def test_lattice_space_rejects_neighbourhoods_it_cannot_read():
     """Test that a lattice rejects an adjacency neighbourhood and offsets of another dimension."""
     space = LatticeSpace((3, 3)).prepare()
     with pytest.raises(ValidationError, match='lattice neighbourhood'):
-        space._get_index_table(AdjacencyNeighborhood())
+        space._get_index_table(Neighborhood('adjacency'))
     with pytest.raises(ValidationError, match='dimension'):
-        space._get_index_table(LatticeNeighborhood(((-1,), (0,), (1,))))
+        space._get_index_table(Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}))
 
 
 def test_lattice_space_balls_and_neighbour_pairs():
@@ -164,7 +169,7 @@ def test_lattice_space_checks_how_a_field_on_it_becomes_numbers(space, message):
 def test_lattice_space_with_the_edge_of_each_state_joins_its_members_periodically():
     """Test that a lattice whose boundary names the edge of a state joins the neighbours of its members periodically."""
     space = LatticeSpace(5, boundary={'u': ('fixed', 1.0)}, discretization='spectral').prepare()
-    box = LatticeNeighborhood(((-1,), (0,), (1,)))
+    box = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
     assert space.periodic_
     assert space._get_neighbors(0, box).tolist() == [4, 0, 1]
 

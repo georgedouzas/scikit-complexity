@@ -16,7 +16,7 @@ from skcomplex.core.analysis import automaton
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import LatticeNeighborhood, LatticeSpace
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.core.systems import System
 from skcomplex.systems.computer_science.automata import LinearRingAutomatonSystem
@@ -38,7 +38,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 
 values = trajectory.get_values('cells.value')
 steps = np.arange(values.shape[0])
-ring = LatticeNeighborhood(((-1,), (0,), (1,)))
+ring = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
 laplacian = System(
     elements=[Element('cells', values={'value': 0}, space=LatticeSpace(101))],
     interactions=[

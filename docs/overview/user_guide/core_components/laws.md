@@ -114,10 +114,10 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.laws.utils import relax
-from skcomplex.core.components.spaces import LatticeNeighborhood, LatticeSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.core.systems import System
 
-cross = RadiusNeighborhood(1, metric='manhattan', center=True)
+cross = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
 
 
 def drop(values, *, random, **kwargs):
@@ -213,7 +213,7 @@ In neuronal avalanches, a neuron whose potential reaches 1 fires, falls to 0, an
 neighbour. The drive raises the potential of one neuron of a line, and `activity` counts the neurons that fire.
 
 ```python continuation
-line = LatticeNeighborhood(((-1,), (0,), (1,)))
+line = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
 
 
 def charge(values, *, random, **kwargs):

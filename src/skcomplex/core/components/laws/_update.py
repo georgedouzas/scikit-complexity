@@ -81,11 +81,11 @@ class UpdateLaw(BaseLaw):
 
         neighborhood:
             The ordered neighbours of every cell that a local rule reads, such as
-            `RadiusNeighborhood(1, metric='chebyshev')`, or `None` for a law of one member. Without `rule`, the value
-            is then a function `f(*neighbours, **kwargs)`, or an object whose `get_table()` returns the mapping of a
-            table, such as a rule code. A function receives one array per neighbour of every value it reads, in the
-            order of the neighbourhood, and returns the next values of the target, or one array per value when the
-            target is a tuple of values.
+            `Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'})`, or `None` for a law of one member. Without
+            `rule`, the value is then a function `f(*neighbours, **kwargs)`, or an object whose `get_table()` returns
+            the mapping of a table, such as a rule code. A function receives one array per neighbour of every value it
+            reads, in the order of the neighbourhood, and returns the next values of the target, or one array per value
+            when the target is a tuple of values.
 
         rule:
             The kind of the local rule the value gives, or `None` for a function or a rule code. `'table'` takes a
@@ -384,7 +384,7 @@ class UpdateLaw(BaseLaw):
         if not isinstance(self.neighborhood, BaseNeighborhood):
             error_msg = (
                 f'The neighbourhood of the update law {self.label!r} is {self.neighborhood!r}. Give a neighbourhood, '
-                'such as RadiusNeighborhood(1).'
+                "such as Neighborhood('radius', {'radius': 1})."
             )
             raise ValidationError(error_msg)
         if self.schedule is not None and self.schedule not in SCHEDULES:

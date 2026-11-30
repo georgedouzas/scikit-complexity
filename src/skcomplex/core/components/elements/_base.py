@@ -21,8 +21,8 @@ class BaseElement(BaseComponent[BaseSpace]):
     An element holds the values of one thing or of a group of members, such as the height and mass of a ball in
     `Element('ball', values={'x': 10.0, 'm': 1.0})`. A value that a law changes is a state, and every other value is a
     parameter. A subclass takes each value as a plain argument of its `__init__` and stores it under the same name, as a
-    scikit-learn estimator does. It holds no laws, which interactions state, and it is drawn as `_get_visual` returns, by
-    default its private class attribute `_visual`, a tuple of the name of a visual of the engine, or a visual class,
+    scikit-learn estimator does. It holds no laws, which interactions state, and it is drawn as `_get_visual` returns,
+    by default its private class attribute `_visual`, a tuple of the name of a visual of the engine, or a visual class,
     and the options it is built with, such as `('points', {'position': 'x'})`. Its subclasses hold a population in
     ecology, a chemical in a reactor, and an account in a bank.
 

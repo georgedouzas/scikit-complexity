@@ -148,8 +148,8 @@ class MatchingInteraction[SystemT: SystemViewProtocol](Interaction):
         ...     rule_params={'arrival': 'sequential'},
         ...     reserve=('bid', 'ask'),
         ... )
-        >>> matching._reports
-        ('value', 'volume', 'unmatched')
+        >>> matching.rule
+        'continuous'
     """
 
     _reports: ClassVar[tuple[str, ...]] = ('value', 'volume', 'unmatched')

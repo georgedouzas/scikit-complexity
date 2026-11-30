@@ -3,7 +3,6 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-import math
 import numbers
 from collections.abc import Mapping, Sequence
 
@@ -11,7 +10,7 @@ import numpy as np
 import numpy.typing as npt
 from scipy.spatial import cKDTree
 
-from ...components.spaces import LatticeSpace, RadiusNeighborhood
+from ...components.spaces import LatticeSpace
 from ...types import AnyArray, Indices
 from ..problems import (
     AgentSnapshotResult,
@@ -373,13 +372,16 @@ class Trajectory:
             return None
         for kernel in self.problem.neighbourhoods:
             search = kernel.search
-            if not isinstance(search, MetricSearch) or not isinstance(search.neighbourhood, RadiusNeighborhood):
+            if not isinstance(search, MetricSearch) or search.neighbourhood.kind != 'radius':
                 continue
-            if float(search.neighbourhood.angle) < math.pi or nodes not in (None, kernel.group):
+            if search.neighbourhood._is_cone() or nodes not in (None, kernel.group):
                 continue
             positions = search.get_wrapped(self.states[frame])
             box = None if search.periods is None else np.asarray(search.periods)
-            pairs = cKDTree(positions, boxsize=box).query_pairs(search.neighbourhood.radius, output_type='ndarray')
+            pairs = cKDTree(positions, boxsize=box).query_pairs(
+                search.neighbourhood._get_number('radius'),
+                output_type='ndarray',
+            )
             return positions.shape[0], pairs[:, 0], pairs[:, 1]
         return None
 

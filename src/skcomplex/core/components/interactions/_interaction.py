@@ -12,7 +12,7 @@ from ...errors import ValidationError
 from .._declared_variable import _DeclaredVariable
 from .._role_binding import RoleBinding
 from ..laws import BaseLaw
-from ..spaces import RadiusNeighborhood
+from ..spaces import Neighborhood
 from ._base import BaseInteraction
 
 ALONG_PARAMS = {'edges': ('layer',), 'hyperedges': ('size',), 'partition': ('size',), 'neighborhoods': ()}
@@ -66,11 +66,11 @@ class Interaction(BaseInteraction):
             of every group, a whole number of at least 2, and the members left over form one smaller group.
 
         within:
-            A `RadiusNeighborhood(r)` for laws that run once for every pair of members of the roles `first` and `second`
-            closer than `r`, which read `s.first` and `s.second` and give the laws of both, such as the repulsion of
-            walkers of two crowds, or `None` for no pairs. With `among`, both members come from that group. The laws may
-            give the energy of the pair as `ObjectiveLaw(V)` in place of its forces, and each member then feels the
-            force `-dV/dx` on its position `x`.
+            A `Neighborhood('radius', {'radius': r})` for laws that run once for every pair of members of the roles
+            `first` and `second` closer than `r`, which read `s.first` and `s.second` and give the laws of both, such as
+            the repulsion of walkers of two crowds, or `None` for no pairs. With `among`, both members come from that
+            group. The laws may give the energy of the pair as `ObjectiveLaw(V)` in place of its forces, and each member
+            then feels the force `-dV/dx` on its position `x`.
 
     See Also:
         BaseInteraction: The base of every interaction.
@@ -93,7 +93,7 @@ class Interaction(BaseInteraction):
         among: str | None = None,
         along: str | None = None,
         along_params: Mapping[str, object] | None = None,
-        within: RadiusNeighborhood | None = None,
+        within: Neighborhood | None = None,
     ) -> None:
         super().__init__(label)
         self.roles = roles
@@ -228,7 +228,7 @@ class Interaction(BaseInteraction):
         size = self._get_along_setting('size')
         return int(str(size)) if self._runs_on_hyperedges() and size is not None else None
 
-    def _get_within(self) -> RadiusNeighborhood | None:
+    def _get_within(self) -> Neighborhood | None:
         """Return the neighbourhood of the pairs the laws run for, or `None` for no pairs."""
         return self.within
 

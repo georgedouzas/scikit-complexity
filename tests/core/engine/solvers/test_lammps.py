@@ -16,7 +16,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import ObjectiveLaw, RateLaw
 from skcomplex.core.components.laws.utils import where
-from skcomplex.core.components.spaces import ContinuousSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.core.engine._utils import symbol
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.solvers import BaseSolver, ExternalSolver, LammpsSolver, Step, VelocityVerletSolver
@@ -62,7 +62,7 @@ class LennardJonesInteraction(Interaction):
         epsilon: Annotated[float, RealSet.open(0, oo)] = 1.0,
         sigma: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
-        super().__init__(label, within=RadiusNeighborhood(cutoff))
+        super().__init__(label, within=Neighborhood('radius', {'radius': cutoff}))
         self.first = first
         self.second = second
         self.cutoff = cutoff
@@ -159,7 +159,9 @@ def test_lammps_rejects_pair_energy_without_lepton_form():
     """Test that a pair energy with a function Lepton does not know is reported as unsupported."""
     system = System(
         elements=[BodyElement('gas', x=_lattice(4), size=4)],
-        interactions=[Interaction('hyperbolic', among='gas', within=RadiusNeighborhood(1.0), laws=_hyperbolic)],
+        interactions=[
+            Interaction('hyperbolic', among='gas', within=Neighborhood('radius', {'radius': 1.0}), laws=_hyperbolic),
+        ],
         space=ContinuousSpace(n_dim=2),
     )
     with pytest.raises(BackendError, match='arcsinh has no Lepton'):
@@ -188,7 +190,12 @@ def test_lammps_custom_pair_energy_matches_native_forces():
             ),
         ],
         interactions=[
-            Interaction('exp', among='gas', within=RadiusNeighborhood(CUTOFF), laws=_exponential(eps=2.0)),
+            Interaction(
+                'exp',
+                among='gas',
+                within=Neighborhood('radius', {'radius': CUTOFF}),
+                laws=_exponential(eps=2.0),
+            ),
         ],
         space=ContinuousSpace(n_dim=2),
     )
@@ -207,7 +214,9 @@ def test_lammps_conditional_pair_energy_matches_native_forces():
                 size=100,
             ),
         ],
-        interactions=[Interaction('contact', among='gas', within=RadiusNeighborhood(CUTOFF), laws=_stepwise())],
+        interactions=[
+            Interaction('contact', among='gas', within=Neighborhood('radius', {'radius': CUTOFF}), laws=_stepwise()),
+        ],
         space=ContinuousSpace(n_dim=2),
     )
     native = _run(system, VelocityVerletSolver(dt=1e-4), 1e-4, dt=1e-4).get_values("gas.x'")[-1]
@@ -363,7 +372,7 @@ class CrowdsLennardJonesInteraction(Interaction):
     """Lennard-Jones force between every pair of members of two crowds closer than the cutoff."""
 
     def __init__(self, label: str, *, first: Role, second: Role, epsilon: float = 1.0, sigma: float = 1.0) -> None:
-        super().__init__(label, within=RadiusNeighborhood(CUTOFF))
+        super().__init__(label, within=Neighborhood('radius', {'radius': CUTOFF}))
         self.first = first
         self.second = second
         self.epsilon = epsilon

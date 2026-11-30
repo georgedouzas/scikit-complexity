@@ -283,7 +283,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
 
             >>> from skcomplex.core.components.elements import Element
             >>> class WalkerElement(Element):
-            ...     draws = True
+            ...     _draws = True
             >>> WalkerElement('walker').get_tags().system_tags.randomness
             'stochastic'
         """

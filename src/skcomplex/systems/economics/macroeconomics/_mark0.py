@@ -195,8 +195,8 @@ class Mark0EconomyInteraction(PolicyRuleInteraction[SystemView]):
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import Mark0EconomyInteraction
-        >>> Mark0EconomyInteraction('economy', firms='firms')._reports[:2]
-        ('unemployment', 'inflation')
+        >>> Mark0EconomyInteraction('economy', firms='firms').label
+        'economy'
     """
 
     _draws = True

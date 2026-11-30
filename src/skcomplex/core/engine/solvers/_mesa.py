@@ -26,7 +26,7 @@ from ...components.elements import BaseElement
 from ...components.laws import BaseLaw
 from ...components.laws._draw import _Draw
 from ...components.laws._rule import _RuleLaw
-from ...components.spaces import BaseSpace, ContinuousSpace, DelaunayNeighborhood, LatticeSpace, NetworkSpace
+from ...components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
 from ...enums import DrawKind, VariableKind
 from ...errors import ConservationError, SimulationError, SpaceError, ValidationError
 from ...types import Array
@@ -872,7 +872,7 @@ class AgentView:
         radius: float | None = None,
         layer: str | None = None,
         group: str | None = None,
-        over: DelaunayNeighborhood | None = None,
+        over: Neighborhood | None = None,
     ) -> list['AgentView']:
         """Return the agents around the agent.
 
@@ -1710,7 +1710,7 @@ class MesaSolver(ExternalSolver):
             return None
         return [self._get_view_of(agent) for agent in self._get_group_agents(group)]
 
-    def _get_delaunay_neighbors(self, agent: mesa.Agent, group: str, over: DelaunayNeighborhood) -> list[mesa.Agent]:
+    def _get_delaunay_neighbors(self, agent: mesa.Agent, group: str, over: Neighborhood) -> list[mesa.Agent]:
         """Return the agents of a group that share a Delaunay edge with an agent.
 
         The triangulation is that of the positions of the agents.
@@ -1753,7 +1753,7 @@ class MesaSolver(ExternalSolver):
         found = [
             item for item in self.triangulation_[1].get(agent.unique_id, []) if not getattr(item, 'removed_', False)
         ]
-        return [agent, *found] if over.center else found
+        return [agent, *found] if over._get_center() else found
 
     def _get_group_agents(self, group: str) -> list[mesa.Agent]:
         """Return the alive Mesa agents of a group.

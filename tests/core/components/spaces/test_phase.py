@@ -14,7 +14,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import coordinate, divergence
-from skcomplex.core.components.spaces import BaseSpace, LatticeNeighborhood, LatticeSpace, PhaseSpace
+from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, Neighborhood, PhaseSpace
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.solvers import RK4Solver
 from skcomplex.core.errors import SpaceTooLargeError, ValidationError
@@ -109,8 +109,8 @@ def test_check_reports_space_size_issue_with_size() -> None:
 def test_index_table_keeps_edges_per_axis() -> None:
     """Join a periodic position axis and reflect at the ends of an interval class axis."""
     space = PhaseSpace(LatticeSpace(3), [('v', 2, 0.0, 1.0, False)]).prepare()
-    ahead = space._get_index_table(LatticeNeighborhood(((1, 0),)))[:, 0]
-    above = space._get_index_table(LatticeNeighborhood(((0, 1),)))[:, 0]
+    ahead = space._get_index_table(Neighborhood('lattice', {'offsets': ((1, 0),)}))[:, 0]
+    above = space._get_index_table(Neighborhood('lattice', {'offsets': ((0, 1),)}))[:, 0]
     assert ahead.tolist() == [2, 3, 4, 5, 0, 1]
     assert above.tolist() == [1, 1, 3, 3, 5, 5]
 

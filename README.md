@@ -387,12 +387,12 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import ObjectiveLaw
 from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import LatticeNeighborhood, LatticeSpace
+from skcomplex.core.components.spaces import Neighborhood, LatticeSpace
 from skcomplex.core.engine.solvers import MetropolisSolver
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 
-NEAREST = LatticeNeighborhood(((-1, 0), (0, -1), (0, 1), (1, 0)))
+NEAREST = Neighborhood('lattice', {'offsets': ((-1, 0), (0, -1), (0, 1), (1, 0))})
 
 
 class Ising(Interaction):

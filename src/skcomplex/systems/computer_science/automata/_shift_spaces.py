@@ -20,7 +20,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.spaces import BaseSpace, LatticeNeighborhood, LatticeSpace
+from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ParameterError
@@ -161,7 +161,7 @@ class GapShiftInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        window = LatticeNeighborhood(tuple((offset,) for offset in range(1 - self.size, 2)))
+        window = Neighborhood('lattice', {'offsets': tuple((offset,) for offset in range(1 - self.size, 2))})
         alive = context.target.alive
         self.laws_: list[BaseLaw] = [
             UpdateLaw(alive, self._get_function(), neighborhood=window, label=self.label, stochastic=True),
@@ -239,7 +239,7 @@ class ContextFreeMoveInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        ring = LatticeNeighborhood(tuple((offset,) for offset in range(1 - self.size, self.size)))
+        ring = Neighborhood('lattice', {'offsets': tuple((offset,) for offset in range(1 - self.size, self.size))})
         symbol = context.target.symbol
         self.laws_: list[BaseLaw] = [
             UpdateLaw(
@@ -303,7 +303,7 @@ class CarryInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        lower = LatticeNeighborhood(tuple((offset,) for offset in range(1 - self.digits, 1)))
+        lower = Neighborhood('lattice', {'offsets': tuple((offset,) for offset in range(1 - self.digits, 1))})
         digit = context.target.digit
         self.laws_: list[BaseLaw] = [
             UpdateLaw(digit, self._get_function(), neighborhood=lower, label=self.label),

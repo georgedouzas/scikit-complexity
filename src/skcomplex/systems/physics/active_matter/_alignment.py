@@ -18,7 +18,7 @@ from ....core.components import Observable
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import neighbors
-from ....core.components.spaces import ContinuousSpace, RadiusNeighborhood
+from ....core.components.spaces import ContinuousSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver
 from ....core.systems import BaseSystem, System
@@ -83,7 +83,7 @@ class PolarAlignmentInteraction(Interaction):
         theta = context.target.theta
         torque = neighbors(
             context.gamma * sin(context.target.other.theta - theta),
-            neighborhood=RadiusNeighborhood(self.cutoff),
+            neighborhood=Neighborhood('radius', {'radius': self.cutoff}),
         )
         self.laws_ = [RateLaw(theta.diff(context.t), torque)]
 

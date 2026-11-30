@@ -11,11 +11,11 @@ A state on links SHALL be held by an `Element` with `on='edges'` on a `CellCompl
 
 ### Requirement: Monte Carlo samples link states
 An `ObjectiveLaw` that `MetropolisSolver` samples SHALL sample a state of a group on the edges of a cell complex, with a local objective that reduces
-over `CofaceNeighborhood`, one sweep of all links per unit of time. Its `'colored'` schedule SHALL
+over `Neighborhood('coface')`, one sweep of all links per unit of time. Its `'colored'` schedule SHALL
 update together only links that share no face, and every draw SHALL come from the simulation's random stream.
 
 #### Scenario: Two-dimensional U(1)
-- **WHEN** the energy `-beta * neighbors(cos(exterior_derivative(s.theta)), over=CofaceNeighborhood())` with
+- **WHEN** the energy `-beta * neighbors(cos(exterior_derivative(s.theta)), over=Neighborhood('coface'))` with
   `beta = 2` is sampled with the `'rotate'` move on the complex of a periodic 32 × 32 lattice for 4000 sweeps after
   1000 sweeps of transient
 - **THEN** the mean cosine of the plaquette sums is within 0.01 of the exact value `I_1(2) / I_0(2)`

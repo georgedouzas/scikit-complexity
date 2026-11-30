@@ -124,8 +124,8 @@ equations of the pair `x` and `x'`. A backend for molecular dynamics, such as LA
 from `x'`, and the boundary of the space acts on `x`.
 
 **How it combines.** It lives in a [`ContinuousSpace`](spaces.md#continuousspace). An
-[`Interaction`](interactions.md#interaction) with `within=RadiusNeighborhood(r)` adds forces between points, such as
-those of a gas or of a flock.
+[`Interaction`](interactions.md#interaction) with `within=Neighborhood('radius', {'radius': r})` adds forces between
+points, such as those of a gas or of a flock.
 
 **A field realization.** Physics names the point with a mass a `MassPointElement`, whose forces divide by `m`.
 

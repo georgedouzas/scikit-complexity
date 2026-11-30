@@ -18,14 +18,14 @@ from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import reduction
-from ....core.components.spaces import BaseSpace, LatticeSpace, RadiusNeighborhood
+from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Role
 from ..common.populations import ReplicatorInteraction
 
-NEAREST = RadiusNeighborhood(1, metric='manhattan')
+NEAREST = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'})
 STRATEGIES = 3
 
 

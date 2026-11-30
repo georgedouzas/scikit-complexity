@@ -139,9 +139,7 @@ class OwnersPass(BasePass):
         for owner, classes in kinds.items():
             path = owner.rpartition('/')[0]
             time = times.get(path)
-            if _LinearProgramLaw in classes and (
-                path in alone or time == 'discrete'
-            ):
+            if _LinearProgramLaw in classes and (path in alone or time == 'discrete'):
                 classes.add(UpdateLaw)
 
     @staticmethod

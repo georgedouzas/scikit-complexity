@@ -43,7 +43,7 @@ class MemoryNeighborhood(BaseNeighborhood):
     `s` of the memory set, in its order, so the neighbourhood keeps its orientation. Elements are words in the
     generators, such as `'a'`, `'a^-1'`, or `'a*b'`, and `'1'` is the identity, the cell itself.
 
-    Unlike `LatticeNeighborhood`, whose offsets are integer vectors, it takes words of a group. Choose it when cells
+    Unlike a lattice `Neighborhood`, whose offsets are integer vectors, it takes words of a group. Choose it when cells
     live on a `CayleySpace`.
 
     It appears in mathematics and computer science, in cellular automata on free groups and on groups of automata.

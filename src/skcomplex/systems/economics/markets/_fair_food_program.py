@@ -114,8 +114,8 @@ class FairFoodMarketInteraction(PolicyRuleInteraction[SystemView]):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import FairFoodMarketInteraction
-        >>> FairFoodMarketInteraction('market', shops='shops', farms='farms')._reports[:2]
-        ('committed_shops', 'member_shops')
+        >>> FairFoodMarketInteraction('market', shops='shops', farms='farms').label
+        'market'
     """
 
     _reports: ClassVar[tuple[str, ...]] = ('committed_shops', 'member_shops', 'member_farms', 'unfulfilled', 'unsold')

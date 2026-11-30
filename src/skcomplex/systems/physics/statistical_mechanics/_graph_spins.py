@@ -8,7 +8,7 @@ import networkx as nx
 import numpy as np
 
 from ....core import systems
-from ....core.components.spaces import AdjacencyNeighborhood, NetworkSpace
+from ....core.components.spaces import Neighborhood, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MetropolisSolver
 from ..common.spins import IsingSamplingInteraction, IsingSpinElement
@@ -118,6 +118,6 @@ class GraphIsingSystem(systems.BaseSystem):
             moves={'spins.spin': 'flip'},
             rule=self.sampler,
             schedule='colored',
-            neighborhood=AdjacencyNeighborhood(),
+            neighborhood=Neighborhood('adjacency'),
         )
         self.system_ = systems.System(self.label, elements=[group], interactions=[sampling], solver=solver)

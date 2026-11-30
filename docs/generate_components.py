@@ -587,8 +587,7 @@ def _solvers_page() -> str:
     found = [solver for solver in _public_classes(solvers, BaseSolver) if _declares_support(solver)]
     ordered = sorted(found, key=lambda solver: (_solver_form(solver).lower(), solver.__name__))
     rows = [
-        [row[0], _solver_form(solver), *row[1:]]
-        for solver, row in zip(ordered, _supported_rows(ordered), strict=True)
+        [row[0], _solver_form(solver), *row[1:]] for solver, row in zip(ordered, _supported_rows(ordered), strict=True)
     ]
     intro = """
 A solver steps a system through time, or solves a static system at once. `get_tags()` of a solver returns its form

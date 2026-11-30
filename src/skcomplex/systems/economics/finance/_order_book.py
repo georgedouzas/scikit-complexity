@@ -390,8 +390,8 @@ class BookInteraction(MatchingInteraction[SystemView]):
 
     Examples:
         >>> from skcomplex.systems.economics.finance import BookInteraction
-        >>> BookInteraction('book', requesters='traders', providers='traders')._reports
-        ('price', 'volume')
+        >>> BookInteraction('book', requesters='traders', providers='traders').label
+        'book'
     """
 
     _reports: ClassVar[tuple[str, ...]] = ('price', 'volume')

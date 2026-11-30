@@ -11,7 +11,7 @@ from scipy.sparse import csr_matrix, diags, identity
 from scipy.sparse.linalg import SuperLU, splu
 
 from ..._tags import SolverTags, Tags
-from ...components.spaces import CellComplexSpace, LatticeNeighborhood, LatticeSpace, NetworkSpace
+from ...components.spaces import CellComplexSpace, LatticeSpace, Neighborhood, NetworkSpace
 from ...errors import SolverError
 from ...types import Array, ComplexArray
 from .._utils import symbol
@@ -278,7 +278,7 @@ class SplitSolver(Solver):
 
         def shift(offset: tuple[int, ...]) -> csr_matrix:
             lattice = LatticeSpace(shape, boundary=LATTICE_BOUNDARIES[kind]).prepare()
-            table = lattice._get_index_table(LatticeNeighborhood((offset,)))[:, 0]
+            table = lattice._get_index_table(Neighborhood('lattice', {'offsets': (offset,)}))[:, 0]
             inside = table < size
             return csr_matrix((np.ones(inside.sum()), (np.flatnonzero(inside), table[inside])), shape=(size, size))
 

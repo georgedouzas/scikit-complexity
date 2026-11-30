@@ -206,7 +206,9 @@ def _tag_problems(name: str, entry: dict[str, Any], system_class: type[BaseSyste
     except SkcomplexError as error:
         return [*problems, f'{name} has a system class whose tags cannot be derived: {error}']
     if tags is None or tags.laws is None:
-        error_msg = f'{name} has a system class whose components do not show their law kinds, so list their _law_classes'
+        error_msg = (
+            f'{name} has a system class whose components do not show their law kinds, so list their _law_classes'
+        )
         problems.append(error_msg)
     return problems
 

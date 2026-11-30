@@ -36,12 +36,12 @@ builds one.
 ## Local rules
 
 This section computes the next value of a cell from the values of its neighbours, the rule of a cellular automaton.
-Conway's Game of Life is one. A dead cell with three live neighbours comes alive, and a live cell with two or three
-live neighbours stays alive. An [`UpdateLaw`](../core_components/laws.md#updatelaw) with a `neighborhood` is such a
-rule: it holds the state it changes, the rule, and the neighbours the rule reads. Here the neighbourhood is the
-[`RadiusNeighborhood`](../core_components/spaces.md#radiusneighborhood) of the eight surrounding cells, and the rule is an
-outer totalistic rule, which reads the cell and the sum of its neighbours. An interaction sets the law in `_prepare`,
-and a glider of five live cells starts in the corner of a periodic grid of 20 by 20.
+Conway's Game of Life is one. A dead cell with three live neighbours comes alive, and a live cell with two or three live
+neighbours stays alive. An [`UpdateLaw`](../core_components/laws.md#updatelaw) with a `neighborhood` is such a rule: it
+holds the state it changes, the rule, and the neighbours the rule reads. Here the neighbourhood is a
+[`Neighborhood`](../core_components/spaces.md#neighborhood) of the kind `'radius'` with the eight surrounding cells, and
+the rule is an outer totalistic rule, which reads the cell and the sum of its neighbours. An interaction sets the law in
+`_prepare`, and a glider of five live cells starts in the corner of a periodic grid of 20 by 20.
 
 ```python
 import numpy as np
@@ -49,11 +49,11 @@ import numpy as np
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import LatticeSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.core.types import Role
 from skcomplex.core.systems import System
 
-MOORE = RadiusNeighborhood(1, metric='chebyshev')
+MOORE = Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'})
 LIFE = {(0, 3): 1, (1, 2): 1, (1, 3): 1}
 
 
@@ -86,11 +86,12 @@ They are `{'cells.alive[i]': "life(neighbors(cells.alive, kind='each'))"}`.
 
 `UpdateLaw(target, value, neighborhood=..., rule=...)` reads the values of the neighbourhood in a fixed order.
 
-- `RadiusNeighborhood(radius, metric=...)`, the Euclidean, Chebyshev, Manhattan, or hexagonal ball in the dimensions
-  of the lattice, or [`LatticeNeighborhood(offsets)`](../core_components/spaces.md#latticeneighborhood) gives the
-  offsets of the neighbours. `center=True` puts the site first. A neighbourhood in an order of its own, such as the
-  left neighbour, the cell, and the right neighbour of the rule numbers of Wolfram, lists its offsets in a
-  `LatticeNeighborhood`.
+- `Neighborhood('radius', {'radius': radius, 'metric': ...})`, the Euclidean, Chebyshev, Manhattan, or hexagonal ball
+  in the dimensions of the lattice, or
+  [`Neighborhood('lattice', {'offsets': offsets})`](../core_components/spaces.md#neighborhood) gives the offsets of the
+  neighbours. `center=True` puts the site first. A neighbourhood in an order of its own, such as the left neighbour,
+  the cell, and the right neighbour of the rule numbers of Wolfram, lists its offsets in a `Neighborhood` of the kind
+  `'lattice'`.
 - `rule='table'` takes a mapping of patterns as the value, `rule='totalistic'` a mapping or a function of the sum of
   the neighbours, `rule='outer-totalistic'` one of the value of a cell and the sum of its neighbours, and
   `rule='linear'` the coefficients of the neighbours. `rule_params` holds their settings, such as
@@ -194,11 +195,11 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import ObjectiveLaw
 from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import LatticeNeighborhood, LatticeSpace
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.core.engine.solvers import MetropolisSolver
 from skcomplex.core.systems import System
 
-nearest = LatticeNeighborhood(((-1, 0), (0, -1), (0, 1), (1, 0)))
+nearest = Neighborhood('lattice', {'offsets': ((-1, 0), (0, -1), (0, 1), (1, 0))})
 
 
 def ising(s):
@@ -246,7 +247,7 @@ import numpy as np
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import LatticeSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.core.types import Role
 from skcomplex.core.systems import System
 
@@ -262,7 +263,7 @@ class SpreadInteraction(Interaction):
 
     def _prepare(self, context):
         super()._prepare(context)
-        hexagonal = RadiusNeighborhood(1, metric='hexagonal', center=True)
+        hexagonal = Neighborhood('radius', {'radius': 1, 'metric': 'hexagonal', 'center': True})
         self.laws_ = [UpdateLaw(context.target.fire, spread, neighborhood=hexagonal)]
 
 
@@ -279,18 +280,18 @@ The burning sites number 1, 7, 19, and 37 after zero to three steps, the hexagon
 - `LatticeSpace(shape, geometry='triangular')` keeps integer coordinates on a skewed grid, so every boundary works as
   on a square lattice.
 - It places site `(i, j)` at `(j + i / 2, i sqrt(3) / 2)` in the plane, which the fitted `positions_` give.
-- `RadiusNeighborhood(1, metric='hexagonal')` holds the six neighbours counterclockwise from 0 degrees, so direction `k + 3`
-  modulo 6 is opposite to direction `k`, as lattice gases need.
+- `Neighborhood('radius', {'radius': 1, 'metric': 'hexagonal'})` holds the six neighbours counterclockwise from 0
+  degrees, so direction `k + 3` modulo 6 is opposite to direction `k`, as lattice gases need.
 - The cells of the sites are the hexagons of a hexagonal tiling.
 
 ## Lattices on graphs
 
 This section uses the nodes of a network as the sites. An element also takes a
-[`NetworkSpace`](../core_components/spaces.md#networkspace), with one member per node in the order of `graph.nodes`,
-and initial values are arrays in node order. The
-[`AdjacencyNeighborhood`](../core_components/spaces.md#adjacencyneighborhood) of a node holds its neighbours along its
-edges. Here an Ising magnet lives on a random regular graph of 200 nodes, each with four neighbours. Its local energy
-over the temperature is an `ObjectiveLaw` of each spin, and a `MetropolisSolver` flips the spins in colored sweeps.
+[`NetworkSpace`](../core_components/spaces.md#networkspace), with one member per node in the order of `graph.nodes`, and
+initial values are arrays in node order. The [`Neighborhood`](../core_components/spaces.md#neighborhood) of the kind
+`'adjacency'` holds the neighbours of a node along its edges. Here an Ising magnet lives on a random regular graph of
+200 nodes, each with four neighbours. Its local energy over the temperature is an `ObjectiveLaw` of each spin, and a
+`MetropolisSolver` flips the spins in colored sweeps.
 
 ```python
 import networkx as nx
@@ -299,7 +300,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import ObjectiveLaw
 from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import AdjacencyNeighborhood, NetworkSpace
+from skcomplex.core.components.spaces import Neighborhood, NetworkSpace
 from skcomplex.core.engine.solvers import MetropolisSolver
 from skcomplex.core.systems import System
 
@@ -311,7 +312,7 @@ def energy(s):
 
 graph = nx.random_regular_graph(4, 200, seed=0)
 spins = Element('spins', values={'spin': 1.0, 'J': 1.0, 'temperature': 1.0}, space=NetworkSpace(graph))
-solver = MetropolisSolver(moves={'spins.spin': 'flip'}, neighborhood=AdjacencyNeighborhood(), schedule='colored')
+solver = MetropolisSolver(moves={'spins.spin': 'flip'}, neighborhood=Neighborhood('adjacency'), schedule='colored')
 magnet = System(elements=[spins], interactions=[Interaction('energy', roles={'target': 'spins'}, laws=energy)], random_state=0)
 values = magnet.set_params(solver=solver).prepare().simulate(until=200, dt=50).get_values('spins.spin')
 abs(values[-1].mean()) > 0.9
@@ -320,8 +321,8 @@ abs(values[-1].mean()) > 0.9
 At the temperature 1.0 the mean spin stays above 0.9 in absolute value after 200 units of time, so the magnet on the
 graph stays ordered too.
 
-- `AdjacencyNeighborhood(center=False)` pads the neighbours of every node to the largest degree with the `fill` value
-  of the network.
+- `Neighborhood('adjacency', {'center': False})` pads the neighbours of every node to the largest degree with the `fill`
+  value of the network.
 - Local rules, drives, relaxations, and Monte Carlo laws run on graphs as on lattices.
 - Lookup rules on graphs take the totalistic forms. A function rule receives the number of real neighbours of every
   site as the keyword `degree`.
@@ -359,7 +360,7 @@ from sage.all__sagemath_gap import SymmetricGroup
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import LatticeNeighborhood, LatticeSpace
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.core.components import PowerSeries
 from skcomplex.core.systems import System
 from skcomplex.systems.computer_science.automata import SelfIndexedShiftSystem
@@ -395,7 +396,7 @@ def difference(here, right, **kwargs):
 
 
 def shift_laws(s):
-    here_and_right = LatticeNeighborhood(((0,), (1,)))
+    here_and_right = Neighborhood('lattice', {'offsets': ((0,), (1,))})
     return [UpdateLaw(s.target.value, difference, neighborhood=here_and_right)]
 
 
@@ -440,10 +441,10 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.laws.utils import draw, minimum, neighbors, reduction, where
-from skcomplex.core.components.spaces import LatticeNeighborhood, LatticeSpace
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.core.systems import System
 
-BESIDE = LatticeNeighborhood(((-1,), (1,)))
+BESIDE = Neighborhood('lattice', {'offsets': ((-1,), (1,))})
 
 
 def extinction(s):
@@ -468,7 +469,7 @@ neighbours.
   `neighbors(s.target.other.fitness, kind='min', neighborhood=BESIDE)` over the neighbours of every member. Comparing the
   two finds the members whose neighbourhood holds the extremum, so the update needs no index of the extremal site. A
   largest value takes `kind='max'` in both.
-- On a network, `AdjacencyNeighborhood()` gives the neighbours of every node, and an isolated node renews only when it
+- On a network, `Neighborhood('adjacency')` gives the neighbours of every node, and an isolated node renews only when it
   holds the extremum itself.
 - Ties of the extremum renew every tied member with its neighbours. Uniform draws make them vanishingly rare.
 - One extinction per step makes time count the extinctions, and `dt` sets how many of them a recorded frame skips.

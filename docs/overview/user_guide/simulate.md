@@ -410,7 +410,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import ContinuousSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.core.engine.solvers import LammpsSolver
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
@@ -430,7 +430,8 @@ class LennardJones(Interaction):
         separation = x - s.target.other.x
         r = sqrt(separation.dot_product(separation))
         force = 24 * s.epsilon * (2 * (s.sigma / r) ** 12 - (s.sigma / r) ** 6) / r**2 * separation
-        self.laws_ = [RateLaw(x.diff(s.t, 2), neighbors(force, neighborhood=RadiusNeighborhood(self.cutoff)))]
+        within = Neighborhood('radius', {'radius': self.cutoff})
+        self.laws_ = [RateLaw(x.diff(s.t, 2), neighbors(force, neighborhood=within))]
 
 
 class Drag(Interaction):

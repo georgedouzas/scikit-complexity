@@ -19,7 +19,7 @@ from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
 from ....core.components.laws.utils import draw, neighbors
-from ....core.components.spaces import BaseSpace, ContinuousSpace, RadiusNeighborhood
+from ....core.components.spaces import BaseSpace, ContinuousSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -153,7 +153,7 @@ class NonreciprocalAlignmentInteraction(Interaction):
             + s.J_ba * first * (1 - second)
             + s.J_bb * first * second
         )
-        over = RadiusNeighborhood(self.radius, center=True)
+        over = Neighborhood('radius', {'radius': self.radius, 'center': True})
         direction = neighbors(s.target.other.theta, kind='circular-mean', neighborhood=over, weights=coupling)
         self.laws_ = [
             UpdateLaw(

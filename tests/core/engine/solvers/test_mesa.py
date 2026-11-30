@@ -15,12 +15,7 @@ from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element, Member
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw, UpdateLaw
-from skcomplex.core.components.spaces import (
-    ContinuousSpace,
-    DelaunayNeighborhood,
-    LatticeSpace,
-    NetworkSpace,
-)
+from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.compile.passes._agents_problem import AGENT_RESERVED_NAMES
 from skcomplex.core.engine.solvers import AgentView, MesaSolver, Step
@@ -83,7 +78,7 @@ def _count_near(agent, system):
 
 def _count_triangulated(agent, system):
     """Count the agents joined to the agent by an edge of the Delaunay triangulation."""
-    agent.near = len(agent.get_neighbors(over=DelaunayNeighborhood()))
+    agent.near = len(agent.get_neighbors(over=Neighborhood('delaunay')))
 
 
 def _stay(agent, system):

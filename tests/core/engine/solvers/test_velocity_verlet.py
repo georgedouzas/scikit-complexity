@@ -14,7 +14,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import ContinuousSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.core.engine.solvers import (
     Step,
     VelocityVerletSolver,
@@ -48,7 +48,7 @@ class SoftSphereInteraction(Interaction):
         distance = SR.var('r', domain='positive')
         energy = s.k * (self.cutoff - distance) ** 2 / 2
         slope = energy.diff(distance).subs({distance: r})
-        force = neighbors(-slope * separation / r, neighborhood=RadiusNeighborhood(self.cutoff))
+        force = neighbors(-slope * separation / r, neighborhood=Neighborhood('radius', {'radius': self.cutoff}))
         self.laws_ = [RateLaw(x.diff(s.t, 2), force)]
 
 

@@ -16,7 +16,7 @@ from sage.symbolic.expression import Expression
 from .....core.components.interactions import Interaction
 from .....core.components.laws import BaseLaw, JumpLaw
 from .....core.components.laws.utils import neighbors, where
-from .....core.components.spaces import AdjacencyNeighborhood
+from .....core.components.spaces import Neighborhood
 from .....core.errors import ValidationError
 from .....core.types import Role
 
@@ -139,7 +139,7 @@ class SpreadingInteraction(Interaction):
         super()._prepare(context)
         member = context.target
         value = getattr(member, self.state)
-        over = None if self.layer is None else AdjacencyNeighborhood(layer=self.layer)
+        over = None if self.layer is None else Neighborhood('adjacency', {'layer': self.layer})
         reduce = 'mean' if self.form == 'fraction' else 'sum'
         held = neighbors(where(getattr(member.other, self.state) == self.active, 1, 0), kind=reduce, neighborhood=over)
         recovered = self.inactive if self.removed is None else self.removed

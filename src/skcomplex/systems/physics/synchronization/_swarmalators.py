@@ -16,7 +16,7 @@ from sage.sets.real_set import RealSet
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import neighbors
-from ....core.components.spaces import ContinuousSpace, RadiusNeighborhood
+from ....core.components.spaces import ContinuousSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, RK4Solver
 from ....core.systems import BaseSystem, System
@@ -134,7 +134,7 @@ class SwarmalatorCouplingInteraction(Interaction):
         separation = other.x - unit.x
         r = sqrt(separation.dot_product(separation))
         difference = other.theta - unit.theta
-        over = RadiusNeighborhood(self.cutoff)
+        over = Neighborhood('radius', {'radius': self.cutoff})
         move = neighbors(
             ((s.A + s.J * cos(difference)) / r - s.B / r**2) * separation / self.n_units,
             neighborhood=over,

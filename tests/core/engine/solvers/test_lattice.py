@@ -14,11 +14,7 @@ from skcomplex.core.components.laws import (
 )
 from skcomplex.core.components.laws._sample import _Sampler
 from skcomplex.core.components.laws.utils import neighbors, relax, where
-from skcomplex.core.components.spaces import (
-    LatticeNeighborhood,
-    LatticeSpace,
-    RadiusNeighborhood,
-)
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.solvers import MetropolisSolver
 from skcomplex.core.errors import SolverError, ValidationError
@@ -27,7 +23,7 @@ from skcomplex.systems.computer_science.automata import ElementaryAutomatonSyste
 from skcomplex.systems.physics.criticality import ForestFireSystem, SandpileSystem
 from skcomplex.systems.physics.statistical_mechanics import IsingSystem, XYSystem
 
-NEAREST = RadiusNeighborhood(1, metric='manhattan', center=True)
+NEAREST = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
 
 
 def _cells(space, laws, label='cells', **values):
@@ -47,7 +43,7 @@ def _copy(s, schedule=None):
         UpdateLaw(
             s.target.value,
             lambda left, **kwargs: left,
-            neighborhood=LatticeNeighborhood(((-1,),)),
+            neighborhood=Neighborhood('lattice', {'offsets': ((-1,),)}),
             schedule=schedule,
         ),
     ]
@@ -71,18 +67,26 @@ def _rule_30(n_steps, size):
 
 def test_moore_neighbourhood_wraps_on_torus():
     """Test that the Moore neighbours of a corner of a periodic 10 x 10 lattice wrap across both edges."""
-    neighbours = LatticeSpace((10, 10)).prepare()._get_neighbors(0, RadiusNeighborhood(1, metric='chebyshev').prepare())
+    neighbours = (
+        LatticeSpace((10, 10))
+        .prepare()
+        ._get_neighbors(0, Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'}).prepare())
+    )
     assert sorted(neighbours.tolist()) == [1, 9, 10, 11, 19, 90, 91, 99]
 
 
 def test_fixed_and_reflecting_edges():
     """Test that fixed edges read the fill value and reflecting edges read the mirror image."""
     fixed_space = LatticeSpace((5,), boundary='fixed').prepare()
-    assert fixed_space._get_neighbors(0, LatticeNeighborhood(((-1,), (0,), (1,))).prepare()).tolist() == [0, 1]
+    assert fixed_space._get_neighbors(
+        0,
+        Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}).prepare(),
+    ).tolist() == [0, 1]
     reflecting_space = LatticeSpace((5,), boundary='reflecting').prepare()
-    assert reflecting_space._get_neighbors(0, LatticeNeighborhood(((-2,), (-1,), (0,), (1,), (2,))).prepare())[
-        :2
-    ].tolist() == [
+    assert reflecting_space._get_neighbors(
+        0,
+        Neighborhood('lattice', {'offsets': ((-2,), (-1,), (0,), (1,), (2,))}).prepare(),
+    )[:2].tolist() == [
         1,
         0,
     ]
@@ -95,12 +99,12 @@ def test_fixed_and_reflecting_edges():
 
 def test_neighborhoods_are_ordered():
     """Test the order and the sizes of the built-in neighbourhoods."""
-    assert RadiusNeighborhood(1, metric='chebyshev', center=True)._get_offsets(2)[0] == (0, 0)
-    assert len(RadiusNeighborhood(2, metric='chebyshev')._get_offsets(2)) == 24
-    assert len(RadiusNeighborhood(2, metric='manhattan')._get_offsets(2)) == 12
-    assert len(RadiusNeighborhood(1, metric='chebyshev')._get_offsets(3)) == 26
+    assert Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev', 'center': True})._get_offsets(2)[0] == (0, 0)
+    assert len(Neighborhood('radius', {'radius': 2, 'metric': 'chebyshev'})._get_offsets(2)) == 24
+    assert len(Neighborhood('radius', {'radius': 2, 'metric': 'manhattan'})._get_offsets(2)) == 12
+    assert len(Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'})._get_offsets(3)) == 26
     with pytest.raises(ValidationError, match='different numbers of dimensions'):
-        LatticeNeighborhood(((0, 1), (1,))).prepare()
+        Neighborhood('lattice', {'offsets': ((0, 1), (1,))}).prepare()
 
 
 def test_rule_30_matches_published_pattern():
@@ -130,7 +134,7 @@ def test_lookup_rules_agree_across_backends(backend):
 def test_table_and_totalistic_rules():
     """Test that tables, totalistic, and outer totalistic rules give their documented next values."""
 
-    three = LatticeNeighborhood(((-1,), (0,), (1,)))
+    three = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
     ring = _cells(
         LatticeSpace(5),
         lambda s: [UpdateLaw(s.target.bit, {1: 1, 3: 1}, neighborhood=three, rule='totalistic')],
@@ -141,7 +145,9 @@ def test_table_and_totalistic_rules():
     swap = {(0,): 1, (1,): 0}
     flip = _cells(
         LatticeSpace(3),
-        lambda s: [UpdateLaw(s.target.bit, swap, neighborhood=LatticeNeighborhood(((0,),)), rule='table')],
+        lambda s: [
+            UpdateLaw(s.target.bit, swap, neighborhood=Neighborhood('lattice', {'offsets': ((0,),)}), rule='table'),
+        ],
         label='ring',
         bit=[0, 1, 0],
     )
@@ -154,7 +160,12 @@ def test_table_and_totalistic_rules():
     count = _cells(
         LatticeSpace(4),
         lambda s: [
-            UpdateLaw(s.target.bit, odd, neighborhood=LatticeNeighborhood(((-1,), (1,))), rule='outer-totalistic'),
+            UpdateLaw(
+                s.target.bit,
+                odd,
+                neighborhood=Neighborhood('lattice', {'offsets': ((-1,), (1,))}),
+                rule='outer-totalistic',
+            ),
         ],
         label='ring',
         bit=[1, 0, 0, 0],
@@ -185,7 +196,7 @@ def test_checkerboard_schedule_updates_sublattices_in_turn():
 def test_checkerboard_needs_bipartite_neighbourhood():
     """Test that a checkerboard schedule on a Moore neighbourhood is rejected."""
 
-    moore = RadiusNeighborhood(1, metric='chebyshev')
+    moore = Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'})
 
     def laws(s):
         """Return a rule that keeps the first neighbour, on a checkerboard."""
@@ -204,7 +215,7 @@ def test_unknown_schedule_is_rejected():
         UpdateLaw(
             var('x'),
             lambda *values, **kwargs: values[0],
-            neighborhood=LatticeNeighborhood(((-1,), (0,), (1,))),
+            neighborhood=Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}),
             schedule='parallel',
         )._check()
 
@@ -227,7 +238,7 @@ def test_rule_reads_parameters_by_keyword():
             UpdateLaw(
                 s.target.value,
                 lambda value, *, rate, **kwargs: value + rate,
-                neighborhood=LatticeNeighborhood(((0,),)),
+                neighborhood=Neighborhood('lattice', {'offsets': ((0,),)}),
             ),
         ]
 
@@ -250,7 +261,7 @@ def test_rule_reads_the_start_time_of_its_step():
             UpdateLaw(
                 s.target.value,
                 lambda value, time, **kwargs: value * 0 + time,
-                neighborhood=LatticeNeighborhood(((0,),)),
+                neighborhood=Neighborhood('lattice', {'offsets': ((0,),)}),
             ),
         ]
 
@@ -261,7 +272,7 @@ def test_rule_reads_the_start_time_of_its_step():
 def test_relaxation_records_avalanches():
     """Test that a relaxation records the size, duration, and area of a toppling avalanche."""
 
-    three = LatticeNeighborhood(((-1,), (0,), (1,)))
+    three = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
 
     def laws(s):
         """Return the relaxation of the pile after one grain falls on its middle site."""
@@ -349,7 +360,11 @@ def test_relaxation_without_end_raises():
     def laws(s):
         """Return a relaxation that grows every value and is never stable."""
         value = _symbolic(s).value
-        grow = UpdateLaw(value, lambda value, **kwargs: value + 1, neighborhood=LatticeNeighborhood(((0,),)))
+        grow = UpdateLaw(
+            value,
+            lambda value, **kwargs: value + 1,
+            neighborhood=Neighborhood('lattice', {'offsets': ((0,),)}),
+        )
         return [UpdateLaw(value, relax(value, grow, lambda _: False, max_iterations=10))]
 
     with pytest.raises(SolverError, match='not stable after 10 iterations'):
@@ -366,7 +381,7 @@ def test_local_rule_needs_lattice_group():
 
 def test_monte_carlo_energy_change_is_symbolic():
     """Test that a flip move of an Ising energy changes the energy by `2 J s sum(neighbours)`."""
-    nearest = LatticeNeighborhood(((-1, 0), (0, -1), (0, 1), (1, 0)))
+    nearest = Neighborhood('lattice', {'offsets': ((-1, 0), (0, -1), (0, 1), (1, 0))})
 
     def laws(s):
         """Return the Ising energy of a spin over the temperature."""
@@ -449,7 +464,7 @@ def _pile(activity, evaluated):
     def laws(s):
         """Return the relaxation of the pile after one grain falls on a random site."""
         height = _symbolic(s).height
-        cross = RadiusNeighborhood(1, metric='manhattan', center=True)
+        cross = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
         rules = UpdateLaw(height, topple, neighborhood=cross)
         drive = UpdateLaw(height, drop, arrays=True, stochastic=True)
         value = relax(height, rules, lambda heights: bool((heights < 4).all()), drive=drive, activity=activity)

@@ -18,7 +18,7 @@ from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
 from ....core.components.laws.utils import draw, either, where
-from ....core.components.spaces import BaseSpace, LatticeSpace, RadiusNeighborhood
+from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -127,7 +127,7 @@ class ToppleInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        neighborhood = RadiusNeighborhood(1, metric='manhattan', center=True)
+        neighborhood = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
         self.laws_ = [
             UpdateLaw(context.target.height, self._get_topple, neighborhood=neighborhood, label=self.label),
         ]

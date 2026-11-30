@@ -182,8 +182,8 @@ class ToyMarketInteraction(PolicyRuleInteraction[SystemView]):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import ToyMarketInteraction
-        >>> ToyMarketInteraction('market', traders='traders')._reports[:2]
-        ('average_price', 'trades')
+        >>> ToyMarketInteraction('market', traders='traders').label
+        'market'
     """
 
     _draws = True

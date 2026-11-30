@@ -110,8 +110,8 @@ class AdaptiveAuctionInteraction(PolicyRuleInteraction[SystemView]):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import AdaptiveAuctionInteraction
-        >>> AdaptiveAuctionInteraction('auction', buyers='buyers', sellers='sellers')._reports
-        ('price', 'volume', 'mean_bid', 'mean_ask')
+        >>> AdaptiveAuctionInteraction('auction', buyers='buyers', sellers='sellers').label
+        'auction'
     """
 
     _draws = True

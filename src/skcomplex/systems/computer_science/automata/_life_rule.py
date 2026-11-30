@@ -8,11 +8,11 @@ from types import SimpleNamespace
 
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.spaces import BaseNeighborhood, RadiusNeighborhood
+from ....core.components.spaces import BaseNeighborhood, Neighborhood
 from ....core.types import Role
 from ._codes import life
 
-MOORE = RadiusNeighborhood(1, metric='chebyshev')
+MOORE = Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'})
 
 
 class LifeRuleInteraction(Interaction):

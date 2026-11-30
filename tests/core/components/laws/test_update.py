@@ -16,13 +16,13 @@ from skcomplex.core.components.laws import (
     UpdateLaw,
 )
 from skcomplex.core.components.laws.utils import draw, reduction, shift_member, where
-from skcomplex.core.components.spaces import LatticeNeighborhood, LatticeSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 
 ROW = LatticeSpace(5)
-AROUND = RadiusNeighborhood(1, center=True)
+AROUND = Neighborhood('radius', {'radius': 1, 'center': True})
 
 
 def _run(label, values, laws, until, *, size=None):
@@ -420,7 +420,13 @@ def test_update_activity_needs_a_label_and_an_expression():
 def test_update_rule_params_set_the_default_and_the_states():
     """Test that the settings of a table give the next value of the patterns a mapping leaves out."""
     x = var('x')
-    law = UpdateLaw(x, {(1,): 2}, neighborhood=LatticeNeighborhood(((1,),)), rule='table', rule_params={'default': 1})
+    law = UpdateLaw(
+        x,
+        {(1,): 2},
+        neighborhood=Neighborhood('lattice', {'offsets': ((1,),)}),
+        rule='table',
+        rule_params={'default': 1},
+    )
     assert law._get_value({'space': ROW, 'x': [0, 1, 0, 0, 0]}).tolist() == [2, 1, 1, 1, 1]
 
 

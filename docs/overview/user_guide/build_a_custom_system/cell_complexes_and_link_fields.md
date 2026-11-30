@@ -92,10 +92,10 @@ the degree of the state it changes.
 ## Coface reductions
 
 This section sums over the faces around an edge, or the edges around a site. A coface of a cell is a cell of the next
-degree whose boundary holds it. `neighbors(expression, neighborhood=CofaceNeighborhood())` reduces over the cofaces, with a
-[`CofaceNeighborhood`](../core_components/spaces.md#cofaceneighborhood). Inside the reduction, `exterior_derivative` is
-the oriented sum around the one coface, which is the holonomy of an abelian connection, and every coface counts with
-weight one. The next section uses it for the Wilson action.
+degree whose boundary holds it. `neighbors(expression, neighborhood=Neighborhood('coface'))` reduces over the cofaces,
+with a [`Neighborhood`](../core_components/spaces.md#neighborhood) of the kind `'coface'`. Inside the reduction,
+`exterior_derivative` is the oriented sum around the one coface, which is the holonomy of an abelian connection, and
+every coface counts with weight one. The next section uses it for the Wilson action.
 
 ## Sampling links
 
@@ -115,7 +115,7 @@ from skcomplex.core.components.elements import Element, Period
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import ObjectiveLaw
 from skcomplex.core.components.laws.utils import exterior_derivative, neighbors
-from skcomplex.core.components.spaces import CellComplexSpace, CofaceNeighborhood, LatticeSpace
+from skcomplex.core.components.spaces import CellComplexSpace, LatticeSpace, Neighborhood
 from skcomplex.core.engine.solvers import MetropolisSolver
 from skcomplex.core.systems import System
 
@@ -128,7 +128,7 @@ class AngleLinkElement(Element):
 
 def wilson(s):
     theta = s.target.theta
-    return [ObjectiveLaw(-2.0 * neighbors(cos(exterior_derivative(theta)), neighborhood=CofaceNeighborhood()), theta)]
+    return [ObjectiveLaw(-2.0 * neighbors(cos(exterior_derivative(theta)), neighborhood=Neighborhood('coface')), theta)]
 
 
 space = CellComplexSpace(LatticeSpace((8, 8))).prepare()

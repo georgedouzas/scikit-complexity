@@ -17,7 +17,7 @@ from ....core.components import Observable, Subshift
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.spaces import BaseNeighborhood, BaseSpace, LatticeNeighborhood, LatticeSpace
+from ....core.components.spaces import BaseNeighborhood, BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -27,12 +27,12 @@ from ._binary_cell import BinaryCellElement
 from ._generator_neighborhood import GeneratorNeighborhood
 from ._groups import baumslag_solitar, free_group, grigorchuk_group, heisenberg, lamplighter
 
-GOLDEN_MEAN = Subshift(LatticeNeighborhood(((0,), (1,))), ((1, 1),))
+GOLDEN_MEAN = Subshift(Neighborhood('lattice', {'offsets': ((0,), (1,))}), ((1, 1),))
 GRIGORCHUK_MEMORY = MemoryNeighborhood(('1', 'a', 'b', 'c', 'd'))
 LAMPLIGHTER_MEMORY = MemoryNeighborhood(('1', 'a', 'b'))
 FLIP_PROBABILITY = 0.5
 FREE_GENERATORS = GeneratorNeighborhood(('a', 'b'))
-THREE_CELLS = LatticeNeighborhood(((-1,), (0,), (1,)))
+THREE_CELLS = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
 
 
 class GoldenCellElement(Element):

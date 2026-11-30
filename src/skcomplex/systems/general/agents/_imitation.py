@@ -16,7 +16,7 @@ from ....core import Tags
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, JumpLaw, UpdateLaw
 from ....core.components.laws.utils import draw, neighbors, where
-from ....core.components.spaces import AdjacencyNeighborhood
+from ....core.components.spaces import Neighborhood
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.enums import ScheduleKind
 from ....core.errors import ValidationError
@@ -211,12 +211,12 @@ class ImitationInteraction(Interaction):
         super()._prepare(context)
         self.laws_: list[BaseLaw] = self._get_imitation_laws(context)
 
-    def _get_neighborhood(self) -> AdjacencyNeighborhood | None:
+    def _get_neighborhood(self) -> Neighborhood | None:
         """Return the neighbourhood of the layer.
 
         It returns `None` for the neighbourhood of the space.
         """
-        return None if self.layer is None else AdjacencyNeighborhood(layer=self.layer)
+        return None if self.layer is None else Neighborhood('adjacency', {'layer': self.layer})
 
     def _get_fermi(self, member: SimpleNamespace, other: SimpleNamespace, intensity: Expression) -> Expression:
         """Return the Fermi probability that a member copies another of a different payoff."""

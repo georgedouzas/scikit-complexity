@@ -666,6 +666,32 @@ Documented but ignored, for the user to decide:
   as private test functions parametrised over every concrete solver, backend, law, analysis, and experiment, and over
   sample systems of each form, where it checks that the declared tags agree with the compiled problem and that the
   default solver fits. A public `check_*` function would add API that only the tests use, so it stays in the tests.
+- **Time as a string option (8.3.3, T3).** The private `_ContinuousTime`, `_DiscreteTime`, `_StaticTime`, and their
+  base `_BaseTime` are gone, with no time class in their place. The composite takes `time='continuous'`,
+  `'discrete'`, `'static'`, or `None` to infer it, checks it against `TimeTag` in `_check`, and gives it as its time
+  tag. The classes differed only by their tag and a schedule that nothing read, and no public path builds a composite
+  with a time, so a class would have been a component that holds one string. The compile passes compare strings, and
+  the tag kind `'time'` goes with the classes.
+- **Neighbourhoods as one class (8.3.3, T4).** The six classes become one public `Neighborhood(kind, kind_params=None,
+  *, label='neighborhood')` with the kinds `'radius'`, `'nearest'`, `'delaunay'`, `'adjacency'`, `'coface'`, and
+  `'lattice'`. The module constant `KINDS` maps each kind to the defaults of its settings, as `RULES` does for the
+  matching, and `kind_params` holds the settings as `metric_params` does in scikit-learn. The kind has no default, so
+  the repr always names it. The owners keep taking a neighbourhood object, `neighborhood=`, `over=`, and `within=`,
+  since a reduction, a law, a space, and an interaction all take one and a field writes its own neighbourhood on
+  `BaseNeighborhood`, such as the memory sets of the automata. A `neighborhood=` string with `neighborhood_params` on
+  every owner would have doubled the arguments of each and needed a second way for those custom neighbourhoods. The
+  machinery reads a setting through the private `_get_setting`, and a kind check is
+  `isinstance(over, Neighborhood) and over.kind == 'radius'`. A neighbourhood still derives from `BaseComponent`, for
+  `get_params`, `set_params`, `clone`, nested parameters such as `law__neighborhood__kind_params`, and the check at
+  `prepare`. Its label is read only by error messages. It stays, since `BaseComponent` requires and checks a label,
+  and dropping it would need a base without one, a change of the base outside this task.
+- **Private configuration (8.3.3, C2, C5).** `_law_classes` on 495 classes, `_draws` on 90, `_reports` on 33,
+  `_numeric_options` on 16, `_reparameterized` on 2, and the model constants `_food`, `_happiness_mark`,
+  `_distress_mark`, and `_attendance` are private and read by the machinery as scikit-learn reads
+  `_parameter_constraints`. An element is drawn as `_get_visual` returns, by default its `_visual` on 205 classes, and
+  `RerunObserver(visuals=)` stays the override of one run. `visual` left the reserved names of the state inference,
+  the import of system dynamics, and the members of a replicate. The guide reads the law kinds an interaction returns
+  from `get_tags`, the one public surface, and the doctests that showed a model constant show a parameter instead.
 
 ### Duplicates across packages (decided by the user, 2026-11-29)
 

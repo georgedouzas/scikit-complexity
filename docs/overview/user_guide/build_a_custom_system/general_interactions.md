@@ -38,7 +38,7 @@ you need in the list below, then follow the link to its subsection.
   `time='discrete'` and an [`UpdateLaw`](../core_components/laws.md#updatelaw) with a neighbourhood, in
   [Discrete time](#discrete-time).
 - Couple members over the whole group or over close pairs: the kinds `'sum'` and `'count'` of `reduction`, and the binding
-  `within=RadiusNeighborhood(r)`, in [Coupling over a structure](#coupling-over-a-structure).
+  `within=Neighborhood('radius', {'radius': r})`, in [Coupling over a structure](#coupling-over-a-structure).
 - Move particles through a viscous fluid by the forces, torques, and active slip of all of them: the physics
   `StokesianMobilityInteraction`, in [Coupling over a structure](#coupling-over-a-structure).
 - Fire random events: a [`JumpLaw`](../core_components/laws.md#jumplaw), in [Jumps](#jumps).
@@ -410,8 +410,8 @@ with an additive stepping and a schedule that walks the agents.
 
 A cellular automaton updates each cell from the cells around it by a fixed rule. An
 [`UpdateLaw`](../core_components/laws.md#updatelaw) with a `neighborhood` runs one, and here its
-[`RadiusNeighborhood`](../core_components/spaces.md#radiusneighborhood) takes the two nearest cells. The cells are an
-element on a row of five sites.
+[`Neighborhood`](../core_components/spaces.md#neighborhood) of the kind `'radius'` takes the two nearest cells. The
+cells are an element on a row of five sites.
 
 ```python
 import numpy as np
@@ -419,10 +419,10 @@ import numpy as np
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import LatticeSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.core.systems import System
 
-nearest = RadiusNeighborhood(1, metric='manhattan')
+nearest = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'})
 parity = Interaction(
     'parity',
     roles={'target': 'cells'},
@@ -487,10 +487,11 @@ The reductions of `skcomplex.core.components.laws.utils` give the other coupling
   reads the neighbour, as [Networks](networks.md#reductions-over-neighbourhoods) shows.
 - `hyperedges(expression, size=k)` reduces over the hyperedges of a member.
 
-An [`Interaction`](../core_components/interactions.md#interaction) with `within=RadiusNeighborhood(r)` runs its laws
-once for every pair of members closer than `r`. The laws read the two members as `s.first` and `s.second`, and give the
-laws of both. Here a Morse potential `2 (1 - exp(1 - r))^2` holds two atoms together. Its force on the first atom is
-minus its derivative times the unit vector from the second atom, and the second atom feels the opposite force.
+An [`Interaction`](../core_components/interactions.md#interaction) with `within=Neighborhood('radius', {'radius': r})`
+runs its laws once for every pair of members closer than `r`. The laws read the two members as `s.first` and `s.second`,
+and give the laws of both. Here a Morse potential `2 (1 - exp(1 - r))^2` holds two atoms together. Its force on the
+first atom is minus its derivative times the unit vector from the second atom, and the second atom feels the opposite
+force.
 
 ```python
 import numpy as np
@@ -499,7 +500,7 @@ from sage.all__sagemath_symbolics import exp, sqrt
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.spaces import ContinuousSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.core.systems import System
 
 
@@ -512,7 +513,9 @@ def morse(s):
 
 plane = ContinuousSpace(n_dim=2)
 pair = Element('pair', values={'x': np.array([[0.0, 0.0], [1.5, 0.0]])}, size=2, space=plane)
-bond = Interaction('morse', roles={'first': 'pair', 'second': 'pair'}, within=RadiusNeighborhood(3.0), laws=morse)
+bond = Interaction(
+    'morse', roles={'first': 'pair', 'second': 'pair'}, within=Neighborhood('radius', {'radius': 3.0}), laws=morse
+)
 system = System(elements=[pair], interactions=[bond], space=plane).prepare()
 positions = system.simulate(until=5, dt=0.1).get_values('pair.x')
 distances = np.linalg.norm(positions[:, 1] - positions[:, 0], axis=1)
@@ -964,7 +967,7 @@ the general classes do not cover. They fix only which members the laws of an int
 - Named roles, such as `Interaction('pipe', roles={'upper': 'upper', 'lower': 'lower'}, laws=...)`, for laws over the
   elements the roles bind.
 - `among` and `along='edges'` or a layer name, over the edges of a lattice or a network.
-- `within=RadiusNeighborhood(r)`, over the pairs of members closer than `r`.
+- `within=Neighborhood('radius', {'radius': r})`, over the pairs of members closer than `r`.
 - `along='hyperedges'` or `along='hyperedges', along_params={'size': k}`, over the members of hyperedges.
 
 The sections [Groups of many elements](groups_of_many_elements.md), [Networks](networks.md), and

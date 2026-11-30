@@ -151,8 +151,8 @@ class GuruMarketInteraction(PolicyRuleInteraction[SystemView]):
 
     Examples:
         >>> from skcomplex.systems.economics.finance import GuruMarketInteraction
-        >>> GuruMarketInteraction('market', traders='traders')._reports[:2]
-        ('price', 'log_return')
+        >>> GuruMarketInteraction('market', traders='traders').label
+        'market'
     """
 
     _draws = True

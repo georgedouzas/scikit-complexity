@@ -136,13 +136,13 @@ SHALL get no class.
 
 #### Scenario: Pure math convenience
 - **WHEN** a system needs the Moore neighbourhood, the von Neumann neighbourhood, or a group on the sites of a lattice
-- **THEN** it uses `RadiusNeighborhood` with a metric, which the lattice also builds as its default neighbourhood, or
+- **THEN** it uses `Neighborhood('radius')` with a metric, which the lattice also builds as its default neighbourhood, or
   an `Element` with `space=` the lattice, and no field package defines a copy of either
 
 #### Scenario: Cones are radius neighbourhoods
 - **WHEN** a flock looks at the neighbours within a radius and an angle around its heading
-- **THEN** it uses `RadiusNeighborhood(radius, angle=angle, direction='theta')`, the pairs are those of the cone of
-  that radius and angle, and `RadiusNeighborhood(radius)` has the angle `pi`
+- **THEN** it uses `Neighborhood('radius', {'radius': radius, 'angle': angle, 'direction': 'theta'})`, the pairs are those of the cone of
+  that radius and angle, and `Neighborhood('radius', {'radius': radius})` has the angle `pi`
 
 ### Requirement: The components package holds the base of every component
 `skcomplex.core.components.base` SHALL define `BaseComponent`, the base of every component, and SHALL import only the

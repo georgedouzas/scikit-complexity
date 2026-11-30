@@ -31,15 +31,7 @@ from skcomplex.core.components.laws.utils._reductions import (
     neighborhoods_in,
     reductions_in,
 )
-from skcomplex.core.components.spaces import (
-    BaseSpace,
-    ContinuousSpace,
-    LatticeNeighborhood,
-    LatticeSpace,
-    NearestNeighborhood,
-    NetworkSpace,
-    RadiusNeighborhood,
-)
+from skcomplex.core.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.core.engine.backends import JaxBackend, NumbaBackend, NumpyBackend
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.problems._reduction_kernel import ReductionKernel
@@ -201,16 +193,25 @@ def _minimum_image(difference, side):
 
 def test_neighbors_keeps_the_values_at_lattice_offsets():
     """Test that a lattice neighbourhood without a reduction gives the values at every offset, for local energies."""
-    cross = LatticeNeighborhood(((-1, 0), (0, -1), (0, 1), (1, 0)))
+    cross = Neighborhood('lattice', {'offsets': ((-1, 0), (0, -1), (0, 1), (1, 0))})
     values = neighbors(var('spin'), kind='each', neighborhood=cross)
     assert [str(item) for item in values] == [f'neighbor(spin, {index})' for index in range(4)]
-    assert len(neighbors(var('spin'), kind='each', neighborhood=RadiusNeighborhood(1, metric='hexagonal'))) == 6
+    assert (
+        len(
+            neighbors(
+                var('spin'),
+                kind='each',
+                neighborhood=Neighborhood('radius', {'radius': 1, 'metric': 'hexagonal'}),
+            ),
+        )
+        == 6
+    )
 
 
 def test_neighbors_each_needs_offsets_known_before_the_lattice():
     """Test that the values at every offset need a neighbourhood whose offsets do not wait for a lattice."""
     with pytest.raises(ValidationError, match='known before its lattice'):
-        neighbors(var('spin'), kind='each', neighborhood=RadiusNeighborhood(1, metric='manhattan'))
+        neighbors(var('spin'), kind='each', neighborhood=Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'}))
 
 
 def test_neighbors_rejects_an_unknown_reduction():
@@ -221,7 +222,7 @@ def test_neighbors_rejects_an_unknown_reduction():
 
 def test_neighborhoods_in_finds_the_neighbourhood_and_the_weight():
     """Test that a reduction found in an expression keeps its neighbourhood, kind, and weight."""
-    over = RadiusNeighborhood(2.0, angle=math.pi / 3, direction='phi')
+    over = Neighborhood('radius', {'radius': 2.0, 'angle': math.pi / 3, 'direction': 'phi'})
     found = neighborhoods_in(1 + neighbors(2, kind='normalized-mean', neighborhood=over, weights=3))
     assert [(item.over, item.kind, item.weight) for item in found] == [(over, 'normalized-mean', 3)]
 
@@ -263,7 +264,7 @@ def test_reduction_over_a_lattice_leaves_out_sites_outside_fixed_edges(backend):
     values = np.arange(12.0).reshape(3, 4)
     space = LatticeSpace((3, 4), boundary='fixed')
     group = Element('g', values={'out': 0.0, 'w': values}, space=space)
-    system = _reducing(group, over=RadiusNeighborhood(1, metric='manhattan'))
+    system = _reducing(group, over=Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'}))
     padded = np.pad(values, 1)
     expected = padded[:-2, 1:-1] + padded[2:, 1:-1] + padded[1:-1, :-2] + padded[1:-1, 2:]
     assert np.allclose(_outputs(system, backend), expected.ravel(), atol=1e-12)
@@ -293,7 +294,7 @@ def test_reduction_within_a_radius_matches_a_direct_search(boundary, center, bac
     positions, values, _ = _scattered(80, side, 3)
     space = ContinuousSpace(extent=(side, side), boundary=boundary)
     group = Element('g', values={'out': 0.0, 'w': values, 'x': positions}, size=80, space=space)
-    system = _reducing(group, over=RadiusNeighborhood(radius, center=center))
+    system = _reducing(group, over=Neighborhood('radius', {'radius': radius, 'center': center}))
     difference = positions[:, None, :] - positions[None, :, :]
     if boundary == 'periodic':
         difference = _minimum_image(difference, side)
@@ -310,7 +311,7 @@ def test_reduction_over_the_nearest_members_matches_a_direct_search(boundary, ba
     positions, values, _ = _scattered(70, side, 4)
     space = ContinuousSpace(extent=(side, side), boundary=boundary)
     group = Element('g', values={'out': 0.0, 'w': values, 'x': positions}, size=70, space=space)
-    system = _reducing(group, over=NearestNeighborhood(k), reduce='mean')
+    system = _reducing(group, over=Neighborhood('nearest', {'k': k}), reduce='mean')
     difference = positions[:, None, :] - positions[None, :, :]
     if boundary == 'periodic':
         difference = _minimum_image(difference, side)
@@ -325,7 +326,7 @@ def test_reduction_inside_a_cone_keeps_the_members_ahead(backend):
     """Test that a count over a cone of a heading angle counts the members within the radius and the half-angle."""
     side, radius, angle = 4.0, 1.2, math.pi / 3
     positions, values, headings = _scattered(90, side, 5)
-    over = RadiusNeighborhood(radius, angle=angle, direction='phi')
+    over = Neighborhood('radius', {'radius': radius, 'angle': angle, 'direction': 'phi'})
     space = ContinuousSpace(extent=(side, side), boundary='periodic')
     given = {'out': 0.0, 'w': values, 'x': positions, 'phi': headings}
     system = _reducing(Element('g', values=given, size=90, space=space), over=over, reduce='count')
@@ -345,7 +346,12 @@ def test_neighbour_positions_are_read_by_minimum_image(backend):
     def reading(s):
         """Return the update of `out` to the sum of the first coordinates of the neighbours relative to the member."""
         member = s.target
-        return [UpdateLaw(member.out, neighbors(member.other.x[0] - member.x[0], neighborhood=RadiusNeighborhood(1.0)))]
+        return [
+            UpdateLaw(
+                member.out,
+                neighbors(member.other.x[0] - member.x[0], neighborhood=Neighborhood('radius', {'radius': 1.0})),
+            ),
+        ]
 
     positions = np.array([[0.2, 0.5], [9.9, 0.5]])
     space = ContinuousSpace(extent=(10.0, 10.0), boundary='periodic')
@@ -358,7 +364,7 @@ def test_neighbourhood_reads_a_place_from_a_value_named_after_an_axis():
     given = {'out': 0.0, 'w': 0.0, 'r': np.zeros((2, 2))}
     group = Element('g', values=given, size=2, space=ContinuousSpace(extent=(10.0, 10.0)))
     with pytest.raises(ValidationError, match='position'):
-        PassCompiler().prepare(_reducing(group, over=RadiusNeighborhood(1.0))).run()
+        PassCompiler().prepare(_reducing(group, over=Neighborhood('radius', {'radius': 1.0}))).run()
 
 
 def test_interaction_reduces_over_the_neighbours_of_its_group():
@@ -394,7 +400,7 @@ def test_neighbour_symbols_outside_a_reduction_are_rejected():
 def test_validate_reports_a_metric_neighbourhood_on_a_network():
     """Test that a law reducing over a radius in a system on a network space has a law-space issue."""
     group = Element('g', values={'out': 0.0, 'w': 0.0}, space=NetworkSpace(nx.cycle_graph(5)))
-    system = _reducing(group, over=RadiusNeighborhood(1.0))
+    system = _reducing(group, over=Neighborhood('radius', {'radius': 1.0}))
     issues = [issue for issue in PassCompiler().prepare(system).report_.issues if issue.code == 'law-space']
     assert len(issues) == 1
     assert 'continuous space' in issues[0].fix
@@ -412,7 +418,11 @@ def test_validate_reports_a_cone_without_a_heading():
     """Test that a cone over members without a velocity or heading state has a law-domain issue."""
     given = {'out': 0.0, 'w': 0.0, 'x': np.zeros((5, 2))}
     group = Element('g', values=given, size=5, space=ContinuousSpace(extent=(2.0, 2.0)))
-    issues = PassCompiler().prepare(_reducing(group, over=RadiusNeighborhood(1.0, angle=1.0))).report_.issues
+    issues = (
+        PassCompiler()
+        .prepare(_reducing(group, over=Neighborhood('radius', {'radius': 1.0, 'angle': 1.0})))
+        .report_.issues
+    )
     assert [issue.code for issue in issues] == ['law-domain']
     assert 'second derivative' in issues[0].fix
 
@@ -421,7 +431,7 @@ def test_validate_accepts_a_cone_along_the_velocity():
     """Test that a cone reads the velocity `x'` of a moving position as the heading of every member."""
     given = {'out': 0.0, 'w': 0.0, 'x': np.zeros((5, 2)), "x'": np.zeros((5, 2))}
     group = Element('g', values=given, size=5, space=ContinuousSpace(extent=(2.0, 2.0)))
-    over = RadiusNeighborhood(1.0, angle=1.0)
+    over = Neighborhood('radius', {'radius': 1.0, 'angle': 1.0})
     system = _one_off(group, lambda s: [RateLaw(s.target.out, neighbors(s.target.other.w, neighborhood=over))])
     assert PassCompiler().prepare(system).report_.ok
 
@@ -500,8 +510,14 @@ def _move(s):
         UpdateLaw(
             member.theta,
             atan2(
-                neighbors(sin(member.other.theta), neighborhood=RadiusNeighborhood(RADIUS, center=True)),
-                neighbors(cos(member.other.theta), neighborhood=RadiusNeighborhood(RADIUS, center=True)),
+                neighbors(
+                    sin(member.other.theta),
+                    neighborhood=Neighborhood('radius', {'radius': RADIUS, 'center': True}),
+                ),
+                neighbors(
+                    cos(member.other.theta),
+                    neighborhood=Neighborhood('radius', {'radius': RADIUS, 'center': True}),
+                ),
             )
             + draw('noise', 'uniform', loc=-member.eta / 2, scale=member.eta / 2 - (-member.eta / 2)),
         ),
@@ -827,8 +843,8 @@ def test_validate_reports_a_hyperedge_reduction_in_a_lattice():
 
 def test_hyperedges_over_a_neighbourhood_keeps_it():
     """Test that a reduction over neighbour hyperedges records its neighbourhood and its size."""
-    (found,) = hyperedges_in(hyperedges(var('x'), size=3, neighborhood=RadiusNeighborhood(1.5)))
-    assert (found.size, repr(found.over)) == (3, 'RadiusNeighborhood(radius=1.5)')
+    (found,) = hyperedges_in(hyperedges(var('x'), size=3, neighborhood=Neighborhood('radius', {'radius': 1.5})))
+    assert (found.size, repr(found.over)) == (3, "Neighborhood(kind='radius', kind_params={'radius': 1.5})")
     (network,) = hyperedges_in(hyperedges(var('x'), size=3))
     assert network.over is None
 
@@ -836,8 +852,8 @@ def test_hyperedges_over_a_neighbourhood_keeps_it():
 @pytest.mark.parametrize(
     ('arguments', 'match'),
     [
-        ({'neighborhood': RadiusNeighborhood(1.0)}, 'size of 2 or more'),
-        ({'size': 3, 'neighborhood': LatticeNeighborhood(((0, 1), (1, 0)))}, 'continuous space'),
+        ({'neighborhood': Neighborhood('radius', {'radius': 1.0})}, 'size of 2 or more'),
+        ({'size': 3, 'neighborhood': Neighborhood('lattice', {'offsets': ((0, 1), (1, 0))})}, 'continuous space'),
     ],
 )
 def test_hyperedges_over_a_neighbourhood_needs_a_size_and_a_metric_neighbourhood(arguments, match):
@@ -859,7 +875,7 @@ class NeighbourSetInteraction(Interaction):
         """Set the rate of `w`, a reduction over the sets of neighbours of the member."""
         super()._prepare(context)
         s = context.target
-        over = RadiusNeighborhood(self.radius)
+        over = Neighborhood('radius', {'radius': self.radius})
         terms = {
             'flank': lambda: hyperedges(self._flank(s), size=3, neighborhood=over),
             'count': lambda: hyperedges(SR(1), kind='count', size=4, neighborhood=over),
@@ -928,7 +944,7 @@ def _drift_and_count(s):
     member = s.target
     return [
         UpdateLaw(member.x, member.x + vector([member.speed, 0])),
-        UpdateLaw(member.w, hyperedges(SR(1), size=3, neighborhood=RadiusNeighborhood(1.0))),
+        UpdateLaw(member.w, hyperedges(SR(1), size=3, neighborhood=Neighborhood('radius', {'radius': 1.0}))),
     ]
 
 
@@ -1078,8 +1094,9 @@ def test_neighbors_print_their_weight_and_hyperedges_their_neighbourhood():
     argmax = neighbors(var('strategy_other'), kind='argmax', weights=var('payoff_other'))
     assert str(argmax) == "neighbors(strategy_other, kind='argmax', weights=payoff_other)"
     assert str(hyperedges(var('x'), kind='mean')) == "hyperedges(x, kind='mean')"
-    assert str(hyperedges(first * second, size=3, neighborhood=RadiusNeighborhood(1.5))) == (
-        "hyperedges(first*second, kind='sum', size=3, neighborhood=RadiusNeighborhood(radius=1.5))"
+    assert str(hyperedges(first * second, size=3, neighborhood=Neighborhood('radius', {'radius': 1.5}))) == (
+        "hyperedges(first*second, kind='sum', size=3, "
+        "neighborhood=Neighborhood(kind='radius', kind_params={'radius': 1.5}))"
     )
 
 

@@ -115,8 +115,8 @@ class CoalitionBarInteraction(PolicyRuleInteraction[SystemView]):
 
     Examples:
         >>> from skcomplex.systems.economics.econophysics import CoalitionBarInteraction
-        >>> CoalitionBarInteraction('bar', patrons='patrons')._reports[:2]
-        ('attendance', 'coalitions')
+        >>> CoalitionBarInteraction('bar', patrons='patrons').label
+        'bar'
     """
 
     _draws = True

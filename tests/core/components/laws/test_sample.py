@@ -4,11 +4,11 @@ import pytest
 from sage.all__sagemath_symbolics import var
 
 from skcomplex.core.components.laws._sample import _Move, _SampleLaw, _Sampler, _SiteObjective
-from skcomplex.core.components.spaces import RadiusNeighborhood
+from skcomplex.core.components.spaces import Neighborhood
 from skcomplex.core.errors import ValidationError
 
 SPIN = var('spin')
-ENERGY = _SiteObjective(-SPIN, RadiusNeighborhood(1, metric='manhattan'))
+ENERGY = _SiteObjective(-SPIN, Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'}))
 
 
 def test_sample_targets_the_state_of_its_move():

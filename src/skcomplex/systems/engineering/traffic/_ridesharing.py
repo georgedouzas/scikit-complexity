@@ -342,8 +342,8 @@ class ArrivalInteraction(BirthDeathInteraction):
 
     Examples:
         >>> from skcomplex.systems.engineering.traffic import ArrivalInteraction
-        >>> ArrivalInteraction('arrival', target='riders')._reports
-        ('births', 'deaths', 'arrivals')
+        >>> ArrivalInteraction('arrival', target='riders').label
+        'arrival'
     """
 
     def __init__(

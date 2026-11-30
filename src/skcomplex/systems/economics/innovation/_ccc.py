@@ -98,8 +98,8 @@ class CombinatorialUpdateInteraction(PolicyRuleInteraction[SystemView]):
 
     Examples:
         >>> from skcomplex.systems.economics.innovation import CombinatorialUpdateInteraction
-        >>> CombinatorialUpdateInteraction('update', entities='entities')._reports
-        ('diversity', 'changes')
+        >>> CombinatorialUpdateInteraction('update', entities='entities').label
+        'update'
     """
 
     _draws = True

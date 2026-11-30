@@ -38,7 +38,7 @@ system from, and the column "Engine" names what compiles and runs them.
 | kinetics | [`RateLaw`](../core_components/laws.md#ratelaw) of [`bilinear`](kinetic_systems_of_active_particles.md#the-bilinear-form), `moment` | the encounter passes, `KineticSolver` |
 | fractional | [`fractional`](../core_components/laws.md#fractional)`(x, alpha)` with `alpha` in `(0, 1)`, [`NoiseLaw`](../core_components/laws.md#noiselaw)`(..., hurst=)` | the fractional passes, `FractionalABMSolver`, `GrunwaldLetnikovSolver`, `FractionalEulerMaruyamaSolver` |
 | topology | `UpdateLaw` or `JumpLaw` of a kind of request | the topology passes |
-| particles | a vector position `x` with laws of `x.diff(t, 2)`, `neighbors` within a `RadiusNeighborhood`, [`GradientInteraction`](../core_components/general.md#gradientinteraction) | `VelocityVerletSolver`, `Yoshida4Solver`, `LammpsSolver` |
+| particles | a vector position `x` with laws of `x.diff(t, 2)`, `neighbors` within `Neighborhood('radius')`, [`GradientInteraction`](../core_components/general.md#gradientinteraction) | `VelocityVerletSolver`, `Yoshida4Solver`, `LammpsSolver` |
 | control | allowed values in `Annotated`, [`ObjectiveLaw`](../core_components/laws.md#objectivelaw)`(cost, controls=...)` | `PontryaginSolver`, `CollocationSolver` |
 
 `prepare` compiles a system into the problem of its form, and `simulate` runs it. You never name the compiler of a

@@ -59,7 +59,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw, ObjectiveLaw, RateLaw
 from skcomplex.core.components.laws.utils import laplacian, neighbors
-from skcomplex.core.components.spaces import LatticeNeighborhood, LatticeSpace
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.core.engine.solvers import MetropolisSolver, ScipyODESolver
 from skcomplex.core.systems import System
 
@@ -85,7 +85,7 @@ conduction = Interaction(
 )
 heat = System(elements=[rod], interactions=[conduction])
 
-nearest = LatticeNeighborhood(((-1, 0), (0, -1), (0, 1), (1, 0)))
+nearest = Neighborhood('lattice', {'offsets': ((-1, 0), (0, -1), (0, 1), (1, 0))})
 
 
 def ising(s):

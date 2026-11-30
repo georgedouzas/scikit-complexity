@@ -38,7 +38,7 @@ fields use it. No field SHALL define the same case twice.
 #### Scenario: Lennard-Jones from the core
 - **WHEN** a physics system uses Lennard-Jones particles
 - **THEN** `LennardJonesInteraction` of `physics/common/particles` is an `Interaction` bound `within` a
-  `RadiusNeighborhood` with its pair potential, and its minimum lies at `2 ** (1 / 6)` times its length
+  `Neighborhood('radius')` with its pair potential, and its minimum lies at `2 ** (1 / 6)` times its length
 
 ### Requirement: Rates, relaxation, gradients, and Lagrangians
 An `Interaction` with a `RateLaw` SHALL add a rate to the highest derivative of a state of any order, with an optional
@@ -128,7 +128,7 @@ a pair energy `ObjectiveLaw`. The zones of an agent flock SHALL be a realization
 - **THEN** every next value equals the direct evaluation of the combination
 
 #### Scenario: Pair coupling is the pair interaction
-- **WHEN** a user builds `Interaction('lj', among='gas', within=RadiusNeighborhood(2.5), laws=lambda s:
+- **WHEN** a user builds `Interaction('lj', among='gas', within=Neighborhood('radius', {'radius': 2.5}), laws=lambda s:
   [ObjectiveLaw(V)])` with a pair energy `V`
 - **THEN** it adds minus the gradient of the energy to every member of every pair within the cutoff, and the LAMMPS
   solver lowers it to a pair style as before

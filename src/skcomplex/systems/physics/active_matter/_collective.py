@@ -19,7 +19,7 @@ from ....core.components.elements import Element
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import BaseLaw, NoiseLaw, RateLaw
 from ....core.components.laws.utils import advection, divergence, gradient, laplacian, neighbors
-from ....core.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, RadiusNeighborhood
+from ....core.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver, RK4Solver
 from ....core.systems import BaseSystem, System
@@ -218,7 +218,7 @@ class SoftSphereInteraction(Interaction):
         r = sqrt(separation.dot_product(separation))
         distance = SR.var('r', domain='positive')
         slope = (s.k * (s.cutoff - distance) ** 2 / 2).diff(distance).subs({distance: r})
-        push = neighbors(-slope * separation / r, neighborhood=RadiusNeighborhood(self.cutoff))
+        push = neighbors(-slope * separation / r, neighborhood=Neighborhood('radius', {'radius': self.cutoff}))
         if self.inertia:
             mass = getattr(s.target, 'm', None)
             self.laws_ = [RateLaw(x.diff(s.t, 2), push if mass is None else push / mass)]
@@ -287,7 +287,10 @@ class CuckerSmaleAlignmentInteraction(Interaction):
         s, t = context.target, context.t
         separation = s.x - s.other.x
         weight = (1 + separation.dot_product(separation)) ** (-context.beta)
-        pull = neighbors(weight * (s.other.x.diff(t) - s.x.diff(t)), neighborhood=RadiusNeighborhood(self.cutoff))
+        pull = neighbors(
+            weight * (s.other.x.diff(t) - s.x.diff(t)),
+            neighborhood=Neighborhood('radius', {'radius': self.cutoff}),
+        )
         self.laws_ = [RateLaw(s.x.diff(t, 2), context.K / self.n_agents * pull)]
 
 
@@ -349,7 +352,7 @@ class PhoreticAttractionInteraction(Interaction):
         separation = x - s.target.other.x
         r = sqrt(separation.dot_product(separation))
         drift = -s.v0 * s.R**2 / r**2 * separation / r
-        self.laws_ = [RateLaw(x, neighbors(drift, neighborhood=RadiusNeighborhood(self.cutoff)))]
+        self.laws_ = [RateLaw(x, neighbors(drift, neighborhood=Neighborhood('radius', {'radius': self.cutoff})))]
 
 
 class MotilityInducedPhaseSeparationSystem(BaseSystem):

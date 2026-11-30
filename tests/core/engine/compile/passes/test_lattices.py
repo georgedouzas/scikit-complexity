@@ -15,13 +15,7 @@ from skcomplex.core.components.laws import (
     UpdateLaw,
 )
 from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import (
-    AdjacencyNeighborhood,
-    LatticeNeighborhood,
-    LatticeSpace,
-    NetworkSpace,
-    RadiusNeighborhood,
-)
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.problems import Frame
 from skcomplex.core.engine.solvers import MetropolisSolver
@@ -34,7 +28,7 @@ from skcomplex.systems.physics.criticality import HexagonalForestFireSystem
 from skcomplex.systems.physics.statistical_mechanics import GraphIsingSystem
 
 LIFE = {(0, 3): 1, (1, 2): 1, (1, 3): 1}
-MOORE = RadiusNeighborhood(1, metric='chebyshev')
+MOORE = Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'})
 
 
 def _local(label, state, function, neighborhood, space, *, rule=None, schedule=None, **values):
@@ -70,7 +64,7 @@ def test_triangular_neighbours_wrap_on_torus_at_unit_distance():
     space = LatticeSpace((10, 10), geometry='triangular').prepare()
     neighbours = [
         tuple(np.unravel_index(site, space.shape_))
-        for site in space._get_neighbors(0, RadiusNeighborhood(1, metric='hexagonal'))
+        for site in space._get_neighbors(0, Neighborhood('radius', {'radius': 1, 'metric': 'hexagonal'}))
     ]
     assert len(set(neighbours)) == 6
     assert {(0, 9), (9, 0), (9, 1)} <= set(neighbours)
@@ -85,7 +79,7 @@ def test_triangular_neighbours_wrap_on_torus_at_unit_distance():
 def test_triangular_opposite_directions_return_to_start():
     """Test that a step in direction k and a step in direction k + 3 return to the starting site."""
     space = LatticeSpace((7, 9), geometry='triangular').prepare()
-    table = space._get_index_table(RadiusNeighborhood(1, metric='hexagonal'))
+    table = space._get_index_table(Neighborhood('radius', {'radius': 1, 'metric': 'hexagonal'}))
     for site in range(space.size_):
         for k in range(6):
             assert table[table[site, k], (k + 3) % 6] == site
@@ -106,7 +100,7 @@ def test_triangular_rule_spreads_as_hexagons(backend):
         'forest',
         'fire',
         lambda *values, **kwargs: np.max(values, axis=0),
-        RadiusNeighborhood(1, metric='hexagonal', center=True),
+        Neighborhood('radius', {'radius': 1, 'metric': 'hexagonal', 'center': True}),
         LatticeSpace((40, 40), geometry='triangular'),
         fire=fire,
     )
@@ -117,16 +111,16 @@ def test_triangular_rule_spreads_as_hexagons(backend):
 def test_network_index_table_pads_with_size():
     """Test that the adjacency table of a star graph pads the leaves with the number of nodes."""
     space = NetworkSpace(nx.star_graph(3)).prepare()
-    table = space._get_index_table(AdjacencyNeighborhood(center=True))
+    table = space._get_index_table(Neighborhood('adjacency', {'center': True}))
     assert table.tolist() == [[0, 1, 2, 3], [1, 0, 4, 4], [2, 0, 4, 4], [3, 0, 4, 4]]
     with pytest.raises(ValidationError, match='adjacency neighbourhood'):
-        space._get_neighbors(0, RadiusNeighborhood(1, metric='chebyshev'))
+        space._get_neighbors(0, Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'}))
 
 
 def test_grid_graph_matches_square_lattice():
     """Test that a glider gives the same configurations on a periodic lattice and on its Moore graph for 40 steps."""
     lattice = LatticeSpace((20, 20)).prepare()
-    table = lattice._get_index_table(RadiusNeighborhood(1, metric='chebyshev'))
+    table = lattice._get_index_table(Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'}))
     graph = nx.Graph()
     graph.add_nodes_from(range(lattice.size_))
     graph.add_edges_from((site, int(other)) for site, row in enumerate(table) for other in row)
@@ -137,7 +131,7 @@ def test_grid_graph_matches_square_lattice():
         'cells',
         'alive',
         LIFE,
-        AdjacencyNeighborhood(),
+        Neighborhood('adjacency'),
         NetworkSpace(graph),
         rule='outer-totalistic',
         alive=glider.ravel(),
@@ -157,7 +151,7 @@ def test_totalistic_rule_counts_real_neighbours_on_star():
         'star',
         'value',
         lambda total: total,
-        AdjacencyNeighborhood(),
+        Neighborhood('adjacency'),
         star,
         rule='totalistic',
         value=values,
@@ -172,7 +166,7 @@ def test_function_rule_reads_degrees_on_star():
         'star',
         'value',
         lambda *values, degree, **kwargs: degree,
-        AdjacencyNeighborhood(center=True),
+        Neighborhood('adjacency', {'center': True}),
         NetworkSpace(nx.star_graph(5)),
     )
     assert system.prepare().simulate(until=1, dt=1).states[-1].tolist() == [5, 1, 1, 1, 1, 1]
@@ -182,11 +176,11 @@ def test_lattice_groups_on_networks_reject_tables_and_capacities():
     """Test that a table of ordered patterns and a capacity are rejected on a network."""
 
     table, ring = {(1, 1): 1}, NetworkSpace(nx.cycle_graph(4))
-    system = _local('nodes', 'value', table, AdjacencyNeighborhood(), ring, rule='table')
+    system = _local('nodes', 'value', table, Neighborhood('adjacency'), ring, rule='table')
     with pytest.raises(ValidationError, match='totalistic'):
         system.prepare()
     full = NetworkSpace(nx.cycle_graph(4), capacity=1)
-    system = _local('nodes', 'value', table, AdjacencyNeighborhood(), full, rule='table')
+    system = _local('nodes', 'value', table, Neighborhood('adjacency'), full, rule='table')
     with pytest.raises(ValidationError, match='capacity'):
         system.prepare()
 
@@ -202,7 +196,7 @@ def test_neighbor_sum_ignores_padding():
     graph = nx.star_graph(4)
     angles = np.random.default_rng(0).uniform(0, 2 * np.pi, 5)
     xy = Element('xy', values={'theta': angles, 'J': 1.3}, space=NetworkSpace(graph))
-    solver = MetropolisSolver(moves={'xy.theta': 'rotate'}, schedule='colored', neighborhood=AdjacencyNeighborhood())
+    solver = MetropolisSolver(moves={'xy.theta': 'rotate'}, schedule='colored', neighborhood=Neighborhood('adjacency'))
     system = System(
         elements=[xy],
         interactions=[Interaction('energy', roles={'target': 'xy'}, laws=laws)],
@@ -242,7 +236,7 @@ def test_ising_on_grid_graph_has_transition():
 
 def _hexagonal_spins(space):
     """Return the Ising spins of a triangular lattice sampled in the classes of a proper coloring."""
-    hexagonal = RadiusNeighborhood(1, metric='hexagonal')
+    hexagonal = Neighborhood('radius', {'radius': 1, 'metric': 'hexagonal'})
 
     def laws(s):
         """Return the energy of a spin over the temperature."""
@@ -278,7 +272,9 @@ def test_colored_schedule_partitions_triangular_lattice():
 def test_checkerboard_rejected_where_it_does_not_apply(space):
     """Test that the checkerboard schedule on a triangular lattice or a graph names the law and the colored schedule."""
     neighborhood = (
-        RadiusNeighborhood(1, metric='hexagonal') if isinstance(space, LatticeSpace) else AdjacencyNeighborhood()
+        Neighborhood('radius', {'radius': 1, 'metric': 'hexagonal'})
+        if isinstance(space, LatticeSpace)
+        else Neighborhood('adjacency')
     )
 
     system = _local(
@@ -328,7 +324,7 @@ def test_graph_lattices_stream_nodes_and_static_edges():
 def test_linear_rule_runs_as_its_law_steps():
     """Test that a linear rule compiles to a function rule, and that a run agrees with the law of Life and rule 90."""
     start = np.array([0, 0, 1, 0, 0, 0])
-    pair = LatticeNeighborhood(((-1,), (1,)))
+    pair = Neighborhood('lattice', {'offsets': ((-1,), (1,))})
     system = _local('cells', 'alive', (1, 1), pair, LatticeSpace(6), rule='linear', alive=start)
     trajectory = system.prepare().simulate(until=2, dt=1)
     values = trajectory.get_values('cells.alive')
@@ -340,7 +336,7 @@ def test_life_simulation_agrees_with_the_run_of_its_law():
     """Test that a simulation of Life and the run of its law give the same next configuration."""
     start = np.zeros(25)
     start[[1, 7, 10, 11, 12]] = 1
-    space, moore = LatticeSpace((5, 5)), RadiusNeighborhood(1, metric='chebyshev')
+    space, moore = LatticeSpace((5, 5)), Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'})
     system = _local('cells', 'alive', LIFE, moore, space, rule='outer-totalistic', alive=start)
     trajectory = system.prepare().simulate(until=1, dt=1)
     law = UpdateLaw(var('alive'), LIFE, neighborhood=moore, rule='outer-totalistic')
