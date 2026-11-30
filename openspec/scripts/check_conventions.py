@@ -141,7 +141,6 @@ SUFFIXES = (
     'Solver',
     'Backend',
     'Observer',
-    'Spec',
     'Result',
     'Pass',
     'Error',
@@ -187,7 +186,6 @@ KEPT_PART_NAMES = frozenset(
         'PartsElement',
         'SECOND_PARTS',
         'TOPOLOGY_PARTS',
-        '_LinearPartsSpec',
         '_compile_part',
         '_count_parts',
         '_get_delay_parts',
@@ -832,7 +830,7 @@ def check_core_components_pages_cover_every_class(root: Path) -> list[str]:
             if isinstance(item, type)
             and not inspect.isabstract(item)
             and item.__name__ not in headings
-            and not item.__name__.endswith('Spec')
+            and not (dataclasses.is_dataclass(item) and item.__bases__ == (object,))
         ]
         for start, block in _python_blocks(path):
             found += [
@@ -1751,43 +1749,36 @@ def check_every_error_is_raised_in_the_library(root: Path) -> list[str]:
     ]
 
 
-def check_every_dataclass_is_a_frozen_spec_or_result(root: Path) -> list[str]:
-    """Return every dataclass of the core that is not frozen, or no spec, no result, and no private record."""
-    spec = importlib.import_module('skcomplex.core.base').BaseSpec
+def check_every_dataclass_is_frozen(root: Path) -> list[str]:
+    """Return every dataclass of the core that is not frozen, and every result that derives from a base."""
     found = []
     for module in _importable_modules('skcomplex.core', lambda _: False):
         for value in vars(module).values():
             own = isinstance(value, type) and value.__module__ == module.__name__
             if not own or not isinstance(value, type) or not dataclasses.is_dataclass(value):
                 continue
-            plain = value.__bases__ == (object,)
-            record = value.__name__.startswith('_') and plain
-            kind = issubclass(value, spec) or (value.__name__.endswith('Result') and plain) or record
-            if not (kind and cast(Any, value).__dataclass_params__.frozen):
+            based = value.__name__.endswith('Result') and value.__bases__ != (object,)
+            if based or not cast(Any, value).__dataclass_params__.frozen:
                 found.append(f'{_locate(value, root)}: {module.__name__}.{value.__qualname__}')
     return found
 
 
-def _record_faults(value: type, spec: type) -> list[str]:
+def _record_faults(value: type) -> list[str]:
     """Return how a private dataclass breaks the rule of private records, as words.
 
-    A private record derives from nothing, has no `_check`, and no `Spec` suffix. A private subclass of any other base
-    implements the contract of that base and is exempt.
+    A private record derives from nothing, has no `_check`, and no `Spec` suffix. A private subclass of a base
+    implements the contract of that base, so it may have a `_check`.
     """
-    plain = value.__bases__ == (object,)
     faults = []
-    if value.__bases__ == (spec,):
-        faults.append('derives from BaseSpec')
-    if plain and '_check' in vars(value):
+    if value.__bases__ == (object,) and '_check' in vars(value):
         faults.append('has a _check')
-    if value.__name__.endswith('Spec') and (plain or value.__bases__ == (spec,)):
+    if value.__name__.endswith('Spec'):
         faults.append('has the Spec suffix')
     return faults
 
 
 def check_private_records_are_plain(root: Path) -> list[str]:
-    """Return every private dataclass of the library with the base, the `_check`, or the suffix of a spec."""
-    spec = importlib.import_module('skcomplex.core.base').BaseSpec
+    """Return every private dataclass of the library with a `_check` of its own or the suffix `Spec`."""
     return [
         f'{_locate(value, root)}: {module.__name__}.{value.__qualname__} {", ".join(faults)}'
         for module in _importable_modules(PACKAGE, lambda _: False)
@@ -1796,8 +1787,26 @@ def check_private_records_are_plain(root: Path) -> list[str]:
         and value.__module__ == module.__name__
         and value.__name__.startswith('_')
         and dataclasses.is_dataclass(value)
-        and (faults := _record_faults(value, spec))
+        and (faults := _record_faults(value))
     ]
+
+
+def check_no_spec_exists(root: Path) -> list[str]:
+    """Return every class or type alias of the library named with the suffix `Spec`, and a `BaseSpec` in the base.
+
+    The library has no spec. A value is a plain frozen dataclass named for what it is, as in scikit-learn.
+    """
+    found = []
+    for path in sorted((root / SOURCE).rglob('*.py')):
+        for node in ast.walk(ast.parse(path.read_text(encoding='utf-8'))):
+            name = node.name if isinstance(node, ast.ClassDef) else None
+            if isinstance(node, ast.TypeAlias) and isinstance(node.name, ast.Name):
+                name = node.name.id
+            if name is not None and name.endswith('Spec'):
+                found.append(f'{path.relative_to(root)}:{cast(ast.stmt, node).lineno}: {name} has the suffix Spec')
+    if hasattr(importlib.import_module('skcomplex.core.base'), 'BaseSpec'):
+        found.append(f'{SOURCE / "core" / "base.py"}:1: BaseSpec exists')
+    return found
 
 
 def check_enums_and_protocols_live_in_their_modules(root: Path) -> list[str]:
@@ -1824,10 +1833,10 @@ def check_enums_and_protocols_live_in_their_modules(root: Path) -> list[str]:
 def check_every_base_derives_from_the_root(root: Path) -> list[str]:
     """Return every class named `Base*` outside the systems that derives from neither root of the core.
 
-    The roots are `_BaseEstimator`, the root of `BaseConfig` and `BaseComponent`, and `BaseSpec`.
+    The roots are `_BaseEstimator`, the root of `BaseConfig` and `BaseComponent`, and the frozen dataclasses, such as
+    `BaseLaw` and `BaseProblem`, which derive from no base.
     """
     estimator = importlib.import_module('skcomplex.core.base')._BaseEstimator
-    spec = importlib.import_module('skcomplex.core.base').BaseSpec
     return [
         f'{_locate(value, root)}: {module.__name__}.{name}'
         for module in _importable_modules(PACKAGE, lambda name: name.startswith('skcomplex.systems'))
@@ -1835,7 +1844,8 @@ def check_every_base_derives_from_the_root(root: Path) -> list[str]:
         if inspect.isclass(value)
         and value.__module__ == module.__name__
         and name.lstrip('_').startswith('Base')
-        and not issubclass(value, estimator | spec | BaseException)
+        and not issubclass(value, estimator | BaseException)
+        and not (dataclasses.is_dataclass(value) and cast(Any, value).__dataclass_params__.frozen)
     ]
 
 
@@ -2267,17 +2277,13 @@ def check_nonverb_methods_are_named(folder: Path) -> list[str]:
 
 
 def check_record_faults_are_named(folder: Path) -> list[str]:
-    """Return a finding unless records with the base, check, or suffix of a spec are named, and implementations not."""
+    """Return a finding unless records with a check or the suffix `Spec` are named, and implementations not."""
     _write_module(
         folder,
         'records',
         """
         from dataclasses import dataclass
-        from skcomplex.core.base import BaseSpec
         from skcomplex.core.components.laws import BaseLaw
-        @dataclass(frozen=True)
-        class _Based(BaseSpec):
-            size: int
         @dataclass(frozen=True)
         class _Checked:
             size: int
@@ -2290,17 +2296,16 @@ def check_record_faults_are_named(folder: Path) -> list[str]:
         class _Plain:
             size: int
         @dataclass(frozen=True)
-        class _ImplementedSpec(BaseLaw):
+        class _Implemented(BaseLaw):
             def _check(self):
                 return self
         """,
     )
-    spec = importlib.import_module('skcomplex.core.base').BaseSpec
     sys.path.insert(0, str(folder))
     try:
         module = importlib.import_module('records')
         found = {
-            name: _record_faults(value, spec)
+            name: _record_faults(value)
             for name, value in vars(module).items()
             if isinstance(value, type) and value.__module__ == 'records'
         }
@@ -2308,11 +2313,10 @@ def check_record_faults_are_named(folder: Path) -> list[str]:
         sys.path.remove(str(folder))
         sys.modules.pop('records', None)
     expected = {
-        '_Based': ['derives from BaseSpec'],
         '_Checked': ['has a _check'],
         '_SuffixSpec': ['has the Spec suffix'],
         '_Plain': [],
-        '_ImplementedSpec': [],
+        '_Implemented': [],
     }
     return _expected('_record_faults', found, expected)
 
@@ -2510,8 +2514,9 @@ CHECKS = (
     check_docstrings_follow_the_layout,
     check_examples_are_short,
     check_every_error_is_raised_in_the_library,
-    check_every_dataclass_is_a_frozen_spec_or_result,
+    check_every_dataclass_is_frozen,
     check_private_records_are_plain,
+    check_no_spec_exists,
     check_enums_and_protocols_live_in_their_modules,
     check_every_base_derives_from_the_root,
     check_library_generates_no_classes_of_components,
