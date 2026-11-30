@@ -17,6 +17,6 @@ def test_sir_vaccination_lowers_the_peak():
 
 def test_sir_vaccination_records_its_running_cost():
     """Test that the observable `cost` records the running cost of the objective of the default solver."""
-    solver = clone(SIRVaccinationSystem().prepare().solver_).set_params(nodes=51)
+    solver = clone(SIRVaccinationSystem().prepare().solver_).set_params(method_params={'nodes': 51})
     trajectory = SIRVaccinationSystem(solver=solver).prepare().simulate(until=5.0)
     assert np.all(trajectory.get_values('cost') > 0)
