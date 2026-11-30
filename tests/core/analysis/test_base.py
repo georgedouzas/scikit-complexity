@@ -248,7 +248,7 @@ def test_snapshots_refuse_a_group_without_a_position_role():
 )
 def test_series_of_group_states(system, state):
     """Test that the scalar states of a group without positions are series, one column per member."""
-    trajectory = system().set_params(random_state=0).prepare().simulate(1.0)
+    trajectory = system().prepare().simulate(1.0)
     series = _read_series(trajectory)
     np.testing.assert_array_equal(series.values, trajectory.get_values(state))
     assert series.labels[0] == f'{state}[0]'

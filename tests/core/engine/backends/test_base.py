@@ -82,9 +82,10 @@ def _problem(system, backend='auto'):
     return prepared.system_._problem if isinstance(prepared, BaseSystem) else prepared._problem
 
 
-def _run(system, until, solver='auto', backend='auto', **settings):
-    """Return the trajectory of a system run with a solver on a backend."""
-    return system.set_params(solver=solver, backend=backend).prepare().simulate(until=until, **settings)
+def _run(system, until, solver='auto', backend='auto', random_state=None, **settings):
+    """Return the trajectory of a system seeded and run with a solver on a backend."""
+    system.set_params(solver=solver, backend=backend, random_state=random_state)
+    return system.prepare().simulate(until=until, **settings)
 
 
 class LennardJonesInteraction(Interaction):

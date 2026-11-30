@@ -53,10 +53,22 @@ def _create(module, **params):
     return system_class(**params)
 
 
-def _run(system, solver=None, **run):
-    """Return the trajectory of a system, prepared and simulated with a solver if given."""
+def _run(system, solver=None, observables=(), invariants=None, **run):
+    """Return the trajectory of a system, prepared and simulated with a solver, observables and invariants if given.
+
+    The observables are recorded beside those of the system, and both settings go to its composite, which takes them
+    and runs until the end time of the system.
+    """
     system = system if solver is None else system.set_params(solver=solver)
-    return system.prepare().simulate(**run)
+    if not observables and invariants is None:
+        return system.prepare().simulate(**run)
+    composite = system.prepare().system_
+    composite.set_params(
+        until=type(system).until,
+        observables=[*composite.observables, *observables],
+        invariants=invariants,
+    )
+    return composite.prepare().simulate(**run)
 
 
 def _composite_of(module):

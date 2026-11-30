@@ -54,7 +54,7 @@ def _frames(
             if inputs is not None:
                 frames.append(inputs)
 
-    trajectory = _simulate(system, until=steps * dt, dt=dt, observers=[KeepObserver()], random_state=0)
+    trajectory = _simulate(system, until=steps * dt, dt=dt, observers=[KeepObserver()])
     return trajectory.problem, frames
 
 
