@@ -10,11 +10,10 @@ import numpy as np
 import numpy.typing as npt
 from scipy import optimize
 
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.runtime import Trajectory
-from ..enums import DataKind
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
 from ._base import (
     STEP_TOLERANCE,
     _check_choice,
@@ -24,6 +23,7 @@ from ._base import (
     _read_series,
     _Series,
     _step_of,
+    _validate_source,
 )
 from .types import DataSource
 
@@ -40,11 +40,6 @@ SETTINGS = {
 }
 MOMENT_ITERATIONS = 8
 REPLICAS = 2
-TAGS = AnalysisTags(DataKind.FIELD)
-KIND_TAGS = {
-    'auto': AnalysisTags(DataKind.SERIES),
-    'two-time': AnalysisTags(DataKind.ENSEMBLE),
-}
 
 
 @dataclass(frozen=True)
@@ -102,6 +97,7 @@ class CorrelationResult:
     overlap: float | Array | None = None
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('field', kinds={'auto': 'series', 'two-time': 'ensemble'})))
 def correlation(
     source: DataSource,
     *,
@@ -189,6 +185,7 @@ def correlation(
         >>> correlation([[1, -1, 1, 1], [1, -1, -1, 1]], kind='overlap').overlap
         0.5
     """
+    _validate_source(correlation, source)
     _check_choice('correlation', 'kind', kind, KINDS)
     _check_choice('correlation', 'method', method, METHODS)
     _check_settings(

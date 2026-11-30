@@ -28,7 +28,7 @@ class _Owners:
 
     declared: dict[str, set[type[BaseLaw]]]
     lowered: dict[str, set[type[BaseLaw]]]
-    solvers: list[type]
+    solvers: list[object]
 
     def get_under(
         self,
@@ -99,7 +99,7 @@ class PlanPass(BasePass):
         compilation.plan = self._plan_partitions(
             Compilation._get_required(compilation.census, 'census'),
             Compilation._get_required(compilation.kinds, 'kinds'),
-            [] if compilation.solver is None else [type(compilation.solver)],
+            [] if compilation.solver is None else [compilation.solver],
         )
 
     @staticmethod
@@ -116,7 +116,7 @@ class PlanPass(BasePass):
         path: str,
         declared: Mapping[str, set[type[BaseLaw]]],
         lowered: Mapping[str, set[type[BaseLaw]]],
-        solvers: list[type],
+        solvers: list[object],
     ) -> Issue:
         """Return the issue of a system whose own laws fit no solver or form.
 
@@ -181,14 +181,16 @@ class PlanPass(BasePass):
         return FormPass._get_form_kinds(owners) in FORMS
 
     @staticmethod
-    def _get_solved(kinds: set[type[BaseLaw]], solvers: list[type]) -> bool:
+    def _get_solved(kinds: set[type[BaseLaw]], solvers: list[object]) -> bool:
         """Check whether the solver of a single form passed runs every law kind of a set.
 
         It is also true when none is passed. Co-simulation is left out, since it runs partitions that each need a solver
         of their own.
         """
-        single = [solver for solver in solvers if BaseCompiler._get_form_of(solver) != FormKind.COUPLED]
-        return not single or any(not BaseCompiler._support_of(solver).get_missing('laws', kinds) for solver in single)
+        forms = {BaseCompiler._get_law_form(kind) for kind in kinds}
+        tags = [BaseCompiler._get_solver_tags(solver) for solver in solvers]
+        single = [item for item in tags if item.form != FormKind.COUPLED]
+        return not single or any(not item.law_forms or forms <= item.law_forms for item in single)
 
     @staticmethod
     def _get_planned(
@@ -220,7 +222,7 @@ class PlanPass(BasePass):
     def _plan_partitions(
         census: _Census,
         kinds: Mapping[str, set[type[BaseLaw]]],
-        solvers: Iterable[type] | None = None,
+        solvers: Iterable[object] | None = None,
     ) -> tuple[tuple[_PlannedPartition, ...], tuple[Issue, ...]]:
         """Return the partitions of a system.
 

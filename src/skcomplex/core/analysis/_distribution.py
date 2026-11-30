@@ -11,11 +11,10 @@ import numpy as np
 import numpy.typing as npt
 from scipy import stats
 
-from ..enums import DataKind
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _read_real, _read_samples_of
+from ._base import _check_choice, _check_settings, _read_real, _read_samples_of, _validate_source
 from .types import DataSource
 
 ORDER_COUNT = 2
@@ -44,10 +43,6 @@ SETTINGS = {
 POOLED = ('histogram', 'ccdf', 'gini', 'tail-index')
 GROUPS = 2
 UNIT_COLUMNS = 2
-TAGS = AnalysisTags(DataKind.SERIES)
-KIND_TAGS = {
-    'records': AnalysisTags(DataKind.ENSEMBLE),
-}
 
 
 @dataclass(frozen=True)
@@ -141,6 +136,7 @@ class DistributionResult:
     distance: float | None = None
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series', kinds={'records': 'ensemble'})))
 def distribution(
     source: DataSource,
     *,
@@ -218,6 +214,7 @@ def distribution(
         >>> distribution([1, 1, 2, 4], kind='ccdf').survival.tolist()
         [1.0, 0.5, 0.25]
     """
+    _validate_source(distribution, source)
     _check_choice('distribution', 'kind', kind, KINDS)
     _check_settings(
         distribution,

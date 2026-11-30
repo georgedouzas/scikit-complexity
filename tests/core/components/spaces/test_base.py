@@ -129,10 +129,10 @@ def test_base_time_has_no_laws():
 def test_spaces_and_times_give_their_tags():
     """Test that a space gives its space tag, a network with hyperedges is a hypergraph, and a time its time tag."""
     ring = nx.cycle_graph(4)
-    assert LatticeSpace((3,)).get_tags().space == {'lattice'}
-    assert NetworkSpace(ring).get_tags().space == {'network'}
-    assert NetworkSpace(ring, hyperedges=[[0, 1, 2]]).get_tags().space == {'hypergraph'}
-    assert CellComplexSpace(NetworkSpace(ring)).get_tags().space == {'cell complex'}
-    assert PhaseSpace.space_tags == ('phase space',)
-    assert _ContinuousTime().get_tags().time == {'continuous'}
-    assert _StaticTime().get_tags().laws == frozenset()
+    assert LatticeSpace((3,)).get_tags().system_tags.space == {'lattice'}
+    assert NetworkSpace(ring).get_tags().system_tags.space == {'network'}
+    assert NetworkSpace(ring, hyperedges=[[0, 1, 2]]).get_tags().system_tags.space == {'hypergraph'}
+    assert CellComplexSpace(NetworkSpace(ring)).get_tags().system_tags.space == {'cell complex'}
+    assert PhaseSpace(LatticeSpace(4), [('v', 2, -1.0, 1.0, False)]).get_tags().system_tags.space == {'phase space'}
+    assert _ContinuousTime().get_tags().system_tags.time == {'continuous'}
+    assert _StaticTime().get_tags().system_tags.laws == frozenset()

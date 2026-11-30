@@ -7,14 +7,12 @@ from types import SimpleNamespace
 
 from sage.all__sagemath_symbolics import SR, Expression
 
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..components import Observable
-from ..enums import DataKind
 from ..errors import AnalysisError
-from ._analysis_tags import AnalysisTags
-
-TAGS = AnalysisTags(DataKind.SYSTEM)
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('system')))
 def express(namespace: SimpleNamespace, expression: Observable | str) -> Expression | SimpleNamespace:
     """Return an observable or a dotted path of a system in the symbols of its states.
 

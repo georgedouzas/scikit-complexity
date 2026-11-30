@@ -7,19 +7,16 @@ from __future__ import annotations
 
 from abc import abstractmethod
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import replace
 from typing import ClassVar, Self
 
 import numpy as np
 import numpy.typing as npt
 from sklearn.base import clone
 
-from ..components import Observable, Tags
+from .._tags import Tags
+from ..components import Observable
 from ..components.base import BaseComponent
 from ..engine.backends import BaseBackend
-from ..engine.compile import OperatorCompiler
-from ..engine.compile._learning_compiler import _LearningCompiler
-from ..engine.compile._pass_compiler import PassCompiler
 from ..engine.problems import BaseProblem
 from ..engine.problems._composite_system import _CompositeSystem
 from ..engine.runtime import BaseClock, BaseObserver, Trajectory
@@ -88,6 +85,7 @@ class BaseSystem(BaseComponent[None]):
     backend_: BaseBackend
     _composite: _CompositeSystem
     _problem: BaseProblem
+    _tags: Tags
     _backend: BaseBackend | None
 
     def __init__(
@@ -174,30 +172,17 @@ class BaseSystem(BaseComponent[None]):
         return built.system_._get_composite()
 
     def _get_tags(self) -> Tags:
-        """Return the tags derived from the components of the system.
+        """Return the tags of the system.
 
-        The domains of an element given only by its values, such as `Element('ball', values={'x': 10.0})`, follow from
-        the laws that change them, so the states and parameters of such elements are inferred first. The kinds of laws
-        that interactions learn only when they are prepared, such as those of `Interaction('flip', laws=...)`, follow
-        from the census of the laws of the system, and so does their randomness when their kinds draw, such as noise.
-        A system of operators takes no census, since `OperatorCompiler` reads its laws, so only its declarations give
-        its tags. A system that trains a nested system, such as a recurrent network fitted to data, takes the census of
-        the nested system, since that is the system its runs compile.
+        A prepared system gives the tags its compile learned, with the kinds and forms of the laws, the noise, and the
+        form of the problem. A system not prepared gives the tags its components declare, so the kinds of laws that
+        interactions learn only when they are prepared, such as those of `Interaction('flip', laws=...)`, are unknown
+        until `prepare`, which compiles the system once anyway.
         """
-        compiler = PassCompiler()
-        composite = self._get_composite()
-        training = _LearningCompiler._find_training(composite)
-        trained = _LearningCompiler._find_system(composite, training.system) if training is not None else None
-        declared = compiler._get_declared_system(trained or composite)
-        tags = declared._get_tags()
-        if tags.laws is not None or OperatorCompiler._contains_operator(declared):
-            return tags
-        census = compiler._get_census_of(declared, compiler.nodes_).census
-        if census is None or census.errors:
-            return tags
-        learned = self._get_law_tags([type(record.law) for record in census.records])
-        randomness = 'stochastic' if learned.randomness == 'stochastic' else tags.randomness
-        return replace(tags, laws=learned.laws, randomness=randomness, time=tags.time or learned.time)
+        learned = getattr(self.system_, '_tags', None) if getattr(self, '_prepared', False) else None
+        if isinstance(learned, Tags):
+            return learned
+        return self._get_composite().get_tags()
 
     def _get_values(self) -> dict[str, object]:
         """Return the parameters of the system and of its components by name."""

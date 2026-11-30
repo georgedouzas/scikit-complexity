@@ -95,8 +95,8 @@ def test_ensemble_of_a_deterministic_system_names_the_randomness():
 def test_ensemble_of_a_deterministic_system_with_a_solver_that_draws():
     """Test that a solver decides an ensemble of a deterministic system by whether it draws, as KineticSolver does."""
     system = System(elements=[AmountElement('stock', x=1.0)])
-    assert not ScipyODESolver.draws
-    assert KineticSolver.draws
+    assert not ScipyODESolver().get_tags().solver_tags.draws
+    assert KineticSolver().get_tags().solver_tags.draws
     with pytest.raises(TagError, match='randomness'):
         ensemble(system, replicates=2, until=1, solver=ScipyODESolver())
 

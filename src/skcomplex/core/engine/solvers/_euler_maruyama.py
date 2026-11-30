@@ -7,14 +7,9 @@ import math
 
 import numpy as np
 
-from ...components.laws import ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw
-from ...components.laws._boundary import _BoundaryLaw
-from ...components.spaces import BaseSpace
-from ...components.spaces._continuous_time import _ContinuousTime
-from ...enums import NoiseKind, OrderKind
+from ..._tags import SolverTags, Tags
 from ...errors import ValidationError
 from ...types import Array
-from ..backends import Support
 from ..problems._steps import step_count
 from ._base import BaseSolver
 from ._sde import SDESolver
@@ -45,28 +40,19 @@ class EulerMaruyamaSolver(SDESolver):
         [100.0, 131.0]
     """
 
-    @classmethod
-    def _get_support(cls) -> Support:
-        """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return Support(
-            time={_ContinuousTime},
-            space={None, BaseSpace},
-            laws={
-                JumpLaw,
-                RateLaw,
-                ConstraintLaw,
-                EventLaw,
-                _BoundaryLaw,
-                NoiseLaw,
-            },
-            noise=frozenset(NoiseKind) - {NoiseKind.FRACTIONAL},
-            orders=frozenset({OrderKind.INTEGER}),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'stochastic differential equations',
+                time=frozenset({'continuous'}),
+                law_forms=frozenset({'boundary', 'constraint', 'event', 'jump', 'noise', 'rate', 'renewal'}),
+                noise=frozenset({'conserved', 'correlated', 'diagonal', 'shared'}),
+                orders=frozenset({'integer'}),
+                renewing=True,
+            ),
         )
-
-    @classmethod
-    def _is_renewing(cls) -> bool:
-        """Return whether the solver fires renewal laws."""
-        return True
 
     def _increment(
         self,

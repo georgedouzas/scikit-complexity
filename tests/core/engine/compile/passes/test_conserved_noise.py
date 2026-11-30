@@ -94,8 +94,8 @@ def test_validate_reports_conserved_noise_on_network():
 def test_validate_reports_milstein_with_conserved_noise():
     """Test that Milstein with conserved noise is reported with the solvers that draw link processes."""
     (issue,) = PassCompiler(solver=MilsteinSolver()).prepare(_field((4,))).report_.issues
-    assert issue.code == 'noise-unsupported'
-    assert 'conserved noise' in issue.message
+    assert issue.code == 'solver-unsupported'
+    assert 'noise conserved' in issue.message
     assert 'MilsteinSolver' in issue.message
 
 
@@ -106,6 +106,6 @@ def test_validate_accepts_conserved_noise_on_lattice():
 
 def test_declared_conserved_support():
     """Test that Euler-Maruyama and Heun declare conserved noise and Milstein does not."""
-    assert NoiseKind.CONSERVED in EulerMaruyamaSolver._get_support().noise
-    assert NoiseKind.CONSERVED in HeunSolver._get_support().noise
-    assert NoiseKind.CONSERVED not in MilsteinSolver._get_support().noise
+    assert NoiseKind.CONSERVED in EulerMaruyamaSolver().get_tags().solver_tags.noise
+    assert NoiseKind.CONSERVED in HeunSolver().get_tags().solver_tags.noise
+    assert NoiseKind.CONSERVED not in MilsteinSolver().get_tags().solver_tags.noise

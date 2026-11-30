@@ -11,15 +11,13 @@ import numpy.typing as npt
 from scipy import sparse, stats
 from scipy.spatial import cKDTree
 
-from ..enums import DataKind
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _read_series
+from ._base import _read_series, _validate_source
 from .types import DataSource
 
 PAIR_SAMPLE = 200_000
-TAGS = AnalysisTags(DataKind.SERIES)
 
 
 @dataclass(frozen=True)
@@ -88,6 +86,7 @@ class RecurrenceResult:
     entropy: float
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series')))
 def recurrence(
     source: DataSource,
     *,
@@ -150,6 +149,7 @@ def recurrence(
         >>> bool(recurrence(sine.points).determinism > 0.95)
         True
     """
+    _validate_source(recurrence, source)
     if (radius is not None and radius <= 0) or not 0 < rate < 1:
         error_msg = (
             f'recurrence has radius={radius!r} and rate={rate!r}. Use a positive radius or None, and a rate between 0 '

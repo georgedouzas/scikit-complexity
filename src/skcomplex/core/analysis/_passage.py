@@ -11,12 +11,11 @@ import numpy as np
 import numpy.typing as npt
 from pydtmc import MarkovChain
 
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.runtime import Trajectory
-from ..enums import DataKind
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _read_path, _read_series
+from ._base import _check_choice, _check_settings, _read_path, _read_series, _validate_source
 from ._markov import _stationary_distribution, _transition_matrix
 from .types import DataSource
 
@@ -41,10 +40,6 @@ SETTINGS = {
 }
 MATRIX_KINDS = ('committor', 'mean-first-passage', 'mean-first-passage-matrix', 'mean-return-times')
 SET_KINDS = ('committor', 'mean-first-passage')
-TAGS = AnalysisTags(DataKind.PATH)
-KIND_TAGS = {
-    'return-times': AnalysisTags(DataKind.SERIES),
-}
 
 
 @dataclass(frozen=True)
@@ -113,6 +108,7 @@ class PassageResult:
     mean_return_times: Array | None = None
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('path', kinds={'return-times': 'series'})))
 def passage(
     source: DataSource,
     *,
@@ -197,6 +193,7 @@ def passage(
         >>> passage([0, 1, 0, -1, -2, -1, 0], kind='return-times').return_times.tolist()
         [2.0, 4.0]
     """
+    _validate_source(passage, source)
     _check_choice('passage', 'kind', kind, KINDS)
     _check_choice('passage', 'direction', direction, DIRECTIONS)
     _check_settings(

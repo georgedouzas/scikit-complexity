@@ -31,6 +31,7 @@ from sage.structure.element import Element
 from sage.structure.parent import Parent
 from sage.symbolic.assumptions import assume, forget
 
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..components.laws.utils._operators import _OperatorFunction
 from ..engine._utils import components_of, domain_of
 from ..engine.compile import BaseCompiler
@@ -40,11 +41,10 @@ from ..engine.problems._composite_system import _CompositeSystem
 from ..engine.problems._operator_problem import OperatorProblem
 from ..engine.problems._transfer_network import TransferNetwork
 from ..engine.runtime._simulations import Simulation
-from ..enums import DataKind, FormKind
+from ..enums import FormKind
 from ..errors import AnalysisError, ConservationError
 from ..types import Array, ComplexArray
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _composite, _read_system
+from ._base import _check_choice, _check_settings, _composite, _read_system, _validate_source
 from ._utils import get_general_problem
 from .types import DataSource
 
@@ -69,7 +69,6 @@ LARGEST_SCALE = 2000.0
 GUARD_BITS = 64
 DECLARED: set[str] = set()
 SIGNS: dict[str, Expression] = {}
-TAGS = AnalysisTags(DataKind.SYSTEM)
 
 
 @dataclass(frozen=True)
@@ -293,6 +292,7 @@ class SymbolicResult:
     inflows: dict[str, Expression] | None = None
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('system')))
 def symbolic(source: DataSource, *, kind: str = 'equations', use_initial_state: bool = False) -> SymbolicResult:
     """Return the symbolic form of a system.
 
@@ -352,6 +352,7 @@ def symbolic(source: DataSource, *, kind: str = 'equations', use_initial_state: 
         >>> symbolic(ExponentialGrowthSystem()).equations['population.x']
         diff(x_population(t), t) == r_growth*x_population(t)
     """
+    _validate_source(symbolic, source)
     source = _composite(source)
     _check_choice('symbolic', 'kind', kind, KINDS)
     _check_settings(symbolic, 'kind', SETTINGS[kind], kind=kind, use_initial_state=use_initial_state)

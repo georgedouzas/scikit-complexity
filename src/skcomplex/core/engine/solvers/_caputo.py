@@ -8,14 +8,9 @@ from abc import abstractmethod
 
 import numpy as np
 
-from ...components.laws import ConstraintLaw, RateLaw
-from ...components.laws._boundary import _BoundaryLaw
-from ...components.spaces import BaseSpace
-from ...components.spaces._continuous_time import _ContinuousTime
-from ...enums import FormKind, OrderKind
+from ..._tags import SolverTags, Tags
 from ...errors import SolverError, ValidationError
 from ...types import Array
-from ..backends import Support
 from ..problems import Problem
 from ._solver import Solver
 
@@ -45,25 +40,18 @@ class CaputoSolver(Solver):
         True
     """
 
-    @classmethod
-    def _get_support(cls) -> Support:
-        """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return Support(
-            time={_ContinuousTime},
-            space={None, BaseSpace},
-            laws={RateLaw, ConstraintLaw, _BoundaryLaw},
-            orders=frozenset(OrderKind),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'fractional differential equations',
+                other_forms=frozenset({'ordinary differential equations'}),
+                time=frozenset({'continuous'}),
+                law_forms=frozenset({'boundary', 'constraint', 'rate'}),
+                orders=frozenset({'fractional', 'integer'}),
+            ),
         )
-
-    @classmethod
-    def _get_form(cls) -> FormKind:
-        """Return the form the solver solves."""
-        return FormKind.FRACTIONAL
-
-    @classmethod
-    def _get_forms(cls) -> frozenset[FormKind]:
-        """Return the other forms the solver also solves."""
-        return frozenset({FormKind.ODE})
 
     def _prepare(self, context: Problem | None) -> None:
         """Prepare the stepper for a problem.

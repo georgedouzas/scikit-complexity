@@ -9,11 +9,10 @@ from dataclasses import dataclass
 import numpy as np
 import numpy.typing as npt
 
-from ..enums import DataKind
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _read_series
+from ._base import _check_choice, _check_settings, _read_series, _validate_source
 from ._markov import _stationary_distribution
 from .types import DataSource
 
@@ -29,12 +28,6 @@ SETTINGS = {
 }
 BINS = {'distance': 20, 'invariant-density': 100}
 ENSEMBLE_DIMENSIONS = 2
-TAGS = AnalysisTags(DataKind.SERIES)
-KIND_TAGS = {
-    'breaking': AnalysisTags(DataKind.ENSEMBLE),
-    'metric': AnalysisTags(DataKind.ENSEMBLE),
-    'distance': AnalysisTags(DataKind.ENSEMBLE),
-}
 
 
 @dataclass(frozen=True)
@@ -100,6 +93,15 @@ class ErgodicityResult:
     transition_matrix: Array | None = None
 
 
+@carry_tags(
+    Tags(
+        'analysis',
+        analysis_tags=AnalysisTags(
+            'series',
+            kinds={'breaking': 'ensemble', 'metric': 'ensemble', 'distance': 'ensemble'},
+        ),
+    ),
+)
 def ergodicity(
     source: DataSource | Callable[[Array], Array],
     *,
@@ -178,6 +180,7 @@ def ergodicity(
         >>> ergodicity(runs).ergodicity_breaking
         0.0
     """
+    _validate_source(ergodicity, source)
     _check_choice('ergodicity', 'kind', kind, KINDS)
     _check_settings(
         ergodicity,

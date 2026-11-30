@@ -419,8 +419,9 @@ bound to it carries `x`. The fix reads `s.target.x`, or gives the element a valu
 
 ## TagError
 
-The tags of a system say what it is, such as deterministic or stochastic, and what its time is. An experiment or a
-solver that does not fit the tags of a system raises this error. Here an ensemble of runs, which compares runs that
+The tags of a system say what it is, such as deterministic or stochastic, and what its time is. A solver, a backend,
+an analysis, or an experiment whose tags do not fit the tags of a system raises this error, from the one check
+`check_compatible`, which names both sides and what fits. Here an ensemble of runs, which compares runs that
 draw different random numbers, meets a deterministic system.
 
 ```python
@@ -436,8 +437,8 @@ except TagError as error:
 message
 ```
 
-The message says that `ensemble` needs the randomness stochastic, but `LotkaVolterraSystem` has the randomness
-deterministic. Its runs repeat one another, so the fix runs it once with `simulate`, or adds a component that draws,
+The message says that `ensemble` does not fit the randomness deterministic of the system, since it takes the
+randomness stochastic. Its runs repeat one another, so the fix runs it once with `simulate`, or adds a component that draws,
 such as a noise law. `get_tags` of a system shows its tags. Laws whose kinds imply different times, such as a rate and
 an update, raise an [IncompatibleLawsError](#incompatiblelawserror) instead.
 
@@ -533,7 +534,8 @@ from dataclasses import dataclass
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RequirementsResult
+from skcomplex.core import LawTags, Tags
+from skcomplex.core.components.laws import BaseLaw
 from skcomplex.core.errors import UnregisteredLawError
 from skcomplex.core.systems import System
 
@@ -547,8 +549,8 @@ class GrowthLaw(BaseLaw):
         return (self.target,)
 
     @classmethod
-    def _get_requirements(cls):
-        return RequirementsResult()
+    def _get_tags(cls):
+        return Tags('law', law_tags=LawTags('rate', 'growth'))
 
 
 hares = Element('hares', values={'x': 30.0})
@@ -628,7 +630,8 @@ pass to the compiler, and the fix adds the pass that writes the field or splits 
 
 ## SolverError
 
-A solver that does not fit its problem, or that fails to advance it, raises this error. A spread that grows as the
+A solver that fails to advance its problem raises this error, and a solver whose tags do not fit the system raises a
+[TagError](#tagerror) instead. A spread that grows as the
 square of its size reaches infinity at time 1, so no solver advances it beyond.
 
 ```python

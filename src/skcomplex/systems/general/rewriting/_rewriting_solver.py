@@ -5,19 +5,14 @@
 
 import numpy as np
 
-from ....core.components.laws import UpdateLaw
-from ....core.components.spaces import BaseSpace
-from ....core.engine.backends import Support
+from ....core import SolverTags, Tags
 from ....core.engine.problems import RunState
 from ....core.engine.solvers import BaseSolver, StructureState
-from ....core.enums import FormKind, OrderKind
 from ....core.errors import SolverError
 from ....core.types import Array
 from ._patch_kernel import PatchKernel
 from ._patch_structure import PatchStructure
-from ._production import ProductionLaw
 from ._rewriting_problem import RewritingProblem
-from ._substitution import SubstitutionLaw
 from ._word_kernel import WordKernel
 from ._word_structure import WordStructure
 
@@ -48,25 +43,18 @@ class RewritingSolver(BaseSolver[RewritingProblem]):
         [1.0, 2.0, 3.0, 5.0, 8.0, 13.0]
     """
 
-    @classmethod
-    def _get_support(cls) -> Support:
-        """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return Support(
-            time=frozenset(UpdateLaw.get_requirements().time),
-            space={None, BaseSpace},
-            laws={ProductionLaw, SubstitutionLaw},
-            orders=frozenset({OrderKind.INTEGER}),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'rewriting system',
+                time=frozenset({'discrete'}),
+                law_forms=frozenset({'rewriting'}),
+                orders=frozenset({'integer'}),
+                stepwise=True,
+            ),
         )
-
-    @classmethod
-    def _get_form(cls) -> FormKind:
-        """Return the form the solver solves."""
-        return FormKind.REWRITING
-
-    @classmethod
-    def _is_stepwise(cls) -> bool:
-        """Return that the solver rewrites once per whole generation."""
-        return True
 
     def _prepare(self, problem: RewritingProblem | None) -> None:
         """Prepare the structures at generation 0.

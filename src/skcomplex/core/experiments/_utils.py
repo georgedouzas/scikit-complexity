@@ -3,11 +3,12 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 
 import numpy as np
 from sklearn.base import clone
 
+from .._tags import ExperimentTags, SystemTags, Tags, check_compatible, get_tags
 from ..engine.problems import BaseProblem
 from ..engine.runtime import Trajectory
 from ..engine.solvers import BaseSolver
@@ -153,3 +154,55 @@ def simulate_system(
     """
     prepared = system if hasattr(system, 'system_') else system.prepare()
     return prepared._simulate(until, dt=dt, random_state=random_state, replay=replay)
+
+
+def _get_system_tags(system: BaseSystem) -> SystemTags:
+    """Return the tags of a system, from a prepared copy when its laws are unknown.
+
+    Args:
+        system:
+            The system.
+
+    Returns:
+        tags:
+            Its system tags, with the kinds of its laws and its randomness.
+    """
+    held = system.get_tags().system_tags
+    if held is None or held.laws is None or held.randomness is None:
+        held = clone(system).prepare().get_tags().system_tags
+    return held or SystemTags(laws=None, law_forms=None, randomness=None)
+
+
+def _check_experiment(
+    experiment: Callable[..., object],
+    source: SystemSource,
+    solver: BaseSolver | None = None,
+) -> None:
+    """Raise an error for a system that does not fit the tags an experiment carries.
+
+    A solver that draws random numbers whatever laws it solves gives randomness to any system. A system that the
+    experiment builds from a factory is built with its default arguments.
+
+    Args:
+        experiment:
+            The experiment function, which carries its tags.
+
+        source:
+            The system or the factory of systems.
+
+        solver:
+            The solver of the runs, or `None` for that of the system.
+
+    Raises:
+        TagError:
+            The system does not fit, named in the message.
+    """
+    needs = get_tags(experiment).experiment_tags
+    if needs is None or needs == ExperimentTags():
+        return
+    system = build_system(source, {}, solver)
+    stepper = system.solver if solver is None else solver
+    drawn = stepper.get_tags().solver_tags if isinstance(stepper, BaseSolver) else None
+    if needs.randomness == 'stochastic' and drawn is not None and drawn.draws:
+        return
+    check_compatible(experiment, Tags('system', system_tags=_get_system_tags(system)))

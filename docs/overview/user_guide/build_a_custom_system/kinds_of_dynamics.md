@@ -12,7 +12,7 @@ from skcomplex.systems.biology.epidemiology import SIRSystem
 
 system = SIRSystem()
 trajectory = system.prepare().simulate()
-sorted(system.get_tags().laws), sorted(system.get_tags().time), trajectory.get_values('R.x')[-1].round(1)
+sorted(system.get_tags().system_tags.laws), sorted(system.get_tags().system_tags.time), trajectory.get_values('R.x')[-1].round(1)
 ```
 
 The tags read `['rate']` and `['continuous']`, so the system returns rates in continuous time and `prepare` picks a
@@ -63,7 +63,8 @@ new law derives from [`BaseLaw`](../core_components/laws.md#baselaw). It is a fr
 arguments, and it implements three methods.
 
 - `_get_targets` returns the states it changes.
-- `_get_requirements` returns a `RequirementsResult` of the kinds of space it runs in.
+- `_get_tags`, a class method, returns its tags: `Tags('law', law_tags=LawTags(kind, form))` with its kind, its
+  form, and the times and spaces it runs in, as strings.
 - `_get_value` returns its value at given values of the symbols it reads.
 
 Here a decay law returns the rate `-k n` and runs in any space.
@@ -75,7 +76,8 @@ from sage.all__sagemath_symbolics import var
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RequirementsResult
+from skcomplex.core import LawTags, Tags
+from skcomplex.core.components.laws import BaseLaw
 from skcomplex.core.errors import UnregisteredLawError
 from skcomplex.core.systems import System
 
@@ -90,8 +92,8 @@ class DecayLaw(BaseLaw):
         return (self.target,)
 
     @classmethod
-    def _get_requirements(cls):
-        return RequirementsResult()
+    def _get_tags(cls):
+        return Tags('law', law_tags=LawTags('rate', 'decay'))
 
     def _get_value(self, inputs):
         return float((-self.rate * self.target).subs(**inputs))

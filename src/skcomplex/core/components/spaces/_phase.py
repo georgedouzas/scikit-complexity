@@ -80,7 +80,7 @@ class PhaseSpace(LatticeSpace):
         (8192, (64, 128))
     """
 
-    space_tags: ClassVar[tuple[str, ...]] = ('phase space',)
+    _space_tag: ClassVar[str] = 'phase space'
 
     def __init__(
         self,

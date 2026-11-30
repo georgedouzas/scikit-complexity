@@ -6,9 +6,10 @@
 import numbers
 from collections.abc import Sequence
 from dataclasses import KW_ONLY, dataclass
-from typing import ClassVar, cast
+from typing import cast
 
-from ....core.components.laws import BaseLaw, RequirementsResult, UpdateLaw
+from ....core import LawTags, Tags
+from ....core.components.laws import BaseLaw
 from ....core.errors import RewritingError
 from .types import Letters, Module
 
@@ -62,8 +63,6 @@ class ProductionLaw(BaseLaw):
         'F+F--F+F'
     """
 
-    law_tag: ClassVar[str] = 'update'
-
     predecessor: str | Module
     successor: Letters
     _: KW_ONLY
@@ -81,9 +80,9 @@ class ProductionLaw(BaseLaw):
         return ()
 
     @classmethod
-    def _get_requirements(cls) -> RequirementsResult:
-        """Return what the law requires of a system: the discrete time of an update."""
-        return UpdateLaw.get_requirements()
+    def _get_tags(cls) -> Tags:
+        """Return the tags of the law, its kind, form, times, and spaces."""
+        return Tags('law', law_tags=LawTags('update', 'rewriting', time=frozenset({'discrete'})))
 
     def _check(self) -> None:
         """Raise an error for a bad predecessor, module, or numeric probability.

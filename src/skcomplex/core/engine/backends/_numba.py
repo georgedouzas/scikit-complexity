@@ -16,21 +16,14 @@ import numba
 import numpy as np
 from numba.core.dispatcher import Dispatcher
 
+from ..._tags import BackendTags, Tags
 from ...components import Entry
-from ...components.laws import BaseLaw, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from ...components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...components.laws._boundary import _BoundaryLaw
-from ...components.laws._local_rule import _LocalRuleLaw
-from ...components.laws._rule import _RuleLaw
-from ...components.laws._sample import _SampleLaw
-from ...components.spaces import BaseSpace
-from ...components.spaces._continuous_time import _ContinuousTime
-from ...components.spaces._discrete_time import _DiscreteTime
-from ...components.spaces._static_time import _StaticTime
-from ...enums import FormKind, NoiseKind, OrderKind
+from ...enums import FormKind
 from ...errors import BackendWarning, ValidationError
 from ...types import Array, VectorFunction
 from ..enums import ReadKind
-from ..problems._bilinear_law import BilinearLaw
 from ..problems._draw_kernel import DrawKernel
 from ..problems._edge_row_search import EdgeRowSearch
 from ..problems._edge_search import EdgeSearch
@@ -47,7 +40,6 @@ from . import _numba_components, _numba_neighbours, _numba_stencils
 from ._base import BaseBackend, _LoweredFunctions
 from ._numba_loops import LOOPS, NO_BOUNDARY
 from ._numba_printer import NumbaPrinter
-from ._support import Support
 
 FORM_KINDS: dict[FormKind, list[type]] = {
     FormKind.ODE: [RateLaw],
@@ -110,30 +102,38 @@ class NumbaBackend(BaseBackend):
         'numba'
     """
 
-    @classmethod
-    def _get_support(cls) -> Support:
-        """Return what the backend writes functions of.
-
-        It is the times, spaces, laws, noise, and orders.
-        """
-        return Support(
-            time={_ContinuousTime, _DiscreteTime, _StaticTime},
-            space={None, BaseSpace},
-            laws={
-                _BoundaryLaw,
-                EventLaw,
-                ConstraintLaw,
-                JumpLaw,
-                _LocalRuleLaw,
-                NoiseLaw,
-                BilinearLaw,
-                RateLaw,
-                _RuleLaw,
-                _SampleLaw,
-                UpdateLaw,
-            },
-            noise=frozenset(NoiseKind),
-            orders=frozenset(OrderKind),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the backend runs and can do."""
+        return Tags(
+            'backend',
+            backend_tags=BackendTags(
+                time=frozenset({'continuous', 'discrete', 'static'}),
+                law_forms=frozenset(
+                    {
+                        'agent',
+                        'array',
+                        'flux',
+                        'linear program',
+                        'objective',
+                        'relaxation',
+                        'bilinear',
+                        'boundary',
+                        'constraint',
+                        'event',
+                        'jump',
+                        'lattice',
+                        'map',
+                        'noise',
+                        'rate',
+                        'renewal',
+                        'sampling',
+                    },
+                ),
+                noise=frozenset({'conserved', 'correlated', 'diagonal', 'fractional', 'shared'}),
+                orders=frozenset({'fractional', 'integer'}),
+                neighbor_sets=True,
+                compiled=True,
+            ),
         )
 
     @classmethod

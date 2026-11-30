@@ -265,7 +265,7 @@ def _settings_of(system: type[BaseSystem]) -> tuple[float, float]:
     until = DEFAULT_UNTIL if until is None else until
     dt = system.dt if built.dt is None else built.dt
     if dt is None:
-        dt = STEPWISE_DT if 'discrete' in built.get_tags().time else CONTINUOUS_DT
+        dt = STEPWISE_DT if 'discrete' in built.get_tags().system_tags.time else CONTINUOUS_DT
     if not isinstance(until, int | float) or not isinstance(dt, int | float):
         error_msg = f'The tuned run of {system.__name__} takes numbers as `until` and `dt`, not {until!r} and {dt!r}.'
         raise GalleryError(error_msg)

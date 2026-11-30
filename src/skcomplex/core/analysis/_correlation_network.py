@@ -12,17 +12,15 @@ import networkx as nx
 import numpy as np
 from scipy import stats
 
-from ..enums import DataKind
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _read_real, _read_series
+from ._base import _check_choice, _check_settings, _read_real, _read_series, _validate_source
 from .types import DataSource
 
 METHODS = ('pearson', 'spearman', 'kendall')
 CORRECTIONS = ('bonferroni', 'benjamini-hochberg')
 BACKBONES = ('spanning-tree', 'disparity')
 SETTINGS = {None: {'level', 'correction'}, 'spanning-tree': set(), 'disparity': {'level'}}
-TAGS = AnalysisTags(DataKind.SERIES)
 
 
 @dataclass(frozen=True)
@@ -75,6 +73,7 @@ class CorrelationNetworkResult:
     graph: nx.Graph
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series')))
 def correlation_network(
     source: DataSource,
     *,
@@ -138,6 +137,7 @@ def correlation_network(
         >>> correlation_network(np.column_stack([x, x + y, z])).links
         [('0', '1')]
     """
+    _validate_source(correlation_network, source)
     _check_choice('correlation_network', 'method', method, METHODS)
     _check_choice('correlation_network', 'correction', correction, (*CORRECTIONS, None))
     _check_choice('correlation_network', 'backbone', backbone, (*BACKBONES, None))

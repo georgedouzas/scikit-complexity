@@ -3,8 +3,8 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from typing import ClassVar
 
+from ..._tags import SystemTags, Tags
 from ...enums import ScheduleKind
 from ...errors import ValidationError
 from ._base import _BaseTime
@@ -33,7 +33,9 @@ class _DiscreteTime(_BaseTime):
             The label of the time in its system.
     """
 
-    time_tag: ClassVar[str] = 'discrete'
+    def _get_tags(self) -> Tags:
+        """Return the tags of discrete time, which holds no laws."""
+        return Tags('time', system_tags=SystemTags(time=frozenset({'discrete'})))
 
     def __init__(self, schedule: str = 'synchronous', *, label: str = 'time') -> None:
         super().__init__(label)

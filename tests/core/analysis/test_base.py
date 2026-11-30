@@ -11,8 +11,8 @@ import pytest
 from sage.all__sagemath_symbolics import NN, pi
 
 import skcomplex.core.analysis
+from skcomplex.core import get_tags
 from skcomplex.core.analysis import (
-    AnalysisTags,
     bind_analysis,
     lyapunov,
     motifs,
@@ -22,7 +22,6 @@ from skcomplex.core.analysis import (
 )
 from skcomplex.core.analysis._base import (
     _composite,
-    _get_analysis_tags,
     _get_source_tags,
     _read_fields,
     _read_networks,
@@ -346,23 +345,22 @@ def test_a_system_class_is_read_as_the_composite_of_its_components():
     assert _composite(values) is values
 
 
-def test_every_analysis_declares_valid_tags():
-    """Test that the module of every analysis declares its tags, and tags of kinds only for kinds of its family."""
+def test_every_analysis_carries_valid_tags():
+    """Test that every analysis carries its tags, with tags of kinds only for kinds of its family."""
     for function in ANALYSES:
         module = sys.modules[function.__module__]
-        assert isinstance(module.TAGS, AnalysisTags), function.__name__
-        module.TAGS._check()
-        for kind, tags in getattr(module, 'KIND_TAGS', {}).items():
+        tags = get_tags(function)
+        assert tags.kind == 'analysis', function.__name__
+        tags._check()
+        for kind in tags.analysis_tags.kinds:
             assert kind in module.KINDS, (function.__name__, kind)
-            tags._check()
-            assert _get_analysis_tags(function, kind) is tags
 
 
 def test_lyapunov_of_a_stochastic_system_names_the_randomness():
     """Test that the Lyapunov exponents of a stochastic system, or of a trajectory of one, raise an error naming it."""
     system = WeakeningOrnsteinUhlenbeckSystem(4, random_state=0)
     for source in (system, system.prepare().simulate(until=1.0)):
-        with pytest.raises(TagError, match="lyapunov of kind 'spectrum' needs the randomness deterministic"):
+        with pytest.raises(TagError, match='lyapunov does not fit the randomness stochastic'):
             lyapunov(source)
 
 
@@ -370,7 +368,7 @@ def test_network_analyses_of_a_system_without_a_network_name_the_space():
     """Test that network analyses of a trajectory of a system without a network space raise an error naming it."""
     trajectory = LogisticGrowthSystem().prepare().simulate(until=1.0)
     for analysis in (network_measures, motifs, renormalization):
-        with pytest.raises(TagError, match=r'needs the space network, but the system has the space none'):
+        with pytest.raises(TagError, match=r'does not fit the space none'):
             analysis(trajectory)
 
 

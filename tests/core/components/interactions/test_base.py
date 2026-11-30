@@ -414,12 +414,12 @@ def test_get_requirements_leaves_unknown_the_laws_a_subclass_sets():
     """Test that a subclass that sets its laws in `_prepare` without listing them lists none."""
     needs = PullInteraction('pull').get_requirements()
     assert needs.laws == ()
-    assert needs.time == ()
+    assert PullInteraction('pull').get_tags().system_tags.time == frozenset()
 
 
-def test_get_requirements_accepts_any_space_when_a_law_does():
-    """Test that laws that include one running in any space state no space."""
-    assert ReactionInteraction('decay', target='a', reactants={'x': 1}).get_requirements().space == ()
+def test_get_tags_accepts_any_space_when_a_law_does():
+    """Test that an interaction whose laws run in any space states no space."""
+    assert ReactionInteraction('decay', target='a', reactants={'x': 1}).get_tags().system_tags.space == frozenset()
 
 
 def test_every_core_interaction_declares_its_roles():
@@ -456,21 +456,23 @@ def test_every_core_interaction_with_laws_lists_them():
 )
 def test_interaction_tags_follow_its_arguments(interaction, laws, randomness):
     """Test that the law kinds and the randomness of an interaction follow the arguments that choose its laws."""
-    tags = interaction.get_tags()
+    tags = interaction.get_tags().system_tags
     assert (tags.laws, tags.randomness) == (laws, randomness)
 
 
 def test_interaction_tags_give_the_times_and_structure_of_the_chosen_laws():
     """Test that an interaction gives the times its chosen laws run in, and how they change the structure."""
-    assert ReactionInteraction('decay', target='a', reactants={'x': 1}).get_tags().time == {'continuous'}
-    assert TopplingInteraction('cascade', target='a', state='h', threshold=4).get_tags().time == {'discrete'}
+    assert ReactionInteraction('decay', target='a', reactants={'x': 1}).get_tags().system_tags.time == {'continuous'}
+    assert TopplingInteraction('cascade', target='a', state='h', threshold=4).get_tags().system_tags.time == {
+        'discrete',
+    }
 
 
 def test_interaction_that_sets_unlisted_laws_has_unknown_law_kinds():
     """Test that a subclass that sets its laws without listing them leaves its law kinds and randomness unknown."""
-    tags = PullInteraction('pull').get_tags()
+    tags = PullInteraction('pull').get_tags().system_tags
     assert (tags.laws, tags.randomness) == (None, None)
-    assert Interaction('free').get_tags().laws is None
+    assert Interaction('free').get_tags().system_tags.laws is None
 
 
 class PullInteraction(Interaction):

@@ -4,7 +4,6 @@
 # License: MIT
 
 import inspect
-import sys
 from collections.abc import Callable, Collection, Sequence, Set
 from dataclasses import dataclass, field
 from functools import partial
@@ -15,7 +14,7 @@ import numpy.typing as npt
 from sklearn.base import clone
 
 from .. import systems
-from ..components import Tags
+from .._tags import Tags, check_compatible, get_tags
 from ..components.spaces import ContinuousSpace, LatticeSpace, NetworkSpace
 from ..engine.problems import BaseProblem, CompiledElement, NetworkSnapshotResult
 from ..engine.problems._composite_system import _CompositeSystem
@@ -23,9 +22,8 @@ from ..engine.problems._layout import Layout
 from ..engine.runtime import Trajectory
 from ..engine.runtime._utils import compile_problem
 from ..enums import DataKind, DomainKind, FormKind
-from ..errors import AnalysisError, TagError, ValidationError
+from ..errors import AnalysisError, ValidationError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
 from .types import DataSource, Run, Runs
 
 SERIES_DIMENSIONS = 1
@@ -187,28 +185,6 @@ def bind_analysis[ResultT](analysis: Callable[..., ResultT], **settings: object)
     return partial(analysis, **settings)
 
 
-def _get_analysis_tags(analysis: Callable[..., object], kind: str | None = None) -> AnalysisTags:
-    """Return the tags an analysis needs.
-
-    They are those of its kind when its module declares them, or else its module's.
-
-    Args:
-        analysis:
-            The analysis function.
-
-        kind:
-            The kind of a family, or `None`.
-
-    Returns:
-        tags:
-            The tags the analysis needs.
-    """
-    module = sys.modules[analysis.__module__]
-    by_kind: dict[str, AnalysisTags] = getattr(module, 'KIND_TAGS', {})
-    tags: AnalysisTags = by_kind.get(kind, module.TAGS) if kind is not None else module.TAGS
-    return tags
-
-
 def _get_source_tags(source: object) -> Tags | None:
     """Return the tags of a system, or of the system behind a trajectory or a problem.
 
@@ -227,41 +203,6 @@ def _get_source_tags(source: object) -> Tags | None:
     if isinstance(source, BaseProblem):
         source = source.system
     return source.get_tags() if isinstance(source, systems.BaseSystem | _CompositeSystem) else None
-
-
-def _check_tags(analysis: Callable[..., object], source: object, kind: str | None = None) -> None:
-    """Raise an error when the system of a source lacks a tag the analysis needs.
-
-    The tag is a capability tag. The tag is one the analysis needs.
-
-    Args:
-        analysis:
-            The analysis function.
-
-        source:
-            The source of the analysis, checked when it is a system, or a trajectory or a problem of one.
-
-        kind:
-            The kind of a family, or `None`.
-
-    Raises:
-        TagError:
-            The system lacks a tag the analysis needs, named in the message.
-    """
-    tags = _get_source_tags(source)
-    if tags is None:
-        return
-    needed = _get_analysis_tags(analysis, kind)
-    missing = needed.get_missing(tags)
-    if missing:
-        name, values = next(iter(missing.items()))
-        wanted = {'time': needed.time, 'space': needed.space, 'randomness': {needed.randomness}}[name]
-        of_kind = f' of kind {kind!r}' if kind is not None else ''
-        error_msg = (
-            f'{analysis.__name__}{of_kind} needs the {name} {" or ".join(sorted(map(str, wanted)))}, but the system '
-            f'has the {name} {", ".join(values)}.'
-        )
-        raise TagError(error_msg)
 
 
 def _check_choice(analysis: str, name: str, value: object, choices: Collection[object]) -> None:
@@ -501,6 +442,33 @@ def _get_data_kinds(source: DataSource | BaseProblem) -> list[DataKind]:
         DataKind.SERIES: _has_series(source, problem),
     }
     return [kind for kind in KIND_ORDER if present[kind]]
+
+
+def _validate_source(analysis: Callable[..., object], source: object) -> None:
+    """Raise an error for a source that does not fit the tags an analysis carries.
+
+    It checks as `validate_data` of scikit-learn does.
+
+    The system behind the source must have the times, spaces, and randomness the analysis needs. The kind of data
+    the analysis, or its kind, reads is read by its readers, which name a missing kind, and by `applicable_analyses`.
+
+    Args:
+        analysis:
+            The analysis function, which carries its tags.
+
+        source:
+            The source of the analysis.
+
+    Raises:
+        TagError:
+            The system of the source does not fit, named in the message.
+    """
+    needs = get_tags(analysis).analysis_tags
+    if needs is None:
+        return
+    system = _get_source_tags(source)
+    if system is not None:
+        check_compatible(analysis, system)
 
 
 def _get_missing_error(trajectory: Trajectory, wanted: str) -> AnalysisError:

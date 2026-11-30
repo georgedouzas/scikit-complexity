@@ -9,15 +9,13 @@ from dataclasses import dataclass
 import numpy as np
 import ordpy
 
-from ..enums import DataKind, TieKind
+from .._tags import AnalysisTags, Tags, carry_tags
+from ..enums import TieKind
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import SNAPSHOT_DIMENSIONS, _read_fields, _read_series
+from ._base import SNAPSHOT_DIMENSIONS, _read_fields, _read_series, _validate_source
 from ._entropy import _break_ties
 from .types import DataSource
-
-TAGS = AnalysisTags(DataKind.SERIES)
 
 
 @dataclass(frozen=True)
@@ -67,6 +65,7 @@ class ComplexityResult:
     maximum: Array
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series')))
 def complexity(
     source: DataSource,
     *,
@@ -123,6 +122,7 @@ def complexity(
         >>> plane.entropy.round(2).tolist(), plane.complexity.round(2).tolist()
         ([1.0], [0.0])
     """
+    _validate_source(complexity, source)
     if ties not in TieKind:
         error_msg = f'complexity has ties={ties!r}. Use one of {", ".join(TieKind)}.'
         raise AnalysisError(error_msg)

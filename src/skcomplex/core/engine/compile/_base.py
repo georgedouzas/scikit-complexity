@@ -12,10 +12,11 @@ from types import SimpleNamespace
 
 from sage.all__sagemath_symbolics import Expression
 
+from ..._tags import BackendTags, SolverTags, Tags
 from ...base import BaseConfig
 from ...components import Observable
 from ...components.laws import BaseLaw
-from ...enums import FormKind, SeverityKind
+from ...enums import SeverityKind
 from ...errors import (
     LabelError,
     ParameterError,
@@ -29,7 +30,7 @@ from ...errors import (
     ValidationError,
     ValidationWarning,
 )
-from ..backends import BaseBackend, NumbaBackend, NumpyBackend, Support
+from ..backends import BaseBackend, NumbaBackend, NumpyBackend
 from ..backends._base import AUTO_MEMBERS
 from ..problems import BaseProblem
 from ..problems._composite_system import _CompositeSystem
@@ -296,52 +297,58 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
             raise (classes.pop() if len(classes) == 1 else ValidationError)(error_msg)
 
     @staticmethod
-    def _support_of(runner: type) -> Support:
-        """Return the support of a solver or backend class.
-
-        The support names what the class runs.
-
-        Args:
-            runner:
-                The class of the solver or the backend.
-
-        Returns:
-            support:
-                The times, spaces, laws, noise, and orders the class runs.
-
-        Raises:
-            ValidationError:
-                The class is not a solver or a backend of the engine.
-        """
-        get_support = getattr(runner, '_get_support', None)
-        support = get_support() if callable(get_support) else None
-        if not isinstance(support, Support):
-            error_msg = f'{runner.__name__} is not a solver or a backend of the engine, which name what they run.'
-            raise ValidationError(error_msg)
-        return support
-
-    @staticmethod
-    def _get_form_of(solver: type) -> FormKind:
-        """Return the form a solver class solves.
+    def _get_solver_tags(solver: object) -> SolverTags:
+        """Return the solver tags of a solver.
 
         Args:
             solver:
-                The class of the solver.
+                The solver.
 
         Returns:
-            form:
-                The form the class solves.
+            tags:
+                What the solver runs and how it steps.
 
         Raises:
             ValidationError:
-                The class is not a solver of the engine.
+                The object is not a solver of the engine.
         """
-        get_form = getattr(solver, '_get_form', None)
-        form = get_form() if callable(get_form) else None
-        if not isinstance(form, FormKind):
-            error_msg = f'{solver.__name__} is not a solver of the engine, which names the form it solves.'
+        get_tags = getattr(solver, 'get_tags', None)
+        tags = get_tags() if callable(get_tags) else None
+        if not isinstance(tags, Tags) or tags.solver_tags is None:
+            error_msg = f'{type(solver).__name__} is not a solver of the engine, which names what it runs in its tags.'
             raise ValidationError(error_msg)
-        return form
+        return tags.solver_tags
+
+    @staticmethod
+    def _get_backend_tags(backend: object) -> BackendTags:
+        """Return the backend tags of a backend.
+
+        Args:
+            backend:
+                The backend.
+
+        Returns:
+            tags:
+                What the backend runs and can do.
+
+        Raises:
+            ValidationError:
+                The object is not a backend of the engine.
+        """
+        get_tags = getattr(backend, 'get_tags', None)
+        tags = get_tags() if callable(get_tags) else None
+        if not isinstance(tags, Tags) or tags.backend_tags is None:
+            error_msg = (
+                f'{type(backend).__name__} is not a backend of the engine, which names what it runs in its tags.'
+            )
+            raise ValidationError(error_msg)
+        return tags.backend_tags
+
+    @staticmethod
+    def _get_law_form(law: type[BaseLaw] | BaseLaw) -> str:
+        """Return the form of a law or of a law class, such as `'map'`."""
+        tags = law.get_tags().law_tags
+        return '' if tags is None else tags.form
 
     @staticmethod
     def _resolve_backend(backend: BaseBackend | None, members: int) -> BaseBackend:

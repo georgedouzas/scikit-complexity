@@ -78,7 +78,7 @@ class ContinuousSpace(BaseSpace):
         ((10.0, 5.0), ('x', 'y'))
     """
 
-    space_tags: ClassVar[tuple[str, ...]] = ('continuous',)
+    _space_tag: ClassVar[str] = 'continuous'
 
     def __init__(
         self,

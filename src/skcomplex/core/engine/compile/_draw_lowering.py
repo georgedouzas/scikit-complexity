@@ -132,7 +132,8 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
         self.offset_, self.time_ = declarations.ends[False], declarations.time
         self.requests_, self.draws_, self.shifted_ = [], None, {}
         backend = self.compilation_.backend
-        self.relaxes_ = backend is not None and backend._get_name() == 'jax'
+        held = backend.get_tags().backend_tags if backend is not None else None
+        self.relaxes_ = held is not None and held.differentiable
 
     def _run(self, inputs: list[tuple[KernelScope, list[BaseLaw]]] | None) -> None:
         """Set the laws of every kernel spec with the draws of their updates replaced.

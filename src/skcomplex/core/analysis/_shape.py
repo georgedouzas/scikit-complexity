@@ -9,17 +9,15 @@ import numpy as np
 import numpy.typing as npt
 from scipy.spatial.transform import Rotation
 
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.runtime import Trajectory
-from ..enums import DataKind
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _read_snapshots
+from ._base import _check_choice, _read_snapshots, _validate_source
 from .types import DataSource
 
 SHAPE_KINDS = ('gyration', 'end-to-end', 'rmsd')
 FRAME_DIMENSIONS = 3
-TAGS = AnalysisTags(DataKind.AGENTS)
 
 
 @dataclass(frozen=True)
@@ -53,6 +51,7 @@ class ChainShapeResult:
     values: Array
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('agents')))
 def chain_shape(
     source: DataSource,
     *,
@@ -104,6 +103,7 @@ def chain_shape(
         >>> chain_shape(chain, kind='end-to-end').values.tolist()
         [5.0]
     """
+    _validate_source(chain_shape, source)
     _check_choice('chain_shape', 'kind', kind, SHAPE_KINDS)
     if kind == 'rmsd' and reference is None:
         error_msg = "chain_shape(kind='rmsd') compares with a reference. Pass `reference`."

@@ -5,15 +5,13 @@
 
 from collections.abc import Mapping
 from dataclasses import KW_ONLY, dataclass
-from typing import ClassVar
 
 from sage.all__sagemath_symbolics import SR, Expression
 
+from ..._tags import LawTags, Tags
 from ...errors import ValidationError
-from ..spaces._continuous_time import _ContinuousTime
 from ._base import BaseLaw
 from ._call import Call
-from ._requirements_result import RequirementsResult
 from ._topology_request import _TopologyRequest
 
 
@@ -73,8 +71,6 @@ class JumpLaw(BaseLaw):
         {S: -1, I: 1}
     """
 
-    law_tag: ClassVar[str] = 'jump'
-
     rate: object = None
     changes: Mapping[Expression, object] | None = None
     waiting: object = None
@@ -107,9 +103,9 @@ class JumpLaw(BaseLaw):
         return self._get_request_of(self.request, self.request_params)
 
     @classmethod
-    def _get_requirements(cls) -> RequirementsResult:
-        """Return what the law requires of a system: continuous time."""
-        return RequirementsResult(time=(_ContinuousTime,))
+    def _get_tags(cls) -> Tags:
+        """Return the tags of the law, its kind, form, times, and spaces."""
+        return Tags('law', law_tags=LawTags('jump', 'jump', time=frozenset({'continuous'})))
 
     def _check_clock(self) -> None:
         """Raise an error for a jump with both or neither of a rate and a waiting time.

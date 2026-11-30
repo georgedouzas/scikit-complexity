@@ -197,7 +197,7 @@ bounds = {'r': (0.3, 0.9), 'a': (0.01, 0.05), 'b': (0.01, 0.05), 'd': (0.5, 1.2)
 chain = calibrate(system, data, bounds, method='mcmc', loss='likelihood', n_samples=100, chains=1, random_state=0)
 estimates = chain.estimates
 close = bool(abs(estimates['r'] - 0.55) < 0.05), bool(abs(estimates['d'] - 0.84) < 0.05)
-system.get_tags().differentiable, chain.diagnostics['sampler'], close
+system.get_tags().system_tags.differentiable, chain.diagnostics['sampler'], close
 ```
 
 The system holds the tag, so the sampler is NUTS. The medians lie within 0.05 of the rates of the local fit, as they

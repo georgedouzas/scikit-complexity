@@ -8,15 +8,13 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..enums import DataKind
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _read_series
+from ._base import _read_series, _validate_source
 from .types import DataSource
 
 ALTERNATIVES = ('greater', 'less', 'two-sided')
-TAGS = AnalysisTags(DataKind.SERIES)
 
 
 @dataclass(frozen=True)
@@ -60,6 +58,7 @@ class SurrogateTestResult:
     p_value: float
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series')))
 def surrogate_test(
     source: DataSource,
     *,
@@ -123,6 +122,7 @@ def surrogate_test(
         >>> surrogate_test(bits, analysis=measure, attribute='information', n=19, random_state=0).p_value
         0.05
     """
+    _validate_source(surrogate_test, source)
     if alternative not in ALTERNATIVES:
         error_msg = f'Unknown alternative {alternative!r}. Use one of {", ".join(ALTERNATIVES)}.'
         raise AnalysisError(error_msg)

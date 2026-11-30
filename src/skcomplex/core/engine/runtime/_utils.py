@@ -9,51 +9,18 @@ import numpy as np
 import numpy.typing as npt
 from sklearn.base import clone
 
+from ..._tags import Tags
 from ...base import BaseConfig
-from ...components import Observable, Tags
-from ...errors import TagError, ValidationError
+from ...components import Observable
+from ...errors import ValidationError
 from ..backends import BaseBackend, NumpyBackend
 from ..compile import BaseCompiler
-from ..compile._pass_compiler import PassCompiler
 from ..problems import BaseProblem
 from ..problems._composite_system import _CompositeSystem
 from ..solvers import BaseSolver, MetropolisSolver
-from ..solvers._defaults import DEFAULT_SOLVERS
 from ._base import BaseClock, BaseObserver
 from ._simulations import Simulation
 from ._trajectories import Trajectory
-
-
-def _check_support(runner: BaseConfig, kind: str, tags: Tags) -> None:
-    """Raise an error for a solver or a backend that does not support a system's tags.
-
-    Args:
-        runner:
-            The solver or the backend.
-
-        kind:
-            `'solver'` or `'backend'`.
-
-        tags:
-            The tags of the system.
-
-    Raises:
-        TagError:
-            The solver or the backend does not support a tag, named in the message.
-    """
-    get_supported = getattr(type(runner), 'get_supported_tags', None)
-    if not callable(get_supported):
-        error_msg = f'The {kind} {runner!r} is not a {kind} of the engine.'
-        raise ValidationError(error_msg)
-    supported: Tags = get_supported()
-    missing = supported.get_missing(tags)
-    if missing:
-        name, values = next(iter(missing.items()))
-        error_msg = (
-            f'The {kind} {type(runner).__name__} does not support the {name} {", ".join(values)} of the system. Pass '
-            f'a {kind} that supports them, or none for the default.'
-        )
-        raise TagError(error_msg)
 
 
 def _clone_setting[ConfigT: BaseConfig](setting: ConfigT | None) -> ConfigT | None:
@@ -72,29 +39,6 @@ def _clone_setting[ConfigT: BaseConfig](setting: ConfigT | None) -> ConfigT | No
     return None if setting is None else clone(setting)
 
 
-def _choose_solver(tags: Tags) -> BaseSolver | None:
-    """Return the default solver the tags choose.
-
-    It returns `None` for the compiled form of the system to choose it. The tags choose the default solver when it is
-    the only default solver of a form that supports them. When law kinds are unknown, or the tags fit the default
-    solvers of several forms, such as an update law that a map, a lattice, or an agent-based solver runs, the form the
-    compiler infers from the law classes chooses. The compiled problem also chooses for noise laws, whose tags do not
-    tell fractional noise, which `FractionalEulerMaruyamaSolver` runs, from ordinary noise.
-
-    Args:
-        tags:
-            The tags of the system.
-
-    Returns:
-        solver:
-            The default solver, or `None`.
-    """
-    if tags.laws is None or 'noise' in tags.laws:
-        return None
-    fitting = {solver for solver in DEFAULT_SOLVERS.values() if not solver.get_supported_tags().get_missing(tags)}
-    return fitting.pop()() if len(fitting) == 1 else None
-
-
 def _prepare_runners(
     system: _CompositeSystem,
     solver: BaseSolver | None,
@@ -104,8 +48,8 @@ def _prepare_runners(
 
     The runners are the solver, the backend, and the compiler the system needs. A solver left out comes from the
     composite, and a Metropolis solver with moves becomes the solver of the sweeps of members that carries them. The
-    tags are read before any compiling, so a solver or a backend that does not support them is rejected first, and
-    without a solver the tags choose the default one, unless the compiled form chooses it.
+    compile checks the tags of the solver and the backend against those its laws show, and without a solver the tags of
+    the compiled system choose the default one.
 
     Args:
         system:
@@ -122,31 +66,20 @@ def _prepare_runners(
             The composite of the components of the system.
 
         solver:
-            The copy of the solver, or `None` for the compiled form to choose it.
+            The copy of the solver, or `None` for the tags to choose it.
 
         backend:
             The copy of the backend, or `None`.
 
         compiler:
             The copy of the compiler, or `None` for the pass compiler.
-
-    Raises:
-        TagError:
-            The components of the system disagree on a tag, or the solver or the backend does not support a tag.
     """
     stepper = _clone_setting(system.solver if solver is None else solver)
     if isinstance(stepper, MetropolisSolver) and stepper.moves:
         stepper = stepper._get_member_solver()
     runner = _clone_setting(backend)
-    tags = PassCompiler()._get_declared_system(system).get_tags()
-    if isinstance(stepper, BaseSolver):
-        _check_support(stepper, 'solver', tags)
-    if runner is not None:
-        _check_support(runner, 'backend', tags)
     composite = system.prepare().system_
     form = Simulation._get_default_compiler(composite)
-    if stepper is None and form is None and not composite.systems:
-        stepper = _choose_solver(tags)
     return composite, stepper if isinstance(stepper, BaseSolver) else None, runner, form
 
 
@@ -156,8 +89,8 @@ def compile_problem(
     solver: BaseSolver | None = None,
     backend: BaseBackend | None = None,
     observables: Sequence[Observable] = (),
-) -> tuple[BaseProblem, BaseSolver]:
-    """Return the problem compiled from a system and the solver of its runs.
+) -> tuple[BaseProblem, BaseSolver, Tags]:
+    """Return the problem compiled from a system, its solver, and its learned tags.
 
     It turns the laws of a system into a problem once, such as the problem of the state `'population.x'` of a logistic
     growth, so the runs of `run_problem` that change only starting values, schedules, or seeds skip compiling. The
@@ -185,6 +118,9 @@ def compile_problem(
         solver:
             The solver of the runs, which every run copies.
 
+        tags:
+            The tags of the system, with what its laws and its compiled form show.
+
     See Also:
         run_problem: Runs a system from the problem it returns.
 
@@ -196,7 +132,7 @@ def compile_problem(
     """
     composite, stepper, runner, form = _prepare_runners(system, solver, backend)
     simulation = Simulation(composite, compiler=form, solver=stepper, backend=runner, observables=observables).prepare()
-    return simulation.problem_, simulation.stepper_
+    return simulation.problem_, simulation.stepper_, simulation.tags_
 
 
 def run_problem(

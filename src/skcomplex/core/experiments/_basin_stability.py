@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from .._tags import ExperimentTags, Tags, carry_tags
 from ..engine.problems import Problem
 from ..engine.runtime import Trajectory
 from ..enums import DomainKind
@@ -17,7 +18,7 @@ from ..errors import ValidationError
 from ._designs import _get_rows
 from ._replicate import _run_replicated
 from ._runs import _check_count, _check_source, _run_experiment, _Scenario
-from ._utils import build_system, get_problem
+from ._utils import _check_experiment, build_system, get_problem
 from .types import Row, SystemSource
 
 INTEGER_KINDS = (DomainKind.INTEGER, DomainKind.BOOLEAN)
@@ -61,6 +62,7 @@ class BasinStabilityResult:
     errors: dict[object, float]
 
 
+@carry_tags(Tags('experiment', experiment_tags=ExperimentTags()))
 def basin_stability(
     system: SystemSource,
     bounds: Mapping[str, tuple[float, float]],
@@ -135,6 +137,7 @@ def basin_stability(
         {'capacity': 1.0}
     """
     _check_source(system)
+    _check_experiment(basin_stability, system, None)
     if not bounds:
         error_msg = 'Basin stability needs the bounds of at least one initial state.'
         raise ValidationError(error_msg)

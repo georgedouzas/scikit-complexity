@@ -13,12 +13,11 @@ from scipy.linalg import expm
 from scipy.sparse.csgraph import connected_components
 from scipy.sparse.linalg import expm_multiply
 
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.runtime import Trajectory
-from ..enums import DataKind
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _check_tags, _read_networks
+from ._base import _check_choice, _check_settings, _read_networks, _validate_source
 from ._networks import network_measures
 from .types import DataSource
 
@@ -34,7 +33,6 @@ TIMES = 200
 SMALLEST_TIME_SCALE = 0.1
 LARGEST_TIME_SCALE = 10.0
 SMALLEST_PEAK = 1e-3
-TAGS = AnalysisTags(DataKind.NETWORK, space=frozenset({'network'}))
 
 
 @dataclass(frozen=True)
@@ -83,6 +81,7 @@ class RenormalizationResult:
     clustering: Array
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('network', space=frozenset({'network'}))))
 def renormalization(
     source: DataSource,
     *,
@@ -156,8 +155,8 @@ def renormalization(
         >>> sorted(renormalization(blocks, steps=1).graphs[1].degree())
         [(0, 1), (1, 1)]
     """
+    _validate_source(renormalization, source)
     _check_choice('renormalization', 'kind', kind, KINDS)
-    _check_tags(renormalization, source, kind)
     _check_settings(
         renormalization,
         'kind',

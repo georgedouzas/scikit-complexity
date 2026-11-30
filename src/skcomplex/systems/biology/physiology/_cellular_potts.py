@@ -22,7 +22,8 @@ from sage.all__sagemath_symbolics import NN, RR, SR, ConditionSet, Expression, o
 from sage.sets.real_set import RealSet
 from scipy.spatial import Voronoi
 
-from ....core.components import Observable, Tags
+from ....core import Tags
+from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw

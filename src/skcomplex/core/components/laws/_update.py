@@ -6,20 +6,19 @@
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import KW_ONLY, dataclass
 from types import SimpleNamespace
-from typing import Any, ClassVar
+from typing import Any
 
 from sage.all__sagemath_symbolics import Expression
 from sage.modules.free_module_element import FreeModuleElement
 
+from ..._tags import LawTags, Tags
 from ...enums import ScheduleKind
 from ...errors import ValidationError
 from ..spaces import BaseNeighborhood
-from ..spaces._discrete_time import _DiscreteTime
 from ..types import Target
 from ._base import BaseLaw
 from ._call import Call
 from ._local_rule import SCHEDULES, _LinearRule, _LocalRuleLaw, _OuterTotalisticRule, _TableRule, _TotalisticRule
-from ._requirements_result import RequirementsResult
 from ._topology_request import _TopologyRequest
 
 RULES = ('table', 'totalistic', 'outer-totalistic', 'linear')
@@ -219,8 +218,6 @@ class UpdateLaw(BaseLaw):
         0.75
     """
 
-    law_tag: ClassVar[str] = 'update'
-
     target: Target | tuple[Target, ...] | SimpleNamespace | None
     value: object
     _: KW_ONLY
@@ -256,9 +253,9 @@ class UpdateLaw(BaseLaw):
         return (self.schedule_params or {}).get('order')
 
     @classmethod
-    def _get_requirements(cls) -> RequirementsResult:
-        """Return what the law requires of a system: discrete time."""
-        return RequirementsResult(time=(_DiscreteTime,))
+    def _get_tags(cls) -> Tags:
+        """Return the tags of the law, its kind, form, times, and spaces."""
+        return Tags('law', law_tags=LawTags('update', 'map', time=frozenset({'discrete'})))
 
     def _get_local_rule(self) -> _LocalRuleLaw:
         """Return the local rule that the engine runs for a law with a neighbourhood.

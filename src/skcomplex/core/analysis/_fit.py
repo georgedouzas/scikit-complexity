@@ -11,11 +11,10 @@ import numpy as np
 import powerlaw
 from scipy import stats
 
-from ..enums import DataKind
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _check_settings, _read_real, _read_samples_of
+from ._base import _check_settings, _read_real, _read_samples_of, _validate_source
 from .types import DataSource
 
 NAMED_LAWS = {
@@ -38,7 +37,6 @@ SETTINGS = {
 MIN_TAIL = 10
 MIN_BLOCKS = 10
 GAUSSIAN_TOLERANCE = 1e-6
-TAGS = AnalysisTags(DataKind.SERIES)
 
 
 @dataclass(frozen=True)
@@ -133,6 +131,7 @@ class FitLawResult:
     parameters: dict[str, float] | None = None
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series')))
 def fit_law(
     source: DataSource,
     *,
@@ -236,6 +235,7 @@ def fit_law(
         >>> round(fit_law(samples, law='power', minimum=1.0, bootstrap=0).exponent, 1)
         2.5
     """
+    _validate_source(fit_law, source)
     if law not in LAWS:
         error_msg = f'fit_law has law={law!r}. Use one of {", ".join(LAWS)}.'
         raise AnalysisError(error_msg)

@@ -6,13 +6,8 @@
 
 import numpy as np
 
-from ...components.laws import ConstraintLaw, EventLaw, NoiseLaw, RateLaw
-from ...components.laws._boundary import _BoundaryLaw
-from ...components.spaces import BaseSpace
-from ...components.spaces._continuous_time import _ContinuousTime
-from ...enums import NoiseKind, OrderKind
+from ..._tags import SolverTags, Tags
 from ...types import Array
-from ..backends import Support
 from ._sde import SDESolver
 
 
@@ -41,15 +36,17 @@ class MilsteinSolver(SDESolver):
         [100.0, 130.8]
     """
 
-    @classmethod
-    def _get_support(cls) -> Support:
-        """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return Support(
-            time={_ContinuousTime},
-            space={None, BaseSpace},
-            laws={RateLaw, ConstraintLaw, EventLaw, _BoundaryLaw, NoiseLaw},
-            noise=frozenset({NoiseKind.DIAGONAL}),
-            orders=frozenset({OrderKind.INTEGER}),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'stochastic differential equations',
+                time=frozenset({'continuous'}),
+                law_forms=frozenset({'boundary', 'constraint', 'event', 'noise', 'rate'}),
+                noise=frozenset({'diagonal'}),
+                orders=frozenset({'integer'}),
+            ),
         )
 
     def _increment(

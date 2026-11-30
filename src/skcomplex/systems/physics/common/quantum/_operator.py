@@ -12,16 +12,11 @@ import qutip
 import scipy.sparse as sp
 from qutip.solver import solver_base
 
-from .....core.components.laws import RateLaw
-from .....core.components.spaces import BaseSpace
-from .....core.engine.backends import Support
+from .....core import SolverTags, Tags
 from .....core.engine.problems import OperatorKernel, OperatorProblem, RunState
 from .....core.engine.solvers import BaseSolver
-from .....core.enums import FormKind, OrderKind
 from .....core.errors import SolverError
 from .....core.types import Array
-from ._dissipator import DissipatorLaw
-from ._generator import GeneratorLaw
 
 MAX_DIMENSION = 2**20
 
@@ -47,20 +42,17 @@ class OperatorSolver(BaseSolver[OperatorProblem]):
             The largest dimension of the Hilbert space the solver accepts, which compiling checks.
     """
 
-    @classmethod
-    def _get_support(cls) -> Support:
-        """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return Support(
-            time=frozenset(RateLaw.get_requirements().time),
-            space={None, BaseSpace},
-            laws={GeneratorLaw, DissipatorLaw},
-            orders=frozenset({OrderKind.INTEGER}),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'operator dynamics',
+                time=frozenset({'continuous'}),
+                law_forms=frozenset({'operator'}),
+                orders=frozenset({'integer'}),
+            ),
         )
-
-    @classmethod
-    def _get_form(cls) -> FormKind:
-        """Return the form the solver solves."""
-        return FormKind.OPERATOR
 
     def __init__(
         self,

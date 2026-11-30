@@ -19,7 +19,7 @@ from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import coordinate, divergence, maximum_entropy
 from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, PhaseSpace
 from skcomplex.core.engine.solvers import EulerMaruyamaSolver, RK4Solver, SemiLagrangianSolver, StrangSplittingSolver
-from skcomplex.core.errors import SolverError
+from skcomplex.core.errors import SolverError, TagError
 from skcomplex.core.systems import System
 
 
@@ -105,5 +105,5 @@ def test_prepare_rejects_an_inner_solver_that_lacks_its_part() -> None:
     gas = AmountElement('gas', x=1.0, space=space)
     solver = StrangSplittingSolver(EulerMaruyamaSolver(dt=0.1), RK4Solver(dt=0.1), dt=0.1)
     system = System(elements=[gas], interactions=[_streaming()], solver=solver)
-    with pytest.raises(SolverError):
+    with pytest.raises(TagError, match='EulerMaruyamaSolver'):
         system.prepare().simulate(until=0.1)

@@ -10,7 +10,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import BaseLaw, NoiseLaw
 from skcomplex.core.engine.solvers import EulerMaruyamaSolver, FractionalEulerMaruyamaSolver
-from skcomplex.core.errors import SolverError
+from skcomplex.core.errors import SolverError, TagError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 
@@ -110,7 +110,7 @@ def test_euler_maruyama_rejects_fractional_noise():
 
 def test_a_simulation_with_the_euler_maruyama_stepper_rejects_fractional_noise():
     """Test that a run with the Euler-Maruyama stepper names the fractional stepper for a Hurst index of 0.7."""
-    with pytest.raises(SolverError, match=r'FractionalEulerMaruyamaSolver'):
+    with pytest.raises(TagError, match=r'FractionalEulerMaruyamaSolver'):
         _walkers(0.7, members=2, solver=EulerMaruyamaSolver(dt=0.1)).set_params(random_state=0).prepare().simulate(
             until=1,
         )

@@ -98,7 +98,8 @@ class ExternalSolver(Solver):
             error_msg = f'{type(self).__name__} prepares on a compiled problem. Pass the problem to `prepare`.'
             raise ContextError(error_msg)
         problem = context
-        forms = {self._get_form(), *self._get_forms()}
+        tags = self.get_tags().solver_tags
+        forms = set() if tags is None else {tags.form, *tags.other_forms}
         unsupported = [] if problem.form in forms else [f'the {problem.form} form']
         unsupported += [f'the complex state {entry.name}' for entry in problem.states.entries if entry.is_complex]
         unsupported += self._get_unsupported(problem)

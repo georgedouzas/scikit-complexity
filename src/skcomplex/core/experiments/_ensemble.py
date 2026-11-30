@@ -6,16 +6,17 @@
 from collections.abc import Callable, Sequence
 from concurrent.futures import Executor
 
+from .._tags import ExperimentTags, Tags, carry_tags
 from ..components import Observable
 from ..engine.runtime import Trajectory
 from ..engine.solvers import BaseSolver
-from ..errors import TagError
 from ._results import ExperimentResult
 from ._runs import _check_source, _run_experiment, _Scenario
-from ._utils import build_system
+from ._utils import _check_experiment, build_system
 from .types import Output, SystemSource
 
 
+@carry_tags(Tags('experiment', experiment_tags=ExperimentTags(randomness='stochastic')))
 def ensemble(
     system: SystemSource,
     *,
@@ -107,14 +108,7 @@ def ensemble(
         [0, 1, 2]
     """
     built = build_system(_check_source(system), {}, solver)
-    stepper = solver if solver is not None else built.solver
-    if built.get_tags().randomness == 'deterministic' and not getattr(stepper, 'draws', False):
-        error_msg = (
-            f'ensemble needs the randomness stochastic, but {type(built).__name__} has the randomness deterministic. '
-            'Its runs repeat one another, so run it once with `simulate`, or give it a component or a solver that '
-            'draws.'
-        )
-        raise TagError(error_msg)
+    _check_experiment(ensemble, built, solver)
     return _run_experiment(
         system,
         [{}],

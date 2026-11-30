@@ -4,11 +4,10 @@
 # License: MIT
 
 from dataclasses import KW_ONLY, dataclass
-from typing import ClassVar
 
+from ..._tags import LawTags, Tags
 from ..types import Target
 from ._base import BaseLaw
-from ._requirements_result import RequirementsResult
 
 
 @dataclass(frozen=True)
@@ -36,8 +35,6 @@ class _BoundaryLaw(BaseLaw):
             The name of the law, or the empty string for a law without one.
     """
 
-    law_tag: ClassVar[str] = 'update'
-
     target: Target
     value: object
     _: KW_ONLY
@@ -53,12 +50,9 @@ class _BoundaryLaw(BaseLaw):
         return (self.target,)
 
     @classmethod
-    def _get_requirements(cls) -> RequirementsResult:
-        """Return what the law requires of a system: nothing.
-
-        It holds in any time.
-        """
-        return RequirementsResult()
+    def _get_tags(cls) -> Tags:
+        """Return the tags of the law, its kind, form, times, and spaces."""
+        return Tags('law', law_tags=LawTags('update', 'boundary'))
 
     def _check(self) -> None:
         """Raise an error for a value that is a NumPy array."""

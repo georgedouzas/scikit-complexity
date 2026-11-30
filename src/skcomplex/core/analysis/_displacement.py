@@ -10,17 +10,15 @@ import numpy as np
 import numpy.typing as npt
 from scipy import fft
 
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.runtime import Trajectory
-from ..enums import DataKind
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _read_real, _read_snapshots
+from ._base import _read_real, _read_snapshots, _validate_source
 from .types import DataSource
 
 MIN_LINE_POINTS = 2
 FIT_POINTS = 20
-TAGS = AnalysisTags(DataKind.AGENTS)
 
 
 @dataclass(frozen=True)
@@ -68,6 +66,7 @@ class DisplacementResult:
     diffusion: float
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('agents')))
 def displacement(
     source: DataSource,
     *,
@@ -121,6 +120,7 @@ def displacement(
         >>> round(displacement(walks).exponent, 1)
         1.0
     """
+    _validate_source(displacement, source)
     if dt <= 0:
         error_msg = f'displacement has dt={dt!r}. Use a positive time step.'
         raise AnalysisError(error_msg)

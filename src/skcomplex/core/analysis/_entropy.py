@@ -13,11 +13,11 @@ import numpy.typing as npt
 import ordpy
 from scipy import stats
 
-from ..enums import DataKind, TieKind
+from .._tags import AnalysisTags, Tags, carry_tags
+from ..enums import TieKind
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import SNAPSHOT_DIMENSIONS, _check_choice, _check_settings, _read_fields, _read_series
+from ._base import SNAPSHOT_DIMENSIONS, _check_choice, _check_settings, _read_fields, _read_series, _validate_source
 from ._utils import load_module
 from .types import DataSource
 
@@ -51,10 +51,6 @@ SETTINGS = {
     'multiscale': {'dimension', 'tolerance', 'scales'},
     'spectral': {'dt', 'normalize'},
     'ensemble': {'reference'},
-}
-TAGS = AnalysisTags(DataKind.SERIES)
-KIND_TAGS = {
-    'ensemble': AnalysisTags(DataKind.ENSEMBLE),
 }
 
 
@@ -104,6 +100,7 @@ class EntropyResult:
     error: float | None = None
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series', kinds={'ensemble': 'ensemble'})))
 def entropy(
     source: DataSource,
     *,
@@ -210,6 +207,7 @@ def entropy(
         >>> entropy([0, 1, 0, 1]).entropy.tolist()
         [1.0]
     """
+    _validate_source(entropy, source)
     _check_choice('entropy', 'kind', kind, KINDS)
     _check_choice('entropy', 'measure', measure, MEASURES)
     _check_choice('entropy', 'ties', ties, TieKind)

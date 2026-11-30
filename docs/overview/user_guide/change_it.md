@@ -48,7 +48,7 @@ instead of one of differential equations.
 from skcomplex.systems.biology.epidemiology import SIRSystem
 
 epidemic = SIRSystem(stochastic=True, random_state=0)
-tags = epidemic.get_tags()
+tags = epidemic.prepare().get_tags().system_tags
 tags.laws, tags.randomness, epidemic.prepare().simulate().get_values('I.x').max()
 ```
 

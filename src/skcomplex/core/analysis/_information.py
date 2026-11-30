@@ -14,11 +14,10 @@ import numpy.typing as npt
 import ordpy
 from scipy import stats
 
-from ..enums import DataKind
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..errors import AnalysisError
 from ..types import AnyArray, Array
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _read_real, _read_series
+from ._base import _check_choice, _check_settings, _read_real, _read_series, _validate_source
 from ._entropy import _block_entropies, _shannon
 from ._utils import load_module
 from .types import DataSource
@@ -54,7 +53,6 @@ SETTINGS = {
 }
 SYMBOL_SETTINGS = {None: set(), 'bins': {'bins'}, 'quantiles': {'bins'}, 'ordinal': {'order', 'delay'}}
 MIN_DIMENSION = 2
-TAGS = AnalysisTags(DataKind.SERIES)
 
 
 @dataclass(frozen=True)
@@ -99,6 +97,7 @@ class InformationResult:
     information: float | Array
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series')))
 def information(
     source: DataSource,
     *,
@@ -202,6 +201,7 @@ def information(
         >>> transfer.information.round(1).tolist()
         [[nan, 1.0], [0.0, nan]]
     """
+    _validate_source(information, source)
     _check_choice('information', 'kind', kind, KINDS)
     _check_choice('information', 'symbols', symbols, (None, *SYMBOLS))
     _check_settings(

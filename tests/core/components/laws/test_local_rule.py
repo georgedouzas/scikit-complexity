@@ -20,8 +20,6 @@ from skcomplex.core.components.spaces import (
     LatticeSpace,
     RadiusNeighborhood,
 )
-from skcomplex.core.components.spaces._continuous_time import _ContinuousTime
-from skcomplex.core.components.spaces._discrete_time import _DiscreteTime
 from skcomplex.core.errors import ValidationError
 from skcomplex.systems.computer_science.automata import Wolfram
 from skcomplex.systems.computer_science.common.automata import (
@@ -51,15 +49,14 @@ def test_local_rule_targets_one_state_or_several_together():
 
 def test_local_rule_requires_discrete_time_on_sites():
     """Test that a local rule runs in discrete time on a lattice, a network, or another space with sites."""
-    requirements = _LocalRuleLaw(
+    tags = _LocalRuleLaw(
         var('cell'),
         LatticeNeighborhood(((-1,), (0,), (1,))),
         _TotalisticRule({2: 1}),
-    )._get_requirements()
-    assert requirements.time == (_DiscreteTime,)
-    assert LatticeSpace in requirements.space
-    assert requirements.sites
-    assert _ContinuousTime not in requirements.time
+    )._get_law_tags()
+    assert (tags.kind, tags.form, tags.time, tags.sites) == ('update', 'lattice', {'discrete'}, True)
+    assert 'lattice' in tags.space
+    assert "continuous" not in tags.time
 
 
 def test_local_rule_rejects_an_unknown_schedule():

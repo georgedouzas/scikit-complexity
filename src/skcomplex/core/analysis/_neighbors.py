@@ -12,12 +12,11 @@ import numpy as np
 import numpy.typing as npt
 from scipy.spatial import cKDTree
 
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.runtime import Trajectory
-from ..enums import DataKind
 from ..errors import AnalysisError
 from ..types import Array, Indices
-from ._analysis_tags import AnalysisTags
-from ._base import SNAPSHOT_DIMENSIONS, _check_settings, _read_fields, _read_networks, _read_snapshots
+from ._base import SNAPSHOT_DIMENSIONS, _check_settings, _read_fields, _read_networks, _read_snapshots, _validate_source
 from .types import DataSource
 
 KINDS = ('distances', 'clark-evans', 'radial-distribution', 'radius', 'like-share')
@@ -27,10 +26,6 @@ SETTINGS = {
     'radial-distribution': {'group', 'box', 'bins', 'r_max'},
     'radius': {'group', 'box', 'r_max'},
     'like-share': {'variables', 'attribute', 'empty', 'diagonal'},
-}
-TAGS = AnalysisTags(DataKind.AGENTS)
-KIND_TAGS = {
-    'like-share': AnalysisTags(DataKind.FIELD),
 }
 
 
@@ -97,6 +92,7 @@ class NeighborsResult:
     degrees: Indices | None = None
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('agents', kinds={'like-share': 'field'})))
 def neighbors(
     source: DataSource,
     *,
@@ -177,6 +173,7 @@ def neighbors(
         >>> neighbors([[0.5, 0.0], [9.5, 0.0]], box=[10.0, 10.0]).distances.tolist()
         [[1.0, 1.0]]
     """
+    _validate_source(neighbors, source)
     if kind not in KINDS:
         error_msg = f'neighbors has kind={kind!r}. Use one of {", ".join(KINDS)}.'
         raise AnalysisError(error_msg)

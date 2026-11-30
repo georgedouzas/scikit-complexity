@@ -199,10 +199,13 @@ def _tag_problems(name: str, entry: dict[str, Any], system_class: type[BaseSyste
     if system_class is None:
         return problems
     try:
-        tags = system_class().get_tags()
+        system = system_class()
+        tags = system.get_tags().system_tags
+        if tags is not None and tags.laws is None:
+            tags = system.prepare().get_tags().system_tags
     except SkcomplexError as error:
         return [*problems, f'{name} has a system class whose tags cannot be derived: {error}']
-    if tags.laws is None:
+    if tags is None or tags.laws is None:
         error_msg = f'{name} has a system class whose components do not show their law kinds, so list their law_classes'
         problems.append(error_msg)
     return problems

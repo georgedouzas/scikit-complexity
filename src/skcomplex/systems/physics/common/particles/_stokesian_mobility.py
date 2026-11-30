@@ -17,7 +17,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, fast_callable, oo
 from sage.sets.real_set import RealSet
 
-from .....core.components import Tags
+from .....core import Tags
 from .....core.components.interactions import Interaction
 from .....core.components.laws import BaseLaw, Call, RateLaw, UpdateLaw
 from .....core.components.types import NamespaceFunction, PairPotential, Target

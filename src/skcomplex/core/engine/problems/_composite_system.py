@@ -10,8 +10,9 @@ import functools
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 
+from ..._tags import SystemTags, Tags, check_compatible
 from ...base import BaseConfig
-from ...components import Observable, Tags
+from ...components import Observable
 from ...components._parameter import _Parameter
 from ...components._state import _State
 from ...components.base import BaseComponent
@@ -231,7 +232,7 @@ class _CompositeSystem(BaseComponent[BaseSpace]):
         }
 
     @staticmethod
-    def _join_tag(name: str, tags: Mapping[str, Tags], joining: frozenset[str]) -> frozenset[str]:
+    def _join_tag(name: str, components: Mapping[str, BaseComponent], joining: frozenset[str]) -> frozenset[str]:
         """Return the values of the time or the space that components agree on.
 
         An error is raised when they disagree. Components that disagree are joined by the nested systems when each of
@@ -242,8 +243,8 @@ class _CompositeSystem(BaseComponent[BaseSpace]):
             name:
                 `'time'` or `'space'`.
 
-            tags:
-                The tags of the components by label.
+            components:
+                The components by label.
 
             joining:
                 The values of the tag of the nested systems.
@@ -257,7 +258,10 @@ class _CompositeSystem(BaseComponent[BaseSpace]):
             TagError:
                 Two components have values of the tag that no value joins, both named in the message.
         """
-        valued = {label: getattr(item, name) for label, item in tags.items() if getattr(item, name)}
+        held = {label: component.get_tags().system_tags for label, component in components.items()}
+        valued = {
+            label: getattr(item, name) for label, item in held.items() if item is not None and getattr(item, name)
+        }
         if not valued:
             return frozenset()
         joined: frozenset[str] = functools.reduce(frozenset.intersection, valued.values())
@@ -266,17 +270,20 @@ class _CompositeSystem(BaseComponent[BaseSpace]):
         if all(values & joining for values in valued.values()):
             return joining
         labels = list(valued)
-        pairs = ((one, other) for index, one in enumerate(labels) for other in labels[index + 1 :])
-        first, second = next(
-            ((one, other) for one, other in pairs if not valued[one] & valued[other]),
-            (labels[0], labels[1]),
-        )
+        for index, one in enumerate(labels):
+            for other in labels[index + 1 :]:
+                check_compatible(components[one], components[other])
         error_msg = (
-            f'The components {first!r} and {second!r} disagree on the tag {name!r}: {first!r} has '
-            f'{", ".join(sorted(valued[first]))} and {second!r} has {", ".join(sorted(valued[second]))}. Give the '
-            f'system a {name} that joins them, or bind components of one {name}.'
+            f'The components {", ".join(map(repr, labels))} share no {name}. Give the system a {name} that joins them, '
+            f'or bind components of one {name}.'
         )
         raise TagError(error_msg)
+
+    @staticmethod
+    def _get_own_tag(own: BaseComponent | None, name: str) -> frozenset[str]:
+        """Return the time or the space a system has of its own, empty without one."""
+        held = own.get_tags().system_tags if own is not None else None
+        return frozenset() if held is None else frozenset(getattr(held, name))
 
     def _get_tags(self) -> Tags:
         """Return the tags derived from the components.
@@ -291,42 +298,43 @@ class _CompositeSystem(BaseComponent[BaseSpace]):
             TagError:
                 Two components disagree on the time or the space, and the system has none of its own that joins them.
         """
-        tags = self._get_joined_tags()
-        return tags if tags.space else replace(tags, space=frozenset({'none'}))
+        held = self._get_joined_tags()
+        held = held if held.space else replace(held, space=frozenset({'none'}))
+        return Tags('system', system_tags=held)
 
-    def _get_joined_tags(self) -> Tags:
-        """Return the tags of the components, without a space for a spaceless system.
+    def _get_joined_tags(self) -> SystemTags:
+        """Return the joined system tags of the components, with no space of its own.
 
         Returns:
             tags:
-                The tags of the system.
+                The system tags of the system.
 
         Raises:
             TagError:
                 Two components disagree on the time or the space, and the system has none of its own that joins them.
         """
-        components = {element.label: element.get_tags() for element in self.elements} | {
-            interaction.label: interaction.get_tags() for interaction in self.interactions
-        }
+        parts: dict[str, BaseComponent] = {element.label: element for element in self.elements}
+        parts |= {interaction.label: interaction for interaction in self.interactions}
+        components = {label: tags for label, part in parts.items() if (tags := part.get_tags().system_tags) is not None}
         nested = []
         for system in self.systems:
             tags = system._get_joined_tags()
             nested.append(replace(tags, randomness='stochastic') if system._get_draws() else tags)
         nested_time = frozenset[str]().union(*(item.time for item in nested))
         nested_space = frozenset[str]().union(*(item.space for item in nested))
-        time = self.time.get_tags().time if self.time is not None else self._join_tag('time', components, nested_time)
-        space = (
-            self.space.get_tags().space if self.space is not None else self._join_tag('space', components, nested_space)
-        )
+        time = self._get_own_tag(self.time, 'time') or self._join_tag('time', parts, nested_time)
+        space = self._get_own_tag(self.space, 'space') or self._join_tag('space', parts, nested_space)
         every = [*components.values(), *nested]
         laws = [item.laws for item in every]
+        forms = [item.law_forms for item in every]
         randomness = {item.randomness for item in every}
         stochastic = [item for item in every if item.randomness == 'stochastic']
-        return Tags(
+        return SystemTags(
             time=time | nested_time,
             domains=frozenset().union(*(item.domains for item in every)),
             space=space.union(nested_space, *(item.space for item in components.values())),
             laws=None if None in laws else frozenset().union(*(item for item in laws if item is not None)),
+            law_forms=None if None in forms else frozenset().union(*(item for item in forms if item is not None)),
             randomness=(
                 'stochastic' if 'stochastic' in randomness else None if None in randomness else 'deterministic'
             ),

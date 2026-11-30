@@ -21,12 +21,12 @@ from sage.structure.element import Matrix
 from sage.symbolic.function import SymbolicFunction
 from sage.symbolic.operators import FDerivativeOperator
 
+from ..._tags import Tags
 from ...errors import ParameterShapeError, RoleError, SpaceError, ValidationError
 from .._declared_variable import _DeclaredVariable
 from .._parameter import _Parameter
 from .._role_binding import RoleBinding
 from .._state import _State
-from .._tags import Tags
 from ..base import BaseComponent
 from ..laws import BaseLaw, NoiseLaw, ObjectiveLaw, RateLaw, RequirementsResult, UpdateLaw
 from ..laws._flow_term import FlowTermLaw
@@ -131,16 +131,20 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 The tags of the chosen laws, or unknown law kinds when a subclass writes laws it does not list.
         """
         if self._get_declared_laws() is None:
-            return replace(self._get_law_tags(None), structure=structure)
-        tags = self._get_law_tags(classes)
-        return replace(tags, randomness='stochastic' if stochastic else tags.randomness, structure=structure)
+            held = replace(BaseLaw._get_tags_of_laws(None), structure=structure)
+        else:
+            held = BaseLaw._get_tags_of_laws(classes)
+            randomness = 'stochastic' if stochastic else held.randomness
+            held = replace(held, randomness=randomness, structure=structure)
+        return replace(super()._get_tags(), kind='interaction', system_tags=held)
 
     def _get_tags(self) -> Tags:
         """Return the tags of the laws the class lists.
 
         The tags are unknown law kinds when the class writes laws it does not list.
         """
-        return self._get_law_tags(self._get_declared_laws())
+        held = BaseLaw._get_tags_of_laws(self._get_declared_laws())
+        return replace(super()._get_tags(), kind='interaction', system_tags=held)
 
     def _get_draws(self) -> bool:
         """Return whether the interaction draws.
@@ -1152,13 +1156,6 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 return classes
         return ()
 
-    @staticmethod
-    def _get_accepted(kinds: Sequence[tuple[type, ...]]) -> tuple[type, ...]:
-        """Return the classes that some law accepts, none when a law accepts any class."""
-        if not all(kinds):
-            return ()
-        return tuple(dict.fromkeys(kind for classes in kinds for kind in classes))
-
     @classmethod
     def _get_state_arguments(cls, role: RoleBinding) -> tuple[str, ...]:
         """Return the arguments that name the states a role of one element reads.
@@ -1260,12 +1257,12 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
     def get_requirements(self) -> RequirementsResult:
         """Return what the interaction needs.
 
-        It needs the element kinds and states of its roles, and its laws' time and space.
+        It needs the element kinds and states of its roles. The times and spaces of its laws are in their tags.
 
         Returns:
             requirements:
-                The roles by name, with the states each reads for the values of this interaction, the law classes
-                the class lists, and the classes of time and of space these laws run in.
+                The roles by name, with the states each reads for the values of this interaction, and the law classes
+                the class lists.
 
         Examples:
             >>> from skcomplex.core.components.interactions import Interaction
@@ -1275,11 +1272,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             ['target']
         """
         laws = self._get_law_classes()
-        needs = [law.get_requirements() for law in laws]
         return RequirementsResult(
-            time=self._get_accepted([need.time for need in needs]),
-            space=self._get_accepted([need.space for need in needs]),
-            sites=any(need.sites for need in needs),
             roles={
                 name: replace(spec, states=self._get_state_names(spec.states or self._get_state_arguments(spec)))
                 for name, spec in self._get_component_specs().items()

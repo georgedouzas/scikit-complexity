@@ -78,7 +78,7 @@ def test_bases_list_their_methods():
         return {name for name, value in inspect.getmembers(klass) if not name.startswith('_') and callable(value)}
 
     params = {'get_params', 'set_params', 'get_metadata_routing'}
-    assert get_public_methods(BaseConfig) == params | {'prepare', 'run'}
+    assert get_public_methods(BaseConfig) == params | {'get_tags', 'prepare', 'run'}
     assert get_public_methods(BaseComponent) == params | {'get_tags', 'prepare'}
     assert not issubclass(BaseComponent, BaseConfig)
 

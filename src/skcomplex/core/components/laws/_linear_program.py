@@ -6,16 +6,12 @@
 import operator
 from collections.abc import Sequence
 from dataclasses import KW_ONLY, dataclass
-from typing import ClassVar
 
 from sage.all__sagemath_symbolics import Expression
 
+from ..._tags import LawTags, Tags
 from ...errors import ValidationError
-from ..spaces._continuous_time import _ContinuousTime
-from ..spaces._discrete_time import _DiscreteTime
-from ..spaces._static_time import _StaticTime
 from ._base import BaseLaw
-from ._requirements_result import RequirementsResult
 
 INFEASIBLE_POLICIES = ('raise', 'zero', 'hold')
 RELATIONS = (operator.eq, operator.le, operator.ge)
@@ -81,8 +77,6 @@ class _LinearProgramLaw(BaseLaw):
             `_check`.
     """
 
-    law_tag: ClassVar[str] = 'constraint'
-
     variables: Sequence[Expression]
     constraints: Sequence[Expression]
     objectives: Sequence[_LinearObjective] = ()
@@ -102,9 +96,12 @@ class _LinearProgramLaw(BaseLaw):
         return tuple(self.variables)
 
     @classmethod
-    def _get_requirements(cls) -> RequirementsResult:
-        """Return what the law requires of a system: continuous, discrete, or static time."""
-        return RequirementsResult(time=(_ContinuousTime, _DiscreteTime, _StaticTime))
+    def _get_tags(cls) -> Tags:
+        """Return the tags of the law, its kind, form, times, and spaces."""
+        return Tags(
+            'law',
+            law_tags=LawTags('constraint', 'linear program', time=frozenset({'continuous', 'discrete', 'static'})),
+        )
 
     def _check(self) -> None:
         """Raise an error for no variables, a bad constraint or objective, or a bad policy.

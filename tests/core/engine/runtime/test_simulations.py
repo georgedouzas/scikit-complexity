@@ -25,7 +25,7 @@ from skcomplex.core.engine.runtime._simulations import Simulation
 from skcomplex.core.engine.solvers import GillespieSolver, RK4Solver, ScipyODESolver
 from skcomplex.core.engine.solvers._defaults import DEFAULT_SOLVERS
 from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ParameterError, SimulationError, SolverError, ValidationError
+from skcomplex.core.errors import ParameterError, SimulationError, TagError, ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 from skcomplex.systems.biology.collective_behaviour import BoidsSystem
@@ -259,7 +259,7 @@ def test_simulation_discrete_noninteger_dt_raises_error():
 
 def test_simulation_wrong_solver_raises_error():
     """Test that a solver of another form is rejected."""
-    with pytest.raises(SolverError, match='GillespieSolver'):
+    with pytest.raises(TagError, match='GillespieSolver'):
         Simulation(_compiled(_growth()), solver=GillespieSolver()).prepare().run(until=1)
 
 

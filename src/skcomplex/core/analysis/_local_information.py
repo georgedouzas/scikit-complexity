@@ -10,11 +10,10 @@ from dataclasses import dataclass
 import numpy as np
 from scipy import stats
 
-from ..enums import DataKind
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..errors import AnalysisError
 from ..types import AnyArray, Array
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _read_real, _read_series
+from ._base import _check_choice, _check_settings, _read_real, _read_series, _validate_source
 from ._information import _row_codes
 from .types import DataSource
 
@@ -25,7 +24,6 @@ SETTINGS = {
     'transfer': {'history', 'lag', 'estimator', 'base'},
 }
 ESTIMATORS = ('plugin', 'gaussian')
-TAGS = AnalysisTags(DataKind.SERIES)
 
 
 @dataclass(frozen=True)
@@ -64,6 +62,7 @@ class LocalInformationResult:
     information: Array
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series')))
 def local_information(
     source: DataSource,
     *,
@@ -127,6 +126,7 @@ def local_information(
         >>> local.information[0, 1].round(3).tolist()
         [0.415, 0.415, 1.0, -0.585]
     """
+    _validate_source(local_information, source)
     _check_choice('local_information', 'kind', kind, KINDS)
     _check_choice('local_information', 'estimator', estimator, ESTIMATORS)
     _check_settings(

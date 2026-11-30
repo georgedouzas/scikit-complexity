@@ -5,14 +5,11 @@
 
 from collections.abc import Callable
 from dataclasses import KW_ONLY, dataclass
-from typing import ClassVar
 
+from ..._tags import LawTags, Tags
 from ...enums import MoveKind, SamplerKind, ScheduleKind
 from ...errors import ValidationError
-from ..spaces import LatticeSpace, NetworkSpace
-from ..spaces._discrete_time import _DiscreteTime
 from ._base import BaseLaw
-from ._requirements_result import RequirementsResult
 
 SWEEPS = (ScheduleKind.CHECKERBOARD, ScheduleKind.RANDOM_SEQUENTIAL, ScheduleKind.COLORED, ScheduleKind.AUTO)
 
@@ -87,8 +84,6 @@ class _SampleLaw(BaseLaw):
             The name of the law, or the empty string for a law without one.
     """
 
-    law_tag: ClassVar[str] = 'sampling'
-
     objective: _SiteObjective
     move: _Move
     sampler: _Sampler | None = None
@@ -105,9 +100,18 @@ class _SampleLaw(BaseLaw):
         return (self.move.target,)
 
     @classmethod
-    def _get_requirements(cls) -> RequirementsResult:
-        """Return what the sweep requires: discrete time on a lattice or a network."""
-        return RequirementsResult(time=(_DiscreteTime,), space=(LatticeSpace, NetworkSpace))
+    def _get_tags(cls) -> Tags:
+        """Return the tags of the law, its kind, form, times, and spaces."""
+        return Tags(
+            'law',
+            law_tags=LawTags(
+                'update',
+                'sampling',
+                time=frozenset({'discrete'}),
+                space=frozenset({'lattice', 'phase space', 'network', 'hypergraph', 'cell complex'}),
+                draws=True,
+            ),
+        )
 
     def _check(self) -> None:
         """Raise an error for a bad move, sampler, or schedule.

@@ -128,7 +128,7 @@ def test_dynamical_system_iterates_the_logistic_map():
     )
     trajectory = system.prepare().simulate(until=30)
     assert trajectory.get_values('state.x')[-1] == pytest.approx(0.5, abs=1e-9)
-    tags = system.get_tags()
+    tags = system.get_tags().system_tags
     assert tags.laws == frozenset({'update'})
     assert tags.time == frozenset({'discrete'})
 
@@ -136,7 +136,7 @@ def test_dynamical_system_iterates_the_logistic_map():
 def test_dynamical_system_tags_an_ornstein_uhlenbeck_process():
     """Test that a rate with a noise amplitude is tagged with a rate, a noise, and randomness."""
     system = DynamicalSystem(states={'x': 1.0}, equations={'x': lambda s: -s.target.x}, noises={'x': 0.3})
-    tags = system.get_tags()
+    tags = system.get_tags().system_tags
     assert tags.laws == frozenset({'rate', 'noise'})
     assert tags.randomness == 'stochastic'
 

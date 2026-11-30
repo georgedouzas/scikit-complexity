@@ -14,7 +14,7 @@ from skcomplex.core.components.laws.utils import draw
 from skcomplex.core.engine.backends import JaxBackend, NumpyBackend
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.enums import FormKind
-from skcomplex.core.errors import BackendError, SolverError, ValidationError, ValidationWarning
+from skcomplex.core.errors import BackendError, TagError, ValidationError, ValidationWarning
 from skcomplex.core.systems import System
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem
@@ -50,7 +50,7 @@ def test_jax_weights_of_a_shaped_parameter(reduce):
 
 def test_jax_rejects_noise():
     """Test that stochastic differential equations, which the JAX backend does not write, raise an error."""
-    with pytest.raises(SolverError, match='noise-unsupported'):
+    with pytest.raises(TagError, match='backend-unsupported'):
         _correlated(None).set_params(backend=JaxBackend()).prepare()
 
 

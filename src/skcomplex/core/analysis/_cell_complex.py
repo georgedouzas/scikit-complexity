@@ -9,20 +9,18 @@ import numpy as np
 import scipy.sparse
 import scipy.sparse.linalg
 
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..components.spaces import CellComplexSpace
 from ..engine.runtime import Trajectory
-from ..enums import DataKind
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice
+from ._base import _check_choice, _validate_source
 from .types import DataSource
 
 KINDS = ('hodge', 'betti', 'curvature')
 DEFAULT_PERIOD = 2 * np.pi
 SOLVER_TOLERANCE = 1e-14
 FLAT_TOLERANCE = 1e-9
-TAGS = AnalysisTags(DataKind.FIELD)
 
 
 @dataclass(frozen=True)
@@ -90,6 +88,7 @@ class CellComplexResult:
     energy: Array | None = None
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('field')))
 def cell_complex(
     source: DataSource,
     *,
@@ -139,6 +138,7 @@ def cell_complex(
         >>> cell_complex(None, kind='betti', space=space).betti
         (1, 2, 1)
     """
+    _validate_source(cell_complex, source)
     _check_choice('cell_complex', 'kind', kind, KINDS)
     if space is not None and not isinstance(space, CellComplexSpace):
         error_msg = f'cell_complex reads a CellComplexSpace, not {space!r}.'

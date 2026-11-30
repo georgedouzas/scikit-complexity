@@ -9,12 +9,12 @@ from dataclasses import dataclass
 import numpy as np
 import numpy.typing as npt
 
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..components import TensorEntries
 from ..engine.runtime import Trajectory
 from ..enums import DataKind
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
 from ._base import (
     _check_choice,
     _check_settings,
@@ -24,6 +24,7 @@ from ._base import (
     _read_fields,
     _read_series,
     _read_snapshots,
+    _validate_source,
 )
 from .types import DataSource
 
@@ -43,7 +44,6 @@ SYMMETRIC_TENSORS = {
     5: TensorEntries('traceless', 3),
     6: TensorEntries('symmetric', 3),
 }
-TAGS = AnalysisTags(DataKind.AGENTS)
 
 
 @dataclass(frozen=True)
@@ -97,6 +97,7 @@ class AlignmentResult:
     phase: Array | None = None
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('agents')))
 def alignment(
     source: DataSource,
     *,
@@ -158,6 +159,7 @@ def alignment(
         >>> phases.order.round(6).tolist()
         [1.0, 0.0]
     """
+    _validate_source(alignment, source)
     _check_choice('alignment', 'kind', kind, KINDS)
     _check_settings(alignment, 'kind', SETTINGS[kind], kind=kind, variables=variables, group=group, vectors=vectors)
     if isinstance(source, Trajectory):

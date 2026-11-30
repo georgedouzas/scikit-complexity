@@ -130,4 +130,4 @@ def test_collocation_rejects_unknown_scheme():
 
 def test_collocation_declares_rate_laws():
     """Test that the collocation solver declares that it supports rate laws."""
-    assert not CollocationSolver._get_support().get_missing('laws', [RateLaw])
+    assert 'rate' in CollocationSolver().get_tags().solver_tags.law_forms

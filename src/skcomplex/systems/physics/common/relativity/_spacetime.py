@@ -105,7 +105,7 @@ class SpacetimeSpace(ContinuousSpace):
         2
     """
 
-    space_tags: ClassVar[tuple[str, ...]] = ('curved spacetime',)
+    _space_tag: ClassVar[str] = 'curved spacetime'
 
     def __init__(
         self,

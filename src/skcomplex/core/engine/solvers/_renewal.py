@@ -4,13 +4,8 @@
 # License: MIT
 
 
-from ...components.laws import ConstraintLaw, JumpLaw, NoiseLaw, RateLaw
-from ...components.laws._boundary import _BoundaryLaw
-from ...components.spaces import BaseSpace
-from ...components.spaces._continuous_time import _ContinuousTime
-from ...enums import FormKind, NoiseKind, OrderKind
+from ..._tags import SolverTags, Tags
 from ...types import Array
-from ..backends import Support
 from ._solver import Solver
 
 
@@ -34,26 +29,19 @@ class RenewalSolver(Solver):
         ('RenewalSolver', (2, 3, 2))
     """
 
-    @classmethod
-    def _get_support(cls) -> Support:
-        """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return Support(
-            time={_ContinuousTime},
-            space={None, BaseSpace},
-            laws={JumpLaw, RateLaw, NoiseLaw, ConstraintLaw, _BoundaryLaw},
-            noise=frozenset({NoiseKind.DIAGONAL}),
-            orders=frozenset({OrderKind.INTEGER}),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'renewal process',
+                time=frozenset({'continuous'}),
+                law_forms=frozenset({'boundary', 'constraint', 'jump', 'noise', 'rate', 'renewal'}),
+                noise=frozenset({'diagonal'}),
+                orders=frozenset({'integer'}),
+                renewing=True,
+            ),
         )
-
-    @classmethod
-    def _get_form(cls) -> FormKind:
-        """Return the form the solver solves."""
-        return FormKind.RENEWAL
-
-    @classmethod
-    def _is_renewing(cls) -> bool:
-        """Return whether the solver fires renewal laws."""
-        return True
 
     def _advance(self, t: float, x: Array, p: Array, until: float) -> Array:
         """Fire every renewal from time `t` up to time `until`, each member in time order.

@@ -6,6 +6,7 @@ import math
 import numpy as np
 import pytest
 
+from skcomplex.core import SystemTags, Tags, check_compatible
 from skcomplex.core.analysis._symbolic import _MittagLefflerFunction
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
@@ -22,7 +23,7 @@ from skcomplex.core.engine.solvers import (
 )
 from skcomplex.core.engine.solvers._defaults import DEFAULT_SOLVERS
 from skcomplex.core.enums import FormKind
-from skcomplex.core.errors import SolverError, ValidationError
+from skcomplex.core.errors import SolverError, TagError, ValidationError
 from skcomplex.core.systems import System
 
 SCHEMES = [GrunwaldLetnikovSolver, L1Solver, FractionalABMSolver]
@@ -160,8 +161,8 @@ def test_scheme_rejects_invalid_settings(stepper, match):
 def test_ordinary_stepper_rejects_fractional_form():
     """Test that an ODE stepper rejects a problem of the fractional form."""
     problem = _relaxing().prepare()._problem
-    with pytest.raises(SolverError, match='fractional differential equations'):
-        RK4Solver().prepare(dataclasses.replace(problem, random_state=0))
+    with pytest.raises(TagError, match='fractional differential equations'):
+        check_compatible(RK4Solver(), Tags('system', system_tags=SystemTags(form=problem.form)))
 
 
 def test_simulation_runs_fractional_system_with_default_solver():

@@ -719,7 +719,7 @@ def test_get_declared_reads_an_int_as_an_integer():
     """Test that a count given as an `int` through `values` is an integer state."""
     counter = Element('counter', values={'n': 0})
     system = System(elements=[counter], interactions=[Count('count')])
-    assert system.get_tags().domains == {'integer'}
+    assert system.get_tags().system_tags.domains == {'integer'}
     assert system.prepare().simulate(until=3, dt=1).get_values('counter.n') == pytest.approx([0, 1, 2, 3])
 
 

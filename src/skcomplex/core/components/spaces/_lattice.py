@@ -141,7 +141,7 @@ class LatticeSpace(BaseSpace):
         (200, 2, (10, 20))
     """
 
-    space_tags: ClassVar[tuple[str, ...]] = ('lattice',)
+    _space_tag: ClassVar[str] = 'lattice'
 
     def __init__(
         self,

@@ -12,12 +12,11 @@ import numpy.typing as npt
 from scipy.spatial import cKDTree
 from scipy.stats import bootstrap, linregress
 
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.runtime import Trajectory
-from ..enums import DataKind
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _read_fields, _read_real, _read_series
+from ._base import _check_choice, _check_settings, _read_fields, _read_real, _read_series, _validate_source
 from .types import DataSource
 
 MIN_LINE_POINTS = 2
@@ -48,12 +47,6 @@ FRAME_DIMENSIONS = 3
 PAIR_COLUMNS = 2
 POINT_DIMENSIONS = 2
 SMALLEST_DEFAULT_SIDE = 8
-TAGS = AnalysisTags(DataKind.SERIES)
-KIND_TAGS = {
-    'box-counting': AnalysisTags(DataKind.FIELD),
-    'variance-mean': AnalysisTags(DataKind.FIELD),
-    'power': AnalysisTags(DataKind.ENSEMBLE),
-}
 
 
 @dataclass(frozen=True)
@@ -129,6 +122,15 @@ class ScalingResult:
     interval: tuple[float, float] | None = None
 
 
+@carry_tags(
+    Tags(
+        'analysis',
+        analysis_tags=AnalysisTags(
+            'series',
+            kinds={'box-counting': 'field', 'variance-mean': 'field', 'power': 'ensemble'},
+        ),
+    ),
+)
 def scaling(
     source: DataSource | Mapping[float, npt.ArrayLike],
     *,
@@ -243,6 +245,7 @@ def scaling(
         >>> scaling(walk).exponent.round(1).tolist()
         [1.5]
     """
+    _validate_source(scaling, source)
     _check_choice('scaling', 'kind', kind, KINDS)
     _check_choice('scaling', 'against', against, AGAINST)
     _check_settings(

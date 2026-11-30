@@ -4,13 +4,9 @@
 # License: MIT
 
 
-from ...components.laws import EventLaw, RateLaw
-from ...components.laws._boundary import _BoundaryLaw
-from ...components.spaces._continuous_time import _ContinuousTime
-from ...enums import FormKind, OrderKind
+from ..._tags import SolverTags, Tags
 from ...errors import ValidationError
 from ...types import Array
-from ..backends import Support
 from ..problems._steps import step_count
 from ..types import Interpolant
 from ._base import BaseSolver
@@ -44,20 +40,18 @@ class EulerSolver(Solver):
         [1.0, 2.25]
     """
 
-    @classmethod
-    def _get_support(cls) -> Support:
-        """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return Support(
-            time={_ContinuousTime},
-            space={None},
-            laws={RateLaw, EventLaw, _BoundaryLaw},
-            orders=frozenset({OrderKind.INTEGER}),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'ordinary differential equations',
+                time=frozenset({'continuous'}),
+                space=frozenset({'none'}),
+                law_forms=frozenset({'boundary', 'event', 'rate'}),
+                orders=frozenset({'integer'}),
+            ),
         )
-
-    @classmethod
-    def _get_form(cls) -> FormKind:
-        """Return the form the solver solves."""
-        return FormKind.ODE
 
     def __init__(
         self,

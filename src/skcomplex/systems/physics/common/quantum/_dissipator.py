@@ -4,11 +4,11 @@
 # License: MIT
 
 from dataclasses import KW_ONLY, dataclass
-from typing import ClassVar
 
 from sage.all__sagemath_symbolics import SR, Expression
 
-from .....core.components.laws import BaseLaw, RateLaw, RequirementsResult
+from .....core import LawTags, Tags
+from .....core.components.laws import BaseLaw
 from .....core.components.laws.utils import has_operator
 from .....core.errors import ValidationError
 
@@ -46,8 +46,6 @@ class DissipatorLaw(BaseLaw):
         2*gamma
     """
 
-    law_tag: ClassVar[str] = 'rate'
-
     operator: object
     rate: object = 1.0
     _: KW_ONLY
@@ -61,9 +59,9 @@ class DissipatorLaw(BaseLaw):
         return ()
 
     @classmethod
-    def _get_requirements(cls) -> RequirementsResult:
-        """Return what the law requires of a system: the continuous time of a rate."""
-        return RateLaw.get_requirements()
+    def _get_tags(cls) -> Tags:
+        """Return the tags of the law, its kind, form, times, and spaces."""
+        return Tags('law', law_tags=LawTags('rate', 'operator', time=frozenset({'continuous'})))
 
     def _check(self) -> None:
         """Raise an error for a function as operator or rate, or a bad operator or rate.

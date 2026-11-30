@@ -355,7 +355,7 @@ class CayleySpace(BaseSpace):
         (6, ['1', 'a', 'b', 'b^-1'], [1, 4, 6, 6])
     """
 
-    space_tags: ClassVar[tuple[str, ...]] = ('lattice',)
+    _space_tag: ClassVar[str] = 'lattice'
 
     def __init__(
         self,

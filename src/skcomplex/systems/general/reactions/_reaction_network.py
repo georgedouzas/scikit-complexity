@@ -56,7 +56,7 @@ class ReactionNetworkSystem(BaseSystem):
 
         The same reactions as jumps, whose tags are those of a stochastic system:
 
-        >>> tags = isomerization.set_params(mode='jump').get_tags()
+        >>> tags = isomerization.set_params(mode='jump').get_tags().system_tags
         >>> sorted(tags.laws), tags.randomness
         (['jump'], 'stochastic')
     """

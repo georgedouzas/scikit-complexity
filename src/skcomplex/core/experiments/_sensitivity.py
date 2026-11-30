@@ -11,12 +11,14 @@ import numpy as np
 from SALib.analyze import morris as morris_analysis
 from SALib.analyze import sobol as sobol_analysis
 
+from .._tags import ExperimentTags, Tags, carry_tags
 from ..components import Observable
 from ..engine.solvers import BaseSolver
 from ..errors import AnalysisError
 from ..types import Array
 from ._designs import _get_sensitivity_rows
 from ._runs import _run_experiment, _Scenario
+from ._utils import _check_experiment
 from .types import Bounds, SystemSource
 
 METHODS = ('oat', 'morris', 'sobol')
@@ -96,6 +98,7 @@ class SensitivityResult:
     total_order_conf: dict[str, float] | None = None
 
 
+@carry_tags(Tags('experiment', experiment_tags=ExperimentTags()))
 def sensitivity(
     system: SystemSource,
     bounds: Bounds,
@@ -181,6 +184,7 @@ def sensitivity(
         >>> result.ranking[0]
         'growth.K'
     """
+    _check_experiment(sensitivity, system, solver)
     if method not in METHODS:
         error_msg = f'Unknown sensitivity method {method!r}. Use one of {", ".join(METHODS)}.'
         raise AnalysisError(error_msg)

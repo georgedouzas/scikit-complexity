@@ -212,8 +212,8 @@ the changed state.
 - `order-unsupported`: a chosen solver or backend that does not integrate fractional orders.
 - `solver-unsupported`: a law on a fractional state that no fractional solver runs, such as a noise law.
 
-Solvers and backends declare the kinds of order they integrate in the `orders` field of their `Support`,
-`'integer'` or `'fractional'`. The NumPy and Numba backends run the fractional form.
+Solvers and backends declare the kinds of order they integrate in the `orders` field of the `solver_tags` or
+`backend_tags` of their `get_tags()`, `'integer'` or `'fractional'`. The NumPy and Numba backends run the fractional form.
 
 `symbolic(system, kind='solve')` solves one linear fractional relaxation `D^alpha x = c x` as
 `x(0) E_alpha(c t^alpha)`. It writes the solution with the symbolic function `mittag_leffler`, which evaluates

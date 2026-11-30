@@ -24,6 +24,7 @@ from numpyro.infer.autoguide import AutoMultivariateNormal
 from scipy import stats
 from scipy.optimize import least_squares, minimize
 
+from .._tags import ExperimentTags, Tags, carry_tags
 from ..engine.backends import JaxBackend
 from ..engine.compile._pass_compiler import PassCompiler
 from ..engine.problems import Problem
@@ -36,7 +37,7 @@ from ..systems import BaseSystem
 from ..types import Array
 from ._designs import _check_bounds
 from ._runs import _check_count, _check_source
-from ._utils import build_system, simulate_system
+from ._utils import _check_experiment, _get_system_tags, build_system, simulate_system
 from .types import Bounds, SystemSource
 
 LOSSES: dict[str, tuple[LossKind, ...]] = {
@@ -746,7 +747,7 @@ def _fit_mcmc(
     names = objective.names
     priors = [_numpyro_prior(name, prior) for name, prior in objective.priors.items()]
     count = objective.observed.size if objective.series else 0
-    tags = objective.build([float(prior.median()) for prior in objective.priors.values()]).get_tags()
+    tags = _get_system_tags(objective.build([float(prior.median()) for prior in objective.priors.values()]))
     differentiable = loss == 'likelihood' and tags.differentiable and tags.randomness == 'deterministic'
     with jax.enable_x64(True):
         if differentiable:
@@ -826,7 +827,7 @@ def _fit_variational(
 def _check_differentiable(objective: _CalibrationObjective) -> None:
     """Raise an error for variational calibration without the tag `differentiable`."""
     system = objective.build([float(prior.median()) for prior in objective.priors.values()])
-    if not system.get_tags().differentiable:
+    if not _get_system_tags(system).differentiable:
         others = ', '.join(method for method in CalibrationMethodKind if method != CalibrationMethodKind.VARIATIONAL)
         error_msg = (
             f'Variational calibration differentiates runs, but {type(system).__name__} does not hold the tag '
@@ -902,6 +903,7 @@ def _result(
     )
 
 
+@carry_tags(Tags('experiment', experiment_tags=ExperimentTags()))
 def calibrate(
     system: SystemSource,
     data: Mapping[str, tuple[npt.ArrayLike, npt.ArrayLike]] | Trajectory,
@@ -1013,6 +1015,7 @@ def calibrate(
         0.5
     """
     _check_source(system)
+    _check_experiment(calibrate, system, solver)
     _check_settings(method, loss, data, bounds, replicates)
     priors = _check_priors(bounds)
     objective = _CalibrationObjective(

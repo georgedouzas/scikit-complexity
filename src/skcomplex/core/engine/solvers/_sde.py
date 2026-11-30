@@ -6,7 +6,6 @@
 import math
 from abc import abstractmethod
 
-from ...enums import FormKind
 from ...types import Array
 from ..types import Interpolant
 from ._base import BaseSolver
@@ -38,11 +37,6 @@ class SDESolver(Solver):
         >>> isinstance(HeunSolver(dt=0.01), SDESolver)
         True
     """
-
-    @classmethod
-    def _get_form(cls) -> FormKind:
-        """Return the form the solver solves."""
-        return FormKind.SDE
 
     def __init__(
         self,

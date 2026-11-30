@@ -10,12 +10,11 @@ import numpy as np
 import numpy.typing as npt
 from scipy import signal
 
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.runtime import Trajectory
-from ..enums import DataKind
 from ..errors import AnalysisError
 from ..types import Array
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _read_fields, _read_real, _read_series
+from ._base import _check_choice, _check_settings, _read_fields, _read_real, _read_series, _validate_source
 from .types import DataSource
 
 KINDS = ('power', 'structure-factor')
@@ -24,10 +23,6 @@ MIN_SEGMENT_LENGTH = 2
 SETTINGS = {
     'power': {'dt', 'segment_length'},
     'structure-factor': {'spacing', 'frames'},
-}
-TAGS = AnalysisTags(DataKind.FIELD)
-KIND_TAGS = {
-    'power': AnalysisTags(DataKind.SERIES),
 }
 
 
@@ -76,6 +71,7 @@ class SpectrumResult:
     wavenumbers: Array | None = None
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('field', kinds={'power': 'series'})))
 def spectrum(
     source: DataSource,
     *,
@@ -141,6 +137,7 @@ def spectrum(
         >>> round(float(result.frequencies[result.power[0].argmax()]))
         5
     """
+    _validate_source(spectrum, source)
     _check_choice('spectrum', 'kind', kind, KINDS)
     _check_settings(
         spectrum,

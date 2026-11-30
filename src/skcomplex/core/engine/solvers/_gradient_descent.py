@@ -12,13 +12,12 @@ import jax.numpy as jnp
 import numpy as np
 import optax
 
+from ..._tags import SolverTags, Tags
 from ...components.interactions import TrainingInteraction
-from ...components.laws import UpdateLaw
-from ...components.spaces._discrete_time import _DiscreteTime
-from ...enums import FormKind, OptimizerKind, OrderKind
+from ...enums import FormKind, OptimizerKind
 from ...errors import SolverError, ValidationError
 from ...types import Array
-from ..backends import JaxBackend, Support
+from ..backends import JaxBackend
 from ..problems._learning_problem import LearningProblem
 from ..types import TracedArray
 from ._base import BaseSolver
@@ -80,26 +79,19 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
         super().__init__()
         self.precision = precision
 
-    @classmethod
-    def _get_form(cls) -> FormKind:
-        """Return the learning form."""
-        return FormKind.LEARNING
-
-    @classmethod
-    def _get_support(cls) -> Support:
-        """Return the discrete time of epochs and the updates of the trained parameters."""
-        return Support(
-            time={_DiscreteTime},
-            space={None},
-            laws={UpdateLaw},
-            noise=frozenset(),
-            orders=frozenset({OrderKind.INTEGER}),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'learning by gradient steps',
+                time=frozenset({'discrete'}),
+                space=frozenset({'none'}),
+                law_forms=frozenset({'map'}),
+                orders=frozenset({'integer'}),
+                stepwise=True,
+            ),
         )
-
-    @classmethod
-    def _is_stepwise(cls) -> bool:
-        """Return that the solver advances in whole epochs."""
-        return True
 
     def _get_training(self) -> TrainingInteraction:
         """Return the training interaction of the problem."""

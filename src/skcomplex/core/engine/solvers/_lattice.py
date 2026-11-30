@@ -5,14 +5,8 @@
 
 import math
 
-from ...components.laws import UpdateLaw
-from ...components.laws._boundary import _BoundaryLaw
-from ...components.laws._local_rule import _LocalRuleLaw
-from ...components.spaces import LatticeSpace, NetworkSpace
-from ...components.spaces._discrete_time import _DiscreteTime
-from ...enums import FormKind, OrderKind
+from ..._tags import SolverTags, Tags
 from ...types import Array
-from ..backends import Support
 from ..problems import RunState
 from ..problems._cascade_kernel import _CascadeRecord
 from ._solver import Solver
@@ -42,20 +36,19 @@ class LatticeSolver(Solver):
         [0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0]
     """
 
-    @classmethod
-    def _get_support(cls) -> Support:
-        """Return the times, spaces, laws, noise, and orders the solver solves."""
-        return Support(
-            time={_DiscreteTime},
-            space={LatticeSpace, NetworkSpace},
-            laws={_LocalRuleLaw, UpdateLaw, _BoundaryLaw},
-            orders=frozenset({OrderKind.INTEGER}),
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'lattice dynamics',
+                time=frozenset({'discrete'}),
+                space=frozenset({'cell complex', 'hypergraph', 'lattice', 'network', 'phase space'}),
+                law_forms=frozenset({'boundary', 'lattice', 'map'}),
+                orders=frozenset({'integer'}),
+                stepwise=True,
+            ),
         )
-
-    @classmethod
-    def _get_form(cls) -> FormKind:
-        """Return the form the solver solves."""
-        return FormKind.LATTICE
 
     def _advance(self, t: float, x: Array, p: Array, until: float) -> Array:
         """Apply the lattice laws once per integer time step from `t` up to `until`.

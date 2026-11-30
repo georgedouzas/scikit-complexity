@@ -18,6 +18,7 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.structure.element import Matrix
 from sklearn.base import clone
 
+from .._tags import AnalysisTags, Tags, carry_tags
 from ..components import Subshift
 from ..components._parameter import _Parameter
 from ..components.interactions import BaseInteraction, Interaction
@@ -32,12 +33,10 @@ from ..engine.compile._pass_compiler import PassCompiler
 from ..engine.problems._composite_system import _CompositeSystem
 from ..engine.problems._declared_element import _DeclaredElement
 from ..engine.problems._group_element import _GroupElement
-from ..enums import DataKind
 from ..errors import AnalysisError
 from ..systems import System
 from ..types import Indices, IntArray
-from ._analysis_tags import AnalysisTags
-from ._base import _check_choice, _check_settings, _composite, _get_system
+from ._base import _check_choice, _check_settings, _composite, _get_system, _validate_source
 from ._utils import load_module
 from .types import DataSource
 
@@ -50,7 +49,6 @@ INTEGER_KINDS = 'biu'
 SAT_SOLVER = 'cadical153'
 METHODS = ('auto', 'enumeration', 'sat')
 SYNCHRONOUS = 'synchronous'
-TAGS = AnalysisTags(DataKind.SYSTEM)
 KINDS = (
     'injective',
     'surjective',
@@ -338,6 +336,7 @@ class _ComposedRule:
     states: int
 
 
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('system')))
 def automaton(
     source: DataSource,
     *,
@@ -448,6 +447,7 @@ def automaton(
         >>> automaton(ElementaryAutomatonSystem(rule=30, size=8), kind='injective').injective
         False
     """
+    _validate_source(automaton, source)
     system = _get_system(source)
     source = _get_declared(system)
     second_system = None if second is None else _get_system(second)

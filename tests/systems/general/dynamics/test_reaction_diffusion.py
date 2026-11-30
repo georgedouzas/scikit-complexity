@@ -90,7 +90,7 @@ def test_reaction_diffusion_noise_is_stochastic():
         noises={'u': 0.1},
         shape=8,
     )
-    assert system.get_tags().randomness == 'stochastic'
+    assert system.get_tags().system_tags.randomness == 'stochastic'
 
 
 def test_reaction_diffusion_rejects_the_diffusivity_of_an_unknown_field():

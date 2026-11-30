@@ -7,16 +7,17 @@ import numpy as np
 import pytest
 from scipy import stats
 
-from skcomplex.core.components import Observable, Tags
+from skcomplex.core import SystemTags, Tags
+from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import draw
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine.backends import JaxBackend
-from skcomplex.core.engine.runtime import RecorderObserver, Trajectory, _utils
-from skcomplex.core.engine.runtime._utils import _choose_solver
-from skcomplex.core.engine.solvers import GillespieSolver, MonteCarloSolver, RootSolver
+from skcomplex.core.engine.runtime import RecorderObserver, Trajectory
+from skcomplex.core.engine.runtime._simulations import Simulation
+from skcomplex.core.engine.solvers import FractionalEulerMaruyamaSolver, GillespieSolver, MonteCarloSolver, RootSolver
 from skcomplex.core.errors import ConservationError, TagError, ValidationError
 from skcomplex.core.systems import BaseSystem, System
 
@@ -118,7 +119,7 @@ def test_prepare_rejects_a_backend_of_other_spaces():
     """Test that a backend that does not support the space of a system is rejected, naming the space."""
     cells = Element('cells', values={'x': 1.0}, space=LatticeSpace((3,)))
     system = System(elements=[cells], interactions=[_decay(target='cells')], backend=JaxBackend())
-    with pytest.raises(TagError, match='The backend JaxBackend does not support the space lattice'):
+    with pytest.raises(TagError, match='The backend JaxBackend does not fit the space lattice'):
         system.prepare()
 
 
@@ -128,14 +129,17 @@ def test_simulate_runs_a_solver_that_supports_the_tags():
     assert trajectory.get_values('tank.x')[-1] == 0.0
 
 
-def test_tags_choose_the_default_solver_when_one_default_supports_them():
-    """Test that tags that fit one default solver choose it, and that other tags leave the choice to the form."""
-    static = Tags(time=frozenset({'static'}), laws=frozenset({'constraint'}))
-    sampling = Tags(time=frozenset({'discrete'}), space=frozenset({'lattice'}), laws=frozenset({'sampling'}))
-    assert isinstance(_choose_solver(static), RootSolver)
-    assert isinstance(_choose_solver(sampling), MonteCarloSolver)
-    assert _choose_solver(Tags(time=frozenset({'continuous'}), laws=frozenset({'rate'}))) is None
-    assert _choose_solver(Tags(laws=None)) is None
+def test_tags_choose_the_default_solver_by_their_form():
+    """Test that the form in the tags chooses the default solver, with fractional noise and objectives refining it."""
+    static = Tags('system', system_tags=SystemTags(form='static solution', laws=frozenset({'constraint'})))
+    sampling = Tags('system', system_tags=SystemTags(form='Monte Carlo sampling'))
+    fractional = Tags(
+        'system',
+        system_tags=SystemTags(form='stochastic differential equations', noise=frozenset({'fractional'})),
+    )
+    assert isinstance(Simulation._get_default_solver(static), RootSolver)
+    assert isinstance(Simulation._get_default_solver(sampling), MonteCarloSolver)
+    assert isinstance(Simulation._get_default_solver(fractional), FractionalEulerMaruyamaSolver)
 
 
 def test_simulate_reads_the_tuned_invariants_and_schedule():
@@ -162,17 +166,12 @@ def test_prepare_rejects_a_tuned_backend_of_other_spaces():
             cells = Element('cells', values={'x': 1.0}, space=LatticeSpace((3,)))
             self.system_ = System(self.label, elements=[cells], interactions=[_decay(target='cells')])
 
-    with pytest.raises(TagError, match='The backend JaxBackend does not support the space lattice'):
+    with pytest.raises(TagError, match='The backend JaxBackend does not fit the space lattice'):
         CellsSystem(backend=JaxBackend()).prepare()
 
 
-def test_simulate_leaves_the_solver_of_nested_systems_to_the_compiled_form(monkeypatch):
-    """Test that a system of nested systems runs without the tags choosing a solver for the whole."""
-
-    def fail(tags):
-        raise AssertionError
-
-    monkeypatch.setattr(_utils, '_choose_solver', fail)
+def test_simulate_runs_nested_systems_as_partitions():
+    """Test that a system of nested systems runs, with co-simulation chosen from its tags."""
     left = System('left', elements=[Element('tank', values={'x': 1.0})], interactions=[_decay()])
     trajectory = System(systems=[left]).prepare().simulate(until=1.0)
     assert trajectory.get_values('left/tank.x')[-1] == pytest.approx(np.exp(-1.0), rel=1e-3)

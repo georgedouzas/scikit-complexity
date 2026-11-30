@@ -20,7 +20,7 @@ from skcomplex.core.engine.solvers import (
     Step,
     VelocityVerletSolver,
 )
-from skcomplex.core.errors import SolverError
+from skcomplex.core.errors import TagError
 from skcomplex.core.systems import System
 from skcomplex.systems.biology.common.populations import ExponentialGrowthInteraction, PopulationElement
 from skcomplex.systems.economics.markets import CobwebInteraction, MarketElement
@@ -37,7 +37,7 @@ def _growth_problem():
 
 def test_stepper_wrong_form_raises_error():
     """Test that a stepper refuses a problem of another form."""
-    with pytest.raises(SolverError, match='jump process form'):
+    with pytest.raises(TagError, match='GillespieSolver does not fit the form ordinary differential equations'):
         GillespieSolver().prepare(dataclasses.replace(_growth_problem(), random_state=0))
 
 
