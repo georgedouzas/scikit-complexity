@@ -381,8 +381,8 @@ class MatrixGroup:
 class Declaration(TypedDict, total=False):
     """A declaration of a state, a parameter, or a role, as a dict of its fields.
 
-    A component gives it from `get_declarations` and `get_declared`, and a component that declares variables from data
-    returns it with each value, such as `(100.0, {'kind': 'state', 'order': 2})` for a state of order 2. A state sets
+    A component gives it from `get_declarations`, and a component that declares variables from data writes it beside
+    each value, such as `(100.0, {'kind': 'state', 'order': 2})` for a state of order 2. A state sets
     `domain`, `vector`, `order`, `lags`, `initial`, `period`, `quantity`, `history`, `reference`, `role`, `tensor`,
     `algebraic`, `group`, and `n_dim`. A parameter sets `domain`, `vector`, `per`, `adaptive`, `bounds`, `shape`,
     `n_dim`, and `tensor`. A role sets `variadic`, `noise`, `optional`, `elements`, `states`, and `domains`. It declares
@@ -475,7 +475,7 @@ class Declaration(TypedDict, total=False):
     Examples:
         >>> from skcomplex.core.components.interactions import Interaction
         >>> from skcomplex.core.types import Declaration
-        >>> declaration: Declaration = Interaction('pull', roles={'target': 'ball'}).get_declared()['target'][1]
+        >>> declaration: Declaration = Interaction('pull', roles={'target': 'ball'}).get_declarations()['target']
         >>> declaration['kind'], declaration['optional']
         ('role', False)
     """

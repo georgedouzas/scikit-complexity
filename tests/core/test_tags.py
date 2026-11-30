@@ -16,7 +16,6 @@ from skcomplex.core import (
     Tags,
     carry_tags,
     check_compatible,
-    get_domain_kind,
     get_tags,
 )
 from skcomplex.core.analysis._discovery import ANALYSES
@@ -312,18 +311,29 @@ def test_check_tags_of_a_stochastic_system_choose_its_solver():
     )
 
 
+class DomainElement(Element):
+    """Element that declares the state `x` from data, in a given domain."""
+
+    def __init__(self, label, domain=None):
+        super().__init__(label)
+        self.domain = domain
+
+    def _get_declared(self):
+        """Return the state `x` in the domain of the element."""
+        return {'x': (0.0, {'kind': 'state', 'domain': self.domain})}
+
+
 @pytest.mark.parametrize(
-    ('domain', 'period', 'kind'),
+    ('domain', 'kind'),
     [
-        (RR, None, 'real'),
-        (ZZ, None, 'integer'),
-        (FiniteEnumeratedSet([0, 1]), None, 'boolean'),
-        (FiniteEnumeratedSet([-1, 1]), None, 'integer'),
-        (FiniteEnumeratedSet(['S', 'I']), None, 'categorical'),
-        (CC, None, 'complex'),
-        (RR, 2.0, 'angle'),
+        (RR, 'real'),
+        (ZZ, 'integer'),
+        (FiniteEnumeratedSet([0, 1]), 'boolean'),
+        (FiniteEnumeratedSet([-1, 1]), 'integer'),
+        (FiniteEnumeratedSet(['S', 'I']), 'categorical'),
+        (CC, 'complex'),
     ],
 )
-def test_get_domain_kind_names_the_kind_of_a_sage_set(domain, period, kind):
-    """Test that the kind of a Sage set is real, integer, boolean, categorical, complex, or an angle."""
-    assert get_domain_kind(domain, period) == kind
+def test_domain_tag_names_the_kind_of_a_sage_set(domain, kind):
+    """Test that the domain tag of a state is real, integer, boolean, categorical, or complex by its Sage set."""
+    assert DomainElement('cell', domain=domain).get_declarations()['x']['domain_tag'] == kind

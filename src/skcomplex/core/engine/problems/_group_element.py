@@ -164,9 +164,8 @@ class _GroupElement(BaseElement):
         """
         if issubclass(self.element, _DeclaredElement):
             member = self._get_member()
-            declared = {name: fields for name, (_, fields) in member.get_declared().items()}
-            return {**type(member).get_declarations(), **declared}
-        return self.element.get_declarations()
+            return member.get_declarations()
+        return self.element._get_class_declarations()
 
     def get_declaring_element(self) -> type[BaseElement] | BaseElement:
         """Return what declares the states and parameters of a member.

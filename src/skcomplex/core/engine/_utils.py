@@ -21,12 +21,13 @@ from ..enums import VariableKind
 from ..errors import SkcomplexError
 from ..types import Declaration
 from .problems._compiled_element import _Variable
+from .problems._declared_element import _DeclaredElement
 from .problems._entry import Entry
 
 WIENER_SIZE = 3
 INSTANCE_VARIABLES: weakref.WeakKeyDictionary[
     BaseComponent,
-    tuple[Mapping[str, tuple[object, Declaration]], dict[str, tuple[_Variable, object]]],
+    tuple[dict[str, Declaration], dict[str, tuple[_Variable, object]], dict[str, object]],
 ] = weakref.WeakKeyDictionary()
 
 
@@ -332,24 +333,99 @@ def _companions(name: str, variable: _Variable, default: object) -> dict[str, tu
     return companions
 
 
+def declared_value(component: BaseComponent, name: str, fields: Declaration) -> object:
+    """Return the value of a variable a component declares from data.
+
+    A role gives what it binds, an element declared from data the value it holds, and an interaction the value of its
+    argument from `get_params`, a matrix as its entries. It reads the weights of a network, the rates of a reaction,
+    and the members a role binds.
+
+    Read more in the user guide, under Extend the library.
+
+    Args:
+        component:
+            The component instance.
+
+        name:
+            The name of the variable.
+
+        fields:
+            The declaration of the variable, as `get_declarations` gives it.
+
+    Returns:
+        value:
+            The value of the variable.
+
+    See Also:
+        own_declarations: Returns the declarations a component makes from data.
+
+    Examples:
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.engine._utils import declared_value
+        >>> pull = Interaction('pull', roles={'target': 'ball'})
+        >>> declared_value(pull, 'target', pull.get_declarations()['target'])
+        'ball'
+    """
+    if fields['kind'] == 'role':
+        return component._get_binding(name)
+    if isinstance(component, _DeclaredElement):
+        return component.get_value(name)
+    tensor = fields.get('tensor')
+    return component._get_matrix_entries(
+        component.get_params(deep=False)[name],
+        None if tensor is None else str(tensor),
+    )
+
+
+def own_declarations(component: BaseComponent) -> dict[str, Declaration]:
+    """Return the declarations a component makes from data.
+
+    They are those of `get_declarations` that the class does not make in its constructor, such as the roles an
+    `Interaction` takes in `roles` or the numeric arguments of an interaction. It finds the roles of a custom force,
+    the rates of a reaction, and the weights of a network.
+
+    Read more in the user guide, under Extend the library.
+
+    Args:
+        component:
+            The component instance.
+
+    Returns:
+        declarations:
+            The declaration of every variable declared from data, by name.
+
+    See Also:
+        declared_value: Returns the value of one of them.
+
+    Examples:
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.engine._utils import own_declarations
+        >>> list(own_declarations(Interaction('pull', roles={'target': 'ball'})))
+        ['target']
+    """
+    declared = type(component)._get_class_declarations()
+    return {name: fields for name, fields in component.get_declarations().items() if declared.get(name) != fields}
+
+
 def _instance_variables(component: BaseComponent) -> dict[str, tuple[_Variable, object]]:
     """Return the variables of a component instance.
 
-    They are those of its class and those it declares, read once per declaration.
+    They are those of its class and those it declares from data, read once per declaration.
     """
-    declared = component.get_declared()
-    if not declared:
+    own = own_declarations(component)
+    if not own:
         return _class_variables(type(component))
+    values = {name: declared_value(component, name, fields) for name, fields in own.items()}
     known = INSTANCE_VARIABLES.get(component)
-    if known is not None and known[0] is declared:
+    if known is not None and known[0] == own and all(values[name] is known[2][name] for name in own):
         return known[1]
     variables = dict(_class_variables(type(component)))
-    for name, (value, fields) in declared.items():
+    for name, fields in own.items():
         variable = _variable_of(fields)
-        variables[name] = (variable, value)
+        variables[name] = (variable, values[name])
         if variable.kind == VariableKind.STATE:
-            variables.update(_companions(name, variable, value))
-    INSTANCE_VARIABLES[component] = (declared, variables)
+            variables.update(_companions(name, variable, values[name]))
+    INSTANCE_VARIABLES[component] = (own, variables, values)
     return variables
 
 
@@ -402,7 +478,7 @@ def _class_variables(cls: type[BaseComponent]) -> dict[str, tuple[_Variable, obj
     """
     parameters = inspect.signature(cls).parameters
     variables: dict[str, tuple[_Variable, object]] = {}
-    for name, fields in cls.get_declarations().items():
+    for name, fields in cls._get_class_declarations().items():
         variable = _variable_of(fields)
         default = parameters[name].default
         default = 0.0 if default is inspect.Parameter.empty else default
@@ -504,8 +580,7 @@ def all_declarations_of(component: BaseComponent) -> dict[str, Declaration]:
         >>> list(all_declarations_of(Interaction('pull', roles={'target': 'ball'})))
         ['target']
     """
-    declared = {name: fields for name, (_, fields) in component.get_declared().items()}
-    return {**type(component).get_declarations(), **declared}
+    return component.get_declarations()
 
 
 def _probe_namespace(component: BaseElement | BaseInteraction) -> SimpleNamespace:

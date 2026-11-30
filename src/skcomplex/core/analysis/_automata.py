@@ -1395,8 +1395,8 @@ def _get_parameters(element: object) -> dict[str, object]:
     A parameter of a group with a row per member gives one column per entry of the rows, as laws read it.
     """
     if isinstance(element, _DeclaredElement):
-        declared = element.get_declared()
-        return {name: value for name, (value, fields) in declared.items() if fields['kind'] == 'parameter'}
+        declarations = element.get_declarations()
+        return {name: element.get_value(name) for name, fields in declarations.items() if fields['kind'] == 'parameter'}
     if not isinstance(element, _GroupElement):
         return {}
     values = element.values or {}

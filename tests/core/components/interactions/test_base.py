@@ -415,7 +415,7 @@ def test_every_core_interaction_declares_its_roles():
     found = _interaction_classes()
     assert {kind.__name__ for kind in found} == {name for name in interactions.__all__ if name.endswith('Interaction')}
     for kind in found:
-        for name, spec in kind.get_declarations().items():
+        for name, spec in kind('interaction').get_declarations().items():
             if spec['kind'] == 'role' and not spec['noise']:
                 assert spec['elements'], f'{kind.__name__}.{name}'
 
@@ -555,7 +555,7 @@ class DecayInteraction(Interaction):
 
 def test_allowed_values_of_an_argument_come_from_annotated():
     """Test that `Annotated[float, RealSet.open(0, oo)]` gives the rate its domain, which a system checks."""
-    assert DecayInteraction('decay').get_declared()['k'][1]['domain'] == RealSet.open(0, oo)
+    assert DecayInteraction('decay').get_declarations()['k']['domain'] == RealSet.open(0, oo)
     system = System(elements=[Element('p', values={'x': 1.0})], interactions=[DecayInteraction('decay', k=-1.0)])
     with pytest.raises(ValidationError, match=r'decay\.k'):
         system.prepare()
@@ -603,10 +603,10 @@ class TrapInteraction(Interaction):
 
 def test_list_argument_is_a_vector_parameter_that_a_schedule_drives():
     """Test that a list of numbers is a vector parameter of its length, which a schedule changes during a run."""
-    declared = TrapInteraction('trap').get_declared()
-    assert list(declared) == ['k']
-    assert declared['k'][1]['vector']
-    assert declared['k'][1]['n_dim'] == 2
+    declaration = TrapInteraction('trap').get_declarations()['k']
+    assert declaration['kind'] == 'parameter'
+    assert declaration['vector']
+    assert declaration['n_dim'] == 2
     bead = Element('bead', values={'x': [1.0, 1.0]})
     system = System(elements=[bead], interactions=[TrapInteraction('trap')]).prepare()
     assert system.parameters_ == ('trap.k[0]', 'trap.k[1]')
@@ -619,9 +619,9 @@ def test_list_argument_is_a_vector_parameter_that_a_schedule_drives():
 def test_matrix_argument_is_a_matrix_parameter():
     """Test that a square matrix of numbers is a parameter that laws read as a matrix."""
     rotation = np.array([[0.0, -1.0], [1.0, 0.0]])
-    value, declaration = TrapInteraction('trap', k=rotation).get_declared()['k']
-    assert declaration['tensor'] == 'full'
-    assert np.asarray(value).tolist() == [0.0, -1.0, 1.0, 0.0]
+    trap = TrapInteraction('trap', k=rotation)
+    assert trap.get_declarations()['k']['tensor'] == 'full'
+    assert trap.get_params()['k'] is rotation
 
 
 class SpringInteraction(Interaction):

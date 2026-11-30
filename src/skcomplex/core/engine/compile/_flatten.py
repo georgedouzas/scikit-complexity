@@ -14,7 +14,7 @@ from ...components.interactions import BaseInteraction
 from ...components.spaces import BaseSpace, LatticeSpace, NetworkSpace
 from ...enums import VariableKind
 from ...errors import LabelError, RoleError, SkcomplexError, ValidationError
-from .._utils import _WienerProcess, binding_of, declarations_of, probe_laws
+from .._utils import _WienerProcess, binding_of, declarations_of, own_declarations, probe_laws
 from ..problems._composite_system import _CompositeSystem
 from ..problems._declared_element import _DeclaredElement
 from ..problems._group_element import _GroupElement
@@ -456,7 +456,7 @@ class FlattenPass(BasePass):
                 scope,
                 interaction,
                 space,
-                interaction if interaction.get_declared() else type(interaction),
+                interaction if own_declarations(interaction) else type(interaction),
                 interaction=True,
             )
             for interaction in system.interactions

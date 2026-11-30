@@ -14,7 +14,7 @@ from sage.all__sagemath_symbolics import CC, RR
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ..._tags import get_domain_kind
+from ..._tags import SystemTags
 from ...enums import DomainKind
 from ...types import Array, ComplexArray, PowerSeries, Subshift
 from ._tensor_entries import TensorEntries
@@ -219,7 +219,7 @@ class Entry:
         """
         if self.tensor is not None:
             return DomainKind.TENSOR
-        return get_domain_kind(self.domain, self.period)
+        return SystemTags._get_domain_kind(self.domain, self.period)
 
     def contains(self, value: object) -> bool:
         """Check that every component of a value belongs to the domain of the variable.
@@ -288,7 +288,7 @@ class Entry:
             labels:
                 The labels in order, or `None`.
         """
-        if not isinstance(domain, FiniteEnumeratedSet) or get_domain_kind(domain) != DomainKind.CATEGORICAL:
+        if not isinstance(domain, FiniteEnumeratedSet) or SystemTags._get_domain_kind(domain) != DomainKind.CATEGORICAL:
             return None
         return tuple(domain)
 
@@ -314,7 +314,7 @@ class Entry:
             assumption:
                 The Sage domain of the symbols.
         """
-        kind = get_domain_kind(domain)
+        kind = SystemTags._get_domain_kind(domain)
         if kind == DomainKind.COMPLEX:
             return 'complex'
         if kind in {DomainKind.INTEGER, DomainKind.BOOLEAN, DomainKind.CATEGORICAL}:
@@ -376,7 +376,7 @@ class Entry:
         if labels is not None:
             indices = np.rint(np.asarray(values)).astype(int)
             return np.asarray(labels, dtype=object)[np.clip(indices, 0, len(labels) - 1)]
-        if get_domain_kind(domain) == DomainKind.BOOLEAN:
+        if SystemTags._get_domain_kind(domain) == DomainKind.BOOLEAN:
             return np.asarray(values) > BOOLEAN_THRESHOLD
         return np.asarray(values)
 

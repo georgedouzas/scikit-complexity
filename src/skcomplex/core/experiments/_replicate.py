@@ -23,10 +23,15 @@ from ._utils import build_system
 from .types import SystemSource
 
 
+def _get_data_names(element: Element) -> set[str]:
+    """Return the names of the variables an element declares from data."""
+    return set(element.get_declarations()) - set(declared_variables(type(element)))
+
+
 def _is_declared_companion(element: Element, variable: _Variable) -> bool:
     """Return whether a variable is a companion of a state declared from data."""
     state = variable.derivative_of or variable.lag_of
-    return state is not None and state in element.get_declared()
+    return state is not None and state in _get_data_names(element)
 
 
 def _value_names(element: Element) -> list[str]:
@@ -38,7 +43,7 @@ def _value_names(element: Element) -> list[str]:
         name
         for name, (variable, _) in declared_variables(element).items()
         if variable.kind != VariableKind.ROLE
-        and (hasattr(element, name) or name in element.get_declared() or _is_declared_companion(element, variable))
+        and (hasattr(element, name) or name in _get_data_names(element) or _is_declared_companion(element, variable))
     ]
 
 
@@ -55,7 +60,7 @@ def _member_settings(element: Element) -> dict[str, object]:
 
 def _declares(element: Element) -> bool:
     """Return whether an element declares its states and parameters."""
-    kinds = [fields['kind'] for fields in type(element).get_declarations().values()]
+    kinds = [fields['kind'] for fields in element.get_declarations().values()]
     return isinstance(element, _DeclaredElement) or any(kind in ('state', 'parameter') for kind in kinds)
 
 

@@ -16,7 +16,6 @@ from ._tags import (
     Tags,
     carry_tags,
     check_compatible,
-    get_domain_kind,
     get_tags,
 )
 
@@ -30,6 +29,5 @@ __all__ = [
     'Tags',
     'carry_tags',
     'check_compatible',
-    'get_domain_kind',
     'get_tags',
 ]

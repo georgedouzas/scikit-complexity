@@ -65,52 +65,6 @@ def _join(values: frozenset[str] | set[str]) -> str:
     return ', '.join(sorted(map(str, values))) or 'none'
 
 
-def get_domain_kind(domain: object, period: object = None) -> DomainKind:
-    """Return the kind of value a Sage set holds, with an angle for a periodic value.
-
-    The kind is the domain tag of a state, such as `'integer'` for `ZZ` or `'categorical'` for
-    `FiniteEnumeratedSet(['S', 'I'])`. A subshift or a power series has the kind of its alphabet, a finite set of
-    `0` and `1` or of booleans is boolean, a finite set of numbers is integer, and every other set is real.
-
-    Read more in the user guide, under Elements.
-
-    Args:
-        domain:
-            The Sage set of the values, a `Subshift`, or a `PowerSeries`.
-
-        period:
-            The period the values wrap around, or `None`.
-
-    Returns:
-        kind:
-            The kind of value.
-
-    See Also:
-        SystemTags: Holds the domain tags of a system.
-
-    Examples:
-        >>> from sage.all__sagemath_symbolics import ZZ
-        >>> from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
-        >>> from skcomplex.core import get_domain_kind
-        >>> str(get_domain_kind(ZZ)), str(get_domain_kind(FiniteEnumeratedSet(['S', 'I'])))
-        ('integer', 'categorical')
-    """
-    if period is not None:
-        return DomainKind.ANGLE
-    if isinstance(domain, Subshift | PowerSeries):
-        domain = domain.alphabet
-    if domain is CC:
-        return DomainKind.COMPLEX
-    if isinstance(domain, FiniteEnumeratedSet):
-        if frozenset(domain) in BOOLEAN_LABELS:
-            return DomainKind.BOOLEAN
-        numbers = all(isinstance(item, int | float) or getattr(item, 'is_numeric', lambda: False)() for item in domain)
-        return DomainKind.INTEGER if numbers else DomainKind.CATEGORICAL
-    if domain is ZZ or domain is NN:
-        return DomainKind.INTEGER
-    return DomainKind.REAL
-
-
 def get_tags(tagged: object) -> Tags:
     """Return the tags of a component, a law, a runner, an analysis, or an experiment.
 
@@ -257,6 +211,26 @@ class SystemTags:
     randomness: str | None = 'deterministic'
     structure: frozenset[str] = frozenset()
     reparameterized: bool = False
+
+    @staticmethod
+    def _get_domain_kind(domain: object, period: object = None) -> DomainKind:
+        """Return the kind of value a Sage set holds, or an angle for a periodic value."""
+        if period is not None:
+            return DomainKind.ANGLE
+        if isinstance(domain, Subshift | PowerSeries):
+            domain = domain.alphabet
+        if domain is CC:
+            return DomainKind.COMPLEX
+        if isinstance(domain, FiniteEnumeratedSet):
+            if frozenset(domain) in BOOLEAN_LABELS:
+                return DomainKind.BOOLEAN
+            numbers = all(
+                isinstance(item, int | float) or getattr(item, 'is_numeric', lambda: False)() for item in domain
+            )
+            return DomainKind.INTEGER if numbers else DomainKind.CATEGORICAL
+        if domain is ZZ or domain is NN:
+            return DomainKind.INTEGER
+        return DomainKind.REAL
 
     @staticmethod
     def _check_values(owner: str, name: str, values: frozenset[str], known: type[StrEnum]) -> None:

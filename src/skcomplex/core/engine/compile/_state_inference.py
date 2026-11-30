@@ -367,7 +367,7 @@ class _StateInference:
         valueless = not _StateInference._get_values(component) and component.size is None
         if valueless and not isinstance(component.space, NetworkSpace):
             return False
-        declarations = type(component).get_declarations()
+        declarations = component.get_declarations()
         return not any(fields['kind'] in ('state', 'parameter') for fields in declarations.values())
 
     @staticmethod

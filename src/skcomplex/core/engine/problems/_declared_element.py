@@ -101,6 +101,11 @@ class _DeclaredElement(Element):
         self._declared = (arguments, declared)
         return declared
 
+    def _get_declared_fields(self) -> dict[str, Declaration]:
+        """Return the full declaration of every variable declared from data."""
+        declarations = self.get_declarations()
+        return {name: declarations[name] for name in self._get_declared()}
+
     def _get_companions(self) -> dict[str, tuple[str, int]]:
         """Return the state and the initial value position of every companion, by name.
 
@@ -108,7 +113,7 @@ class _DeclaredElement(Element):
         companions `<name>_lag1` to `<name>_lag<m>`.
         """
         companions: dict[str, tuple[str, int]] = {}
-        for name, (_, fields) in self.get_declared().items():
+        for name, fields in self._get_declared_fields().items():
             if fields['kind'] != 'state':
                 continue
             order, lags = float(fields['order']), int(fields['lags'])
@@ -123,7 +128,7 @@ class _DeclaredElement(Element):
         A missing initial value of a derivative is zero and one of a lag is the value of the state, as the compiler
         reads them.
         """
-        value, fields = self.get_declared()[name]
+        value, fields = self._get_declared()[name][0], self._get_declared_fields()[name]
         if fields['kind'] != 'state':
             return []
         order, lags = float(fields['order']), int(fields['lags'])
@@ -146,7 +151,7 @@ class _DeclaredElement(Element):
         """
         super()._prepare(context)
         arguments = inspect.signature(type(self)).parameters
-        for name, (_, fields) in self.get_declared().items():
+        for name, fields in self._get_declared_fields().items():
             if not name.isidentifier() or name in arguments:
                 error_msg = f'Element {self.label!r} declares {name!r}. Use an identifier that no argument takes.'
                 raise ValidationError(error_msg)
@@ -172,7 +177,7 @@ class _DeclaredElement(Element):
         if name in companions:
             state, position = companions[name]
             return self._get_initial(state)[position]
-        return self.get_declared()[name][0]
+        return self._get_declared()[name][0]
 
     def set_params(self, **params: object) -> Self:
         """Set arguments of the constructor and values of declared variables.

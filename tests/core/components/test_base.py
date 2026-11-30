@@ -86,7 +86,7 @@ def test_prepare_checks_the_label_and_the_arguments():
 
 def test_get_declarations_returns_the_annotated_arguments_in_constructor_order():
     """Test that the specs of a component are the annotated arguments of its constructor, in order, and no others."""
-    specs = SpecifiedComponent.get_declarations()
+    specs = SpecifiedComponent('c').get_declarations()
     assert list(specs) == ['target', 'source']
     assert specs['target'] == _role()
     assert specs['source'] == _role(optional=True)
@@ -94,7 +94,7 @@ def test_get_declarations_returns_the_annotated_arguments_in_constructor_order()
 
 def test_get_declarations_keeps_the_specs_of_the_bases():
     """Test that a subclass keeps the spec of an argument of its base that it takes again without annotating it."""
-    specs = ExtendedComponent.get_declarations()
+    specs = ExtendedComponent('c').get_declarations()
     assert list(specs) == ['other', 'target']
     assert specs['target'] == _role()
 
@@ -140,7 +140,6 @@ def test_bases_list_their_methods(base, verbs):
         'get_tags',
         'prepare',
         'get_declarations',
-        'get_declared',
     }
     assert _get_public_methods(base) == common | verbs
 
@@ -166,7 +165,7 @@ class VoteInteraction(Interaction):
 
 def test_get_declarations_reads_the_domains_written_after_a_role():
     """Test that `Annotated[Role, 'boolean']` is a role that accepts Boolean values, and a plain `Role` any value."""
-    specs = VoteInteraction.get_declarations()
+    specs = VoteInteraction('vote', voters='a').get_declarations()
     assert specs['voters'] == _role(domains=('boolean',))
     assert specs['other'] == _role()
 
@@ -194,12 +193,12 @@ class ReactionInteraction(Interaction):
 
 def test_get_declarations_reads_roles_from_type_hints():
     """Test that `tuple[Role, ...]` and a mapping keyed by roles bind several elements and `Role | None` is optional."""
-    specs = ReactionInteraction.get_declarations()
+    specs = ReactionInteraction('reaction').get_declarations()
     assert specs['reactants'] == _role(variadic=True)
     assert specs['amounts'] == _role(variadic=True, optional=True)
     assert specs['catalyst'] == _role(optional=True)
     assert 'states' not in specs
-    assert list(ReactionInteraction('reaction').get_declared()) == ['k']
+    assert specs['k']['kind'] == 'parameter'
 
 
 class FeedInteraction(Interaction):
@@ -221,7 +220,7 @@ class FeedInteraction(Interaction):
 @pytest.mark.parametrize(('source', 'expected'), [(None, '-feed.k*a.x'), ('b', '-feed.k*a.x + b.x')])
 def test_a_role_typed_role_or_none_is_optional(source, expected):
     """Test that `Role | None` is an optional role, which binds an element or nothing."""
-    assert FeedInteraction.get_declarations()['source'] == _role(optional=True)
+    assert FeedInteraction('feed', target='a').get_declarations()['source'] == _role(optional=True)
     elements = [Element('a', values={'x': 1.0}), Element('b', values={'x': 2.0})]
     system = System(elements=elements, interactions=[FeedInteraction('feed', target='a', source=source)]).prepare()
     assert system.equations_['a.x'] == expected
@@ -334,9 +333,9 @@ def test_prepare_accepts_bounds_and_shapes_of_parameters(spec):
         ({'domain': None}, None),
     ],
 )
-def test_get_declared_gives_the_domain_tag_of_a_state(fields, tag):
+def test_get_declarations_gives_the_domain_tag_of_a_state(fields, tag):
     """Test that the declaration of a state gives the domain tag of its values."""
-    _, declaration = DeclaringComponent('c', spec={'kind': 'state', **fields}).get_declared()['x']
+    declaration = DeclaringComponent('c', spec={'kind': 'state', **fields}).get_declarations()['x']
     assert declaration['domain_tag'] == tag
 
 
@@ -344,5 +343,5 @@ def test_prepare_rejects_a_role_that_is_variadic_and_a_noise_role():
     """Test that a role is either variadic or a noise role, not both, and is required by default."""
     with pytest.raises(ValidationError, match='not both'):
         DeclaringComponent('c', spec={'kind': 'role', 'variadic': True, 'noise': True}).prepare()
-    _, declaration = DeclaringComponent('c', spec={'kind': 'role'}).get_declared()['x']
+    declaration = DeclaringComponent('c', spec={'kind': 'role'}).get_declarations()['x']
     assert declaration == _role()

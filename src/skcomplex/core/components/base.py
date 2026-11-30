@@ -18,7 +18,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import RR
 from sklearn.base import BaseEstimator
 
-from .._tags import SystemTags, Tags, get_domain_kind
+from .._tags import SystemTags, Tags
 from ..base import _BaseEstimator
 from ..enums import ElementKind, SymmetryKind
 from ..errors import LabelError, ValidationError
@@ -82,7 +82,7 @@ class _State:
             return 'power series'
         if self.domain is None or self.domain is object:
             return None
-        return str(get_domain_kind(self.domain))
+        return str(SystemTags._get_domain_kind(self.domain))
 
 
 @dataclass(frozen=True)
@@ -410,10 +410,17 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         return fields
 
     @classmethod
-    def get_declarations(cls) -> dict[str, Declaration]:
-        """Return the declaration of every variable the class declares.
+    @functools.cache
+    def _get_class_declarations(cls) -> dict[str, Declaration]:
+        """Return the declaration of every variable the constructor of the class declares."""
+        return {name: cls._get_fields_of(spec) for name, spec in cls._get_specs().items()}
 
-        The variables are the arguments of the constructor annotated as states, parameters, or roles.
+    def get_declarations(self) -> dict[str, Declaration]:
+        """Return the declaration of every variable the component declares.
+
+        The variables are the arguments of the constructor annotated as states, parameters, or roles, then those the
+        component declares from data: an element the values it takes as data, and an interaction its numeric arguments
+        as parameters and its `roles` as roles. Their values are those `get_params` gives.
 
         A declaration is a dict of its kind, `'state'`, `'parameter'`, or `'role'`, and its fields. A state gives its
         `domain`, `vector`, `order`, `lags`, `initial`, `period`, `quantity`, `history`, `reference`, `role`,
@@ -426,10 +433,10 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
 
         Returns:
             declarations:
-                The declaration of every such argument, by name, in the order of the constructor.
+                The declaration of every such variable, by name, in the order of the constructor and then of the data.
 
         See Also:
-            get_declared: Returns the variables an instance declares from data.
+            get_params: Returns the values of the arguments.
 
         Examples:
             >>> from skcomplex.core.components.interactions import Interaction
@@ -438,43 +445,18 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
             ...     def __init__(self, label: str, target: Role = 'ball') -> None:
             ...         super().__init__(label)
             ...         self.target = target
-            >>> declaration = PullInteraction.get_declarations()['target']
+            >>> declaration = PullInteraction('pull').get_declarations()['target']
             >>> declaration['kind'], declaration['variadic']
             ('role', False)
         """
-        return {name: cls._get_fields_of(spec) for name, spec in cls._get_specs().items()}
-
-    def get_declared(self) -> dict[str, tuple[object, Declaration]]:
-        """Return the variables declared from data, with their values and declarations.
-
-        A declaration is a dict of its kind and its fields, as `get_declarations` gives it. An element declares the
-        values it takes as data, and an interaction its numeric arguments as parameters and its `roles` as roles.
-        The result is read once for the same declarations, since compiling a system reads it often.
-
-        Read more in the user guide, under Extend the library.
-
-        Returns:
-            declared:
-                The value and the declaration of every variable declared from data, by name.
-
-        See Also:
-            get_declarations: Returns the variables the class declares.
-
-        Examples:
-            >>> from skcomplex.core.components.interactions import Interaction
-            >>> value, declaration = Interaction('pull', roles={'target': 'ball'}).get_declared()['target']
-            >>> value, declaration['kind']
-            ('ball', 'role')
-        """
         given = self._get_declared()
         known = getattr(self, '_declared_fields', None)
-        if known is not None and known[0] is given:
-            return known[1]
-        declared = {
-            name: (value, self._get_fields_of(self._get_spec_of(fields))) for name, (value, fields) in given.items()
-        }
-        self._declared_fields = (given, declared)
-        return declared
+        if known is None or known[0] is not given:
+            fields = {name: self._get_fields_of(self._get_spec_of(item)) for name, (_, item) in given.items()}
+            known = (given, fields)
+            self._declared_fields = known
+        declarations = {**self._get_class_declarations(), **known[1]}
+        return {name: fields.copy() for name, fields in declarations.items()}
 
     def _check(self) -> None:
         """Raise an error for a label or a declared spec that is invalid.

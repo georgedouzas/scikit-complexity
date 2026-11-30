@@ -23,7 +23,17 @@ from ...components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Netwo
 from ...enums import VariableKind
 from ...errors import LabelError, SpaceError, ValidationError
 from ...types import Array, PowerSeries
-from .._utils import _WienerProcess, binding_of, components_of, declarations_of, default_of, symbol, vector
+from .._utils import (
+    _WienerProcess,
+    binding_of,
+    components_of,
+    declarations_of,
+    declared_value,
+    default_of,
+    own_declarations,
+    symbol,
+    vector,
+)
 from ..enums import ReadKind
 from ..problems import Entry, TensorEntries
 from ..problems._compiled_element import _Variable
@@ -611,9 +621,10 @@ class LayoutPass(BasePass):
 
         An interaction gives the value it declares, such as the entries of a square matrix of weights.
         """
-        declared = component.get_declared() if isinstance(component, BaseInteraction) else {}
-        if variable in declared:
-            return declared[variable][0]
+        if isinstance(component, BaseInteraction):
+            declared = own_declarations(component)
+            if variable in declared:
+                return declared_value(component, variable, declared[variable])
         return getattr(component, variable) if hasattr(component, variable) else default_of(component, variable)
 
     @staticmethod

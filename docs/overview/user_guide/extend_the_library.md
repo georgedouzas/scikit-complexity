@@ -246,7 +246,7 @@ tank with the default capacity of 10 and level of 1 has 9.0 free. The fix is a p
 A value such as `MatrixGroup` is a plain frozen dataclass, not an estimator, so it has neither `prepare` nor `apply`. The
 component that reads it checks it, through the private method `_check` of the value when it has one. The states,
 parameters, and roles a component declares are read as plain dicts, the `Declaration` of `skcomplex.core.types`,
-through `get_declarations` of its class and `get_declared` of an instance.
+through `get_declarations`, and their values through `get_params`.
 
 ## Package layout
 

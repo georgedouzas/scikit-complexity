@@ -79,7 +79,7 @@ def test_bases_list_their_methods():
 
     params = {'get_params', 'set_params', 'get_metadata_routing'}
     assert get_public_methods(BaseConfig) == params | {'get_tags', 'prepare', 'apply'}
-    assert get_public_methods(BaseComponent) == params | {'get_tags', 'prepare', 'get_declarations', 'get_declared'}
+    assert get_public_methods(BaseComponent) == params | {'get_tags', 'prepare', 'get_declarations'}
     assert not issubclass(BaseComponent, BaseConfig)
 
 

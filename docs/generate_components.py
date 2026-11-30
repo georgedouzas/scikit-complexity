@@ -417,7 +417,7 @@ def _interactions_page() -> str:
     """
     rows = []
     for interaction in _public_classes(interactions, BaseInteraction):
-        declarations = interaction.get_declarations()
+        declarations = interaction._get_class_declarations()
         roles = [(name, fields) for name, fields in declarations.items() if fields['kind'] == 'role']
         cells = '<br>'.join(_role_cell(name, role) for name, role in roles) or 'from a subclass'
         tags = BaseLaw._get_tags_of_laws(interaction._get_declared_laws())
