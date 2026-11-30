@@ -15,7 +15,7 @@ from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, ConstraintLaw, EventLaw
 from ....core.components.laws.utils import clip, sign, step, where
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, RK4Solver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
 from ...general.dynamics import DynamicalSystem
@@ -596,7 +596,7 @@ class PendulumSwingUpSystem(DynamicalSystem):
 
     def _get_solver(self) -> BaseSolver:
         """Return the solver the system is tuned to."""
-        return RK4Solver(dt=0.01)
+        return RungeKuttaSolver(dt=0.01)
 
     def _get_element_label(self) -> str:
         """Return the label of the element that holds the states."""
@@ -731,7 +731,7 @@ class SatelliteTransferSystem(DynamicalSystem):
 
     def _get_solver(self) -> BaseSolver:
         """Return the solver the system is tuned to."""
-        return RK4Solver(dt=0.005)
+        return RungeKuttaSolver(dt=0.005)
 
     def _get_element_label(self) -> str:
         """Return the label of the element that holds the states."""

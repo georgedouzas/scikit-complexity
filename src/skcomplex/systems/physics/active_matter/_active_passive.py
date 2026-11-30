@@ -24,7 +24,7 @@ from ....core.components.laws import BaseLaw, NoiseLaw, RateLaw
 from ....core.components.laws.utils import neighbors
 from ....core.components.spaces import BaseSpace, ContinuousSpace, RadiusNeighborhood
 from ....core.engine.backends import BaseBackend, NumbaBackend
-from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver
+from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Role
@@ -467,7 +467,7 @@ class ActivePassiveFlockingSystem(BaseSystem):
             elements=[agents],
             interactions=interactions,
             space=box,
-            solver=EulerMaruyamaSolver(dt=self.time_step),
+            solver=SDESolver(dt=self.time_step),
             backend=NumbaBackend(),
         )
         self.observables_ = tuple(self._get_observables(self.system_))

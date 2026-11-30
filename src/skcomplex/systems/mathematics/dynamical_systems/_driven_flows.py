@@ -14,7 +14,7 @@ from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, NoiseLaw, RateLaw
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver
+from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
 from ..common.flows._rossler import RosslerInteraction
@@ -170,5 +170,5 @@ class OUDrivenRosslerSystem(BaseSystem):
                 RosslerInteraction('flow', target='rossler', a=self.a, b=self.b, c=self.c),
                 OUDriveInteraction('control', target='rossler', tau=self.tau, rho=self.rho),
             ],
-            solver=EulerMaruyamaSolver(dt=0.01),
+            solver=SDESolver(dt=0.01),
         )

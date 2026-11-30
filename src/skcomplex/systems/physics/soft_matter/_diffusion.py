@@ -21,7 +21,7 @@ from ....core.components.laws import NoiseLaw, RateLaw, UpdateLaw
 from ....core.components.laws.utils import pulse_train, where
 from ....core.components.spaces import BaseSpace, ContinuousSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver
+from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
 from ..common.particles import (
@@ -539,7 +539,7 @@ class BrownianMotionSystem(BaseSystem):
         """
         super()._prepare(context)
         space = ContinuousSpace(n_dim=self.n_dim)
-        solver = EulerMaruyamaSolver(dt=0.005)
+        solver = SDESolver(dt=0.005)
         start = np.zeros((self.n_particles, self.n_dim))
         if not self.inertial:
             beads = BrownianParticleElement(
@@ -675,7 +675,7 @@ class OpticalTrapSystem(BaseSystem):
             elements=[beads],
             interactions=[trap, bath],
             space=ContinuousSpace(n_dim=n_dim),
-            solver=EulerMaruyamaSolver(dt=0.01),
+            solver=SDESolver(dt=0.01),
         )
 
 
@@ -745,7 +745,7 @@ class KramersEscapeSystem(BaseSystem):
             self.label,
             elements=[DoubleWellElement('particles', x=positions, size=self.n_particles)],
             interactions=[DoubleWellInteraction('well', target='particles', amplitude=0.0, D=self.D)],
-            solver=EulerMaruyamaSolver(dt=0.01),
+            solver=SDESolver(dt=0.01),
         )
 
 
@@ -837,7 +837,7 @@ class MultiplicativeNoiseSystem(BaseSystem):
             self.label,
             elements=[ModulatedParticleElement('particles', x=self.L / 2, size=self.n_particles)],
             interactions=[noise],
-            solver=EulerMaruyamaSolver(dt=0.01),
+            solver=SDESolver(dt=0.01),
         )
 
 
@@ -917,7 +917,7 @@ class ScaledBrownianMotionSystem(BaseSystem):
             self.label,
             elements=[ScaledWalkerElement('walkers', size=self.n_particles)],
             interactions=[ScaledNoiseInteraction('noise', target='walkers', K=self.K, alpha=self.alpha, t0=self.t0)],
-            solver=EulerMaruyamaSolver(dt=0.01),
+            solver=SDESolver(dt=0.01),
         )
 
 
@@ -1026,5 +1026,5 @@ class DiffusionInASpeckleFieldSystem(BaseSystem):
             elements=[beads],
             interactions=[speckle, FrictionNoiseInteraction('bath', target='beads', temperature=self.D)],
             space=ContinuousSpace(n_dim=2),
-            solver=EulerMaruyamaSolver(dt=0.01),
+            solver=SDESolver(dt=0.01),
         )

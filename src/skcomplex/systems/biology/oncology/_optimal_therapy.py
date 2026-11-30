@@ -17,7 +17,7 @@ from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import ObjectiveLaw, RateLaw
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, PontryaginSolver
+from ....core.engine.solvers import BaseSolver, OptimalControlSolver
 from ....core.systems import BaseSystem, System
 from ...general.reactions import ReactionInteraction
 from ..common.kinetics import MichaelisMentenInteraction
@@ -396,7 +396,7 @@ class OptimalChemotherapySystem(BaseSystem):
             self.label,
             elements=[OptimalChemotherapyElement('patient', E=self.E, A=self.A, N=self.N, w=self.w)],
             interactions=[TumourImmuneChemotherapyInteraction('dynamics', target='patient'), cost],
-            solver=PontryaginSolver(),
+            solver=OptimalControlSolver(method='pontryagin'),
         )
 
 
@@ -565,5 +565,5 @@ class OptimalImmunotherapySystem(BaseSystem):
             self.label,
             elements=[site],
             interactions=[*interactions, cost],
-            solver=PontryaginSolver(nodes=1001),
+            solver=OptimalControlSolver(method='pontryagin', method_params={'nodes': 1001}),
         )

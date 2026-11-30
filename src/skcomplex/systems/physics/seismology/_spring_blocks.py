@@ -13,7 +13,7 @@ from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import both, laplacian, where
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, RK4Solver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
 
@@ -145,7 +145,7 @@ class BurridgeKnopoffSystem(BaseSystem):
 
     The drift switches whenever a block sticks or starts to slide, and these switches of single blocks give no events,
     so the adaptive default solver stalls on them: LSODA gives way to RK45 after its stall guard fires, and 2000 time
-    units take about 24 s. The system runs with `RK4Solver(dt=0.05)`, well inside the stability limit set by the
+    units take about 24 s. The system runs with `RungeKuttaSolver(dt=0.05)`, well inside the stability limit set by the
     highest frequency `sqrt(k_p + 4 k_c)`, which runs the same span in about 3.5 s with the same statistics of slips.
     The system has the positions `fault.x` and velocities `fault.v` of the blocks.
 
@@ -234,4 +234,4 @@ class BurridgeKnopoffSystem(BaseSystem):
             F0=self.F0,
             v_c=self.v_c,
         )
-        self.system_ = System(self.label, elements=[fault], interactions=[friction], solver=RK4Solver(dt=0.05))
+        self.system_ = System(self.label, elements=[fault], interactions=[friction], solver=RungeKuttaSolver(dt=0.05))

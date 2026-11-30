@@ -153,7 +153,7 @@ class FractionalFormPass(BasePass):
                 message = (
                     f'The solver {type(solver).__name__} does not integrate {item.name}, a state of order {item.order}.'
                 )
-                fix = 'Pass a solver that integrates fractional orders, such as `FractionalABMSolver`.'
+                fix = 'Pass a solver that integrates fractional orders, such as `FractionalSolver`.'
                 issues.append(Issue('order-unsupported', item.path, message, fix, error=SolverError))
             orders = BaseCompiler._get_backend_tags(backend).orders if backend is not None else frozenset()
             if orders and OrderKind.FRACTIONAL not in orders:

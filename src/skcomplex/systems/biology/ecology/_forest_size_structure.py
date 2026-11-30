@@ -27,7 +27,7 @@ from ....core.components.laws.utils import (
 )
 from ....core.components.spaces import LatticeSpace, PhaseSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, RK4Solver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
@@ -288,5 +288,5 @@ class ForestSizeStructureSystem(BaseSystem):
             self.label,
             elements=[forest],
             interactions=[grow, demographics],
-            solver=RK4Solver(dt=0.1),
+            solver=RungeKuttaSolver(dt=0.1),
         )

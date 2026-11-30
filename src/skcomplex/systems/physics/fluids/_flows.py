@@ -21,7 +21,7 @@ from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import divergence, gradient, inverse_helmholtz, laplacian
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, ETDRK4Solver, SSPRKSolver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver, SplitSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Array
 from ..common.fields import AdvectionInteraction, DiffusivityInteraction
@@ -307,7 +307,7 @@ class KuramotoSivashinskySystem(BaseSystem):
             self.label,
             elements=[KuramotoSivashinskyElement('line', u=u, space=space)],
             interactions=[transport, linear],
-            solver=ETDRK4Solver(dt=0.25),
+            solver=SplitSolver(method='etdrk4', dt=0.25),
         )
 
 
@@ -529,7 +529,7 @@ class DecayingTurbulenceSystem(BaseSystem):
             shape,
             nu=self.nu,
             vorticity=vorticity,
-            solver=ETDRK4Solver(dt=0.05),
+            solver=SplitSolver(method='etdrk4', dt=0.05),
             label=self.label,
         )
 
@@ -541,9 +541,9 @@ class RayleighBenardSystem(BaseSystem):
 
     The layer has height 1 and width `2 sqrt(2)`, the wavelength of the critical mode, and convection sets in above `Ra
     = 27 pi^4 / 4`, about 657.5. The lattice holds twice the layer's height with odd states, which gives the free-slip
-    walls. The default step `ETDRK4Solver(dt=0.005)` is stable up to about `Ra = 4000`, and faster convection needs a
-    smaller step, such as `ETDRK4Solver(dt=0.0025)` at `Ra = 5000`. The system has the vorticity `flow.omega` and the
-    temperature departure `flow.theta`.
+    walls. The default step `SplitSolver(method='etdrk4', dt=0.005)` is stable up to about `Ra = 4000`, and faster
+    convection needs a smaller step, such as `SplitSolver(method='etdrk4', dt=0.0025)` at `Ra = 5000`. The system has
+    the vorticity `flow.omega` and the temperature departure `flow.theta`.
 
     Args:
         Ra:
@@ -613,7 +613,7 @@ class RayleighBenardSystem(BaseSystem):
             buoyancy={'Ra': self.Ra, 'Pr': self.Pr},
             walls=True,
             temperature=temperature,
-            solver=ETDRK4Solver(dt=0.005),
+            solver=SplitSolver(method='etdrk4', dt=0.005),
             label=self.label,
         )
 
@@ -693,7 +693,7 @@ class BurgersSystem(BaseSystem):
                     laws=lambda s: [RateLaw(s.target.u, -divergence([s.target.u**2 / 2]))],
                 ),
             ],
-            solver=SSPRKSolver(),
+            solver=RungeKuttaSolver(method='ssprk', dt=0.01),
         )
 
 
@@ -788,4 +788,9 @@ class ShallowWaterSystem(BaseSystem):
                 RateLaw(s.target.q, -divergence([s.target.q**2 / s.target.h + s.target.g * s.target.h**2 / 2])),
             ],
         )
-        self.system_ = System(self.label, elements=[channel], interactions=[mass, momentum], solver=SSPRKSolver())
+        self.system_ = System(
+            self.label,
+            elements=[channel],
+            interactions=[mass, momentum],
+            solver=RungeKuttaSolver(method='ssprk', dt=0.01),
+        )

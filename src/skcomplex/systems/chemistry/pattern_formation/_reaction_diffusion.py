@@ -14,7 +14,7 @@ from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import laplacian
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, RK4Solver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Array
 from ...general.dynamics import ReactionDiffusionSystem
@@ -163,7 +163,7 @@ class GrayScottSystem(ReactionDiffusionSystem):
 
     def _get_solver(self) -> BaseSolver:
         """Return the solver the system is tuned to."""
-        return RK4Solver(dt=1.0)
+        return RungeKuttaSolver(dt=1.0)
 
     @staticmethod
     def _get_reactions() -> list[ReactionInteraction]:
@@ -331,7 +331,7 @@ class BrusselatorSystem(BaseSystem):
             self.label,
             elements=[cells],
             interactions=[*self._get_reactions(), *BrusselatorSystem._get_diffusions()],
-            solver=RK4Solver(dt=0.01),
+            solver=RungeKuttaSolver(dt=0.01),
         )
 
 
@@ -410,7 +410,7 @@ class SchnakenbergSystem(ReactionDiffusionSystem):
 
     def _get_solver(self) -> BaseSolver:
         """Return the solver the system is tuned to."""
-        return RK4Solver(dt=0.005)
+        return RungeKuttaSolver(dt=0.005)
 
     @staticmethod
     def _get_reactions() -> list[ReactionInteraction]:

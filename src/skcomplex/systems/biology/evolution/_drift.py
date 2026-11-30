@@ -18,7 +18,7 @@ from ....core.components.interactions import Interaction
 from ....core.components.laws import NoiseLaw, RateLaw, UpdateLaw
 from ....core.components.laws.utils import clip
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver
+from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
 
@@ -179,5 +179,5 @@ class KimuraDiffusionSystem(BaseSystem):
             self.label,
             elements=[alleles],
             interactions=[KimuraDriftInteraction('drift', target='alleles')],
-            solver=EulerMaruyamaSolver(dt=0.001),
+            solver=SDESolver(dt=0.001),
         )

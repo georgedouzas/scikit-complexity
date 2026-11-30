@@ -23,14 +23,14 @@ from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import codifferential, exterior_derivative
 from ....core.components.spaces import BaseSpace, CellComplexSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, MetropolisSolver, VelocityVerletSolver
+from ....core.engine.solvers import BaseSolver, MetropolisSolver, SymplecticSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Role
 from ..common.fields import WilsonSamplingInteraction
 
 DYNAMICS = ('monte-carlo', 'hamiltonian')
-MAXWELL_SOLVER = VelocityVerletSolver(dt=0.02)
+MAXWELL_SOLVER = SymplecticSolver(dt=0.02)
 MAXWELL_UNTIL = 50.0
 MAXWELL_DT = 0.5
 SOLVER_TOLERANCE = 1e-15

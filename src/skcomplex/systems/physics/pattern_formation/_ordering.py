@@ -21,7 +21,7 @@ from ....core.components.laws import NoiseLaw
 from ....core.components.laws.utils import laplacian
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, ETDRK4Solver
+from ....core.engine.solvers import BaseSolver, SplitSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
 from ...general.gradients import GradientInteraction
@@ -207,7 +207,7 @@ class AllenCahnSystem(BaseSystem):
             label,
             elements=[PhaseFieldElement('mixture', phi=phi.ravel(), space=space)],
             interactions=interactions,
-            solver='auto' if temperature else ETDRK4Solver(dt=step),
+            solver='auto' if temperature else SplitSolver(method='etdrk4', dt=step),
         )
 
     def __init__(
@@ -260,7 +260,7 @@ class CahnHilliardSystem(BaseSystem):
     through the bulk so that their size grows as `t^(1/3)`, while the mean of `phi` stays fixed.
 
     A positive temperature adds the thermal noise of System B, `div(sqrt(2 temperature) eta)`, which conserves the mean
-    of `phi` as well. The field then uses finite differences, and an SDE solver such as `EulerMaruyamaSolver` integrates
+    of `phi` as well. The field then uses finite differences, and an SDE solver such as `SDESolver` integrates
     it, with a step below `spacing^4 / (32 kappa)`. The system has the field `mixture.phi`.
 
     Args:

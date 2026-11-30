@@ -20,7 +20,7 @@ from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import coordinate, divergence, integral_transform, integration_variable
 from ....core.components.spaces import LatticeSpace, PhaseSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, RK4Solver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
@@ -450,7 +450,12 @@ class NonlinearPairwiseGroupConflictSystem(BaseSystem):
                 ),
             ],
         )
-        self.system_ = System(self.label, elements=[groups], interactions=[within, between], solver=RK4Solver(dt=0.01))
+        self.system_ = System(
+            self.label,
+            elements=[groups],
+            interactions=[within, between],
+            solver=RungeKuttaSolver(dt=0.01),
+        )
 
 
 class TwoLevelReplicatorSystem(BaseSystem):
@@ -585,7 +590,12 @@ class TwoLevelReplicatorSystem(BaseSystem):
                 ),
             ],
         )
-        self.system_ = System(self.label, elements=[groups], interactions=[within, between], solver=RK4Solver(dt=0.01))
+        self.system_ = System(
+            self.label,
+            elements=[groups],
+            interactions=[within, between],
+            solver=RungeKuttaSolver(dt=0.01),
+        )
 
 
 class TrimorphicMultilevelSelectionSystem(BaseSystem):
@@ -755,4 +765,9 @@ class TrimorphicMultilevelSelectionSystem(BaseSystem):
                 ),
             ],
         )
-        self.system_ = System(self.label, elements=[groups], interactions=[within, between], solver=RK4Solver(dt=0.01))
+        self.system_ = System(
+            self.label,
+            elements=[groups],
+            interactions=[within, between],
+            solver=RungeKuttaSolver(dt=0.01),
+        )

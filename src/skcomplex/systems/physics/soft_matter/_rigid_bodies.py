@@ -22,7 +22,7 @@ from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, NoiseLaw, RateLaw, UpdateLaw
 from ....core.components.spaces import ContinuousSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver
+from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.errors import ParameterError
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
@@ -428,7 +428,7 @@ class AnisotropicBrownianParticlesSystem(BaseSystem):
             self.label,
             elements=[particles],
             interactions=[diffusion],
-            solver=EulerMaruyamaSolver(dt=0.001),
+            solver=SDESolver(dt=0.001),
         )
 
 
@@ -531,5 +531,5 @@ class RigidDimersSystem(BaseSystem):
             elements=[dimers],
             interactions=[rod],
             space=ContinuousSpace(n_dim=2),
-            solver=EulerMaruyamaSolver(dt=0.005),
+            solver=SDESolver(dt=0.005),
         )

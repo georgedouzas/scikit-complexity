@@ -18,7 +18,7 @@ from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import neighbors
 from ....core.components.spaces import ContinuousSpace, RadiusNeighborhood
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, RK4Solver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
 from ..common.oscillators import SitedOscillatorElement
@@ -241,4 +241,4 @@ class SwarmalatorsSystem(BaseSystem):
             K=self.K,
             n_units=self.n_units,
         )
-        self.system_ = System(self.label, elements=[units], interactions=[coupling], solver=RK4Solver(dt=0.1))
+        self.system_ = System(self.label, elements=[units], interactions=[coupling], solver=RungeKuttaSolver(dt=0.1))

@@ -42,7 +42,7 @@ TAGS_ATTRIBUTE = '_tags'
 
 
 def _get_name(side: object) -> str:
-    """Return how an error names one side of a check, such as `RK4Solver`."""
+    """Return how an error names one side of a check, such as `RungeKuttaSolver`."""
     if isinstance(side, Tags):
         return f'the {side.kind} tags'
     label = getattr(side, 'label', None)

@@ -20,7 +20,7 @@ from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import neighbors
 from ....core.components.spaces import ContinuousSpace, RadiusNeighborhood
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver
+from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
 from ..common.particles import ActiveDiffusionInteraction, ActiveParticleElement, SelfPropulsionInteraction
@@ -217,5 +217,5 @@ class AligningActiveBrownianParticlesSystem(BaseSystem):
                 ActiveDiffusionInteraction('diffusion', target='swimmers', D_t=self.D_t, D_r=self.D_r),
                 SelfPropulsionInteraction('propulsion', target='swimmers', speed=self.speed),
             ],
-            solver=EulerMaruyamaSolver(dt=0.05),
+            solver=SDESolver(dt=0.05),
         )

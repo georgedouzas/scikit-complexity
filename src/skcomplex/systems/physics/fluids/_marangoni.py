@@ -17,7 +17,7 @@ from ....core.components.elements import Element
 from ....core.components.laws.utils import laplacian
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, ETDRK4Solver
+from ....core.engine.solvers import BaseSolver, SplitSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
 from ...general.gradients import GradientInteraction
@@ -183,5 +183,5 @@ class BenardMarangoniSystem(BaseSystem):
             self.label,
             elements=[MarangoniLayerElement('layer', u=u.ravel(), space=space)],
             interactions=[ThermocapillaryInteraction('relaxation', target='layer', r=self.r, g=self.g)],
-            solver=ETDRK4Solver(dt=0.5),
+            solver=SplitSolver(method='etdrk4', dt=0.5),
         )

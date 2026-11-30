@@ -19,7 +19,7 @@ from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import laplacian
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, ETDRK4Solver
+from ....core.engine.solvers import BaseSolver, SplitSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Role
 from ...general.gradients import GradientInteraction
@@ -277,7 +277,12 @@ class ComplexGinzburgLandauSystem(BaseSystem):
         space = LatticeSpace(shape, spacing=self.length / shape[0], discretization='spectral')
         medium = GinzburgLandauElement('medium', u=u.ravel(), v=v.ravel(), space=space)
         dynamics = GinzburgLandauInteraction('dynamics', target='medium', b=self.b, c=self.c)
-        self.system_ = System(self.label, elements=[medium], interactions=[dynamics], solver=ETDRK4Solver(dt=0.1))
+        self.system_ = System(
+            self.label,
+            elements=[medium],
+            interactions=[dynamics],
+            solver=SplitSolver(method='etdrk4', dt=0.1),
+        )
 
 
 class SwiftHohenbergSystem(BaseSystem):
@@ -353,5 +358,5 @@ class SwiftHohenbergSystem(BaseSystem):
             self.label,
             elements=[PatternFieldElement('cells', u=u.ravel(), space=space)],
             interactions=[SwiftHohenbergEnergyInteraction('energy', target='cells', r=self.r)],
-            solver=ETDRK4Solver(dt=0.5),
+            solver=SplitSolver(method='etdrk4', dt=0.5),
         )

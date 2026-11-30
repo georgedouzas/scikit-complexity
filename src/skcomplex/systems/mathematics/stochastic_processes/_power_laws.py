@@ -18,7 +18,7 @@ from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, JumpLaw, RateLaw
 from ....core.components.laws.utils import draw
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, RK4Solver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
 
@@ -181,5 +181,5 @@ class ExponentialGrowthAtRandomTimesSystem(BaseSystem):
             self.label,
             elements=[ObservedGrowthElement('samples', x=self.x0, size=self.n_samples)],
             interactions=[growth],
-            solver=RK4Solver(dt=0.01),
+            solver=RungeKuttaSolver(dt=0.01),
         )

@@ -17,7 +17,7 @@ from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import laplacian
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, RK4Solver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Role
 from ...general.dynamics import ReactionDiffusionSystem
@@ -235,7 +235,7 @@ class AlievPanfilovSystem(BaseSystem):
             self.label,
             elements=[tissue],
             interactions=[kinetics, diffusion],
-            solver=RK4Solver(dt=0.05),
+            solver=RungeKuttaSolver(dt=0.05),
         )
 
 
@@ -317,7 +317,7 @@ class BarkleySystem(ReactionDiffusionSystem):
 
     def _get_solver(self) -> BaseSolver:
         """Return the solver the system is tuned to."""
-        return RK4Solver(dt=0.2)
+        return RungeKuttaSolver(dt=0.2)
 
     def _get_element_label(self) -> str:
         """Return the label of the field of the sites."""

@@ -8,7 +8,7 @@ The two strains compete for the medium.
 
 
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, CoSimulationSolver, RK4Solver
+from ....core.engine.solvers import BaseSolver, CoSimulationSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
 from ..common.metabolism import (
     BiomassElement,
@@ -146,5 +146,5 @@ class DynamicMultispeciesFBASystem(BaseSystem):
                 ),
             ],
             interactions=interactions,
-            solver=CoSimulationSolver(sync_dt=SYNCHRONISATION, solvers={'culture': RK4Solver(dt=ODE_STEP)}),
+            solver=CoSimulationSolver(sync_dt=SYNCHRONISATION, solvers={'culture': RungeKuttaSolver(dt=ODE_STEP)}),
         )

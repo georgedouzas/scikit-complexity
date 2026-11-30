@@ -19,7 +19,7 @@ from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import divergence, laplacian, shifted
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, SSPRKSolver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
 from ..common.traffic import SpeedAdaptationInteraction
 
@@ -282,7 +282,12 @@ class LighthillWhithamRichardsSystem(BaseSystem):
             roles={'target': 'road'},
             laws=lambda s: [RateLaw(s.target.rho, -divergence([flux(s)]))],
         )
-        self.system_ = System(self.label, elements=[road], interactions=[density], solver=SSPRKSolver())
+        self.system_ = System(
+            self.label,
+            elements=[road],
+            interactions=[density],
+            solver=RungeKuttaSolver(method='ssprk', dt=0.01),
+        )
 
 
 class PayneSystem(BaseSystem):
@@ -404,7 +409,7 @@ class PayneSystem(BaseSystem):
             self.label,
             elements=[road],
             interactions=[density, flow, relaxation],
-            solver=SSPRKSolver(),
+            solver=RungeKuttaSolver(method='ssprk', dt=0.01),
         )
 
 
@@ -549,7 +554,7 @@ class KernerKonhauserSystem(BaseSystem):
             self.label,
             elements=[road],
             interactions=[density, flow, relaxation, viscosity],
-            solver=SSPRKSolver(cfl=0.15),
+            solver=RungeKuttaSolver(method='ssprk', dt=0.01, method_params={'cfl': 0.15}),
         )
 
 
@@ -750,5 +755,5 @@ class GktTrafficSystem(BaseSystem):
             self.label,
             elements=[road],
             interactions=[vehicles, momentum],
-            solver=SSPRKSolver(cfl=0.4),
+            solver=RungeKuttaSolver(method='ssprk', dt=0.01, method_params={'cfl': 0.4}),
         )

@@ -13,7 +13,7 @@ from ....core.components.elements import Element, Quantity
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw, UpdateLaw
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, EulerSolver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
 
@@ -391,5 +391,5 @@ class StockFlowConsistentEconomySystem(BaseSystem):
                 Interaction('loans', roles={'target': 'firms', 'bank': 'bank'}, laws=self._get_next_loans),
                 Interaction('sales', roles={'target': 'firms', 'households': 'households'}, laws=self._get_next_sales),
             ],
-            solver=EulerSolver(dt=1.0),
+            solver=RungeKuttaSolver(method='euler', dt=1.0),
         )

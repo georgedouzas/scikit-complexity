@@ -18,7 +18,7 @@ from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import NoiseLaw, RateLaw
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver
+from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
 
@@ -194,5 +194,5 @@ class ColoredNoiseLangevinSystem(BaseSystem):
             interactions=[
                 ColoredNoiseInteraction('langevin', target='particles', gamma=self.gamma, D=self.D, tau=self.tau),
             ],
-            solver=EulerMaruyamaSolver(dt=0.01),
+            solver=SDESolver(dt=0.01),
         )

@@ -24,7 +24,7 @@ from ....core.components.laws import BaseLaw, RateLaw
 from ....core.components.laws.utils import codifferential, exterior_derivative
 from ....core.components.spaces import BaseSpace, CellComplexSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, RK4Solver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Role
 
@@ -333,5 +333,10 @@ class GaugeArbitrageMarketSystem(BaseSystem):
             ),
             TraderCurrentInteraction('current', among='sites', D=self.D, q=self.q),
         ]
-        self.system_ = System(self.label, elements=[sites, links], interactions=interactions, solver=RK4Solver(dt=0.02))
+        self.system_ = System(
+            self.label,
+            elements=[sites, links],
+            interactions=interactions,
+            solver=RungeKuttaSolver(dt=0.02),
+        )
         self.observables_ = tuple(GaugeArbitrageMarketSystem._get_market_observables(self.system_))

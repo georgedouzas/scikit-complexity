@@ -7,7 +7,7 @@
 import numpy as np
 
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver
+from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
 from ..common.assets import AssetElement, GeometricBrownianMotionInteraction
 
@@ -93,5 +93,5 @@ class CorrelatedGeometricBrownianMotionSystem(BaseSystem):
                 )
                 for index, (label, drift, volatility) in enumerate(zip(labels, self.mu, self.sigma, strict=True))
             ],
-            solver=EulerMaruyamaSolver(dt=1e-3),
+            solver=SDESolver(dt=1e-3),
         )

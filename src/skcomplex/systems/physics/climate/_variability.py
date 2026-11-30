@@ -17,7 +17,7 @@ from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import NoiseLaw, RateLaw
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver
+from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
 
@@ -103,7 +103,7 @@ class HasselmannSystem(BaseSystem):
     Fast weather noise drives a slow, damped temperature anomaly.
 
     The anomaly follows `dT = -lam T dt + sigma dW`, an Ornstein-Uhlenbeck process whose red spectrum integrates white
-    weather noise, with the stationary variance `sigma^2 / (2 lam)`. The system runs with `EulerMaruyamaSolver(dt=0.01)`
+    weather noise, with the stationary variance `sigma^2 / (2 lam)`. The system runs with `SDESolver(dt=0.01)`
     and has the anomaly `ocean.T`.
 
     Args:
@@ -168,7 +168,7 @@ class HasselmannSystem(BaseSystem):
             self.label,
             elements=[ClimateAnomalyElement('ocean', T=self.T)],
             interactions=[ClimateFeedbackInteraction('feedback', target='ocean', lam=self.lam, sigma=self.sigma)],
-            solver=EulerMaruyamaSolver(dt=0.01),
+            solver=SDESolver(dt=0.01),
         )
 
 

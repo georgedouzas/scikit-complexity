@@ -20,7 +20,7 @@ from ....core.components.laws import NoiseLaw, RateLaw
 from ....core.components.laws.utils import laplacian
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver
+from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
 
@@ -231,5 +231,5 @@ class ActivePolymerSystem(BaseSystem):
             self.label,
             elements=[chain],
             interactions=[rouse],
-            solver=EulerMaruyamaSolver(dt=0.005),
+            solver=SDESolver(dt=0.005),
         )

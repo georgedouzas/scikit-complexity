@@ -20,7 +20,7 @@ from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import inverse_helmholtz, partial
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, RK4Solver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
 from ..common.fields import AdvectionInteraction, DiffusivityInteraction
@@ -269,5 +269,5 @@ class DoubleGyreSystem(BaseSystem):
             self.label,
             elements=[basin],
             interactions=[transport, wind, viscosity],
-            solver=RK4Solver(dt=0.4),
+            solver=RungeKuttaSolver(dt=0.4),
         )

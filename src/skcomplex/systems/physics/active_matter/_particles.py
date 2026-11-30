@@ -21,7 +21,7 @@ from ....core.components.laws import NoiseLaw, RateLaw, UpdateLaw
 from ....core.components.spaces import BaseSpace, ContinuousSpace
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver, SystemView
+from ....core.engine.solvers import BaseSolver, SDESolver, SystemView
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Role
 from ..common.particles import POINTS, ActiveDiffusionInteraction, ActiveParticleElement, SelfPropulsionInteraction
@@ -617,7 +617,7 @@ class ActiveBrownianParticlesSystem(BaseSystem):
                 ActiveDiffusionInteraction('diffusion', target='swimmers', D_t=self.D_t, D_r=self.D_r),
                 SelfPropulsionInteraction('propulsion', target='swimmers', speed=self.speed),
             ],
-            solver=EulerMaruyamaSolver(dt=0.01),
+            solver=SDESolver(dt=0.01),
         )
 
 
@@ -721,7 +721,7 @@ class ChiralActiveParticlesSystem(BaseSystem):
             self.label,
             elements=[swimmers],
             interactions=[diffusion, SelfPropulsionInteraction('propulsion', target='swimmers', speed=self.speed)],
-            solver=EulerMaruyamaSolver(dt=0.01),
+            solver=SDESolver(dt=0.01),
         )
 
 
@@ -823,7 +823,7 @@ class ActiveOrnsteinUhlenbeckParticlesSystem(BaseSystem):
                     D_t=self.D_t,
                 ),
             ],
-            solver=EulerMaruyamaSolver(dt=0.01),
+            solver=SDESolver(dt=0.01),
         )
 
 
@@ -1015,7 +1015,7 @@ class DepotBrownianParticlesSystem(BaseSystem):
             self.label,
             elements=[walkers],
             interactions=[pumping],
-            solver=EulerMaruyamaSolver(dt=0.001),
+            solver=SDESolver(dt=0.001),
         )
 
 
@@ -1132,5 +1132,5 @@ class InertialActiveBrownianParticlesSystem(BaseSystem):
             self.label,
             elements=[swimmers],
             interactions=[propulsion],
-            solver=EulerMaruyamaSolver(dt=0.005),
+            solver=SDESolver(dt=0.005),
         )

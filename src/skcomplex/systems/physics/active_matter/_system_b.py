@@ -20,7 +20,7 @@ from ....core.components.laws import NoiseLaw, RateLaw
 from ....core.components.laws.utils import divergence, gradient, laplacian
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend, NumbaBackend
-from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver
+from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
 
@@ -228,6 +228,6 @@ class ActiveSystemBSystem(BaseSystem):
             self.label,
             elements=[ActiveScalarElement('fluid', phi=phi.ravel(), space=LatticeSpace(shape))],
             interactions=[currents],
-            solver=EulerMaruyamaSolver(dt=0.02),
+            solver=SDESolver(dt=0.02),
             backend=NumbaBackend(),
         )

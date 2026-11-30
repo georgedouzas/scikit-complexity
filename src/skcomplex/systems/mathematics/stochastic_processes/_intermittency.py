@@ -17,7 +17,7 @@ from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, NoiseLaw, RateLaw
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, HeunSolver
+from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
 
@@ -172,5 +172,5 @@ class OnOffIntermittencySystem(BaseSystem):
             self.label,
             elements=[IntermittentVariableElement('variables', x=self.x, size=self.n_realizations)],
             interactions=[IntermittencyInteraction('drift', target='variables', epsilon=self.epsilon, D=self.D)],
-            solver=HeunSolver(dt=0.01),
+            solver=SDESolver(method='heun', dt=0.01),
         )

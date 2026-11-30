@@ -21,7 +21,7 @@ from ....core.components.laws import BaseLaw, NoiseLaw, RateLaw
 from ....core.components.laws.utils import advection, divergence, gradient, laplacian, neighbors
 from ....core.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, RadiusNeighborhood
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver, RK4Solver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver, SDESolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Role
 from ...general.elements import PointElement
@@ -479,7 +479,7 @@ class MotilityInducedPhaseSeparationSystem(BaseSystem):
             self.label,
             elements=[swimmers],
             interactions=[*interactions, repulsion],
-            solver=EulerMaruyamaSolver(dt=0.005),
+            solver=SDESolver(dt=0.005),
         )
 
 
@@ -589,7 +589,7 @@ class LivingCrystalsSystem(BaseSystem):
             self.label,
             elements=[swimmers],
             interactions=[*interactions, repulsion, attraction],
-            solver=EulerMaruyamaSolver(dt=0.002),
+            solver=SDESolver(dt=0.002),
         )
 
 
@@ -698,7 +698,7 @@ class CuckerSmaleFlockingSystem(BaseSystem):
             elements=[birds],
             interactions=[alignment],
             space=plane,
-            solver=RK4Solver(dt=0.05),
+            solver=RungeKuttaSolver(dt=0.05),
         )
 
 
@@ -817,4 +817,4 @@ class TonerTuSystem(BaseSystem):
             sigma=self.sigma,
             D=self.D,
         )
-        self.system_ = System(self.label, elements=[flock], interactions=[flow], solver=EulerMaruyamaSolver(dt=0.02))
+        self.system_ = System(self.label, elements=[flock], interactions=[flow], solver=SDESolver(dt=0.02))

@@ -12,7 +12,7 @@ from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import where
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, CoSimulationSolver, RK4Solver
+from ....core.engine.solvers import BaseSolver, CoSimulationSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
 from ..common.metabolism import (
@@ -243,5 +243,5 @@ class RegulatoryFBASystem(BaseSystem):
                 ),
                 GrowthInteraction('growth', cell='control/cell', biomass='culture/biomass', reaction=GROWTH),
             ],
-            solver=CoSimulationSolver(sync_dt=SYNCHRONISATION, solvers={'culture': RK4Solver(dt=ODE_STEP)}),
+            solver=CoSimulationSolver(sync_dt=SYNCHRONISATION, solvers={'culture': RungeKuttaSolver(dt=ODE_STEP)}),
         )

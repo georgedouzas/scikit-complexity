@@ -21,7 +21,7 @@ from ....core.components.laws import BaseLaw, NoiseLaw, RateLaw
 from ....core.components.laws.utils import coordinate, gradient, inverse_helmholtz, maximum_entropy, moment
 from ....core.components.spaces import LatticeSpace, PhaseSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, RK4Solver, SemiLagrangianSolver, SSPRKSolver, StrangSplittingSolver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver, SemiLagrangianSolver, StrangSplittingSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
@@ -332,7 +332,7 @@ class BoltzmannEquationSystem(BaseSystem):
             self.label,
             elements=[gas],
             interactions=[stream, collide],
-            solver=StrangSplittingSolver(SemiLagrangianSolver(0.1), RK4Solver(0.05), 0.1),
+            solver=StrangSplittingSolver(SemiLagrangianSolver(0.1), RungeKuttaSolver(dt=0.05), 0.1),
         )
 
 
@@ -437,7 +437,7 @@ class EnskogSystem(BaseSystem):
             self.label,
             elements=[gas],
             interactions=[stream, collide],
-            solver=StrangSplittingSolver(SemiLagrangianSolver(0.1), RK4Solver(0.05), 0.1),
+            solver=StrangSplittingSolver(SemiLagrangianSolver(0.1), RungeKuttaSolver(dt=0.05), 0.1),
         )
 
 
@@ -544,7 +544,7 @@ class BGKEquationSystem(BaseSystem):
             self.label,
             elements=[gas],
             interactions=[stream, relax],
-            solver=StrangSplittingSolver(SSPRKSolver(), RK4Solver(0.005), 0.005),
+            solver=StrangSplittingSolver(RungeKuttaSolver(method='ssprk', dt=0.01), RungeKuttaSolver(dt=0.005), 0.005),
         )
 
 

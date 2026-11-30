@@ -19,7 +19,7 @@ from ....core.components.laws import BaseLaw, RateLaw
 from ....core.components.laws.utils import divergence, laplacian
 from ....core.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver, RK4Solver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver, SDESolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
 from ..common.traffic import CarElement, OptimalVelocityInteraction, SpeedAdaptationInteraction
@@ -315,7 +315,7 @@ class LangevinTrafficSystem(BaseSystem):
             D1=self.D1,
             road_length=self.length,
         )
-        self.system_ = System(self.label, elements=[cars], interactions=[driving], solver=EulerMaruyamaSolver(dt=0.01))
+        self.system_ = System(self.label, elements=[cars], interactions=[driving], solver=SDESolver(dt=0.01))
 
 
 class TrafficDensityEquationSystem(BaseSystem):
@@ -422,4 +422,4 @@ class TrafficDensityEquationSystem(BaseSystem):
             rho_max=self.rho_max,
             D1=self.D1,
         )
-        self.system_ = System(self.label, elements=[road], interactions=[moments], solver=RK4Solver(dt=0.1))
+        self.system_ = System(self.label, elements=[road], interactions=[moments], solver=RungeKuttaSolver(dt=0.1))

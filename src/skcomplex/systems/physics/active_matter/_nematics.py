@@ -34,7 +34,7 @@ from ....core.components.laws.utils import (
 )
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend, NumbaBackend
-from ....core.engine.solvers import BaseSolver, RK4Solver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.errors import TensorShapeError, ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
@@ -698,7 +698,7 @@ class DryActiveNematicsSystem(BaseSystem):
             self.label,
             elements=[nematic],
             interactions=interactions,
-            solver=RK4Solver(dt=0.02),
+            solver=RungeKuttaSolver(dt=0.02),
             backend=NumbaBackend(),
         )
 
@@ -920,5 +920,5 @@ class ActiveGelsSystem(BaseSystem):
             self.label,
             elements=[self._get_gel()],
             interactions=[flow],
-            solver=RK4Solver(dt=POLAR_STEP if polar else NEMATIC_STEP),
+            solver=RungeKuttaSolver(dt=POLAR_STEP if polar else NEMATIC_STEP),
         )

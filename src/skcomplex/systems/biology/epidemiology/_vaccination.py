@@ -15,7 +15,7 @@ from ....core.components import Observable
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import ObjectiveLaw
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, PontryaginSolver
+from ....core.engine.solvers import BaseSolver, OptimalControlSolver
 from ...general.dynamics import DynamicalSystem
 from ...general.dynamics.types import Equations
 
@@ -116,7 +116,7 @@ class SIRVaccinationSystem(DynamicalSystem):
 
     def _get_solver(self) -> BaseSolver:
         """Return the solver the system is tuned to."""
-        return PontryaginSolver()
+        return OptimalControlSolver(method='pontryagin')
 
     def _get_interactions(self) -> list[BaseInteraction]:
         """Return the flows between the fractions, and the burden that the vaccination rate minimises."""

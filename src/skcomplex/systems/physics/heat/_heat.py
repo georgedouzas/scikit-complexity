@@ -17,7 +17,7 @@ from sage.sets.real_set import RealSet
 from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace, CellComplexSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, IMEXEulerSolver
+from ....core.engine.solvers import BaseSolver, SplitSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Array
 from ..common.fields import DiffusivityInteraction
@@ -224,4 +224,4 @@ class HeatLShapeSystem(BaseSystem):
         mesh = CellComplexSpace(points=grid.p, cells=grid.t, boundary={'u': ('fixed', self.temperature)})
         plate = HeatElement('plate', D=self.D, space=mesh)
         conduction = DiffusivityInteraction('conduction', target='plate', state='u', coefficient=lambda s: s.target.D)
-        self.system_ = System(self.label, elements=[plate], interactions=[conduction], solver=IMEXEulerSolver(dt=0.05))
+        self.system_ = System(self.label, elements=[plate], interactions=[conduction], solver=SplitSolver(dt=0.05))

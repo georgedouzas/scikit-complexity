@@ -5,7 +5,7 @@
 
 
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, CoSimulationSolver, RK4Solver
+from ....core.engine.solvers import BaseSolver, CoSimulationSolver, RungeKuttaSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ..common.metabolism import (
@@ -143,12 +143,12 @@ class DynamicFBASystem(BaseSystem):
                     System('culture', elements=amounts),
                 ],
                 interactions=interactions,
-                solver=CoSimulationSolver(sync_dt=self.interval, solvers={'culture': RK4Solver(dt=ODE_STEP)}),
+                solver=CoSimulationSolver(sync_dt=self.interval, solvers={'culture': RungeKuttaSolver(dt=ODE_STEP)}),
             )
             return
         self.system_ = System(
             self.label,
             elements=[cell, *amounts],
             interactions=[network, *interactions],
-            solver=RK4Solver(dt=ODE_STEP),
+            solver=RungeKuttaSolver(dt=ODE_STEP),
         )

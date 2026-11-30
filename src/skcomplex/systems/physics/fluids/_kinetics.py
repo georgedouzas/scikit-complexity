@@ -20,7 +20,7 @@ from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import divergence
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, SSPRKSolver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
 
 
@@ -196,7 +196,7 @@ class WaveBreakingSystem(BaseSystem):
                     laws=lambda s: [RateLaw(s.target.k, -divergence([sqrt(s.target.g * s.target.k)]))],
                 ),
             ],
-            solver=SSPRKSolver(),
+            solver=RungeKuttaSolver(method='ssprk', dt=0.01),
         )
 
 
@@ -308,5 +308,5 @@ class DiscreteVelocityBoltzmannSystem(BaseSystem):
                     ],
                 ),
             ],
-            solver=SSPRKSolver(),
+            solver=RungeKuttaSolver(method='ssprk', dt=0.01),
         )

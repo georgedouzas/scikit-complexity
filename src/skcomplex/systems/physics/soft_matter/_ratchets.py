@@ -20,7 +20,7 @@ from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import mod, series, where
 from ....core.components.spaces import ContinuousSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver
+from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
 from ..common.particles import FrictionNoiseInteraction
@@ -251,7 +251,7 @@ class TiltedPeriodicPotentialSystem(BaseSystem):
             elements=[particles],
             interactions=[washboard, bath],
             space=ContinuousSpace(n_dim=1),
-            solver=EulerMaruyamaSolver(dt=0.005),
+            solver=SDESolver(dt=0.005),
         )
 
 
@@ -371,5 +371,5 @@ class FlashingRatchetSystem(BaseSystem):
             elements=[particles],
             interactions=[sawtooth, bath],
             space=ContinuousSpace(n_dim=1),
-            solver=EulerMaruyamaSolver(dt=0.002),
+            solver=SDESolver(dt=0.002),
         )

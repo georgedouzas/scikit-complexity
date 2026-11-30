@@ -15,7 +15,7 @@ from sage.sets.real_set import RealSet
 
 from ....core.components.elements import Element
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver
+from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
 from ...general.reactions import ReactionInteraction, ReactionNetworkSystem
 from ...general.reactions.types import ReactionTable
@@ -330,7 +330,7 @@ class ChemicalLangevinEquationSystem(BaseSystem):
                 ReactionInteraction('production', products={X: 1}, propensity=self._get_production, mode='langevin'),
                 ReactionInteraction('conversion', reactants={X: 1}, propensity=self._get_conversion, mode='langevin'),
             ],
-            solver=EulerMaruyamaSolver(dt=1e-3),
+            solver=SDESolver(dt=1e-3),
         )
 
 
@@ -404,7 +404,7 @@ class ChemicalLangevinNetworkSystem(ReactionNetworkSystem):
 
     def _get_solver(self) -> BaseSolver:
         """Return the solver the system is tuned to."""
-        return EulerMaruyamaSolver(dt=1e-3)
+        return SDESolver(dt=1e-3)
 
     def _get_species(self) -> dict[str, float]:
         """Return the initial amounts of the enzyme, substrate, complex, and product."""

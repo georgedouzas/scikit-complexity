@@ -19,7 +19,7 @@ from ....core.components.laws import NoiseLaw, RateLaw
 from ....core.components.laws.utils import both, laplacian, pulse_train, where
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver
+from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
 
@@ -280,5 +280,5 @@ class ShakenSpringBlockSystem(BaseSystem):
             self.label,
             elements=[FrictionalBlockElement('chain', x=np.zeros(self.n_blocks), space=space)],
             interactions=[friction],
-            solver=EulerMaruyamaSolver(dt=0.01),
+            solver=SDESolver(dt=0.01),
         )

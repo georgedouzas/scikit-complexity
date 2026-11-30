@@ -16,7 +16,7 @@ from sage.all__sagemath_symbolics import Expression, cos, sin
 from ....core.components.laws.utils import coordinate
 from ....core.components.spaces import LatticeSpace, PhaseSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, RK4Solver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
 from ...general.kinetics import EncounterInteraction
@@ -299,5 +299,5 @@ class BertinDrozGregoireSystem(BaseSystem):
                     noise=self.noise,
                 ),
             ],
-            solver=RK4Solver(dt=0.05),
+            solver=RungeKuttaSolver(dt=0.05),
         )

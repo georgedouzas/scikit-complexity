@@ -23,7 +23,7 @@ from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import laplacian
 from ....core.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, VelocityVerletSolver
+from ....core.engine.solvers import BaseSolver, SymplecticSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
 from ...general.gradients import GradientInteraction
@@ -455,7 +455,7 @@ class SpringChainSystem(BaseSystem):
             elements=masses,
             interactions=[*anchors, *springs],
             space=ContinuousSpace(n_dim=2),
-            solver=VelocityVerletSolver(dt=0.01),
+            solver=SymplecticSolver(dt=0.01),
         )
 
 

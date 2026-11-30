@@ -15,7 +15,7 @@ from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import ObjectiveLaw, RateLaw
 from ....core.components.spaces import ContinuousSpace, RadiusNeighborhood
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, RK4Solver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
 from ...general.elements import PointElement
@@ -293,5 +293,5 @@ class SocialForceSystem(BaseSystem):
             elements=walkers,
             interactions=interactions,
             space=corridor,
-            solver=RK4Solver(dt=0.05),
+            solver=RungeKuttaSolver(dt=0.05),
         )

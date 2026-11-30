@@ -99,8 +99,8 @@ class _BaseEstimator[ContextT](BaseEstimator, ABC):
                 The tags, known before the object is prepared.
 
         Examples:
-            >>> from skcomplex.core.engine.solvers import RK4Solver
-            >>> RK4Solver().get_tags().solver_tags.form
+            >>> from skcomplex.core.engine.solvers import RungeKuttaSolver
+            >>> RungeKuttaSolver().get_tags().solver_tags.form
             'ordinary differential equations'
         """
         return self._get_tags()
@@ -133,13 +133,13 @@ class BaseConfig[ContextT, InputT](_BaseEstimator[ContextT]):
     """An abstract engine class, such as a solver, a backend, or an observer.
 
     It stores every argument unchanged under its own name, as a scikit-learn estimator does, so `get_params`,
-    `set_params`, and `clone` work on it, such as `RK4Solver(dt=0.01).set_params(dt=0.1)`. Its method `prepare(context)`
-    checks the arguments, raising a named error for one it cannot take, and sets the attributes that end in `_`. Its
-    method `run(inputs, final=False)` does the one job of the prepared object, such as a step of a solver, and keeps
-    what it produces in attributes that end in `_`. A last call with `final=True` also frees what `prepare` took, such
-    as an open file. A subclass writes the private methods `_check`, `_prepare`, and `_run`. It is the base of the
-    solvers that step a chemical reactor, the backends that run a forest fire, and the observers that record an
-    epidemic.
+    `set_params`, and `clone` work on it, such as `RungeKuttaSolver(dt=0.01).set_params(dt=0.1)`. Its method
+    `prepare(context)` checks the arguments, raising a named error for one it cannot take, and sets the attributes that
+    end in `_`. Its method `run(inputs, final=False)` does the one job of the prepared object, such as a step of a
+    solver, and keeps what it produces in attributes that end in `_`. A last call with `final=True` also frees what
+    `prepare` took, such as an open file. A subclass writes the private methods `_check`, `_prepare`, and `_run`. It is
+    the base of the solvers that step a chemical reactor, the backends that run a forest fire, and the observers that
+    record an epidemic.
 
     Read more in the user guide, under Extend the library.
 
@@ -148,8 +148,8 @@ class BaseConfig[ContextT, InputT](_BaseEstimator[ContextT]):
 
     Examples:
         >>> from skcomplex.core.base import BaseConfig
-        >>> from skcomplex.core.engine.solvers import RK4Solver
-        >>> solver = RK4Solver(dt=0.01).set_params(dt=0.1)
+        >>> from skcomplex.core.engine.solvers import RungeKuttaSolver
+        >>> solver = RungeKuttaSolver(dt=0.01).set_params(dt=0.1)
         >>> isinstance(solver, BaseConfig), solver.dt
         (True, 0.1)
     """

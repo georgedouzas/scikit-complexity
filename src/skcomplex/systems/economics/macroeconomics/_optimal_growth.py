@@ -15,7 +15,7 @@ from ....core.components import Observable
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import ObjectiveLaw
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, CollocationSolver
+from ....core.engine.solvers import BaseSolver, OptimalControlSolver
 from ...general.dynamics import DynamicalSystem
 from ...general.dynamics.types import Equations
 
@@ -102,7 +102,7 @@ class OptimalConsumptionSystem(DynamicalSystem):
 
     def _get_solver(self) -> BaseSolver:
         """Return the solver the system is tuned to."""
-        return CollocationSolver(nodes=81)
+        return OptimalControlSolver(method_params={'nodes': 81})
 
     @staticmethod
     def _get_utility(s: SimpleNamespace) -> Expression:

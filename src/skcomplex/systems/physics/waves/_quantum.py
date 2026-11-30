@@ -22,7 +22,7 @@ from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import laplacian, local_operator
 from ....core.components.spaces import BaseSpace, LatticeSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, ETDRK4Solver
+from ....core.engine.solvers import BaseSolver, SplitSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
@@ -458,4 +458,9 @@ class SchrodingerSystem(BaseSystem):
             return
         packet = WaveFunctionElement('packet', u=psi.real, w=psi.imag, V=potential, space=space)
         evolution = SchrodingerInteraction('evolution', target='packet', D=self.D)
-        self.system_ = System(self.label, elements=[packet], interactions=[evolution], solver=ETDRK4Solver(dt=0.01))
+        self.system_ = System(
+            self.label,
+            elements=[packet],
+            interactions=[evolution],
+            solver=SplitSolver(method='etdrk4', dt=0.01),
+        )

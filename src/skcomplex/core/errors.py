@@ -74,8 +74,8 @@ class ContextError(ValidationError):
     """An error for an object prepared without the context it needs.
 
     Some objects prepare on something else, such as a solver on the compiled problem of a system, so
-    `RK4Solver().prepare()` raises it. Prepare the object inside its owner, or pass the context to `prepare`. It applies
-    alike to the solver of a pendulum, a reaction, or a flock.
+    `RungeKuttaSolver().prepare()` raises it. Prepare the object inside its owner, or pass the context to `prepare`. It
+    applies alike to the solver of a pendulum, a reaction, or a flock.
 
     Read more in the user guide, under Troubleshooting.
 
@@ -83,11 +83,11 @@ class ContextError(ValidationError):
         NotPreparedError: Raised for an object that runs before it is prepared.
 
     Examples:
-        >>> from skcomplex.core.engine.solvers import RK4Solver
-        >>> RK4Solver().prepare()
+        >>> from skcomplex.core.engine.solvers import RungeKuttaSolver
+        >>> RungeKuttaSolver().prepare()
         Traceback (most recent call last):
             ...
-        skcomplex.core.errors.ContextError: RK4Solver prepares on a compiled problem...
+        skcomplex.core.errors.ContextError: RungeKuttaSolver prepares on a compiled problem...
     """
 
 

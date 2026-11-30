@@ -12,7 +12,7 @@ import numpy as np
 from ....core.components.interactions import BaseInteraction
 from ....core.components.spaces import ContinuousSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, VelocityVerletSolver
+from ....core.engine.solvers import BaseSolver, SymplecticSolver
 from ....core.systems import BaseSystem, System
 from ..common.particles import LangevinThermostatInteraction, LennardJonesInteraction, MassPointElement
 
@@ -208,5 +208,5 @@ class LennardJonesFluidSystem(BaseSystem):
             )
         box = ContinuousSpace(extent=(size, size), boundary='periodic')
         fluid = MassPointElement('fluid', x=positions, values={"x'": velocities}, size=self.n_particles, space=box)
-        solver = VelocityVerletSolver() if self.temperature is None else 'auto'
+        solver = SymplecticSolver() if self.temperature is None else 'auto'
         self.system_ = System(self.label, elements=[fluid], interactions=interactions, space=box, solver=solver)

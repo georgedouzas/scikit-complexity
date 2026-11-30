@@ -15,7 +15,7 @@ from ....core.components import Observable
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import ObjectiveLaw
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, CollocationSolver
+from ....core.engine.solvers import BaseSolver, OptimalControlSolver
 from ...general.dynamics import DynamicalSystem
 from ...general.dynamics.types import Equations
 
@@ -106,7 +106,7 @@ class OptimalHarvestingSystem(DynamicalSystem):
 
     def _get_solver(self) -> BaseSolver:
         """Return the solver the system is tuned to."""
-        return CollocationSolver(nodes=101, scheme='trapezoidal')
+        return OptimalControlSolver(method_params={'nodes': 101, 'scheme': 'trapezoidal'})
 
     @staticmethod
     def _get_profit(s: SimpleNamespace) -> Expression:

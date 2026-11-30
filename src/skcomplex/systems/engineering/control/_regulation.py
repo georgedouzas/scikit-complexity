@@ -21,7 +21,7 @@ from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, ConstraintLaw, RateLaw, UpdateLaw
 from ....core.components.laws.utils import clip
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, RK4Solver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
@@ -399,7 +399,7 @@ class PidInvertedPendulumSystem(BaseSystem):
             self.label,
             elements=[Element('cart', values=values), Element('memory', values={'value': 0.0})],
             interactions=[controller, CartPendulumInteraction('motion', target='cart')],
-            solver=RK4Solver(dt=0.001),
+            solver=RungeKuttaSolver(dt=0.001),
         )
 
 
@@ -508,5 +508,5 @@ class LqrOscillatorSystem(BaseSystem):
             self.label,
             elements=[oscillator],
             interactions=[regulator, motion],
-            solver=RK4Solver(dt=0.001),
+            solver=RungeKuttaSolver(dt=0.001),
         )

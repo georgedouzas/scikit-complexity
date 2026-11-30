@@ -19,7 +19,7 @@ from ....core.components.interactions import Interaction
 from ....core.components.laws import EventLaw, RateLaw
 from ....core.components.laws.utils import periodic_guard
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, ScipyODESolver, Yoshida4Solver
+from ....core.engine.solvers import BaseSolver, ScipyODESolver, SymplecticSolver
 from ....core.errors import ParameterError
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
@@ -531,7 +531,7 @@ class HenonHeilesSystem(BaseSystem):
                     hamiltonian=self._get_henon_heiles_hamiltonian,
                 ),
             ],
-            solver=Yoshida4Solver(dt=0.01),
+            solver=SymplecticSolver(order=4, dt=0.01),
         )
 
 
@@ -1048,7 +1048,12 @@ class NuclearQuadrupoleSystem(BaseSystem):
         super()._prepare(context)
         nucleus = QuadrupoleElement('nucleus', q1=self.q1, q2=self.q2, p1=self.p1, p2=self.p2, B=self.B)
         motion = QuadrupoleMotionInteraction('motion', target='nucleus')
-        self.system_ = System(self.label, elements=[nucleus], interactions=[motion], solver=Yoshida4Solver(dt=0.01))
+        self.system_ = System(
+            self.label,
+            elements=[nucleus],
+            interactions=[motion],
+            solver=SymplecticSolver(order=4, dt=0.01),
+        )
 
 
 class TodaInteraction(Interaction):

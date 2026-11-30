@@ -17,7 +17,7 @@ from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw, UpdateLaw
 from ....core.components.laws.utils import both, where
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, RK4Solver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
 
@@ -342,5 +342,5 @@ class FrictionOscillatorSystem(BaseSystem):
             self.label,
             elements=[Element('mass', values={'x': self.x, 'v': self.v, 'm': self.m})],
             interactions=[friction],
-            solver=RK4Solver(dt=0.005),
+            solver=RungeKuttaSolver(dt=0.005),
         )

@@ -15,7 +15,7 @@ from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import laplacian
 from ....core.components.spaces import LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, IMEXEulerSolver
+from ....core.engine.solvers import BaseSolver, SplitSolver
 from ....core.systems import BaseSystem, System
 from ..common.metabolism import (
     BiomassElement,
@@ -51,7 +51,7 @@ class CometsSystem(BaseSystem):
 
     It needs the extra `metabolism`.
 
-    Run with `IMEXEulerSolver`, every step is a growth step and then a diffusion step, the two steps that COMETS
+    Run with `SplitSolver`, every step is a growth step and then a diffusion step, the two steps that COMETS
     alternates (Raman 2021, Section 11.1.3.4). The growth step solves the program of every site that holds biomass and
     applies the update rules of Harcombe et al. (2014). The diffusion step solves one implicit Euler system, where
     Harcombe et al. use an alternating direction implicit scheme. Biomass and glucose both diffuse, as in Harcombe et
@@ -220,5 +220,5 @@ class CometsSystem(BaseSystem):
                 ),
             ],
             space=space,
-            solver=IMEXEulerSolver(dt=STEP),
+            solver=SplitSolver(dt=STEP),
         )

@@ -19,7 +19,7 @@ from ....core.components.laws import JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ....core.components.laws.utils import draw
 from ....core.components.spaces import ContinuousSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver, FractionalEulerMaruyamaSolver, RK4Solver
+from ....core.engine.solvers import BaseSolver, FractionalEulerMaruyamaSolver, RungeKuttaSolver, SDESolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
 
@@ -635,7 +635,7 @@ class LevyWalkSystem(BaseSystem):
             elements=[walkers],
             interactions=[turns],
             space=ContinuousSpace(n_dim=self.n_dim),
-            solver=RK4Solver(dt=0.5),
+            solver=RungeKuttaSolver(dt=0.5),
         )
 
 
@@ -725,7 +725,7 @@ class AnnealedTransientTimeMotionSystem(BaseSystem):
             elements=[walkers],
             interactions=[changes],
             space=ContinuousSpace(n_dim=self.n_dim),
-            solver=EulerMaruyamaSolver(dt=0.5),
+            solver=SDESolver(dt=0.5),
         )
 
 

@@ -24,7 +24,7 @@ from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.spaces import ContinuousSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, RK4Solver, Yoshida4Solver
+from ....core.engine.solvers import BaseSolver, RungeKuttaSolver, SymplecticSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
@@ -402,7 +402,7 @@ class TwoBodyOrbitSystem(BaseSystem):
                     hamiltonian=self._get_kepler_hamiltonian,
                 ),
             ],
-            solver=Yoshida4Solver(),
+            solver=SymplecticSolver(order=4),
         )
 
 
@@ -661,7 +661,7 @@ class RestrictedThreeBodySystem(BaseSystem):
             mu=self.mu,
         )
         motion = RotatingFrameMotionInteraction('motion', target='body')
-        self.system_ = System(self.label, elements=[body], interactions=[motion], solver=RK4Solver())
+        self.system_ = System(self.label, elements=[body], interactions=[motion], solver=RungeKuttaSolver())
 
 
 class SitnikovSystem(BaseSystem):

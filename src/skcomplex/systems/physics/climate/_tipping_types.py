@@ -19,7 +19,7 @@ from ....core.components.interactions import Interaction
 from ....core.components.laws import NoiseLaw, RateLaw
 from ....core.components.laws.utils import ramp
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver, EulerMaruyamaSolver
+from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Role
@@ -512,7 +512,7 @@ class SuteraFraedrichTippingSystem(BaseSystem):
             a_ini=values['a_ini'],
             nu=values['nu'] if self.nu is None else self.nu,
         )
-        self.system_ = System(self.label, elements=[earth], interactions=[balance], solver=EulerMaruyamaSolver(dt=0.05))
+        self.system_ = System(self.label, elements=[earth], interactions=[balance], solver=SDESolver(dt=0.05))
 
 
 class RampedStochasticFoldSystem(BaseSystem):
@@ -620,7 +620,7 @@ class RampedStochasticFoldSystem(BaseSystem):
             phi1=self.phi1,
             rate=self.rate,
         )
-        self.system_ = System(self.label, elements=[fold], interactions=[ramped], solver=EulerMaruyamaSolver(dt=0.01))
+        self.system_ = System(self.label, elements=[fold], interactions=[ramped], solver=SDESolver(dt=0.01))
 
 
 class LeadingFollowingCascadeSystem(BaseSystem):
@@ -777,5 +777,5 @@ class LeadingFollowingCascadeSystem(BaseSystem):
             self.label,
             elements=[leader, follows],
             interactions=[ramped, forcing],
-            solver=EulerMaruyamaSolver(dt=0.01),
+            solver=SDESolver(dt=0.01),
         )
