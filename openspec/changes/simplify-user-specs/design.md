@@ -1015,3 +1015,6 @@ such as `Lars.method`. References sit in the docstring's References section, nev
   `fit` plus `predict`. Systems have `prepare` and `simulate`, the engine classes (solvers, backends, observers,
   translators) have `prepare` and `run`, both public, and components have `prepare` only. This replaces an earlier
   plan of the same day to make the engine `run` private and give users functions in its place, which is dropped.
+- The action of the engine classes is named `apply` with the private hook `_apply`, decided by the user on 2026-11-30,
+  replacing `run` and `_run`. A solver, backend, observer or translator is applied to its input. Extenders write
+  `_check`, `_prepare` and `_apply`, and the public `prepare` and `apply` call them, as `prepare` calls `_prepare`.

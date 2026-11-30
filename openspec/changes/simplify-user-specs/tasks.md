@@ -112,4 +112,6 @@
   - [ ] 8.3.3 Components: one time class, neighbourhoods as one option, private configuration and `visual` (T3, T4,
         C2, C5)
   - [ ] 8.3.4 Engine merges and the approved moves (T5 to T9)
+  - [ ] 8.3.6 Rename the action of the engine classes `run` to `apply` and its hook `_run` to `_apply`, with every call
+        site, test, doc page and the extension guide, after 8.3.2 and 8.3.4
   - [ ] 8.3.5 Run settings as constructor parameters and catalog metadata off the class, in wave 3 (C1, C4)
