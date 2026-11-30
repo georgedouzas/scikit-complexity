@@ -14,7 +14,7 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
 from ....core.components.elements import Element
-from ....core.components.spaces import BaseSpace, LatticeSpace, RadiusNeighborhood
+from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -144,7 +144,7 @@ class EarthquakesSystem(BaseSystem):
                     share=self.alpha,
                     mode='reset',
                     drive=self._load,
-                    neighborhood=RadiusNeighborhood(1, metric='manhattan', center=True),
+                    neighborhood=Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True}),
                 ),
             ],
         )

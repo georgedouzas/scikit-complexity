@@ -46,7 +46,7 @@ class NetworkNodeElement(Element):
         [1.0, 2.0, 1.0]
     """
 
-    visual = ('agents', {'color_by': 'community'})
+    _visual = ('agents', {'color_by': 'community'})
 
     def __init__(
         self,

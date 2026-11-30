@@ -112,7 +112,7 @@ class GlycolysisInteraction(Interaction):
         15
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)
@@ -307,7 +307,7 @@ class GeneralizedMassActionInteraction(Interaction):
         (1, 2)
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,

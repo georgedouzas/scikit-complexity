@@ -57,7 +57,7 @@ class TrappedSphereElement(Element):
         [3.0, 0.0]
     """
 
-    visual = SPHERES
+    _visual = SPHERES
 
     def __init__(
         self,

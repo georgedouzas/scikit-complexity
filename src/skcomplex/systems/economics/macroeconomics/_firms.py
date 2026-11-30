@@ -141,8 +141,8 @@ class InvestmentInteraction(Interaction):
         'firms'
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)

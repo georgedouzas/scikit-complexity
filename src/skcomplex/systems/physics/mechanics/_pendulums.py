@@ -130,7 +130,7 @@ class CartPendulumElement(Element):
         5.0
     """
 
-    visual = ('bodies', {'positions': _get_cart_and_bob, 'rods': True, 'traced': [1]})
+    _visual = ('bodies', {'positions': _get_cart_and_bob, 'rods': True, 'traced': [1]})
 
     def __init__(
         self,
@@ -276,7 +276,7 @@ class DoublePendulumElement(Element):
         2.0
     """
 
-    visual = (
+    _visual = (
         'bodies',
         {'positions': _get_double_bobs, 'pivot': (0.0, 0.0), 'rods': True, 'traced': [1]},
     )
@@ -579,7 +579,7 @@ class MagnetInteraction(Interaction):
         1.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -753,7 +753,7 @@ class PendulumSpringInteraction(Interaction):
         2.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -817,7 +817,7 @@ class SupportSpringInteraction(Interaction):
         2.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -1432,7 +1432,7 @@ class BulletImpactInteraction(Interaction):
         'pendulum'
     """
 
-    law_classes = (RateLaw, EventLaw)
+    _law_classes = (RateLaw, EventLaw)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)

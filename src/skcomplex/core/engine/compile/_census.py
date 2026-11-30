@@ -41,7 +41,7 @@ from ...components.laws.utils._operators import _OperatorFunction
 from ...components.laws.utils._reductions import hyperedges_in, neighborhoods_in, reductions_in
 from ...components.laws.utils._relaxations import relaxation_of
 from ...components.laws.utils._tensors import distribute_operators
-from ...components.spaces import CellComplexSpace, LatticeSpace, RadiusNeighborhood
+from ...components.spaces import CellComplexSpace, LatticeSpace, Neighborhood
 from ...enums import ElementKind, FormKind, VariableKind
 from ...errors import RoleElementError, SkcomplexError, TensorShapeError, TensorSymmetryError, ValidationError
 from ...types import ProcessKey
@@ -1272,7 +1272,7 @@ class CensusPass(BasePass):
         else:
             values = tuple((getattr(metropolis, 'values', None) or {}).get(name, ()))
             move = _Move(law.targets, kind, values, getattr(metropolis, 'width', 1.0))
-        over = getattr(metropolis, 'neighborhood', None) or RadiusNeighborhood(1, metric='manhattan')
+        over = getattr(metropolis, 'neighborhood', None) or Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'})
         sampler = _Sampler(
             getattr(metropolis, 'rule', 'metropolis'),
             1.0,

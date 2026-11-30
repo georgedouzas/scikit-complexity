@@ -15,7 +15,7 @@ from sage.all__sagemath_symbolics import Expression
 from sage.modules.free_module_element import FreeModuleElement
 from shapely import Polygon
 
-from .spaces import DelaunayNeighborhood
+from .spaces import Neighborhood
 
 type Target = Expression | FreeModuleElement
 type Process = str | tuple[str, ...] | Expression | FreeModuleElement | None
@@ -104,7 +104,7 @@ class AgentViewProtocol(Protocol):
         radius: float | None = None,
         layer: str | None = None,
         group: str | None = None,
-        over: DelaunayNeighborhood | None = None,
+        over: Neighborhood | None = None,
     ) -> Sequence[AgentViewProtocol]:
         """Return the other agents in the neighbouring cells or nodes, or nearby in space.
 

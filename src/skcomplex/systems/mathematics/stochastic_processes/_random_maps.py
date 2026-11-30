@@ -73,9 +73,9 @@ class RandomBranchMapInteraction(Interaction):
         0.3
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
-    draws = True
+    _draws = True
 
     def __init__(self, label: str, *, target: Role = 'orbits', p1: float = 0.5, mu: float = 1.0) -> None:
         super().__init__(label)

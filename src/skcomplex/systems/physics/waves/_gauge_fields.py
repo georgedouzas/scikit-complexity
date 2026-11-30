@@ -61,7 +61,7 @@ class GaugeLinkElement(Element):
         0.5
     """
 
-    visual = ('cell', {'state': 'theta'})
+    _visual = ('cell', {'state': 'theta'})
 
     def __init__(
         self,
@@ -102,7 +102,7 @@ class MaxwellLinkElement(Element):
         0.5
     """
 
-    visual = ('cell', {'state': 'A'})
+    _visual = ('cell', {'state': 'A'})
 
     def __init__(
         self,
@@ -166,7 +166,7 @@ class MaxwellInteraction(Interaction):
         'links'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)

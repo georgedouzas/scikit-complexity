@@ -99,7 +99,7 @@ class BooleanFunctionInteraction(Interaction):
         (0, 0, 0, 1)
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -211,9 +211,9 @@ class NoisyMajorityInteraction(Interaction):
         'nodes'
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

@@ -96,7 +96,7 @@ class AssemblyDiscoveryInteraction(Interaction):
         1.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role, N0: float = 1.0) -> None:
         super().__init__(label)
@@ -190,9 +190,9 @@ class PolymerJoiningInteraction(Interaction):
         'directed'
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, polymers: Role, mode: str = 'undirected') -> None:
         super().__init__(label)

@@ -81,7 +81,7 @@ class PathCellElement(Element):
         0.0
     """
 
-    visual = ('image', {'states': ('cell',), 'low': 0.0, 'high': 'cells - 1'})
+    _visual = ('image', {'states': ('cell',), 'low': 0.0, 'high': 'cells - 1'})
 
     def __init__(
         self,

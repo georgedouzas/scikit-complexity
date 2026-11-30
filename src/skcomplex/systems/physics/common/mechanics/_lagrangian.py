@@ -50,7 +50,7 @@ class LagrangianInteraction(Interaction):
         -0.1
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     @abstractmethod
     def _get_coordinates(self, context: SimpleNamespace) -> list[Expression]:

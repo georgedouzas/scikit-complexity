@@ -89,7 +89,7 @@ class GiantComponentInteraction(Interaction):
         'links'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -150,9 +150,9 @@ class TriadicRegulationInteraction(Interaction):
         'hyperedges'
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

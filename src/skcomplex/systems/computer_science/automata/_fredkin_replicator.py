@@ -11,7 +11,7 @@ from collections.abc import Sequence
 import numpy as np
 import numpy.typing as npt
 
-from ....core.components.spaces import LatticeSpace, RadiusNeighborhood
+from ....core.components.spaces import LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -97,7 +97,7 @@ class FredkinReplicatorSystem(BaseSystem):
             target='cells',
             born=(1, 3),
             survive=(1, 3),
-            neighborhood=RadiusNeighborhood(1, metric='manhattan'),
+            neighborhood=Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'}),
         )
         self.system_ = System(
             self.label,

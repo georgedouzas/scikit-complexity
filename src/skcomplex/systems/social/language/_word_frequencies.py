@@ -61,7 +61,7 @@ class WordElement(Element):
         1.0
     """
 
-    visual = ('histograms', {'color_by': 'probability'})
+    _visual = ('histograms', {'color_by': 'probability'})
 
     def __init__(
         self,
@@ -98,7 +98,7 @@ class LeastEffortInteraction(Interaction):
         'words'
     """
 
-    law_classes = (ConstraintLaw,)
+    _law_classes = (ConstraintLaw,)
 
     def __init__(
         self,

@@ -63,7 +63,7 @@ class SupplierElement(Element):
         6.0
     """
 
-    visual = ('agents', {'color_by': 'adopted', 'color_range': (0.0, 1.0)})
+    _visual = ('agents', {'color_by': 'adopted', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,

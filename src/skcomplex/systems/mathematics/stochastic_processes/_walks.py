@@ -92,8 +92,8 @@ class MemoryStepInteraction(Interaction):
         0.3
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
     def __init__(self, label: str, *, target: Role = 'walkers', alpha: float = 0.5, sigma: float = 1.0) -> None:
         super().__init__(label)
@@ -176,8 +176,8 @@ class PersistentStepInteraction(Interaction):
         0.9
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
     def __init__(self, label: str, *, target: Role = 'walkers', persistence: float = 0.8) -> None:
         super().__init__(label)
@@ -257,7 +257,7 @@ class RandomStepInteraction(Interaction):
         0.7
     """
 
-    law_classes = (JumpLaw,)
+    _law_classes = (JumpLaw,)
 
     def __init__(self, label: str, *, target: Role = 'walkers', rate: float = 1.0, bias: float = 0.5) -> None:
         super().__init__(label)
@@ -309,8 +309,8 @@ class DiscreteStepInteraction(Interaction):
         (0, 10)
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
     def __init__(
         self,
@@ -404,7 +404,7 @@ class WeakeningForceInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw, NoiseLaw)
+    _law_classes = (RateLaw, NoiseLaw)
 
     def __init__(
         self,
@@ -465,7 +465,7 @@ class AgeingWalkerElement(Element):
         3.0
     """
 
-    visual = ('agents', {'color_by': 'x'})
+    _visual = ('agents', {'color_by': 'x'})
 
     def __init__(
         self,
@@ -504,8 +504,8 @@ class AgeingStepInteraction(Interaction):
         0.5
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
     def __init__(self, label: str, *, target: Role = 'walkers', p: float = 0.5, nu: float = 1.0) -> None:
         super().__init__(label)

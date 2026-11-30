@@ -64,7 +64,7 @@ class StrategyElement(Element):
         3
     """
 
-    visual = ('agents', {'color_by': 'score'})
+    _visual = ('agents', {'color_by': 'score'})
 
     def __init__(
         self,
@@ -114,7 +114,7 @@ class RoomCleaningInteraction(Interaction):
         10
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -260,7 +260,7 @@ class AgedStrategyElement(StrategyElement):
         3
     """
 
-    visual = ('agents', {'color_by': 'score'})
+    _visual = ('agents', {'color_by': 'score'})
 
     def __init__(
         self,
@@ -311,7 +311,7 @@ class CircumstanceInteraction(Interaction):
         7
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

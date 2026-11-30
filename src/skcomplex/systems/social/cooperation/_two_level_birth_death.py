@@ -112,9 +112,9 @@ class TwoLevelBirthDeathInteraction(Interaction):
         20
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

@@ -54,7 +54,7 @@ class PointElement(Element):
         1.0
     """
 
-    visual = ('points', {'position': 'x'})
+    _visual = ('points', {'position': 'x'})
 
     def __init__(
         self,

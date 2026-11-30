@@ -76,7 +76,7 @@ class HistogramVisual(AgentsVisual):
         20
     """
 
-    numeric_options = ('color_range', 'radius', 'bins')
+    _numeric_options = ('color_range', 'radius', 'bins')
 
     def __init__(
         self,

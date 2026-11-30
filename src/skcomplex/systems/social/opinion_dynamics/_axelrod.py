@@ -70,7 +70,7 @@ class VillageElement(Element):
         4
     """
 
-    visual = ('agents', {'color_by': 'culture'})
+    _visual = ('agents', {'color_by': 'culture'})
 
     def __init__(
         self,

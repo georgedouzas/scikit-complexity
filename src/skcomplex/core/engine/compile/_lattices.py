@@ -28,12 +28,11 @@ from ...components.laws._local_rule import (
 from ...components.laws._sample import _Move, _SampleLaw, _Sampler, _SiteObjective
 from ...components.laws.utils._reductions import neighborhoods_in
 from ...components.spaces import (
-    AdjacencyNeighborhood,
     BaseNeighborhood,
     BaseSpace,
     CellComplexSpace,
-    CofaceNeighborhood,
     LatticeSpace,
+    Neighborhood,
     NetworkSpace,
 )
 from ...errors import SpaceError, ValidationError
@@ -517,7 +516,9 @@ class LatticeProblemPass(BasePass):
         """
         replacements = {}
         for reduction in neighborhoods_in(expression):
-            if reduction.kind != 'sum' or not isinstance(reduction.over, CofaceNeighborhood):
+            if reduction.kind != 'sum' or not (
+                isinstance(reduction.over, Neighborhood) and reduction.over.kind == 'coface'
+            ):
                 error_msg = f'{owner} reduce {reduction.call}, but a local objective on cofaces only sums over them.'
                 raise ValidationError(error_msg)
             inner = SR(reduction.argument) if reduction.weight is None else SR(reduction.weight) * reduction.argument
@@ -867,7 +868,7 @@ class LatticeProblemPass(BasePass):
         if not isinstance(over, BaseNeighborhood) or (
             over._get_offsets(target.space.n_dim_) is None
             and over._get_slots() is None
-            and not isinstance(over, AdjacencyNeighborhood)
+            and not (isinstance(over, Neighborhood) and over.kind == 'adjacency')
         ):
             error_msg = (
                 f'{owner} sum over a {type(over).__name__}. Sum over a lattice, adjacency, or memory neighbourhood.'
@@ -948,8 +949,9 @@ class LatticeProblemPass(BasePass):
                 'from.'
             )
             raise ValidationError(error_msg)
-        cofaces = isinstance(objective.over, CofaceNeighborhood) or any(
-            isinstance(item.over, CofaceNeighborhood) for item in neighborhoods_in(objective.expression)
+        cofaces = (isinstance(objective.over, Neighborhood) and objective.over.kind == 'coface') or any(
+            isinstance(item.over, Neighborhood) and item.over.kind == 'coface'
+            for item in neighborhoods_in(objective.expression)
         )
         if cofaces and move.kind == 'cluster':
             error_msg = f'{owner} make cluster moves on a sum over cofaces. Use a rotate or a random-value move.'

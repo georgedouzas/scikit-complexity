@@ -5,13 +5,7 @@ import numpy as np
 import pytest
 
 from skcomplex.core.components.elements import Element
-from skcomplex.core.components.spaces import (
-    AdjacencyNeighborhood,
-    BaseSpace,
-    LatticeSpace,
-    NetworkSpace,
-    RadiusNeighborhood,
-)
+from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
@@ -86,7 +80,7 @@ def test_redistribution_keeps_the_grains_inside_a_periodic_lattice():
         2,
         1,
         share=1,
-        neighborhood=RadiusNeighborhood(1, metric='manhattan', center=True),
+        neighborhood=Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True}),
     )
     assert trajectory.states[-1].tolist() == [1.0] * 5
     (event,) = trajectory.events
@@ -102,7 +96,7 @@ def test_reset_passes_a_fraction_of_the_relaxed_state_to_the_neighbours():
         1.0,
         1,
         share=0.5,
-        neighborhood=AdjacencyNeighborhood(center=True),
+        neighborhood=Neighborhood('adjacency', {'center': True}),
         mode='reset',
     )
     assert np.allclose(trajectory.states[-1], [0.6, 0.0, 0.7])
@@ -160,8 +154,8 @@ def test_random_neighbors_keep_each_grain_with_the_conservation():
     [
         ({'mode': 'flip'}, 'Unknown mode'),
         ({'drive': 1.0}, 'callable'),
-        ({'neighborhood': RadiusNeighborhood(1, metric='manhattan')}, 'center=True'),
-        ({'mode': 'random', 'neighborhood': AdjacencyNeighborhood(center=True)}, 'lattice neighbourhood'),
+        ({'neighborhood': Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'})}, 'leaves out the member'),
+        ({'mode': 'random', 'neighborhood': Neighborhood('adjacency', {'center': True})}, 'lattice neighbourhood'),
         ({'mode': 'random', 'threshold': 3.0, 'share': 2.0}, 'divides the threshold'),
         ({'neighbors': 'ring'}, 'Unknown neighbors'),
         ({'neighbors': 'random', 'mode': 'reset', 'share': 0.5}, "mode 'reset'"),

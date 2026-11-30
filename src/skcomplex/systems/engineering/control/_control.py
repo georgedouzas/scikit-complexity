@@ -50,7 +50,7 @@ class HeatCapacityInteraction(Interaction):
         200000.0
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ConstraintLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ConstraintLaw,)
 
     def __init__(self, label: str, *, node: Role, C: Annotated[float, POSITIVE] = 1.0) -> None:
         super().__init__(label)
@@ -91,7 +91,7 @@ class ThermalConductorInteraction(Interaction):
         2.0
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ConstraintLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ConstraintLaw,)
 
     def __init__(self, label: str, *, a: Role, b: Role, G: Annotated[float, POSITIVE] = 1.0) -> None:
         super().__init__(label)
@@ -134,7 +134,7 @@ class ConvectionInteraction(Interaction):
         5.0
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ConstraintLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ConstraintLaw,)
 
     def __init__(
         self,
@@ -249,7 +249,7 @@ class SwitchInteraction(Interaction):
         1
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (EventLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (EventLaw,)
 
     def __init__(
         self,

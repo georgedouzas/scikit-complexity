@@ -341,10 +341,11 @@ replicator dynamics are therefore derived symbolically. A larger group raises an
 ## Pair interactions
 
 This section adds forces between members that depend on their distance, such as the forces between the atoms of a
-liquid. An [`Interaction`](../core_components/interactions.md#interaction) with `within=RadiusNeighborhood(r)` gives
-them. Here 100 atoms on a square grid of spacing 1.2 interact through the Lennard-Jones potential `4 (r^-12 - r^-6)`,
-cut off at the distance 2.5. Its force on the first atom of a pair is minus its derivative times the unit vector from
-the second atom, `24 (2 r^-12 - r^-6) d / r^2` for the gap `d`, and the second atom feels the opposite force.
+liquid. An [`Interaction`](../core_components/interactions.md#interaction) with
+`within=Neighborhood('radius', {'radius': r})` gives them. Here 100 atoms on a square grid of spacing 1.2 interact
+through the Lennard-Jones potential `4 (r^-12 - r^-6)`, cut off at the distance 2.5. Its force on the first atom of a
+pair is minus its derivative times the unit vector from the second atom, `24 (2 r^-12 - r^-6) d / r^2` for the gap `d`,
+and the second atom feels the opposite force.
 
 ```python
 import numpy as np
@@ -353,7 +354,7 @@ from sage.all__sagemath_symbolics import sqrt
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.spaces import ContinuousSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.core.systems import System
 
 
@@ -369,7 +370,10 @@ positions = np.stack(np.meshgrid(side, side), axis=-1).reshape(-1, 2)
 plane = ContinuousSpace(n_dim=2)
 atoms = Element('atoms', values={'x': positions}, size=100, space=plane)
 pairs = Interaction(
-    'lj', roles={'first': 'atoms', 'second': 'atoms'}, within=RadiusNeighborhood(2.5), laws=lennard_jones
+    'lj',
+    roles={'first': 'atoms', 'second': 'atoms'},
+    within=Neighborhood('radius', {'radius': 2.5}),
+    laws=lennard_jones,
 )
 liquid = System(elements=[atoms], interactions=[pairs], space=plane).prepare()
 liquid.simulate(until=1, dt=0.05).get_values('atoms.x').shape

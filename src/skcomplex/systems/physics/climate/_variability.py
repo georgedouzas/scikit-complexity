@@ -70,7 +70,7 @@ class ClimateFeedbackInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw, NoiseLaw)
+    _law_classes = (RateLaw, NoiseLaw)
 
     def __init__(
         self,
@@ -197,7 +197,7 @@ class DelayedOscillatorInteraction(Interaction):
         4.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role, alpha: float = 0.75, delta: float = 6.0) -> None:
         super().__init__(label)

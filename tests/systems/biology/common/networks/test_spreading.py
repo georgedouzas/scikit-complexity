@@ -74,4 +74,4 @@ def test_check_rejects_unknown_forms_and_equal_values(arguments, match):
 
 def test_spreading_moves_the_state_by_jumps():
     """Test that spreading moves the discrete state between its values by jumps at a rate."""
-    assert SpreadingInteraction.law_classes == (JumpLaw,)
+    assert SpreadingInteraction._law_classes == (JumpLaw,)

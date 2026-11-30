@@ -17,11 +17,7 @@ from sage.symbolic.function import SymbolicFunction
 from ....enums import ComponentReductionKind, PathReductionKind
 from ....errors import ValidationError
 from ....types import AnyArray
-from ...spaces import (
-    BaseNeighborhood,
-    NearestNeighborhood,
-    RadiusNeighborhood,
-)
+from ...spaces import BaseNeighborhood, Neighborhood
 from ...spaces._lattice import BOUNDARIES
 from .._reduction import _HyperedgeReduction, _NeighborReduction, _Reduction
 from ._conditions import both
@@ -430,10 +426,11 @@ def neighbors(
     The expression is written for one neighbour, with `namespace.other` holding the values of the neighbour and
     `namespace` those of the member that reads the result, such as `neighbors(sin(s.other.theta - s.theta))` for the
     pull of every neighbour on the phase of an oscillator. The neighbours are those of the network by default, of a
-    layer with `AdjacencyNeighborhood(layer=label)`, of a lattice neighbourhood, or in a continuous
-    space those within a distance, `RadiusNeighborhood(r)`, inside a cone, `RadiusNeighborhood(r, angle=angle)`, or the
-    nearest, `NearestNeighborhood(k)`. A member without neighbours gets 0. It couples oscillators on a network, aligns
-    the headings of birds in a flock, and lets players copy their most successful neighbour.
+    layer with `Neighborhood('adjacency', {'layer': label})`, of a lattice neighbourhood, or in a continuous space those
+    within a distance, `Neighborhood('radius', {'radius': r})`, inside a cone,
+    `Neighborhood('radius', {'radius': r, 'angle': angle})`, or the nearest, `Neighborhood('nearest', {'k': k})`. A
+    member without neighbours gets 0. It couples oscillators on a network, aligns the headings of birds in a flock, and
+    lets players copy their most successful neighbour.
 
     Read more in the user guide, under Laws.
 
@@ -473,16 +470,16 @@ def neighbors(
     Examples:
         >>> from sage.all__sagemath_symbolics import sin, var
         >>> from skcomplex.core.components.laws.utils import neighbors
-        >>> from skcomplex.core.components.spaces import RadiusNeighborhood
-        >>> neighbors(sin(var('theta_other')), neighborhood=RadiusNeighborhood(1.0), kind='mean')
-        neighbors(sin(theta_other), neighborhood=RadiusNeighborhood(radius=1.0), kind='mean')
+        >>> from skcomplex.core.components.spaces import Neighborhood
+        >>> neighbors(sin(var('theta_other')), neighborhood=Neighborhood('radius', {'radius': 1.0}), kind='mean')
+        neighbors(sin(theta_other), neighborhood=Neighborhood(kind='radius', kind_params={'radius': 1.0}), kind='mean')
     """
     if kind == 'each':
         items = neighborhood._get_slots() if isinstance(neighborhood, BaseNeighborhood) else None
         if items is None:
             error_msg = (
                 f"The reduction 'each' reads a neighbourhood whose offsets are known before its lattice, such as a "
-                f'LatticeNeighborhood, or a memory neighbourhood, not {neighborhood!r}.'
+                f'lattice Neighborhood, or a memory neighbourhood, not {neighborhood!r}.'
             )
             raise ValidationError(error_msg)
         return vector(SR, [NEIGHBOR(expression, index) for index in range(len(items))])
@@ -517,9 +514,10 @@ def hyperedges(
     all its members, which `reduction` sums with `over=namespace.members`, and `namespace` those of the reading member,
     such as `hyperedges(sin(s.others[0].theta + s.others[1].theta - 2 * s.theta), size=3)` for a coupling of oscillators
     in triangles. The hyperedges are those of the network by default, and in a continuous space with
-    `neighborhood=RadiusNeighborhood(r)` or `NearestNeighborhood(k)` they are the member with every set of `size - 1` of
-    its current neighbours, for a size of at most 5. A member without hyperedges gets 0. It couples oscillators in
-    groups, spreads a rumour that needs two sources, and models a group of three animals that forage together.
+    `neighborhood=Neighborhood('radius', {'radius': r})` or `Neighborhood('nearest', {'k': k})` they are the member with
+    every set of `size - 1` of its current neighbours, for a size of at most 5. A member without hyperedges gets 0. It
+    couples oscillators in groups, spreads a rumour that needs two sources, and models a group of three animals that
+    forage together.
 
     Read more in the user guide, under Laws.
 
@@ -567,10 +565,11 @@ def hyperedges(
     ):
         error_msg = f'A hyperedge reduction takes a size of 2 or more, or None for every size, not {size!r}.'
         raise ValidationError(error_msg)
-    if neighborhood is not None and not isinstance(neighborhood, RadiusNeighborhood | NearestNeighborhood):
+    metric = isinstance(neighborhood, Neighborhood) and neighborhood.kind in ('radius', 'nearest')
+    if neighborhood is not None and not metric:
         error_msg = (
             f'A hyperedge reduction runs over the neighbours of a continuous space, not {neighborhood!r}. Give a '
-            'RadiusNeighborhood or a NearestNeighborhood.'
+            "Neighborhood of the kind 'radius' or 'nearest'."
         )
         raise ValidationError(error_msg)
     if neighborhood is not None and size is None:

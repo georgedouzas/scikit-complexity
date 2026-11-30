@@ -157,7 +157,7 @@ class CellCycleInvasionInteraction(Interaction):
         8
     """
 
-    law_classes = (JumpLaw,)
+    _law_classes = (JumpLaw,)
 
     def __init__(self, label: str, *, target: Role, offsets: tuple[int, ...]) -> None:
         super().__init__(label)

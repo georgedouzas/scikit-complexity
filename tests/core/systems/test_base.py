@@ -146,7 +146,7 @@ def test_prepare_exposes_what_the_built_system_learned() -> None:
 class CountInteraction(Interaction):
     """Interaction that adds one to a count at every step."""
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role = 'counter') -> None:
         super().__init__(label)

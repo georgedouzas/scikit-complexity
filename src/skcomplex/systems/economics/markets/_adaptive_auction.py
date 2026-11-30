@@ -59,7 +59,7 @@ class AdaptiveTraderElement(Element):
         3
     """
 
-    visual = ('agents', {'color_by': 'quote'})
+    _visual = ('agents', {'color_by': 'quote'})
 
     def __init__(
         self,
@@ -110,13 +110,13 @@ class AdaptiveAuctionInteraction(PolicyRuleInteraction[SystemView]):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import AdaptiveAuctionInteraction
-        >>> AdaptiveAuctionInteraction('auction', buyers='buyers', sellers='sellers').reports
-        ('price', 'volume', 'mean_bid', 'mean_ask')
+        >>> AdaptiveAuctionInteraction('auction', buyers='buyers', sellers='sellers').label
+        'auction'
     """
 
-    draws = True
+    _draws = True
 
-    reports: ClassVar[tuple[str, ...]] = ('price', 'volume', 'mean_bid', 'mean_ask')
+    _reports: ClassVar[tuple[str, ...]] = ('price', 'volume', 'mean_bid', 'mean_ask')
 
     def __init__(
         self,

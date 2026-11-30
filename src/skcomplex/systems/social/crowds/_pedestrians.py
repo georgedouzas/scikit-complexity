@@ -13,7 +13,7 @@ from sage.sets.real_set import RealSet
 
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import ObjectiveLaw, RateLaw
-from ....core.components.spaces import ContinuousSpace, RadiusNeighborhood
+from ....core.components.spaces import ContinuousSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
@@ -50,7 +50,7 @@ class MotivationInteraction(Interaction):
         1.34
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -134,9 +134,9 @@ class SocialRepulsionInteraction(Interaction):
         self.falloff = falloff
         self.radius = radius
 
-    def _get_within(self) -> RadiusNeighborhood:
+    def _get_within(self) -> Neighborhood:
         """Return the neighbourhood of the cutoff, whose pairs of walkers repel."""
-        return RadiusNeighborhood(self.cutoff)
+        return Neighborhood('radius', {'radius': self.cutoff})
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the energy of a pair of walkers, which pushes both apart along the line between them.

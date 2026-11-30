@@ -109,7 +109,7 @@
 - [ ] 8.3 Ask the user which proposals of 8.1 and 8.2 to accept, then apply them with their tests and docs
   - [x] 8.3.1 One tag system in `core/_tags.py` (T1, C3, C6) with one compatibility check and a common check suite
   - [x] 8.3.2 Solver variants as `method` options (T2)
-  - [ ] 8.3.3 Components: one time class, neighbourhoods as one option, private configuration and `visual` (T3, T4,
+  - [x] 8.3.3 Components: one time class, neighbourhoods as one option, private configuration and `visual` (T3, T4,
         C2, C5)
   - [x] 8.3.4 Engine merges and the approved moves (T5 to T9)
   - [ ] 8.3.6 Rename the action of the engine classes `run` to `apply` and its hook `_run` to `_apply`, with every call

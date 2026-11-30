@@ -64,7 +64,7 @@ class ChaosPointElement(Element):
         (0.5, 0.5)
     """
 
-    visual = ('points', {'position': 'p', 'radius': 0.004, 'states': ()})
+    _visual = ('points', {'position': 'p', 'radius': 0.004, 'states': ()})
 
     def __init__(self, label: str, *, p: object = (0.0, 0.0), size: int | None = None) -> None:
         super().__init__(label, size=size)
@@ -106,8 +106,8 @@ class RandomAffineMapInteraction(Interaction):
         [(0.5, 0, 0, 0.5, 0, 0)]
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
     def __init__(
         self,

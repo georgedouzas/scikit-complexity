@@ -23,7 +23,7 @@ from .....core.components import MatrixGroup
 from .....core.components.interactions import Interaction
 from .....core.components.laws import BaseLaw, ObjectiveLaw, UpdateLaw
 from .....core.components.laws.utils import exterior_derivative, neighbors
-from .....core.components.spaces import BaseSpace, CellComplexSpace, CofaceNeighborhood
+from .....core.components.spaces import BaseSpace, CellComplexSpace, Neighborhood
 from .....core.errors import ValidationError
 from .....core.types import Array, ComplexArray, Indices, Role
 
@@ -132,7 +132,7 @@ class WilsonSamplingInteraction(Interaction):
     def _get_action(self, namespace: SimpleNamespace) -> Expression:
         """Return the terms of the Wilson action that hold the angle of a link."""
         theta = getattr(namespace.target, self.state)
-        return -namespace.beta * neighbors(cos(exterior_derivative(theta)), neighborhood=CofaceNeighborhood())
+        return -namespace.beta * neighbors(cos(exterior_derivative(theta)), neighborhood=Neighborhood('coface'))
 
     def _get_trace_action(self, holonomies: ComplexArray, beta: float) -> Array:
         """Return the Wilson action `-(beta / N) Re tr U_p` of the plaquette holonomies."""

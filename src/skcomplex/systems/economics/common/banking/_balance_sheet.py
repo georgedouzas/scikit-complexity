@@ -60,7 +60,7 @@ class BalanceSheetElement(Element):
         3
     """
 
-    visual = ('agents', {'color_by': 'status'})
+    _visual = ('agents', {'color_by': 'status'})
 
     def __init__(
         self,

@@ -77,7 +77,7 @@ class WallMobilityInteraction(Interaction):
         1.0
     """
 
-    law_classes = (RateLaw, NoiseLaw, UpdateLaw)
+    _law_classes = (RateLaw, NoiseLaw, UpdateLaw)
 
     def __init__(
         self,

@@ -171,7 +171,7 @@ def test_traits_visual_logs_the_states_of_a_group(monkeypatch, tmp_path):
     class WalkerElement(Element):
         """Walker element."""
 
-        visual = ('histograms', {'color_by': 'x', 'histogram_first': True})
+        _visual = ('histograms', {'color_by': 'x', 'histogram_first': True})
 
         def __init__(self, label: str, *, x: float = 0.0, size: int | None = None) -> None:
             super().__init__(label, size=size)

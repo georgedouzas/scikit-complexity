@@ -16,7 +16,7 @@ from sage.all__sagemath_symbolics import Expression
 from .....core.components.interactions import Interaction
 from .....core.components.laws import BaseLaw, UpdateLaw
 from .....core.components.laws.utils import relax
-from .....core.components.spaces import BaseNeighborhood, LatticeNeighborhood, RadiusNeighborhood
+from .....core.components.spaces import BaseNeighborhood, Neighborhood
 from .....core.errors import ValidationError
 from .....core.types import Array, Role
 
@@ -64,9 +64,9 @@ class TopplingInteraction(Interaction):
             a step, or `None` for no drive. A cascade with a drive draws numbers.
 
         neighborhood:
-            The neighbourhood of the member itself first and its neighbours, or `None` for the von Neumann
-            neighbourhood of a square lattice with its centre. A network takes `AdjacencyNeighborhood(center=True)`,
-            and the mode `'random'` takes a lattice neighbourhood.
+            The neighbourhood of the member itself first and its neighbours, or `None` for the von Neumann neighbourhood
+            of a square lattice with its centre. A network takes `Neighborhood('adjacency', {'center': True})`, and the
+            mode `'random'` takes a lattice neighbourhood.
 
         neighbors:
             `'fixed'` for the neighbourhood of the space, or `'random'` for members drawn afresh at every relaxation.
@@ -88,7 +88,7 @@ class TopplingInteraction(Interaction):
         'redistribute'
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
 
     def _get_draws(self) -> bool:
         """Return whether the cascade draws.
@@ -155,10 +155,8 @@ class TopplingInteraction(Interaction):
         """
         if self.mode != 'random':
             return
-        if self.neighborhood is not None and not isinstance(
-            self.neighborhood,
-            LatticeNeighborhood | RadiusNeighborhood,
-        ):
+        lattice = isinstance(self.neighborhood, Neighborhood) and self.neighborhood.kind in ('lattice', 'radius')
+        if self.neighborhood is not None and not lattice:
             error_msg = (
                 f'The random cascade reads the neighbourhood {self.neighborhood!r}. Give it a lattice neighbourhood.'
             )
@@ -179,10 +177,12 @@ class TopplingInteraction(Interaction):
         if self.drive is not None and not callable(self.drive):
             error_msg = f'The drive of the cascade must be callable, but it is {self.drive!r}.'
             raise ValidationError(error_msg)
-        if self.neighborhood is not None and not getattr(self.neighborhood, 'center', False):
+        if self.neighborhood is not None and not (
+            isinstance(self.neighborhood, Neighborhood) and self.neighborhood._get_center()
+        ):
             error_msg = (
                 f'The cascade reads the neighbourhood {self.neighborhood!r}, which leaves out the member itself. Give '
-                'it `center=True`.'
+                "it the setting `'center': True`."
             )
             raise ValidationError(error_msg)
         self._check_random()
@@ -263,7 +263,7 @@ class TopplingInteraction(Interaction):
         drive = [] if self.drive is None else [UpdateLaw(value, self.drive, arrays=True, stochastic=True)]
         neighborhood = self.neighborhood
         if neighborhood is None:
-            neighborhood = RadiusNeighborhood(1, metric='manhattan', center=True)
+            neighborhood = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
         if self.neighbors == 'random':
             rules: list[BaseLaw] = [
                 UpdateLaw(value, self._scatter_anywhere(threshold, share), arrays=True, stochastic=True),

@@ -4,7 +4,7 @@
 # License: MIT
 
 from collections.abc import Mapping, Sequence
-from typing import ClassVar
+from typing import ClassVar, cast
 
 import networkx as nx
 import numpy as np
@@ -15,8 +15,8 @@ import xgi
 from ..._tags import SystemTags, Tags
 from ...errors import SpaceError, ValidationError
 from ...types import Indices
-from ._adjacency import AdjacencyNeighborhood
 from ._base import BaseNeighborhood, BaseSpace
+from ._neighborhood import Neighborhood
 
 MIN_HYPEREDGE_NODES = 2
 
@@ -40,7 +40,7 @@ class NetworkSpace(BaseSpace):
         layers:
             The named layers over the nodes of the graph, a dict of NetworkX graphs by label, such as
             `{'work': nx.complete_graph(3)}`, or `None` for none. A law reads the neighbours along a layer with
-            `AdjacencyNeighborhood(layer='work')`.
+            `Neighborhood('adjacency', {'layer': 'work'})`.
 
         capacity:
             The largest number of agents on a node, or `None` for no limit.
@@ -299,9 +299,9 @@ class NetworkSpace(BaseSpace):
         """Check whether the space has sites joined by neighbours, which its nodes are."""
         return True
 
-    def _get_default_neighborhood(self) -> AdjacencyNeighborhood:
+    def _get_default_neighborhood(self) -> Neighborhood:
         """Return the neighbours along the edges of the graph."""
-        return AdjacencyNeighborhood()
+        return Neighborhood('adjacency')
 
     def _get_index_table(self, neighborhood: BaseNeighborhood) -> npt.NDArray[np.intp]:
         """Return the node index of every neighbour of every node.
@@ -309,17 +309,18 @@ class NetworkSpace(BaseSpace):
         It is padded with the number of nodes. The table has one row per node and one column per neighbour slot, as wide
         as the largest degree, plus one column for the node itself when the neighbourhood includes it.
         """
-        if not isinstance(neighborhood, AdjacencyNeighborhood):
+        if not (isinstance(neighborhood, Neighborhood) and neighborhood.kind == 'adjacency'):
             error_msg = f'{self._get_owner()} reads an adjacency neighbourhood, but it was given {neighborhood!r}.'
             raise ValidationError(error_msg)
-        self._check_layer(neighborhood.layer)
+        layer = cast(str | None, neighborhood._get_setting('layer'))
+        self._check_layer(layer)
         size = self.size_
-        indptr, indices, _ = self.adjacency_[neighborhood.layer]
+        indptr, indices, _ = self.adjacency_[layer]
         degrees = np.diff(indptr)
         table = np.full((size, int(degrees.max(initial=0))), size, dtype=np.intp)
         slots = np.arange(indices.size) - np.repeat(indptr[:-1], degrees)
         table[np.repeat(np.arange(size), degrees), slots] = indices
-        if neighborhood.center:
+        if neighborhood._get_center():
             return np.column_stack([np.arange(size, dtype=np.intp), table])
         return table
 

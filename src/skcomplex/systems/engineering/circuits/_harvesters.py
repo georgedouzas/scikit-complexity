@@ -53,7 +53,7 @@ class RoadInteraction(Interaction):
         0.02
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
 
     def __init__(
         self,

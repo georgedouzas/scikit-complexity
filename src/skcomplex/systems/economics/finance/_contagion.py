@@ -101,7 +101,7 @@ class DebtRankCascadeInteraction(Interaction):
         [[0.0, 0.5], [0.0, 0.0]]
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

@@ -16,7 +16,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import NoiseLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import neighbors, reduction
-from skcomplex.core.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, NetworkSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.core.errors import LabelError, RoleError, ValidationError
@@ -588,14 +588,14 @@ def _push_apart(s):
 
 @pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend])
 def test_interaction_within_a_radius_runs_once_per_pair_of_two_groups(backend):
-    """Test that `within=RadiusNeighborhood(r)` pushes apart only the members of two groups closer than `r`."""
+    """Test that a radius `within` pushes apart only the members of two groups closer than `r`."""
     space = ContinuousSpace(n_dim=1)
     left = Element('left', values={'x': np.array([[0.0], [10.0]])}, size=2, space=space)
     right = Element('right', values={'x': np.array([[1.0]])}, size=1, space=space)
     push = Interaction(
         'push',
         roles={'first': 'left', 'second': 'right'},
-        within=RadiusNeighborhood(2.0),
+        within=Neighborhood('radius', {'radius': 2.0}),
         laws=_push_apart,
     )
     system = System(elements=[left, right], interactions=[push], space=space, backend=backend()).prepare()
@@ -610,7 +610,7 @@ def test_interaction_within_a_radius_among_a_group_pairs_its_members():
 
     def run(**binding):
         walkers = Element('walkers', values={'x': np.array([[0.0], [1.0], [10.0]])}, size=3, space=space)
-        push = Interaction('push', within=RadiusNeighborhood(2.0), laws=_push_apart, **binding)
+        push = Interaction('push', within=Neighborhood('radius', {'radius': 2.0}), laws=_push_apart, **binding)
         system = System(elements=[walkers], interactions=[push], space=space).prepare()
         return system.simulate(until=0.001, dt=0.001).get_values('walkers.x')[-1].ravel()
 

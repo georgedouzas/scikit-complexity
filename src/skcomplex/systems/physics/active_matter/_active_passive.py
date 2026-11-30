@@ -22,7 +22,7 @@ from ....core.components import Observable
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, NoiseLaw, RateLaw
 from ....core.components.laws.utils import neighbors
-from ....core.components.spaces import BaseSpace, ContinuousSpace, RadiusNeighborhood
+from ....core.components.spaces import BaseSpace, ContinuousSpace, Neighborhood
 from ....core.engine.backends import BaseBackend, NumbaBackend
 from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.errors import ValidationError
@@ -67,7 +67,7 @@ class FlockingAgentElement(PointElement):
         0.0
     """
 
-    visual = (
+    _visual = (
         'points',
         {'position': 'x', 'radius': 'radius', 'color_by': 'active', 'color_range': (0.0, 1.0)},
     )
@@ -117,7 +117,7 @@ class TargetSpeedInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw, NoiseLaw)
+    _law_classes = (RateLaw, NoiseLaw)
 
     def __init__(self, label: str, *, target: Role, mu: float = 10.0, v0: float = 0.02, eta: float = 0.0) -> None:
         super().__init__(label)
@@ -169,7 +169,7 @@ class VelocityFlockingInteraction(Interaction):
         0.2
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role, alpha: float = 1.0, reach: float = 0.1) -> None:
         super().__init__(label)
@@ -187,7 +187,7 @@ class VelocityFlockingInteraction(Interaction):
         super()._prepare(context)
         s, t = context, context.t
         x = s.target.x
-        summed = neighbors(s.target.other.x.diff(t), neighborhood=RadiusNeighborhood(self.reach))
+        summed = neighbors(s.target.other.x.diff(t), neighborhood=Neighborhood('radius', {'radius': self.reach}))
         force = summed * (s.target.active * s.alpha / sqrt(summed.dot_product(summed) + SOFTENING))
         self.laws_ = [RateLaw(x.diff(t, 2), force)]
 
@@ -384,7 +384,7 @@ class ActivePassiveFlockingSystem(BaseSystem):
             exponent=self.exponent,
         )
         slope = SR(energy).diff(distance).subs({distance: r})
-        push = neighbors(-slope * separation / r, neighborhood=RadiusNeighborhood(2 * self.radius))
+        push = neighbors(-slope * separation / r, neighborhood=Neighborhood('radius', {'radius': 2 * self.radius}))
         return [RateLaw(x.diff(s.t, 2), push)]
 
     @staticmethod

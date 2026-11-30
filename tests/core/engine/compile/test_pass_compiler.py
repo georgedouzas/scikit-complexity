@@ -46,12 +46,11 @@ from skcomplex.core.components.laws.utils import (
 from skcomplex.core.components.spaces import (
     BaseSpace,
     CellComplexSpace,
-    CofaceNeighborhood,
     ContinuousSpace,
     LatticeSpace,
+    Neighborhood,
     NetworkSpace,
     PhaseSpace,
-    RadiusNeighborhood,
 )
 from skcomplex.core.engine._utils import domain_of, symbol
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
@@ -723,8 +722,8 @@ def test_report_holds_a_space_issue_for_cofaces_outside_a_cell_complex():
     """Test that a coface reduction of a rate or of a sampling outside a cell complex is a law-space issue."""
     space = NetworkSpace(nx.cycle_graph(4))
     sites = Element('sites', values={'u': 0.0}, space=space)
-    rate = _cell_rate('rate', 'sites', 'u', lambda s: neighbors(s.target.u, neighborhood=CofaceNeighborhood()))
-    sampling = _sampling('sites', 'u', lambda s: neighbors(s.target.u, neighborhood=CofaceNeighborhood()))
+    rate = _cell_rate('rate', 'sites', 'u', lambda s: neighbors(s.target.u, neighborhood=Neighborhood('coface')))
+    sampling = _sampling('sites', 'u', lambda s: neighbors(s.target.u, neighborhood=Neighborhood('coface')))
     issues = _report_of(System(elements=[sites], interactions=[rate])).issues
     assert [issue.code for issue in issues if issue.path == 'rate'] == ['law-space']
     solver = MetropolisSolver(moves={'sites.u': 'gaussian'}, schedule='colored')
@@ -807,7 +806,7 @@ class LennardJonesInteraction(Interaction):
         epsilon: Annotated[float, RealSet.open(0, oo)] = 1.0,
         sigma: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
-        super().__init__(label, within=RadiusNeighborhood(cutoff))
+        super().__init__(label, within=Neighborhood('radius', {'radius': cutoff}))
         self.first = first
         self.second = second
         self.cutoff = cutoff
@@ -1640,7 +1639,7 @@ def test_group_space_draws_an_image_member_as_the_group_space():
     class ImageSpinElement(SpinElement):
         """Spin drawn as an image."""
 
-        visual = ('image', {})
+        _visual = ('image', {})
 
     space = CayleySpace(libgap.FreeGroup(['a', 'b']), ball=2)
     compiler = PassCompiler().prepare(System(elements=[ImageSpinElement('spins', space=space)]))

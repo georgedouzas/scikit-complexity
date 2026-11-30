@@ -83,7 +83,7 @@ class ExponentialLinearGrowthInteraction(Interaction):
         67.8
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -159,7 +159,7 @@ class LogKillInteraction(Interaction):
         21.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -234,7 +234,7 @@ class VascularSupportInteraction(Interaction):
         0.829
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,

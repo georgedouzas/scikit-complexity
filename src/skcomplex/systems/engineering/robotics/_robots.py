@@ -119,7 +119,7 @@ class LightSensitivityInteraction(Interaction):
         5.0
     """
 
-    law_classes = (RateLaw, NoiseLaw, UpdateLaw)
+    _law_classes = (RateLaw, NoiseLaw, UpdateLaw)
 
     def __init__(
         self,
@@ -255,7 +255,7 @@ class SwarmRobotElement(Element):
         2
     """
 
-    visual = ('agents', {'color_by': 'illuminated', 'color_range': (0.0, 1.0)})
+    _visual = ('agents', {'color_by': 'illuminated', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,
@@ -315,9 +315,9 @@ class SwarmtaxisInteraction(Interaction):
         'robots'
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)

@@ -47,7 +47,7 @@ class ScalarsVisual(BaseVisual):
         ScalarsVisual(path='prey')
     """
 
-    numeric_options = ('components',)
+    _numeric_options = ('components',)
 
     def __init__(
         self,

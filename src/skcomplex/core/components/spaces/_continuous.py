@@ -68,8 +68,7 @@ class ContinuousSpace(BaseSpace):
 
     See Also:
         LatticeSpace: Places members on fixed sites of a grid.
-        RadiusNeighborhood: Picks the members within a distance in the box.
-        NearestNeighborhood: Picks the closest members in the box.
+        Neighborhood: Picks the members within a distance, the closest ones, or those that touch in the box.
 
     Examples:
         >>> from skcomplex.core.components.spaces import ContinuousSpace

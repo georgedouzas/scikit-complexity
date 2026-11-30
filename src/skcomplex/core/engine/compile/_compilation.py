@@ -25,7 +25,6 @@ from ...components.laws._linear_program import _LinearProgramLaw
 from ...components.laws._rule import _RuleLaw
 from ...components.laws._topology_request import _TopologyRequest
 from ...components.spaces import BaseSpace
-from ...components.spaces._static_time import _StaticTime
 from ...enums import ElementKind, FormKind, VariableKind
 from ...errors import PipelineError, SkcomplexError
 from ...types import Array, ProcessKey, VectorFunction
@@ -1109,7 +1108,7 @@ class Compilation:
                 Whether the system has static time, an objective law without controls, constraint laws alone, or no
                 laws and no time.
         """
-        if isinstance(self.system.time, _StaticTime):
+        if self.system.time == 'static':
             return True
         census = self.census
         if census is None:

@@ -124,7 +124,7 @@ class StockTraderElement(Element):
         4
     """
 
-    visual = ('agents', {'color_by': 'strategy', 'color_range': (0.0, 1.0)})
+    _visual = ('agents', {'color_by': 'strategy', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,
@@ -186,8 +186,8 @@ class LimitOrderInteraction(Interaction):
         'quote'
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
     def __init__(self, label: str, *, target: Role, phase: str | None = 'quote') -> None:
         super().__init__(label)
@@ -273,7 +273,7 @@ class AccountingInteraction(Interaction):
         'account'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role, phase: str | None = 'account') -> None:
         super().__init__(label)
@@ -390,11 +390,11 @@ class BookInteraction(MatchingInteraction[SystemView]):
 
     Examples:
         >>> from skcomplex.systems.economics.finance import BookInteraction
-        >>> BookInteraction('book', requesters='traders', providers='traders').reports
-        ('price', 'volume')
+        >>> BookInteraction('book', requesters='traders', providers='traders').label
+        'book'
     """
 
-    reports: ClassVar[tuple[str, ...]] = ('price', 'volume')
+    _reports: ClassVar[tuple[str, ...]] = ('price', 'volume')
 
     def __init__(
         self,

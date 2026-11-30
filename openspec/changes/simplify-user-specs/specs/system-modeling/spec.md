@@ -32,10 +32,24 @@ and the core SHALL import nothing from `skcomplex.systems`.
 - **THEN** both come from `skcomplex.systems.general`, built on the core `UpdateLaw` and `pairs`, and no
   field defines either again
 
+### Requirement: Reserved variable names are rejected
+Defining an element or agent type SHALL reject a state or parameter whose name is reserved by the component or by the
+views rules read it through, with a named label error raised when the type is created. The name `visual` is no longer
+reserved, since the drawing of a class is private.
+
+#### Scenario: State named label
+- **WHEN** a user defines an element type with a state named `label`
+- **THEN** a named label error is raised that names the state and lists the reserved names
+
+#### Scenario: Agent state named location
+- **WHEN** a user defines an agent type with a state named `location` or `alive`
+- **THEN** a named label error is raised that names the state and lists the reserved names
+
 ### Requirement: Elements are drawn as their class and values say
-An element class SHALL give its default drawing in its class attribute `visual`, whose numeric options MAY be
-expressions of the element's parameters. A group SHALL be drawn as its prepared member, or as its space when the space
-cannot show that drawing. A visualisation observer SHALL draw chosen elements otherwise by path.
+An element class SHALL give its default drawing through its private hook `_get_visual`, by default its private class
+attribute `_visual`, whose numeric options MAY be expressions of the element's parameters. A group SHALL be drawn as
+its prepared member, or as its space when the space cannot show that drawing. A visualisation observer SHALL draw
+chosen elements otherwise by path.
 
 #### Scenario: A radius from a parameter
 - **WHEN** a group of cells whose class is drawn with `{'radius': 'R_0 / 2'}` is prepared with `R_0 = 2.0`

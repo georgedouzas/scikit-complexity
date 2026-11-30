@@ -51,7 +51,7 @@ class BallElement(Element):
         10.0
     """
 
-    visual = ('agents', {'color_by': 'level'})
+    _visual = ('agents', {'color_by': 'level'})
 
     def __init__(
         self,
@@ -86,8 +86,8 @@ class CascadeInteraction(Interaction):
         2.0
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
     def __init__(self, label: str, *, target: Role = 'balls', mu: float = 1.5) -> None:
         super().__init__(label)
@@ -138,7 +138,7 @@ class FragmentElement(Element):
         100.0
     """
 
-    visual = ('agents', {'color_by': 'length'})
+    _visual = ('agents', {'color_by': 'length'})
 
     def __init__(
         self,
@@ -172,8 +172,8 @@ class BreakingInteraction(Interaction):
         0.2
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
     def __init__(self, label: str, *, target: Role = 'fragments', rate: float = 0.5) -> None:
         super().__init__(label)
@@ -225,8 +225,8 @@ class ReducingJumpInteraction(Interaction):
         20
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
     def __init__(self, label: str, *, target: Role = 'balls', n_states: int = 10, lam: float = 1.0) -> None:
         super().__init__(label)

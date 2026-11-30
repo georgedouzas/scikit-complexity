@@ -124,8 +124,8 @@ equations of the pair `x` and `x'`. A backend for molecular dynamics, such as LA
 from `x'`, and the boundary of the space acts on `x`.
 
 **How it combines.** It lives in a [`ContinuousSpace`](spaces.md#continuousspace). An
-[`Interaction`](interactions.md#interaction) with `within=RadiusNeighborhood(r)` adds forces between points, such as
-those of a gas or of a flock.
+[`Interaction`](interactions.md#interaction) with `within=Neighborhood('radius', {'radius': r})` adds forces between
+points, such as those of a gas or of a flock.
 
 **A field realization.** Physics names the point with a mass a `MassPointElement`, whose forces divide by `m`.
 
@@ -441,7 +441,7 @@ moving state, the gradient flow `x' = -dU/dx`. With `inertia=True` the force `-d
 instead, divided by the mass `m` of an element that has one, for Newton's law. `ScipyODESolver` integrates the rates.
 
 ```python continuation
-[law.__name__ for law in descent.law_classes]
+sorted(descent.get_tags().system_tags.laws)
 ```
 
 The interaction emits rate laws.
@@ -526,7 +526,7 @@ equations together for the accelerations, so a Lagrangian with a mass matrix, su
 needs no inversion by hand.
 
 ```python continuation
-[law.__name__ for law in swing.law_classes]
+sorted(swing.get_tags().system_tags.laws)
 ```
 
 The interaction emits equation laws, which hold at every time.
@@ -1757,7 +1757,7 @@ class QuoteInteraction(Interaction):
 
 
 class ClerkInteraction(Interaction):
-    reports = ('traded',)
+    _reports = ('traded',)
 
     def __init__(self, label, *, buyers: Role = 'buyers', fee=0.0):
         super().__init__(label)
@@ -2075,13 +2075,13 @@ See its [API entry][skcomplex.systems.general.rewriting].
 ## GeometryVisual
 
 A `GeometryVisual` logs the word or the patch of an element to the Rerun viewer, as line strips, or as an image for a
-filled patch, with the counts of its symbols or tiles as time series. Words and patches name it as their `visual`, so a
-`RerunObserver` draws them with it.
+filled patch, with the counts of its symbols or tiles as time series. Words and patches draw with it by default, so a
+`RerunObserver` shows them with it.
 
 ```python
 from skcomplex.systems.general.rewriting import GeometryVisual, WordElement
 
-WordElement.visual[0] is GeometryVisual, GeometryVisual(filled=True)
+WordElement('word').prepare().default_visual_[0] is GeometryVisual, GeometryVisual(filled=True)
 ```
 
 See its [API entry][skcomplex.systems.general.rewriting].

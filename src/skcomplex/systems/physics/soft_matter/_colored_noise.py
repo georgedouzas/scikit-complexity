@@ -79,7 +79,7 @@ class ColoredNoiseInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw, NoiseLaw)
+    _law_classes = (RateLaw, NoiseLaw)
 
     def __init__(
         self,

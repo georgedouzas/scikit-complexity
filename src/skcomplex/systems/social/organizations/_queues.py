@@ -63,7 +63,7 @@ class TaskElement(Element):
         ('tasks', 'TaskElement', 2)
     """
 
-    visual = ('histograms', {'color_by': 'age', 'shown': ('agents',)})
+    _visual = ('histograms', {'color_by': 'age', 'shown': ('agents',)})
 
     def __init__(
         self,
@@ -102,11 +102,11 @@ class ExecutionInteraction(Interaction):
         'tasks'
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
-    reports: ClassVar[tuple[str, ...]] = ('wait',)
+    _reports: ClassVar[tuple[str, ...]] = ('wait',)
 
     def __init__(
         self,

@@ -61,7 +61,7 @@ class HerdedSheepElement(Element):
         1.0
     """
 
-    visual = ('agents', {})
+    _visual = ('agents', {})
 
     def __init__(
         self,
@@ -114,7 +114,7 @@ class ShepherdElement(Element):
         0.0
     """
 
-    visual = ('agents', {})
+    _visual = ('agents', {})
 
     def __init__(
         self,
@@ -183,9 +183,9 @@ class ShepherdingInteraction(Interaction):
         65.0
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

@@ -40,8 +40,8 @@ class _DeclaredElement(Element):
             the system, such as people or moles.
 
         drawing:
-            How the element is drawn in place of the `visual` of its class, such as the drawing of the class of a
-            plain element the system declares it from, or `None` for the `visual` of its class.
+            How the element is drawn in place of the `_visual` of its class, such as the drawing of the class of a
+            plain element the system declares it from, or `None` for the `_visual` of its class.
 
         view:
             The class of the views of the element's agents in place of the one of its class, such as the view of the
@@ -57,7 +57,7 @@ class _DeclaredElement(Element):
 
     Attributes:
         default_visual_:
-            How the element is drawn by default, the `visual` of its class.
+            How the element is drawn by default, the `_visual` of its class.
 
     Raises:
         ValidationError:
@@ -82,7 +82,7 @@ class _DeclaredElement(Element):
         self.origin = origin
 
     def _get_visual(self) -> Visual:
-        """Return how the element is drawn, its `drawing` or the `visual` of its class."""
+        """Return how the element is drawn, its `drawing` or the `_visual` of its class."""
         return self.drawing if self.drawing is not None else super()._get_visual()
 
     def _declare_variables(self) -> Mapping[str, _DeclaredVariable]:

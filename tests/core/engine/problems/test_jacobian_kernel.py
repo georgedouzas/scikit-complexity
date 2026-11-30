@@ -18,7 +18,7 @@ from skcomplex.core.components.laws.utils import (
     reduction,
     where,
 )
-from skcomplex.core.components.spaces import CellComplexSpace, ContinuousSpace, LatticeSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import CellComplexSpace, ContinuousSpace, LatticeSpace, Neighborhood
 from skcomplex.core.engine.backends import NumpyBackend
 from skcomplex.core.engine.compile._field_lowering import FieldLowering
 from skcomplex.core.engine.problems import RunState
@@ -99,7 +99,10 @@ def _pair_ring(size):
         laws=lambda s: [
             RateLaw(
                 s.target.theta,
-                neighbors(sin(s.target.other.theta - s.target.theta), neighborhood=RadiusNeighborhood(2.5)),
+                neighbors(
+                    sin(s.target.other.theta - s.target.theta),
+                    neighborhood=Neighborhood('radius', {'radius': 2.5}),
+                ),
             ),
         ],
     )

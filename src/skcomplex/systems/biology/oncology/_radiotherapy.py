@@ -254,7 +254,7 @@ class IrradiationInteraction(Interaction):
         5
     """
 
-    law_classes = (EventLaw,)
+    _law_classes = (EventLaw,)
 
     def __init__(
         self,

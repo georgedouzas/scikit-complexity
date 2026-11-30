@@ -61,7 +61,7 @@ class PersuaderElement(Element):
         ('people', 'PersuaderElement', 10)
     """
 
-    visual = ('agents', {'color_by': 'opinion', 'color_range': (0.0, 1.0)})
+    _visual = ('agents', {'color_by': 'opinion', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,
@@ -171,7 +171,7 @@ class InfluenceeElement(Element):
         ('people', 'InfluenceeElement', 4)
     """
 
-    visual = ('agents', {'color_by': 'opinion', 'color_range': (-1.0, 1.0)})
+    _visual = ('agents', {'color_by': 'opinion', 'color_range': (-1.0, 1.0)})
 
     def __init__(
         self,
@@ -300,8 +300,8 @@ class SocialImpactInteraction(Interaction):
         'people'
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)

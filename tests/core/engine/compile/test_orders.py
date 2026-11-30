@@ -9,7 +9,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import hyperedges
-from skcomplex.core.components.spaces import ContinuousSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
@@ -53,7 +53,7 @@ def test_derivative_of_a_state_at_its_order_raises_a_clear_error():
 def _velocity_alignment(s):
     """Return the pull of the velocity of every member to that of the other member of each pair within reach."""
     x, other = s.target.x, s.target.others[0].x
-    pull = hyperedges(other.diff(s.t) - x.diff(s.t), size=2, neighborhood=RadiusNeighborhood(2.0))
+    pull = hyperedges(other.diff(s.t) - x.diff(s.t), size=2, neighborhood=Neighborhood('radius', {'radius': 2.0}))
     return [RateLaw(x.diff(s.t, 2), pull)]
 
 

@@ -19,14 +19,7 @@ from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
 from ....core.components.laws.utils import where
-from ....core.components.spaces import (
-    AdjacencyNeighborhood,
-    BaseNeighborhood,
-    BaseSpace,
-    LatticeSpace,
-    NetworkSpace,
-    RadiusNeighborhood,
-)
+from ....core.components.spaces import BaseNeighborhood, BaseSpace, LatticeSpace, Neighborhood, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
@@ -34,11 +27,11 @@ from ....core.systems import BaseSystem, System
 from ....core.types import Array, Role
 from ..common.avalanches import TopplingInteraction
 
-NEAREST = RadiusNeighborhood(1, metric='manhattan', center=True)
+NEAREST = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
 BURNING = 2
-SITE_NEIGHBORHOODS: dict[str, RadiusNeighborhood | AdjacencyNeighborhood] = {
-    'triangular': RadiusNeighborhood(1, metric='hexagonal', center=True),
-    'graph': AdjacencyNeighborhood(center=True),
+SITE_NEIGHBORHOODS: dict[str, Neighborhood] = {
+    'triangular': Neighborhood('radius', {'radius': 1, 'metric': 'hexagonal', 'center': True}),
+    'graph': Neighborhood('adjacency', {'center': True}),
 }
 MANNA_THRESHOLD = 2
 FOREST_BOUNDARIES = ('periodic', 'fixed', 'reflecting')
@@ -181,11 +174,11 @@ class FireInteraction(Interaction):
 
     Examples:
         >>> from skcomplex.systems.physics.criticality import FireInteraction
-        >>> FireInteraction('fire', target='forest').neighborhood.metric
+        >>> FireInteraction('fire', target='forest').neighborhood.kind_params['metric']
         'manhattan'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role, neighborhood: BaseNeighborhood = NEAREST) -> None:
         super().__init__(label)

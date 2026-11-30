@@ -79,7 +79,7 @@ class KimuraDriftInteraction(Interaction):
         'alleles'
     """
 
-    law_classes = (
+    _law_classes = (
         UpdateLaw,
         NoiseLaw,
         RateLaw,

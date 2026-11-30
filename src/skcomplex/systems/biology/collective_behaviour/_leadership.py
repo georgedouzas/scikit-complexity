@@ -113,7 +113,7 @@ class ShoalMemberElement(Element):
         10
     """
 
-    visual = ('agents', {'color_by': 'omega'})
+    _visual = ('agents', {'color_by': 'omega'})
 
     def __init__(
         self,

@@ -424,9 +424,9 @@ class LivingInteraction(Interaction):
         'living'
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role = 'people', phase: str | None = None) -> None:
         super().__init__(label)
@@ -655,7 +655,7 @@ class ProductionInteraction(Interaction):
         'work'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role = 'businesses', phase: str | None = None) -> None:
         super().__init__(label)
@@ -768,7 +768,7 @@ class CommonsInteraction(Interaction):
         'people'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -825,15 +825,15 @@ class EstateInteraction(Interaction):
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import EstateInteraction
-        >>> EstateInteraction('census', people='people').reports
-        ('births', 'starvations', 'old_age')
+        >>> EstateInteraction('census', people='people').label
+        'census'
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
-    reports: ClassVar[tuple[str, ...]] = ('births', 'starvations', 'old_age')
+    _reports: ClassVar[tuple[str, ...]] = ('births', 'starvations', 'old_age')
 
     def __init__(
         self,
@@ -900,11 +900,11 @@ class FoodMarketInteraction(MatchingInteraction[SystemView]):
         >>> params = {'candidates': 5.0, 'choice': 'score', 'score': FoodMarketInteraction.score, 'value': 'provider'}
         >>> FoodMarketInteraction(
         ...     'shops', requesters='people', providers='businesses', rule='partner', rule_params=params
-        ... ).reports[-1]
-        'gdp'
+        ... ).rule
+        'partner'
     """
 
-    reports: ClassVar[tuple[str, ...]] = (*MatchingInteraction.reports, 'gdp')
+    _reports: ClassVar[tuple[str, ...]] = (*MatchingInteraction._reports, 'gdp')
 
     @staticmethod
     def score(person: object, firm: object) -> float:

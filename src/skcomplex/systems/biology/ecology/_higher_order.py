@@ -50,7 +50,7 @@ class TripletInteraction(Interaction):
         'x'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,

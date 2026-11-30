@@ -16,7 +16,7 @@ from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw, UpdateLaw
 from ....core.components.laws.utils import neighbors
-from ....core.components.spaces import BaseSpace, ContinuousSpace, RadiusNeighborhood
+from ....core.components.spaces import BaseSpace, ContinuousSpace, Neighborhood
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
@@ -107,7 +107,7 @@ class BoidElement(Element):
         10
     """
 
-    visual = ('agents', {'color_by': "x'"})
+    _visual = ('agents', {'color_by': "x'"})
 
     def __init__(
         self,
@@ -218,7 +218,7 @@ class SpatialBoidElement(Element):
         10
     """
 
-    visual = ('agents', {})
+    _visual = ('agents', {})
 
     def __init__(
         self,
@@ -385,7 +385,7 @@ class HeadingInteraction(Interaction):
         'flock'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role, phase: str | None = None) -> None:
         super().__init__(label)
@@ -510,7 +510,7 @@ class MorsePotentialInteraction(Interaction):
         distance = SR.var('r', domain='positive')
         energy = s.C_r * exp(-distance / s.l_r) - s.C_a * exp(-distance / s.l_a)
         slope = energy.diff(distance).subs({distance: r})
-        force = neighbors(-slope * separation / r, neighborhood=RadiusNeighborhood(self.cutoff))
+        force = neighbors(-slope * separation / r, neighborhood=Neighborhood('radius', {'radius': self.cutoff}))
         self.laws_ = [RateLaw(x.diff(s.t, 2), force)]
 
 
@@ -536,7 +536,7 @@ class SelfPropulsionInteraction(Interaction):
         1.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,

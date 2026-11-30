@@ -76,7 +76,7 @@ holding it and `k - 1` existing nodes.
 - **THEN** it holds 51 triangles, and every new node lies in at least one of them
 
 ### Requirement: Hyperedge couplings run over current neighbours
-The reduction `hyperedges` with `over=RadiusNeighborhood(r)` or `over=NearestNeighborhood(k)` SHALL couple every member through the hyperedges that
+The reduction `hyperedges` with `over=Neighborhood('radius', {'radius': r})` or `over=Neighborhood('nearest', {'k': k})` SHALL couple every member through the hyperedges that
 the member forms with its current neighbours, with the same function, weights, and reductions as on a network.
 
 #### Scenario: Flanking alignment

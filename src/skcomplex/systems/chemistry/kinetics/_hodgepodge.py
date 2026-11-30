@@ -14,13 +14,13 @@ from sage.sets.real_set import RealSet
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.spaces import BaseSpace, LatticeSpace, RadiusNeighborhood
+from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Role
 
-MOORE = RadiusNeighborhood(1, metric='chebyshev', center=True)
+MOORE = Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev', 'center': True})
 
 
 class HodgepodgeCellElement(Element):
@@ -97,7 +97,7 @@ class HodgepodgeInteraction(Interaction):
         'cells'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role = 'cells') -> None:
         super().__init__(label)

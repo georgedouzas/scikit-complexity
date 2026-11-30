@@ -15,7 +15,7 @@ from ..._tags import LawTags, Tags
 from ...enums import ScheduleKind
 from ...errors import ValidationError
 from ...types import IntArray
-from ..spaces import BaseNeighborhood, BaseSpace, LatticeNeighborhood
+from ..spaces import BaseNeighborhood, BaseSpace, Neighborhood
 from ._base import BaseLaw
 
 SCHEDULES = (
@@ -220,12 +220,12 @@ class _LocalRuleLaw(BaseLaw):
         if offsets is None and outer:
             error_msg = (
                 f'An outer totalistic rule reads a cell and its neighbours at fixed places, but {self.over!r} gives no '
-                'fixed places. Give a neighbourhood of a lattice, such as RadiusNeighborhood(1).'
+                "fixed places. Give a neighbourhood of a lattice, such as Neighborhood('radius', {'radius': 1})."
             )
             raise ValidationError(error_msg)
         if offsets is None:
             return self.over
-        return LatticeNeighborhood(((0,) * len(offsets[0]), *offsets) if outer else offsets)
+        return Neighborhood('lattice', {'offsets': ((0,) * len(offsets[0]), *offsets) if outer else offsets})
 
     def _get_table(self, space: BaseSpace, values: npt.NDArray[np.generic]) -> IntArray:
         """Return the neighbour table.

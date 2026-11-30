@@ -110,7 +110,7 @@ class AssemblyInteraction(Interaction):
         0.01
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

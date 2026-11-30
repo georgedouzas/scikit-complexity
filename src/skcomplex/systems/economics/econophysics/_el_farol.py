@@ -168,10 +168,10 @@ class ForecastingInteraction(Interaction):
         'forecast'
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
-    attendance: ClassVar[str] = 'attendance'
+    _attendance: ClassVar[str] = 'attendance'
 
     def __init__(self, label: str, *, target: Role, phase: str | None = 'forecast') -> None:
         super().__init__(label)
@@ -194,7 +194,7 @@ class ForecastingInteraction(Interaction):
         if not isinstance(seeded, np.ndarray):
             seeded = system.rng.integers(0, int(MAX_ATTENDANCE) + 1, N_SEEDED_WEEKS).astype(float)
             system.storage['seeded'] = seeded
-        return np.concatenate([seeded, system.get_history(self.attendance)])
+        return np.concatenate([seeded, system.get_history(self._attendance)])
 
     def forecast(self, agent: PredictorPoolView, system: SystemView) -> None:
         """Forecast next week's attendance with every predictor of the pool.
@@ -228,7 +228,7 @@ class ForecastingInteraction(Interaction):
             error:
                 The absolute error of the forecast of the predictor.
         """
-        attendance = system.get_history(ForecastingInteraction.attendance)
+        attendance = system.get_history(ForecastingInteraction._attendance)
         if not len(attendance):
             return float(np.ravel(agent.errors)[index])
         return float(abs(np.ravel(agent.forecasts)[index] - attendance[-1]))
@@ -307,7 +307,7 @@ class PredictingInteraction(Interaction):
         'pool'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role, pool: Role, phase: str | None = 'predict') -> None:
         super().__init__(label)

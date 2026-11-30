@@ -15,7 +15,7 @@ import numpy.typing as npt
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
-from ....core.components.spaces import BaseSpace, LatticeNeighborhood, LatticeSpace, RadiusNeighborhood
+from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
@@ -24,8 +24,8 @@ from ....core.types import Array, Role
 
 DIRECTIONS = 6
 CHANNELS = tuple(f'n{direction}' for direction in range(DIRECTIONS))
-SITE = LatticeNeighborhood(((0, 0),))
-TRIANGULAR = RadiusNeighborhood(1, metric='hexagonal')
+SITE = Neighborhood('lattice', {'offsets': ((0, 0),)})
+TRIANGULAR = Neighborhood('radius', {'radius': 1, 'metric': 'hexagonal'})
 VELOCITIES = np.column_stack(
     [np.cos(np.arange(DIRECTIONS) * np.pi / 3), np.sin(np.arange(DIRECTIONS) * np.pi / 3)],
 )
@@ -35,7 +35,7 @@ TURN_PROBABILITY = 0.5
 SQUARE_DIRECTIONS = 4
 SQUARE_CHANNELS = tuple(f'n{direction}' for direction in range(SQUARE_DIRECTIONS))
 SQUARE_STEPS = ((0, 1), (1, 0), (0, -1), (-1, 0))
-ARRIVALS = LatticeNeighborhood(tuple((-row, -column) for row, column in SQUARE_STEPS))
+ARRIVALS = Neighborhood('lattice', {'offsets': tuple((-row, -column) for row, column in SQUARE_STEPS)})
 SQUARE_HEAD_ON = {0b0101: 0b1010, 0b1010: 0b0101}
 GEOMETRIES = ('square', 'triangular')
 
@@ -209,7 +209,7 @@ class LatticeGasCollisionInteraction(Interaction):
         'triangular'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role, geometry: str = 'square') -> None:
         super().__init__(label)
@@ -293,7 +293,7 @@ class LatticeGasPropagationInteraction(Interaction):
         'square'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role, geometry: str = 'square') -> None:
         super().__init__(label)
@@ -362,7 +362,7 @@ class ParticleCountInteraction(Interaction):
         ('n0', 'n1')
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role, channels: Sequence[str] = SQUARE_CHANNELS) -> None:
         super().__init__(label)

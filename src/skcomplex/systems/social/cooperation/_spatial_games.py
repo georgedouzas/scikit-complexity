@@ -19,7 +19,7 @@ from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import reduction
-from ....core.components.spaces import BaseSpace, LatticeNeighborhood, LatticeSpace
+from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
@@ -32,12 +32,17 @@ ORIGIN: Pair = (0, 0)
 REACH = 2
 HALF = 0.5
 VON_NEUMANN: tuple[Pair, ...] = ((1, 0), (-1, 0), (0, 1), (0, -1))
-DIAMOND = LatticeNeighborhood(
-    tuple((dx, dy) for dx in range(-REACH, REACH + 1) for dy in range(-REACH, REACH + 1) if abs(dx) + abs(dy) <= REACH),
+DIAMOND = Neighborhood(
+    'lattice',
+    {
+        'offsets': tuple(
+            (dx, dy) for dx in range(-REACH, REACH + 1) for dy in range(-REACH, REACH + 1) if abs(dx) + abs(dy) <= REACH
+        ),
+    },
 )
 IMITATIONS = ('best', 'fermi')
 MOORE: tuple[Pair, ...] = tuple((dx, dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy)
-SQUARE = LatticeNeighborhood(tuple((dx, dy) for dx in range(-2, 3) for dy in range(-2, 3)))
+SQUARE = Neighborhood('lattice', {'offsets': tuple((dx, dy) for dx in range(-2, 3) for dy in range(-2, 3))})
 
 
 class IteratedPrisonerElement(Element):

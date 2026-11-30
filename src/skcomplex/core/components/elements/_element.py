@@ -69,7 +69,7 @@ class Element(BaseElement):
 
     Attributes:
         default_visual_:
-            How the element is drawn by default, the `visual` of its class.
+            How the element is drawn by default, the `_visual` of its class.
 
     See Also:
         BaseElement: The base of every element.
@@ -82,7 +82,7 @@ class Element(BaseElement):
         10.0
     """
 
-    law_classes: ClassVar[tuple[type, ...]] = ()
+    _law_classes: ClassVar[tuple[type, ...]] = ()
 
     def __init__(
         self,
@@ -240,10 +240,10 @@ class Element(BaseElement):
 
         A value without an annotation, such as one given through `values`, takes the domain of its type, so `3` is an
         integer and `0.5 + 1j` is complex. The annotation `object` says nothing of the kind, so a value annotated so,
-        such as a point that may be one number or an array of complex numbers, also takes the domain of its type, and
-        so does a value of one of several types, such as `float | Sequence[float]`. A subshift, such as
-        `Annotated[int, Subshift(LatticeNeighborhood(((0,), (1,))), ((1, 1),))]`, is the domain of the cells of a
-        lattice whose configurations hold no forbidden word.
+        such as a point that may be one number or an array of complex numbers, also takes the domain of its type, and so
+        does a value of one of several types, such as `float | Sequence[float]`. A subshift, such as
+        `Annotated[int, Subshift(Neighborhood('lattice', {'offsets': ((0,), (1,))}), ((1, 1),))]`, is the domain of the
+        cells of a lattice whose configurations hold no forbidden word.
         """
         if get_origin(annotation) is Annotated:
             for item in get_args(annotation)[1:]:

@@ -50,7 +50,7 @@ class IndividualElement(Element):
         10
     """
 
-    visual = ('agents', {'color_by': 'generation'})
+    _visual = ('agents', {'color_by': 'generation'})
 
     def __init__(
         self,
@@ -114,8 +114,8 @@ class BranchingInteraction(Interaction):
         'geometric'
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
     def __init__(
         self,
@@ -219,7 +219,7 @@ class GenerationInteraction(Interaction):
         [0.25, 0.5, 0.25]
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

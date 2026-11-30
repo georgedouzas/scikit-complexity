@@ -70,7 +70,7 @@ class GrassElement(Element):
         4
     """
 
-    visual = (
+    _visual = (
         'agents',
         {'color_by': 'grown', 'color_range': (0.0, 1.0), 'radius': 0.5},
     )
@@ -108,7 +108,7 @@ class GrassRegrowthInteraction(Interaction):
         'grass'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)
@@ -190,7 +190,7 @@ class SheepElement(Element):
         100
     """
 
-    visual = ('agents', {'radius': 0.3})
+    _visual = ('agents', {'radius': 0.3})
 
     def __init__(
         self,
@@ -256,7 +256,7 @@ class WolfElement(Element):
         25
     """
 
-    visual = ('agents', {'radius': 0.35})
+    _visual = ('agents', {'radius': 0.35})
 
     def __init__(
         self,

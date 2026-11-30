@@ -83,7 +83,7 @@ class _FieldElement(_GroupElement):
 
     Attributes:
         default_visual_:
-            The `visual` of the member class, or else an image on a lattice, a coloured mesh on a mesh, and the sites
+            The `_visual` of the member class, or else an image on a lattice, a coloured mesh on a mesh, and the sites
             of a network.
 
         size_:
@@ -169,7 +169,7 @@ class _FieldElement(_GroupElement):
 
         It first raises an error for an unknown discretization or boundary condition.
 
-        The default visual is the `visual` of the member class, or else an image on a lattice and a colored mesh on a
+        The default visual is the `_visual` of the member class, or else an image on a lattice and a colored mesh on a
         mesh.
 
         Args:

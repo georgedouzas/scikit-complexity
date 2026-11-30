@@ -11,14 +11,14 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import ConstraintLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import laplacian, logistic, neighbors
-from skcomplex.core.components.spaces import CellComplexSpace, LatticeSpace, NetworkSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import CellComplexSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.solvers import MetropolisSolver, RungeKuttaSolver
 from skcomplex.core.errors import IncompatibleLawsError, ValidationError
 from skcomplex.core.systems import System
 
-NEAREST = RadiusNeighborhood(1, metric='manhattan')
+NEAREST = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'})
 
 
 def _rate(field, function=None, *, reduce='sum', backend=NumpyBackend, D=0.0, size=None, space=None):

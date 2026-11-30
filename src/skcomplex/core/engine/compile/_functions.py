@@ -13,7 +13,7 @@ from sage.all__sagemath_symbolics import SR, Expression
 
 from ...components import Entry
 from ...components.laws import JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from ...components.spaces import DelaunayNeighborhood
+from ...components.spaces import Neighborhood
 from ...enums import FormKind
 from ...errors import BackendWarning, ValidationError
 from ...types import Array, Indices, VectorFunction
@@ -165,7 +165,8 @@ class FunctionsPass(BasePass):
         return any(
             isinstance(item, NeighborhoodKernel)
             and item.search.method == 'metric'
-            and isinstance(item.search.neighbourhood, DelaunayNeighborhood)
+            and isinstance(item.search.neighbourhood, Neighborhood)
+            and item.search.neighbourhood.kind == 'delaunay'
             for item in steps
         )
 

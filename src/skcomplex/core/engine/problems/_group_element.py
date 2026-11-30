@@ -89,7 +89,7 @@ class _GroupElement(BaseElement):
 
     Attributes:
         default_visual_:
-            How the group is drawn by default, the `visual` of its member class. When that class sets none, it is the
+            How the group is drawn by default, the `_visual` of its member class. When that class sets none, it is the
             default visual of the space of a group on sites, and the plain visual otherwise.
 
         size_:
@@ -203,7 +203,7 @@ class _GroupElement(BaseElement):
 
         It draws when it declares it or the class of its members does.
         """
-        return self.draws or self.element.draws
+        return self._draws or self.element._draws
 
     def _get_member_location(self, index: int, size: int) -> object:
         """Return the initial location of one of `size` members.

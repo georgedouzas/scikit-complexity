@@ -61,7 +61,7 @@ class KickInteraction(Interaction):
         0.0
     """
 
-    law_classes = (EventLaw,)
+    _law_classes = (EventLaw,)
 
     def __init__(
         self,
@@ -123,7 +123,7 @@ class HenonHeilesElement(Element):
         0.35
     """
 
-    visual = ('bodies', {'positions': ('x', 'y'), 'trail': None})
+    _visual = ('bodies', {'positions': ('x', 'y'), 'trail': None})
 
     def __init__(self, label: str, *, x: float = 0.0, y: float = 0.1, px: float = 0.35, py: float = 0.0) -> None:
         super().__init__(label)
@@ -209,7 +209,7 @@ class QuadrupoleElement(Element):
         0.5
     """
 
-    visual = ('bodies', {'positions': ('q1', 'q2'), 'trail': None})
+    _visual = ('bodies', {'positions': ('q1', 'q2'), 'trail': None})
 
     def __init__(
         self,
@@ -562,7 +562,7 @@ class StuartLandauInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -698,7 +698,7 @@ class ForcedVanDerPolInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -827,7 +827,7 @@ class AdlerInteraction(Interaction):
         2.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role, detuning: float = 0.5, epsilon: float = 1.0) -> None:
         super().__init__(label)
@@ -943,7 +943,7 @@ class QuadrupoleMotionInteraction(Interaction):
         'nucleus'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)
@@ -1081,7 +1081,7 @@ class TodaInteraction(Interaction):
         1.2
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -1218,7 +1218,7 @@ class ImpulsiveSpringInteraction(Interaction):
         'linear'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,

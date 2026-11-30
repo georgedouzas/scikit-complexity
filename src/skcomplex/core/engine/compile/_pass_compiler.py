@@ -8,7 +8,6 @@ import dataclasses
 import functools
 import heapq
 import inspect
-import math
 from collections import defaultdict
 from collections.abc import Collection, Iterator, Mapping, Sequence
 
@@ -44,19 +43,15 @@ from ...components.laws.utils._draws import draws_in
 from ...components.laws.utils._phase import COORDINATE_PREFIX
 from ...components.laws.utils._reductions import hyperedges_in, neighborhoods_in, reductions_in
 from ...components.spaces import (
-    AdjacencyNeighborhood,
     BaseNeighborhood,
     BaseSpace,
     CellComplexSpace,
-    CofaceNeighborhood,
     ContinuousSpace,
     LatticeSpace,
+    Neighborhood,
     NetworkSpace,
     PhaseSpace,
-    RadiusNeighborhood,
 )
-from ...components.spaces._base import _BaseTime
-from ...components.spaces._continuous_time import _ContinuousTime
 from ...enums import DomainKind, ElementKind, FormKind, NoiseKind, SeverityKind, VariableKind
 from ...errors import (
     AlgebraicStateError,
@@ -1085,14 +1080,6 @@ class PassCompiler(BaseCompiler):
         return held.space
 
     @staticmethod
-    def _get_time_tag(time: type | None) -> str | None:
-        """Return the time tag of a time class, or `None` for an unknown time."""
-        if time is None or not issubclass(time, _BaseTime):
-            return None
-        held = time(label='time').get_tags().system_tags
-        return next(iter(held.time), None) if held is not None else None
-
-    @staticmethod
     def _get_layer_issues(node: _Node, space: BaseSpace | None) -> list[Issue]:
         """Return the issue of an interaction over neighbours with an unknown layer.
 
@@ -1375,11 +1362,11 @@ class PassCompiler(BaseCompiler):
         return issues
 
     @staticmethod
-    def _get_law_issues(records: list[_CensusRecord], times: dict[str, type | None]) -> list[Issue]:
+    def _get_law_issues(records: list[_CensusRecord], times: dict[str, str | None]) -> list[Issue]:
         """Return the laws whose space or time their tags do not accept."""
         issues = []
         for record in records:
-            time = PassCompiler._get_time_tag(times.get(record.path.rpartition('/')[0]))
+            time = times.get(record.path.rpartition('/')[0])
             tags = record.law._get_law_tags()
             name = PassCompiler._get_law_name(record)
             sites = tags.sites and isinstance(record.space, BaseSpace) and record.space._has_sites()
@@ -1512,7 +1499,9 @@ class PassCompiler(BaseCompiler):
             fix = 'Sample a group on the sites or edges, and read the hyperedges through `exterior_derivative`.'
             return Issue('law-degree', record.path, message, fix)
         cofaces = [
-            item for item in neighborhoods_in(law.objective.expression) if isinstance(item.over, CofaceNeighborhood)
+            item
+            for item in neighborhoods_in(law.objective.expression)
+            if isinstance(item.over, Neighborhood) and item.over.kind == 'coface'
         ]
         if cofaces and not isinstance(record.space, CellComplexSpace):
             lives = type(record.space).__name__ if record.space is not None else 'no space'
@@ -1854,27 +1843,27 @@ class PassCompiler(BaseCompiler):
             return (
                 'Give the group a continuous space, such as `ContinuousSpace(extent=(10.0, 10.0))`, or reduce over the '
                 'neighbours of its network or lattice with `over=None`, or over a layer with '
-                '`AdjacencyNeighborhood(layer)`.'
+                "`Neighborhood('adjacency', {'layer': layer})`."
             )
         return (
-            'Give the group a network or lattice space, or reduce over a `RadiusNeighborhood`, a '
-            '`NearestNeighborhood`, or a `DelaunayNeighborhood` in a continuous space, or over a '
-            'layer of a network with `AdjacencyNeighborhood(layer)`.'
+            "Give the group a network or lattice space, or reduce over a `Neighborhood` of the kind 'radius', "
+            "'nearest', or 'delaunay' in a continuous space, or over a layer of a network with "
+            "`Neighborhood('adjacency', {'layer': layer})`."
         )
 
     @staticmethod
     def _get_layer_reduction_issue(name: str, path: str, over: object, space: object) -> Issue | None:
         """Return the issue of a reduction over a layer its network lacks, or `None`."""
         if (
-            not isinstance(over, AdjacencyNeighborhood)
+            not (isinstance(over, Neighborhood) and over.kind == 'adjacency')
             or not isinstance(space, NetworkSpace)
-            or over.layer in space.graphs_
+            or over._get_setting('layer') in space.graphs_
         ):
             return None
         known = ', '.join(repr(label) for label in space.graphs_)
         message = (
-            f'The {name} reduces over the layer {over.layer!r}, which the network does not have. Its layers are '
-            f'{known}.'
+            f'The {name} reduces over the layer {over._get_setting("layer")!r}, which the network does not have. Its '
+            f'layers are {known}.'
         )
         fix = f'Reduce over one of the layers {known}, or add the layer to the network space.'
         return Issue('binding', path, message, fix)
@@ -1945,14 +1934,14 @@ class PassCompiler(BaseCompiler):
             )
             fix = 'Give the members a value named after every axis of the space, such as `x` and `y`.'
             return Issue('law-domain', record.path, message, fix)
-        if isinstance(over, RadiusNeighborhood) and over.metric != 'euclidean':
+        if isinstance(over, Neighborhood) and over.kind == 'radius' and over._get_setting('metric') != 'euclidean':
             message = (
-                f'The {name} reduces over {over!r}, which measures {over.metric} distances, but a continuous space '
-                'measures euclidean ones.'
+                f'The {name} reduces over {over!r}, which measures {over._get_setting("metric")} distances, but a '
+                'continuous space measures euclidean ones.'
             )
             fix = "Use `metric='euclidean'` in a continuous space, or place the members on a lattice."
             return Issue('law-domain', record.path, message, fix)
-        if isinstance(over, RadiusNeighborhood) and float(over.angle) < math.pi:
+        if isinstance(over, Neighborhood) and over._is_cone():
             try:
                 NeighborhoodKernel._get_cone_direction(
                     over,
@@ -1963,7 +1952,8 @@ class PassCompiler(BaseCompiler):
             except ValidationError as error:
                 fix = (
                     'Give the members a vector position whose second derivative a rate law sets, or name a '
-                    "direction state, such as `RadiusNeighborhood(r, angle=angle, direction='theta')`."
+                    'direction state, such as '
+                    "`Neighborhood('radius', {'radius': r, 'angle': angle, 'direction': 'theta'})`."
                 )
                 return Issue('law-domain', record.path, f'The {name}: {error}', fix)
         return None
@@ -2030,7 +2020,7 @@ class PassCompiler(BaseCompiler):
         kinds = [KernelsPass._get_kind_of(record.law) for record in records]
         laws = [tags for kind in kinds if (tags := kind.get_tags().law_tags) is not None]
         times = FractionalFormPass._get_declared_times(compilation.system).values()
-        held = {tag for time in times if (tag := PassCompiler._get_time_tag(time)) is not None}
+        held = {time for time in times if time is not None}
         spaces = frozenset().union(*(PassCompiler._get_space_tags(record.space) for record in records))
         noise: frozenset[str] = frozenset()
         if compilation.nodes is not None:
@@ -2116,7 +2106,7 @@ class PassCompiler(BaseCompiler):
         issues = []
         for path, wiener in LayoutPass._get_noise_processes(nodes).items():
             time = times.get(path.rpartition('/')[0])
-            if time is not None and not issubclass(time, _ContinuousTime):
+            if time is not None and time != 'continuous':
                 message = f'The Wiener processes {path} exist only in continuous time.'
                 issues.append(Issue('wiener-time', path, message, 'Declare continuous time for its system.'))
             problem = PassCompiler._get_covariance_problem(wiener)

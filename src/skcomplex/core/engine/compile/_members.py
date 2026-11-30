@@ -12,7 +12,7 @@ from ...components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...components.laws._boundary import _BoundaryLaw
 from ...components.laws.utils import shift_member
 from ...components.laws.utils._draws import draws_in
-from ...components.spaces import LatticeNeighborhood, LatticeSpace
+from ...components.spaces import LatticeSpace, Neighborhood
 from ...components.spaces._lattice import BOUNDARIES
 from ...errors import ValidationError
 from .._utils import domain_of, symbol, vector
@@ -258,7 +258,7 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         The group has `rows` members.
         """
         lattice = LatticeSpace((rows,), boundary=boundary, fill=fill).prepare()
-        table = lattice._get_index_table(LatticeNeighborhood(((offset,),)))[:, 0]
+        table = lattice._get_index_table(Neighborhood('lattice', {'offsets': ((offset,),)}))[:, 0]
         ghost = fill if boundary == 'fixed' else None
         kind = next(kind for kind, name in LATTICE_BOUNDARIES.items() if name == boundary)
         return _NeighborRead(table, ghost, (rows,), (offset,), MODES[kind])

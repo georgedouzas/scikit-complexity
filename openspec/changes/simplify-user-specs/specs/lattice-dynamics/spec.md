@@ -44,7 +44,7 @@ space SHALL name the metric of the neighbourhood agents query, and SHALL take no
 #### Scenario: Former neighbourhoods are gone
 - **WHEN** a user needs the Moore, von Neumann, box, or triangular neighbourhood, or imports `GeneratorNeighborhood`
   from `skcomplex.core.components.spaces`
-- **THEN** the first are `RadiusNeighborhood` with the metric `'chebyshev'`, `'manhattan'`, or `'hexagonal'`, and the
+- **THEN** the first are `Neighborhood('radius')` with the metric `'chebyshev'`, `'manhattan'`, or `'hexagonal'`, and the
   import fails with `ImportError`, since the project ships no alias for a removed class
 
 ### Requirement: Monte Carlo copies labels between neighbouring sites

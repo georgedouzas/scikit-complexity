@@ -11,7 +11,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import neighbors, reduction
-from skcomplex.core.components.spaces import AdjacencyNeighborhood, NetworkSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import Neighborhood, NetworkSpace
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.systems import System
@@ -226,7 +226,7 @@ def _reading(over, space):
 
 def test_validation_reports_a_metric_neighbourhood_on_a_network():
     """Test that a reduction over a radius on a network gets law-space with a fix that names a layer."""
-    system = _reading(RadiusNeighborhood(1.0), NetworkSpace(nx.path_graph(3)))
+    system = _reading(Neighborhood('radius', {'radius': 1.0}), NetworkSpace(nx.path_graph(3)))
     issues = PassCompiler().prepare(system).report_.issues
     assert [issue.code for issue in issues] == ['law-space']
     assert 'continuous space' in issues[0].fix
@@ -236,7 +236,7 @@ def test_validation_reports_a_metric_neighbourhood_on_a_network():
 def test_validation_reports_a_reduction_over_a_missing_layer():
     """Test that a reduction over a layer the network lacks gets a binding issue that lists its layers."""
     space = NetworkSpace(nx.path_graph(3), layers={'work': nx.path_graph(3)})
-    report = PassCompiler().prepare(_reading(AdjacencyNeighborhood(layer='trade'), space)).report_
+    report = PassCompiler().prepare(_reading(Neighborhood('adjacency', {'layer': 'trade'}), space)).report_
     issues = report.issues
     assert [issue.code for issue in issues] == ['binding']
     assert "'work'" in issues[0].message

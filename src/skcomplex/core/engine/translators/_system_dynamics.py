@@ -33,7 +33,7 @@ MAIN_SECTION = 'main'
 CONTROL_NAMES = ('initial_time', 'final_time', 'time_step', 'saveper')
 SYSTEM_NAMES = ('prepare', 'simulate', 'system_', 'until', 'dt', 'solver', 'backend', 'observables', 'schedule')
 RESERVED_NAMES = frozenset(
-    {'t', 'time', 'member', 'label', 'visual', *CONTROL_NAMES, *dir(Element), *SYSTEM_NAMES},
+    {'t', 'time', 'member', 'label', *CONTROL_NAMES, *dir(Element), *SYSTEM_NAMES},
 )
 
 

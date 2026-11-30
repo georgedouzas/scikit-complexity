@@ -141,7 +141,7 @@ class ElectrodeKineticsInteraction(Interaction):
         10.0
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
 
     def __init__(
         self,

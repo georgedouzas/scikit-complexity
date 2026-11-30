@@ -6,7 +6,7 @@ from sage.all__sagemath_symbolics import CC, RR, ZZ, oo
 from sage.sets.real_set import RealSet
 
 from skcomplex.core.components import Entry, Subshift, TensorEntries
-from skcomplex.core.components.spaces import LatticeNeighborhood
+from skcomplex.core.components.spaces import Neighborhood
 from skcomplex.core.enums import DomainKind
 
 
@@ -39,7 +39,7 @@ def test_tensor_entry_of_one_element_names_its_independent_components():
 
 def test_subshift_domain_reads_as_its_alphabet():
     """A state with a subshift as its domain holds the values of the alphabet, checked cell by cell."""
-    domain = Subshift(LatticeNeighborhood(((0,), (1,))), ((1, 1),))
+    domain = Subshift(Neighborhood('lattice', {'offsets': ((0,), (1,))}), ((1, 1),))
     entry = Entry('cells.alive', 0, (3,), domain, 3)
     assert entry.kind == DomainKind.BOOLEAN
     assert entry.contains([0, 1, 1])

@@ -63,7 +63,7 @@ class NeuronElement(Element):
         ('neurons', 4)
     """
 
-    visual = ('agents', {'color_by': 'spin', 'color_range': (-1.0, 1.0)})
+    _visual = ('agents', {'color_by': 'spin', 'color_range': (-1.0, 1.0)})
 
     def __init__(
         self,
@@ -100,7 +100,7 @@ class HopfieldUpdateInteraction(Interaction):
         'neurons'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)

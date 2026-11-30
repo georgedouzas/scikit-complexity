@@ -12,18 +12,14 @@ from skcomplex.core.components import PowerSeries
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import (
-    BaseSpace,
-    LatticeNeighborhood,
-    LatticeSpace,
-)
+from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.systems.computer_science.automata import PowerSeriesCellElement
 from skcomplex.systems.computer_science.common.automata import CayleySpace, StateTranslationNeighborhood
 
 SYMMETRIC = PermutationGroup([[(1, 2)], [(1, 2, 3)], [(3, 4)]])
-FORWARD = LatticeNeighborhood(((0,), (1,)))
+FORWARD = Neighborhood('lattice', {'offsets': ((0,), (1,))})
 
 
 class GroupValuedElement(Element):

@@ -16,13 +16,13 @@ from sage.sets.real_set import RealSet
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import JumpLaw, RateLaw, UpdateLaw
-from ....core.components.spaces import BaseSpace, LatticeNeighborhood, LatticeSpace
+from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Role
 
-RING = LatticeNeighborhood(((-1,), (0,), (1,)))
+RING = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
 
 
 class MicrostateElement(Element):
@@ -87,7 +87,7 @@ class GlauberMasterInteraction(Interaction):
         0.5
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -191,7 +191,7 @@ class ZoneExchangeInteraction(Interaction):
         100.0
     """
 
-    law_classes = (JumpLaw,)
+    _law_classes = (JumpLaw,)
 
     def __init__(
         self,
@@ -259,7 +259,7 @@ class LandauRelaxationInteraction(Interaction):
         2.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,

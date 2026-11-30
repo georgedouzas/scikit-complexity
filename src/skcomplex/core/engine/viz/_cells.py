@@ -59,7 +59,7 @@ class CellVisual(BaseVisual):
         (0, 2)
     """
 
-    numeric_options = ('plane', 'section')
+    _numeric_options = ('plane', 'section')
 
     def __init__(
         self,

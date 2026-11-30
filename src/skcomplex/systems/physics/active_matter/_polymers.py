@@ -98,7 +98,7 @@ class ActiveRouseInteraction(Interaction):
         10.0
     """
 
-    law_classes = (NoiseLaw, RateLaw)
+    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,

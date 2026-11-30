@@ -21,10 +21,10 @@ class BaseElement(BaseComponent[BaseSpace]):
     An element holds the values of one thing or of a group of members, such as the height and mass of a ball in
     `Element('ball', values={'x': 10.0, 'm': 1.0})`. A value that a law changes is a state, and every other value is a
     parameter. A subclass takes each value as a plain argument of its `__init__` and stores it under the same name, as a
-    scikit-learn estimator does. It holds no laws, which interactions state, and it is drawn as its class attribute
-    `visual` says, a tuple of the name of a visual of the engine, or a visual class, and the options it is built
-    with, such as `('points', {'position': 'x'})`. Its subclasses hold a population in ecology, a chemical in a
-    reactor, and an account in a bank.
+    scikit-learn estimator does. It holds no laws, which interactions state, and it is drawn as `_get_visual` returns,
+    by default its private class attribute `_visual`, a tuple of the name of a visual of the engine, or a visual class,
+    and the options it is built with, such as `('points', {'position': 'x'})`. Its subclasses hold a population in
+    ecology, a chemical in a reactor, and an account in a bank.
 
     Read more in the user guide, under Elements.
 
@@ -34,7 +34,7 @@ class BaseElement(BaseComponent[BaseSpace]):
 
     Attributes:
         default_visual_:
-            How the element is drawn by default, the `visual` of its class.
+            How the element is drawn by default, the `_visual` of its class.
 
     See Also:
         Element: Holds named values of one thing or of many members.
@@ -46,7 +46,7 @@ class BaseElement(BaseComponent[BaseSpace]):
         (True, 'ball')
     """
 
-    visual: ClassVar[Visual] = ('scalars', {})
+    _visual: ClassVar[Visual] = ('scalars', {})
 
     def _prepare(self, context: BaseSpace | None = None) -> None:
         """Set `default_visual_`, the drawing of the element its class gives.
@@ -58,8 +58,8 @@ class BaseElement(BaseComponent[BaseSpace]):
         self.default_visual_ = self._get_visual()
 
     def _get_visual(self) -> Visual:
-        """Return how the element is drawn, the `visual` of its class by default."""
-        return self.visual
+        """Return how the element is drawn, the `_visual` of its class by default."""
+        return self._visual
 
     def _get_compiler(self) -> object:
         """Return the compiler a value of the element names, or `None` for the general one.

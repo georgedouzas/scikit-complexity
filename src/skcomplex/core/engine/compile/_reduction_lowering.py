@@ -25,16 +25,12 @@ from ...components.laws.utils._cells import cell_operations_in
 from ...components.laws.utils._contractions import contractions_in
 from ...components.laws.utils._reductions import hyperedges_in, neighborhoods_in, reductions_in
 from ...components.spaces import (
-    AdjacencyNeighborhood,
     BaseNeighborhood,
     CellComplexSpace,
-    CofaceNeighborhood,
     ContinuousSpace,
-    DelaunayNeighborhood,
     LatticeSpace,
-    NearestNeighborhood,
+    Neighborhood,
     NetworkSpace,
-    RadiusNeighborhood,
 )
 from ...enums import VariableKind
 from ...errors import PipelineError, RoleError, ValidationError
@@ -929,11 +925,16 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         entry = reference.entry
         edges = self.declarations_.blocks[entry.name.rpartition('.')[0]]
         nodes = self.declarations_.blocks[group]
-        layer = getattr(over, 'layer', None)
-        same = isinstance(over, AdjacencyNeighborhood) and ScopesPass._get_group_space(
-            edges,
-        ) is ScopesPass._get_group_space(
-            nodes,
+        layer = over._get_setting('layer') if isinstance(over, Neighborhood) and over.kind == 'adjacency' else None
+        same = (
+            isinstance(over, Neighborhood)
+            and over.kind == 'adjacency'
+            and ScopesPass._get_group_space(
+                edges,
+            )
+            is ScopesPass._get_group_space(
+                nodes,
+            )
         )
         if not same or getattr(edges.node.component, 'layer', None) != layer:
             error_msg = (
@@ -1193,7 +1194,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
 
         It is compiled the first time it is found.
         """
-        if isinstance(reduction.over, CofaceNeighborhood):
+        if isinstance(reduction.over, Neighborhood) and reduction.over.kind == 'coface':
             return self._get_coface(reduction, spec)
         argument = SR(self._lower(reduction.argument, spec))
         weight = SR(1) if reduction.weight is None else SR(self._lower(reduction.weight, spec))
@@ -1225,8 +1226,8 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
                 if block.node.active is not None
                 else None
             )
-            searched = AdjacencyNeighborhood | RadiusNeighborhood | NearestNeighborhood | DelaunayNeighborhood
-            if not isinstance(over, BaseNeighborhood) or (not isinstance(over, searched) and over._get_slots() is None):
+            searched = isinstance(over, Neighborhood) and over.kind in ('adjacency', 'radius', 'nearest', 'delaunay')
+            if not isinstance(over, BaseNeighborhood) or (not searched and over._get_slots() is None):
                 error_msg = (
                     f'The neighbourhood reduction {reduction.call} of {group} reduces over {over!r}, which is not a '
                     'neighbourhood. Reduce over a lattice, network, memory, Radius, Nearest, Cone, or Delaunay '
@@ -1482,7 +1483,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
             indptr, tables = HyperedgeTables._get_incidences(cast(NetworkSpace, block.node.space), size)
             return NeighborSearch(indptr=indptr, indices=np.arange(indptr[-1], dtype=np.intp)).prepare(), tables
         states = declarations_of(block.node.component_type, VariableKind.STATE)
-        over = cast(RadiusNeighborhood | NearestNeighborhood, reduction.over).prepare()
+        over = cast(Neighborhood, reduction.over).prepare()
         search = NeighborhoodKernel._get_neighbor_search(over, block.node.space, block.rows, block.entries, states)
         return search, None
 

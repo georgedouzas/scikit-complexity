@@ -80,7 +80,7 @@ class ForagerElement(Element):
         3
     """
 
-    visual = ('agents', {'color_by': 'sugar'})
+    _visual = ('agents', {'color_by': 'sugar'})
 
     def __init__(
         self,
@@ -141,7 +141,7 @@ class SugarPatchElement(Element):
         4
     """
 
-    visual = ('agents', {'color_by': 'sugar', 'color_range': (0.0, 4.0)})
+    _visual = ('agents', {'color_by': 'sugar', 'color_range': (0.0, 4.0)})
 
     def __init__(
         self,

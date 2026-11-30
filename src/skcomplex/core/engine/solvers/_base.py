@@ -31,8 +31,9 @@ class BaseSolver[P: BaseProblem](BaseConfig[P, Step]):
     such as an outside program. A subclass writes the private methods `_get_tags` and `_advance`,
     and checks its options in `_check`, which `prepare` and the `prepare` of a system that holds it call first. A
     solver with several schemes takes the scheme as `method`, with its settings in `method_params`, as scikit-learn
-    pairs `metric` with `metric_params`, and lists them in the private class attribute `_methods`. Solvers move the
-    populations of an ecosystem, the spins of a magnet, and the prices of a market.
+    pairs `metric` with `metric_params`, and lists them in the private class attribute `_methods`. A solver that draws
+    random numbers whatever laws it solves, such as a Monte Carlo run of particles, states it through its tags, in
+    `solver_tags.draws`. Solvers move the populations of an ecosystem, the spins of a magnet, and the prices of a market.
 
     Read more in the user guide, under Solvers.
 

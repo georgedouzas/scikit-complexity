@@ -26,7 +26,7 @@ from ...components.elements import BaseElement
 from ...components.laws import BaseLaw
 from ...components.laws._draw import _Draw
 from ...components.laws._rule import _RuleLaw
-from ...components.spaces import BaseSpace, ContinuousSpace, DelaunayNeighborhood, LatticeSpace, NetworkSpace
+from ...components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
 from ...enums import DrawKind, VariableKind
 from ...errors import ConservationError, SimulationError, SpaceError, ValidationError
 from ...types import Array
@@ -579,7 +579,7 @@ class SystemView:
         """Publish a value of the owner as the reporter `<owner>.<name>`.
 
         The value is added to the reporter's history. The owner declares the names it reports in its class variable
-        `reports`, so every frame records them, `NaN` before the first report.
+        `_reports`, so every frame records them, `NaN` before the first report.
 
         Args:
             name:
@@ -590,13 +590,13 @@ class SystemView:
 
         Raises:
             SimulationError:
-                The owner does not declare the name in `reports`.
+                The owner does not declare the name in `_reports`.
         """
         full = self._report_name(name)
         if full not in self._stepper.reports_:
             error_msg = (
                 f'{self._owner or "The system"} reports {name!r}, which it does not declare. List it in the class '
-                'variable `reports` of the interaction or element type.'
+                'variable `_reports` of the interaction or element type.'
             )
             raise SimulationError(error_msg)
         kept = float(value) if isinstance(value, numbers.Real) else value
@@ -872,7 +872,7 @@ class AgentView:
         radius: float | None = None,
         layer: str | None = None,
         group: str | None = None,
-        over: DelaunayNeighborhood | None = None,
+        over: Neighborhood | None = None,
     ) -> list['AgentView']:
         """Return the agents around the agent.
 
@@ -1291,7 +1291,7 @@ class MesaSolver(ExternalSolver):
             for spec in problem.agents
         ]
         for path, component in owners:
-            for name in getattr(component, 'reports', ()):
+            for name in getattr(component, '_reports', ()):
                 self.reports_[f'{path}.{name}'] = math.nan
         for spec in problem.agents:
             self._populate(spec)
@@ -1710,7 +1710,7 @@ class MesaSolver(ExternalSolver):
             return None
         return [self._get_view_of(agent) for agent in self._get_group_agents(group)]
 
-    def _get_delaunay_neighbors(self, agent: mesa.Agent, group: str, over: DelaunayNeighborhood) -> list[mesa.Agent]:
+    def _get_delaunay_neighbors(self, agent: mesa.Agent, group: str, over: Neighborhood) -> list[mesa.Agent]:
         """Return the agents of a group that share a Delaunay edge with an agent.
 
         The triangulation is that of the positions of the agents.
@@ -1753,7 +1753,7 @@ class MesaSolver(ExternalSolver):
         found = [
             item for item in self.triangulation_[1].get(agent.unique_id, []) if not getattr(item, 'removed_', False)
         ]
-        return [agent, *found] if over.center else found
+        return [agent, *found] if over._get_center() else found
 
     def _get_group_agents(self, group: str) -> list[mesa.Agent]:
         """Return the alive Mesa agents of a group.

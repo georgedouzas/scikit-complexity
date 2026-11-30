@@ -105,9 +105,9 @@ class ProbabilisticFunctionInteraction(Interaction):
         (0.7, 0.3)
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

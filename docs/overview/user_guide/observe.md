@@ -266,8 +266,8 @@ The default visuals follow the kind of element:
   coloured over the range, and its phase under `<path>/<state>/phase`, coloured by a cyclic palette over `(-π, π]`. A
   complex scalar appears as the series `<path>/<state>/real` and `<path>/<state>/imag`.
 
-An element class gives its default drawing in its class attribute `visual`, such as
-`visual = ('points', {'position': 'x'})`. The observer draws chosen elements otherwise with `visuals`, a
+An element class gives its default drawing in its private class attribute `_visual`, such as
+`_visual = ('points', {'position': 'x'})`. The observer draws chosen elements otherwise with `visuals`, a
 mapping from the path of an element to its drawing. Below, two atoms joined by a spring move in three dimensions, and
 the observer draws the second atom as points coloured by its velocity `x'` with
 `visuals={'b': ('points', {'position': 'x', 'color_by': "x'"})}`.

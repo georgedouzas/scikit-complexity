@@ -242,7 +242,7 @@ class ConsumerGrowthInteraction(ConsumptionInteraction):
         ((1.0,),)
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the growth of the consumers.
@@ -306,7 +306,7 @@ class ResourceTurnoverInteraction(ConsumptionInteraction):
         'logistic'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,

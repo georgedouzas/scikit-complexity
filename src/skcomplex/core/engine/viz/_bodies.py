@@ -92,7 +92,7 @@ class BodiesVisual(BaseVisual):
         50
     """
 
-    numeric_options = ('pivot', 'traced', 'trail', 'radius')
+    _numeric_options = ('pivot', 'traced', 'trail', 'radius')
 
     def __init__(
         self,

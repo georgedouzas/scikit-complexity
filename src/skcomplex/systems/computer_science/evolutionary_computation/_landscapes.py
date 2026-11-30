@@ -44,7 +44,7 @@ class BitStringElement(Element):
         ('genomes', 4)
     """
 
-    visual = ('agents', {'color_by': 'fitness'})
+    _visual = ('agents', {'color_by': 'fitness'})
 
     def __init__(
         self,

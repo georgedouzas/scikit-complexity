@@ -50,7 +50,7 @@ class CubicWalkElement(Element):
         0.4
     """
 
-    visual = ('points', {'position': 'x', 'states': ()})
+    _visual = ('points', {'position': 'x', 'states': ()})
 
     def __init__(
         self,
@@ -85,7 +85,7 @@ class CubicWalkInteraction(Interaction):
         8.0
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role = 'walkers', lam: float = 15.0) -> None:
         super().__init__(label)
@@ -126,7 +126,7 @@ class DoublingMapInteraction(Interaction):
         1024.0
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role = 'points', q: float = DOUBLING_DENOMINATOR) -> None:
         super().__init__(label)
@@ -164,7 +164,7 @@ class SkewTentMapInteraction(Interaction):
         0.5
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role = 'points', a: float = 0.3) -> None:
         super().__init__(label)

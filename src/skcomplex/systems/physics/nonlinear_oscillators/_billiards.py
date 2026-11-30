@@ -85,7 +85,7 @@ class MushroomBilliardElement(Element):
 
     Attributes:
         default_visual_:
-            How the particle is drawn by default, the `visual` of its class.
+            How the particle is drawn by default, the `_visual` of its class.
 
     Examples:
         >>> from skcomplex.systems.physics.nonlinear_oscillators import MushroomBilliardElement
@@ -147,7 +147,7 @@ class SinaiBilliardElement(Element):
 
     Attributes:
         default_visual_:
-            How the particle is drawn by default, the `visual` of its class.
+            How the particle is drawn by default, the `_visual` of its class.
 
     Examples:
         >>> from skcomplex.systems.physics.nonlinear_oscillators import SinaiBilliardElement
@@ -162,7 +162,7 @@ class SinaiBilliardElement(Element):
         angles = np.linspace(0.0, 2 * np.pi, 100)
         return [square, radius * np.column_stack([np.cos(angles), np.sin(angles)])]
 
-    visual = (
+    _visual = (
         'bodies',
         {'positions': ('x', 'y'), 'trail': None, 'outline': _get_sinai_walls},
     )
@@ -233,7 +233,7 @@ class ThreeDiskBilliardElement(Element):
         distance = spacing / math.sqrt(3)
         return [circle + distance * np.array([math.cos(angle), math.sin(angle)]) for angle in ANGLES]
 
-    visual = (
+    _visual = (
         'bodies',
         {'positions': ('x', 'y'), 'trail': None, 'outline': _get_three_disk_walls},
     )
@@ -296,7 +296,7 @@ class BilliardWallInteraction(Interaction):
         'cap'
     """
 
-    law_classes = (EventLaw,)
+    _law_classes = (EventLaw,)
 
     def __init__(self, label: str, *, target: Role, wall: str = 'disc', direction: int = 0) -> None:
         super().__init__(label)

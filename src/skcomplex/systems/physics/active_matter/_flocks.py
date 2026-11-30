@@ -23,13 +23,7 @@ from ....core.components.elements import Element, Period
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
 from ....core.components.laws.utils import draw, neighbors, where
-from ....core.components.spaces import (
-    BaseNeighborhood,
-    BaseSpace,
-    ContinuousSpace,
-    NearestNeighborhood,
-    RadiusNeighborhood,
-)
+from ....core.components.spaces import BaseNeighborhood, BaseSpace, ContinuousSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ParameterError
@@ -72,7 +66,7 @@ class CohesiveParticleElement(Element):
         1.0
     """
 
-    visual = HEADINGS
+    _visual = HEADINGS
 
     def __init__(
         self,
@@ -129,7 +123,7 @@ class CohesiveAlignmentInteraction(Interaction):
         0.5
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -161,7 +155,7 @@ class CohesiveAlignmentInteraction(Interaction):
         """
         super()._prepare(context)
         s, member = context, context.target
-        near, others = RadiusNeighborhood(1.0, center=True), RadiusNeighborhood(1.0)
+        near, others = Neighborhood('radius', {'radius': 1.0, 'center': True}), Neighborhood('radius', {'radius': 1.0})
         dx, dy = member.other.x[0] - member.x[0], member.other.x[1] - member.x[1]
         distance = sqrt(dx**2 + dy**2)
         force = where(distance < s.r_c, -REPULSION, (distance - s.r_e) / (4 * (s.r_a - s.r_e)))
@@ -212,7 +206,7 @@ class NematicParticleElement(Element):
         0.2
     """
 
-    visual = HEADINGS
+    _visual = HEADINGS
 
     def __init__(
         self,
@@ -263,7 +257,7 @@ class VicsekParticleElement(Element):
         0.1
     """
 
-    visual = HEADINGS
+    _visual = HEADINGS
 
     def __init__(
         self,
@@ -322,8 +316,8 @@ class HeadingAlignmentInteraction(Interaction):
         True
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
     def __init__(
         self,
@@ -367,7 +361,9 @@ class HeadingAlignmentInteraction(Interaction):
         """
         super()._prepare(context)
         member, other = context.target, context.target.other
-        over = RadiusNeighborhood(1.0, center=True) if self.neighborhood is None else self.neighborhood
+        over = (
+            Neighborhood('radius', {'radius': 1.0, 'center': True}) if self.neighborhood is None else self.neighborhood
+        )
         side = where(cos(other.theta - member.theta) >= 0, 1, -1) if self.nematic else None
         heading = self._get_heading(other.theta, context.t)
         mean = neighbors(heading, kind='circular-mean', neighborhood=over, weights=side)
@@ -491,8 +487,8 @@ class VicsekSystem(BaseSystem):
         >>> from skcomplex.systems.physics.active_matter import VicsekSystem
         >>> VicsekSystem(10).prepare().system_.elements[0].size
         10
-        >>> type(VicsekSystem(10, neighbors=4).prepare().system_.interactions[1].neighborhood).__name__
-        'NearestNeighborhood'
+        >>> VicsekSystem(10, neighbors=4).prepare().system_.interactions[1].neighborhood.kind
+        'nearest'
     """
 
     topics = ('active matter', 'flocking', 'alignment', 'discrete time', 'neighborhood')
@@ -560,9 +556,12 @@ class VicsekSystem(BaseSystem):
             raise ParameterError(error_msg)
         neighborhood: BaseNeighborhood | None = None
         if self.neighbors is not None:
-            neighborhood = NearestNeighborhood(self.neighbors, center=True)
+            neighborhood = Neighborhood('nearest', {'k': self.neighbors, 'center': True})
         if self.vision is not None:
-            neighborhood = RadiusNeighborhood(1.0, angle=self.vision, direction='theta', center=True)
+            neighborhood = Neighborhood(
+                'radius',
+                {'radius': 1.0, 'angle': self.vision, 'direction': 'theta', 'center': True},
+            )
         rng = np.random.default_rng(self.random_state)
         flock = VicsekParticleElement(
             'flock',

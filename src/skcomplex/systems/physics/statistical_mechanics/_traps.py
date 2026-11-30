@@ -58,7 +58,7 @@ class TrapWalkerElement(Element):
         0.5
     """
 
-    visual = ('points', {'position': 'x', 'color_by': 'E', 'color_range': (0.0, 5.0)})
+    _visual = ('points', {'position': 'x', 'color_by': 'E', 'color_range': (0.0, 5.0)})
 
     def __init__(
         self,
@@ -98,7 +98,7 @@ class TrapEscapeInteraction(Interaction):
         'walkers'
     """
 
-    law_classes = (JumpLaw,)
+    _law_classes = (JumpLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)

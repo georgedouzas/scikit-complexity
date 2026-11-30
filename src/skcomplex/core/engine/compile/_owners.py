@@ -10,7 +10,6 @@ from sage.modules.free_module_element import FreeModuleElement
 
 from ...components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...components.laws._linear_program import _LinearProgramLaw
-from ...components.spaces._discrete_time import _DiscreteTime
 from .._utils import vector
 from ..problems._kernel_scope import KernelScope
 from ._base import BasePass
@@ -118,7 +117,7 @@ class OwnersPass(BasePass):
         ]
 
     @staticmethod
-    def _set_program_steps(kinds: dict[str, set[type[BaseLaw]]], times: dict[str, type | None]) -> None:
+    def _set_program_steps(kinds: dict[str, set[type[BaseLaw]]], times: dict[str, str | None]) -> None:
         """Count a linear program as an update where it is solved once per step.
 
         It is solved once per step under discrete time or in a nested system of programs.
@@ -140,9 +139,7 @@ class OwnersPass(BasePass):
         for owner, classes in kinds.items():
             path = owner.rpartition('/')[0]
             time = times.get(path)
-            if _LinearProgramLaw in classes and (
-                path in alone or (time is not None and issubclass(time, _DiscreteTime))
-            ):
+            if _LinearProgramLaw in classes and (path in alone or time == 'discrete'):
                 classes.add(UpdateLaw)
 
     @staticmethod

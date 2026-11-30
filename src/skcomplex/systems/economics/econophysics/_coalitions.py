@@ -57,7 +57,7 @@ class CoalitionPatronElement(Element):
         3
     """
 
-    visual = ('agents', {'color_by': 'coalition'})
+    _visual = ('agents', {'color_by': 'coalition'})
 
     def __init__(
         self,
@@ -115,13 +115,13 @@ class CoalitionBarInteraction(PolicyRuleInteraction[SystemView]):
 
     Examples:
         >>> from skcomplex.systems.economics.econophysics import CoalitionBarInteraction
-        >>> CoalitionBarInteraction('bar', patrons='patrons').reports[:2]
-        ('attendance', 'coalitions')
+        >>> CoalitionBarInteraction('bar', patrons='patrons').label
+        'bar'
     """
 
-    draws = True
+    _draws = True
 
-    reports: ClassVar[tuple[str, ...]] = ('attendance', 'coalitions', 'mean_score', 'splits', 'joins')
+    _reports: ClassVar[tuple[str, ...]] = ('attendance', 'coalitions', 'mean_score', 'splits', 'joins')
 
     def __init__(
         self,

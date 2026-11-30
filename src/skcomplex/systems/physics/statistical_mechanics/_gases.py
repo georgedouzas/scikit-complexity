@@ -26,7 +26,7 @@ class GasMoleculeElement(MassPointElement):
         2.0
     """
 
-    visual = ('points', {'position': 'x', 'color_by': "x'", 'states': ()})
+    _visual = ('points', {'position': 'x', 'color_by': "x'", 'states': ()})
 
 
 class IdealGasSystem(BaseSystem):

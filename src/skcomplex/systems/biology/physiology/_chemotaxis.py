@@ -132,7 +132,7 @@ class HyperbolicChemotaxisInteraction(Interaction):
         'tissue'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)

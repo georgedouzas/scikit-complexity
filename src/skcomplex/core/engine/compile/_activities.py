@@ -12,12 +12,11 @@ from sage.modules.free_module_element import FreeModuleElement
 from ...components.laws import UpdateLaw
 from ...components.laws._local_rule import _LocalRuleLaw
 from ...components.spaces import (
-    AdjacencyNeighborhood,
     BaseNeighborhood,
     BaseSpace,
     LatticeSpace,
+    Neighborhood,
     NetworkSpace,
-    RadiusNeighborhood,
 )
 from ...errors import ValidationError
 from ...types import Indices
@@ -79,9 +78,12 @@ class ActivitiesPass(BasePass):
         neighbours along the edges of a network.
         """
         if isinstance(space, LatticeSpace):
-            return RadiusNeighborhood(1, metric='manhattan' if space.geometry == 'square' else 'hexagonal')
+            return Neighborhood(
+                'radius',
+                {'radius': 1, 'metric': 'manhattan' if space.geometry == 'square' else 'hexagonal'},
+            )
         if isinstance(space, NetworkSpace):
-            return AdjacencyNeighborhood()
+            return Neighborhood('adjacency')
         return space._get_default_neighborhood()
 
     @staticmethod

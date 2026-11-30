@@ -98,7 +98,7 @@ class PriceAdjustmentInteraction(Interaction):
         [1.0, 1.5, 2.0, 2.0]
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -301,7 +301,7 @@ class ResidentElement(Element):
         3
     """
 
-    visual = ('agents', {'color_by': 'travel', 'color_range': (0.0, 1.0)})
+    _visual = ('agents', {'color_by': 'travel', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,
@@ -408,7 +408,7 @@ class StoreElement(Element):
         4
     """
 
-    visual = ('agents', {'color_by': 'price'})
+    _visual = ('agents', {'color_by': 'price'})
 
     def __init__(
         self,

@@ -79,8 +79,8 @@ class InverseJuliaInteraction(Interaction):
         0.3
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
     def __init__(
         self,
@@ -135,7 +135,7 @@ class QuadraticMapElement(Element):
         0.25
     """
 
-    visual = ('image', {'states': ('n',), 'low': 0.0})
+    _visual = ('image', {'states': ('n',), 'low': 0.0})
 
     def __init__(
         self,
@@ -173,7 +173,7 @@ class QuadraticMapInteraction(Interaction):
         3.0
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role = 'plane', radius: float = 2.0) -> None:
         super().__init__(label)

@@ -24,7 +24,7 @@ from sklearn.base import clone
 from ..._tags import SolverTags, Tags
 from ...components.interactions import BaseInteraction
 from ...components.laws import ObjectiveLaw
-from ...components.spaces import BaseSpace, ContinuousSpace, RadiusNeighborhood
+from ...components.spaces import BaseSpace, ContinuousSpace, Neighborhood
 from ...enums import FormKind, VariableKind
 from ...errors import BackendError, SolverError
 from ...types import Array
@@ -61,10 +61,10 @@ class LammpsSolver(ExternalSolver):
 
     A group whose members have a vector position whose second derivative a law sets, such as the atoms of a gas, becomes
     an atom type, with the mass `m` of its members or 1. Boxes become LAMMPS walls, an interaction whose class names a
-    native pair style or fix becomes that style or fix, such as a Lennard-Jones pair within `RadiusNeighborhood(2.5)`,
-    and a pair energy `ObjectiveLaw(V)` without a native style becomes a Lepton expression. Any other interaction that
-    only sets accelerations runs through `fix external`, computed by the library. Choose it for large systems of
-    particles, such as liquids, solids, and polymers.
+    native pair style or fix becomes that style or fix, such as a Lennard-Jones pair within
+    `Neighborhood('radius', {'radius': 2.5})`, and a pair energy `ObjectiveLaw(V)` without a native style becomes a
+    Lepton expression. Any other interaction that only sets accelerations runs through `fix external`, computed by the
+    library. Choose it for large systems of particles, such as liquids, solids, and polymers.
 
     Read more in the user guide, under Solvers.
 
@@ -618,11 +618,12 @@ class LammpsSolver(ExternalSolver):
     def _get_cutoff(problem: Problem, p: Array, item: _CompiledInteraction) -> float:
         """Return the distance beyond which a pair interaction acts on no pair.
 
-        It is the radius of the pairs it binds with `within=RadiusNeighborhood(r)`, or else its parameter `cutoff`.
+        It is the radius of the pairs it binds with `within=Neighborhood('radius', {'radius': r})`, or else its
+        parameter `cutoff`.
         """
         within = item.interaction._get_within()
-        if isinstance(within, RadiusNeighborhood):
-            return float(within.radius)
+        if isinstance(within, Neighborhood) and within.kind == 'radius':
+            return within._get_number('radius')
         return float(LammpsSolver._get_parameter(problem, p, item.path, 'cutoff')[0])
 
     @staticmethod

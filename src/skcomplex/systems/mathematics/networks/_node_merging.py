@@ -46,7 +46,7 @@ class MergingNodeElement(Element):
         0.0
     """
 
-    visual = DEGREE_VISUAL
+    _visual = DEGREE_VISUAL
 
     def __init__(
         self,

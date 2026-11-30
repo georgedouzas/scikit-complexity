@@ -92,7 +92,7 @@ class HerdingInteraction(Interaction):
         ((0.0, 0.5), (0.5, 0.0))
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role, weights: tuple[tuple[float, ...], ...] = ()) -> None:
         super().__init__(label)
@@ -168,7 +168,7 @@ class NetworkHerdingSystem(BaseSystem):
         2
     """
 
-    draws = True
+    _draws = True
 
     topics = ('herding', 'network', 'aggregation', 'agents', 'linear map')
     references = ('Caiani et al. 2016 §1.1.6',)

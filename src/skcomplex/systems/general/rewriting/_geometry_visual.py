@@ -54,7 +54,7 @@ class GeometryVisual(BaseVisual):
         GeometryVisual(filled=True)
     """
 
-    numeric_options = ('resolution',)
+    _numeric_options = ('resolution',)
 
     def __init__(
         self,

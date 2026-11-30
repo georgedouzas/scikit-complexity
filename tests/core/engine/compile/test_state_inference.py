@@ -40,8 +40,8 @@ from skcomplex.core.components.spaces import (
     CellComplexSpace,
     ContinuousSpace,
     LatticeSpace,
+    Neighborhood,
     NetworkSpace,
-    RadiusNeighborhood,
 )
 from skcomplex.core.components.types import AgentViewProtocol
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
@@ -1158,7 +1158,7 @@ class Spread(Interaction):
         """Set a local rule that reads the signal and the gate of every site and its neighbours."""
         super()._prepare(context)
         cells = context.target
-        around = RadiusNeighborhood(1, center=True)
+        around = Neighborhood('radius', {'radius': 1, 'center': True})
         self.laws_ = [UpdateLaw(cells.s, _spread, neighborhood=around, reads=(cells.s, cells.gate))]
 
 
@@ -1204,7 +1204,7 @@ def test_get_declared_reads_a_matrix_value_as_a_matrix_state(members):
 class Body(Element):
     """Body drawn as a point at its position."""
 
-    visual = ('points', {'position': 'x'})
+    _visual = ('points', {'position': 'x'})
 
     def __init__(self, label: str, x: float = 0.0, *, size: int | None = None) -> None:
         super().__init__(label, size=size)
@@ -1213,10 +1213,10 @@ class Body(Element):
 
 @pytest.mark.parametrize('size', [None, 3])
 def test_get_declared_keeps_the_drawing_of_the_class(size):
-    """Test that a plain element, alone or in a group, is drawn as the `visual` of its class says."""
+    """Test that a plain element, alone or in a group, is drawn as the `_visual` of its class says."""
     system = System(elements=[Body('body', size=size)], interactions=[Gravity('gravity', target='body')]).prepare()
     problem = system.simulate(until=0.1, dt=0.1).problem
-    assert problem.elements[0].visual == Body.visual
+    assert problem.elements[0].visual == Body._visual
 
 
 class Spring(Interaction):
@@ -1326,7 +1326,9 @@ class Echo(Interaction):
         """Set the angle to a tenth of the delayed sum of the neighbours."""
         super()._prepare(context)
         past = context.target.other.theta(t=context.t - 2)
-        self.laws_ = [UpdateLaw(context.target.theta, neighbors(past, neighborhood=RadiusNeighborhood(1.5)) / 10)]
+        self.laws_ = [
+            UpdateLaw(context.target.theta, neighbors(past, neighborhood=Neighborhood('radius', {'radius': 1.5})) / 10),
+        ]
 
 
 def test_get_declared_keeps_the_past_values_neighbours_read_from_each_member():

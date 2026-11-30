@@ -130,7 +130,7 @@ class AnisotropicDiffusionInteraction(Interaction):
         0.5
     """
 
-    law_classes = (UpdateLaw, NoiseLaw, RateLaw)
+    _law_classes = (UpdateLaw, NoiseLaw, RateLaw)
 
     def __init__(
         self,
@@ -262,7 +262,7 @@ class RigidRodInteraction(Interaction):
         2.0
     """
 
-    law_classes = (NoiseLaw, RateLaw)
+    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,

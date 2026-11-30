@@ -21,7 +21,7 @@ from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import neighbors, where
-from ....core.components.spaces import AdjacencyNeighborhood, BaseSpace, NetworkSpace
+from ....core.components.spaces import BaseSpace, Neighborhood, NetworkSpace
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
@@ -58,7 +58,7 @@ class ConfidentElement(Element):
         0.1
     """
 
-    visual = ('histograms', {'color_range': (0.0, 1.0), 'histogram_first': True})
+    _visual = ('histograms', {'color_range': (0.0, 1.0), 'histogram_first': True})
 
     def __init__(
         self,
@@ -110,7 +110,7 @@ class DiscussantElement(Element):
         ('people', 'DiscussantElement', 10)
     """
 
-    visual = ('histograms', {'color_by': 'opinion', 'color_range': (0.0, 1.0), 'histogram_first': True})
+    _visual = ('histograms', {'color_by': 'opinion', 'color_range': (0.0, 1.0), 'histogram_first': True})
 
     def __init__(
         self,
@@ -159,7 +159,7 @@ class ConfidenceCouplingInteraction(Interaction):
         [0.15, 0.15, 0.9]
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role, state: str = 'opinion') -> None:
         super().__init__(label)
@@ -177,7 +177,12 @@ class ConfidenceCouplingInteraction(Interaction):
         member = context.target
         opinion, other = getattr(member, self.state), getattr(member.other, self.state)
         trust = where(abs(other - opinion) < member.confidence, 1, 0)
-        mean = neighbors(other, kind='normalized-mean', neighborhood=AdjacencyNeighborhood(center=True), weights=trust)
+        mean = neighbors(
+            other,
+            kind='normalized-mean',
+            neighborhood=Neighborhood('adjacency', {'center': True}),
+            weights=trust,
+        )
         self.laws_: list[BaseLaw] = [UpdateLaw(opinion, mean)]
 
 

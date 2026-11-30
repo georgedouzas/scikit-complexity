@@ -56,7 +56,7 @@ class TransportedCouplingInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -98,7 +98,7 @@ class PhaseAgentElement(Element):
 
     Attributes:
         default_visual_:
-            How the agent is drawn by default, the `visual` of its class.
+            How the agent is drawn by default, the `_visual` of its class.
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import PhaseAgentElement
@@ -135,7 +135,7 @@ class ConnectionElement(Element):
 
     Attributes:
         default_visual_:
-            How the edge is drawn by default, the `visual` of its class.
+            How the edge is drawn by default, the `_visual` of its class.
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import ConnectionElement

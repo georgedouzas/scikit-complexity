@@ -41,8 +41,8 @@ class MeetingsInteraction(Interaction):
         'people'
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
     def __init__(self, label: str, *, target: Role, phase: str | None = None) -> None:
         super().__init__(label)

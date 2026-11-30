@@ -43,7 +43,7 @@ class ColonyCellElement(Element):
         {'v_grow': 0.0}
     """
 
-    visual = ('image', {'states': [FluxBalanceInteraction.get_flux_name(GROWTH)]})
+    _visual = ('image', {'states': [FluxBalanceInteraction.get_flux_name(GROWTH)]})
 
 
 class CometsSystem(BaseSystem):

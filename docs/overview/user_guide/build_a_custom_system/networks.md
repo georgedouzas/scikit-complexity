@@ -316,14 +316,15 @@ the issue code `law-space`, and a size the network lacks gets the code `binding`
 ### Hyperedges of current neighbours
 
 This section forms the hyperedges of a member from its neighbours in a continuous space, so they change as the members
-move. With `over`, a neighbourhood of the space, `hyperedges(expression, size=k, neighborhood=RadiusNeighborhood(r))` reduces
-over the hyperedges that every member forms with each set of `k - 1` of its current neighbours, the other members of a
-set in increasing member order. The sets are found again from the positions at every evaluation, so a member that
-enters or leaves the neighbourhood joins or leaves every set at once.
-[`NearestNeighborhood(k)`](../core_components/spaces.md#nearestneighborhood) and
-[`RadiusNeighborhood(r, angle=angle)`](../core_components/spaces.md#radiusneighborhood) work too. Such sets carry the
-many-body terms of flocks and schools, three-body potentials such as Axilrod-Teller and Stillinger-Weber, and group
-interactions in crowds and social models.
+move. With `over`, a neighbourhood of the space,
+`hyperedges(expression, size=k, neighborhood=Neighborhood('radius', {'radius': r}))` reduces over the hyperedges that
+every member forms with each set of `k - 1` of its current neighbours, the other members of a set in increasing member
+order. The sets are found again from the positions at every evaluation, so a member that enters or leaves the
+neighbourhood joins or leaves every set at once.
+[`Neighborhood('nearest', {'k': k})`](../core_components/spaces.md#neighborhood) and
+[`Neighborhood('radius', {'radius': r, 'angle': angle})`](../core_components/spaces.md#neighborhood) work too. Such sets
+carry the many-body terms of flocks and schools, three-body potentials such as Axilrod-Teller and Stillinger-Weber, and
+group interactions in crowds and social models.
 
 Here four gliders move in a [`ContinuousSpace`](../core_components/spaces.md#continuousspace), and a three-body
 alignment acts only on a member whose two neighbours flank it. The value `x` of a glider is its position, since it is
@@ -338,7 +339,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import hyperedges
-from skcomplex.core.components.spaces import ContinuousSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.core.systems import System
 
 
@@ -350,7 +351,7 @@ def flank(s):
 
 
 def glide(s):
-    alignment = hyperedges(flank(s), size=3, neighborhood=RadiusNeighborhood(1.0))
+    alignment = hyperedges(flank(s), size=3, neighborhood=Neighborhood('radius', {'radius': 1.0}))
     return [RateLaw(s.target.x, s.target.u), RateLaw(s.target.u, alignment)]
 
 
@@ -468,20 +469,21 @@ difference of 3 to the right, so 29.
 The neighbours come from the space.
 
 - the neighbours of a network, by default,
-- a layer, with [`AdjacencyNeighborhood(layer=label)`](../core_components/spaces.md#adjacencyneighborhood),
+- a layer, with [`Neighborhood('adjacency', {'layer': label})`](../core_components/spaces.md#neighborhood),
 - the neighbourhood of a lattice,
-- in a continuous space, `RadiusNeighborhood(r)` with an optional `angle` for a cone, `NearestNeighborhood(k)`, and
-  [`DelaunayNeighborhood()`](../core_components/spaces.md#delaunayneighborhood), the members joined by an edge of the
-  Delaunay triangulation of the positions, such as cells joined by springs, computed again every step and across
-  periodic boundaries, on the NumPy backend.
+- in a continuous space, `Neighborhood('radius', {'radius': r})` with an optional `angle` for a cone,
+  `Neighborhood('nearest', {'k': k})`, and [`Neighborhood('delaunay')`](../core_components/spaces.md#neighborhood), the
+  members joined by an edge of the Delaunay triangulation of the positions, such as cells joined by springs, computed
+  again every step and across periodic boundaries, on the NumPy backend.
 
 The reductions are `'sum'`, `'mean'`, `'count'`, `'max'`, `'min'`, and `'normalized-mean'`. A weight may read the state
 of the edge group of the layer through a role of an interaction, as the weight of the edge that joins the member to its
 neighbour. The Kuramoto coupling on a network is
 `RateLaw(s.theta, s.omega + s.K * neighbors(sin(s.other.theta - s.theta), kind='mean'))`.
 
-`simulate` rejects a reduction whose neighbourhood the space does not offer, such as `RadiusNeighborhood(1.0)` on a
-network, with the code `law-space`, and a layer the network lacks with the code `binding`.
+`simulate` rejects a reduction whose neighbourhood the space does not offer, such as
+`Neighborhood('radius', {'radius': 1.0})` on a network, with the code `law-space`, and a layer the network lacks with
+the code `binding`.
 
 ### Connected components of a network
 

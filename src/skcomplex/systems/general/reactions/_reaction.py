@@ -154,7 +154,7 @@ class ReactionInteraction(Interaction):
         [2.43, 2.43]
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw, NoiseLaw, JumpLaw, UpdateLaw)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw, NoiseLaw, JumpLaw, UpdateLaw)
 
     def _get_tags(self) -> Tags:
         """Return the tags of the rule of a schedule, or of the laws without one.

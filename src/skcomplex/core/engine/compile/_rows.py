@@ -17,7 +17,6 @@ from ...components.laws.utils._draws import draws_in
 from ...components.laws.utils._phase import axis_reductions_in
 from ...components.laws.utils._reductions import hyperedges_in, neighborhoods_in, reductions_in
 from ...components.spaces import PhaseSpace
-from ...components.spaces._discrete_time import _DiscreteTime
 from ...errors import IncompatibleLawsError, RoleError
 from .._utils import components_of
 from ..enums import ReadKind
@@ -92,7 +91,7 @@ class RowsPass(BasePass):
         holds update laws or flows of increments, become updates.
         """
         born = compilation.transfer.born if compilation.transfer is not None else {}
-        declared = isinstance(compilation.system.time, _DiscreteTime)
+        declared = compilation.system.time == 'discrete'
         if not declared and not any(
             (isinstance(law, UpdateLaw) and id(law) not in born) or (isinstance(law, FlowTermLaw) and law.increment)
             for items in laws

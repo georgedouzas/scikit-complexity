@@ -9,12 +9,12 @@ from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.laws.utils import relax
 from skcomplex.core.components.laws.utils._relaxations import relaxation_of
-from skcomplex.core.components.spaces import LatticeNeighborhood, LatticeSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 
-CROSS = RadiusNeighborhood(1, metric='manhattan', center=True)
-LINE = LatticeNeighborhood(((-1,), (0,), (1,)))
+CROSS = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
+LINE = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
 VALUES = {'neurons': 'potential', 'pile': 'height'}
 
 

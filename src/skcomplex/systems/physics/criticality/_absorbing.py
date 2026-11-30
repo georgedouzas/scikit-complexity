@@ -101,7 +101,7 @@ class ActivePercolationInteraction(Interaction):
         0.2
     """
 
-    law_classes = (UpdateLaw, NoiseLaw, RateLaw)
+    _law_classes = (UpdateLaw, NoiseLaw, RateLaw)
 
     def __init__(
         self,

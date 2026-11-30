@@ -70,7 +70,7 @@ class KineticWalkerElement(Element):
         1.0
     """
 
-    visual = ('agents', {'color_by': 'target', 'color_range': (0.0, 1.0)})
+    _visual = ('agents', {'color_by': 'target', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,
@@ -162,11 +162,11 @@ class KineticCrowdInteraction(Interaction):
         0.5
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
-    reports: ClassVar[tuple[str, ...]] = ('band_index', 'mean_speed')
+    _reports: ClassVar[tuple[str, ...]] = ('band_index', 'mean_speed')
 
     def __init__(
         self,

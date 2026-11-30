@@ -109,7 +109,7 @@ class CournotBestResponseInteraction(Interaction):
         'cournot'
     """
 
-    law_classes = (ConstraintLaw,)
+    _law_classes = (ConstraintLaw,)
 
     def __init__(self, label: str, *, target: Role = 'cournot') -> None:
         super().__init__(label)
@@ -220,7 +220,7 @@ class IndifferenceInteraction(Interaction):
         'prices'
     """
 
-    law_classes = (ConstraintLaw,)
+    _law_classes = (ConstraintLaw,)
 
     def __init__(self, label: str, *, target: Role = 'prices') -> None:
         super().__init__(label)

@@ -5,7 +5,7 @@ import math
 import numpy as np
 import pytest
 
-from skcomplex.core.components.spaces import ContinuousSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.core.engine.solvers import ScipyODESolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
@@ -144,7 +144,7 @@ def test_coupling_within_a_radius_on_a_periodic_ring():
         K=0.7,
         alpha=0.4,
         include_self=True,
-        neighborhood=RadiusNeighborhood(1.5),
+        neighborhood=Neighborhood('radius', {'radius': 1.5}),
     )
     expected = 0.7 * sum(np.sin(np.roll(THETA, shift) - THETA - 0.4) for shift in (-1, 0, 1))
     np.testing.assert_allclose(_rate(ring, coupling), expected, atol=1e-12)

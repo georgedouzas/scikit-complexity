@@ -59,7 +59,7 @@ class LogisticNodeElement(Element):
         0.5
     """
 
-    visual = ('sites', {'states': ['x'], 'low': 0.0, 'high': 1.0})
+    _visual = ('sites', {'states': ['x'], 'low': 0.0, 'high': 1.0})
 
     def __init__(
         self,
@@ -109,7 +109,7 @@ class EdgeCouplingInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -172,7 +172,7 @@ class LogisticCouplingInteraction(Interaction):
         [0.875, 0.875]
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role, state: str = 'x') -> None:
         super().__init__(label)
@@ -196,7 +196,7 @@ class LogisticCouplingInteraction(Interaction):
 class NodeOscillatorElement(PhaseOscillatorElement):
     """Phase oscillator on a node, drawn with its phase."""
 
-    visual = ('sites', {'states': ['theta'], 'low': 0.0, 'high': 2 * math.pi})
+    _visual = ('sites', {'states': ['theta'], 'low': 0.0, 'high': 2 * math.pi})
 
 
 class KuramotoOnNetworksSystem(BaseSystem):

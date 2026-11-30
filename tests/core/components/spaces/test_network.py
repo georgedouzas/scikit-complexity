@@ -11,7 +11,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import AdjacencyNeighborhood, NetworkSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import Neighborhood, NetworkSpace
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.errors import SpaceError, ValidationError
 from skcomplex.core.systems import System
@@ -106,8 +106,8 @@ def test_layers_hold_relations_over_the_same_nodes():
     assert space.prepare()._get_neighbor_pairs('work') == list(
         zip(*[item.tolist() for item in space.edges_['work']], strict=True),
     )
-    assert space._get_index_table(AdjacencyNeighborhood(layer='work')).shape == (4, 3)
-    assert space._get_neighbors(0, AdjacencyNeighborhood(layer='work')).tolist() == [1, 2, 3]
+    assert space._get_index_table(Neighborhood('adjacency', {'layer': 'work'})).shape == (4, 3)
+    assert space._get_neighbors(0, Neighborhood('adjacency', {'layer': 'work'})).tolist() == [1, 2, 3]
 
 
 @pytest.mark.parametrize(
@@ -144,7 +144,9 @@ def test_network_space_counts_its_hyperedges():
 def test_network_space_reads_an_adjacency_neighbourhood_only():
     """Test that a network rejects a lattice neighbourhood."""
     with pytest.raises(ValidationError, match='adjacency neighbourhood'):
-        NetworkSpace(nx.path_graph(4)).prepare()._get_index_table(RadiusNeighborhood(1, metric='manhattan'))
+        NetworkSpace(nx.path_graph(4)).prepare()._get_index_table(
+            Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'}),
+        )
 
 
 def test_network_space_gives_the_neighbours_of_a_node():
@@ -153,7 +155,7 @@ def test_network_space_gives_the_neighbours_of_a_node():
     assert (space.size_, space.n_dim_, space.shape_, space.periodic_) == (4, 1, (4,), False)
     assert space._get_neighbors(0).tolist() == [1, 2, 3]
     assert space._get_neighbors(2).tolist() == [0]
-    assert space._get_neighbors(2, AdjacencyNeighborhood(center=True)).tolist() == [2, 0]
+    assert space._get_neighbors(2, Neighborhood('adjacency', {'center': True})).tolist() == [2, 0]
 
 
 @pytest.mark.parametrize('backend', BACKENDS, ids=['numpy', 'numba'])
@@ -168,7 +170,7 @@ def test_reductions_read_the_edges_of_their_layer(backend):
         g = s.target
         return [
             UpdateLaw(g.contacts, neighbors(g.other.y)),
-            UpdateLaw(g.colleagues, neighbors(g.other.y, neighborhood=AdjacencyNeighborhood(layer='work'))),
+            UpdateLaw(g.colleagues, neighbors(g.other.y, neighborhood=Neighborhood('adjacency', {'layer': 'work'}))),
         ]
 
     values = {'y': np.array([1.0, 10.0, 100.0, 1000.0]), 'contacts': np.zeros(4), 'colleagues': np.zeros(4)}

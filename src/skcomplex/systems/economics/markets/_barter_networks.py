@@ -207,7 +207,7 @@ class BilateralBarterInteraction(MatchingInteraction[SystemView]):
         100
     """
 
-    reports: ClassVar[tuple[str, ...]] = (*MatchingInteraction.reports, 'trades', 'searches')
+    _reports: ClassVar[tuple[str, ...]] = (*MatchingInteraction._reports, 'trades', 'searches')
 
     def __init__(
         self,

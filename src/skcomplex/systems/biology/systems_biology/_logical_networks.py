@@ -115,7 +115,7 @@ class LogicalRegulationInteraction(Interaction):
         0
     """
 
-    law_classes = (JumpLaw,)
+    _law_classes = (JumpLaw,)
 
     def __init__(
         self,

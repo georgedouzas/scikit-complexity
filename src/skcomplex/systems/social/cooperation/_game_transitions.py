@@ -61,7 +61,7 @@ class DonorElement(Element):
         1.0
     """
 
-    visual = ('agents', {'color_by': 'strategy', 'color_range': (0.0, 1.0)})
+    _visual = ('agents', {'color_by': 'strategy', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,
@@ -131,11 +131,11 @@ class GameTransitionsInteraction(Interaction):
         'death-birth'
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
-    reports: ClassVar[tuple[str, ...]] = ('game_one',)
+    _reports: ClassVar[tuple[str, ...]] = ('game_one',)
 
     def __init__(
         self,

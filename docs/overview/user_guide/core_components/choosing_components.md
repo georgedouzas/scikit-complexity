@@ -63,16 +63,16 @@ flowchart TD
     A -->|anywhere, moving freely| D[ContinuousSpace]
     A -->|on an irregular domain| E[CellComplexSpace]
     A -->|over a position and a trait| F[PhaseSpace]
-    B --> G[RadiusNeighborhood]
-    C --> H[AdjacencyNeighborhood]
-    D --> I[RadiusNeighborhood]
+    B --> G["Neighborhood('radius')"]
+    C --> H["Neighborhood('adjacency')"]
+    D --> I["Neighborhood('radius')"]
 ```
 
 | Leaf | Space | Who neighbours whom |
 | --- | --- | --- |
-| on a grid of cells | [`LatticeSpace`](spaces.md#latticespace) | [`RadiusNeighborhood`](spaces.md#radiusneighborhood), the cells within a radius |
-| on the nodes of a network | [`NetworkSpace`](spaces.md#networkspace) | [`AdjacencyNeighborhood`](spaces.md#adjacencyneighborhood), the nodes joined by an edge |
-| anywhere, moving freely | [`ContinuousSpace`](spaces.md#continuousspace) | [`RadiusNeighborhood`](spaces.md#radiusneighborhood), the members within a distance |
+| on a grid of cells | [`LatticeSpace`](spaces.md#latticespace) | [`Neighborhood('radius')`](spaces.md#neighborhood), the cells within a radius |
+| on the nodes of a network | [`NetworkSpace`](spaces.md#networkspace) | [`Neighborhood('adjacency')`](spaces.md#neighborhood), the nodes joined by an edge |
+| anywhere, moving freely | [`ContinuousSpace`](spaces.md#continuousspace) | [`Neighborhood('radius')`](spaces.md#neighborhood), the members within a distance |
 | on an irregular domain | [`CellComplexSpace`](spaces.md#cellcomplexspace) of a mesh | the nodes that share a cell |
 | over a position and a trait | [`PhaseSpace`](spaces.md#phasespace) | the classes at the same position |
 
@@ -93,7 +93,7 @@ flowchart TD
     A -->|the members of every hyperedge| D["along='hyperedges'"]
     A -->|members in random groups| E["along='partition', along_params={'size': k}"]
     A -->|every member with its neighbours| F["along='neighborhoods'"]
-    A -->|every pair of close members| G["within=RadiusNeighborhood(r)"]
+    A -->|every pair of close members| G["within=Neighborhood('radius', {'radius': r})"]
 ```
 
 | Leaf | Binding | The laws read |
@@ -103,7 +103,7 @@ flowchart TD
 | the members of every hyperedge | `along='hyperedges'`, or `('hyperedges', k)` for those of `k` members | `s.member`, `s.others`, and `s.members` |
 | members in random groups | [`along='partition'`](interactions.md#random-groups) with `along_params={'size': k}` | `s.member`, `s.others`, and `s.members` |
 | every member with its neighbours | `along='neighborhoods'` | `s.member`, `s.others`, and `s.members` |
-| every pair of close members | `within=RadiusNeighborhood(r)` | `s.first` and `s.second` |
+| every pair of close members | `within=Neighborhood('radius', {'radius': r})` | `s.first` and `s.second` |
 
 Inside the laws, the `neighbors` reduction reads the neighbours of every member, such as
 `neighbors(s.target.other.x, kind='mean')`.

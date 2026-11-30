@@ -93,7 +93,7 @@ class SaltzmanMaaschInteraction(Interaction):
         2.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -300,7 +300,7 @@ class CarbonCycleInteraction(Interaction):
         0.1
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -463,7 +463,7 @@ class VanDerPolIceAgesInteraction(Interaction):
         0.4
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,

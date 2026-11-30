@@ -108,7 +108,7 @@ class RotationInteraction(Interaction):
         'unit_0'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)
@@ -233,7 +233,7 @@ class SpikeTraceInteraction(Interaction):
         'neurons'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)
@@ -300,7 +300,7 @@ class DelayAdaptationInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -390,7 +390,7 @@ class SpikeTimingPlasticityInteraction(Interaction):
         1.05
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,

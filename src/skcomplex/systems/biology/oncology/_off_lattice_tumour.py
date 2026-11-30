@@ -18,7 +18,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.spaces import BaseSpace, ContinuousSpace, DelaunayNeighborhood
+from ....core.components.spaces import BaseSpace, ContinuousSpace, Neighborhood
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -29,7 +29,7 @@ BINARY = FiniteEnumeratedSet([0, 1])
 HOURS_PER_DAY = 24.0
 HEXAGON_AREA = math.sqrt(3.0) / 2.0
 ROW_SPACING = math.sqrt(3.0) / 2.0
-DELAUNAY = DelaunayNeighborhood()
+DELAUNAY = Neighborhood('delaunay')
 DAUGHTER_DISTANCE = 0.8
 SPRING_CUTOFF = 1.5
 
@@ -161,8 +161,8 @@ class TumourGrowthInteraction(Interaction):
         'cells'
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)

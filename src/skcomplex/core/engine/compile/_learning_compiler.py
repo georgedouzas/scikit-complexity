@@ -18,7 +18,6 @@ from sklearn.base import clone
 from ...components import Entry, Observable
 from ...components.interactions import TrainingInteraction
 from ...components.laws import ConstraintLaw, RateLaw, UpdateLaw
-from ...components.spaces._discrete_time import _DiscreteTime
 from ...enums import FormKind
 from ...errors import SkcomplexError, SolverError, ValidationError
 from .._utils import symbol, symbols_of
@@ -115,10 +114,8 @@ class _LearningCompiler(BaseCompiler):
     def _get_setting_issues(self, system: _CompositeSystem, training: TrainingInteraction) -> list[Issue]:
         """Return the issues of the time and the solver of a system that trains."""
         issues = []
-        if system.time is not None and not isinstance(system.time, _DiscreteTime):
-            held = system.time.get_tags().system_tags
-            given = f'{", ".join(sorted(held.time)) if held is not None else "no"} time'
-            message = f'The training {training.label} needs discrete time, one step per epoch, not {given}.'
+        if system.time is not None and system.time != 'discrete':
+            message = f'The training {training.label} needs discrete time, one step per epoch, not {system.time} time.'
             fix = 'Train the system on laws that step, such as update laws.'
             issues.append(Issue('law-time', training.label, message, fix))
         if self.solver is not None and self._get_solver_tags(self.solver).form != FormKind.LEARNING:

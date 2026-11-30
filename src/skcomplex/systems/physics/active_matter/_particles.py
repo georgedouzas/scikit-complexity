@@ -55,7 +55,7 @@ class DepotParticleElement(Element):
         1.0
     """
 
-    visual = POINTS
+    _visual = POINTS
 
     def __init__(
         self,
@@ -111,7 +111,7 @@ class DepotPumpingInteraction(Interaction):
         10.0
     """
 
-    law_classes = (NoiseLaw, RateLaw)
+    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,
@@ -178,7 +178,7 @@ class InertialActiveParticleElement(Element):
         1.0
     """
 
-    visual = POINTS
+    _visual = POINTS
 
     def __init__(
         self,
@@ -233,7 +233,7 @@ class InertialPropulsionInteraction(Interaction):
         0.5
     """
 
-    law_classes = (NoiseLaw, RateLaw)
+    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,
@@ -298,7 +298,7 @@ class OrnsteinUhlenbeckParticleElement(Element):
         (1.0, 0.0)
     """
 
-    visual = POINTS
+    _visual = POINTS
 
     def __init__(
         self,
@@ -343,7 +343,7 @@ class OrnsteinUhlenbeckPropulsionInteraction(Interaction):
         1.0
     """
 
-    law_classes = (NoiseLaw, RateLaw)
+    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,
@@ -439,7 +439,7 @@ class TumblerElement(Element):
         0.1
     """
 
-    visual = ('agents', {'color_by': 'theta'})
+    _visual = ('agents', {'color_by': 'theta'})
 
     def __init__(
         self,
@@ -482,8 +482,8 @@ class RunAndTumbleInteraction(Interaction):
         'bacteria'
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)

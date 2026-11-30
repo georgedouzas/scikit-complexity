@@ -152,7 +152,7 @@ def test_geodesic_interaction_returns_one_rate_law_of_the_position():
     """Test that the law is `x''^mu = -Γ^mu_(alpha beta) x'^alpha x'^beta` on the vector position."""
     plane = SpacetimeSpace(matrix(SR, [[1, 0], [0, r**2]]), (r, phi))
     geodesic = GeodesicInteraction('geodesic', target='point', space=plane).prepare()
-    assert GeodesicInteraction.law_classes == (RateLaw,)
+    assert GeodesicInteraction._law_classes == (RateLaw,)
     assert geodesic.space_.christoffel_[0][1][1] == -r
     assert math.isclose(float(geodesic.space_.christoffel_[1][0][1].subs(r=2.0)), 0.5)
 

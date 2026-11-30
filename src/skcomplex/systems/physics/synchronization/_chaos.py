@@ -119,7 +119,7 @@ class RosslerFlowInteraction(Interaction):
         5.7
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -185,7 +185,7 @@ class LorenzFlowInteraction(Interaction):
         2.666
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -259,7 +259,7 @@ class AggregateAveragingInteraction(Interaction):
         'bernoulli'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -339,7 +339,7 @@ class DiffusiveCouplingInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -396,7 +396,7 @@ class DriveInteraction(Interaction):
         8.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,

@@ -75,7 +75,7 @@ class IzhikevichInteraction(Interaction):
         0.2
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role, a: float = 0.02, b: float = 0.2, I: float = 10.0) -> None:
         super().__init__(label)
@@ -149,7 +149,7 @@ class LeakyIntegrateAndFireInteraction(Interaction):
         10.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,

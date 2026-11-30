@@ -96,7 +96,7 @@ class BackboneVisual(PointsVisual):
         True
     """
 
-    numeric_options = ('radius', 'trail')
+    _numeric_options = ('radius', 'trail')
 
     def __init__(
         self,
@@ -152,7 +152,7 @@ class ChainCoordinateElement(Element):
         0.0
     """
 
-    visual = (BackboneVisual, {'position': 'x'})
+    _visual = (BackboneVisual, {'position': 'x'})
 
     def __init__(self, label: str, x: float | Array = 0.0, space: BaseSpace | None = None) -> None:
         super().__init__(label, space=space)
@@ -182,7 +182,7 @@ class DihedralAngleElement(Element):
         0.0
     """
 
-    visual = ('image', {'states': ('angle',), 'low': -180.0, 'high': 180.0})
+    _visual = ('image', {'states': ('angle',), 'low': -180.0, 'high': 180.0})
 
     def __init__(
         self,
@@ -198,7 +198,7 @@ class DihedralAngleElement(Element):
     def _get_visual(self) -> Visual:
         """Return the backbone the angles rebuild with a structure, or else the image of the angles."""
         if self.structure is None:
-            return self.visual
+            return self._visual
         return (BackboneVisual, {'position': 'angle', 'structure': self.structure})
 
 
@@ -227,7 +227,7 @@ class EnsembleReplayInteraction(Interaction):
         'x'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

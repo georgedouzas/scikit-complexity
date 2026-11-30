@@ -176,7 +176,7 @@ class ForagerElement(Element):
         10
     """
 
-    visual = ('agents', {'color_by': 'happiness', 'radius': 0.35})
+    _visual = ('agents', {'color_by': 'happiness', 'radius': 0.35})
 
     def __init__(
         self,
@@ -210,9 +210,9 @@ class ForagerElement(Element):
         self.communication = communication
         self.emotions = emotions
 
-    food: ClassVar[str] = PLANTS
-    happiness_mark: ClassVar[str] = 'prey_happiness'
-    distress_mark: ClassVar[str] = 'prey_fear'
+    _food: ClassVar[str] = PLANTS
+    _happiness_mark: ClassVar[str] = 'prey_happiness'
+    _distress_mark: ClassVar[str] = 'prey_fear'
 
 
 class StigmergicPredatorElement(ForagerElement):
@@ -266,15 +266,15 @@ class StigmergicPredatorElement(ForagerElement):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import StigmergicPredatorElement
-        >>> StigmergicPredatorElement.food
-        'prey'
+        >>> StigmergicPredatorElement('wolves').maturity
+        5.0
     """
 
-    visual = ('agents', {'color_by': 'distress', 'radius': 0.45})
+    _visual = ('agents', {'color_by': 'distress', 'radius': 0.45})
 
-    food: ClassVar[str] = PREY
-    happiness_mark: ClassVar[str] = 'predator_happiness'
-    distress_mark: ClassVar[str] = 'predator_anger'
+    _food: ClassVar[str] = PREY
+    _happiness_mark: ClassVar[str] = 'predator_happiness'
+    _distress_mark: ClassVar[str] = 'predator_anger'
 
 
 class StigmergicPreyElement(ForagerElement):
@@ -328,8 +328,8 @@ class StigmergicPreyElement(ForagerElement):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import StigmergicPreyElement
-        >>> StigmergicPreyElement.food
-        'plants'
+        >>> StigmergicPreyElement('sheep', size=40).size
+        40
     """
 
 
@@ -374,7 +374,7 @@ class PlantElement(Element):
         100
     """
 
-    visual = ('agents', {'radius': 0.25})
+    _visual = ('agents', {'radius': 0.25})
 
     def __init__(
         self,
@@ -738,7 +738,7 @@ class StigmergicPredatorPreySystem(BaseSystem):
         An animal ages, starves, senses, moves and eats, feels, marks, and breeds.
         """
         group = f'{system}/{label}'
-        marks = (element.food, element.happiness_mark, element.distress_mark)
+        marks = (element._food, element._happiness_mark, element._distress_mark)
         return [
             self._get_rule(f'{label}_age', group, self._grow_older),
             self._get_rule(f'{label}_hunger', group, self._grow_hungry),
@@ -750,17 +750,17 @@ class StigmergicPredatorPreySystem(BaseSystem):
                 step=partial(self._get_preferred, marks=marks),
                 schedule='member',
             ),
-            self._get_rule(f'{label}_meal', group, self._eat, food=f'{system}/{element.food}'),
+            self._get_rule(f'{label}_meal', group, self._eat, food=f'{system}/{element._food}'),
             self._get_rule(
                 f'{label}_happiness',
                 group,
-                partial(self._feel_happiness, mark=element.happiness_mark),
+                partial(self._feel_happiness, mark=element._happiness_mark),
             ),
-            self._get_rule(f'{label}_distress', group, partial(self._feel_distress, mark=element.distress_mark)),
+            self._get_rule(f'{label}_distress', group, partial(self._feel_distress, mark=element._distress_mark)),
             self._get_rule(
                 f'{label}_marking',
                 group,
-                partial(self._mark, marks=(element.happiness_mark, element.distress_mark)),
+                partial(self._mark, marks=(element._happiness_mark, element._distress_mark)),
             ),
             BirthDeathInteraction(
                 f'{label}_breeding',

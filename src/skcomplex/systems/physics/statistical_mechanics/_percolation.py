@@ -42,7 +42,7 @@ class DiskElement(Element):
         (1.0, 2.0)
     """
 
-    visual = ('points', {'position': 'x', 'radius': 'radius', 'states': ()})
+    _visual = ('points', {'position': 'x', 'radius': 'radius', 'states': ()})
 
     def __init__(
         self,

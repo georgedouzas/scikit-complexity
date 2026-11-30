@@ -62,7 +62,7 @@ class CoevolvingVoterElement(Element):
         0.3
     """
 
-    visual = OPINION_VISUAL
+    _visual = OPINION_VISUAL
 
     def __init__(
         self,
@@ -123,7 +123,7 @@ class ClubMemberElement(Element):
         2.0
     """
 
-    visual = OPINION_VISUAL
+    _visual = OPINION_VISUAL
 
     def __init__(
         self,
@@ -181,7 +181,7 @@ class SeparationInteraction(Interaction):
         'target'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

@@ -18,13 +18,13 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
-from ....core.components.spaces import BaseSpace, LatticeNeighborhood, LatticeSpace
+from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Role
 
-ALONG_ROW = LatticeNeighborhood(((0, 0), (0, -1), (0, 1)))
+ALONG_ROW = Neighborhood('lattice', {'offsets': ((0, 0), (0, -1), (0, 1))})
 VISITED = ('image', {'states': ['visited'], 'low': 0.0, 'high': 1.0})
 
 
@@ -61,7 +61,7 @@ class TrapSiteElement(Element):
         3.0
     """
 
-    visual = VISITED
+    _visual = VISITED
 
     def __init__(
         self,
@@ -100,7 +100,7 @@ class BiasedHopInteraction(Interaction):
         'traps'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)

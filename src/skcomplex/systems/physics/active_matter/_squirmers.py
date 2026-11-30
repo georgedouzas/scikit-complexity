@@ -55,7 +55,7 @@ class SquirmerElement(Element):
         [0.0, 0.0, 1.0]
     """
 
-    visual = POINTS
+    _visual = POINTS
 
     def __init__(
         self,

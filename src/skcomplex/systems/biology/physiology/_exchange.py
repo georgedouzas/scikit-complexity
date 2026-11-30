@@ -148,7 +148,7 @@ class MetabolismInteraction(Interaction):
         'cells'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)
@@ -192,7 +192,7 @@ class ContourUptakeInteraction(Interaction):
         [0.7344, 0.25]
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)

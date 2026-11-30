@@ -20,7 +20,7 @@ from ....core.components.elements import Element, Period
 from ....core.components.interactions import Interaction
 from ....core.components.laws import NoiseLaw, RateLaw
 from ....core.components.laws.utils import clip, neighbors, where
-from ....core.components.spaces import BaseSpace, ContinuousSpace, RadiusNeighborhood
+from ....core.components.spaces import BaseSpace, ContinuousSpace, Neighborhood
 from ....core.engine.backends import BaseBackend, NumbaBackend
 from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
@@ -54,7 +54,7 @@ class MotileCellElement(Element):
         1.0
     """
 
-    visual = ('points', {'position': 'x', 'radius': 0.5, 'color_by': 'theta'})
+    _visual = ('points', {'position': 'x', 'radius': 0.5, 'color_by': 'theta'})
 
     def __init__(
         self,
@@ -116,7 +116,7 @@ class CellMotilityInteraction(Interaction):
         30.0
     """
 
-    law_classes = (NoiseLaw, RateLaw)
+    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,
@@ -152,7 +152,7 @@ class CellMotilityInteraction(Interaction):
         strength = where(stretch < 0, s.F_rep * stretch / s.R_eq, s.F_adh * stretch / (s.R_0 - s.R_eq))
         force = neighbors(
             vector([strength * dx / distance, strength * dy / distance]),
-            neighborhood=RadiusNeighborhood(self.R_0),
+            neighborhood=Neighborhood('radius', {'radius': self.R_0}),
         )
         return vector([cos(cell.theta), sin(cell.theta)]) * s.v0 + force * s.mu
 

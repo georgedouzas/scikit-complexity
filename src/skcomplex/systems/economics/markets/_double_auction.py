@@ -226,7 +226,7 @@ class QuotingInteraction(Interaction):
         'trade'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, buyers: Role, sellers: Role, phase: str | None = 'trade') -> None:
         super().__init__(label)
@@ -274,11 +274,11 @@ class AuctionLedgerInteraction(PolicyRuleInteraction[SystemView]):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import AuctionLedgerInteraction
-        >>> AuctionLedgerInteraction('ledger', phase='close').reports
-        ('surplus', 'efficiency')
+        >>> AuctionLedgerInteraction('ledger', phase='close').label
+        'ledger'
     """
 
-    reports: ClassVar[tuple[str, ...]] = ('surplus', 'efficiency')
+    _reports: ClassVar[tuple[str, ...]] = ('surplus', 'efficiency')
 
     def act(self, system: SystemView) -> None:
         """Report the surplus and the efficiency of the trading period.

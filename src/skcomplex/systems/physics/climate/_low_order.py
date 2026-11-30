@@ -82,7 +82,7 @@ class Lorenz84Interaction(Interaction):
         8.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -160,7 +160,7 @@ class Lorenz96Interaction(Interaction):
         8.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role, F: float = 8.0) -> None:
         super().__init__(label)
@@ -371,7 +371,7 @@ class GeodynamoInteraction(Interaction):
         0.119
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,

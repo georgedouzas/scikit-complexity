@@ -42,7 +42,7 @@ class LogisticMapInteraction(Interaction):
         'map'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role = 'map') -> None:
         super().__init__(label)
@@ -144,7 +144,7 @@ class HenonMapInteraction(Interaction):
         1.4
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -263,7 +263,7 @@ class StandardMapInteraction(Interaction):
         0.5
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role = 'map', K: float = 1.2) -> None:
         super().__init__(label)
@@ -532,7 +532,7 @@ class BakerMapInteraction(Interaction):
         0.4
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -684,7 +684,7 @@ class TowelMapInteraction(Interaction):
         3.8
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -808,7 +808,7 @@ class IntermittencyMapInteraction(Interaction):
         2.0
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -909,7 +909,7 @@ class NewtonRaphsonMapInteraction(Interaction):
         'map'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -1009,7 +1009,7 @@ class CatMapInteraction(Interaction):
         'map'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -1114,7 +1114,7 @@ class LoziMapInteraction(Interaction):
         1.7
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -1232,7 +1232,7 @@ class ConservativeHenonMapInteraction(Interaction):
         0.2114
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -1346,7 +1346,7 @@ class FermiUlamMapInteraction(Interaction):
         0.1
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

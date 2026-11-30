@@ -52,7 +52,8 @@ dataclass, or a function, and each argument takes some of these.
 - The binding `along` takes `'edges'`, `'hyperedges'`, `'partition'`, or `'neighborhoods'`, with its settings, the layer
   of the edges and the size of the hyperedges or groups, in `along_params`.
 - The `schedule` of a local rule takes `'synchronous'`, `'random-sequential'`, `'random-site'`, `'checkerboard'`, or
-  `'colored'`, and a `RadiusNeighborhood` takes the `metric` of its distance, such as `'chebyshev'` or `'manhattan'`.
+  `'colored'`, and a `Neighborhood` of the kind `'radius'` takes the `metric` of its distance, such as `'chebyshev'`
+  or `'manhattan'`.
 - The pairing of `pairs` takes `'random'`, `'partners'`, or a function that returns the pairs.
 
 Every other value raises an error that lists what the argument takes, so the checks of the parent keep working.
@@ -61,7 +62,7 @@ Every other value raises an error that lists what the argument takes, so the che
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import LatticeSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 
@@ -69,7 +70,14 @@ try:
     flip = Interaction(
         'flip',
         roles={'target': 'cells'},
-        laws=lambda s: [UpdateLaw(s.target.x, lambda x, **kwargs: 1 - x, neighborhood=RadiusNeighborhood(1), schedule='often')],
+        laws=lambda s: [
+            UpdateLaw(
+                s.target.x,
+                lambda x, **kwargs: 1 - x,
+                neighborhood=Neighborhood('radius', {'radius': 1}),
+                schedule='often',
+            )
+        ],
     )
     System(elements=[Element('cells', values={'x': 0}, space=LatticeSpace(5))], interactions=[flip]).prepare()
 except ValidationError as error:

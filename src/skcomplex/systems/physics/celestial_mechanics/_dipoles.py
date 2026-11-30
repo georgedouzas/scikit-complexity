@@ -52,7 +52,7 @@ class DipoleChargeElement(Element):
         2.0
     """
 
-    visual = ('bodies', {'positions': ('x', 'y', 'z'), 'trail': None, 'marks': [(0.0, 0.0, 0.0)]})
+    _visual = ('bodies', {'positions': ('x', 'y', 'z'), 'trail': None, 'marks': [(0.0, 0.0, 0.0)]})
 
     def __init__(
         self,

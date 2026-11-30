@@ -131,7 +131,7 @@ class InventionInteraction(Interaction):
         6
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -233,9 +233,9 @@ class RedesignInteraction(Interaction):
         [[1.0]]
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

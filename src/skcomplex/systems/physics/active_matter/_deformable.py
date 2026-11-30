@@ -55,7 +55,7 @@ class DeformableParticleElement(Element):
         (1.0, 0.0)
     """
 
-    visual = POINTS
+    _visual = POINTS
 
     def __init__(
         self,
@@ -109,7 +109,7 @@ class ShapeVelocityCouplingInteraction(Interaction):
         0.5
     """
 
-    law_classes = (NoiseLaw, RateLaw)
+    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,

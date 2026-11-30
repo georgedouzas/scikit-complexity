@@ -79,7 +79,7 @@ class PolyaDrawInteraction(Interaction):
         2
     """
 
-    law_classes = (JumpLaw,)
+    _law_classes = (JumpLaw,)
 
     def __init__(self, label: str, *, target: Role = 'urns', added: int = 1) -> None:
         super().__init__(label)
@@ -120,7 +120,7 @@ class PolyaStepInteraction(Interaction):
         2
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role = 'urns', added: int = 1) -> None:
         super().__init__(label)

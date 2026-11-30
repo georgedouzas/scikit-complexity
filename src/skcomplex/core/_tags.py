@@ -27,7 +27,6 @@ KINDS = (
     'element',
     'interaction',
     'space',
-    'time',
     'system',
     'law',
     'solver',
@@ -526,8 +525,8 @@ class Tags:
 
     Args:
         kind:
-            The kind of the object, one of `'element'`, `'interaction'`, `'space'`, `'time'`, `'system'`, `'law'`,
-            `'solver'`, `'backend'`, `'analysis'`, and `'experiment'`, or `None` for an object with no tags.
+            The kind of the object, one of `'element'`, `'interaction'`, `'space'`, `'system'`, `'law'`, `'solver'`,
+            `'backend'`, `'analysis'`, and `'experiment'`, or `None` for an object with no tags.
 
         system_tags:
             What a component or a system holds.

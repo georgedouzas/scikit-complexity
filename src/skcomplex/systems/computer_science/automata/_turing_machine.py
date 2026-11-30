@@ -16,7 +16,7 @@ from sage.all__sagemath_symbolics import NN, ZZ
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.spaces import BaseSpace, LatticeNeighborhood, LatticeSpace
+from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ParameterError
@@ -33,7 +33,7 @@ BUSY_BEAVER = {
 }
 HALT = 'H'
 MOVES = {'L': -1, 'N': 0, 'R': 1}
-THREE_CELLS = LatticeNeighborhood(((-1,), (0,), (1,)))
+THREE_CELLS = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
 
 
 class TapeCellElement(Element):

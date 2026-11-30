@@ -73,7 +73,7 @@ class FlockerElement(Element):
         1.0
     """
 
-    visual = ('agents', {'color_by': 'theta', 'color_range': (0.0, 2 * math.pi)})
+    _visual = ('agents', {'color_by': 'theta', 'color_range': (0.0, 2 * math.pi)})
 
     def __init__(
         self,
@@ -129,9 +129,9 @@ class BinaryCollisionsInteraction(Interaction):
         0.5
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

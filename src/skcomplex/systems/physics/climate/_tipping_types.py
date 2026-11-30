@@ -88,7 +88,7 @@ class FoldFollowerInteraction(Interaction):
         0.0
     """
 
-    law_classes = (NoiseLaw, RateLaw)
+    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,
@@ -180,7 +180,7 @@ class HopfFollowerInteraction(Interaction):
         1.0
     """
 
-    law_classes = (NoiseLaw, RateLaw)
+    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,
@@ -278,7 +278,7 @@ class RampedFoldInteraction(Interaction):
         0.004
     """
 
-    law_classes = (NoiseLaw, RateLaw)
+    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,
@@ -358,7 +358,7 @@ class StochasticEnergyBalanceInteraction(Interaction):
         0.0
     """
 
-    law_classes = (NoiseLaw, RateLaw)
+    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,

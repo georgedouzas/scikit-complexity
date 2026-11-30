@@ -18,7 +18,7 @@ from ....core.components import Observable
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import neighbors
-from ....core.components.spaces import ContinuousSpace, RadiusNeighborhood
+from ....core.components.spaces import ContinuousSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
@@ -57,7 +57,7 @@ class PolarAlignmentInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -83,7 +83,7 @@ class PolarAlignmentInteraction(Interaction):
         theta = context.target.theta
         torque = neighbors(
             context.gamma * sin(context.target.other.theta - theta),
-            neighborhood=RadiusNeighborhood(self.cutoff),
+            neighborhood=Neighborhood('radius', {'radius': self.cutoff}),
         )
         self.laws_ = [RateLaw(theta.diff(context.t), torque)]
 
@@ -104,7 +104,7 @@ def _get_polarization(s: SimpleNamespace) -> Expression:
 class SwimmerElement(ActiveParticleElement):
     """Active particle drawn as a point coloured by its heading."""
 
-    visual = HEADINGS
+    _visual = HEADINGS
 
 
 class AligningActiveBrownianParticlesSystem(BaseSystem):

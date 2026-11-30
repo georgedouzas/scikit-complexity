@@ -114,7 +114,7 @@ class ForestGrowthInteraction(Interaction):
         28.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     @staticmethod
     def _get_temperature(forest: SimpleNamespace, cover: Expression) -> Expression:
@@ -255,7 +255,7 @@ class MitigationInteraction(Interaction):
         10.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,

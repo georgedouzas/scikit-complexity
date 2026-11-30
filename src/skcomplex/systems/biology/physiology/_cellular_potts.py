@@ -12,7 +12,7 @@ import math
 from collections.abc import Callable, Mapping, Sequence
 from functools import partial
 from types import SimpleNamespace
-from typing import Annotated, ClassVar
+from typing import Annotated, ClassVar, cast
 
 import networkx as nx
 import numba
@@ -27,14 +27,7 @@ from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.spaces import (
-    AdjacencyNeighborhood,
-    BaseNeighborhood,
-    BaseSpace,
-    LatticeSpace,
-    NetworkSpace,
-    RadiusNeighborhood,
-)
+from ....core.components.spaces import BaseNeighborhood, BaseSpace, LatticeSpace, Neighborhood, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
@@ -148,7 +141,7 @@ class TissueSiteElement(Element):
 
     Attributes:
         default_visual_:
-            How the site is drawn by default, the `visual` of its class.
+            How the site is drawn by default, the `_visual` of its class.
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import TissueSiteElement
@@ -251,7 +244,7 @@ class RegionSamplingInteraction(Interaction):
         [0.0, 1.0, 2.0, 3.0]
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
 
     def __init__(
         self,
@@ -373,7 +366,11 @@ class RegionSamplingInteraction(Interaction):
         size = space.size_
         sizes = np.ones(size)
         if isinstance(space, NetworkSpace):
-            layer = over.layer if isinstance(over, AdjacencyNeighborhood) else None
+            layer = (
+                cast(str | None, over._get_setting('layer'))
+                if isinstance(over, Neighborhood) and over.kind == 'adjacency'
+                else None
+            )
             graph = space.graphs_[layer]
             indptr, others, edges = space.adjacency_[layer]
             rows = np.repeat(np.arange(size), np.diff(indptr))
@@ -706,7 +703,10 @@ class CellularPottsSystem(BaseSystem):
             first, second = space.edges_[None]
             weights = np.asarray([weight for *_, weight in space.graph.edges(data='weight', default=1.0)], dtype=float)
             return np.concatenate([first, second]), np.concatenate([second, first]), np.concatenate([weights, weights])
-        neighborhood = RadiusNeighborhood(1, metric='hexagonal' if space.geometry == 'triangular' else 'chebyshev')
+        neighborhood = Neighborhood(
+            'radius',
+            {'radius': 1, 'metric': 'hexagonal' if space.geometry == 'triangular' else 'chebyshev'},
+        )
         coordinates = np.indices(space.shape_).reshape(2, -1)
         sites = np.arange(space.size_)
         pairs = [

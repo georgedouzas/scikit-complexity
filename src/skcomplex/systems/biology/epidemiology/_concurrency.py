@@ -31,13 +31,13 @@ FRACTION = RealSet.closed(0, 1)
 class PersonElement(HostElement):
     """Person of a partnership network, drawn by whether it is infected."""
 
-    visual = ('sites', {'states': ['i'], 'low': 0, 'high': 1})
+    _visual = ('sites', {'states': ['i'], 'low': 0, 'high': 1})
 
 
 class PartnershipEdgeElement(Element):
     """Partnership between two people, hidden from the drawing."""
 
-    visual = ('sites', {'states': []})
+    _visual = ('sites', {'states': []})
 
 
 class PartnershipEpidemicElement(Element):

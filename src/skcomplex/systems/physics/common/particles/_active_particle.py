@@ -43,7 +43,7 @@ class ActiveParticleElement(Element):
         1.0
     """
 
-    visual = POINTS
+    _visual = POINTS
 
     def __init__(
         self,

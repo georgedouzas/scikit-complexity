@@ -61,7 +61,7 @@ class UndecidedElement(Element):
         2.0
     """
 
-    visual = ('agents', {'color_by': 'opinion', 'color_range': (-1.0, 1.0)})
+    _visual = ('agents', {'color_by': 'opinion', 'color_range': (-1.0, 1.0)})
 
     def __init__(
         self,

@@ -8,7 +8,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import Call, ConstraintLaw, EventLaw, JumpLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import laplacian, mod, reduction, where
-from skcomplex.core.components.spaces import LatticeNeighborhood, LatticeSpace
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.solvers import (
     RungeKuttaSolver,
@@ -224,7 +224,13 @@ def test_complex_equation_and_event_split_into_parts():
         (lambda s: [RateLaw(s.z, mod(s.z, 2))], 'only real values'),
         (lambda s: [RateLaw(s.z, gamma(s.z))], 'cannot write with real and imaginary parts'),
         (
-            lambda s: [UpdateLaw(s.z, lambda left, **kwargs: left, neighborhood=LatticeNeighborhood(((-1,),)))],
+            lambda s: [
+                UpdateLaw(
+                    s.z,
+                    lambda left, **kwargs: left,
+                    neighborhood=Neighborhood('lattice', {'offsets': ((-1,),)}),
+                ),
+            ],
             'of rule needs a space among',
         ),
     ],

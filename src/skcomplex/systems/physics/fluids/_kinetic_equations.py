@@ -51,7 +51,7 @@ class GasDensityElement(PhaseSpaceDensityElement):
         0.5
     """
 
-    visual = ('image', {'moments': (0,)})
+    _visual = ('image', {'moments': (0,)})
 
 
 class RelaxationTimeInteraction(Interaction):
@@ -96,7 +96,7 @@ class RelaxationTimeInteraction(Interaction):
         10.0
     """
 
-    law_classes = (RateLaw, NoiseLaw)
+    _law_classes = (RateLaw, NoiseLaw)
 
     def _get_tags(self) -> Tags:
         """Return the tags of the rate law, with a noise law for a noise."""

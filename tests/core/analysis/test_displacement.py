@@ -65,7 +65,7 @@ def test_displacement_refuses_states_that_are_no_positions():
 class WalkerElement(Element):
     """Walkers that count their steps, drawn as agents."""
 
-    visual: ClassVar[Visual] = ('agents', {})
+    _visual: ClassVar[Visual] = ('agents', {})
 
     def __init__(
         self,

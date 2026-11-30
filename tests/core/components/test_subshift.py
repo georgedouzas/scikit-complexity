@@ -3,10 +3,10 @@
 import pytest
 
 from skcomplex.core.components import Subshift
-from skcomplex.core.components.spaces import LatticeNeighborhood
+from skcomplex.core.components.spaces import Neighborhood
 from skcomplex.core.errors import ValidationError
 
-PAIR = LatticeNeighborhood(((0,), (1,)))
+PAIR = Neighborhood('lattice', {'offsets': ((0,), (1,))})
 
 
 def test_alphabet_holds_the_values_of_a_cell():

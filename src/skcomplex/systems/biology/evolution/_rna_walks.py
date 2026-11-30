@@ -52,7 +52,7 @@ class NucleotideElement(Element):
         'A'
     """
 
-    visual = ('image', {'low': 0.0, 'high': float(LAST_BASE)})
+    _visual = ('image', {'low': 0.0, 'high': float(LAST_BASE)})
 
     def __init__(
         self,

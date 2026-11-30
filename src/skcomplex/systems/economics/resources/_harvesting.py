@@ -80,7 +80,7 @@ class StockGrowthInteraction(Interaction):
         'stock'
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)
@@ -166,7 +166,7 @@ class CatchInteraction(Interaction):
         'land/stock.n'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -238,7 +238,7 @@ class HarvestInteraction(Interaction):
         0.05
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,

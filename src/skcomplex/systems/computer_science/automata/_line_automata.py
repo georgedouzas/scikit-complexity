@@ -14,7 +14,7 @@ import numpy.typing as npt
 from ....core.components import Observable
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.spaces import LatticeNeighborhood, LatticeSpace
+from ....core.components.spaces import LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ParameterError
@@ -72,7 +72,7 @@ class NilpotentRuleInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        window = LatticeNeighborhood(tuple((offset,) for offset in range(-1, self.n)))
+        window = Neighborhood('lattice', {'offsets': tuple((offset,) for offset in range(-1, self.n))})
         alive = context.target.alive
         self.laws_: list[BaseLaw] = [UpdateLaw(alive, self._get_next, neighborhood=window, label=self.label)]
 
@@ -126,7 +126,7 @@ class InvolutiveRuleInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        window = LatticeNeighborhood(tuple((offset,) for offset in range(-1, self.n + 1)))
+        window = Neighborhood('lattice', {'offsets': tuple((offset,) for offset in range(-1, self.n + 1))})
         alive = context.target.alive
         self.laws_: list[BaseLaw] = [UpdateLaw(alive, self._get_next, neighborhood=window, label=self.label)]
 

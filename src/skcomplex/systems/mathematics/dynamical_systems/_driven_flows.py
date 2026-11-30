@@ -45,7 +45,7 @@ class OUDriveInteraction(Interaction):
         10.0
     """
 
-    law_classes = (RateLaw, NoiseLaw)
+    _law_classes = (RateLaw, NoiseLaw)
 
     def __init__(self, label: str, *, target: Role = 'rossler', tau: float = 50.0, rho: float = 0.5) -> None:
         super().__init__(label)

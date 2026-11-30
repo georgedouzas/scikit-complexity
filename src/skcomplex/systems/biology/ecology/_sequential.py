@@ -54,7 +54,7 @@ class AbundanceElement(Element):
         0.001
     """
 
-    visual = ('sites', {'states': ['x']})
+    _visual = ('sites', {'states': ['x']})
 
     def __init__(
         self,
@@ -74,7 +74,7 @@ class AbundanceElement(Element):
 class InfluenceEdgeElement(WeightedEdgeElement):
     """Influence of one species on another, hidden from the drawing."""
 
-    visual = ('sites', {'states': []})
+    _visual = ('sites', {'states': []})
 
 
 class LinearGrowthInteraction(Interaction):
@@ -104,7 +104,7 @@ class LinearGrowthInteraction(Interaction):
         0.2
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

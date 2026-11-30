@@ -183,9 +183,9 @@ class RestaurantsInteraction(Interaction):
         'restaurant'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
-    reports: ClassVar[tuple[str, ...]] = ('utilization',)
+    _reports: ClassVar[tuple[str, ...]] = ('utilization',)
 
     def __init__(
         self,

@@ -87,7 +87,7 @@ class ClimberElement(Element):
         10
     """
 
-    visual = ('agents', {'color_by': 'fitness', 'color_range': (0.0, 1.0)})
+    _visual = ('agents', {'color_by': 'fitness', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,
@@ -171,7 +171,7 @@ class IndividualElement(Element):
         10
     """
 
-    visual = ('agents', {'color_by': 'trait'})
+    _visual = ('agents', {'color_by': 'trait'})
 
     def __init__(
         self,
@@ -191,13 +191,13 @@ class IndividualElement(Element):
 class ClimbingIndividualElement(IndividualElement):
     """Individual of a climbing population, drawn by its fitness."""
 
-    visual = ('agents', {'color_by': 'fitness'})
+    _visual = ('agents', {'color_by': 'fitness'})
 
 
 class TangledOrganismElement(IndividualElement):
     """Organism of the Tangled Nature system, drawn by its distinct genomes."""
 
-    visual = ('histograms', {'color_by': 'trait', 'shown': ('distinct',)})
+    _visual = ('histograms', {'color_by': 'trait', 'shown': ('distinct',)})
 
 
 class ClimbingInteraction(Interaction):
@@ -218,9 +218,9 @@ class ClimbingInteraction(Interaction):
         'climbers'
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)

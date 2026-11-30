@@ -18,7 +18,7 @@ from skcomplex.core.components.laws import (
     RateLaw,
     UpdateLaw,
 )
-from skcomplex.core.components.spaces import LatticeNeighborhood
+from skcomplex.core.components.spaces import Neighborhood
 from skcomplex.core.enums import LawTag
 from skcomplex.core.errors import ValidationError
 
@@ -101,7 +101,7 @@ def test_targets_are_a_tuple():
     assert UpdateLaw(
         y,
         {2: 1},
-        neighborhood=LatticeNeighborhood(((-1,), (0,), (1,))),
+        neighborhood=Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}),
         rule='totalistic',
     )._get_targets() == (y,)
     assert EventLaw(x - 1)._get_targets() == ()

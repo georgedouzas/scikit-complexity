@@ -16,7 +16,7 @@ from sage.sets.real_set import RealSet
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import neighbors
-from ....core.components.spaces import ContinuousSpace, RadiusNeighborhood
+from ....core.components.spaces import ContinuousSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
@@ -57,7 +57,7 @@ class SwarmalatorElement(SitedOscillatorElement):
         [0.0, 1.0]
     """
 
-    visual = ('points', {'position': 'x', 'color_by': 'theta', 'radius': 0.03})
+    _visual = ('points', {'position': 'x', 'color_by': 'theta', 'radius': 0.03})
 
 
 class SwarmalatorCouplingInteraction(Interaction):
@@ -98,7 +98,7 @@ class SwarmalatorCouplingInteraction(Interaction):
         0.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -134,7 +134,7 @@ class SwarmalatorCouplingInteraction(Interaction):
         separation = other.x - unit.x
         r = sqrt(separation.dot_product(separation))
         difference = other.theta - unit.theta
-        over = RadiusNeighborhood(self.cutoff)
+        over = Neighborhood('radius', {'radius': self.cutoff})
         move = neighbors(
             ((s.A + s.J * cos(difference)) / r - s.B / r**2) * separation / self.n_units,
             neighborhood=over,

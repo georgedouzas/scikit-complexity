@@ -48,7 +48,7 @@ class CantorInteraction(Interaction):
         0.25
     """
 
-    law_classes = (SubstitutionLaw,)
+    _law_classes = (SubstitutionLaw,)
 
     def __init__(
         self,
@@ -99,7 +99,7 @@ class SierpinskiInteraction(Interaction):
         'carpet'
     """
 
-    law_classes = (SubstitutionLaw,)
+    _law_classes = (SubstitutionLaw,)
 
     def __init__(self, label: str, *, target: Role, shape: str = 'triangle') -> None:
         super().__init__(label)

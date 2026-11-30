@@ -22,7 +22,7 @@ from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import components, mod, neighbors, reduction, where
-from ....core.components.spaces import AdjacencyNeighborhood, BaseSpace, NetworkSpace
+from ....core.components.spaces import BaseSpace, Neighborhood, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
@@ -57,7 +57,7 @@ class DependentNodeElement(Element):
         0.0
     """
 
-    visual = ACTIVITY_VISUAL
+    _visual = ACTIVITY_VISUAL
 
     def __init__(
         self,
@@ -92,7 +92,7 @@ class InterdependenceInteraction(Interaction):
         'dependent'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role = 'nodes', layer: str = 'dependent') -> None:
         super().__init__(label)
@@ -110,7 +110,7 @@ class InterdependenceInteraction(Interaction):
         node = context.target
         both = node.active * node.other.active
         first = components(both, kind='giant')
-        second = components(both, kind='giant', neighborhood=AdjacencyNeighborhood(layer=self.layer))
+        second = components(both, kind='giant', neighborhood=Neighborhood('adjacency', {'layer': self.layer}))
         self.laws_: list[BaseLaw] = [
             UpdateLaw(node.active, node.active * where(mod(context.t, 2) < 1, first, second)),
         ]
@@ -143,7 +143,7 @@ class EnsembleNodeElement(Element):
         0.1
     """
 
-    visual = DEGREE_VISUAL
+    _visual = DEGREE_VISUAL
 
     def __init__(
         self,
@@ -222,7 +222,7 @@ class FailingElement(Element):
         3.0
     """
 
-    visual = DEGREE_VISUAL
+    _visual = DEGREE_VISUAL
 
     def __init__(
         self,
@@ -261,8 +261,8 @@ class AttackInteraction(Interaction):
         False
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
     def __init__(self, label: str, *, target: Role = 'nodes', rate: float = 0.01, targeted: bool = True) -> None:
         super().__init__(label)

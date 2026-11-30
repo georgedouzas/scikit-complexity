@@ -148,13 +148,13 @@ class MatchingInteraction[SystemT: SystemViewProtocol](Interaction):
         ...     rule_params={'arrival': 'sequential'},
         ...     reserve=('bid', 'ask'),
         ... )
-        >>> matching.reports
-        ('value', 'volume', 'unmatched')
+        >>> matching.rule
+        'continuous'
     """
 
-    reports: ClassVar[tuple[str, ...]] = ('value', 'volume', 'unmatched')
+    _reports: ClassVar[tuple[str, ...]] = ('value', 'volume', 'unmatched')
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
 
     def _get_draws(self) -> bool:
         """Return whether the rule draws.

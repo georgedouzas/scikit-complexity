@@ -84,7 +84,7 @@ class GuruTraderElement(Element):
         3
     """
 
-    visual = ('agents', {'color_by': 'followers'})
+    _visual = ('agents', {'color_by': 'followers'})
 
     def __init__(
         self,
@@ -151,13 +151,13 @@ class GuruMarketInteraction(PolicyRuleInteraction[SystemView]):
 
     Examples:
         >>> from skcomplex.systems.economics.finance import GuruMarketInteraction
-        >>> GuruMarketInteraction('market', traders='traders').reports[:2]
-        ('price', 'log_return')
+        >>> GuruMarketInteraction('market', traders='traders').label
+        'market'
     """
 
-    draws = True
+    _draws = True
 
-    reports: ClassVar[tuple[str, ...]] = ('price', 'log_return', 'volume', 'guru', 'beta', 'guru_followers')
+    _reports: ClassVar[tuple[str, ...]] = ('price', 'log_return', 'volume', 'guru', 'beta', 'guru_followers')
 
     def __init__(
         self,

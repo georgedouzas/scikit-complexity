@@ -17,7 +17,7 @@ from sage.sets.real_set import RealSet
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
-from ....core.components.spaces import BaseSpace, LatticeSpace, NetworkSpace, RadiusNeighborhood
+from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood, NetworkSpace
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
@@ -27,7 +27,7 @@ from ....core.types import Array, IntArray, Role
 
 MAJORITY = 5
 UPDATES = ('random-sequential', 'single')
-MOORE = RadiusNeighborhood(1, metric='chebyshev', center=True)
+MOORE = Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev', 'center': True})
 
 
 class MajorityVoterElement(Element):
@@ -106,7 +106,7 @@ class VariantVoterElement(Element):
         ('voters', 'VariantVoterElement', 10)
     """
 
-    visual = ('agents', {'color_by': 'opinion', 'color_range': (0.0, 1.0)})
+    _visual = ('agents', {'color_by': 'opinion', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,
@@ -154,7 +154,7 @@ class VoterElement(Element):
         ('voters', 'VoterElement', 20)
     """
 
-    visual = ('agents', {'color_by': 'opinion', 'color_range': (0.0, 1.0)})
+    _visual = ('agents', {'color_by': 'opinion', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,
@@ -189,8 +189,8 @@ class VariantVotingInteraction(Interaction):
         'voters'
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)
@@ -263,8 +263,8 @@ class VoterImitationInteraction(Interaction):
         'single'
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
     def __init__(self, label: str, *, target: Role, update: str = 'random-sequential') -> None:
         super().__init__(label)

@@ -90,7 +90,7 @@ class ConsumerElement(Element):
         4
     """
 
-    visual = ('agents', {'color_by': 'fair', 'color_range': (0.0, 1.0)})
+    _visual = ('agents', {'color_by': 'fair', 'color_range': (0.0, 1.0)})
 
     def __init__(
         self,

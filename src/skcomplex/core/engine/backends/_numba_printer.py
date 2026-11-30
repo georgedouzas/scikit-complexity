@@ -4,7 +4,6 @@
 # License: MIT
 
 import hashlib
-import math
 import re
 from collections.abc import Callable, Mapping, Sequence
 
@@ -13,7 +12,6 @@ import scipy.sparse
 from sage.all__sagemath_symbolics import Expression
 
 from ...components import Entry
-from ...components.spaces import DelaunayNeighborhood, NearestNeighborhood, RadiusNeighborhood
 from ...errors import BackendError, ValidationError
 from .._utils import symbols_of
 from ..enums import ReadKind
@@ -989,15 +987,17 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
             f'{INDENT}_per{index}_ = np.array([{", ".join(repr(float(item)) for item in periods)}])',
         ]
         neighbourhood = search.neighbourhood
-        center = bool(neighbourhood.center)
-        if isinstance(neighbourhood, DelaunayNeighborhood):
+        center = neighbourhood._get_center()
+        if neighbourhood.kind == 'delaunay':
             error_msg = 'Delaunay neighbourhoods triangulate with SciPy, so they run on the NumPy backend, not Numba.'
             raise BackendError(error_msg)
-        if isinstance(neighbourhood, NearestNeighborhood):
-            call = f'_nearest_neighbours(_pos{index}_, {neighbourhood.k}, _per{index}_, {periodic}, {center})'
+        radius = neighbourhood._get_setting('radius') if neighbourhood.kind == 'radius' else None
+        if neighbourhood.kind == 'nearest':
+            k = neighbourhood._get_setting('k')
+            call = f'_nearest_neighbours(_pos{index}_, {k}, _per{index}_, {periodic}, {center})'
             return [*lines, f'{INDENT}_ip{index}_, _ix{index}_ = {call}']
-        if not (isinstance(neighbourhood, RadiusNeighborhood) and float(neighbourhood.angle) < math.pi):
-            call = f'_radius_neighbours(_pos{index}_, {neighbourhood.radius!r}, _per{index}_, {periodic}, {center})'
+        if not neighbourhood._is_cone():
+            call = f'_radius_neighbours(_pos{index}_, {radius!r}, _per{index}_, {periodic}, {center})'
             return [*lines, f'{INDENT}_ip{index}_, _ix{index}_ = {call}']
         direction = search.direction
         assert direction is not None
@@ -1015,10 +1015,10 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
                 f'{INDENT}_dr{index}_ = {held}[{first} : {first} + {reduction.size} * {columns}].reshape('
                 f'({reduction.size}, {columns}))',
             )
-        cosine = repr(float(np.cos(neighbourhood.angle)))
+        cosine = repr(float(np.cos(neighbourhood._get_number('angle'))))
         call = (
-            f'_cone_neighbours(_pos{index}_, _dr{index}_, ({neighbourhood.radius!r}, {cosine}), (_per{index}_, '
-            f'{periodic}), {center})'
+            f'_cone_neighbours(_pos{index}_, _dr{index}_, ({radius!r}, {cosine}), (_per{index}_, {periodic}), '
+            f'{center})'
         )
         return [*lines, f'{INDENT}_ip{index}_, _ix{index}_ = {call}']
 

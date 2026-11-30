@@ -74,7 +74,7 @@ class CommuterElement(Element):
         12.0
     """
 
-    visual = ('agents', {'color_by': 'health', 'color_range': (0.0, 2.0)})
+    _visual = ('agents', {'color_by': 'health', 'color_range': (0.0, 2.0)})
 
     def __init__(
         self,
@@ -124,9 +124,9 @@ class ColocationInteraction(Interaction):
         0.02
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

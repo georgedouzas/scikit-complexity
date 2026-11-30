@@ -175,9 +175,9 @@ class MinorityGameInteraction(Interaction):
         4
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
-    reports: ClassVar[tuple[str, ...]] = ('attendance', 'history')
+    _reports: ClassVar[tuple[str, ...]] = ('attendance', 'history')
 
     def __init__(
         self,

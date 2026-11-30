@@ -34,12 +34,12 @@ class Subshift:
             The number of values of a cell, `0` to `states - 1`.
 
     See Also:
-        LatticeNeighborhood: The offsets a pattern covers.
+        Neighborhood: The offsets a pattern covers, of the kind `'lattice'`.
 
     Examples:
         >>> from skcomplex.core.components import Subshift
-        >>> from skcomplex.core.components.spaces import LatticeNeighborhood
-        >>> golden = Subshift(LatticeNeighborhood(((0,), (1,))), ((1, 1),))
+        >>> from skcomplex.core.components.spaces import Neighborhood
+        >>> golden = Subshift(Neighborhood('lattice', {'offsets': ((0,), (1,))}), ((1, 1),))
         >>> golden.forbidden, golden.states
         (((1, 1),), 2)
     """

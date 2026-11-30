@@ -65,7 +65,7 @@ class ChemicalElement(Element):
         10.0
     """
 
-    visual = ('sites', {'states': ['x']})
+    _visual = ('sites', {'states': ['x']})
 
     def __init__(
         self,
@@ -113,9 +113,9 @@ class AutocatalyticGrowthInteraction(Interaction):
         2
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role, k: int = 1) -> None:
         super().__init__(label)
@@ -177,7 +177,7 @@ class TaxonElement(Element):
         1.0
     """
 
-    visual = ('sites', {'states': ['age']})
+    _visual = ('sites', {'states': ['age']})
 
     def __init__(
         self,
@@ -195,13 +195,13 @@ class TaxonElement(Element):
 class CouplingEdgeElement(WeightedEdgeElement):
     """Coupling of one species to another, hidden from the drawing."""
 
-    visual = ('sites', {'states': []})
+    _visual = ('sites', {'states': []})
 
 
 class CatalyticLinkElement(Element):
     """Catalytic link from one species to another, hidden from the drawing."""
 
-    visual = ('sites', {'states': []})
+    _visual = ('sites', {'states': []})
 
 
 class CompetingSpeciesView(AgentViewProtocol, Protocol):
@@ -288,9 +288,9 @@ class CompetitiveSelectionInteraction(Interaction):
         0.1
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -376,7 +376,7 @@ class DependencyFieldInteraction(Interaction):
         'couplings'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

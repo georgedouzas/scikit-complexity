@@ -77,7 +77,7 @@ class WaitingJumpInteraction(Interaction):
         0.7
     """
 
-    law_classes = (JumpLaw,)
+    _law_classes = (JumpLaw,)
 
     def __init__(
         self,
@@ -159,7 +159,7 @@ class FractionalNoiseInteraction(Interaction):
         0.7
     """
 
-    law_classes = (NoiseLaw,)
+    _law_classes = (NoiseLaw,)
 
     def __init__(
         self,
@@ -234,8 +234,8 @@ class LevyJumpInteraction(Interaction):
         1.5
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
     def __init__(
         self,
@@ -327,7 +327,7 @@ class LevyFlightTimeInteraction(Interaction):
         2.0
     """
 
-    law_classes = (RateLaw, JumpLaw)
+    _law_classes = (RateLaw, JumpLaw)
 
     def __init__(
         self,
@@ -421,7 +421,7 @@ class TransientDiffusionInteraction(Interaction):
         2.0
     """
 
-    law_classes = (NoiseLaw, JumpLaw)
+    _law_classes = (NoiseLaw, JumpLaw)
 
     def __init__(
         self,
@@ -851,7 +851,7 @@ class LevyFlightSystem(BaseSystem):
         1.5
     """
 
-    draws = True
+    _draws = True
 
     topics = ('anomalous diffusion', 'superdiffusion', 'random walk', 'stochastic map')
     references = ('Bertin 2021', 'Shlesinger, Zaslavsky, and Frisch 1995')

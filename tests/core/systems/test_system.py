@@ -21,7 +21,7 @@ from skcomplex.core.components.laws import (
     UpdateLaw,
 )
 from skcomplex.core.components.laws.utils import neighbors, reduction, series
-from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, NetworkSpace, RadiusNeighborhood
+from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.core.engine.backends import NumbaBackend
 from skcomplex.core.engine.solvers import (
     GillespieSolver,
@@ -220,7 +220,7 @@ class _Rules(Interaction):
         """Set a named function rule, then a totalistic rule, of the cells."""
         super()._prepare(context)
         alive = context.target.alive
-        around = RadiusNeighborhood(1, center=True)
+        around = Neighborhood('radius', {'radius': 1, 'center': True})
         self.laws_: list[BaseLaw] = [
             UpdateLaw(alive, _keep, neighborhood=around),
             UpdateLaw(alive, {1: 1}, neighborhood=around, label='parity', rule='totalistic'),

@@ -82,7 +82,7 @@ class MotoristElement(Element):
         3
     """
 
-    visual = ('agents', {'position': 'x', 'color_by': 'v'})
+    _visual = ('agents', {'position': 'x', 'color_by': 'v'})
 
     def __init__(
         self,
@@ -126,7 +126,7 @@ class SafeDistanceInteraction(Interaction):
         'cars'
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)
@@ -223,7 +223,7 @@ class DriverElement(Element):
         2
     """
 
-    visual = ('agents', {'color_by': 'speed'})
+    _visual = ('agents', {'color_by': 'speed'})
 
     def __init__(
         self,
@@ -271,9 +271,9 @@ class RingRoadDrivingInteraction(Interaction):
         'drivers'
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)
@@ -360,7 +360,7 @@ class CarelessBrakingInteraction(Interaction):
         0.1
     """
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

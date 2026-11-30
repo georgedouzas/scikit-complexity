@@ -62,7 +62,7 @@ class LeakyIntegrationInteraction(Interaction):
         10.0
     """
 
-    law_classes = (RateLaw, NoiseLaw)
+    _law_classes = (RateLaw, NoiseLaw)
 
     def __init__(
         self,

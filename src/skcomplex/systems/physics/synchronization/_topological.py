@@ -34,7 +34,7 @@ MODELS = ('NL', 'NLT')
 class LinkOscillatorElement(PhaseOscillatorElement):
     """Phase oscillator on a link, drawn as a cell coloured by its phase."""
 
-    visual = ('cell', {'state': 'theta'})
+    _visual = ('cell', {'state': 'theta'})
 
 
 class NodeCouplingInteraction(Interaction):
@@ -63,7 +63,7 @@ class NodeCouplingInteraction(Interaction):
         2.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, nodes: Role, links: Role, K: float = 1.0) -> None:
         super().__init__(label)
@@ -123,7 +123,7 @@ class LinkCouplingInteraction(Interaction):
         True
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,

@@ -69,7 +69,7 @@ class PatchElement(Element):
         [1.0, 2.0, 4.0, 8.0]
     """
 
-    visual = (GeometryVisual, {})
+    _visual = (GeometryVisual, {})
 
     def __init__(
         self,

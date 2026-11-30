@@ -135,9 +135,9 @@ class EvolutionInteraction(Interaction):
         50
     """
 
-    law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
 
-    draws = True
+    _draws = True
 
     def __init__(
         self,

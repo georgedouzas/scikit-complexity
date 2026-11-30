@@ -74,7 +74,7 @@ class ChargingInteraction(Interaction):
         3.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -124,7 +124,7 @@ class PulseFiringInteraction(Interaction):
         0.2
     """
 
-    law_classes = (EventLaw,)
+    _law_classes = (EventLaw,)
 
     def __init__(
         self,
@@ -175,7 +175,7 @@ class WinfreeMeanFieldInteraction(Interaction):
         2.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role, K: float = 1.0) -> None:
         super().__init__(label)

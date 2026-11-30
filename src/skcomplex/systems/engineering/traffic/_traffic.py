@@ -14,7 +14,7 @@ from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import where
-from ....core.components.spaces import BaseSpace, LatticeNeighborhood, LatticeSpace
+from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
@@ -120,8 +120,8 @@ class NagelSchreckenbergInteraction(Interaction):
         """
         super()._prepare(context)
         velocity = context.target.velocity
-        ahead = LatticeNeighborhood(tuple((distance,) for distance in range(self.vmax + 1)))
-        behind = LatticeNeighborhood(tuple((-distance,) for distance in range(self.vmax + 1)))
+        ahead = Neighborhood('lattice', {'offsets': tuple((distance,) for distance in range(self.vmax + 1))})
+        behind = Neighborhood('lattice', {'offsets': tuple((-distance,) for distance in range(self.vmax + 1))})
         self.laws_: list[BaseLaw] = [
             UpdateLaw(velocity, self._accelerate, neighborhood=ahead, label='acceleration', stochastic=True),
             UpdateLaw(velocity, self._move, neighborhood=behind, activity=where(velocity == 0, 1, 0), label='jam'),

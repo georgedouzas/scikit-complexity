@@ -70,7 +70,7 @@ class ServiceInteraction(Interaction):
         0.8
     """
 
-    law_classes = (JumpLaw,)
+    _law_classes = (JumpLaw,)
 
     def __init__(
         self,

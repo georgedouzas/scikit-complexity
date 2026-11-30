@@ -5,9 +5,9 @@
 
 import functools
 import itertools
-import math
 from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass, field
+from typing import cast
 
 import networkx as nx
 import numpy as np
@@ -17,18 +17,13 @@ from scipy.sparse.csgraph import connected_components
 
 from ...components import Entry
 from ...components.spaces import (
-    AdjacencyNeighborhood,
     BaseNeighborhood,
     BaseSpace,
     CellComplexSpace,
-    CofaceNeighborhood,
     ContinuousSpace,
-    DelaunayNeighborhood,
-    LatticeNeighborhood,
     LatticeSpace,
-    NearestNeighborhood,
+    Neighborhood,
     NetworkSpace,
-    RadiusNeighborhood,
 )
 from ...errors import ValidationError
 from ...types import Array, Indices
@@ -40,13 +35,14 @@ from ._neighbor_search import NeighborSearch, _Direction
 from ._reduction_kernel import ReductionKernel, _Read
 from ._run_state import RunState
 
-SPACES_OF: tuple[tuple[type | tuple[type, ...], tuple[type, ...]], ...] = (
-    (AdjacencyNeighborhood, (NetworkSpace,)),
-    (LatticeNeighborhood, (LatticeSpace,)),
-    (RadiusNeighborhood, (ContinuousSpace, LatticeSpace)),
-    ((NearestNeighborhood, DelaunayNeighborhood), (ContinuousSpace,)),
-    (CofaceNeighborhood, (CellComplexSpace,)),
-)
+SPACES_OF: dict[str, tuple[type, ...]] = {
+    'adjacency': (NetworkSpace,),
+    'lattice': (LatticeSpace,),
+    'radius': (ContinuousSpace, LatticeSpace),
+    'nearest': (ContinuousSpace,),
+    'delaunay': (ContinuousSpace,),
+    'coface': (CellComplexSpace,),
+}
 PLANE = 2
 
 
@@ -502,7 +498,7 @@ class NeighborhoodKernel(BaseKernel):
         raise ValidationError(error_msg)
 
     @staticmethod
-    def _get_network_rows(space: NetworkSpace, neighborhood: AdjacencyNeighborhood) -> tuple[Indices, Indices, Indices]:
+    def _get_network_rows(space: NetworkSpace, neighborhood: Neighborhood) -> tuple[Indices, Indices, Indices]:
         """Return the neighbours of every node of a layer in CSR form, with their edges.
 
         On a directed graph, the neighbours are the successors.
@@ -519,9 +515,9 @@ class NeighborhoodKernel(BaseKernel):
                 The row starts and the neighbours of every node, in node order, and the edge of the layer that joins
                 every node to every neighbour, -1 for the node itself.
         """
-        indptr, others, edges = space.adjacency_[neighborhood.layer]
+        indptr, others, edges = space.adjacency_[cast(str | None, neighborhood._get_setting('layer'))]
         size = space.size_
-        if not neighborhood.center:
+        if not neighborhood._get_center():
             return indptr, others, edges
         readers = np.repeat(np.arange(size, dtype=np.intp), np.diff(indptr))
         keep = readers != others
@@ -615,7 +611,7 @@ class NeighborhoodKernel(BaseKernel):
 
     @staticmethod
     def _get_cone_direction(
-        cone: RadiusNeighborhood,
+        cone: Neighborhood,
         states: Mapping[str, _Variable],
         n_dim: int,
         parameters: Collection[str] = (),
@@ -645,12 +641,13 @@ class NeighborhoodKernel(BaseKernel):
             ValidationError:
                 The members have no such state.
         """
-        if cone.direction is not None:
-            declaration = states.get(cone.direction)
-            if cone.direction in parameters or (declaration is not None and (declaration.vector or n_dim == PLANE)):
-                return cone.direction
+        given = cast(str | None, cone._get_setting('direction'))
+        if given is not None:
+            declaration = states.get(given)
+            if given in parameters or (declaration is not None and (declaration.vector or n_dim == PLANE)):
+                return given
             error_msg = (
-                f'The cone reads the direction {cone.direction!r}, which is not a vector state of the members, or a '
+                f'The cone reads the direction {given!r}, which is not a vector state of the members, or a '
                 'scalar angle state in two dimensions.'
             )
             raise ValidationError(error_msg)
@@ -659,7 +656,7 @@ class NeighborhoodKernel(BaseKernel):
             error_msg = (
                 'The cone has no direction: the position of the members has no first derivative. Give the position a '
                 "rate law on `x.diff(t, 2)` or a starting velocity `x'`, or name a direction state, such as "
-                "`RadiusNeighborhood(r, angle=angle, direction='theta')`."
+                "`Neighborhood('radius', {'radius': r, 'angle': angle, 'direction': 'theta'})`."
             )
             raise ValidationError(error_msg)
         return f'{position}_d1'
@@ -734,10 +731,11 @@ class NeighborhoodKernel(BaseKernel):
             names = ' or '.join(item.__name__ for item in offered)
             error_msg = f'The neighbourhood {over!r} needs a {names}, but the group lives on {space!r}.'
             raise ValidationError(error_msg)
-        if isinstance(over, AdjacencyNeighborhood) and isinstance(space, NetworkSpace):
-            if changing is not None and over.layer in changing:
-                source, target, active = changing[over.layer]
-                directed = space.graphs_[over.layer].is_directed()
+        if isinstance(over, Neighborhood) and over.kind == 'adjacency' and isinstance(space, NetworkSpace):
+            layer = cast(str | None, over._get_setting('layer'))
+            if changing is not None and layer in changing:
+                source, target, active = changing[layer]
+                directed = space.graphs_[layer].is_directed()
                 return NeighborSearch(
                     'edge_rows',
                     source=source,
@@ -745,7 +743,7 @@ class NeighborhoodKernel(BaseKernel):
                     active=active,
                     size=rows,
                     directed=directed,
-                    center=over.center,
+                    center=over._get_center(),
                 ).prepare()
             NeighborhoodKernel._check_rows(space, rows)
             indptr, indices, edges = NeighborhoodKernel._get_network_rows(space, over)
@@ -754,19 +752,18 @@ class NeighborhoodKernel(BaseKernel):
             NeighborhoodKernel._check_rows(space, rows)
             indptr, indices = NeighborhoodKernel._get_lattice_rows(space, over)
             return NeighborSearch(indptr=indptr, indices=indices).prepare()
-        if isinstance(over, RadiusNeighborhood) and over.metric != 'euclidean':
+        if isinstance(over, Neighborhood) and over.kind == 'radius' and over._get_setting('metric') != 'euclidean':
             error_msg = (
-                f'The neighbourhood {over!r} measures {over.metric} distances, but a continuous space measures '
-                'euclidean ones.'
+                f'The neighbourhood {over!r} measures {over._get_setting("metric")} distances, but a continuous space '
+                'measures euclidean ones.'
             )
             raise ValidationError(error_msg)
         position = NeighborhoodKernel._get_position_state(states)
         axes = NeighborhoodKernel._get_axis_states(space, states)
-        metric = RadiusNeighborhood | NearestNeighborhood | DelaunayNeighborhood
         if (
             (position is None and axes is None)
             or not isinstance(space, ContinuousSpace)
-            or not isinstance(over, metric)
+            or not (isinstance(over, Neighborhood) and over.kind in ('radius', 'nearest', 'delaunay'))
         ):
             error_msg = (
                 f'A reduction over {over!r} measures distances between positions, but the members have no position. '
@@ -777,7 +774,7 @@ class NeighborhoodKernel(BaseKernel):
         positions = entries[position] if position is not None else tuple(entries[name] for name in axes or ())
         periods = continuous.extent_ if continuous.periodic_ else None
         direction = None
-        if isinstance(over, RadiusNeighborhood) and float(over.angle) < math.pi:
+        if isinstance(over, Neighborhood) and over._is_cone():
             name = NeighborhoodKernel._get_cone_direction(over, states, continuous.n_dim_, set(entries) - set(states))
             angle = not states[name].vector if name in states else name in entries and entries[name].columns == 1
             direction = _Direction(entries[name], angle, name in states) if name in entries else None
@@ -810,7 +807,9 @@ class NeighborhoodKernel(BaseKernel):
         named = neighborhood._get_spaces()
         if named:
             return named
-        return next(spaces for neighborhoods, spaces in SPACES_OF if isinstance(neighborhood, neighborhoods))
+        if not isinstance(neighborhood, Neighborhood):
+            return ()
+        return SPACES_OF[neighborhood.kind]
 
 
 @dataclass(frozen=True)

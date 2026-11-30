@@ -18,7 +18,7 @@ from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import neighbors, reduction
-from ....core.components.spaces import BaseNeighborhood, ContinuousSpace, RadiusNeighborhood
+from ....core.components.spaces import BaseNeighborhood, ContinuousSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
@@ -38,10 +38,11 @@ REDUCTIONS = ('sum', 'mean')
 class KuramotoCouplingInteraction(Interaction):
     """Kuramoto coupling `theta_i' += K sum_j sin(theta_j - theta_i - alpha)` of the phases of a group.
 
-    The sum, or the mean, runs over every other member of the group, or over the members within a neighbourhood such
-    as `RadiusNeighborhood(r)`. With `include_self` it also runs over `j = i`, whose term `-K sin(alpha)` slows every
-    phase. Over the whole group, the coupling reads the group sums of `sin theta` and `cos theta` once, so it costs time
-    linear in the size of the group, as for fireflies that all see each other or the generators of one grid.
+    The sum, or the mean, runs over every other member of the group, or over the members within a neighbourhood such as
+    `Neighborhood('radius', {'radius': r})`. With `include_self` it also runs over `j = i`, whose term `-K sin(alpha)`
+    slows every phase. Over the whole group, the coupling reads the group sums of `sin theta` and `cos theta` once, so
+    it costs time linear in the size of the group, as for fireflies that all see each other or the generators of one
+    grid.
 
     Args:
         label:
@@ -82,7 +83,7 @@ class KuramotoCouplingInteraction(Interaction):
         0.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -178,7 +179,7 @@ class DelayedCouplingInteraction(Interaction):
         2.0
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -434,7 +435,7 @@ class PopulationCouplingInteraction(Interaction):
         1.5
     """
 
-    law_classes = (RateLaw,)
+    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role, source: Role, K: float = 1.0, alpha: float = 0.0) -> None:
         super().__init__(label)
@@ -565,7 +566,7 @@ class KuramotoSakaguchiChimeraSystem(BaseSystem):
 class RingSitedOscillatorElement(SitedOscillatorElement):
     """Phase oscillator with a place, drawn on the phase ring at its place."""
 
-    visual = ('phase_ring', {'phase': 'theta', 'position': 'x'})
+    _visual = ('phase_ring', {'phase': 'theta', 'position': 'x'})
 
 
 class NonlocalRingChimeraSystem(BaseSystem):
@@ -605,7 +606,7 @@ class NonlocalRingChimeraSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.synchronization import NonlocalRingChimeraSystem
-        >>> NonlocalRingChimeraSystem(20, R=3).prepare().system_.interactions[1].neighborhood.radius
+        >>> NonlocalRingChimeraSystem(20, R=3).prepare().system_.interactions[1].neighborhood.kind_params['radius']
         3.5
     """
 
@@ -660,7 +661,7 @@ class NonlocalRingChimeraSystem(BaseSystem):
                 K=1 / (2 * self.R),
                 alpha=self.alpha,
                 include_self=True,
-                neighborhood=RadiusNeighborhood(self.R + 0.5),
+                neighborhood=Neighborhood('radius', {'radius': self.R + 0.5}),
             ),
         ]
         self.system_ = System(self.label, elements=[ring], interactions=interactions)

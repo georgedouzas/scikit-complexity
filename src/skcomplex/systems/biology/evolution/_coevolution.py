@@ -18,22 +18,16 @@ from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
 from ....core.components.laws.utils import draw, minimum, neighbors, reduction, where
-from ....core.components.spaces import (
-    AdjacencyNeighborhood,
-    BaseSpace,
-    LatticeNeighborhood,
-    LatticeSpace,
-    NetworkSpace,
-)
+from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood, NetworkSpace
 from ....core.engine.backends import BaseBackend, NumbaBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Role
 
-SPECIES_NEIGHBORHOODS: dict[str, LatticeNeighborhood | AdjacencyNeighborhood] = {
-    'ring': LatticeNeighborhood(((-1,), (1,))),
-    'graph': AdjacencyNeighborhood(),
+SPECIES_NEIGHBORHOODS: dict[str, Neighborhood] = {
+    'ring': Neighborhood('lattice', {'offsets': ((-1,), (1,))}),
+    'graph': Neighborhood('adjacency'),
 }
 EXTINCTION_NEIGHBORS = ('ring', 'graph', 'random')
 SPECIES_NEIGHBORS = ('fixed', 'random')
@@ -58,7 +52,7 @@ class SpeciesElement(Element):
         0.2
     """
 
-    visual = ('image', {'states': ('fitness',), 'low': 0.0, 'high': 1.0, 'history': 256})
+    _visual = ('image', {'states': ('fitness',), 'low': 0.0, 'high': 1.0, 'history': 256})
 
     def __init__(
         self,
@@ -107,8 +101,8 @@ class ExtinctionInteraction(Interaction):
         'ring'
     """
 
-    law_classes = (UpdateLaw,)
-    draws = True
+    _law_classes = (UpdateLaw,)
+    _draws = True
 
     def __init__(self, label: str, *, target: Role, neighbors: str = 'ring', k: int = 3) -> None:
         super().__init__(label)

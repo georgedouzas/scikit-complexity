@@ -1,4 +1,4 @@
-"""Define the abstract bases of spaces, neighbourhoods, and times."""
+"""Define the abstract bases of spaces and neighbourhoods."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
@@ -21,10 +21,10 @@ class BaseNeighborhood(BaseComponent[None]):
     """An abstract neighbourhood, the members a law reads around a member of a space.
 
     A subclass says which members count as neighbours of a member, such as the eight cells around a site in
-    `RadiusNeighborhood(1, metric='chebyshev')`. It stores its arguments in `__init__`, and `prepare` checks them and
-    derives what the engine reads, such as the offsets on a lattice. A space rejects a neighbourhood of a kind it cannot
-    read. Its subclasses pick the cells around a tree in a forest fire, the contacts of a person in an epidemic, and the
-    birds within sight of a bird in a flock.
+    `Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'})`. It stores its arguments in `__init__`, and `prepare`
+    checks them and derives what the engine reads, such as the offsets on a lattice. A space rejects a neighbourhood of
+    a kind it cannot read. Its subclasses pick the cells around a tree in a forest fire, the contacts of a person in an
+    epidemic, and the birds within sight of a bird in a flock.
 
     Read more in the user guide, under Spaces.
 
@@ -36,8 +36,8 @@ class BaseNeighborhood(BaseComponent[None]):
         BaseSpace: Places the members whose neighbours it picks.
 
     Examples:
-        >>> from skcomplex.core.components.spaces import BaseNeighborhood, RadiusNeighborhood
-        >>> isinstance(RadiusNeighborhood(1), BaseNeighborhood)
+        >>> from skcomplex.core.components.spaces import BaseNeighborhood, Neighborhood
+        >>> isinstance(Neighborhood('radius', {'radius': 1}), BaseNeighborhood)
         True
     """
 
@@ -353,28 +353,3 @@ class BaseSpace(BaseComponent[None]):
         reads = self._get_default_neighborhood() if neighborhood is None else neighborhood
         row = self._get_index_table(reads)[site]
         return row[row < self.size_]
-
-
-class _BaseTime(BaseComponent[None]):
-    """An abstract time, which decides the kind of laws a system may hold.
-
-    A time stores its arguments in its `__init__`, and `prepare` checks them and sets its schedule.
-
-    Unlike `BaseSpace`, which says where members are, it says how the states advance. Choose it when a system advances
-    in a new way, and choose `_ContinuousTime`, `_DiscreteTime`, or `_StaticTime` otherwise.
-
-    It appears in every field through its subclasses, such as the flow of an epidemic in continuous time, the
-    generations of a population in discrete time, and the static balance of an economy.
-
-    Args:
-        label:
-            The label of the time in its system.
-
-    Attributes:
-        schedule_:
-            The schedule of a discrete time, or `None`.
-    """
-
-    def _get_tags(self) -> Tags:
-        """Return the tags of a time of any kind, which holds no laws."""
-        return Tags('time', system_tags=SystemTags())

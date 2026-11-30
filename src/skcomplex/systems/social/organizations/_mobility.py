@@ -114,9 +114,9 @@ class ExplorationInteraction(Interaction):
         0.6
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -215,9 +215,9 @@ class ContainerMobilityInteraction(Interaction):
         3
     """
 
-    draws = True
+    _draws = True
 
-    law_classes = (UpdateLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
