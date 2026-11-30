@@ -13,12 +13,12 @@ import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression
 
-from ....core.components import Observable
 from ....core.components.laws.utils import moment
 from ....core.components.spaces import LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 from ...general.kinetics import EncounterInteraction
 from ..common.populations import PopulationDensityElement
 

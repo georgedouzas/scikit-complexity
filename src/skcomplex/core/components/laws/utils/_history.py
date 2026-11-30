@@ -4,9 +4,20 @@
 # License: MIT
 
 from sage.all__sagemath_symbolics import SR, Expression
-from sage.symbolic.function import BuiltinFunction
+from sage.symbolic.function import BuiltinFunction, SymbolicFunction
 
 DELAY_ARGUMENTS = 2
+
+
+class _RealFunction(SymbolicFunction):
+    """A real function of time, such as `x(t)` for a real state `x`."""
+
+    def __init__(self, name: str) -> None:
+        super().__init__(name, nargs=1)
+
+    def _conjugate_(self, *args: Expression) -> Expression:
+        """Return the function itself, as it is real."""
+        return self(*args)
 
 
 class _DerivativeFunction(BuiltinFunction):

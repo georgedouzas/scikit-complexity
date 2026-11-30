@@ -190,7 +190,8 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import oo
 from sage.all__sagemath_symbolics import RealSet
 
-from skcomplex.core.components.elements import Element, Quantity
+from skcomplex.core.components.elements import Element
+from skcomplex.core.types import Quantity
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.engine.runtime import ConservationObserver
@@ -225,7 +226,7 @@ round(monitor.totals_['water'], 3)
 About 3.679 of the 10 units of water are left after two units of time. A value given through `values=` has no
 quantity, since it has no annotation.
 
-See its [API entry][skcomplex.core.components.elements.Quantity].
+See its [API entry][skcomplex.core.types.Quantity].
 
 ## Period
 
@@ -238,7 +239,8 @@ setting is needed. Here a clock turns at one radian per unit of time, and its ha
 import math
 from typing import Annotated
 
-from skcomplex.core.components.elements import Element, Period
+from skcomplex.core.components.elements import Element
+from skcomplex.core.types import Period
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.systems import System
@@ -279,7 +281,7 @@ alignment(clocks.simulate(until=5.0, dt=1.0), kind='mean-phase').phase.round(3).
 The mean phase follows the hand around the circle. A period must be a positive number, so `Period(0)` is rejected
 when the system is prepared.
 
-See its [API entry][skcomplex.core.components.elements.Period].
+See its [API entry][skcomplex.core.types.Period].
 
 ## Member
 
@@ -292,7 +294,8 @@ every value that names it becomes -1. Here four workers name their firms, and th
 ```python
 from typing import Annotated
 
-from skcomplex.core.components.elements import Element, Member
+from skcomplex.core.components.elements import Element
+from skcomplex.core.types import Member
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.systems import System
@@ -329,7 +332,7 @@ trajectory = System(elements=[workers, firms], interactions=[Closing('closing')]
 The firms have the ids 5 and 6, so the workers start with the employers 5, 6, 5, and -1. After the first firm closes,
 its two workers have the employer -1, and the worker of the second firm keeps it.
 
-See its [API entry][skcomplex.core.components.elements.Member].
+See its [API entry][skcomplex.core.types.Member].
 
 ## Tensor
 
@@ -344,7 +347,8 @@ from typing import Annotated
 
 import numpy as np
 
-from skcomplex.core.components.elements import Element, Tensor
+from skcomplex.core.components.elements import Element
+from skcomplex.core.types import Tensor
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.spaces import LatticeSpace
@@ -378,7 +382,7 @@ Every site keeps its axis, the ratio of its two entries, and reaches the order w
 half. A symmetry other than `'full'`, `'symmetric'`, `'antisymmetric'`, or `'traceless'` is rejected when the system
 is prepared.
 
-See its [API entry][skcomplex.core.components.elements.Tensor].
+See its [API entry][skcomplex.core.types.Tensor].
 
 ## BaseElement
 

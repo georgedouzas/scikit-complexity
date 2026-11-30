@@ -21,16 +21,15 @@ from sklearn.base import TransformerMixin
 from sklearn.preprocessing import PolynomialFeatures
 
 from ....core.analysis import ModeDecompositionResult, mode_decomposition
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
-from ....core.components.laws import BaseLaw, Call, RateLaw, UpdateLaw
+from ....core.components.laws import BaseLaw, RateLaw, UpdateLaw
 from ....core.engine.backends import BaseBackend
 from ....core.engine.runtime import Trajectory
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Call, Observable, Role
 
 DUFFING_A, DUFFING_B, DUFFING_D = 1.0, -1.0, -0.3
 DUFFING_FORCE, DUFFING_FREQUENCY = 0.5, 1.2

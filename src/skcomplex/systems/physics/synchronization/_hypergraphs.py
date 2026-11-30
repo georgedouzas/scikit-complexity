@@ -16,7 +16,6 @@ import xgi
 from sage.all__sagemath_symbolics import sin
 from scipy import stats
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
@@ -25,7 +24,7 @@ from ....core.components.spaces import NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ..common.oscillators import PhaseRotationInteraction, order_parameter
 
 PAIR = 2

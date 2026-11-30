@@ -5,7 +5,6 @@ from typing import ClassVar
 import numpy as np
 import pytest
 
-from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
@@ -14,7 +13,7 @@ from skcomplex.core.engine.runtime import Trajectory
 from skcomplex.core.engine.solvers import MesaSolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Observable, Role
 from skcomplex.systems.economics.common.policy import PolicyRuleInteraction
 from skcomplex.systems.economics.markets import PriceAdjustmentInteraction, ShopsSystem
 

@@ -4,23 +4,77 @@
 # License: MIT
 
 import re
-from collections.abc import Sequence
-from dataclasses import replace
+from collections.abc import Mapping, Sequence
+from types import SimpleNamespace
 
 from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
 from ....enums import DrawKind
 from ....errors import ValidationError
-from .._draw import RELAXED_KINDS, _Draw
 from ._operators import _OperatorFunction
 
-DRAWS: dict[str, _Draw] = {}
+RELAXED_KINDS = frozenset({DrawKind.BERNOULLI, DrawKind.CATEGORICAL})
+PARAMETERS: dict[str, dict[str, float | None]] = {
+    DrawKind.UNIFORM: {'loc': 0, 'scale': 1},
+    DrawKind.NORM: {'loc': 0, 'scale': 1},
+    DrawKind.BERNOULLI: {'p': None},
+    DrawKind.CATEGORICAL: {'weights': None},
+}
+DRAWS: dict[str, SimpleNamespace] = {}
 DRAW_FUNCTIONS: dict[str, _OperatorFunction] = {}
 
 
 class _DrawFunction(_OperatorFunction):
     """Value drawn at every step under a label, with a derivative of 0."""
+
+    @staticmethod
+    def _get_arguments(name: str, distribution: str, parameters: Mapping[str, object]) -> dict[str, object]:
+        """Return the arguments of a draw by keyword, with their defaults.
+
+        The compiler checks the name and the keywords of any other distribution of `scipy.stats`.
+
+        Args:
+            name:
+                The name of the draw, for the messages.
+
+            distribution:
+                The name of the distribution.
+
+            parameters:
+                The parameters given by keyword.
+
+        Returns:
+            arguments:
+                The arguments by keyword, with the defaults of a distribution of `DrawKind`.
+
+        Raises:
+            ValidationError:
+                The distribution is not given by its name, or an argument of a distribution of `DrawKind` is missing
+                or unknown.
+        """
+        if not isinstance(distribution, str):
+            error_msg = (
+                f"The draw {name!r} takes the name of a distribution of scipy.stats, such as 'norm' or 'pareto', or "
+                f"'categorical', not {distribution!r}."
+            )
+            raise ValidationError(error_msg)
+        if distribution not in PARAMETERS:
+            return dict(parameters)
+        defaults = PARAMETERS[distribution]
+        unknown = sorted(set(parameters) - set(defaults))
+        if unknown:
+            error_msg = (
+                f'The {distribution} draw {name!r} takes the arguments {", ".join(defaults)}, but got '
+                f'{", ".join(unknown)}.'
+            )
+            raise ValidationError(error_msg)
+        arguments = {keyword: parameters.get(keyword, default) for keyword, default in defaults.items()}
+        missing = [keyword for keyword, value in arguments.items() if value is None]
+        if missing:
+            error_msg = f'The {distribution} draw {name!r} needs the argument {", ".join(missing)}.'
+            raise ValidationError(error_msg)
+        return arguments
 
     def _derivative_(self, *arguments: Expression, diff_param: object = None) -> Expression:
         """Return 0, since a draw does not change with what it is differentiated by."""
@@ -95,7 +149,7 @@ def draw(
     if not isinstance(name, str) or not name.isidentifier():
         error_msg = f'The name of a draw must be a valid Python name, such as `turn`, but it is {name!r}.'
         raise ValidationError(error_msg)
-    arguments = _Draw._get_arguments(name, distribution, parameters)
+    arguments = _DrawFunction._get_arguments(name, distribution, parameters)
     if temperature is None and hard:
         error_msg = f'The draw {name!r} takes `hard=True` only with a temperature.'
         raise ValidationError(error_msg)
@@ -119,18 +173,24 @@ def draw(
         values = tuple(weights)
     else:
         keywords, values = tuple(arguments), tuple(arguments.values())
-    spec = _Draw(str(distribution), name, keywords, temperature=temperature, hard=hard)
-    suffix = ''.join(f'_{keyword}' for keyword in keywords) if spec.sampled else ''
+    fields = SimpleNamespace(
+        distribution=str(distribution),
+        name=name,
+        keywords=keywords,
+        temperature=temperature,
+        hard=hard,
+    )
+    suffix = ''.join(f'_{keyword}' for keyword in keywords) if distribution not in PARAMETERS else ''
     label = f'{distribution}_{name}{suffix}'
     if temperature is not None:
         label += '_relaxed' + re.sub(r'\W', '_', repr(float(temperature))) + ('_hard' if hard else '')
-    DRAWS[label] = spec
+    DRAWS[label] = fields
     if label not in DRAW_FUNCTIONS:
         DRAW_FUNCTIONS[label] = _DrawFunction(label)
     return DRAW_FUNCTIONS[label](*(SR(value) for value in values))
 
 
-def draws_in(expression: object) -> list[_Draw]:
+def draws_in(expression: object) -> list[SimpleNamespace]:
     """Return every random draw of an expression with its arguments.
 
     The compiler reads them to draw the values of every step, such as the draws `u` and `flip` in
@@ -146,7 +206,8 @@ def draws_in(expression: object) -> list[_Draw]:
 
     Returns:
         draws:
-            The draws, each call listed once, outer draws before the draws in their arguments.
+            The draws as plain records, with their distribution, name, keywords, temperature, `hard`, arguments and
+            call, each call listed once, outer draws before the draws in their arguments.
 
     See Also:
         draw: Builds a draw from a distribution of `scipy.stats`.
@@ -161,7 +222,7 @@ def draws_in(expression: object) -> list[_Draw]:
     """
     items = list(expression) if isinstance(expression, FreeModuleElement | list | tuple) else [expression]
     stack = [SR(item) for item in items if isinstance(item, Expression | int | float)]
-    found: dict[str, _Draw] = {}
+    found: dict[str, SimpleNamespace] = {}
     while stack:
         item = stack.pop()
         operator = item.operator()
@@ -169,10 +230,9 @@ def draws_in(expression: object) -> list[_Draw]:
             continue
         name = getattr(operator, 'name', lambda: '')()
         if name in DRAWS:
-            known = DRAWS[name]
             found.setdefault(
                 str(item),
-                replace(known, arguments=tuple(item.operands()), call=item),
+                SimpleNamespace(**vars(DRAWS[name]), arguments=tuple(item.operands()), call=item),
             )
         stack.extend(reversed(item.operands()))
     return list(found.values())

@@ -16,7 +16,7 @@ from sage.all__sagemath_symbolics import NN, Expression, cos, exp, oo, sin, sqrt
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ....core.components.elements import Element, Period
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, NoiseLaw, RateLaw, UpdateLaw
 from ....core.components.laws.utils import where
@@ -25,7 +25,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Period, Role
 
 EDGE_FRACTION = 1e-9
 BEACON_MARGIN = 5.0

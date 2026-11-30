@@ -15,16 +15,15 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression, matrix, solve
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components.laws import BaseLaw, Call, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from ...components.laws._boundary import _BoundaryLaw
-from ...components.laws.utils._reductions import reductions_in
+from ...components.laws import BaseLaw, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...enums import VariableKind
 from ...errors import ValidationError
-from ...types import Array
+from ...types import Array, Call
 from .._utils import components_of, declarations_of, symbol, vector
 from ..problems._kernel_scope import KernelScope
+from ..problems._lowered_kernels import _BoundaryLaw
 from ._base import BasePass
-from ._compilation import Compilation, _Block
+from ._compilation import Compilation, _Block, _Reduction
 from ._complex import LowerComplexPass
 from ._equation_blocks import EquationBlocksLowering, _Relation
 from ._issue import Issue
@@ -602,7 +601,10 @@ class OrdersPass(BasePass):
         """
         unknowns = [item.target for item in relations]
         reduced = {
-            name for item in relations for call in reductions_in(item.expression) for name in call.call.variables()
+            name
+            for item in relations
+            for call in _Reduction._get_all_in(item.expression)
+            for name in call.call.variables()
         }
         if len(relations) > EQUATION_UNKNOWNS or reduced & set(unknowns):
             return None

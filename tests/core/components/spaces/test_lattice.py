@@ -38,14 +38,6 @@ def test_lattice_of_another_discretization_takes_no_scheme():
         System(elements=[field]).prepare()
 
 
-def test_finite_volume_lattice_builds_the_scheme_of_its_fields():
-    """Test that the scheme and its settings reach the fields, and no scheme leaves the default to them."""
-    space = LatticeSpace(8, discretization='finite-volume', scheme='godunov', scheme_params={'limiter': 'van-leer'})
-    scheme = space.prepare()._get_scheme()
-    assert (scheme.riemann, scheme.limiter, scheme.speed) == ('godunov', 'van-leer', None)
-    assert LatticeSpace(8, discretization='finite-volume').prepare()._get_scheme() is None
-
-
 def test_lattice_space_prepares_its_facts():
     """Test that a prepared lattice of shape (4, 5) has 20 sites in two dimensions and 20 positions."""
     space = LatticeSpace((4, 5), spacing=0.5).prepare()

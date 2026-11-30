@@ -21,7 +21,6 @@ from skfem import Basis, ElementTetP1, ElementTriP1, MeshTet, MeshTri, asm
 from skfem.models.poisson import laplace, mass
 
 from ...components.laws import BaseLaw, NoiseLaw, RateLaw, UpdateLaw
-from ...components.laws._boundary import _BoundaryLaw
 from ...components.laws.utils import coordinate, displacement, integration_variable, where
 from ...components.laws.utils._operators import COLLISION_COSINE, COLLISION_SPEED, INVERSION_BOUNDARIES
 from ...components.laws.utils._phase import COORDINATE_PREFIX
@@ -38,6 +37,7 @@ from ..problems._field_element import _FieldElement
 from ..problems._field_operator_kernel import FieldOperatorKernel
 from ..problems._kernel_scope import KernelScope
 from ..problems._law_kernel import LATTICE_BOUNDARIES, MODES
+from ..problems._lowered_kernels import _BoundaryLaw
 from ..problems._reference import Reference, _NeighborRead
 from ._base import BaseLowering, BasePass
 from ._compilation import Compilation, _Declarations

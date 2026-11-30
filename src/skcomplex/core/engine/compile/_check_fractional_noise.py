@@ -10,12 +10,12 @@ from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
 from ...components.laws import BaseLaw, NoiseLaw
-from ...components.laws._noise import _OrderedNoiseLaw
 from ...errors import ValidationError
 from .._utils import components_of, symbols_of
 from ..problems._kernel_scope import KernelScope
 from ._base import BasePass
 from ._compilation import Compilation, _Declarations
+from ._laws import _OrderedNoiseLaw
 
 BROWNIAN_HURST = 0.5
 

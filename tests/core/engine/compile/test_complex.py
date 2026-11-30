@@ -6,7 +6,7 @@ from sage.all__sagemath_symbolics import I, arg, conjugate, exp, gamma, imag_par
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import Call, ConstraintLaw, EventLaw, JumpLaw, RateLaw, UpdateLaw
+from skcomplex.core.components.laws import ConstraintLaw, EventLaw, JumpLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import laplacian, mod, reduction, where
 from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
@@ -17,6 +17,7 @@ from skcomplex.core.engine.solvers import (
 )
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
+from skcomplex.core.types import Call
 from skcomplex.systems.physics.pattern_formation import GinzburgLandauElement, GinzburgLandauInteraction
 
 from .conftest import QuadraticElement, phase_system, quadratic_system

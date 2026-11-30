@@ -16,24 +16,23 @@ from sage.all__sagemath_symbolics import CC, RR, ZZ, Expression, I, oo
 from sage.modules.free_module_element import FreeModuleElement
 from sage.sets.real_set import RealSet
 
-from ...components import Entry, PowerSeries, TensorEntries
 from ...components.interactions import BaseInteraction
-from ...components.interactions._wiener_process import _WienerProcess
-from ...components.laws._linear_program import _LinearProgramLaw
 from ...components.laws.utils import coordinate
 from ...components.laws.utils._phase import COORDINATE_PREFIX
 from ...components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, NetworkSpace, PhaseSpace
 from ...enums import VariableKind
 from ...errors import LabelError, SpaceError, ValidationError
-from ...types import Array
-from .._utils import binding_of, components_of, declarations_of, default_of, symbol, vector
+from ...types import Array, PowerSeries
+from .._utils import _WienerProcess, binding_of, components_of, declarations_of, default_of, symbol, vector
 from ..enums import ReadKind
+from ..problems import Entry, TensorEntries
 from ..problems._compiled_element import _Variable
 from ..problems._field_element import _FieldElement
 from ..problems._group_element import _GroupElement
 from ..problems._reference import Reference
 from ._base import BasePass
 from ._compilation import ACTIVE, ENDS, MEMBERS, Compilation, _Block, _CensusRecord, _Declarations, _Node
+from ._laws import _LinearProgramLaw
 
 HIDDEN_MEMBERS = '~members'
 MATRIX_AXES = 2
@@ -612,9 +611,9 @@ class LayoutPass(BasePass):
 
         An interaction gives the value it declares, such as the entries of a square matrix of weights.
         """
-        declared = component._get_declared() if isinstance(component, BaseInteraction) else {}
+        declared = component.get_declared() if isinstance(component, BaseInteraction) else {}
         if variable in declared:
-            return declared[variable].value
+            return declared[variable][0]
         return getattr(component, variable) if hasattr(component, variable) else default_of(component, variable)
 
     @staticmethod

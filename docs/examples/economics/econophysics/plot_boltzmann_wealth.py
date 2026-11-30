@@ -16,8 +16,8 @@ import numpy as np
 import rerun.blueprint as rrb
 
 from skcomplex.core.analysis import distribution
-from skcomplex.core.components import Observable
 from skcomplex.core.engine.viz import RerunObserver
+from skcomplex.core.types import Observable
 from skcomplex.systems.economics.econophysics import BoltzmannWealthSystem
 
 SYSTEM = 'boltzmann_wealth'

@@ -361,7 +361,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
-from skcomplex.core.components import PowerSeries
+from skcomplex.core.types import PowerSeries
 from skcomplex.core.systems import System
 from skcomplex.systems.computer_science.automata import SelfIndexedShiftSystem
 

@@ -12,18 +12,17 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components.laws._draw import _Draw
-from ...components.laws.utils._draws import DRAWS, draws_in
-from ...components.laws.utils._reductions import reductions_in
+from ...components.laws.utils._draws import DRAWS
 from ...errors import PipelineError, ValidationError
 from ...types import Indices
 from .._utils import components_of, symbol, symbols_of
 from ..enums import ReadKind
+from ..problems._draw_recorder import _Draw
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._reference import Reference
 from ..problems._renewal_kernel import READ_SOURCES, MemberFunction, RenewalKernel, Sampler
 from ._base import BasePass
-from ._compilation import Compilation, _BoundRenewal
+from ._compilation import Compilation, _BoundRenewal, _Reduction
 from ._draw_lowering import DrawLowering
 from ._laws import _RenewalLaw
 
@@ -126,7 +125,7 @@ class RenewalProblemPass(BasePass):
         operator = waiting.operator()
         if operator is None or getattr(operator, 'name', lambda: '')() not in DRAWS:
             return 0.0
-        found = draws_in(waiting)[0]
+        found = _Draw._get_all_in(waiting)[0]
         numbers = [float(item) if SR(item).is_numeric() else None for item in found.arguments]
         if found.distribution == 'norm':
             return -math.inf
@@ -195,7 +194,9 @@ class RenewalProblemPass(BasePass):
         pending = list(found)
         while pending:
             done = {item.name for item in ordered}
-            ready = next(item for item in pending if {inner.name for inner in draws_in(list(item.arguments))} <= done)
+            ready = next(
+                item for item in pending if {inner.name for inner in _Draw._get_all_in(list(item.arguments))} <= done
+            )
             ordered.append(ready)
             pending.remove(ready)
         return ordered
@@ -335,7 +336,7 @@ class RenewalProblemPass(BasePass):
         ]
         sampler = law.waiting if callable(law.waiting) and not isinstance(law.waiting, Expression) else None
         waiting = SR(0) if sampler is not None else SR(law.waiting)
-        if any(reductions_in(item) for item in [*values, waiting]):
+        if any(_Reduction._get_all_in(item) for item in [*values, waiting]):
             error_msg = (
                 f'The {description} of {owner} reads a reduction over a group. Renewal laws read the states and '
                 'parameters of the renewing member.'
@@ -347,10 +348,13 @@ class RenewalProblemPass(BasePass):
                 "waiting times from a distribution with nonnegative support, such as 'expon', 'pareto', or 'lomax'."
             )
             raise ValidationError(error_msg)
-        first = RenewalProblemPass._get_declared(owner, draws_in(values))
+        first = RenewalProblemPass._get_declared(owner, _Draw._get_all_in(values))
         later = {
             name: item
-            for name, item in RenewalProblemPass._get_declared(owner, [*first.values(), *draws_in(waiting)]).items()
+            for name, item in RenewalProblemPass._get_declared(
+                owner,
+                [*first.values(), *_Draw._get_all_in(waiting)],
+            ).items()
             if name not in first
         }
         slots = {name: symbol(f'_renewal_{name}') for name in [*first, *later]}

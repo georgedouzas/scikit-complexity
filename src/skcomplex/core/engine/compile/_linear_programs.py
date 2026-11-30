@@ -13,7 +13,6 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression
 from scipy import sparse
 
-from ...components.laws._linear_program import _LinearObjective, _LinearProgramLaw
 from ...types import Array, Indices
 from .._utils import symbol, symbols_of
 from ..enums import LinearProgramBound
@@ -31,6 +30,7 @@ from ._base import BasePass
 from ._census import CensusPass
 from ._compilation import Compilation, Laws
 from ._issue import Issue
+from ._laws import _LinearObjective, _LinearProgramLaw
 
 ABSOLUTE = 'abs'
 

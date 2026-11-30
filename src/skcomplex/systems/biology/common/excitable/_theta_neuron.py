@@ -12,11 +12,11 @@ from typing import Annotated
 
 from sage.all__sagemath_symbolics import cos
 
-from .....core.components.elements import Element, Period
+from .....core.components.elements import Element
 from .....core.components.interactions import Interaction
 from .....core.components.laws import RateLaw
 from .....core.components.spaces import BaseSpace
-from .....core.types import Array, Role
+from .....core.types import Array, Period, Role
 
 
 class ThetaNeuronElement(Element):

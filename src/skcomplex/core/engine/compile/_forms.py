@@ -6,11 +6,8 @@
 import itertools
 
 from ...components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from ...components.laws._local_rule import _LocalRuleLaw
-from ...components.laws._rule import _RuleLaw
-from ...components.laws._sample import _SampleLaw
 from ...enums import FormKind
-from ._laws import _ArrayUpdateLaw, _RelaxationLaw, _RenewalLaw
+from ._laws import _ArrayUpdateLaw, _LocalRuleLaw, _RelaxationLaw, _RenewalLaw, _RuleLaw, _SampleLaw
 
 LATTICE_LAWS: tuple[type, ...] = (_LocalRuleLaw, _ArrayUpdateLaw, _RelaxationLaw)
 STEPWISE_FORMS: dict[frozenset[type[BaseLaw]], FormKind] = {

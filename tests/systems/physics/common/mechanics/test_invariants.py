@@ -4,10 +4,10 @@ import pytest
 from sage.all__sagemath_symbolics import sqrt
 
 from skcomplex.core.analysis import invariants
-from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.errors import AnalysisError
 from skcomplex.core.systems import System
+from skcomplex.core.types import Observable
 from skcomplex.systems.general.mechanics import EulerLagrangeInteraction
 from skcomplex.systems.physics.celestial_mechanics import SitnikovSystem, TwoBodyOrbitSystem
 from skcomplex.systems.physics.common.mechanics import noether, poisson_brackets

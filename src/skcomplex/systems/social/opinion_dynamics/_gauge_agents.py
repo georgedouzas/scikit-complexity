@@ -16,8 +16,7 @@ import numpy as np
 import scipy.sparse
 from sage.all__sagemath_symbolics import sin
 
-from ....core.components import Observable
-from ....core.components.elements import Element, Period
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
 from ....core.components.spaces import BaseSpace, CellComplexSpace, NetworkSpace
@@ -25,7 +24,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Period, Role
 
 
 class TransportedCouplingInteraction(Interaction):

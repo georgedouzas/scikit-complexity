@@ -10,12 +10,11 @@ import numpy as np
 from sage.all__sagemath_symbolics import ZZ
 
 from ..._tags import Tags
-from ...components import RoleBinding
-from ...components._declared_variable import _Declaration, _State
 from ...components.elements import BaseElement
 from ...components.laws import BaseLaw
 from ...components.spaces import BaseSpace, NetworkSpace
 from ...errors import SpaceError, ValidationError
+from ...types import Declaration
 from ._declared_element import _DeclaredElement
 
 PARTS = ('sites', 'edges', 'hyperedges')
@@ -158,14 +157,16 @@ class _GroupElement(BaseElement):
             return None
         return self._get_member()._get_compiler()
 
-    def _get_member_specs(self) -> dict[str, _Declaration]:
+    def _get_member_specs(self) -> dict[str, Declaration]:
         """Return the specs of a member.
 
         They are read from a member only when it declares variables from data.
         """
         if issubclass(self.element, _DeclaredElement):
-            return self._get_member()._get_component_specs()
-        return self.element._get_specs()
+            member = self._get_member()
+            declared = {name: fields for name, (_, fields) in member.get_declared().items()}
+            return {**type(member).get_declarations(), **declared}
+        return self.element.get_declarations()
 
     def get_declaring_element(self) -> type[BaseElement] | BaseElement:
         """Return what declares the states and parameters of a member.
@@ -178,14 +179,14 @@ class _GroupElement(BaseElement):
         """
         return self._get_member() if issubclass(self.element, _DeclaredElement) else self.element
 
-    def get_states(self) -> dict[str, _State]:
+    def get_states(self) -> dict[str, Declaration]:
         """Return the states of a member of the group with their specs.
 
         Returns:
             states:
                 The spec of every state, by name.
         """
-        return {name: spec for name, spec in self._get_member_specs().items() if isinstance(spec, _State)}
+        return {name: fields for name, fields in self._get_member_specs().items() if fields['kind'] == 'state'}
 
     def _get_tags(self) -> Tags:
         """Return the tags of the group.
@@ -257,13 +258,13 @@ class _GroupElement(BaseElement):
         specs = self._get_member_specs()
         for name, value in self.values_.items():
             spec = specs.get(name)
-            if spec is None or isinstance(spec, RoleBinding):
+            if spec is None or spec['kind'] == 'role':
                 continue
             try:
                 shape = np.asarray(value).shape
             except ValueError:
                 continue
-            shared = 1 if spec.vector or getattr(spec, 'tensor', None) else 0
+            shared = 1 if spec['vector'] or spec['tensor'] else 0
             if len(shape) <= shared or shape[0] == self.size_:
                 continue
             error_msg = (

@@ -18,15 +18,6 @@ from ...components.laws import (
     BaseLaw,
     UpdateLaw,
 )
-from ...components.laws._local_rule import (
-    _LinearRule,
-    _LocalRuleLaw,
-    _OuterTotalisticRule,
-    _TableRule,
-    _TotalisticRule,
-)
-from ...components.laws._sample import _Move, _SampleLaw, _Sampler, _SiteObjective
-from ...components.laws.utils._reductions import neighborhoods_in
 from ...components.spaces import (
     BaseNeighborhood,
     BaseSpace,
@@ -43,13 +34,24 @@ from ..problems._cascade_kernel import CascadeKernel
 from ..problems._drive_kernel import DriveKernel
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._kernel_scope import KernelScope
-from ..problems._monte_carlo_kernel import MonteCarloKernel
+from ..problems._monte_carlo_kernel import MonteCarloKernel, _Move, _Sampler
 from ..problems._rule_kernel import RuleKernel, _Arguments, _LatticeState, _Lookup
 from ._base import BaseCompiler, BasePass
 from ._cells import DEGREES
-from ._compilation import Compilation, _Declarations
+from ._compilation import Compilation, _Declarations, _NeighborReduction
 from ._issue import Issue
-from ._laws import LATTICE_LAWS, _ArrayUpdateLaw, _RelaxationLaw
+from ._laws import (
+    LATTICE_LAWS,
+    _ArrayUpdateLaw,
+    _LinearRule,
+    _LocalRuleLaw,
+    _OuterTotalisticRule,
+    _RelaxationLaw,
+    _SampleLaw,
+    _SiteObjective,
+    _TableRule,
+    _TotalisticRule,
+)
 
 COLORING_STRATEGY = 'largest_first'
 
@@ -461,7 +463,7 @@ class LatticeProblemPass(BasePass):
         owner = f'The Monte Carlo laws of {context.owner}'
         moved = context.states[target].name
         replacements = {}
-        for reduction in neighborhoods_in(expression):
+        for reduction in _NeighborReduction._get_all_in(expression):
             if reduction.kind != 'sum' or reduction.over not in (None, objective.over):
                 error_msg = (
                     f'{owner} reduce {reduction.call}, but a local objective only sums over the neighbourhood of the '
@@ -515,7 +517,7 @@ class LatticeProblemPass(BasePass):
                 A reduction is not a sum over the cofaces, or the exterior derivative reads another expression.
         """
         replacements = {}
-        for reduction in neighborhoods_in(expression):
+        for reduction in _NeighborReduction._get_all_in(expression):
             if reduction.kind != 'sum' or not (
                 isinstance(reduction.over, Neighborhood) and reduction.over.kind == 'coface'
             ):
@@ -951,7 +953,7 @@ class LatticeProblemPass(BasePass):
             raise ValidationError(error_msg)
         cofaces = (isinstance(objective.over, Neighborhood) and objective.over.kind == 'coface') or any(
             isinstance(item.over, Neighborhood) and item.over.kind == 'coface'
-            for item in neighborhoods_in(objective.expression)
+            for item in _NeighborReduction._get_all_in(objective.expression)
         )
         if cofaces and move.kind == 'cluster':
             error_msg = f'{owner} make cluster moves on a sum over cofaces. Use a rotate or a random-value move.'

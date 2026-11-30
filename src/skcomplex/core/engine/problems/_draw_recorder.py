@@ -6,15 +6,53 @@
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from typing import Self
 
 import numpy as np
 import numpy.typing as npt
+from sage.all__sagemath_symbolics import Expression
 from scipy import stats
 
 from ...base import BaseConfig
-from ...components.laws._draw import _Draw
+from ...components.laws.utils._draws import PARAMETERS, draws_in
 from ...errors import ValidationError
 from ...types import Array, IntArray
+
+
+@dataclass(frozen=True)
+class _Draw:
+    """A random draw in an expression, with its distribution and its name.
+
+    The engine builds it from the fields of a call of `draw`, such as `draw('flip', 'bernoulli', p=0.5)`. The
+    distribution is the name of a distribution of `scipy.stats` or `'categorical'`, and the keywords name the
+    arguments in their order. Every backend draws the distributions of `DrawKind` itself, and samples any other one
+    with its `rvs` method. The arguments and the symbolic call are those of the expression it was found in, empty for
+    the draw of a function. With a temperature, a Bernoulli or categorical draw is replaced by a smooth draw that the
+    JAX backend can take derivatives through, and `hard` gives the exact value with the derivatives of the smooth draw.
+    """
+
+    distribution: str
+    name: str
+    keywords: tuple[str, ...] = ()
+    arguments: tuple[Expression, ...] = ()
+    call: Expression | None = None
+    temperature: float | None = None
+    hard: bool = False
+
+    @classmethod
+    def _get_all_in(cls, expression: object) -> list[Self]:
+        """Return every random draw of an expression, outer draws first."""
+        return [cls(**vars(fields)) for fields in draws_in(expression)]
+
+    @property
+    def sampled(self) -> bool:
+        """Whether the `rvs` method of its distribution of `scipy.stats` samples the draw."""
+        return self.distribution not in PARAMETERS
+
+    @property
+    def parameters(self) -> dict[str, Expression]:
+        """Arguments of a sampled draw by keyword, empty for a distribution of `DrawKind`."""
+        return dict(zip(self.keywords, self.arguments, strict=True)) if self.sampled else {}
 
 
 @dataclass(frozen=True)

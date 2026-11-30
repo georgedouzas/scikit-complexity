@@ -11,11 +11,11 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components.laws import BaseLaw, Call, EventLaw, JumpLaw, ObjectiveLaw, RateLaw
+from ...components.laws import BaseLaw, EventLaw, JumpLaw, ObjectiveLaw, RateLaw
 from ...components.spaces import LatticeSpace
 from ...enums import FormKind, VariableKind
 from ...errors import PipelineError, ValidationError
-from ...types import Array, Indices, Visual
+from ...types import Array, Call, Indices, Visual
 from .._utils import components_of, declarations_of, symbols_of
 from ..enums import ReadKind
 from ..problems import CompiledElement, Layout, Problem

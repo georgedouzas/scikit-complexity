@@ -9,7 +9,6 @@ import numpy as np
 import numpy.typing as npt
 from sklearn.base import clone
 
-from ..components._declared_variable import _Parameter, _State
 from ..components.elements import BaseElement, Element
 from ..engine._utils import declared_variables
 from ..engine.problems._compiled_element import _Variable
@@ -27,7 +26,7 @@ from .types import SystemSource
 def _is_declared_companion(element: Element, variable: _Variable) -> bool:
     """Return whether a variable is a companion of a state declared from data."""
     state = variable.derivative_of or variable.lag_of
-    return state is not None and state in element._get_declared()
+    return state is not None and state in element.get_declared()
 
 
 def _value_names(element: Element) -> list[str]:
@@ -39,7 +38,7 @@ def _value_names(element: Element) -> list[str]:
         name
         for name, (variable, _) in declared_variables(element).items()
         if variable.kind != VariableKind.ROLE
-        and (hasattr(element, name) or name in element._get_declared() or _is_declared_companion(element, variable))
+        and (hasattr(element, name) or name in element.get_declared() or _is_declared_companion(element, variable))
     ]
 
 
@@ -56,8 +55,8 @@ def _member_settings(element: Element) -> dict[str, object]:
 
 def _declares(element: Element) -> bool:
     """Return whether an element declares its states and parameters."""
-    specs = type(element)._get_specs().values()
-    return isinstance(element, _DeclaredElement) or any(isinstance(spec, _State | _Parameter) for spec in specs)
+    kinds = [fields['kind'] for fields in type(element).get_declarations().values()]
+    return isinstance(element, _DeclaredElement) or any(kind in ('state', 'parameter') for kind in kinds)
 
 
 def _get_value_names(element: Element) -> set[str]:

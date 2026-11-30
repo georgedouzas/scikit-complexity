@@ -10,10 +10,11 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, I, arctan2, sqrt
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components.laws import BaseLaw, Call, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from ...components.laws._boundary import _BoundaryLaw
+from ...components.laws import BaseLaw, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...errors import ValidationError
+from ...types import Call
 from .._utils import components_of
+from ..problems._lowered_kernels import _BoundaryLaw
 from ..types import Parts
 from ._base import BasePass
 from ._compilation import Compilation

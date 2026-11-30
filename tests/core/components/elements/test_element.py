@@ -8,14 +8,14 @@ import numpy as np
 import pytest
 from sklearn.base import clone
 
-from skcomplex.core.components import Observable
-from skcomplex.core.components.elements import Element, Quantity
+from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, NetworkSpace, PhaseSpace
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.errors import LabelError, ValidationError
 from skcomplex.core.systems import System
+from skcomplex.core.types import Observable, Quantity
 
 
 class TallyElement(Element):

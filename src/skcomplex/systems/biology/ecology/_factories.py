@@ -10,14 +10,13 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import Expression, exp, oo, pi, sin
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import UpdateLaw
 from ....core.components.laws.utils import series
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ...general.dynamics import DynamicalSystem
 from ...general.dynamics.types import Equations
 from ..common.populations import (

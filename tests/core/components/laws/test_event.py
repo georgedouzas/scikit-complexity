@@ -8,11 +8,11 @@ import pytest
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import Call, EventLaw, RateLaw
+from skcomplex.core.components.laws import EventLaw, RateLaw
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.errors import BackendWarning, ValidationError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Call, Role
 
 
 class BounceInteraction(Interaction):

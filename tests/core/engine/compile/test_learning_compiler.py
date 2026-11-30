@@ -3,13 +3,12 @@
 import numpy as np
 import pytest
 
-from skcomplex.core.components import Observable
-from skcomplex.core.components.interactions import TrainingInteraction
 from skcomplex.core.engine.backends import JaxBackend
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.problems._learning_problem import LearningProblem
-from skcomplex.core.engine.solvers import RungeKuttaSolver
+from skcomplex.core.engine.solvers import GradientDescentSolver, RungeKuttaSolver
 from skcomplex.core.systems import System
+from skcomplex.core.types import Observable
 from skcomplex.systems.computer_science.neural_networks import ElmanNetworkSystem
 from skcomplex.systems.computer_science.neural_networks._elman import TRAINED
 
@@ -17,15 +16,15 @@ from ....conftest import CallableGrowthInteraction, HoldingElement
 
 
 def _elman(**changes):
-    """Return a small Elman network whose training interaction takes some changed arguments."""
+    """Return a small Elman network whose solver takes some changed settings."""
     system = ElmanNetworkSystem(n_bits=60).prepare().system_
-    system.interactions[0].set_params(**changes)
+    system.solver.set_params(**changes)
     return system
 
 
 def _issues(system, **arguments):
-    """Return the issues the pass compiler reports for a system."""
-    return PassCompiler(**arguments).prepare(system).report_.issues
+    """Return the issues the pass compiler reports for a system, compiled with the solver of the system."""
+    return PassCompiler(**{'solver': system.solver, **arguments}).prepare(system).report_.issues
 
 
 def _codes(system, **arguments):
@@ -40,10 +39,11 @@ def _squared(member):
 
 def test_compile_a_system_that_trains_into_a_learning_problem():
     """Test that a system that trains compiles into a learning problem of its trained parameters and hyperparameters."""
-    problem = PassCompiler().prepare(_elman()).run().problem_
+    system = _elman()
+    problem = PassCompiler(solver=system.solver).prepare(system).run().problem_
     assert isinstance(problem, LearningProblem)
     assert problem.states.get_entry('net/readout.W').shape == (1, 4)
-    assert problem.parameters.has('training.learning_rate')
+    assert problem.parameters.names == ['solver.learning_rate', 'solver.beta1', 'solver.beta2']
     assert problem.inner is not None
     assert problem.inner.backend == 'jax'
 
@@ -52,14 +52,15 @@ def test_untrained_parameter_path():
     """Test that a trained path that is no parameter of the nested system names the path and the parameters."""
     issues = _issues(_elman(trained=['readout.V']))
     assert [issue.code for issue in issues] == ['learning-trained-path']
-    assert issues[0].path == 'training'
+    assert issues[0].path == 'solver'
     assert 'readout.V' in issues[0].message
     assert 'readout.W' in issues[0].message
 
 
 def test_the_named_parameters_are_trained_with_no_marker():
     """Test that the weights and biases the training names are adaptive states, though nothing declares them so."""
-    compiler = PassCompiler().prepare(_elman())
+    system = _elman()
+    compiler = PassCompiler(solver=system.solver).prepare(system)
     assert compiler.report_.ok
     assert set(TRAINED) <= set(compiler.learning_.inner_.states.names)
     assert 'inputs.x' in compiler.learning_.inner_.parameters.names
@@ -97,17 +98,32 @@ def test_not_differentiable():
     )
     data = {'values': {'growth.r': np.zeros((2, 3))}}
     loss = Observable('size', group='cells', kind='sum', variable='n')
-    training = TrainingInteraction('training', system='net', trained=['growth.r'], loss=loss, data=data)
-    issues = _issues(System('fit', systems=[net], interactions=[training]))
+    solver = GradientDescentSolver(system='net', trained=['growth.r'], loss=loss, data=data)
+    issues = _issues(System('fit', systems=[net], solver=solver))
     assert [issue.code for issue in issues] == ['learning-not-differentiable']
     assert 'discrete map or ordinary differential equations' in issues[0].message
 
 
-def test_unsupported_solver():
-    """Test that a solver other than the learning solver gives one error that names `GradientDescentSolver`."""
-    issues = [issue for issue in _issues(_elman(), solver=RungeKuttaSolver()) if issue.severity == 'error']
-    assert [issue.code for issue in issues] == ['solver-unsupported']
-    assert 'GradientDescentSolver' in issues[0].message
+def test_optimizer_settings_are_parameters_of_the_problem():
+    """Test that the settings of the optimizer are parameters, with the given ones in place of the defaults."""
+    system = _elman(optimizer='momentum', optimizer_params={'momentum': 0.5})
+    problem = PassCompiler(solver=system.solver).prepare(system).run().problem_
+    values = dict(zip(problem.parameters.names, problem.initial_parameters.tolist(), strict=True))
+    assert values == {'solver.learning_rate': 1e-3, 'solver.momentum': 0.5}
+
+
+def test_nested_system_that_is_missing():
+    """Test that a solver that trains a nested system the system does not hold names the nested systems."""
+    issues = _issues(_elman(system='forest'))
+    assert [issue.code for issue in issues] == ['learning-system']
+    assert 'net' in issues[0].fix
+
+
+def test_system_that_does_not_train():
+    """Test that a solver other than the learning solver compiles the system as a system that does not train."""
+    system = _elman()
+    compiler = PassCompiler(solver=RungeKuttaSolver()).prepare(system)
+    assert compiler.learning_ is None
 
 
 def test_training_steps_once_per_epoch_without_a_time():

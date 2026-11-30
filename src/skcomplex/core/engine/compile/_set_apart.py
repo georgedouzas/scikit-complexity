@@ -3,11 +3,10 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from ...components.laws._rule import _RuleLaw
 from ...errors import ValidationError
 from ._base import BasePass
 from ._compilation import Compilation
-from ._laws import _RenewalLaw
+from ._laws import _RenewalLaw, _RuleLaw
 
 LAWS = ('renewals', 'rules')
 

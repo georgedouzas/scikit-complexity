@@ -8,12 +8,12 @@ import re
 
 from ...components.elements import BaseElement
 from ...components.interactions import BaseInteraction
-from ...components.laws._rule import _RuleLaw
 from ...enums import VariableKind
 from .._utils import binding_of, bound_labels, declarations_of, probe_laws
 from ..problems._group_element import _GroupElement
 from ._base import BasePass
 from ._compilation import Compilation, _Node
+from ._laws import _RuleLaw
 
 MEMBER_SUFFIX = re.compile(r'\[-?\d+\]$')
 
@@ -86,15 +86,13 @@ class AgentsPass(BasePass):
         interactions = [
             (node, probe_laws(node.component)) for node in nodes if isinstance(node.component, BaseInteraction)
         ]
-        has_rules = bool(agents) or any(
-            any(isinstance(law, _RuleLaw) for law in laws or ()) for _, laws in interactions
-        )
+        has_rules = bool(agents) or any(any(_RuleLaw._is_stated(law) for law in laws or ()) for _, laws in interactions)
         if not has_rules:
             return agents
         bound = {
             path
             for node, laws in interactions
-            if laws is None or not all(isinstance(law, _RuleLaw) for law in laws)
+            if laws is None or not all(_RuleLaw._is_stated(law) for law in laws)
             for path in AgentsPass._get_bound_paths(node)
         }
         return agents | {node.path for node in passive if node.path not in bound}
@@ -119,4 +117,4 @@ class AgentsPass(BasePass):
             return True
         if not isinstance(component, BaseElement):
             return False
-        return any(isinstance(law, _RuleLaw) for law in probe_laws(component) or [])
+        return any(_RuleLaw._is_stated(law) for law in probe_laws(component) or [])

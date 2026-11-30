@@ -4,17 +4,46 @@
 # License: MIT
 
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 
 import numpy as np
 import scipy.sparse
 
-from ...components.laws._sample import _Move, _Sampler
 from ...errors import SolverError
 from ...types import Array, Indices
 from ._base import BaseKernel
 from ._expression_printer import ExpressionPrinter
 from ._rule_kernel import _Arguments, _LatticeState
 from ._run_state import RunState
+
+
+@dataclass(frozen=True)
+class _Move:
+    """The change a Monte Carlo sweep proposes for the value of a site.
+
+    The kind is a `MoveKind`, `values` are what a random-value move draws from, `width` is the largest change of a
+    rotation or the standard deviation of a Gaussian move, and `function(values, random)` proposes the values of a
+    function move.
+    """
+
+    target: object
+    kind: str = 'flip'
+    values: tuple[float, ...] = ()
+    width: float = 0.0
+    function: Callable[..., object] | None = None
+
+
+@dataclass(frozen=True)
+class _Sampler:
+    """The rule that keeps or rejects the moves of a Monte Carlo sweep.
+
+    It decides at an intensity, in the order of a schedule.
+    The kind is a `SamplerKind` and the schedule one of `SWEEPS` of the `ScheduleKind` vocabulary.
+    """
+
+    kind: str = 'metropolis'
+    intensity: object = 1.0
+    schedule: str = 'checkerboard'
 
 
 class MonteCarloKernel(BaseKernel):

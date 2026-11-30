@@ -4,10 +4,10 @@
 # License: MIT
 
 
-from ...components.laws._linear_program import _LinearProgramLaw
 from ._base import BasePass
 from ._census import CensusPass
 from ._compilation import Compilation
+from ._laws import _LinearProgramLaw
 
 
 class CollectPass(BasePass):

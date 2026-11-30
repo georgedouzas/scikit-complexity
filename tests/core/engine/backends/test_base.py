@@ -14,7 +14,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import Call, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.core.components.laws import JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.core.engine import backends as package
 from skcomplex.core.engine._utils import vector
@@ -37,7 +37,7 @@ from skcomplex.core.engine.solvers import (
 from skcomplex.core.enums import FormKind, OrderKind
 from skcomplex.core.errors import BackendWarning, SolverError
 from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Call, Role
 from skcomplex.systems.biology.common.populations import PopulationElement
 from skcomplex.systems.biology.epidemiology import InfectionInteraction, RecoveryInteraction
 from skcomplex.systems.physics.statistical_mechanics import ContactProcessSystem

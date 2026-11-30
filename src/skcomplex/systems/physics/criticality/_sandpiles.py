@@ -13,7 +13,6 @@ from types import SimpleNamespace
 import numpy as np
 from sage.all__sagemath_symbolics import Expression
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
@@ -22,7 +21,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role
 from ..common.avalanches import TopplingInteraction
 
 THRESHOLD = 4

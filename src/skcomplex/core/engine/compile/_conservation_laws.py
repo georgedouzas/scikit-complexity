@@ -7,13 +7,12 @@ from sage.all__sagemath_symbolics import SR, Expression
 from sage.symbolic.operators import add_vararg, mul_vararg
 
 from ...components.laws import BaseLaw, RateLaw
-from ...components.laws._rate import _OrderedRateLaw
 from ...errors import ValidationError
 from ..problems._field_element import _FieldElement
 from ..problems._kernel_scope import KernelScope
 from ._base import BasePass
 from ._compilation import Compilation, _Declarations
-from ._laws import _FluxLaw
+from ._laws import _FluxLaw, _OrderedRateLaw
 
 
 class ConservationLawsPass(BasePass):

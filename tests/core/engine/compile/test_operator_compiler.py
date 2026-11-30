@@ -10,7 +10,6 @@ import pytest
 import qutip
 from sage.all__sagemath_symbolics import CC
 
-from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
@@ -24,7 +23,7 @@ from skcomplex.core.engine.problems._operator_problem import OperatorProblem
 from skcomplex.core.enums import FormKind
 from skcomplex.core.errors import IncompatibleLawsError, ValidationError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Observable, Role
 from skcomplex.systems.biology.common.populations import PopulationElement
 from skcomplex.systems.physics.common.quantum import (
     QUBIT,

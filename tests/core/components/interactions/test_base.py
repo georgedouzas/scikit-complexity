@@ -10,25 +10,17 @@ import pytest
 from sage.all__sagemath_symbolics import I, function, oo, sqrt, var
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components import RoleBinding, interactions
+from skcomplex.core.components import interactions
 from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import BaseInteraction, Interaction, TrainingInteraction
-from skcomplex.core.components.laws import (
-    BaseLaw,
-    Call,
-    NoiseLaw,
-    ObjectiveLaw,
-    RateLaw,
-    UpdateLaw,
-)
-from skcomplex.core.components.laws._local_rule import _TotalisticRule
+from skcomplex.core.components.interactions import BaseInteraction, Interaction
+from skcomplex.core.components.laws import BaseLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import clip
 from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.solvers import RungeKuttaSolver, SymplecticSolver
 from skcomplex.core.errors import ParameterShapeError, SpaceError, ValidationError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role, WienerProcess
+from skcomplex.core.types import Call, Role, WienerProcess
 from skcomplex.systems.general.agents import (
     BirthDeathInteraction,
     ChoiceInteraction,
@@ -401,9 +393,9 @@ def _interaction_classes() -> list[type[BaseInteraction]]:
 def test_get_requirements_reads_the_names_of_a_tuple_of_states():
     """Test that an argument typed `tuple[str, ...]` names the states its role reads, and a mapping names none."""
     gradient = GradientInteraction('flow', target='a', states=('x', 'y'), potential=lambda s: 0.0)
-    assert gradient.get_requirements().roles['target'].states == ('x', 'y')
+    assert gradient.get_requirements().roles['target']['states'] == ('x', 'y')
     reaction = ReactionInteraction('r', target='a', reactants={'S': 1, ('b', 'n'): 1}, products={'P': 1})
-    assert reaction.get_requirements().roles['target'].states == ()
+    assert reaction.get_requirements().roles['target']['states'] == ()
 
 
 def test_get_requirements_leaves_unknown_the_laws_a_subclass_sets():
@@ -423,18 +415,15 @@ def test_every_core_interaction_declares_its_roles():
     found = _interaction_classes()
     assert {kind.__name__ for kind in found} == {name for name in interactions.__all__ if name.endswith('Interaction')}
     for kind in found:
-        for name, spec in kind._get_specs().items():
-            if isinstance(spec, RoleBinding) and not spec.noise:
-                assert spec.elements, f'{kind.__name__}.{name}'
+        for name, spec in kind.get_declarations().items():
+            if spec['kind'] == 'role' and not spec['noise']:
+                assert spec['elements'], f'{kind.__name__}.{name}'
 
 
 def test_every_core_interaction_with_laws_lists_them():
-    """Test that every interaction of the core lists its laws.
-
-    The bases a subclass writes laws for and the training, whose solver reads its settings, state none.
-    """
+    """Test that every interaction of the core lists its laws, except the bases a subclass writes laws for."""
     bases = {BaseInteraction, Interaction}
-    for kind in set(_interaction_classes()) - bases - {TrainingInteraction}:
+    for kind in set(_interaction_classes()) - bases:
         assert kind._law_classes, kind.__name__
 
 
@@ -535,62 +524,12 @@ def _shift(agent, system):
     agent.x += 1
 
 
-def test_update_of_a_group_with_a_function_is_an_agent_rule():
-    """Test that an update law whose target is a bound group runs its function for every member of the role."""
-    walkers = SimpleNamespace(x=var('x'))
-    laws = RuleInteraction('shift', target='walkers', rule=_shift)._get_laws_of(SimpleNamespace(target=walkers))
-    assert [(law.function, law.members, law.phase) for law in laws] == [(_shift, 'target', 'move')]
-
-
 @pytest.mark.parametrize('rule', [3.0, 'move'])
 def test_rule_that_is_no_function_of_an_agent_and_the_system_raises(rule):
     """Test that the value of an update law of a group must be a function, whose signature goes unread."""
     interaction = RuleInteraction('shift', target='walkers', rule=rule)
     with pytest.raises(ValidationError, match='A rule is a function of one agent and the system'):
         interaction._get_laws_of(SimpleNamespace(target=SimpleNamespace(x=var('x'))))
-
-
-class ParityInteraction(Interaction):
-    """Interaction whose law sets every cell to the parity of its neighbourhood."""
-
-    def __init__(self, label, *, target: Role = 'cells', phase=None):
-        super().__init__(label)
-        self.target = target
-        self.phase = phase
-
-    def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the parity of the cells as a local rule."""
-        super()._prepare(context)
-        neighborhood = Neighborhood('radius', {'radius': 1, 'center': True})
-        self.laws_ = [
-            UpdateLaw(
-                context.target.alive,
-                self._get_parity,
-                neighborhood=neighborhood,
-                rule='totalistic',
-                phase=self.phase,
-            ),
-        ]
-
-    @staticmethod
-    def _get_parity(total):
-        """Return the parity of the sums of the neighbours."""
-        return total % 2
-
-
-def test_update_with_a_neighborhood_is_a_local_rule():
-    """Test that an update law with a neighbourhood runs as a local rule of the states of the cells."""
-    alive = var('alive')
-    laws = ParityInteraction('parity')._get_laws_of(SimpleNamespace(target=SimpleNamespace(alive=alive)))
-    assert [(law.targets, law.label) for law in laws] == [(alive, '')]
-    assert isinstance(laws[0].rule, _TotalisticRule)
-
-
-def test_local_rule_with_a_setting_of_one_member_raises():
-    """Test that a local rule rejects a phase, which only an update of one member takes."""
-    interaction = ParityInteraction('parity', phase='move')
-    with pytest.raises(ValidationError, match='neighbourhood and phase'):
-        interaction._get_laws_of(SimpleNamespace(target=SimpleNamespace(alive=var('alive'))))
 
 
 def test_rule_on_a_namespace_no_role_binds_raises():
@@ -616,7 +555,7 @@ class DecayInteraction(Interaction):
 
 def test_allowed_values_of_an_argument_come_from_annotated():
     """Test that `Annotated[float, RealSet.open(0, oo)]` gives the rate its domain, which a system checks."""
-    assert DecayInteraction('decay')._get_declared()['k'].spec.domain == RealSet.open(0, oo)
+    assert DecayInteraction('decay').get_declared()['k'][1]['domain'] == RealSet.open(0, oo)
     system = System(elements=[Element('p', values={'x': 1.0})], interactions=[DecayInteraction('decay', k=-1.0)])
     with pytest.raises(ValidationError, match=r'decay\.k'):
         system.prepare()
@@ -664,10 +603,10 @@ class TrapInteraction(Interaction):
 
 def test_list_argument_is_a_vector_parameter_that_a_schedule_drives():
     """Test that a list of numbers is a vector parameter of its length, which a schedule changes during a run."""
-    declared = TrapInteraction('trap')._get_declared()
+    declared = TrapInteraction('trap').get_declared()
     assert list(declared) == ['k']
-    assert declared['k'].spec.vector
-    assert declared['k'].spec.n_dim == 2
+    assert declared['k'][1]['vector']
+    assert declared['k'][1]['n_dim'] == 2
     bead = Element('bead', values={'x': [1.0, 1.0]})
     system = System(elements=[bead], interactions=[TrapInteraction('trap')]).prepare()
     assert system.parameters_ == ('trap.k[0]', 'trap.k[1]')
@@ -680,9 +619,9 @@ def test_list_argument_is_a_vector_parameter_that_a_schedule_drives():
 def test_matrix_argument_is_a_matrix_parameter():
     """Test that a square matrix of numbers is a parameter that laws read as a matrix."""
     rotation = np.array([[0.0, -1.0], [1.0, 0.0]])
-    declared = TrapInteraction('trap', k=rotation)._get_declared()['k']
-    assert declared.spec.tensor == 'full'
-    assert np.asarray(declared.value).tolist() == [0.0, -1.0, 1.0, 0.0]
+    value, declaration = TrapInteraction('trap', k=rotation).get_declared()['k']
+    assert declaration['tensor'] == 'full'
+    assert np.asarray(value).tolist() == [0.0, -1.0, 1.0, 0.0]
 
 
 class SpringInteraction(Interaction):

@@ -7,13 +7,13 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import cos, var, vector
 
-from skcomplex.core.components.elements import Element, Period
+from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.engine.solvers import ScipyODESolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Period, Role
 from skcomplex.systems.physics.common.mechanics import HamiltonianInteraction
 
 

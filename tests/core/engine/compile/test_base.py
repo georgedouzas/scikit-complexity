@@ -10,10 +10,12 @@ from sage.all__sagemath_symbolics import var
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
+from skcomplex.core.components.laws import RateLaw, UpdateLaw
+from skcomplex.core.components.spaces import Neighborhood
 from skcomplex.core.engine import compile as package
 from skcomplex.core.engine.compile import BaseCompiler, BasePass, Issue, OperatorCompiler
 from skcomplex.core.engine.compile._base import _ValidationReport
+from skcomplex.core.engine.compile._laws import _TotalisticRule
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.enums import FormKind
 from skcomplex.core.errors import RoleElementError, ValidationError, ValidationWarning
@@ -112,3 +114,75 @@ def test_compiler_checks_the_domain_a_role_accepts_on_plain_elements(value, vali
         return
     with pytest.raises(RoleElementError, match="accepts the domains integer"):
         system.prepare()
+
+
+class RuleInteraction(Interaction):
+    """Interaction whose law is an update of the group of its target with a given value."""
+
+    def __init__(self, label, *, target: Role, rule=None, bound=True):
+        super().__init__(label)
+        self.target = target
+        self.rule = rule
+        self.bound = bound
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the update of the bound group, or of a namespace no role binds."""
+        super()._prepare(context)
+        target = context.target if self.bound else SimpleNamespace()
+        self.laws_ = [UpdateLaw(target, self.rule, phase='move')]
+
+
+def _shift(agent, system):
+    """Add one to the value of an agent."""
+    agent.x += 1
+
+
+def test_update_of_a_group_with_a_function_is_an_agent_rule():
+    """Test that an update law whose target is a bound group runs its function for every member of the role."""
+    walkers = SimpleNamespace(x=var('x'))
+    interaction = RuleInteraction('shift', target='walkers', rule=_shift)
+    laws = BasePass._get_laws_of(interaction, SimpleNamespace(target=walkers))
+    assert [(law.function, law.members, law.phase) for law in laws] == [(_shift, 'target', 'move')]
+
+
+class ParityInteraction(Interaction):
+    """Interaction whose law sets every cell to the parity of its neighbourhood."""
+
+    def __init__(self, label, *, target: Role = 'cells', phase=None):
+        super().__init__(label)
+        self.target = target
+        self.phase = phase
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the parity of the cells as a local rule."""
+        super()._prepare(context)
+        neighborhood = Neighborhood('radius', {'radius': 1, 'center': True})
+        self.laws_ = [
+            UpdateLaw(
+                context.target.alive,
+                self._get_parity,
+                neighborhood=neighborhood,
+                rule='totalistic',
+                phase=self.phase,
+            ),
+        ]
+
+    @staticmethod
+    def _get_parity(total):
+        """Return the parity of the sums of the neighbours."""
+        return total % 2
+
+
+def test_update_with_a_neighborhood_is_a_local_rule():
+    """Test that an update law with a neighbourhood runs as a local rule of the states of the cells."""
+    alive = var('alive')
+    laws = BasePass._get_laws_of(ParityInteraction('parity'), SimpleNamespace(target=SimpleNamespace(alive=alive)))
+    assert [(law.targets, law.label) for law in laws] == [(alive, '')]
+    assert isinstance(laws[0].rule, _TotalisticRule)
+
+
+def test_local_rule_with_a_setting_of_one_member_raises():
+    """Test that a local rule rejects a phase, which only an update of one member takes."""
+    interaction = ParityInteraction('parity', phase='move')
+    with pytest.raises(ValidationError, match='neighbourhood and phase'):
+        BasePass._get_laws_of(interaction, SimpleNamespace(target=SimpleNamespace(alive=var('alive'))))

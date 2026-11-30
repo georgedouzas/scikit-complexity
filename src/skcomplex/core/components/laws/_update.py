@@ -6,7 +6,6 @@
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import KW_ONLY, dataclass
 from types import SimpleNamespace
-from typing import Any
 
 from sage.all__sagemath_symbolics import Expression
 from sage.modules.free_module_element import FreeModuleElement
@@ -14,12 +13,10 @@ from sage.modules.free_module_element import FreeModuleElement
 from ..._tags import LawTags, Tags
 from ...enums import ScheduleKind
 from ...errors import ValidationError
+from ...types import Call
 from ..spaces import BaseNeighborhood
 from ..types import Target
 from ._base import BaseLaw
-from ._call import Call
-from ._local_rule import SCHEDULES, _LinearRule, _LocalRuleLaw, _OuterTotalisticRule, _TableRule, _TotalisticRule
-from ._topology_request import _TopologyRequest
 
 RULES = ('table', 'totalistic', 'outer-totalistic', 'linear')
 RULE_PARAMS = {
@@ -29,6 +26,13 @@ RULE_PARAMS = {
     'linear': ('field',),
 }
 MEMBER_SCHEDULES = (None, ScheduleKind.SYNCHRONOUS, ScheduleKind.SEQUENTIAL)
+SCHEDULES = (
+    ScheduleKind.SYNCHRONOUS,
+    ScheduleKind.RANDOM_SEQUENTIAL,
+    ScheduleKind.RANDOM_SITE,
+    ScheduleKind.CHECKERBOARD,
+    ScheduleKind.COLORED,
+)
 
 
 @dataclass(frozen=True)
@@ -257,53 +261,6 @@ class UpdateLaw(BaseLaw):
         """Return the tags of the law, its kind, form, times, and spaces."""
         return Tags('law', law_tags=LawTags('update', 'map', time=frozenset({'discrete'})))
 
-    def _get_local_rule(self) -> _LocalRuleLaw:
-        """Return the local rule that the engine runs for a law with a neighbourhood.
-
-        A stochastic law gives a function value a uniform number per cell as `random`.
-
-        Returns:
-            rule:
-                The local rule of the law.
-
-        Raises:
-            ValidationError:
-                The law has no neighbourhood.
-        """
-        if self.neighborhood is None:
-            error_msg = f'The update law {self.label!r} has no neighbourhood, so it is no local rule.'
-            raise ValidationError(error_msg)
-        return _LocalRuleLaw(
-            self.target,
-            self.neighborhood,
-            self._get_rule(),
-            reads=None if self.reads is None else tuple(self.reads),
-            schedule=self.schedule or 'synchronous',
-            stochastic=self.stochastic,
-            label=self.label,
-            activity=self.activity,
-        )
-
-    def _get_rule(self) -> object:
-        """Return the record of the rule of a local rule, or its value without a rule."""
-        params: dict[str, Any] = dict(self.rule_params or {})
-        value: Any = self.value
-        if self.rule == 'table':
-            return _TableRule(value, **params)
-        if self.rule == 'totalistic':
-            return _TotalisticRule(value, **params)
-        if self.rule == 'outer-totalistic':
-            return _OuterTotalisticRule(value, **params)
-        if self.rule == 'linear':
-            return _LinearRule(value, **params)
-        return self.value
-
-    def _get_request(self) -> _TopologyRequest | None:
-        """Return the record of the network change the law requests, or `None`."""
-        if self.request is None:
-            return None
-        return self._get_request_of(self.request, self.request_params)
-
     def _check_rule(self) -> None:
         """Raise an error for a bad rule, a bad setting, or a rule with no neighbourhood."""
         owner = f'The update law {self.label!r}'
@@ -433,7 +390,7 @@ class UpdateLaw(BaseLaw):
             ValidationError:
                 The value is a NumPy array, an increment law has a source, a local rule has a neighbourhood that
                 is no neighbourhood, an unknown schedule, an unknown rule, or a setting of a law of one member, a
-                request or one of its settings is bad, or the local rule the law runs as is invalid.
+                request or one of its settings is bad.
         """
         super()._check()
         self._check_array('value')
@@ -448,8 +405,6 @@ class UpdateLaw(BaseLaw):
         self._check_local_rule()
         self._check_arrays()
         self._check_activity()
-        if self.neighborhood is not None:
-            self._get_local_rule()._check()
 
     def _check_activity(self) -> None:
         """Raise an error for an activity that is no expression or that has no label."""
@@ -500,13 +455,10 @@ class UpdateLaw(BaseLaw):
 
         Args:
             inputs:
-                A mapping from the name of every symbol the law reads to its value, and for a local rule `space`, the
-                space of the cells.
+                A mapping from the name of every symbol the law reads to its value.
 
         Returns:
             value:
                 The next value.
         """
-        if self.neighborhood is not None:
-            return self._get_local_rule()._get_value(inputs)
         return self._evaluate(self.value, inputs)

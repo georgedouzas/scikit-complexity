@@ -11,15 +11,14 @@ from types import SimpleNamespace
 import numpy as np
 from sage.all__sagemath_symbolics import exp
 
-from ....core.components import Observable
 from ....core.components.elements import Element
-from ....core.components.interactions import Interaction, TrainingInteraction
+from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import reduction
 from ....core.engine.backends import BaseBackend
-from ....core.engine.solvers import BaseSolver
+from ....core.engine.solvers import BaseSolver, GradientDescentSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role
 
 TRAINED = ('input.D', 'recurrence.A', 'readout.W', 'hidden.b', 'outputs.c')
 WEIGHT_SCALE = 0.5
@@ -273,12 +272,13 @@ class ElmanNetworkSystem(BaseSystem):
     It learns to predict the next bit of a temporal XOR stream. The nested discrete map `net` holds one input unit,
     `n_hidden` hidden units, and one output unit. The input sets the drive `u = D x` of the hidden units, the hidden
     units take `s <- sigmoid(A s + u + b)` (Gros 2015 Eq. 10.18), and the output predicts `y <- sigmoid(W s + c)`, in
-    three phases of every step, so the prediction of a step reads its input. The training interaction `training` trains
-    `D`, `A`, `W`, `b`, and `c` with Adam on the squared error of predicting the next input from the inputs so far, over
-    windows of `window` bits that start at every third bit of a stream in which every third bit is the exclusive or of
-    the two before it. Only those bits can be predicted, so the metric `xor_error` falls toward 0 while `random_error`,
-    the error on the other bits, stays near 0.25. One step of the system is one epoch. The system has the nested system
-    `net` and the training interaction `training`.
+    three phases of every step, so the prediction of a step reads its input. Its solver, a `GradientDescentSolver`,
+    trains `D`, `A`, `W`, `b`, and `c` with Adam on the squared error of predicting the next input from the inputs so
+    far, over windows of `window` bits that start at every third bit of a stream in which every third bit is the
+    exclusive or of the two before it. Only those bits can be predicted, so the metric `xor_error` falls toward 0 while
+    `random_error`, the error on the other bits, stays near 0.25. One step of the system is one epoch. The system has
+    the nested system `net`, and the loss and the metrics are recorded as `solver/loss`, `solver/xor_error`, and
+    `solver/random_error`.
 
     Args:
         n_hidden:
@@ -307,7 +307,7 @@ class ElmanNetworkSystem(BaseSystem):
             The label of the system, which names it when it is nested in another one.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, or `'auto'` for the `GradientDescentSolver` that trains the network.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -379,7 +379,7 @@ class ElmanNetworkSystem(BaseSystem):
         }
 
     def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the network and the training that teaches it the temporal XOR stream."""
+        """Set `system_` to the network and the solver that teaches it the temporal XOR stream."""
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)
         data = self._get_dataset(self._get_temporal_xor(self.n_bits, rng), self.window)
@@ -410,8 +410,7 @@ class ElmanNetworkSystem(BaseSystem):
                 ),
             ],
         )
-        training = TrainingInteraction(
-            'training',
+        solver = GradientDescentSolver(
             system='net',
             trained=TRAINED,
             loss=Observable('error', group='outputs', kind='sum', expression=self._get_squared_error),
@@ -424,4 +423,4 @@ class ElmanNetworkSystem(BaseSystem):
                 Observable('random_error', group='outputs', kind='sum', expression=self._get_squared_error),
             ),
         )
-        self.system_ = System(self.label, systems=[net], interactions=[training])
+        self.system_ = System(self.label, systems=[net], solver=solver)

@@ -6,8 +6,7 @@ import numpy as np
 import pytest
 from scipy import stats
 
-from skcomplex.core.components.laws._draw import _Draw
-from skcomplex.core.engine.problems._draw_recorder import DrawRecorder
+from skcomplex.core.engine.problems._draw_recorder import DrawRecorder, _Draw
 from skcomplex.core.errors import ValidationError
 
 KICK = _Draw('norm', 'kick', ('loc', 'scale'))

@@ -3,12 +3,13 @@
 import networkx as nx
 import numpy as np
 import pytest
+from sage.all__sagemath_symbolics import var
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
+from skcomplex.core.components.laws import JumpLaw, UpdateLaw
 from skcomplex.core.components.spaces import NetworkSpace
-from skcomplex.core.engine.problems._topology_kernel import TopologyKernel
+from skcomplex.core.engine.problems._topology_kernel import TopologyKernel, _TopologyRequest
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 
@@ -22,8 +23,8 @@ def test_topology_kernel_get_independent():
 def test_topology_kernel_changes_edges():
     """Test `TopologyKernel._changes_edges` on a small case."""
     rewire, removal = (
-        UpdateLaw(None, 1, request='rewire')._get_request(),
-        UpdateLaw(None, 1, request='remove-node')._get_request(),
+        _TopologyRequest._get_request_of(UpdateLaw(None, 1, request='rewire')),
+        _TopologyRequest._get_request_of(UpdateLaw(None, 1, request='remove-node')),
     )
     assert (TopologyKernel._changes_edges(rewire), TopologyKernel._changes_edges(removal)) == (True, False)
 
@@ -122,3 +123,18 @@ def test_topology_kernel_rejects_a_mark_the_rows_do_not_hold():
     system = _linked_system(mark='visited')
     with pytest.raises(ValidationError, match="'visited'"):
         system.prepare().simulate(until=1)
+
+
+def test_request_of_a_law_reads_the_kind_and_the_settings():
+    """Test that the request of a law holds its kind, its settings, and the defaults of the others."""
+    request = _TopologyRequest._get_request_of(
+        UpdateLaw(None, 0.1, request='rewire', request_params={'keep': 'target'}),
+    )
+    assert (request.kind, request.keep, request.edges) == ('rewire', 'target', 1)
+    assert _TopologyRequest._get_request_of(UpdateLaw(var('x'), 0.1)) is None
+    jump = JumpLaw(var('rate'), request='rewire', request_params={'keep': 'source'}, label='rewiring')
+    assert (_TopologyRequest._get_request_of(jump).kind, _TopologyRequest._get_request_of(jump).keep) == (
+        'rewire',
+        'source',
+    )
+    assert _TopologyRequest._get_request_of(JumpLaw(var('rate'), {var('x'): 1})) is None

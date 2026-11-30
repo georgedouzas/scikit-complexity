@@ -14,53 +14,59 @@ from sage.modules.free_module_element import FreeModuleElement
 from sage.structure.element import Matrix
 from sage.symbolic.function import SymbolicFunction
 
-from ...components import Entry, TensorEntries
 from ...components.base import BaseComponent
 from ...components.interactions import BaseInteraction
-from ...components.laws import (
-    BaseLaw,
-    Call,
-    ConstraintLaw,
-    EventLaw,
-    JumpLaw,
-    NoiseLaw,
-    ObjectiveLaw,
-    RateLaw,
-    UpdateLaw,
-)
-from ...components.laws._boundary import _BoundaryLaw
-from ...components.laws._flow_term import FlowTermLaw
-from ...components.laws._linear_program import _LinearObjective, _LinearProgramLaw
-from ...components.laws._local_rule import _LocalRuleLaw
-from ...components.laws._rate import _OrderedRateLaw
-from ...components.laws._rule import _RuleLaw
-from ...components.laws._sample import _Move, _SampleLaw, _Sampler, _SiteObjective
+from ...components.laws import BaseLaw, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
 from ...components.laws.utils import laplacian, shifted
 from ...components.laws.utils._history import derivative
 from ...components.laws.utils._operators import _OperatorFunction
-from ...components.laws.utils._reductions import hyperedges_in, neighborhoods_in, reductions_in
 from ...components.laws.utils._relaxations import relaxation_of
 from ...components.laws.utils._tensors import distribute_operators
 from ...components.spaces import CellComplexSpace, LatticeSpace, Neighborhood
 from ...enums import ElementKind, FormKind, VariableKind
 from ...errors import RoleElementError, SkcomplexError, TensorShapeError, TensorSymmetryError, ValidationError
-from ...types import ProcessKey
+from ...types import Call, ProcessKey
 from .._utils import components_of, declarations_of, symbol, symbols_of, vector
 from ..compile._laws import _BilinearLaw
 from ..enums import ReadKind
+from ..problems import Entry, TensorEntries
 from ..problems._composite_system import _CompositeSystem
 from ..problems._field_element import _FieldElement
 from ..problems._group_element import _GroupElement
 from ..problems._kernel_scope import KernelScope
+from ..problems._lowered_kernels import _BoundaryLaw
+from ..problems._monte_carlo_kernel import _Move, _Sampler
 from ..problems._problem import Problem
 from ..problems._topology_kernel import TopologyKernel
 from ._base import BasePass
 from ._cells import DEGREES
-from ._compilation import Compilation, _Block, _Census, _CensusRecord, _Declarations, _Node
+from ._compilation import (
+    Compilation,
+    _Block,
+    _Census,
+    _CensusRecord,
+    _Declarations,
+    _HyperedgeReduction,
+    _NeighborReduction,
+    _Node,
+    _Reduction,
+)
 from ._field_lowering import FieldLowering
 from ._hyperedges import HYPEREDGE_LAWS, HyperedgeTables
 from ._kernels import KernelsPass
-from ._laws import _ArrayUpdateLaw, _RelaxationLaw, _RenewalLaw
+from ._laws import (
+    _ArrayUpdateLaw,
+    _FlowTermLaw,
+    _LinearObjective,
+    _LinearProgramLaw,
+    _LocalRuleLaw,
+    _OrderedRateLaw,
+    _RelaxationLaw,
+    _RenewalLaw,
+    _RuleLaw,
+    _SampleLaw,
+    _SiteObjective,
+)
 from ._layout import LayoutPass
 from ._noise import NoisePass
 from ._observables import ObservableEvaluator
@@ -510,8 +516,10 @@ class CensusPass(BasePass):
 
         Neighbourhood reductions are replaced too.
         """
-        calls = [item.call for item in reductions_in(expression)] + [item.call for item in neighborhoods_in(expression)]
-        calls += [item.call for item in hyperedges_in(expression)]
+        calls = [item.call for item in _Reduction._get_all_in(expression)] + [
+            item.call for item in _NeighborReduction._get_all_in(expression)
+        ]
+        calls += [item.call for item in _HyperedgeReduction._get_all_in(expression)]
         if not calls:
             return expression
         placeholder = symbol('_reduction')
@@ -920,7 +928,7 @@ class CensusPass(BasePass):
             return CensusPass._get_array_update(law)
         rules = tuple(
             (
-                rule._get_local_rule()
+                _LocalRuleLaw._get_local_rule_of(rule)
                 if isinstance(rule, UpdateLaw) and rule.neighborhood is not None
                 else CensusPass._get_array_update(rule)
             )
@@ -1026,7 +1034,7 @@ class CensusPass(BasePass):
                 An interaction reads a name that the element bound to a role does not have.
         """
         try:
-            return component._get_laws_of(spec.namespace) if isinstance(component, BaseInteraction) else []
+            return BasePass._get_laws_of(component, spec.namespace) if isinstance(component, BaseInteraction) else []
         except AttributeError as error:
             holder = error.obj
             if not isinstance(component, BaseInteraction) or not isinstance(holder, SimpleNamespace):
@@ -1296,7 +1304,7 @@ class CensusPass(BasePass):
             return [law]
         changes = law._get_changes()
         if law.label and all(change in (-1, 1) for change in changes.values()):
-            return list(FlowTermLaw._get_terms(RateLaw(dict(changes), law.rate, label=law.label), law.label))
+            return list(_FlowTermLaw._get_terms(RateLaw(dict(changes), law.rate, label=law.label), law.label))
         return [RateLaw(target, SR(change) * law.rate) for target, change in changes.items()]
 
     @staticmethod

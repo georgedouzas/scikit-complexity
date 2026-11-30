@@ -10,7 +10,6 @@ from sage.all__sagemath_symbolics import SR
 from sage.modules.free_module_element import FreeModuleElement
 
 from ...components.laws import UpdateLaw
-from ...components.laws._local_rule import _LocalRuleLaw
 from ...components.spaces import (
     BaseNeighborhood,
     BaseSpace,
@@ -26,6 +25,7 @@ from ..problems._expression_printer import ExpressionPrinter
 from ..problems._kernel_scope import KernelScope
 from ._base import BasePass
 from ._compilation import Compilation, _Declarations
+from ._laws import _LocalRuleLaw
 
 
 class ActivitiesPass(BasePass):

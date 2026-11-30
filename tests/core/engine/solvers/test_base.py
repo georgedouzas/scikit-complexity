@@ -8,10 +8,9 @@ import pytest
 from sage.all__sagemath_symbolics import RR
 
 from skcomplex.core import SolverTags, Tags
-from skcomplex.core.components import Entry
 from skcomplex.core.engine import solvers
 from skcomplex.core.engine._utils import symbol
-from skcomplex.core.engine.problems import BaseProblem, Layout
+from skcomplex.core.engine.problems import BaseProblem, Entry, Layout
 from skcomplex.core.engine.solvers import (
     AgentView,
     BaseSolver,

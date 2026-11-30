@@ -270,7 +270,7 @@ This section records the mean and the variance of the distribution as it changes
 every member, here its wealth class. Each moment enters an `Observable`, which records it at every output time.
 
 ```python continuation
-from skcomplex.core.components import Observable
+from skcomplex.core.types import Observable
 from skcomplex.core.components.laws.utils import moment
 
 
@@ -555,7 +555,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
-from skcomplex.core.components import Subshift
+from skcomplex.core.types import Subshift
 from skcomplex.core.systems import System
 
 

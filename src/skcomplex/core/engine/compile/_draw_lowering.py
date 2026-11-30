@@ -14,23 +14,21 @@ from sage.all__sagemath_symbolics import RR, SR, Expression, log
 from sage.modules.free_module_element import FreeModuleElement
 from scipy import stats
 
-from ...components import Entry
-from ...components.laws import BaseLaw, Call, UpdateLaw
-from ...components.laws._draw import _Draw
+from ...components.laws import BaseLaw, UpdateLaw
 from ...components.laws.utils import clip, logistic, stop_gradient, where
-from ...components.laws.utils._draws import draws_in
-from ...components.laws.utils._reductions import reductions_in
 from ...enums import DrawKind
 from ...errors import ValidationError
-from ...types import Array, Indices
+from ...types import Array, Call, Indices
 from .._utils import components_of, symbol, symbols_of, vector
 from ..enums import ReadKind
+from ..problems import Entry
 from ..problems._draw_kernel import DrawKernel, _NamedDraw
+from ..problems._draw_recorder import _Draw
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._kernel_scope import KernelScope
 from ..problems._reference import Reference, _NeighborRead
 from ._base import BaseLowering, BasePass
-from ._compilation import Compilation
+from ._compilation import Compilation, _Reduction
 from ._members import MemberLowering
 
 SHIFT = 'shift_member'
@@ -166,7 +164,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
             items = [SR(item) for item in (*components_of(law.value), *([] if sequence is None else [sequence]))]
             shifted = [call for item in items for call in self._get_shifted_draws(item)]
             outside = [item.subs(dict.fromkeys(shifted, 0)) for item in items]
-            for draw in draws_in(outside):
+            for draw in _Draw._get_all_in(outside):
                 known = declared.setdefault(draw.name, draw)
                 if (known.distribution, known.parameters, known.arguments) != (
                     draw.distribution,
@@ -179,7 +177,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
                     )
                     raise ValidationError(error_msg)
             for call in shifted:
-                draw = draws_in(call.operands()[0])[0]
+                draw = _Draw._get_all_in(call.operands()[0])[0]
                 declared.setdefault(draw.name, draw)
         sanitized = re.sub(r'[^0-9A-Za-z]', '_', owner)
         slots: dict[str, Expression] = {}
@@ -247,7 +245,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
     @staticmethod
     def _get_shifted_draws(expression: Expression) -> list[Expression]:
         """Return the member offset reads of draws in an expression."""
-        return [call for call in BasePass._get_calls_of(expression, SHIFT) if draws_in(call.operands()[0])]
+        return [call for call in BasePass._get_calls_of(expression, SHIFT) if _Draw._get_all_in(call.operands()[0])]
 
     def _get_unshifted(self, spec: KernelScope, expression: Expression, slots: Mapping[str, Expression]) -> Expression:
         """Return an expression with every draw at a member offset replaced.
@@ -271,7 +269,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
         replacements = {}
         for call in self._get_shifted_draws(expression):
             drawn, offset, boundary, fill = MemberLowering._shift_arguments(call)
-            draw = draws_in(drawn)[0]
+            draw = _Draw._get_all_in(drawn)[0]
             key = (id(spec), draw.name, offset, boundary, fill)
             slot = self.shifted_.setdefault(key, symbol(f'{slots[draw.name]}__shift{len(self.shifted_)}'))
             replacements[call] = self._get_replacement(draw, list(draw.arguments), slot, relaxes=self.relaxes_)
@@ -346,7 +344,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
         if draw is None:
             error_msg = f'The draw {request.name!r} of {request.owner} declares no distribution.'
             raise ValidationError(error_msg)
-        nested = draws_in(list(draw.arguments))
+        nested = _Draw._get_all_in(list(draw.arguments))
         arguments = None if nested else self._get_arguments_of(request, draw)
         return _NamedDraw(f'{request.owner}.{request.name}', draw, start, request.rows, arguments)
 
@@ -362,7 +360,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
         """
         time = self.time_
         arguments = [DrawLowering._get_lowered(SR(item), request.slots) for item in draw.arguments]
-        if any(reductions_in(item) for item in arguments):
+        if any(_Reduction._get_all_in(item) for item in arguments):
             return None
         symbols = sorted(symbols_of(arguments) - {time}, key=str)
         found = [self._get_reference_of(item, request.spec) for item in symbols]
@@ -472,12 +470,12 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
 
         The innermost draws are replaced first, relaxed draws by their relaxation when `relaxes` is true.
         """
-        found = draws_in(expression)
+        found = _Draw._get_all_in(expression)
         while found:
-            draw = next(item for item in found if not draws_in(list(item.arguments)))
+            draw = next(item for item in found if not _Draw._get_all_in(list(item.arguments)))
             replacement = DrawLowering._get_replacement(draw, list(draw.arguments), slots[draw.name], relaxes=relaxes)
             expression = expression.subs({draw.call: replacement})
-            found = draws_in(expression)
+            found = _Draw._get_all_in(expression)
         return expression
 
     def _get_sampler(self, request: _Request) -> Callable[[float, Array, Array, np.random.Generator], Array]:
@@ -489,7 +487,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
         if draw is None:
             error_msg = f'The draw {request.name!r} of {request.owner} takes no distribution to sample from.'
             raise ValidationError(error_msg)
-        if any(item.sampled for item in draws_in(list(draw.arguments))):
+        if any(item.sampled for item in _Draw._get_all_in(list(draw.arguments))):
             error_msg = (
                 f'The draw {draw.name!r} of {request.owner} takes another draw from a scipy.stats distribution as an '
                 'argument. Give its arguments as states, parameters, and uniform, normal, Bernoulli, or categorical '

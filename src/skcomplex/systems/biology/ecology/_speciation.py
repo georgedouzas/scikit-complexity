@@ -14,13 +14,12 @@ import numpy as np
 from sage.all__sagemath_symbolics import NN
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import AnyArray, Role
+from ....core.types import AnyArray, Observable, Role
 from ...general.agents import EvolutionInteraction
 
 

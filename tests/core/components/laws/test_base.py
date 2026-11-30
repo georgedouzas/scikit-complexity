@@ -8,19 +8,11 @@ import pytest
 from sage.all__sagemath_symbolics import var, vector
 
 from skcomplex.core.components import laws
-from skcomplex.core.components.laws import (
-    BaseLaw,
-    Call,
-    ConstraintLaw,
-    EventLaw,
-    JumpLaw,
-    NoiseLaw,
-    RateLaw,
-    UpdateLaw,
-)
+from skcomplex.core.components.laws import BaseLaw, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.spaces import Neighborhood
 from skcomplex.core.enums import LawTag
 from skcomplex.core.errors import ValidationError
+from skcomplex.core.types import Call
 
 
 def test_every_law_derives_from_the_law_base():
@@ -59,7 +51,6 @@ def test_law_base_lists_its_methods():
         '_evaluate',
         '_check_array',
         '_check_matrix',
-        '_get_request_of',
         '_check_request',
         '_check_request_hyperedge',
         '_check_request_choice',

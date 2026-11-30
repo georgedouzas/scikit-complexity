@@ -6,7 +6,6 @@ from types import SimpleNamespace
 import pytest
 from sklearn.base import clone
 
-from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import BaseLaw, ObjectiveLaw, UpdateLaw
@@ -15,7 +14,7 @@ from skcomplex.core.engine.runtime import Trajectory
 from skcomplex.core.engine.solvers import BaseSolver, RungeKuttaSolver
 from skcomplex.core.errors import NotPreparedError
 from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Observable, Role
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 from skcomplex.systems.computer_science.neural_networks import ElmanNetworkSystem
 

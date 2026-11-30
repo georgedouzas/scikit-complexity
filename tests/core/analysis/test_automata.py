@@ -15,16 +15,16 @@ from scipy.linalg import circulant
 from sklearn.base import clone
 
 from skcomplex.core.analysis import automaton, entropy
-from skcomplex.core.components import Subshift
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import (
     UpdateLaw,
 )
 from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
+from skcomplex.core.engine.compile._laws import _LocalRuleLaw
 from skcomplex.core.errors import AnalysisError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Role, Subshift
 from skcomplex.systems.biology.systems_biology import RandomBooleanNetworkSystem, YeastCellCycleSystem
 from skcomplex.systems.computer_science.automata import ElementaryAutomatonSystem, lamplighter
 from skcomplex.systems.computer_science.common.automata import CayleySpace, MemoryNeighborhood
@@ -98,7 +98,7 @@ def _law(system):
     """Return the local rule that the one interaction of a system sets on the cells."""
     namespace = SimpleNamespace(target=SimpleNamespace(alive=var('alive')), t=var('t'))
     law = clone(system.interactions[0]).prepare(namespace).laws_[0]
-    return law._get_local_rule()
+    return _LocalRuleLaw._get_local_rule_of(law)
 
 
 def _step(system, configuration):

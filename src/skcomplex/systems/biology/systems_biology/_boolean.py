@@ -14,13 +14,13 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
-from ....core.components.laws import BaseLaw, Call, UpdateLaw
+from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import where
 from ....core.engine.backends import BaseBackend, NumpyBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import IntArray, Role
+from ....core.types import Call, IntArray, Role
 from ..common.networks import BooleanNodeElement
 
 BOOLEAN = FiniteEnumeratedSet([0, 1])

@@ -17,17 +17,16 @@ from sage.all__sagemath_symbolics import CC, SR, Expression
 from sage.modules.free_module import FreeModule_generic
 from sklearn.base import clone
 
-from ...components import Entry, Observable
 from ...components.elements import BaseElement, Element
 from ...components.elements._element import RESERVED
 from ...components.interactions import BaseInteraction
 from ...components.laws import BaseLaw
 from ...enums import FormKind, VariableKind
 from ...errors import IncompatibleLawsError, SkcomplexError, ValidationError
-from ...types import Array
+from ...types import Array, Observable
 from .._utils import declarations_of, symbol, vector
 from ..backends import BaseBackend
-from ..problems import BaseProblem, CompiledElement, Layout
+from ..problems import BaseProblem, CompiledElement, Entry, Layout
 from ..problems._base_problem import _CompiledInteraction
 from ..problems._composite_system import _CompositeSystem
 from ..problems._declared_element import _DeclaredElement
@@ -36,7 +35,7 @@ from ..problems._operator_kernel import OperatorKernel
 from ..problems._operator_lowering import OperatorLowering, _OperatorView, _Subsystem
 from ..problems._operator_problem import REAL_TOLERANCE, OperatorProblem
 from ..types import Dissipators, Generators, HilbertSpaceProtocol
-from ._base import BaseCompiler
+from ._base import BaseCompiler, BasePass
 from ._compilation import _Node
 from ._flatten import FlattenPass
 from ._hilbert_space_error import HilbertSpaceError
@@ -645,7 +644,7 @@ class OperatorCompiler(BaseCompiler):
                     generators,
                     dissipators,
                     f'{node.path} on the pair ({source}, {target})',
-                    interaction._get_laws_of(namespace),
+                    BasePass._get_laws_of(interaction, namespace),
                 )
             return
         roles = {
@@ -656,7 +655,7 @@ class OperatorCompiler(BaseCompiler):
             generators,
             dissipators,
             node.path,
-            interaction._get_laws_of(SimpleNamespace(**roles, **parameters)),
+            BasePass._get_laws_of(interaction, SimpleNamespace(**roles, **parameters)),
         )
 
     @staticmethod

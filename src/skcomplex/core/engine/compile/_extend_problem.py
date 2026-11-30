@@ -9,11 +9,10 @@ from dataclasses import replace
 import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression
 
-from ...components import Observable
 from ...components.laws import NoiseLaw
 from ...enums import FormKind
 from ...errors import PipelineError, ValidationError
-from ...types import Array
+from ...types import Array, Observable
 from ..problems import Layout
 from ..problems._field_element import _FieldElement
 from ..problems._kernel_scope import KernelScope

@@ -9,8 +9,8 @@ from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 
 from ...errors import ValidationError
-from .._declared_variable import _DeclaredVariable
-from .._role_binding import RoleBinding
+from ...types import Declaration
+from ..base import _RoleBinding
 from ..laws import BaseLaw
 from ..spaces import Neighborhood
 from ._base import BaseInteraction
@@ -74,7 +74,6 @@ class Interaction(BaseInteraction):
 
     See Also:
         BaseInteraction: The base of every interaction.
-        TrainingInteraction: Trains the parameters of a nested system.
 
     Examples:
         >>> from skcomplex.core.components.interactions import Interaction
@@ -103,23 +102,23 @@ class Interaction(BaseInteraction):
         self.along_params = along_params
         self.within = within
 
-    def _get_declared(self) -> Mapping[str, _DeclaredVariable]:
+    def _get_declared(self) -> Mapping[str, tuple[object, Declaration]]:
         """Return the numeric arguments as parameters, and `roles` and `among` as roles.
 
         With `within`, `among` binds both members of a pair, `first` and `second`.
         """
         declared = dict(super()._get_declared())
         for name, binding in (self.roles or {}).items():
-            declared[name] = _DeclaredVariable(binding, RoleBinding())
+            declared[name] = (binding, {'kind': 'role'})
         if self.among is not None and self.within is not None:
             for name in PAIR_ROLES:
-                declared.setdefault(name, _DeclaredVariable(self.among, RoleBinding()))
+                declared.setdefault(name, (self.among, {'kind': 'role'}))
         elif self.among is not None and 'among' not in declared and 'among' not in self._get_specs():
-            declared['among'] = _DeclaredVariable(self.among, RoleBinding())
+            declared['among'] = (self.among, {'kind': 'role'})
         return declared
 
     @classmethod
-    def _get_state_arguments(cls, role: RoleBinding) -> tuple[str, ...]:
+    def _get_state_arguments(cls, role: _RoleBinding) -> tuple[str, ...]:
         """Return the arguments that name the states a role reads.
 
         The mapping `roles` of bindings names none.

@@ -5,11 +5,11 @@ import math
 import pytest
 from sage.all__sagemath_symbolics import sin
 
-from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.errors import AnalysisError
 from skcomplex.core.experiments import sensitivity
 from skcomplex.core.systems import System
+from skcomplex.core.types import Observable
 from skcomplex.systems.biology.ecology import LogisticGrowthSystem
 from skcomplex.systems.mathematics.dynamical_systems import HenonMapInteraction
 

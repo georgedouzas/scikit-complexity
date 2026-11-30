@@ -16,7 +16,6 @@ from sage.all__sagemath_gap import SymmetricGroup
 from sage.all__sagemath_symbolics import RR, ZZ
 from sage.groups.perm_gps.permgroup import PermutationGroup_generic
 
-from ....core.components import PowerSeries
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -25,7 +24,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ParameterError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, PowerSeries, Role
 from ..common.automata import CayleySpace, StateTranslationNeighborhood
 from ._groups import free_group
 from ._pascal_cell import PascalCellElement
@@ -89,7 +88,7 @@ class PowerSeriesCellElement(Element):
             The space with one cell on every site, such as a lattice, or `None` for one cell.
 
     Examples:
-        >>> from skcomplex.core.components import PowerSeries
+        >>> from skcomplex.core.types import PowerSeries
         >>> from skcomplex.systems.computer_science.automata import PowerSeriesCellElement
         >>> PowerSeriesCellElement('cell', ring=PowerSeries(3)).ring.order
         3
@@ -206,7 +205,7 @@ class PowerSeriesDifferenceInteraction(Interaction):
             The truncated power series ring of the values.
 
     Examples:
-        >>> from skcomplex.core.components import PowerSeries
+        >>> from skcomplex.core.types import PowerSeries
         >>> from skcomplex.systems.computer_science.automata import PowerSeriesDifferenceInteraction
         >>> PowerSeriesDifferenceInteraction('difference', target='cells', ring=PowerSeries(3)).ring.order
         3

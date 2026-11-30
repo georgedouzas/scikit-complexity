@@ -21,7 +21,6 @@ from sage.sets.real_set import RealSet
 from shapely import Polygon
 from shapely.geometry import shape
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
@@ -31,7 +30,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role
 from ...general.agents import MovementInteraction
 
 AT_WORK = 1

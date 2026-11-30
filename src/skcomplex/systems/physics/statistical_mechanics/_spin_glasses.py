@@ -16,14 +16,13 @@ from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
 from ....core import systems
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.laws.utils import neighbors
 from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MetropolisSolver
 from ....core.errors import ValidationError
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ..common.spins import SpinSamplingInteraction
 
 NEAREST = Neighborhood('lattice', {'offsets': ((-1, 0), (0, -1), (0, 1), (1, 0))})

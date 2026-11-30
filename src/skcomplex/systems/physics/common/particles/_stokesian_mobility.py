@@ -19,10 +19,10 @@ from sage.sets.real_set import RealSet
 
 from .....core import Tags
 from .....core.components.interactions import Interaction
-from .....core.components.laws import BaseLaw, Call, RateLaw, UpdateLaw
+from .....core.components.laws import BaseLaw, RateLaw, UpdateLaw
 from .....core.components.types import NamespaceFunction, PairPotential, Target
 from .....core.errors import ValidationError
-from .....core.types import Array, Role
+from .....core.types import Array, Call, Role
 
 TENSORS = ('free-draining', 'oseen', 'rotne-prager-yamakawa')
 FORMS = ('rate', 'map')

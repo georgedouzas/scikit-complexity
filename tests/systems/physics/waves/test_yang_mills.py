@@ -3,9 +3,9 @@
 import numpy as np
 import pytest
 
-from skcomplex.core.components import MatrixGroup
 from skcomplex.core.components.spaces import CellComplexSpace, LatticeSpace
 from skcomplex.core.errors import AnalysisError, ValidationError
+from skcomplex.core.types import MatrixGroup
 from skcomplex.systems.physics.waves import LatticeYangMillsSystem, gauge_observables
 
 ISOSPIN = MatrixGroup('SU', 2)

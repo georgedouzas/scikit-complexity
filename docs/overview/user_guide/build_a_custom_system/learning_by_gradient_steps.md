@@ -10,17 +10,18 @@ on a loss of the runs of the inner system.
 This section fits the decay rate of the map `x -> a x` to the series `0.8^k`, starting from the guess `a = 0.5`. The
 [`Element`](../core_components/elements.md#element) `unit` holds the value `x`, the rate `a`, and the observed value,
 the interaction `decay` sets an [`UpdateLaw`](../core_components/laws.md#updatelaw), and a nested system `decay` holds
-both. A [`TrainingInteraction`](../core_components/interactions.md#traininginteraction) binds the nested system, names
-the trained rate by its path `unit.a`, reads the observed series from its `data`, and minimises the squared error
-over 300 epochs.
+both. The outer system `fitting` holds the nested system and the solver `GradientDescentSolver`, whose settings name
+the nested system, name the trained rate by its path `unit.a`, read the observed series from `data`, and minimise the
+squared error over 300 epochs.
 
 ```python
 import numpy as np
 
-from skcomplex.core.components import Observable
+from skcomplex.core.types import Observable
 from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction, TrainingInteraction
+from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
+from skcomplex.core.engine.solvers import GradientDescentSolver
 from skcomplex.core.systems import System
 
 
@@ -32,8 +33,7 @@ series = 0.8 ** np.arange(1, 11)
 unit = Element('unit', values={'x': 1.0, 'a': 0.5, 'observed': 0.0})
 decay = Interaction('decay', roles={'target': 'unit'}, laws=lambda s: [UpdateLaw(s.target.x, s.target.a * s.target.x)])
 system = System('decay', elements=[unit], interactions=[decay])
-training = TrainingInteraction(
-    'fit',
+solver = GradientDescentSolver(
     system='decay',
     trained=['unit.a'],
     loss=Observable('error', squared_error),
@@ -41,28 +41,26 @@ training = TrainingInteraction(
     optimizer_params={'learning_rate': 0.05},
     batch_size=1,
 )
-fitting = System('fitting', systems=[system], interactions=[training], random_state=0)
+fitting = System('fitting', systems=[system], solver=solver, random_state=0)
 trajectory = fitting.prepare().simulate(until=300)
-round(float(trajectory.get_values('decay/unit.a')[-1]), 3), bool(trajectory.get_values('fit/loss')[-1] < 1e-6)
+round(float(trajectory.get_values('decay/unit.a')[-1]), 3), bool(trajectory.get_values('solver/loss')[-1] < 1e-6)
 ```
 
 The trained rate is 0.8, the rate of the data, and the loss of the last epoch is below `1e-6`.
-`TrainingInteraction`, of `skcomplex.core.components.interactions`, writes this with the existing components.
+The training is a setting of the outer system, its solver, and no component of its own.
 
-- The inner system is a nested system, such as `decay` above.
-- The interaction names the trained parameters by their paths in `trained`, such as `unit.a`, and no mark goes on the
+- The inner system is a nested system, such as `decay` above, which the solver names by its path in `system`.
+- The solver names the trained parameters by their paths in `trained`, such as `unit.a`, and no mark goes on the
   value.
-- The interaction binds the inner system through its role `system`.
 - Each system keeps the time its laws imply. The inner map steps through its inputs, and the outer system steps once
   per epoch, so no time is given to either.
 
-`TrainingInteraction` states no laws of its own, since `GradientDescentSolver` reads its settings, and it differs
-from [`GradientInteraction`](../core_components/general.md#gradientinteraction).
+Training differs from [`GradientInteraction`](../core_components/general.md#gradientinteraction).
 
 - `GradientInteraction` moves the states of its target down the gradient of a potential, in the own time of the
   system, and compiles to rate laws.
-- `TrainingInteraction` takes optimizer steps on the trained parameters of a nested system once per epoch. It follows
-  the gradient of a loss over unrolled runs of that system, computed by automatic differentiation with JAX.
+- `GradientDescentSolver` takes optimizer steps on the trained parameters of a nested system once per epoch. It
+  follows the gradient of a loss over unrolled runs of that system, computed by automatic differentiation with JAX.
 
 ## The components of training
 
@@ -78,32 +76,51 @@ This section describes each component of a training run and the options it takes
   evaluated, as a schedule sets a parameter, and the loss reads the states that the step gives. Every sequence starts
   from the initial states of the system. `weights` masks steps out of the loss. It is one array for every observable,
   or a mapping from the label of the loss or of a metric to its own weights. `times` gives the inner times of an ODE
-  system, `1, 2, ...` by default. Another key raises an error that names the training and the key.
+  system, `1, 2, ...` by default. Another key raises an error that names the key.
 - **The loss and the metrics.** `loss` and `metrics` are `Observable`s over the symbols of the inner system. The
   loss of a batch is the weighted mean of the observable over its sequences and steps. The trajectory records the
   trained parameters under their inner paths, such as `decay/unit.a`, the mean batch loss of every epoch as
-  `<interaction>/loss`, and every metric over the whole dataset as `<interaction>/<metric>`. The same observables given
+  `solver/loss`, and every metric over the whole dataset as `solver/<metric>`. The same observables given
   to `simulate` with the trained system record the loss in a forward run.
 - **The optimizer.** `optimizer` is one of `OptimizerKind`, `'sgd'`, `'momentum'`, `'rmsprop'`, and `'adam'`, run by
-  Optax. Its hyperparameters, `learning_rate`, `momentum`, `beta1`, and `beta2`, the decay of `'rmsprop'`, are
-  parameters of the interaction. So a schedule such as `{'fit.learning_rate': ...}` changes them at the next frame.
+  Optax, with its settings in `optimizer_params`. Its hyperparameters, `learning_rate`, `momentum`, `beta1`, and
+  `beta2`, the decay of `'rmsprop'`, are parameters of the learning problem named after the solver, such as
+  `solver.learning_rate`. So a schedule such as `{'solver.learning_rate': ...}` changes them at the next frame.
   `batch_size` sets the number of sequences of a batch, shuffled by the random stream of the run, so a seed repeats a
   run.
 - **Truncation.** `truncation` cuts backpropagation through time after that many inner steps, and `None` follows the
   gradient through the whole run. A truncation of 1 holds the previous inner states as constant inputs, the original
   rule of Elman.
-- **The solver.** `GradientDescentSolver`, of `skcomplex.core.engine.solvers`, is the default solver of a system that
-  trains. It unrolls a discrete map with `jax.lax.scan` and an ODE with diffrax, computes in double precision by
-  default, and keeps the state of the optimizer between frames. The inner system always compiles with `JaxBackend`, so
-  a backend passed to `simulate` is ignored.
+- **The solver.** `GradientDescentSolver`, of `skcomplex.core.engine.solvers`, holds every setting above and makes
+  a system train. It unrolls a discrete map with `jax.lax.scan` and an ODE with diffrax, computes in double precision
+  by default, and keeps the state of the optimizer between frames. The inner system always compiles with
+  `JaxBackend`, so a backend passed to `simulate` is ignored.
 - **Flat functions.** `heaviside`, `sign`, `floor`, and `ceil` have a zero gradient almost everywhere. So a loss that
   reads a parameter only through them does not train it, and no error says so.
 - **Local rules.** Local learning rules, such as those of Hebb and Oja, change a weight from its own activity. So they
-  are update or rate laws on weight states, as in `HopfieldSystem`, and need no training interaction.
+  are update or rate laws on weight states, as in `HopfieldSystem`, and need no training.
 
 `ElmanNetworkSystem` of the catalog trains the simple recurrent network of Elman on the temporal XOR stream. Its
 visual draws the loss and the metrics as the first view, and the trained matrices as heat maps through `MatrixVisual`,
 chosen by `('matrix', {})`.
+
+## Errors
+
+The solver checks its settings when the system is prepared. The optimizer is one of `'sgd'`, `'momentum'`,
+`'rmsprop'`, and `'adam'`, and any other raises a `ValidationError`.
+
+```python continuation
+from skcomplex.core.errors import ValidationError
+
+try:
+    System('fitting', systems=[system], solver=solver.set_params(optimizer='lbfgs')).prepare()
+except ValidationError as error:
+    message = str(error)
+message
+```
+
+The message says that the optimizer `'lbfgs'` is not supported and lists the four that are. The fix is one of them,
+such as `optimizer='adam'`, the default.
 
 ## Shaped parameters
 
@@ -152,7 +169,7 @@ doubling, they sit at 2.0, 3.0, and 8.0. A shaped parameter behaves like any par
 - It holds a block of the parameter vector in row-major order.
 - Trajectories read it with its shape, and a schedule, such as the doubling of `W` above, or an experiment sets it
   with its shape.
-- A training interaction trains it when it names it in `trained`.
+- A training trains it when its solver names it in `trained`.
 - The weights of `reduction` read it.
 
 ## Coupling tensors

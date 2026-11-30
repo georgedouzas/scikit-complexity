@@ -9,12 +9,12 @@ import pysd
 import pytest
 
 from skcomplex.core.analysis import loops
-from skcomplex.core.components import Observable
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.engine.translators import SystemDynamicsTranslator
 from skcomplex.core.errors import ConservationError, IncompatibleLawsError, ValidationError
 from skcomplex.core.systems import BaseSystem
+from skcomplex.core.types import Observable
 from skcomplex.systems.general.dynamics import FlowInteraction, StockFlowSystem
 
 REFERENCES = {

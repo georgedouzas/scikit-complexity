@@ -12,10 +12,9 @@ from SALib.analyze import morris as morris_analysis
 from SALib.analyze import sobol as sobol_analysis
 
 from .._tags import ExperimentTags, Tags, carry_tags
-from ..components import Observable
 from ..engine.solvers import BaseSolver
 from ..errors import AnalysisError
-from ..types import Array
+from ..types import Array, Observable
 from ._designs import _get_sensitivity_rows
 from ._runs import _run_experiment, _Scenario
 from ._utils import _check_experiment

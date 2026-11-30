@@ -14,8 +14,8 @@ from sage.all__sagemath_symbolics import Expression
 
 from ..._tags import BackendTags, SolverTags, Tags
 from ...base import BaseConfig
-from ...components import Observable
-from ...components.laws import BaseLaw
+from ...components.interactions import BaseInteraction
+from ...components.laws import BaseLaw, RateLaw, UpdateLaw
 from ...enums import SeverityKind
 from ...errors import (
     LabelError,
@@ -30,6 +30,7 @@ from ...errors import (
     ValidationError,
     ValidationWarning,
 )
+from ...types import Observable
 from ..backends import BaseBackend, NumbaBackend, NumpyBackend
 from ..backends._base import AUTO_MEMBERS
 from ..problems import BaseProblem
@@ -38,6 +39,7 @@ from ..problems._kernel_scope import KernelScope
 from ..problems._reference import Reference
 from ._compilation import Compilation
 from ._issue import Issue
+from ._laws import _FlowTermLaw, _LocalRuleLaw, _OrderedRateLaw, _RuleLaw
 
 FIXES: dict[type[SkcomplexError], tuple[str, str]] = {
     LabelError: ('label', 'Give every child of a system a unique label of letters, digits, and underscores.'),
@@ -598,6 +600,39 @@ class BasePass(BaseConfig[Compilation, None]):
                 The new law, which the compiler reads without checking it again.
         """
         return dataclasses.replace(law, **changes)
+
+    @staticmethod
+    def _get_laws_of(interaction: BaseInteraction, inputs: SimpleNamespace) -> list[BaseLaw]:
+        """Return the laws the engine runs for an interaction on a namespace.
+
+        A rule on a namespace becomes the rule of the agents or of the system, a flow becomes one term per stock, a law
+        on a derivative becomes a law on its state of the order of the derivative, and an update law with a
+        neighbourhood becomes a local rule.
+
+        Args:
+            interaction:
+                The interaction.
+
+            inputs:
+                The namespace of the elements a binding of its roles names.
+
+        Returns:
+            laws:
+                The laws in the forms the engine runs.
+
+        Raises:
+            ValidationError:
+                A flow or a law on a derivative is invalid, named in the message.
+        """
+        laws: list[BaseLaw] = []
+        for law in interaction._get_laws_of(inputs):
+            rule = _RuleLaw._get_rule_of(law, inputs)
+            if rule is not None:
+                laws.append(rule)
+                continue
+            terms = _FlowTermLaw._get_terms(law, interaction.label) if isinstance(law, RateLaw | UpdateLaw) else [law]
+            laws.extend(_LocalRuleLaw._get_lowered(_OrderedRateLaw._get_normalized(term)) for term in terms)
+        return laws
 
     @staticmethod
     def _get_checked_law[L: BaseLaw](law: L) -> L:

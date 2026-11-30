@@ -13,7 +13,7 @@ import scipy.sparse
 import scipy.special
 from sage.all__sagemath_symbolics import SR, atan2, cos, exp, pi, sin, sqrt, tanh, var, vector
 
-from skcomplex.core.components.elements import Element, Period
+from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import ConstraintLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import (
@@ -39,7 +39,7 @@ from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.experiments import sweep
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Period, Role
 
 BACKENDS = (NumpyBackend(), NumbaBackend())
 GAMMA = 0.5

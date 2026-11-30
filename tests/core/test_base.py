@@ -10,7 +10,6 @@ from sklearn.base import clone
 
 from skcomplex.core import errors
 from skcomplex.core.base import BaseConfig
-from skcomplex.core.components import Observable, RoleBinding
 from skcomplex.core.components.base import BaseComponent
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
@@ -18,6 +17,7 @@ from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import series
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
+from skcomplex.core.types import MatrixGroup, Observable
 
 
 class ScalingConfig(BaseConfig):
@@ -79,7 +79,7 @@ def test_bases_list_their_methods():
 
     params = {'get_params', 'set_params', 'get_metadata_routing'}
     assert get_public_methods(BaseConfig) == params | {'get_tags', 'prepare', 'run'}
-    assert get_public_methods(BaseComponent) == params | {'get_tags', 'prepare'}
+    assert get_public_methods(BaseComponent) == params | {'get_tags', 'prepare', 'get_declarations', 'get_declared'}
     assert not issubclass(BaseComponent, BaseConfig)
 
 
@@ -167,11 +167,11 @@ def test_clone_copies_mutable_settings():
 
 
 def test_values_are_plain_frozen_dataclasses():
-    """Test that a role and an observable are frozen dataclasses with no base and neither `prepare` nor `run`."""
-    for value in (RoleBinding, Observable):
+    """Test that an observable and a matrix group are frozen dataclasses with no base, `prepare`, or `run`."""
+    for value in (Observable, MatrixGroup):
         assert value.__bases__ == (object,)
         assert value.__dataclass_params__.frozen
         assert not hasattr(value, 'prepare')
         assert not hasattr(value, 'run')
     with pytest.raises(dataclasses.FrozenInstanceError):
-        RoleBinding().variadic = True
+        Observable('mean', 0).label = 'other'

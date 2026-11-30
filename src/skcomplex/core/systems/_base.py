@@ -14,7 +14,6 @@ import numpy.typing as npt
 from sklearn.base import clone
 
 from .._tags import Tags
-from ..components import Observable
 from ..components.base import BaseComponent
 from ..engine.backends import BaseBackend
 from ..engine.problems import BaseProblem
@@ -24,6 +23,7 @@ from ..engine.runtime._utils import run_problem
 from ..engine.solvers import BaseSolver
 from ..enums import FormKind
 from ..errors import NotPreparedError, ValidationError
+from ..types import Observable
 
 AUTO = 'auto'
 SETTINGS = ('solver', 'backend')

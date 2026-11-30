@@ -6,12 +6,12 @@ import numpy as np
 import pytest
 
 from skcomplex.core.analysis import loops
-from skcomplex.core.components.elements import Element, Quantity
+from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.errors import ConservationError, LabelError, ValidationError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Quantity, Role
 
 RATES = {'births': 0.1, 'deaths': 0.05}
 

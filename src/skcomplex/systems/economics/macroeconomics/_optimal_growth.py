@@ -11,11 +11,11 @@ from types import SimpleNamespace
 from sage.all__sagemath_symbolics import Expression, exp, log, oo
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import ObjectiveLaw
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, OptimalControlSolver
+from ....core.types import Observable
 from ...general.dynamics import DynamicalSystem
 from ...general.dynamics.types import Equations
 

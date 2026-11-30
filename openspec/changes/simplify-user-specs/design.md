@@ -858,6 +858,79 @@ future cases.
   `EvolutionInteraction`, the rules of `ChoiceInteraction` and `ImitationInteraction`, and the neighbours and mode of
   `TopplingInteraction`, and its message ends with "or a frozen dataclass that a subclass handles". The allowed
   values of an `Annotated` argument no longer exclude specs, since no spec ever defined `__contains__`.
+- **Every package holds only its concept (8.3.7).** The laws package holds `BaseLaw` and the seven laws, with
+  `utils`. The interactions package holds `BaseInteraction` and `Interaction`, the elements package `BaseElement` and
+  `Element`, the spaces package the spaces, `Neighborhood` and their bases, and the components root `__init__.py`,
+  `base.py`, `types.py` and the subpackages.
+  - The values users write moved to `skcomplex.core.types`: `Member`, `Period`, `Quantity`, `Tensor`, `MatrixGroup`,
+    `PowerSeries`, `Subshift`, `Call` and `Observable`, with `TENSOR_DIMENSIONS`. Their classes read `SymmetryKind` and
+    `ValidationError`, so the bottom layer of the import contract split in two: `skcomplex.core.types` now sits above
+    `skcomplex.core.enums | skcomplex.core.errors`, which import no module of the project. Sage and SciPy are third
+    party, so `PowerSeries` and `MatrixGroup` fit the layer.
+  - The private law forms went to the engine. `_LinearProgramLaw`, `_LinearObjective`, `_SampleLaw`, `_SiteObjective`,
+    `_RuleLaw`, `_LocalRuleLaw` with its four rule records, `_OrderedRateLaw`, `_OrderedNoiseLaw` and `FlowTermLaw`,
+    renamed `_FlowTermLaw` as a private engine record, live in `engine/compile/_laws.py`. `_BoundaryLaw` lives in
+    `engine/problems/_lowered_kernels.py`, since the backends key their kernels by it and sit below the compile.
+    `_Move` and `_Sampler` live in `engine/problems/_monte_carlo_kernel.py`, `_Draw` in
+    `engine/problems/_draw_recorder.py`, `_TopologyRequest` in `engine/problems/_topology_kernel.py`, and the reduction
+    records in `engine/compile/_compilation.py`, the lowest compile module every reader imports without a cycle.
+  - The engine builds them from public fields. `BaseInteraction._get_laws_of` returns the public laws it states, a
+    rule as the `UpdateLaw` itself, and `BasePass._get_laws_of(interaction, inputs)` turns them into the engine forms:
+    rules through `_RuleLaw._get_rule_of`, flows through `_FlowTermLaw._get_terms`, orders through
+    `_OrderedRateLaw._get_normalized`, and local rules through `_LocalRuleLaw._get_lowered`. The census, the operator
+    compiler and the stability analysis call it. `UpdateLaw` no longer builds a local rule, so its `_get_value` runs
+    no rule and `_check` leaves the rule to the engine. The function `draw` keeps a plain record of each draw in
+    `DRAWS`, `draws_in` returns those records with their arguments and call, and the engine wraps them with
+    `_Draw._get_all_in`. The finders of reductions, neighbourhoods and hyperedges return plain records the same way,
+    wrapped by `_get_all_in` of the engine records. The defaults of a topology request live once in `REQUEST_PARAMS`
+    of `laws/_base.py`, and `_TopologyRequest._get_request_of(law)` builds the request.
+  - `_RealFunction`, the real function of time an interaction turns a real state into, moved to
+    `laws/utils/_history.py` beside the derivatives and lags of states.
+  - `Entry` and `TensorEntries` moved to `engine/problems`, which re-exports them for the systems, the analyses and the
+    tests. The kind of a domain is needed by the components for their tags and by `Entry` for storing values, so it
+    is one public function `get_domain_kind(domain, period=None)` in `core/_tags.py`, re-exported by `skcomplex.core`,
+    since domain kinds are what `SystemTags.domains` hold.
+  - `_FiniteVolumeScheme` moved to `engine/problems/_field_element.py`. `LatticeSpace` no longer builds it, and
+    `_FieldElement` builds it from the plain `scheme` and `scheme_params` of the lattice. `_WienerProcess` moved to
+    `engine/_utils.py`, beside `binding_of`, which builds it from the `WienerProcess` tuple.
+  - The declaration records `_State`, `_Parameter` and `_RoleBinding`, renamed from `RoleBinding`, are private in
+    `components/base.py`, and `_DeclaredVariable` became the plain tuple `(value, declaration)`. The engine, the
+    analyses and the experiments read them through two public methods of `BaseComponent` that return plain data:
+    the class method `get_declarations()` maps every annotated argument to a `Declaration`, a `TypedDict` of
+    `core/types.py` with the `kind`, the `domain_tag` and the fields of the record, and `get_declared()` maps every
+    variable declared from data to `(value, Declaration)`. The engine declares inferred states and parameters with
+    the same plain tuples, and `base.py` alone builds records from them. `get_states()` returns declarations too.
+    The `TypedDict` keeps the engine typed without casts, and it is a plain dict at run time.
+  - `RequirementsResult` stays, as the result of the public method `get_requirements` of interactions. The tags hold
+    law kinds and forms, not the roles of an interaction with the states it reads for its own values, nor the law
+    classes the catalog checks with `isinstance`, so they do not cover it. It moved to `components/types.py`, the
+    module of component types beside its builder, and its roles are `Declaration` dicts.
+  - The convention check `check_concept_packages_hold_only_their_concept` reads the modules of `laws`, `interactions`,
+    `elements` and `spaces` and fails on any class, private ones included, that is not the base of its package or a
+    subclass of it through classes the package defines. `laws/utils` is excepted. At the components root it fails on
+    any class that is not a `Base` class, except the declaration records of `base.py`, which the plan places there,
+    and `types.py`, which holds the component types and protocols. The self-check plants a record in a laws module
+    and a value class at the root and expects both named, and a rule law and a utils class not named.
+  - The other packages were checked. Each engine package holds its concept with the records its classes read or hand
+    back, defined beside them: the solvers with `Step`, `StructureState` and the views of the agent solver, which
+    solvers hand back, and private helpers of one solver (`History`, `EventLocator`, `RenewalClock`), the backends,
+    observers, clocks, translators and visuals, and the problems and compile packages with their records. The analyses
+    hold functions with their results and private records, the experiments functions with their results, and
+    `core/systems` holds `BaseSystem` and `System`. No fix inside a package or along the layers was needed.
+  - For the user, not done since it needs a new package: the helpers `History`, `EventLocator` and `RenewalClock` are
+    no solvers, and a package of solver helpers below `solvers`, or private names in their modules, would leave
+    `solvers` with solvers and the records they hand back alone.
+  - `TrainingInteraction` became the settings of `GradientDescentSolver`: the keyword arguments `system`, `trained`,
+    `loss`, `data`, `optimizer`, `optimizer_params`, `batch_size`, `truncation` and `metrics`, stored unmodified and
+    checked in `_check` with every check the interaction had, and a check that `system` names the nested system. A
+    system trains when its `solver` has the learning form, so a system with `solver='auto'` never trains. The pass
+    compiler asks the learning compiler whether the solver learns, and the learning compiler reads the settings once
+    from `solver.get_params(deep=False)` into the private record `_Training` of its module. `LearningProblem` lost its
+    `training` and `interaction` fields and gained `shape`. The optimizer settings are parameters of the learning
+    problem named `solver.<setting>`, so a schedule `{'solver.learning_rate': f}` changes the learning rate between
+    epochs as `<interaction label>.learning_rate` did, and the reporters are `solver/loss` and `solver/<metric>`. The
+    class, its module and its test module are gone, and the Elman network, the guide pages and the gallery train
+    through the solver with the same numbers.
 
 ## Audit for the scikit-learn way (task 7.1)
 

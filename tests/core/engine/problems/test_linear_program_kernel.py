@@ -4,9 +4,8 @@ import numpy as np
 import pytest
 from scipy import sparse
 
-from skcomplex.core.components import Entry
 from skcomplex.core.engine.enums import LinearProgramBound
-from skcomplex.core.engine.problems import RunState
+from skcomplex.core.engine.problems import Entry, RunState
 from skcomplex.core.engine.problems._linear_program_kernel import (
     LinearProgramKernel,
     _LinearProgram,

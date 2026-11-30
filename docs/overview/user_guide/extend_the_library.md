@@ -242,8 +242,10 @@ message, hasattr(tank, 'free_'), TankElement('tank').prepare().free_
 The message reads "The capacity of TankElement 'tank' is -1.0. Give a positive capacity." The failed tank sets no `free_`, and a
 tank with the default capacity of 10 and level of 1 has 9.0 free. The fix is a positive capacity.
 
-A value such as `RoleBinding` is a plain frozen dataclass, not an estimator, so it has neither `prepare` nor `run`. The
-component that reads it checks it, through the private method `_check` of the value when it has one.
+A value such as `MatrixGroup` is a plain frozen dataclass, not an estimator, so it has neither `prepare` nor `run`. The
+component that reads it checks it, through the private method `_check` of the value when it has one. The states,
+parameters, and roles a component declares are read as plain dicts, the `Declaration` of `skcomplex.core.types`,
+through `get_declarations` of its class and `get_declared` of an instance.
 
 ## Package layout
 
@@ -342,21 +344,25 @@ This section lists the modules that every package of the core shares.
 - `skcomplex.core.types` holds the types that every layer reads, such as arrays, functions, and keys.
 - `skcomplex.core.enums` holds the kinds that every layer reads, such as `DataKind`, `FormKind`, and `ElementKind`.
 - `skcomplex.core.base` holds `BaseConfig`, the base of the engine classes. The frozen values that declare, record, or
-  hold what the classes read derive from no base, and each lives beside the class that reads it, such as `RoleBinding`
-  beside the components.
+  hold what the classes read derive from no base, and each lives beside the class that reads it, such as `Entry` beside
+  the problems of the engine. The values users write, such as `Observable` and `MatrixGroup`, live in
+  `skcomplex.core.types`.
 
 ### The core
 
 This section lists the modules of `skcomplex.core.components`, which defines what a system is and nothing about how it
 runs. They are listed in their import order, so a module imports only the modules above it.
 
-- `types`: the types of the components, such as the targets of laws and the pairings of transfers.
+- `types`: the types of the components, such as the targets of laws and the pairings of transfers, and
+  `RequirementsResult`, what `get_requirements()` of an interaction returns.
 - `base`: `BaseComponent`, the base of every component of a system. It gives parameters, cloning, `get_tags`, the
   capability tags of a component, and `prepare`, and no `run`.
 - `spaces`: the continuous, lattice, network, cell complex, and phase spaces, and their neighbourhoods.
-- `laws`: the `BaseLaw` base and every law. `laws.utils` holds what laws are written with besides Sage, such as
-  `where`, reductions, draws, delays, and calls. The helpers that only the compiler reads, such as `reductions_in`,
-  stay in its private modules, and the engine imports them from there.
+- `laws`: the `BaseLaw` base and the seven laws, nothing else. `laws.utils` holds what laws are written with
+  besides Sage, such as `where`, reductions, draws, delays, and calls. Its finders, such as `reductions_in`, return
+  plain records, and the engine builds its own records from them.
+- The forms the engine runs a law as, such as the rule of agents, the local rule of a lattice, a term of a flow, or a
+  rate on a state of a higher order, live in the engine, which builds them from the public fields of the laws.
 - `elements` and `interactions`: `Element`, which covers one member, many members, and one member per site, and
   `Interaction`, which binds roles, pairs within a neighbourhood, or the edges of a network.
 

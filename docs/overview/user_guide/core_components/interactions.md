@@ -202,129 +202,6 @@ of a public goods game and animals that meet in random encounters form groups in
 
 See the [API entry][skcomplex.core.components.interactions.Interaction] of `Interaction`.
 
-## TrainingInteraction
-
-A `TrainingInteraction` fits the parameters of a nested system to data by gradient steps, as a neural network is
-trained. The nested system runs through the data in its own time, and every step of the outer system is one epoch of
-training. Here a model of a drug in the blood, which keeps a fraction `a` of the drug each hour, learns `a` from a
-series of concentrations that fall to 0.8 of their value each hour.
-
-```python
-import numpy as np
-
-from skcomplex.core.components import Observable
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction, TrainingInteraction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.systems import System
-
-
-def model(label, a):
-    """Return the system of a value that keeps the fraction `a` of itself at every step."""
-    unit = Element('unit', values={'x': 1.0, 'a': a, 'observed': 0.0})
-    keep = Interaction(
-        'keep',
-        roles={'target': 'unit'},
-        laws=lambda s: [UpdateLaw(s.target.x, s.target.a * s.target.x)],
-    )
-    return System(label, elements=[unit], interactions=[keep])
-
-
-squared_error = Observable('error', lambda s: (s.unit.x - s.unit.observed) ** 2)
-series = 0.8 ** np.arange(1, 11)
-fit = TrainingInteraction(
-    'fit',
-    system='blood',
-    trained=['unit.a'],
-    loss=squared_error,
-    data={'values': {'unit.observed': series[np.newaxis]}},
-    optimizer_params={'learning_rate': 0.05},
-    batch_size=1,
-)
-fitting = System('fitting', systems=[model('blood', 0.5)], interactions=[fit], random_state=0).prepare()
-trajectory = fitting.simulate(until=100)
-round(float(trajectory.get_values('blood/unit.a')[-1]), 3), bool(trajectory.get_values('fit/loss')[-1] < 1e-6)
-```
-
-After 100 epochs the factor is 0.8 and the loss is below `1e-6`. The training names the parameter `unit.a` it fits in
-`trained`. The `values` of its `data` map the value `unit.observed` to one sequence of ten values, and the loss is the mean squared
-error over the steps.
-
-The same class fits the monthly interest factor of a savings account from twelve monthly balances that grow by 1
-percent a month.
-
-```python continuation
-balances = 1.01 ** np.arange(1, 13)
-fit = TrainingInteraction(
-    'fit',
-    system='account',
-    trained=['unit.a'],
-    loss=squared_error,
-    data={'values': {'unit.observed': balances[np.newaxis]}},
-    optimizer_params={'learning_rate': 0.005},
-    batch_size=1,
-)
-fitting = System('fitting', systems=[model('account', 1.0)], interactions=[fit], random_state=0).prepare()
-round(float(fitting.simulate(until=100).get_values('account/unit.a')[-1]), 4)
-```
-
-The factor reaches 1.01. A real study would hold out part of the data and record a metric on it with `metrics`.
-
-**How the engine runs it.** The interaction states no laws of its own. The compiler finds it in the system, and
-`GradientDescentSolver` reads its settings, unrolls the nested system over each batch of sequences with JAX,
-differentiates the loss with respect to the trained parameters, and takes one step of the optimizer. The trajectory
-records the trained parameters under their paths in the nested system, such as `account/unit.a`, and the mean loss of
-each epoch as `fit/loss`.
-
-**How it combines.** The role `system` binds a nested system, which runs, is analysed, and is drawn alone before or
-after training. The hyperparameters of the optimizer, such as `learning_rate`, are parameters of the interaction, so a
-schedule of the run changes them between epochs.
-[Learning by gradient steps](../build_a_custom_system/learning_by_gradient_steps.md) explains the data, the losses,
-and the truncation of the gradient in full.
-
-**Limits and errors.** The nested system must be differentiable, written with symbolic laws and without noise, jumps,
-or agent rules. The optimizer is one of `'sgd'`, `'momentum'`, `'rmsprop'`, and `'adam'`, and `prepare` raises a
-`ValidationError` for any other.
-
-```python continuation
-from skcomplex.core.errors import ValidationError
-
-try:
-    wrong = {'loss': squared_error, 'data': fit.data, 'optimizer': 'lbfgs'}
-    TrainingInteraction('fit', system='account', trained=['unit.a'], **wrong).prepare()
-except ValidationError as error:
-    message = str(error)
-message
-```
-
-The message says that the optimizer `'lbfgs'` is not supported and lists the four that are. The fix is one of them,
-such as `optimizer='adam'`, the default.
-
-**A field realization.** A field fixes the optimizer and the loss, such as the training of a network by stochastic
-gradient descent on its squared error.
-
-```python continuation
-class SquaredErrorTrainingInteraction(TrainingInteraction):
-    def __init__(self, label, *, system, trained, data, optimizer_params=None):
-        super().__init__(
-            label,
-            system=system,
-            trained=trained,
-            loss=squared_error,
-            data=data,
-            optimizer='sgd',
-            optimizer_params=optimizer_params,
-        )
-
-
-SquaredErrorTrainingInteraction('fit', system='account', trained=['unit.a'], data=fit.data).optimizer
-```
-
-The training uses the optimizer `'sgd'`.
-
-See its [fact sheet](../../../components/interactions.md#traininginteraction)
-and its [API entry][skcomplex.core.components.interactions.TrainingInteraction].
-
 ## BaseInteraction
 
 `BaseInteraction` is the abstract base of every interaction. A new kind of interaction that runs its laws in a way of
@@ -332,12 +209,12 @@ its own derives from it. Every other interaction of your own derives from `Inter
 above.
 
 ```python
-from skcomplex.core.components.interactions import BaseInteraction, Interaction, TrainingInteraction
+from skcomplex.core.components.interactions import BaseInteraction, Interaction
 
-issubclass(Interaction, BaseInteraction), issubclass(TrainingInteraction, BaseInteraction)
+issubclass(Interaction, BaseInteraction)
 ```
 
-Both are subclasses of `BaseInteraction`.
+`Interaction` is a subclass of `BaseInteraction`.
 
 See its [fact sheet](../../../components/interactions.md#baseinteraction)
 and its [API entry][skcomplex.core.components.interactions.BaseInteraction].

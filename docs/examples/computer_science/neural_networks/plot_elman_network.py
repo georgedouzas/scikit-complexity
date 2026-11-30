@@ -15,9 +15,9 @@ on those bits toward 0, while the error on the random bits stays at 0.25, the er
 import matplotlib.pyplot as plt
 import numpy as np
 
-from skcomplex.core.components import Observable
 from skcomplex.core.engine.backends import NumpyBackend
 from skcomplex.core.engine.viz import RerunObserver
+from skcomplex.core.types import Observable
 from skcomplex.systems.computer_science.neural_networks import ElmanNetworkSystem
 
 SYSTEM = 'elman_network'
@@ -45,8 +45,8 @@ def errors_by_position(frame, bits):
     net = ElmanNetworkSystem().prepare().system_.systems[0]
     for interaction, name in zip(net.interactions, ('D', 'A', 'W'), strict=True):
         interaction.set_params(**{name: trajectory.get_values(f'net/{interaction.label}.{name}')[frame]})
-    net.elements[1].set_params(values={'b': trajectory.get_values('net/hidden.b')[frame]})
-    net.elements[2].set_params(values={'c': trajectory.get_values('net/outputs.c')[frame]})
+    net.elements[1].set_params(b=trajectory.get_values('net/hidden.b')[frame])
+    net.elements[2].set_params(c=trajectory.get_values('net/outputs.c')[frame])
     schedule = {'inputs.x': lambda t: bits[round(t)], 'outputs.target': lambda t: bits[round(t)]}
     error = Observable('error', group='outputs', kind='sum', expression=squared_error)
     net.set_params(backend=NumpyBackend()).prepare()
@@ -61,7 +61,7 @@ stream = rng.integers(0, 2, 600).astype(float)
 stream[2::3] = np.logical_xor(stream[0::3], stream[1::3])
 fig, (losses, positions) = plt.subplots(1, 2, figsize=(10, 4))
 for name in ('loss', 'xor_error', 'random_error'):
-    losses.plot(trajectory.times, trajectory.get_values(f'training/{name}'), label=name)
+    losses.plot(trajectory.times, trajectory.get_values(f'solver/{name}'), label=name)
 losses.set_xlabel('epoch')
 losses.set_ylabel('mean squared error')
 losses.set_title('Training')

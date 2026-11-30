@@ -14,14 +14,13 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import Expression, cos, oo, sin, sqrt
 from sage.sets.real_set import RealSet
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, ScipyODESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ..common.mechanics import LagrangianInteraction
 
 COORDINATES = ('u', 'theta', 'v', 'phi', 'psi')

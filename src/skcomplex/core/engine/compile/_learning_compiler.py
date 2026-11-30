@@ -6,6 +6,7 @@
 import dataclasses
 from collections import defaultdict
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import cast
 
@@ -13,19 +14,20 @@ import jax.numpy as jnp
 import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression
+from sage.sets.real_set import RealSet
 from sklearn.base import clone
 
-from ...components import Entry, Observable
-from ...components.interactions import TrainingInteraction
+from ...base import BaseConfig
 from ...components.laws import ConstraintLaw, RateLaw, UpdateLaw
-from ...enums import FormKind
+from ...enums import FormKind, OptimizerKind
 from ...errors import SkcomplexError, SolverError, ValidationError
+from ...types import Observable
 from .._utils import symbol, symbols_of
 from ..backends import BaseBackend, JaxBackend
-from ..problems import BaseProblem, Layout, Problem
+from ..problems import BaseProblem, Entry, Layout, Problem
 from ..problems._composite_system import _CompositeSystem
 from ..problems._expression_printer import ExpressionPrinter
-from ..problems._learning_problem import LearningProblem
+from ..problems._learning_problem import OPTIMIZERS, SETTING_DOMAINS, SOLVER_PATH, LearningProblem
 from ..types import TracedArray, TracedFunction
 from ._base import BaseCompiler
 from ._compilation import Compilation
@@ -41,12 +43,30 @@ REDUCTIONS = ('sum', 'mean', 'max', 'min', 'var', 'count')
 type TracedRead = Callable[[TracedArray, TracedArray], TracedArray]
 
 
-class _LearningCompiler(BaseCompiler):
-    """Compiler of a system whose training interaction trains a nested system.
+@dataclass(frozen=True)
+class _Training:
+    """The settings of a solver that trains a nested system, read from its parameters.
 
-    It compiles into a `LearningProblem`. It compiles the nested system with the compiler `inner` on the JAX
-    backend, checks the trained parameters, the dataset, the loss, and the metrics against the problem of that system,
-    and lowers the loss and the metrics to pure JAX functions of its states and parameters.
+    They are the path of the nested system, the trained parameters, the loss and the metrics, the dataset, the value and
+    the domain of every setting of the optimizer, and the number of sequences and of inner steps of the dataset.
+    """
+
+    system: str
+    trained: tuple[str, ...]
+    loss: Observable
+    metrics: tuple[Observable, ...]
+    data: Mapping[str, object]
+    hyperparameters: dict[str, tuple[float, RealSet]]
+    shape: tuple[int, int]
+
+
+class _LearningCompiler(BaseCompiler):
+    """Compiler of a system whose solver trains a nested system.
+
+    It compiles into a `LearningProblem`. It reads the settings of the training from the parameters of the solver,
+    compiles the nested system with the compiler `inner` on the JAX backend, checks the trained parameters, the
+    dataset, the loss, and the metrics against the problem of that system, and lowers the loss and the metrics to pure
+    JAX functions of its states and parameters.
 
     Args:
         inner:
@@ -57,14 +77,14 @@ class _LearningCompiler(BaseCompiler):
             on `JaxBackend` to be differentiated.
 
         solver:
-            The solver, which must be `None` or a solver of the learning form.
+            The solver of the learning form, whose parameters hold the settings of the training.
 
         observables:
             The observables of the run, which a system that trains does not record.
 
     Attributes:
         training_:
-            The training interaction of the prepared system.
+            The settings of the training, read from the solver, or `None` before they are checked.
 
         inner_:
             The problem of the nested system, or `None` before it compiles.
@@ -79,7 +99,7 @@ class _LearningCompiler(BaseCompiler):
             The pure JAX functions of the loss and the metrics, by `'loss'` and the label of every metric.
     """
 
-    training_: TrainingInteraction | None
+    training_: _Training | None
     inner_: Problem | None
     backend_: JaxBackend
     step_: TracedFunction
@@ -96,12 +116,31 @@ class _LearningCompiler(BaseCompiler):
         self.inner = inner
 
     @staticmethod
-    def _find_training(system: _CompositeSystem) -> TrainingInteraction | None:
-        """Return the training interaction of a system.
+    def _is_learning(solver: object) -> bool:
+        """Return whether the tags of a solver show the learning form."""
+        return solver is not None and BaseCompiler._get_solver_tags(solver).form == FormKind.LEARNING
 
-        It is `None` for a system that does not train.
+    @staticmethod
+    def _get_training(solver: BaseConfig[LearningProblem, object]) -> _Training:
+        """Return the settings of the training in the parameters of a solver.
+
+        The defaults of `OPTIMIZERS` fill the settings of the optimizer that are not given.
         """
-        return next((item for item in system.interactions if isinstance(item, TrainingInteraction)), None)
+        params = solver.get_params(deep=False)
+        optimizer = OptimizerKind(params['optimizer'])
+        settings = {**OPTIMIZERS[optimizer], **(params['optimizer_params'] or {})}
+        data = cast(Mapping[str, object], params['data'])
+        values = cast(Mapping[str, object], data['values'])
+        shape = np.shape(cast(npt.ArrayLike, next(iter(values.values()))))
+        return _Training(
+            params['system'],
+            tuple(params['trained']),
+            params['loss'],
+            tuple(params['metrics']),
+            data,
+            {name: (float(value), SETTING_DOMAINS[name]) for name, value in settings.items()},
+            (int(shape[0]), int(shape[1])),
+        )
 
     @staticmethod
     def _find_system(system: _CompositeSystem, path: str) -> _CompositeSystem | None:
@@ -111,20 +150,16 @@ class _LearningCompiler(BaseCompiler):
             found = next((item for item in found.systems if item.label == label), None) if found is not None else None
         return found
 
-    def _get_setting_issues(self, system: _CompositeSystem, training: TrainingInteraction) -> list[Issue]:
-        """Return the issues of the time and the solver of a system that trains."""
-        issues = []
-        if system.time is not None and system.time != 'discrete':
-            message = f'The training {training.label} needs discrete time, one step per epoch, not {system.time} time.'
-            fix = 'Train the system on laws that step, such as update laws.'
-            issues.append(Issue('law-time', training.label, message, fix))
-        if self.solver is not None and self._get_solver_tags(self.solver).form != FormKind.LEARNING:
-            message = f'The solver {type(self.solver).__name__} does not train. Use GradientDescentSolver.'
-            fix = 'Pass `solver=GradientDescentSolver()`, or no solver.'
-            issues.append(Issue('solver-unsupported', system.label, message, fix, error=SolverError))
-        return issues
+    @staticmethod
+    def _get_time_issues(system: _CompositeSystem) -> list[Issue]:
+        """Return the issue of a system that trains in a time other than discrete."""
+        if system.time is None or system.time == 'discrete':
+            return []
+        message = f'The training of {system.label} needs discrete time, one step per epoch, not {system.time} time.'
+        fix = 'Train the system on laws that step, such as update laws.'
+        return [Issue('law-time', SOLVER_PATH, message, fix)]
 
-    def _get_differentiable_issues(self, system: _CompositeSystem, training: TrainingInteraction) -> list[Issue]:
+    def _get_differentiable_issues(self, system: _CompositeSystem, training: _Training) -> list[Issue]:
         """Return the laws of the nested system that the JAX backend cannot differentiate."""
         compiler = clone(self.inner).set_params(trained=tuple(training.trained)).prepare(system)
         compilation = getattr(compiler, 'compilation_', None)
@@ -142,10 +177,10 @@ class _LearningCompiler(BaseCompiler):
                 'laws.'
             )
             fix = 'Write the nested system with rate, update, or equation laws of symbolic expressions.'
-            issues.append(Issue('learning-not-differentiable', training.label, message, fix))
+            issues.append(Issue('learning-not-differentiable', SOLVER_PATH, message, fix))
         return issues
 
-    def _compile_inner(self, system: _CompositeSystem, training: TrainingInteraction) -> list[Issue]:
+    def _compile_inner(self, system: _CompositeSystem, training: _Training) -> list[Issue]:
         """Compile the nested system into `inner_`, and return the issues that stop it."""
         self.inner_, self.backend_ = None, JaxBackend()
         compiler = clone(self.inner).set_params(backend=self.backend_, trained=tuple(training.trained)).prepare(system)
@@ -154,11 +189,11 @@ class _LearningCompiler(BaseCompiler):
         try:
             problem = compiler.run().problem_
         except SkcomplexError as error:
-            return [self._get_issue_of(error, training.label, 'learning-not-differentiable', 'Write symbolic laws.')]
+            return [self._get_issue_of(error, SOLVER_PATH, 'learning-not-differentiable', 'Write symbolic laws.')]
         if not isinstance(problem, Problem) or problem.form not in INNER_FORMS:
             message = f'The nested system {training.system} compiles to a {problem.form}, which learning cannot unroll.'
             fix = 'Train a discrete map or ordinary differential equations.'
-            return [Issue('learning-not-differentiable', training.label, message, fix)]
+            return [Issue('learning-not-differentiable', SOLVER_PATH, message, fix)]
         self.inner_, self.step_ = problem, self._get_phased_step(compiler)
         return []
 
@@ -200,7 +235,7 @@ class _LearningCompiler(BaseCompiler):
         return phased
 
     @staticmethod
-    def _get_adaptive_names(problem: Problem, training: TrainingInteraction) -> set[str]:
+    def _get_adaptive_names(problem: Problem, training: _Training) -> set[str]:
         """Return the names of the adaptive parameters of a problem.
 
         They are the adaptive parameters of its elements and the parameters the training names, which the compilation
@@ -208,7 +243,7 @@ class _LearningCompiler(BaseCompiler):
         """
         return set(problem.adaptive_parameters) | (set(training.trained) & set(problem.states.names))
 
-    def _get_trained_issues(self, problem: Problem, training: TrainingInteraction) -> list[Issue]:
+    def _get_trained_issues(self, problem: Problem, training: _Training) -> list[Issue]:
         """Return the trained paths that are not adaptive parameters of the nested system.
 
         This includes the paths that are not parameters at all.
@@ -220,34 +255,34 @@ class _LearningCompiler(BaseCompiler):
             if path in adaptive:
                 continue
             message = (
-                f'{training.label} trains {path}, which is not a parameter of {training.system}. Its parameters are '
+                f'The solver trains {path}, which is not a parameter of {training.system}. Its parameters are '
                 f'{", ".join(parameters)}.'
             )
             fix = 'Name a parameter of the nested system by its dotted path.'
-            issues.append(Issue('learning-trained-path', training.label, message, fix))
+            issues.append(Issue('learning-trained-path', SOLVER_PATH, message, fix))
         return issues
 
     @staticmethod
-    def _get_shape_issue(training: TrainingInteraction, path: str, expected: object, given: object) -> Issue:
+    def _get_shape_issue(training: _Training, path: str, expected: object, given: object) -> Issue:
         """Return the issue of a dataset array whose shape does not fit."""
-        message = f'The dataset of {training.label} gives {path} the shape {given}, but it needs {expected}.'
+        message = f'The dataset of the solver gives {path} the shape {given}, but it needs {expected}.'
         fix = 'Give every array the shape (sequences, steps) followed by the shape of its parameter.'
-        return Issue('learning-data-shape', training.label, message, fix)
+        return Issue('learning-data-shape', SOLVER_PATH, message, fix)
 
-    def _get_data_issues(self, problem: Problem, training: TrainingInteraction) -> list[Issue]:
+    def _get_data_issues(self, problem: Problem, training: _Training) -> list[Issue]:
         """Return the dataset arrays that do not fit.
 
         An array does not fit by its path, number of sequences and steps, or trailing shape.
         """
         data = cast(Mapping[str, npt.ArrayLike], training.data['values'])
-        sequences, steps = training._get_shape()
+        sequences, steps = training.shape
         times = cast(npt.ArrayLike | None, training.data.get('times'))
         issues = []
         for path, values in data.items():
             if not problem.parameters.has(path):
-                message = f'The dataset of {training.label} sets {path}, which is no parameter of {training.system}.'
+                message = f'The dataset of the solver sets {path}, which is no parameter of {training.system}.'
                 fix = f'Set parameters of the nested system, such as {", ".join(problem.parameters.names[:3])}.'
-                issues.append(Issue('learning-data-shape', training.label, message, fix))
+                issues.append(Issue('learning-data-shape', SOLVER_PATH, message, fix))
                 continue
             expected = (sequences, steps, *problem.parameters.get_entry(path).shape)
             if np.shape(values) != expected:
@@ -257,8 +292,8 @@ class _LearningCompiler(BaseCompiler):
         labels = {'loss', *(item.label for item in training.metrics)}
         for label, array in weights.items():
             if label not in labels:
-                message = f'The dataset of {training.label} weights {label}, which is neither the loss nor a metric.'
-                issues.append(Issue('learning-data-shape', training.label, message, 'Weight the loss or a metric.'))
+                message = f'The dataset of the solver weights {label}, which is neither the loss nor a metric.'
+                issues.append(Issue('learning-data-shape', SOLVER_PATH, message, 'Weight the loss or a metric.'))
             elif array is not None and np.shape(array) != (sequences, steps):
                 issues.append(
                     self._get_shape_issue(training, f'the weights of {label}', (sequences, steps), np.shape(array)),
@@ -376,7 +411,7 @@ class _LearningCompiler(BaseCompiler):
 
         return reduced
 
-    def _measure_issues(self, problem: Problem, training: TrainingInteraction) -> list[Issue]:
+    def _measure_issues(self, problem: Problem, training: _Training) -> list[Issue]:
         """Lower the loss and metrics into `measures_` and return the failing observables.
 
         They are the observables that read missing variables.
@@ -388,7 +423,7 @@ class _LearningCompiler(BaseCompiler):
                 self.measures_[label] = self._measure_of(problem, observable)
             except ValidationError as error:
                 fix = 'Read states and parameters of the nested system in the loss and the metrics.'
-                issues.append(Issue('learning-unknown-observable', training.label, str(error), fix))
+                issues.append(Issue('learning-unknown-observable', SOLVER_PATH, str(error), fix))
         return issues
 
     def _get_issues(self, system: _CompositeSystem) -> list[Issue]:
@@ -404,21 +439,23 @@ class _LearningCompiler(BaseCompiler):
             issues:
                 The issues, in the order they were found.
         """
-        self.training_, self.inner_ = self._find_training(system), None
-        training = self.training_
-        if training is None:
-            message = f'The system {system.label} holds no training interaction.'
-            return [Issue('compiler', system.label, message, 'Compile it with PassCompiler.')]
+        self.training_, self.inner_ = None, None
+        if not self._is_learning(self.solver):
+            message = f'The solver of the system {system.label} does not train. Use GradientDescentSolver.'
+            fix = 'Pass `solver=GradientDescentSolver(...)` with the settings of the training.'
+            return [Issue('solver-unsupported', system.label, message, fix, error=SolverError)]
+        solver = cast(BaseConfig[LearningProblem, object], self.solver)
         try:
-            training.prepare()
+            solver._check()
         except ValidationError as error:
-            return [self._get_issue_of(error, training.label, 'value', 'Correct the training interaction.')]
-        issues = self._get_setting_issues(system, training)
+            return [self._get_issue_of(error, SOLVER_PATH, 'value', 'Correct the settings of the solver.')]
+        self.training_ = training = self._get_training(solver)
+        issues = self._get_time_issues(system)
         trained = self._find_system(system, training.system)
         if trained is None:
-            message = f'{training.label} trains {training.system}, which is not a nested system of {system.label}.'
-            fix = f'Bind `system` to one of {", ".join(item.label for item in system.systems) or "no nested system"}.'
-            return [*issues, Issue('learning-system', training.label, message, fix)]
+            message = f'The solver trains {training.system}, which is not a nested system of {system.label}.'
+            fix = f'Set `system` to one of {", ".join(item.label for item in system.systems) or "no nested system"}.'
+            return [*issues, Issue('learning-system', SOLVER_PATH, message, fix)]
         stops = self._get_differentiable_issues(trained, training) or self._compile_inner(trained, training)
         if stops or self.inner_ is None:
             return [*issues, *stops]
@@ -429,7 +466,7 @@ class _LearningCompiler(BaseCompiler):
     def _get_layouts(
         self,
         problem: Problem,
-        training: TrainingInteraction,
+        training: _Training,
     ) -> tuple[Layout, Layout, tuple[str, ...]]:
         """Return the layouts of the trained parameters and hyperparameters.
 
@@ -442,8 +479,8 @@ class _LearningCompiler(BaseCompiler):
             states.append(dataclasses.replace(entry, name=f'{training.system}/{name}', start=start))
             start += entry.size
         parameters = tuple(
-            Entry(f'{training.label}.{name}', index, (), domain)
-            for index, (name, (_, domain)) in enumerate(training._get_hyperparameters().items())
+            Entry(f'{SOLVER_PATH}.{name}', index, (), domain)
+            for index, (name, (_, domain)) in enumerate(training.hyperparameters.items())
         )
         return Layout(tuple(states)), Layout(parameters), trained
 
@@ -467,7 +504,7 @@ class _LearningCompiler(BaseCompiler):
             [np.asarray(problem.states.read(problem.initial_state, name), dtype=float).ravel() for name in trained],
         )
         hyperparameters = {entry.name.rpartition('.')[2]: entry.name for entry in parameters.entries}
-        values = np.array([value for value, _ in training._get_hyperparameters().values()], dtype=float)
+        values = np.array([value for value, _ in training.hyperparameters.values()], dtype=float)
         step = self.step_
         learning = LearningProblem(
             FormKind.LEARNING,
@@ -479,8 +516,7 @@ class _LearningCompiler(BaseCompiler):
             system=self.system_,
             inner=problem,
             trained_system=training.system,
-            training=training.label,
-            interaction=training,
+            shape=training.shape,
             trained=trained,
             hyperparameters=hyperparameters,
             step=step,

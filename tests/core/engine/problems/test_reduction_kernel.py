@@ -10,8 +10,7 @@ import pytest
 import scipy.sparse
 from sage.all__sagemath_symbolics import cos, heaviside, sin, tanh
 
-from skcomplex.core.components import Observable
-from skcomplex.core.components.elements import Element, Period
+from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import reduction
@@ -19,7 +18,7 @@ from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.problems._reduction_kernel import ReductionKernel
 from skcomplex.core.errors import RoleError, ValidationError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Observable, Period, Role
 
 RNG = np.random.default_rng(0)
 

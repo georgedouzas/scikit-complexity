@@ -17,13 +17,12 @@ from sage.all__sagemath_symbolics import Expression, cos, oo
 from sage.sets.real_set import RealSet
 
 from ....core import systems
-from ....core.components import Observable
-from ....core.components.elements import Element, Period
+from ....core.components.elements import Element
 from ....core.components.laws.utils import neighbors, where
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MetropolisSolver
-from ....core.types import Indices, Role
+from ....core.types import Indices, Observable, Period, Role
 from ..common.spins import IsingSamplingInteraction, IsingSpinElement, SpinSamplingInteraction
 
 

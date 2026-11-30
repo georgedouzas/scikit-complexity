@@ -7,10 +7,10 @@ from types import SimpleNamespace
 
 from sage.all__sagemath_symbolics import Expression, pi
 
-from ....core.components import Observable
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, ScipyODESolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 from ...general.reactions import ReactionInteraction
 from ..common.kinetics import CompartmentElement
 from ..common.pharmacokinetics import DosingInteraction

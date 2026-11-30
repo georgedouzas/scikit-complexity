@@ -10,14 +10,14 @@ import numpy as np
 from sage.all__sagemath_symbolics import RR, SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components import Entry
 from ...components.laws import BaseLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from ...components.laws._boundary import _BoundaryLaw
 from ...errors import PipelineError, ValidationError
 from .._utils import symbol, vector
 from ..enums import ReadKind
+from ..problems import Entry
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._kernel_scope import KernelScope
+from ..problems._lowered_kernels import _BoundaryLaw
 from ..problems._reference import Reference
 from ._base import BasePass
 from ._compilation import Compilation, _Declarations, _DelayedState

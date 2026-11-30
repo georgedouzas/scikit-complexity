@@ -19,17 +19,16 @@ from sklearn.base import clone
 
 from ..._tags import SystemTags, Tags, check_compatible
 from ...base import BaseConfig
-from ...components import Entry, Observable
 from ...enums import FormKind, NoiseKind
 from ...errors import CapacityError, ParameterError, SimulationError, TagError, ValidationError
-from ...types import Array
+from ...types import Array, Observable
 from .. import solvers
 from ..backends import BaseBackend
 from ..compile import BaseCompiler
 from ..compile._compilation import Compilation
 from ..compile._observables import ObservableEvaluator
 from ..compile._pass_compiler import PassCompiler
-from ..problems import BaseProblem, Frame, Layout, Problem
+from ..problems import BaseProblem, Entry, Frame, Layout, Problem
 from ..problems._composite_system import _CompositeSystem
 from ..problems._draw_recorder import DrawRecorder
 from ..problems._group_element import _GroupElement

@@ -13,9 +13,7 @@ from sage.modules.free_module_element import FreeModuleElement
 
 from ...components.interactions import BaseInteraction
 from ...components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from ...components.laws._reduction import _Reduction
 from ...components.laws.utils import maximum, minimum, where
-from ...components.laws.utils._reductions import reductions_in
 from ...components.spaces import NetworkSpace
 from ...errors import RoleError, ValidationError
 from ...types import Indices
@@ -23,7 +21,7 @@ from .._utils import vector
 from ..enums import ReadKind
 from ..problems._kernel_scope import KernelScope
 from ._base import BasePass
-from ._compilation import ACTIVE, MEMBERS, _Block, _Node
+from ._compilation import ACTIVE, MEMBERS, _Block, _Node, _Reduction
 
 MEMBER_LAWS = 'member'
 HYPEREDGE_LAWS = 'hyperedge'
@@ -648,7 +646,7 @@ class HyperedgeTables:
         """
         expansions: dict[Expression, Expression] = {}
         for expression in expressions:
-            for reduction in reductions_in(expression):
+            for reduction in _Reduction._get_all_in(expression):
                 inner = HyperedgeTables._get_expansions_over(slots, [reduction.argument])
                 over = reduction.over
                 if (over is not None and over in slots) or (

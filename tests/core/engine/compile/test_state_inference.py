@@ -16,8 +16,7 @@ from scipy.special import ive
 from shapely import box
 
 from skcomplex.core.analysis import alignment, displacement
-from skcomplex.core.components import Observable
-from skcomplex.core.components.elements import Element, Member, Period, Quantity
+from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import (
     BaseLaw,
@@ -49,7 +48,7 @@ from skcomplex.core.engine.runtime import ConservationObserver
 from skcomplex.core.engine.solvers import AgentView, BaseSolver, RungeKuttaSolver, SplitSolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Member, Observable, Period, Quantity, Role
 from skcomplex.systems.mathematics.networks import TriadicPercolationSystem
 
 from ....conftest import _queue_run

@@ -43,7 +43,7 @@ class JumpTrajectoriesSolver(OperatorSolver):
     Examples:
         >>> import numpy as np
         >>> from sage.all__sagemath_symbolics import SR
-        >>> from skcomplex.core.components import Observable
+        >>> from skcomplex.core.types import Observable
         >>> from skcomplex.core.components.interactions import Interaction
         >>> from skcomplex.core.components.laws.utils import local_operator
         >>> from skcomplex.core.types import Role

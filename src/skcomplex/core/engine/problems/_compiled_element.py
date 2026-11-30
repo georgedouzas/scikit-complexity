@@ -10,10 +10,9 @@ from dataclasses import dataclass, field
 
 from sage.all__sagemath_symbolics import RR
 
-from ...components import MatrixGroup
 from ...components.elements import Element
 from ...enums import VariableKind
-from ...types import Visual
+from ...types import MatrixGroup, Visual
 from ._group_element import _GroupElement
 
 

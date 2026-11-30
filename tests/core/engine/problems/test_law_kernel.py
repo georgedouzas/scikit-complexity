@@ -4,16 +4,16 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import SR
 
-from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import Call, JumpLaw, RateLaw, UpdateLaw
+from skcomplex.core.components.laws import JumpLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import divergence, draw, reduction, where
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import BackendWarning, ValidationError
 from skcomplex.core.systems import System
+from skcomplex.core.types import Call, Observable
 
 STEPS = 2000
 MATRIX = [[0.9, 0.1], [0.4, 0.6]]

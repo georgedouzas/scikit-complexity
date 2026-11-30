@@ -4,7 +4,6 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
@@ -12,6 +11,7 @@ from skcomplex.core.components.laws.utils import periodic_guard, pulse_train, se
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
+from skcomplex.core.types import Observable
 
 
 def _rate_system(label, state, rate, backend='auto', size=None, **values):

@@ -11,8 +11,8 @@ from sklearn.base import clone
 
 from ..._tags import Tags
 from ...base import BaseConfig
-from ...components import Observable
 from ...errors import ValidationError
+from ...types import Observable
 from ..backends import BaseBackend, NumpyBackend
 from ..compile import BaseCompiler
 from ..problems import BaseProblem

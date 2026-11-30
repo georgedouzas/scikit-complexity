@@ -8,12 +8,11 @@ from dataclasses import replace
 
 from ..._tags import BackendTags, Tags
 from ...components.laws import JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from ...components.laws._boundary import _BoundaryLaw
 from ...enums import FormKind
 from ...errors import ValidationError
 from ...types import VectorFunction
 from ..problems._law_kernel import LawKernel
-from ..problems._lowered_kernels import LoweredKernels
+from ..problems._lowered_kernels import LoweredKernels, _BoundaryLaw
 from ..problems._neighborhood_kernel import _ReductionSchedule
 from ._base import BaseBackend, _LoweredFunctions
 

@@ -20,10 +20,8 @@ from sklearn.base import clone
 
 from ..._tags import STOCHASTIC_LAWS, SystemTags, Tags, check_compatible
 from ...base import BaseConfig
-from ...components import Entry, Observable, RoleBinding
 from ...components.elements import BaseElement
 from ...components.interactions import BaseInteraction
-from ...components.interactions._wiener_process import _WienerProcess
 from ...components.laws import (
     ConstraintLaw,
     JumpLaw,
@@ -32,16 +30,9 @@ from ...components.laws import (
     RateLaw,
     UpdateLaw,
 )
-from ...components.laws._draw import RELAXED_KINDS
-from ...components.laws._flow_term import FlowTermLaw
-from ...components.laws._linear_program import _LinearProgramLaw
-from ...components.laws._reduction import _NeighborReduction, _Reduction
-from ...components.laws._sample import _SampleLaw
-from ...components.laws._topology_request import _TopologyRequest
 from ...components.laws.utils._cells import cell_operations_in
-from ...components.laws.utils._draws import draws_in
+from ...components.laws.utils._draws import RELAXED_KINDS
 from ...components.laws.utils._phase import COORDINATE_PREFIX
-from ...components.laws.utils._reductions import hyperedges_in, neighborhoods_in, reductions_in
 from ...components.spaces import (
     BaseNeighborhood,
     BaseSpace,
@@ -68,23 +59,32 @@ from ...errors import (
     TagError,
     ValidationError,
 )
-from ...types import Array, ProcessKey, VectorFunction
-from .._utils import binding_of, bound_labels, declarations_of, default_of, symbol
+from ...types import Array, Declaration, Observable, ProcessKey, VectorFunction
+from .._utils import _WienerProcess, binding_of, bound_labels, declarations_of, default_of, symbol
 from ..backends import BaseBackend
 from ..compile._laws import _BilinearLaw
-from ..problems import BaseProblem, CompiledElement, Problem
+from ..problems import BaseProblem, CompiledElement, Entry, Problem
 from ..problems._composite_system import _CompositeSystem
+from ..problems._draw_recorder import _Draw
 from ..problems._field_element import _FieldElement
 from ..problems._group_element import _GroupElement
 from ..problems._layout import Layout
 from ..problems._neighborhood_kernel import NeighborhoodKernel
 from ..problems._partition import Partition
-from ..problems._topology_kernel import TopologyKernel
+from ..problems._topology_kernel import TopologyKernel, _TopologyRequest
 from ._base import FIXES, BaseCompiler, BasePass
 from ._cells import DEGREES
 from ._census import CensusPass
 from ._check_fractional_noise import BROWNIAN_HURST
-from ._compilation import Compilation, _Census, _CensusRecord, _Node
+from ._compilation import (
+    Compilation,
+    _Census,
+    _CensusRecord,
+    _HyperedgeReduction,
+    _NeighborReduction,
+    _Node,
+    _Reduction,
+)
 from ._compile_encounters import CompileEncountersPass
 from ._conserved_noise import ConservedNoisePass
 from ._core import PASSES
@@ -94,6 +94,7 @@ from ._fractional_form import FractionalFormPass
 from ._issue import Issue
 from ._kernels import KernelsPass
 from ._lattices import LatticeProblemPass
+from ._laws import _FlowTermLaw, _LinearProgramLaw, _SampleLaw
 from ._layout import LayoutPass
 from ._learning_compiler import _LearningCompiler
 from ._linear_programs import LinearProgramsPass
@@ -176,7 +177,7 @@ class PassCompiler(BaseCompiler):
             system.
 
         learning_:
-            The compiler of a system that holds a `TrainingInteraction`, which compiles its nested system into the
+            The compiler of a system whose solver is `GradientDescentSolver`, which compiles its nested system into the
             inner problem of a `LearningProblem`, or `None` for other systems.
 
         probed_:
@@ -395,7 +396,7 @@ class PassCompiler(BaseCompiler):
 
         The compilation is planned along the way.
         """
-        if _LearningCompiler._find_training(system) is not None:
+        if _LearningCompiler._is_learning(self.solver):
             inner = PassCompiler(passes=self.passes)
             self.learning_ = _LearningCompiler(inner, self.backend, self.solver).prepare(system)
             self.compilation_ = None
@@ -1213,7 +1214,7 @@ class PassCompiler(BaseCompiler):
         return found
 
     @staticmethod
-    def _get_carried_issues(node: _Node, role: str, needs: RoleBinding, bound: _Node) -> list[Issue]:
+    def _get_carried_issues(node: _Node, role: str, needs: Declaration, bound: _Node) -> list[Issue]:
         """Return the states a role reads that its bound element or group lacks.
 
         The element or group it binds does not carry these states.
@@ -1221,7 +1222,7 @@ class PassCompiler(BaseCompiler):
         kinds = (VariableKind.STATE, VariableKind.PARAMETER)
         carried = sorted(name for kind in kinds for name in declarations_of(bound.component_type, kind))
         issues = []
-        for state in needs.states:
+        for state in needs['states']:
             if state in carried or Layout._get_internal_name(state) in carried:
                 continue
             message = (
@@ -1254,9 +1255,10 @@ class PassCompiler(BaseCompiler):
             for role, needs in node.component.get_requirements().roles.items():
                 for kind, bound in PassCompiler._get_bound_nodes(node, role, by_path):
                     issues += PassCompiler._get_carried_issues(node, role, needs, bound)
-                    if needs.accepts(kind):
+                    elements = needs['elements']
+                    if not elements or ElementKind.ANY in elements or kind in elements:
                         continue
-                    accepted = ', '.join(needs.elements)
+                    accepted = ', '.join(elements)
                     message = (
                         f'The role {role!r} of {node.path} accepts {accepted}, but {bound.path} is of kind {kind}.'
                     )
@@ -1392,7 +1394,7 @@ class PassCompiler(BaseCompiler):
         increment a flow adds in one step of discrete time, such as a particle hopping to the next site, is no rate.
         """
         if not isinstance(record.law, RateLaw | NoiseLaw) or (
-            isinstance(record.law, FlowTermLaw) and record.law.increment
+            isinstance(record.law, _FlowTermLaw) and record.law.increment
         ):
             return []
         issues = []
@@ -1427,12 +1429,12 @@ class PassCompiler(BaseCompiler):
     def _get_reductions_of(value: object) -> list[_NeighborReduction]:
         """Return every neighbourhood reduction of a law value, nested ones included."""
         found = []
-        stack = neighborhoods_in(value)
+        stack = _NeighborReduction._get_all_in(value)
         while stack:
             reduction = stack.pop()
             found.append(reduction)
-            stack += neighborhoods_in(reduction.argument)
-            stack += neighborhoods_in(reduction.weight) if reduction.weight is not None else []
+            stack += _NeighborReduction._get_all_in(reduction.argument)
+            stack += _NeighborReduction._get_all_in(reduction.weight) if reduction.weight is not None else []
         return found
 
     @staticmethod
@@ -1464,8 +1466,8 @@ class PassCompiler(BaseCompiler):
         expression = SR(value)
         reached: set[int] = set()
         found: list[_NeighborReduction | _Reduction] = [
-            *neighborhoods_in(expression),
-            *reductions_in(expression),
+            *_NeighborReduction._get_all_in(expression),
+            *_Reduction._get_all_in(expression),
         ]
         for reduction in found:
             problem = PassCompiler._get_degree_of(reduction.argument, degrees, top)[1]
@@ -1500,7 +1502,7 @@ class PassCompiler(BaseCompiler):
             return Issue('law-degree', record.path, message, fix)
         cofaces = [
             item
-            for item in neighborhoods_in(law.objective.expression)
+            for item in _NeighborReduction._get_all_in(law.objective.expression)
             if isinstance(item.over, Neighborhood) and item.over.kind == 'coface'
         ]
         if cofaces and not isinstance(record.space, CellComplexSpace):
@@ -1568,7 +1570,7 @@ class PassCompiler(BaseCompiler):
         for record in records:
             if not isinstance(record.law, UpdateLaw):
                 continue
-            found = {item.name: item for item in draws_in(record.law._get_values(include=('value',)))}
+            found = {item.name: item for item in _Draw._get_all_in(record.law._get_values(include=('value',)))}
             for draw in found.values():
                 if draw.distribution in RELAXED_KINDS and draw.temperature is None:
                     message = (
@@ -1595,7 +1597,7 @@ class PassCompiler(BaseCompiler):
             name = f'{record.law._get_name()} of {record.path}'
             include = ('rate',) if isinstance(record.law, JumpLaw) else ('value',)
             values = record.law._get_values(include=include)
-            reductions = {str(item.call): item for value in values for item in hyperedges_in(value)}
+            reductions = {str(item.call): item for value in values for item in _HyperedgeReduction._get_all_in(value)}
             space = record.space
             sizes = sorted({len(item) for item in getattr(space, 'hyperedges_', ())})
             for reduction in reductions.values():
@@ -2301,7 +2303,7 @@ class PassCompiler(BaseCompiler):
         found: dict[tuple[str, ...], _HeldReduction] = {}
         for record in census.records:
             for value in PassCompiler._get_law_values(record):
-                for reduction in reductions_in(value):
+                for reduction in _Reduction._get_all_in(value):
                     held = ReductionLowering._get_held_reduction(reduction, census.agents, time, record.path)
                     if held is not None:
                         found.setdefault(held.key, held)

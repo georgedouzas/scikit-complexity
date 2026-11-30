@@ -9,10 +9,8 @@ from collections.abc import Mapping
 from sage.all__sagemath_symbolics import SR, Expression
 
 from ...components.laws import BaseLaw, RateLaw
-from ...components.laws._reduction import _NeighborReduction
 from ...components.laws.utils import laplacian
 from ...components.laws.utils._phase import COORDINATE_PREFIX
-from ...components.laws.utils._reductions import neighborhoods_in
 from ...components.spaces import BaseNeighborhood, CellComplexSpace, LatticeSpace
 from ..enums import LinearOperatorKind, ReadKind
 from ..problems._diffusive_limit import DiffusiveLimit
@@ -22,7 +20,7 @@ from ..problems._linear_term import LinearTerm
 from ..problems._reference import Reference
 from ..types import Terms
 from ._base import BasePass
-from ._compilation import Compilation
+from ._compilation import Compilation, _NeighborReduction
 from ._field_lowering import FieldLowering
 
 
@@ -140,7 +138,7 @@ class LowerFieldsPass(BasePass):
         if not isinstance(law, RateLaw) or not isinstance(law.value, Expression):
             return law
         replacements = {}
-        for reduction in neighborhoods_in(law.value):
+        for reduction in _NeighborReduction._get_all_in(law.value):
             found = LowerFieldsPass._get_difference(spec, reduction, places)
             if found is not None:
                 coefficient, member, scale = found

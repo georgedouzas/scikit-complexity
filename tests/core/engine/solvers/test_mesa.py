@@ -11,8 +11,7 @@ import numpy as np
 import pytest
 from shapely import Point, Polygon, box
 
-from skcomplex.core.components import Observable
-from skcomplex.core.components.elements import Element, Member
+from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw, UpdateLaw
 from skcomplex.core.components.spaces import (
@@ -34,7 +33,7 @@ from skcomplex.core.errors import (
     ValidationError,
 )
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Member, Observable, Role
 from skcomplex.systems.biology.collective_behaviour import BoidsSystem
 from skcomplex.systems.biology.common.populations import ExponentialGrowthInteraction, PopulationElement
 from skcomplex.systems.general.agents import MovementInteraction

@@ -24,13 +24,13 @@ from shapely import Point, Polygon, STRtree
 from ..._tags import SolverTags, Tags
 from ...components.elements import BaseElement
 from ...components.laws import BaseLaw
-from ...components.laws._draw import _Draw
-from ...components.laws._rule import _RuleLaw
+from ...components.laws.utils._draws import _DrawFunction
 from ...components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
 from ...enums import DrawKind, VariableKind
 from ...errors import ConservationError, SimulationError, SpaceError, ValidationError
 from ...types import Array
 from .._utils import declarations_of, default_of
+from ..compile._laws import _RuleLaw
 from ..compile._observables import ObservableEvaluator
 from ..compile._phase import ACTIVATIONS, DEFAULT_PHASE, _Phase
 from ..problems import AgentSnapshotResult, Problem
@@ -39,6 +39,7 @@ from ..problems._compiled_element import _Variable
 from ..problems._composite_system import _CompositeSystem
 from ..problems._declared_element import _DeclaredElement
 from ..problems._draw_kernel import DrawKernel
+from ..problems._draw_recorder import _Draw
 from ..problems._group_element import _GroupElement
 from ..problems._layout import Layout
 from ..problems._neighbor_search import NeighborSearch
@@ -222,7 +223,7 @@ class SystemView:
             ValidationError:
                 The distribution is unknown, or an argument is missing or unknown.
         """
-        named = _Draw._get_arguments(name, distribution, arguments)
+        named = _DrawFunction._get_arguments(name, distribution, arguments)
         if distribution not in DrawKind and not hasattr(stats, distribution):
             error_msg = (
                 f'The draw {name!r} takes the distribution {distribution!r}, which scipy.stats does not provide.'

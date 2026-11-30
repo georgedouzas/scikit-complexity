@@ -17,7 +17,6 @@ import rerun as rr
 from scipy.optimize import minimize_scalar
 from scipy.special import rel_entr
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
@@ -29,7 +28,7 @@ from ....core.engine.solvers import BaseSolver
 from ....core.engine.viz import PointsVisual
 from ....core.errors import AnalysisError, ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role, Visual
+from ....core.types import Array, Observable, Role, Visual
 from ..._extras import import_extra
 from ..common.sequences import SequenceSamplingInteraction
 from ._backbone_geometry import BackboneGeometry

@@ -11,17 +11,16 @@ import numpy as np
 
 from ...components.elements import BaseElement, Element
 from ...components.interactions import BaseInteraction
-from ...components.interactions._wiener_process import _WienerProcess
 from ...components.spaces import BaseSpace, LatticeSpace, NetworkSpace
 from ...enums import VariableKind
 from ...errors import LabelError, RoleError, SkcomplexError, ValidationError
-from .._utils import binding_of, declarations_of, probe_laws
+from .._utils import _WienerProcess, binding_of, declarations_of, probe_laws
 from ..problems._composite_system import _CompositeSystem
 from ..problems._declared_element import _DeclaredElement
 from ..problems._group_element import _GroupElement
 from ._base import BasePass
 from ._compilation import _Node
-from ._laws import AGENT_LAWS
+from ._laws import _RuleLaw
 
 LABEL_PATTERN = re.compile(r'^[A-Za-z0-9_\-]+$')
 TOPOLOGY_PARTS = ('sites', 'edges', 'hyperedges')
@@ -318,7 +317,7 @@ class FlattenPass(BasePass):
             return False
         if not isinstance(space, NetworkSpace):
             return False
-        return not any(isinstance(law, AGENT_LAWS) for law in probe_laws(component) or [])
+        return not any(_RuleLaw._is_stated(law) for law in probe_laws(component) or [])
 
     @staticmethod
     def _copy_with_capacity(
@@ -457,7 +456,7 @@ class FlattenPass(BasePass):
                 scope,
                 interaction,
                 space,
-                interaction if interaction._get_declared() else type(interaction),
+                interaction if interaction.get_declared() else type(interaction),
                 interaction=True,
             )
             for interaction in system.interactions

@@ -983,7 +983,8 @@ set accepts any. A law written outside the library returns them from its class m
 
 ```python
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw, RequirementsResult, UpdateLaw
+from skcomplex.core.components.laws import RateLaw, UpdateLaw
+from skcomplex.core.components.types import RequirementsResult
 
 growth = Interaction('growth', roles={'target': 'rabbits'}, laws=lambda s: [RateLaw(s.target.n, 1.0)])
 law, interaction = UpdateLaw.get_tags().law_tags, growth.get_requirements()
@@ -992,4 +993,4 @@ isinstance(interaction, RequirementsResult), sorted(law.time), list(interaction.
 
 The law needs discrete time and binds no roles, and the interaction reads the role `target`.
 
-See its [API entry][skcomplex.core.components.laws.RequirementsResult].
+See its [API entry][skcomplex.core.components.types.RequirementsResult].

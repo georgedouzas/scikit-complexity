@@ -16,14 +16,10 @@ from sage.all__sagemath_symbolics import RR, SR, Expression, I
 from sage.modules.free_module_element import FreeModuleElement
 from sage.symbolic.operators import add_vararg, mul_vararg
 
-from ...components import Entry
-from ...components.laws import BaseLaw, Call, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from ...components.laws._boundary import _BoundaryLaw
-from ...components.laws._reduction import _HyperedgeReduction, _NeighborReduction, _Reduction
+from ...components.laws import BaseLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...components.laws.utils import both, maximum
 from ...components.laws.utils._cells import cell_operations_in
 from ...components.laws.utils._contractions import contractions_in
-from ...components.laws.utils._reductions import hyperedges_in, neighborhoods_in, reductions_in
 from ...components.spaces import (
     BaseNeighborhood,
     CellComplexSpace,
@@ -34,12 +30,14 @@ from ...components.spaces import (
 )
 from ...enums import VariableKind
 from ...errors import PipelineError, RoleError, ValidationError
-from ...types import Indices
+from ...types import Call, Indices
 from .._utils import declarations_of, domain_of, symbol, symbols_of, vector
 from ..enums import ReadKind
+from ..problems import Entry
 from ..problems._field_element import _FieldElement
 from ..problems._kernel_scope import KernelScope
 from ..problems._law_kernel import LATTICE_BOUNDARIES
+from ..problems._lowered_kernels import _BoundaryLaw
 from ..problems._neighbor_search import NeighborSearch
 from ..problems._neighborhood_kernel import NeighborhoodKernel, _PairRead
 from ..problems._reduction_kernel import ReductionKernel, _Read
@@ -47,7 +45,7 @@ from ..problems._reference import Reference
 from ..problems._topology_kernel import ACTIVE_THRESHOLD
 from ._base import BaseLowering, BasePass
 from ._cells import DEGREES, CellTables
-from ._compilation import Compilation, _Block, _Declarations
+from ._compilation import Compilation, _Block, _Declarations, _HyperedgeReduction, _NeighborReduction, _Reduction
 from ._complex import LowerComplexPass
 from ._hyperedges import HyperedgeTables
 from ._observables import _HeldElement, _HeldReduction
@@ -204,9 +202,9 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
             return vector(self._lower(item, spec) for item in value)
         if not isinstance(value, Expression):
             return value
-        found = reductions_in(value)
-        local = neighborhoods_in(value)
-        around = hyperedges_in(value)
+        found = _Reduction._get_all_in(value)
+        local = _NeighborReduction._get_all_in(value)
+        around = _HyperedgeReduction._get_all_in(value)
         contracted = contractions_in(value)
         cells = cell_operations_in(value)
         if not found and not local and not around and not contracted and not cells:

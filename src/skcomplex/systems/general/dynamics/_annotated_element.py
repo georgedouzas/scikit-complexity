@@ -6,7 +6,8 @@
 from collections.abc import Mapping
 from typing import Annotated
 
-from ....core.components.elements import Element, Quantity
+from ....core.components.elements import Element
+from ....core.types import Quantity
 
 
 class AnnotatedElement(Element):

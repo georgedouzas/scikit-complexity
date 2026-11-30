@@ -18,8 +18,8 @@ import numpy as np
 import rerun as rr
 import rerun.blueprint as rrb
 
-from skcomplex.core.components import Observable
 from skcomplex.core.engine.viz import RerunObserver
+from skcomplex.core.types import Observable
 from skcomplex.systems.biology.collective_behaviour import CouzinLeadershipSystem
 
 SYSTEM = 'couzin_leadership'

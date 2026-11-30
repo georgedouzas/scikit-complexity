@@ -8,9 +8,8 @@ from typing import ClassVar, Self
 
 from ..._tags import Tags
 from ...errors import ValidationError
-from ...types import Visual
-from .._declared_variable import _State
-from ..base import BaseComponent
+from ...types import Declaration, Visual
+from ..base import BaseComponent, _State
 from ..laws import BaseLaw
 from ..spaces import BaseSpace
 
@@ -107,7 +106,7 @@ class BaseElement(BaseComponent[BaseSpace]):
 
     def _get_domain_tags(self) -> frozenset[str]:
         """Return the domain tags of the states of the element."""
-        domains = {spec._get_domain_tag() for spec in self.get_states().values()}
+        domains = {fields['domain_tag'] for fields in self.get_states().values()}
         return frozenset(domain for domain in domains if domain is not None)
 
     def _get_tags(self) -> Tags:
@@ -118,13 +117,15 @@ class BaseElement(BaseComponent[BaseSpace]):
         held = replace(BaseLaw._get_tags_of_laws(self._get_declared_laws()), domains=self._get_domain_tags())
         return replace(super()._get_tags(), kind='element', system_tags=held)
 
-    def get_states(self) -> dict[str, _State]:
-        """Return the states of the element with their specs.
+    def get_states(self) -> dict[str, Declaration]:
+        """Return the states of the element with their declarations.
 
-        The states are those its class declares and those it takes as data.
+        The states are those its class declares and those it takes as data, and a declaration is a dict of its kind
+        and its fields, as `get_declarations` gives it.
 
         Returns:
             states:
-                The spec of every state, by name.
+                The declaration of every state, by name.
         """
-        return {name: spec for name, spec in self._get_component_specs().items() if isinstance(spec, _State)}
+        specs = self._get_component_specs()
+        return {name: self._get_fields_of(spec) for name, spec in specs.items() if isinstance(spec, _State)}

@@ -23,34 +23,17 @@ from sage.symbolic.operators import FDerivativeOperator
 
 from ..._tags import Tags
 from ...errors import ParameterShapeError, RoleError, SpaceError, ValidationError
-from .._declared_variable import _DeclaredVariable, _Parameter, _State
-from .._role_binding import RoleBinding
-from ..base import BaseComponent
-from ..laws import BaseLaw, NoiseLaw, ObjectiveLaw, RateLaw, RequirementsResult, UpdateLaw
-from ..laws._flow_term import FlowTermLaw
-from ..laws._noise import _OrderedNoiseLaw
-from ..laws._rate import _OrderedRateLaw
-from ..laws._rule import _RuleLaw
+from ...types import Declaration
+from ..base import BaseComponent, _Parameter, _RoleBinding, _State
+from ..laws import BaseLaw, ObjectiveLaw, RateLaw, UpdateLaw
 from ..laws.utils import relax
-from ..laws.utils._fractional import fractional_of
-from ..laws.utils._history import delayed, derivative, lag
+from ..laws.utils._history import _RealFunction, delayed, derivative, lag
 from ..laws.utils._relaxations import relaxation_of
 from ..spaces import BaseNeighborhood, BaseSpace, ContinuousSpace
-from ..types import AgentViewProtocol, SystemViewProtocol
+from ..types import AgentViewProtocol, RequirementsResult, SystemViewProtocol
 
 GRID_CANDIDATES = ('neighbors', 'cell', 'local')
 WIENER_SIZE = 3
-
-
-class _RealFunction(SymbolicFunction):
-    """A real function of time, such as `x(t)` for a real state `x`."""
-
-    def __init__(self, name: str) -> None:
-        super().__init__(name, nargs=1)
-
-    def _conjugate_(self, *args: Expression) -> Expression:
-        """Return the function itself, as it is real."""
-        return self(*args)
 
 
 class BaseInteraction(BaseComponent[SimpleNamespace]):
@@ -155,7 +138,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             or 'random' in (self._get_argument('ties'), self._get_argument('pick'))
         )
 
-    def _get_declared(self) -> Mapping[str, _DeclaredVariable]:
+    def _get_declared(self) -> Mapping[str, tuple[object, Declaration]]:
         """Return the numeric arguments of an interaction as parameters, by name.
 
         An argument annotated with a spec keeps its spec, and a role or a setting that is no number declares nothing.
@@ -176,8 +159,14 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             vector, n_dim, tensor = self._get_shape_of(value)
             first = np.asarray(value).ravel()[0].item() if vector or tensor else value
             domain = allowed.get(name, self._get_domain_of(first))
-            spec = _Parameter(domain=domain, vector=vector, n_dim=n_dim, tensor=tensor)
-            declared[name] = _DeclaredVariable(self._get_matrix_entries(value, tensor), spec)
+            fields: Declaration = {
+                'kind': 'parameter',
+                'domain': domain,
+                'vector': vector,
+                'n_dim': n_dim,
+                'tensor': tensor,
+            }
+            declared[name] = (self._get_matrix_entries(value, tensor), fields)
         return declared
 
     @classmethod
@@ -192,7 +181,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         return tuple(
             name
             for name, spec in cls._get_specs().items()
-            if isinstance(spec, RoleBinding) and not (single and (spec.variadic or spec.noise))
+            if isinstance(spec, _RoleBinding) and not (single and (spec.variadic or spec.noise))
         )
 
     @staticmethod
@@ -444,95 +433,6 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         changed = {name: item for name, item in translated.items() if item is not params[name]}
         return BaseInteraction._get_replaced(law, **changed) if changed else law
 
-    @staticmethod
-    def _get_normalized(law: BaseLaw) -> BaseLaw:
-        """Return a law on a derivative of order `k` as a law on the state of order `k`.
-
-        A rate law on the fractional derivative `fractional(x, alpha)` becomes a rate law on `x` of the order `alpha`,
-        and a law on the derivatives of the components of a vector, such as `x.diff(t, 2)` for a position in the
-        plane, becomes a law on the vector of the order of its derivatives. A law on a state itself has order 1. Laws
-        of other classes, such as the terms of a flow, are kept as they are. A subclass of `RateLaw` or `NoiseLaw` is
-        normalized as its base is.
-
-        Args:
-            law:
-                The law to normalize.
-
-        Returns:
-            normalized:
-                The law on the state of the order of its derivative, or the law itself.
-
-        Raises:
-            ValidationError:
-                A fractional derivative is the target of a law other than a rate law, or of no state.
-        """
-        ordered = isinstance(law, _OrderedRateLaw | _OrderedNoiseLaw)
-        if (
-            ordered
-            or not isinstance(law, RateLaw | NoiseLaw)
-            or not isinstance(law.target, Expression | FreeModuleElement)
-        ):
-            return law
-        if isinstance(law.target, FreeModuleElement):
-            return BaseInteraction._get_normalized_vector(law)
-        found = fractional_of(law.target)
-        if found is not None:
-            state, order = found
-            if not isinstance(law, RateLaw) or not state.is_symbol():
-                error_msg = (
-                    f'A {law._get_name()} of {law.label!r} targets a fractional derivative, but only a RateLaw of a '
-                    'state takes one, such as `RateLaw(fractional(s.target.x, 0.5), -s.k * s.target.x)`.'
-                )
-                raise ValidationError(error_msg)
-            return BaseInteraction._get_ordered(law, state, 1 if order == 1 else order)
-        if law.target.has(SR(I)):
-            return BaseInteraction._get_normalized_complex(law)
-        if law.target.operator() is not derivative:
-            return BaseInteraction._get_ordered(law, law.target, 1)
-        state, order = law.target.operands()
-        return BaseInteraction._get_ordered(law, state, int(order))
-
-    @staticmethod
-    def _get_ordered(law: RateLaw | NoiseLaw, target: object, order: float | None) -> BaseLaw:
-        """Return a rate or noise law on a state that keeps the order of its derivative.
-
-        The new law shares the arguments of the law, such as its value, without copying them.
-        """
-        ordered = _OrderedNoiseLaw if isinstance(law, NoiseLaw) else _OrderedRateLaw
-        return ordered(**{**law._get_fields(), 'target': target, 'order': order})
-
-    @staticmethod
-    def _get_normalized_complex(law: RateLaw | NoiseLaw) -> BaseLaw:
-        """Return a law on the derivative of a complex state as a law on the state.
-
-        The derivative `z.diff(t, k)` of a complex state is the sum of the derivatives of order `k` of its real and
-        imaginary parts, so the law becomes a law on `z` of the order `k`. A target with no derivatives has order 1.
-        """
-        target = cast('Expression', law.target)
-        found = target.find(derivative(SR.wild(0), SR.wild(1)))
-        orders = {int(item.operands()[1]) for item in found}
-        if len(orders) > 1:
-            return law
-        state = target.subs({item: item.operands()[0] for item in found})
-        return BaseInteraction._get_ordered(law, state, orders.pop() if orders else 1)
-
-    @staticmethod
-    def _get_normalized_vector(law: RateLaw | NoiseLaw) -> BaseLaw:
-        """Return a law on the derivatives of a vector as a law on the vector.
-
-        The derivatives of order `k` of the components, such as `x.diff(t, 2)`, give the vector the order `k`. A target
-        whose components are no derivatives of one order is kept as it is.
-        """
-        found = [
-            item.operands() if isinstance(item, Expression) and item.operator() is derivative else None
-            for item in law.target
-        ]
-        orders = {int(item[1]) for item in found if item is not None}
-        if not found or None in found or len(orders) != 1:
-            return law
-        states = vector(SR, [item[0] for item in found if item is not None])
-        return BaseInteraction._get_ordered(law, states, orders.pop())
-
     def _get_laws_of(self, inputs: object) -> Sequence[BaseLaw]:
         """Return the laws for a namespace, from a copy prepared on it."""
         if not isinstance(inputs, SimpleNamespace):
@@ -566,17 +466,8 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             if not isinstance(law, BaseLaw):
                 laws.append(law)
                 continue
-            rule = self._get_rule(law, roles, functional)
-            if rule is not None:
-                laws.append(rule)
-                continue
-            translated = self._get_law_in_states(law, time, functions)
-            terms = (
-                FlowTermLaw._get_terms(translated, self.label)
-                if isinstance(translated, RateLaw | UpdateLaw)
-                else [translated]
-            )
-            laws.extend(self._get_local_rule(self._get_normalized(term)) for term in terms)
+            rule = self._get_rule(law, roles, functional, inputs)
+            laws.append(rule if rule is not None else self._get_law_in_states(law, time, functions))
         return laws
 
     def _get_energy_forces(
@@ -650,30 +541,21 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         )
         return ParameterShapeError(error_msg)
 
-    @staticmethod
-    def _get_local_rule(law: BaseLaw) -> BaseLaw:
-        """Return the local rule of an update law with a neighbourhood, or the law itself.
-
-        An update law with a neighbourhood, such as `UpdateLaw(s.target.alive, rule, neighborhood=MOORE)`, runs as a
-        local rule of the cells, with its lookup tables and fused lattice kernels.
-        """
-        if isinstance(law, UpdateLaw) and law.neighborhood is not None:
-            law._check()
-            return law._get_local_rule()
-        return law
-
     def _get_rule(
         self,
         law: BaseLaw,
         roles: Mapping[str, object],
-        system: SimpleNamespace | None = None,
-    ) -> _RuleLaw | None:
+        system: SimpleNamespace,
+        inputs: SimpleNamespace,
+    ) -> UpdateLaw | None:
         """Return the rule of agents or of the system that an update law states, or `None`.
 
         An update law whose target is a bound group, such as `UpdateLaw(s.target, move)`, is an agent rule: its value
         is a function `move(agent, system)` that reads and changes one member, and every member runs it at each step.
         An update law whose target is the namespace of the interaction itself, such as `UpdateLaw(s, brake)`, is a rule
         of the whole system: its value is a function `brake(system)` that runs once per step after the agents' rules.
+        The rule targets what the engine passed, the namespace of the role or the namespace itself, so the engine
+        knows the role whose members run it.
 
         Args:
             law:
@@ -683,11 +565,14 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 The value every role binds, by the name of the role.
 
             system:
-                The namespace of the interaction itself, or `None`.
+                The namespace of the interaction itself.
+
+            inputs:
+                The namespace the engine passed, whose entries the roles bind.
 
         Returns:
             rule:
-                The rule of the agents or of the system, or `None` for a law that states none.
+                The update law of the rule on the namespace the engine passed, or `None` for a law that states none.
 
         Raises:
             ValidationError:
@@ -705,7 +590,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                     'system is a function of the system, such as def brake(system): ...'
                 )
                 raise ValidationError(error_msg)
-            return _RuleLaw(rule, law.phase, label=law.label)
+            return replace(law, target=inputs)
         role = next((name for name, item in roles.items() if item is law.target), None)
         if role is None:
             error_msg = (
@@ -720,7 +605,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 'function of one agent and the system, such as def move(agent, system): agent.x += 1.'
             )
             raise ValidationError(error_msg)
-        return _RuleLaw(rule, law.phase, members=role, label=law.label)
+        return replace(law, target=getattr(inputs, role))
 
     def prepare(self, context: BaseSpace | SimpleNamespace | None = None) -> Self:
         """Check the interaction, and set its laws in `laws_` on a namespace.
@@ -1052,7 +937,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 a dimension that is no positive whole number.
         """
         for name, spec in self._get_specs().items():
-            if not isinstance(spec, RoleBinding) or not spec.noise:
+            if not isinstance(spec, _RoleBinding) or not spec.noise:
                 continue
             value = self._get_binding(name)
             if value is None:
@@ -1155,7 +1040,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         return ()
 
     @classmethod
-    def _get_state_arguments(cls, role: RoleBinding) -> tuple[str, ...]:
+    def _get_state_arguments(cls, role: _RoleBinding) -> tuple[str, ...]:
         """Return the arguments that name the states a role of one element reads.
 
         They follow from the type hints.
@@ -1272,9 +1157,11 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         laws = self._get_law_classes()
         return RequirementsResult(
             roles={
-                name: replace(spec, states=self._get_state_names(spec.states or self._get_state_arguments(spec)))
+                name: self._get_fields_of(
+                    replace(spec, states=self._get_state_names(spec.states or self._get_state_arguments(spec))),
+                )
                 for name, spec in self._get_component_specs().items()
-                if isinstance(spec, RoleBinding)
+                if isinstance(spec, _RoleBinding)
             },
             laws=laws,
         )

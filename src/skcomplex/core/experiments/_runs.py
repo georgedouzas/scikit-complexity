@@ -14,13 +14,13 @@ from dataclasses import dataclass, fields, is_dataclass
 import numpy as np
 import numpy.typing as npt
 
-from ..components import Observable
 from ..engine.problems import BaseProblem
 from ..engine.runtime import Trajectory
 from ..engine.solvers import BaseSolver
 from ..enums import ExecutorKind
 from ..errors import ExperimentError, ValidationError
 from ..systems import BaseSystem
+from ..types import Observable
 from ._results import ExperimentResult, _RunResult
 from ._utils import build_system, get_problem
 from .types import Output, Row, SystemSource

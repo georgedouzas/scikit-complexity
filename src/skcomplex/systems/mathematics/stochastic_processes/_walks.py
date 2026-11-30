@@ -13,7 +13,6 @@ from typing import Annotated, Protocol
 import numpy as np
 from sage.all__sagemath_symbolics import NN, ZZ, sqrt
 
-from ....core.components import Observable
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
@@ -24,7 +23,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 TIMES = ('continuous', 'discrete')
 

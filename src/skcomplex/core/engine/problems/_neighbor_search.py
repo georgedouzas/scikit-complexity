@@ -10,12 +10,12 @@ import numpy as np
 import numpy.typing as npt
 from scipy.spatial import Delaunay, QhullError, cKDTree
 
-from ...components import Entry
 from ...components.spaces import Neighborhood
 from ...errors import ValidationError
 from ...types import Array, Indices
 from ..types import EdgesFound, Pairs
 from ._base import BaseSearch
+from ._entry import Entry
 from ._run_state import RunState
 
 ACTIVE_THRESHOLD = 0.5

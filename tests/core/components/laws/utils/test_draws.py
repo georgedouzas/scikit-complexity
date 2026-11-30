@@ -54,8 +54,8 @@ def test_draws_in_finds_nested_draws():
 def test_draw_of_a_scipy_distribution_keeps_its_keywords():
     """Test that a draw from a `scipy.stats` distribution keeps its name and its arguments by keyword."""
     (found,) = draws_in(draw('wait', 'gamma', a=2.0, scale=var('s')))
-    assert (found.sampled, found.name, found.distribution) == (True, 'wait', 'gamma')
-    assert found.parameters == {'a': 2.0, 'scale': var('s')}
+    assert (found.name, found.distribution, found.keywords) == ('wait', 'gamma', ('a', 'scale'))
+    assert found.arguments == (2.0, var('s'))
 
 
 def test_draw_pickles_with_its_name():

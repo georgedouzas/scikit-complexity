@@ -19,14 +19,14 @@ ELEMENTS_MODULE = 'skcomplex.core.components.elements'
 INTERACTIONS_MODULE = 'skcomplex.core.components.interactions'
 LAWS_MODULE = 'skcomplex.core.components.laws'
 SYSTEMS_MODULE = 'skcomplex.core.systems'
-COMPONENTS_MODULE = 'skcomplex.core.components'
+TYPES_MODULE = 'skcomplex.core.types'
 BASE_IMPORTS = frozenset(
     {
         (SAGE_MODULE, 'Expression'),
         (ELEMENTS_MODULE, 'Element'),
         (SYSTEMS_MODULE, 'BaseSystem'),
         (SYSTEMS_MODULE, 'System'),
-        (COMPONENTS_MODULE, 'Observable'),
+        (TYPES_MODULE, 'Observable'),
     },
 )
 ELEMENT_CLASS = '''class {name}(Element):
@@ -584,7 +584,7 @@ class _ModuleWriter:
         observed, observables = self._write_observables(flows, relaxations)
         if flows and not rates and not variables.members:
             imports = self.expressions.imports
-            imports -= BASE_IMPORTS - {(SAGE_MODULE, 'Expression'), (COMPONENTS_MODULE, 'Observable')}
+            imports -= BASE_IMPORTS - {(SAGE_MODULE, 'Expression'), (TYPES_MODULE, 'Observable')}
             imports -= {(STOCK_FLOW_MODULE, 'FlowInteraction')}
             imports |= {(STOCK_FLOW_MODULE, 'StockFlowSystem'), (f'{STOCK_FLOW_MODULE}.types', 'FlowTable')}
             blocks = [*helpers, *amounts, *observed, self._write_stock_flow_system(flows, observables)]
