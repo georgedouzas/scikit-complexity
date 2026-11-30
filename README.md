@@ -473,7 +473,7 @@ The message says that the role `target` reads `x` but the element `tank` carries
 bind the role to an element that carries the value, give the element that value, or read another value.
 
 The [component pages](https://georgedouzas.github.io/scikit-complexity/components/elements/) list every element,
-interaction, law, solver, and backend with the tags they accept, and the
+interaction, law, solver, and backend with the tags that `get_tags` reads and `check_compatible` compares, and the
 [user guide](https://georgedouzas.github.io/scikit-complexity/overview/user_guide/) walks through the whole workflow
 with these four systems.
 

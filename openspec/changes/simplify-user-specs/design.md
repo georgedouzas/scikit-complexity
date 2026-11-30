@@ -587,6 +587,78 @@ Documented but ignored, for the user to decide:
 - **Exports (N2).** `EDGE_KINDS` left the exports of the laws, and the topology kernel asks the private request record
   through `_TopologyRequest._is_edge_change`. `PowerSeriesAutomatonSystem(field=...)` became `ring=`, which no
   longer shadows the catalog attribute `field`.
+- **One tag system (8.3.1, T1).** The old `Tags` lived in `core/components/_tags.py`, and it moved to the new root
+  module `core/_tags.py`, which `skcomplex.core` re-exports with its parts, `get_tags`, `carry_tags`, and
+  `check_compatible`. `Tags` holds a string `kind`, one of element, interaction, space, time, system, law, solver,
+  backend, analysis, and experiment, and one part per kind that is `None` when it does not apply: `system_tags`
+  (`SystemTags`: time, domains, space, laws, law forms, noise, orders, form, randomness, structure, reparameterized),
+  `law_tags` (`LawTags`: kind, form, time, space, sites, draws), `solver_tags` (`SolverTags`: form, other forms,
+  time, space, law forms, noise, orders, stepwise, implicit, renewing, reads inputs, draws), `backend_tags`
+  (`BackendTags`: time, space, law forms, noise, orders, differentiable, neighbour sets, compiled), `analysis_tags`
+  (`AnalysisTags`: data, the data of each kind, time, space, randomness), and `experiment_tags` (`ExperimentTags`:
+  randomness, differentiable). The kind `'law'` joins the nine kinds of the proposal, since laws declare their tags
+  through the hook too. The name `AnalysisTags` now names the analysis part of `Tags`, and the old class of the
+  analysis package is gone.
+- **Reading tags (8.3.1).** `get_tags()` sits on `_BaseEstimator`, so `BaseConfig` and `BaseComponent` share it, and
+  reads the private hook `_get_tags()`. The default gives `Tags()` with no kind, and each base fills its part through
+  `super()._get_tags()`. `BaseComponent.get_tags` also marks a component that draws as stochastic and keeps
+  `reparameterized`, which stay class attributes for C2. A law is a value, so `BaseLaw` gives a class method
+  `get_tags` over the abstract class method `_get_tags`, and the instance hook `_get_law_tags` narrows it, for an
+  objective with controls and an array update with a score. The root function `get_tags(obj)` reads any of them, and
+  the tags a function carries.
+- **Law forms (8.3.1, C3).** Every law declares its kind, its form, its times, and its spaces as strings, so the class
+  attributes `law_tag`, `space_tags`, and `time_tag` and the time and space of `get_requirements` are gone. The forms
+  are `rate`, `noise`, `jump`, `map`, `lattice`, `agent`, `sampling`, `boundary`, `constraint`, `linear program`,
+  `event`, `objective`, `bilinear`, `renewal`, `array`, `relaxation`, `flux`, and in the field packages `rewriting`
+  and `operator`. `'sampling'` is the form of an update law, so `LawTag` has the seven kinds. The forms tell the map,
+  lattice, and agent solvers apart, and the noise structures of the system, with `'fractional'`, tell fractional
+  noise from ordinary noise. A space keeps its tag as the private class declaration `_space_tag`, which the base reads
+  and the documentation lists without building a space, and a network turns into a hypergraph with hyperedges. A
+  time overrides `_get_tags`. `PhaseSpace` is a lattice and `CellComplexSpace` a network, so a law or a runner that
+  took the class `LatticeSpace` or `NetworkSpace` now lists `'phase space'` or `'cell complex'` too.
+- **Runners (8.3.1).** `Support`, `get_supported_tags`, `_get_support`, `_get_form`, `_get_forms`, `_is_stepwise`,
+  `_is_implicit`, `_is_renewing`, `_is_fractional`, `_reads_inputs`, and the class attribute `draws` of solvers are
+  gone, and every solver and backend overrides `_get_tags`. The values were generated from the old classes, so no
+  support was lost. A solver that fires renewals, and the NumPy and Numba backends, list the form `renewal`. The
+  backend name checks `== 'jax'` and `== 'numba'` became the tags `differentiable`, `neighbor_sets`, and `compiled`.
+  `stepwise` is true for the forms that step and for the solvers that said so, and co-simulation reads it for every
+  partition.
+- **One compatibility check (8.3.1).** `check_compatible(consumer, provider)` raises one `TagError` that names both
+  sides, the field, the values of the provider, and the values the consumer takes. A solver of the compile reads the
+  tags the census of the laws shows through `PassCompiler._get_learned_tags`, for the solver and the backend, so the
+  `TagError` before the compile, the compile issue raised as `SolverError`, and the noise support issue became one
+  issue raised as `TagError`, and `Simulation` adds the solvers of the library whose tags fit, in the wording of the
+  old advice. The form check of `BaseSolver._prepare` became the form field of the same check, which `Simulation`
+  runs once the problem is compiled. `_get_law_issues` reads the law tags and the space tags. The composite join
+  raises through the same check, naming the two components.
+- **Solver choice (8.3.1).** `'auto'` reads the tags of the compiled system alone: `Simulation.tags_` joins the
+  declared tags, the census, and the form of the problem, and `_get_default_solver(tags)` maps the form through
+  `DEFAULT_SOLVERS`, with co-simulation for partitions, `FractionalEulerMaruyamaSolver` for fractional noise,
+  `MinimizeSolver` for a static objective, and `CollocationSolver` for an objective in continuous time. `PROBLEMS`,
+  `_choose_solver`, `_check_support`, and the `STEPWISE_FORMS` of the runtime are gone. `compile_problem` returns the
+  tags as a third value. The form tables of the compile stay, since they infer the form, which no tag can before the
+  census.
+- **Cheap tags (8.3.1).** A system no longer clones and compiles itself to learn its tags. Before `prepare` it gives
+  what its components declare, with the laws and randomness unknown, `None`, when an interaction lists no law
+  classes, and a field the provider does not know is never checked. `prepare` compiles the system once anyway, so
+  the prepared system gives the tags its compile learned. The catalog filter and the documentation prepare a system
+  only when a wanted field is unknown, and an experiment that needs a field prepares a copy. The forms of declared
+  laws are unknown in the learned tags without a census, since an update law of an agent group compiles to a rule.
+  A system that trains learns its form, not its law kinds.
+- **Analyses (8.3.1, C6).** Every analysis carries its tags through the decorator `carry_tags`, which returns the
+  function itself, so its doctests and signature stay, and its first statement is the shared entry check
+  `_validate_source(analysis, source, kind)`, in the way of `validate_data`. It refuses a source that holds no data of
+  the kind the analysis or its kind reads, and a system whose tags miss the times, spaces, or randomness the analysis
+  needs. An ensemble is not checked by kind, and arrays, graphs, and runs are read as they are. `AnalysisTags` of the
+  package, the module `TAGS`, `KIND_TAGS`, `_get_analysis_tags`, and `_check_tags` are gone. `express` carries tags
+  but has no entry check, since it reads a namespace, not a source.
+- **Experiments (8.3.1).** `ensemble`, `calibrate`, `basin_stability`, `orbit_diagram`, `sweep`, and `sensitivity`
+  carry their tags and call `check_experiment` at entry. Only `ensemble` needs anything, a stochastic system or a
+  solver that draws, and calibration reads `differentiable` from the tags of a prepared copy.
+- **Common check suite (8.3.1).** The suite lives in `tests/core/test_tags.py`, which mirrors the module of the tags,
+  as private test functions parametrised over every concrete solver, backend, law, analysis, and experiment, and over
+  sample systems of each form, where it checks that the declared tags agree with the compiled problem and that the
+  default solver fits. A public `check_*` function would add API that only the tests use, so it stays in the tests.
 
 ### Duplicates across packages (decided by the user, 2026-11-29)
 

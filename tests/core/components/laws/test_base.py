@@ -66,7 +66,7 @@ def test_law_base_lists_its_methods():
         '_check_request_duplication',
         '_check_request_further',
     }
-    for name in ('prepare', 'get_params', 'set_params', 'get_tags', 'label'):
+    for name in ('prepare', 'get_params', 'set_params', 'label'):
         assert not hasattr(BaseLaw, name), name
 
 

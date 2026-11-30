@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import RR
 
+from skcomplex.core import SolverTags, Tags
 from skcomplex.core.components import Entry
 from skcomplex.core.engine import solvers
 from skcomplex.core.engine._utils import symbol
@@ -26,7 +27,7 @@ from skcomplex.core.engine.solvers import (
     SystemView,
 )
 from skcomplex.core.enums import FormKind, OrderKind
-from skcomplex.core.errors import SkcomplexError, SolverError
+from skcomplex.core.errors import SkcomplexError
 
 SOLVERS = [
     item
@@ -39,28 +40,22 @@ SOLVERS = [
 VIEWS = {AgentView, SystemView}
 
 
-def test_solver_rejects_a_problem_of_another_form():
-    """Test that a solver rejects a problem whose form it does not solve, naming both forms."""
+def test_get_tags_of_a_solver_without_tags_raises():
+    """Test that a solver that states no tags raises, since the base cannot know what it runs."""
 
-    class OdeSolver(BaseSolver[BaseProblem]):
-        """Solver of ordinary differential equations."""
+    class BlankSolver(BaseSolver[BaseProblem]):
+        """Solver that states nothing."""
 
-        @classmethod
-        def _get_form(cls):
-            return FormKind.ODE
-
-    problem = BaseProblem(FormKind.DISCRETE, Layout(()), Layout(()), None, None, symbol('t'))
-    with pytest.raises(SolverError, match='discrete map'):
-        OdeSolver().prepare(problem)
+    with pytest.raises(NotImplementedError):
+        BlankSolver().get_tags()
 
 
 class _DoublingSolver(BaseSolver[BaseProblem]):
     """Solver that doubles the state once per unit of time and counts its releases."""
 
-    @classmethod
-    def _get_form(cls):
-        """Return the discrete map form."""
-        return FormKind.DISCRETE
+    def _get_tags(self):
+        """Return the tags of a solver of discrete maps."""
+        return Tags('solver', solver_tags=SolverTags(FormKind.DISCRETE))
 
     def _prepare(self, context):
         """Fit the base and start with no release."""
@@ -127,27 +122,27 @@ def test_solver_speaks_only_the_estimator_verbs():
         assert not hasattr(BaseSolver, name)
 
 
-def test_solvers_support_the_tags_of_the_classes_they_support():
-    """Test that a solver supports the tags of its supported classes and of their subclasses, and no other law kind."""
-    ode = ScipyODESolver.get_supported_tags()
+def test_solvers_state_the_times_spaces_and_law_forms_they_run():
+    """Test that a solver states the times, spaces, and law forms it runs, with an empty space for any."""
+    ode = ScipyODESolver().get_tags().solver_tags
     assert ode.time == {'continuous'}
-    assert 'jump' not in ode.laws
-    assert {'none', 'lattice', 'phase space', 'hypergraph'} <= ode.space
-    assert GillespieSolver.get_supported_tags().laws == {'jump', 'update'}
-    assert 'none' not in LatticeSolver.get_supported_tags().space
-    assert MonteCarloSolver.get_supported_tags().laws == {'sampling'}
+    assert 'jump' not in ode.law_forms
+    assert ode.space == frozenset()
+    assert GillespieSolver().get_tags().solver_tags.law_forms == {'jump', 'boundary'}
+    assert 'none' not in LatticeSolver().get_tags().solver_tags.space
+    assert MonteCarloSolver().get_tags().solver_tags.law_forms == {'sampling'}
 
 
 @pytest.mark.parametrize('solver', SOLVERS, ids=lambda solver: solver.__name__)
 def test_every_solver_declares_orders(solver):
     """Test that every solver declares the orders it integrates."""
-    assert solver._get_support().orders
+    assert solver().get_tags().solver_tags.orders
 
 
 @pytest.mark.parametrize('solver', [GrunwaldLetnikovSolver, L1Solver, FractionalABMSolver])
 def test_fractional_solvers_support_every_order(solver):
     """Test that the fractional solvers integrate integer and fractional orders."""
-    assert solver._get_support().orders == set(OrderKind)
+    assert solver().get_tags().solver_tags.orders == set(OrderKind)
 
 
 def test_public_names_are_classes_under_the_bases():
@@ -175,8 +170,7 @@ def test_concrete_solvers_answer_their_hooks():
         if not inspect.isclass(item) or not issubclass(item, BaseSolver) or inspect.isabstract(item):
             continue
         try:
-            item._get_form()
-            item._get_support()
-        except NotImplementedError:
+            assert item().get_tags().solver_tags.form, name
+        except (NotImplementedError, TypeError):
             continue
         assert not {'random_state', 'until'} & set(item().get_params()), name

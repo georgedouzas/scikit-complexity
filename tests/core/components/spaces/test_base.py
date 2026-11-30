@@ -133,6 +133,6 @@ def test_spaces_and_times_give_their_tags():
     assert NetworkSpace(ring).get_tags().system_tags.space == {'network'}
     assert NetworkSpace(ring, hyperedges=[[0, 1, 2]]).get_tags().system_tags.space == {'hypergraph'}
     assert CellComplexSpace(NetworkSpace(ring)).get_tags().system_tags.space == {'cell complex'}
-    assert PhaseSpace((4,), axes={'v': (0.0, 1.0, 2)}).get_tags().system_tags.space == {'phase space'}
+    assert PhaseSpace(LatticeSpace(4), [('v', 2, -1.0, 1.0, False)]).get_tags().system_tags.space == {'phase space'}
     assert _ContinuousTime().get_tags().system_tags.time == {'continuous'}
     assert _StaticTime().get_tags().system_tags.laws == frozenset()

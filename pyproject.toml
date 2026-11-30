@@ -374,6 +374,7 @@ layers = [
     "skcomplex.core.engine",
     "skcomplex.core.components",
     "skcomplex.core.base",
+    "skcomplex.core._tags",
     "skcomplex.core.types | skcomplex.core.enums | skcomplex.core.errors",
 ]
 

@@ -185,7 +185,7 @@ def _concrete(root):
 def _builds(klass):
     """Return whether a class builds with its defaults."""
     try:
-        klass()
+        klass().get_tags()
     except (TypeError, NotImplementedError):
         return False
     return True
@@ -278,7 +278,7 @@ def test_check_tags_of_systems_against_the_compiled_problem(name):
     assert declared.laws is None or declared.laws == learned.laws
     assert declared.randomness is None or declared.randomness == learned.randomness
     check_compatible(system.solver_, system)
-    assert type(system.solver_) is type(Simulation._get_default_solver(system.get_tags()))
+    assert isinstance(system.solver_, type(Simulation._get_default_solver(system.get_tags())))
 
 
 def test_check_tags_of_a_stochastic_system_choose_its_solver():

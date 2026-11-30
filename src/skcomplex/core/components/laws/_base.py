@@ -113,7 +113,6 @@ class BaseLaw(ABC):
         known = [item.time for item in tags if item.time]
         common = functools.reduce(frozenset.intersection, known) if known else frozenset()
         drawn = laws & STOCHASTIC_LAWS or any(item.draws for item in tags)
-        drawn = drawn or any(getattr(law, 'draws', False) for law in classes)
         return SystemTags(
             time=common,
             laws=laws,

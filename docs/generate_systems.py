@@ -16,8 +16,8 @@ import mkdocs_gen_files
 from gallery_tools import Example, build_from_environment, library_systems
 from inventory_checks import InventoryError, inventory_problems
 
-from skcomplex.core.analysis import symbolic
 from skcomplex.core import SystemTags
+from skcomplex.core.analysis import symbolic
 from skcomplex.core.components.elements import BaseElement
 from skcomplex.core.components.interactions import BaseInteraction
 from skcomplex.core.errors import AnalysisError

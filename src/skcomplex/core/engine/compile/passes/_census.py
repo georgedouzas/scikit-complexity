@@ -1285,8 +1285,9 @@ class CensusPass(BasePass):
         change times `r` on average, so an ODE solver runs `RateLaw(a, -k * a)` and `RateLaw(b, k * a)`. A labelled jump
         whose changes are `-1` and `+1` is a flow of that label.
         """
-        get_form = getattr(type(solver), '_get_form', None)
-        ode = callable(get_form) and get_form() == FormKind.ODE
+        get_tags = getattr(solver, 'get_tags', None)
+        held = get_tags().solver_tags if callable(get_tags) else None
+        ode = held is not None and held.form == FormKind.ODE
         if not ode or not isinstance(law, JumpLaw) or law.waiting is not None or not isinstance(law.rate, Expression):
             return [law]
         changes = law._get_changes()

@@ -45,8 +45,6 @@ class KineticSolver(Solver):
         (1000, 0.1)
     """
 
-    draws = True
-
     def _get_tags(self) -> Tags:
         """Return the tags of what the solver runs and how it steps."""
         return Tags(

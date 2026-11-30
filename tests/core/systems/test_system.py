@@ -33,7 +33,7 @@ from skcomplex.core.engine.solvers import (
     RK4Solver,
     ScipyODESolver,
 )
-from skcomplex.core.errors import LabelError, SolverError, TagError, ValidationError
+from skcomplex.core.errors import LabelError, TagError, ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
@@ -295,8 +295,8 @@ def test_prepare_infers_the_problem_and_its_solver(kind, solver, form, default):
 def test_prepare_names_the_solvers_of_a_map_given_an_ode_solver():
     """Test that a map prepared with an ODE solver raises an error naming the map and the solvers that run it."""
     with pytest.raises(
-        SolverError,
-        match=r'does not support the laws UpdateLaw.*a discrete map, which .*IterationSolver',
+        TagError,
+        match=r'RK4Solver does not fit the time discrete.*The laws fit .*IterationSolver',
     ):
         _process('map', RK4Solver()).prepare()
 
