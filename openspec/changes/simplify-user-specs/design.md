@@ -955,3 +955,13 @@ such as `Lars.method`. References sit in the docstring's References section, nev
   becomes private. Breaks `System.topics` and `System.references`.
 - **C5. `visual` private** behind `_get_visual`, with `RerunObserver(visuals=)` the per run override.
 - **C6. Internal.** The analysis module constants join T1, and `Compilation` becomes a private dataclass record.
+
+### Answers of the user on 8.1 and 8.2 (2026-11-30)
+
+- Accepted: C1, C2, C4 and C5 of the class attributes, with C3 and C6 joining the tag system, and T1 to T9 of
+  compatibility and core size.
+- Approved package moves: the one tag system in a new root module `core/_tags.py`, `BilinearLaw` moved out of
+  `engine/problems` into the compile laws, and `compile/passes` merged into `compile`.
+- Order, after the spec removal (7.3.5): the tag system (T1, C3, C6) alone, since it touches every package. Then, in
+  parallel, the solver options (T2), the components (T3, T4, C2, C5), and the engine merges with the approved moves (T5
+  to T9). Then waves 2, 3 and 4, with C1 and C4 in wave 3.
