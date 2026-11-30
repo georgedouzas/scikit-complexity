@@ -113,5 +113,7 @@
         C2, C5)
   - [ ] 8.3.4 Engine merges and the approved moves (T5 to T9)
   - [ ] 8.3.6 Make the engine step private: `run` of solvers, backends, observers and translators becomes `_run` driven by
-        the library, user facing engine jobs such as translating a model become functions, after 8.3.2
+        the library, user facing engine jobs such as translating a model become functions, the guide's Jacobian uses
+        `linearization`, the field helpers become functions, and a check refuses engine `run` calls in user docs, after
+        8.3.2
   - [ ] 8.3.5 Run settings as constructor parameters and catalog metadata off the class, in wave 3 (C1, C4)

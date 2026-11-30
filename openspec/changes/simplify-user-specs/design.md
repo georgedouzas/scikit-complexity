@@ -1014,3 +1014,9 @@ such as `Lars.method`. References sit in the docstring's References section, nev
 - The engine step `run` becomes private, decided by the user on 2026-11-30, so users meet two verbs: `prepare` on every
   class and `simulate` on systems. Custom solvers, backends and observers still write `_run`, which the library drives,
   and engine jobs that users start, such as translating a system dynamics model, become functions.
+- No user code reaches `_run` (the user, 2026-11-30: concrete engine classes may implement it, but external users must
+  not use it). Every place a user drives the engine step today gets a public replacement: the system dynamics
+  translator becomes a function that reads a model file and returns a `System`, the guide's Jacobian computed by
+  driving a kernel uses `linearization(system, at=state)`, and the field helpers `EllipsePath` and `BackboneGeometry`
+  become plain functions of their field. A convention check refuses `.run(` and `._run(` on engine objects in docs,
+  examples and the README. The extension guide documents `_run` for authors of solvers, backends and observers.
