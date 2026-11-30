@@ -920,3 +920,38 @@ that names what was expected. A common check suite keeps declared tags honest.
   laws into their laws, the reductions into one, and the signature result into its analysis.
 - **Needs approval, as package moves:** a root module for tags, moving `BilinearLaw`, merging `compile/passes` into
   `compile`, and the viz, translator and composite placement.
+
+## Class attributes (task 8.1)
+
+### What scikit-learn does
+
+Parameters live only in `__init__`, and `get_params` reads only the constructor signature, so a class attribute never
+reaches `get_params`, `set_params` or `clone`. Internal configuration is private, `_parameter_constraints` on 224
+classes. What an estimator is lives in `Tags` through `__sklearn_tags__`, and `_estimator_type` and
+`_required_parameters` were removed in 1.6. Public class attributes are rare and only pin a parameter a subclass drops,
+such as `Lars.method`. References sit in the docstring's References section, never on the class.
+
+### Findings
+
+- `topics` and `references` on 736 systems, `until` on 728 and `dt` on 580, `observables` on 138, `invariants` on 9,
+  `law_classes` on 489, `visual` on 195, `draws` on 93, `reports` on 29, `law_tag` on 21, `space_tags` and `time_tag`
+  on 12, `numeric_options` on 16 viz classes, model constants on three systems, and about 45 class defaults on the
+  engine's `Compilation`. Most are not marked `ClassVar` as the constitution asks.
+- `set_params(until=...)` fails on every catalog system, since no system takes `until` or `dt` in its constructor, and
+  `LotkaVolterraSystem().until` is `None` while a run goes to 50. `BaseSystem.schedule` and `ASEPSystem.backend` are
+  dead, and `BaseSystem.__init__` stores `observables` twice.
+
+### Proposals
+
+- **C1. Run settings as parameters.** Each class `until`, `dt`, `observables` and `invariants` becomes the default of a
+  constructor parameter, the class fallback goes, and the dead attributes and the duplicate line go. This is R3 in
+  wave 3. Breaks class level reads.
+- **C2. Internal configuration private.** `law_classes`, `draws`, `reparameterized`, `reports`, `numeric_options` and
+  the model constants become private, read by the machinery as `_parameter_constraints` is, with `get_tags` the one
+  public surface. Breaks subclass authors.
+- **C3. Tag declarations through the tags hook.** `law_tag`, `space_tags` and `time_tag` become private or overrides
+  of `_get_tags`, as the mixins of scikit-learn override `__sklearn_tags__`. Joins T1.
+- **C4. Catalog metadata off the class.** References move into a `References` section of the docstring, and `topics`
+  becomes private. Breaks `System.topics` and `System.references`.
+- **C5. `visual` private** behind `_get_visual`, with `RerunObserver(visuals=)` the per run override.
+- **C6. Internal.** The analysis module constants join T1, and `Compilation` becomes a private dataclass record.

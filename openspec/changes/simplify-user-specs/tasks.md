@@ -100,7 +100,7 @@
 
 ## 8. Class attributes and compatibility (asked by the user, 2026-11-29)
 
-- [ ] 8.1 Audit every public class attribute in the library against scikit-learn, which keeps only private class
+- [x] 8.1 Audit every public class attribute in the library against scikit-learn, which keeps only private class
       attributes such as `_parameter_constraints` and states what an estimator is through tags, and propose where each
       kind goes: constructor parameters, tags, private attributes, or removal
 - [x] 8.2 Audit how the core states which parts work together, solvers and backends with problems, analyses and
