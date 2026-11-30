@@ -10,9 +10,9 @@ import scipy.sparse
 from sage.all__sagemath_symbolics import RR, SR, Expression, I
 
 from ...base import BaseConfig
-from ...components import Entry
 from ...errors import RoleError, ValidationError
 from .._utils import symbol, symbols_of
+from ..problems import Entry
 from ..problems._reduction_kernel import ReductionKernel, _Read
 from ._compilation import _Reduction
 

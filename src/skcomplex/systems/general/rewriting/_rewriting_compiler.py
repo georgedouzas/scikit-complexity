@@ -11,12 +11,11 @@ import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN, SR, Expression
 
-from ....core.components import Entry
 from ....core.components.elements import Element
 from ....core.components.interactions import BaseInteraction
 from ....core.components.spaces import BaseSpace
 from ....core.engine.compile import BaseCompiler, FlattenPass, Issue, _Composite
-from ....core.engine.problems import BaseProblem, CompiledElement, Layout
+from ....core.engine.problems import BaseProblem, CompiledElement, Entry, Layout
 from ....core.enums import FormKind
 from ....core.errors import IncompatibleLawsError, RewritingError, SkcomplexError, ValidationError
 from ....core.types import Visual
@@ -226,7 +225,7 @@ class RewritingCompiler(BaseCompiler):
     def _get_arguments_of(interaction: BaseInteraction) -> dict[str, tuple[object, object]]:
         """Return the allowed values and value of each numeric argument, by name."""
         allowed = interaction._get_allowed()
-        roles = interaction._get_specs()
+        roles = type(interaction).get_declarations()
         params = interaction.get_params(deep=False)
         arguments = {}
         for name in inspect.signature(type(interaction)).parameters:

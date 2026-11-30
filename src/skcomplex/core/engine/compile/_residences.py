@@ -9,12 +9,12 @@ import numpy as np
 from sage.all__sagemath_symbolics import RR, SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components import Entry
 from ...components.laws import BaseLaw, UpdateLaw
 from ...components.laws.utils import where
 from ...errors import ValidationError
 from .._utils import components_of, symbol, vector
 from ..enums import ReadKind
+from ..problems import Entry
 from ..problems._kernel_scope import KernelScope
 from ..problems._reference import Reference
 from ._base import BasePass

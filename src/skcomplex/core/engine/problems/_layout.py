@@ -11,8 +11,8 @@ import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import RR
 
-from ...components import Entry
 from ...types import Array, ComplexArray
+from ._entry import Entry
 
 DERIVATIVE = re.compile(r"^(?P<base>.*?)(?P<primes>'+)(?P<index>\[[\w, ]+\])?$")
 LAG = re.compile(r'^(?P<base>.*?)\[-(?P<steps>\d+)\](?P<index>\[[\w, ]+\])?$')
@@ -142,7 +142,7 @@ class Layout:
                 The name is neither a variable nor a component of the layout.
 
         Examples:
-            >>> from skcomplex.core.components import Entry
+            >>> from skcomplex.core.engine.problems import Entry
             >>> from skcomplex.core.engine.problems import Layout
             >>> from sage.all__sagemath_symbolics import CC, RR
             >>> layout = Layout((Entry('a.n', 0, (), RR), Entry('b.w', 1, (3,), RR)))

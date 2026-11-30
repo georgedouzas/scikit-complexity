@@ -14,7 +14,6 @@ from sage.modules.free_module_element import FreeModuleElement
 from sage.structure.element import Matrix
 from sage.symbolic.function import SymbolicFunction
 
-from ...components import Entry, TensorEntries
 from ...components.base import BaseComponent
 from ...components.interactions import BaseInteraction
 from ...components.laws import BaseLaw, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
@@ -30,6 +29,7 @@ from ...types import Call, ProcessKey
 from .._utils import components_of, declarations_of, symbol, symbols_of, vector
 from ..compile._laws import _BilinearLaw
 from ..enums import ReadKind
+from ..problems import Entry, TensorEntries
 from ..problems._composite_system import _CompositeSystem
 from ..problems._field_element import _FieldElement
 from ..problems._group_element import _GroupElement

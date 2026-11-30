@@ -12,9 +12,9 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, matrix
 from sage.structure.element import Matrix
 
-from ..enums import SymmetryKind
-from ..errors import ValidationError
-from ..types import TENSOR_DIMENSIONS, Array, IntArray
+from ...enums import SymmetryKind
+from ...errors import ValidationError
+from ...types import TENSOR_DIMENSIONS, Array, IntArray
 
 AXIS_NAMES = 'xyz'
 
@@ -45,7 +45,7 @@ class TensorEntries:
         Entry: Locates a matrix value in the vector of a run.
 
     Examples:
-        >>> from skcomplex.core.components import TensorEntries
+        >>> from skcomplex.core.engine.problems import TensorEntries
         >>> tensor = TensorEntries('traceless', 2)
         >>> tensor.names, tensor.get_array_of([1.0, 2.0]).tolist()
         (('xx', 'xy'), [[1.0, 2.0], [2.0, -1.0]])
@@ -122,7 +122,7 @@ class TensorEntries:
 
         Examples:
             >>> from sage.all__sagemath_symbolics import var
-            >>> from skcomplex.core.components import TensorEntries
+            >>> from skcomplex.core.engine.problems import TensorEntries
             >>> TensorEntries('traceless', 2).get_matrix_of(var('a, b'))
             [ a  b]
             [ b -a]
@@ -144,7 +144,7 @@ class TensorEntries:
                 The tensors on the last two axes.
 
         Examples:
-            >>> from skcomplex.core.components import TensorEntries
+            >>> from skcomplex.core.engine.problems import TensorEntries
             >>> TensorEntries('antisymmetric', 2).get_array_of([3.0]).tolist()
             [[0.0, 3.0], [-3.0, 0.0]]
         """
@@ -173,7 +173,7 @@ class TensorEntries:
                 The tensor is not symmetric.
 
         Examples:
-            >>> from skcomplex.core.components import TensorEntries
+            >>> from skcomplex.core.engine.problems import TensorEntries
             >>> axes, orders = TensorEntries('traceless', 2).get_principal_of([0.5, 0.0])
             >>> abs(axes).round(6).tolist(), float(orders)
             ([1.0, 0.0], 1.0)
@@ -202,7 +202,7 @@ class TensorEntries:
                 The value is not a matrix of the shape and the symmetry of the tensor.
 
         Examples:
-            >>> from skcomplex.core.components import TensorEntries
+            >>> from skcomplex.core.engine.problems import TensorEntries
             >>> TensorEntries('symmetric', 2).get_components_of([[1, 2], [2, 3]]).tolist()
             [1.0, 2.0, 3.0]
         """

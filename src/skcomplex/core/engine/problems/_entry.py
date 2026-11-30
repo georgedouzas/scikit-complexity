@@ -10,17 +10,17 @@ from dataclasses import dataclass
 
 import numpy as np
 import numpy.typing as npt
-from sage.all__sagemath_symbolics import CC, NN, RR, ZZ
+from sage.all__sagemath_symbolics import CC, RR
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from ..enums import DomainKind
-from ..types import Array, ComplexArray, PowerSeries, Subshift
+from ..._tags import get_domain_kind
+from ...enums import DomainKind
+from ...types import Array, ComplexArray, PowerSeries, Subshift
 from ._tensor_entries import TensorEntries
 
 PARTS = 2
 PART_NAMES = ('real', 'imag')
-BOOLEAN_LABELS = (frozenset({0, 1}), frozenset({False, True}))
 BOOLEAN_THRESHOLD = 0.5
 
 
@@ -66,7 +66,7 @@ class Entry:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import CC
-        >>> from skcomplex.core.components import Entry
+        >>> from skcomplex.core.engine.problems import Entry
         >>> entry = Entry('a.z', 0, (2,), CC, is_complex=True)
         >>> entry.size, entry.component_names[:2]
         (4, ['a.z[0].real', 'a.z[0].imag'])
@@ -185,7 +185,7 @@ class Entry:
 
         Examples:
             >>> from sage.all__sagemath_symbolics import CC, RR
-            >>> from skcomplex.core.components import Entry
+            >>> from skcomplex.core.engine.problems import Entry
             >>> Entry('a.z', 0, (), CC, is_complex=True).encode(1 + 2j).tolist()
             [1.0, 2.0]
         """
@@ -219,7 +219,7 @@ class Entry:
         """
         if self.tensor is not None:
             return DomainKind.TENSOR
-        return Entry._get_domain_kind(self.domain, self.period)
+        return get_domain_kind(self.domain, self.period)
 
     def contains(self, value: object) -> bool:
         """Check that every component of a value belongs to the domain of the variable.
@@ -249,7 +249,7 @@ class Entry:
 
         Examples:
             >>> from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
-            >>> from skcomplex.core.components import Entry
+            >>> from skcomplex.core.engine.problems import Entry
             >>> Entry('a.s', 0, (), FiniteEnumeratedSet(['S', 'I'])).read([1.0, 0.0]).tolist()
             ['I', 'S']
         """
@@ -274,14 +274,6 @@ class Entry:
         return np.where(inside, angles, np.pi - np.mod(np.pi - angles, 2 * np.pi))
 
     @staticmethod
-    def _is_number(item: object) -> bool:
-        """Check whether an element of a finite set is a number.
-
-        A state stores a number as it is.
-        """
-        return isinstance(item, int | float) or getattr(item, 'is_numeric', lambda: False)()
-
-    @staticmethod
     def _get_labels_of(domain: object) -> tuple[object, ...] | None:
         """Return the labels of a finite domain stored as indices.
 
@@ -296,9 +288,7 @@ class Entry:
             labels:
                 The labels in order, or `None`.
         """
-        if not isinstance(domain, FiniteEnumeratedSet) or frozenset(domain) in BOOLEAN_LABELS:
-            return None
-        if all(Entry._is_number(item) for item in domain):
+        if not isinstance(domain, FiniteEnumeratedSet) or get_domain_kind(domain) != DomainKind.CATEGORICAL:
             return None
         return tuple(domain)
 
@@ -309,34 +299,6 @@ class Entry:
         It is the alphabet of a subshift or a power series, or the domain itself.
         """
         return domain.alphabet if isinstance(domain, Subshift | PowerSeries) else domain
-
-    @staticmethod
-    def _get_domain_kind(domain: object, period: object = None) -> DomainKind:
-        """Return the kind of value a Sage set holds, with an angle for a periodic state.
-
-        Args:
-            domain:
-                The Sage set of the values.
-
-            period:
-                The period the values wrap around, or `None`.
-
-        Returns:
-            kind:
-                The kind of value.
-        """
-        if period is not None:
-            return DomainKind.ANGLE
-        domain = Entry._get_cell_domain(domain)
-        if domain is CC:
-            return DomainKind.COMPLEX
-        if isinstance(domain, FiniteEnumeratedSet):
-            if Entry._get_labels_of(domain) is not None:
-                return DomainKind.CATEGORICAL
-            return DomainKind.BOOLEAN if frozenset(domain) in BOOLEAN_LABELS else DomainKind.INTEGER
-        if domain is ZZ or domain is NN:
-            return DomainKind.INTEGER
-        return DomainKind.REAL
 
     @staticmethod
     def _get_sage_assumption(domain: object) -> str:
@@ -352,7 +314,7 @@ class Entry:
             assumption:
                 The Sage domain of the symbols.
         """
-        kind = Entry._get_domain_kind(domain)
+        kind = get_domain_kind(domain)
         if kind == DomainKind.COMPLEX:
             return 'complex'
         if kind in {DomainKind.INTEGER, DomainKind.BOOLEAN, DomainKind.CATEGORICAL}:
@@ -414,7 +376,7 @@ class Entry:
         if labels is not None:
             indices = np.rint(np.asarray(values)).astype(int)
             return np.asarray(labels, dtype=object)[np.clip(indices, 0, len(labels) - 1)]
-        if Entry._get_domain_kind(domain) == DomainKind.BOOLEAN:
+        if get_domain_kind(domain) == DomainKind.BOOLEAN:
             return np.asarray(values) > BOOLEAN_THRESHOLD
         return np.asarray(values)
 

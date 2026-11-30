@@ -11,7 +11,6 @@ from dataclasses import replace
 import numpy as np
 from sage.all__sagemath_symbolics import RR, SR, Expression
 
-from ...components import Entry
 from ...components.laws import BaseLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...components.laws.utils._delays import delay_parts
 from ...enums import VariableKind
@@ -19,6 +18,7 @@ from ...errors import ConservationError, LabelError, ValidationError
 from ...types import Array
 from .._utils import declarations_of, symbol, symbols_of
 from ..enums import ReadKind
+from ..problems import Entry
 from ..problems._draw_recorder import _Draw
 from ..problems._kernel_scope import KernelScope
 from ..problems._lowered_kernels import _BoundaryLaw

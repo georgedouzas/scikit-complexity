@@ -10,7 +10,7 @@ import pytest
 from sage.all__sagemath_symbolics import I, function, oo, sqrt, var
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components import RoleBinding, interactions
+from skcomplex.core.components import interactions
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import BaseInteraction, Interaction, TrainingInteraction
 from skcomplex.core.components.laws import BaseLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
@@ -393,9 +393,9 @@ def _interaction_classes() -> list[type[BaseInteraction]]:
 def test_get_requirements_reads_the_names_of_a_tuple_of_states():
     """Test that an argument typed `tuple[str, ...]` names the states its role reads, and a mapping names none."""
     gradient = GradientInteraction('flow', target='a', states=('x', 'y'), potential=lambda s: 0.0)
-    assert gradient.get_requirements().roles['target'].states == ('x', 'y')
+    assert gradient.get_requirements().roles['target']['states'] == ('x', 'y')
     reaction = ReactionInteraction('r', target='a', reactants={'S': 1, ('b', 'n'): 1}, products={'P': 1})
-    assert reaction.get_requirements().roles['target'].states == ()
+    assert reaction.get_requirements().roles['target']['states'] == ()
 
 
 def test_get_requirements_leaves_unknown_the_laws_a_subclass_sets():
@@ -415,9 +415,9 @@ def test_every_core_interaction_declares_its_roles():
     found = _interaction_classes()
     assert {kind.__name__ for kind in found} == {name for name in interactions.__all__ if name.endswith('Interaction')}
     for kind in found:
-        for name, spec in kind._get_specs().items():
-            if isinstance(spec, RoleBinding) and not spec.noise:
-                assert spec.elements, f'{kind.__name__}.{name}'
+        for name, spec in kind.get_declarations().items():
+            if spec['kind'] == 'role' and not spec['noise']:
+                assert spec['elements'], f'{kind.__name__}.{name}'
 
 
 def test_every_core_interaction_with_laws_lists_them():
@@ -558,7 +558,7 @@ class DecayInteraction(Interaction):
 
 def test_allowed_values_of_an_argument_come_from_annotated():
     """Test that `Annotated[float, RealSet.open(0, oo)]` gives the rate its domain, which a system checks."""
-    assert DecayInteraction('decay')._get_declared()['k'].spec.domain == RealSet.open(0, oo)
+    assert DecayInteraction('decay').get_declared()['k'][1]['domain'] == RealSet.open(0, oo)
     system = System(elements=[Element('p', values={'x': 1.0})], interactions=[DecayInteraction('decay', k=-1.0)])
     with pytest.raises(ValidationError, match=r'decay\.k'):
         system.prepare()
@@ -606,10 +606,10 @@ class TrapInteraction(Interaction):
 
 def test_list_argument_is_a_vector_parameter_that_a_schedule_drives():
     """Test that a list of numbers is a vector parameter of its length, which a schedule changes during a run."""
-    declared = TrapInteraction('trap')._get_declared()
+    declared = TrapInteraction('trap').get_declared()
     assert list(declared) == ['k']
-    assert declared['k'].spec.vector
-    assert declared['k'].spec.n_dim == 2
+    assert declared['k'][1]['vector']
+    assert declared['k'][1]['n_dim'] == 2
     bead = Element('bead', values={'x': [1.0, 1.0]})
     system = System(elements=[bead], interactions=[TrapInteraction('trap')]).prepare()
     assert system.parameters_ == ('trap.k[0]', 'trap.k[1]')
@@ -622,9 +622,9 @@ def test_list_argument_is_a_vector_parameter_that_a_schedule_drives():
 def test_matrix_argument_is_a_matrix_parameter():
     """Test that a square matrix of numbers is a parameter that laws read as a matrix."""
     rotation = np.array([[0.0, -1.0], [1.0, 0.0]])
-    declared = TrapInteraction('trap', k=rotation)._get_declared()['k']
-    assert declared.spec.tensor == 'full'
-    assert np.asarray(declared.value).tolist() == [0.0, -1.0, 1.0, 0.0]
+    value, declaration = TrapInteraction('trap', k=rotation).get_declared()['k']
+    assert declaration['tensor'] == 'full'
+    assert np.asarray(value).tolist() == [0.0, -1.0, 1.0, 0.0]
 
 
 class SpringInteraction(Interaction):

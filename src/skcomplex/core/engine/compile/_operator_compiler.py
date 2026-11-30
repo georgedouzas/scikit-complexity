@@ -17,7 +17,6 @@ from sage.all__sagemath_symbolics import CC, SR, Expression
 from sage.modules.free_module import FreeModule_generic
 from sklearn.base import clone
 
-from ...components import Entry
 from ...components.elements import BaseElement, Element
 from ...components.elements._element import RESERVED
 from ...components.interactions import BaseInteraction
@@ -27,7 +26,7 @@ from ...errors import IncompatibleLawsError, SkcomplexError, ValidationError
 from ...types import Array, Observable
 from .._utils import declarations_of, symbol, vector
 from ..backends import BaseBackend
-from ..problems import BaseProblem, CompiledElement, Layout
+from ..problems import BaseProblem, CompiledElement, Entry, Layout
 from ..problems._base_problem import _CompiledInteraction
 from ..problems._composite_system import _CompositeSystem
 from ..problems._declared_element import _DeclaredElement

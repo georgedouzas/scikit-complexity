@@ -1,12 +1,12 @@
-"""Test the entry spec."""
+"""Test the `_entry` module of `skcomplex.core.engine.problems`."""
 
 import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import CC, RR, ZZ, oo
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components import Entry, TensorEntries
 from skcomplex.core.components.spaces import Neighborhood
+from skcomplex.core.engine.problems import Entry, TensorEntries
 from skcomplex.core.enums import DomainKind
 from skcomplex.core.types import Subshift
 

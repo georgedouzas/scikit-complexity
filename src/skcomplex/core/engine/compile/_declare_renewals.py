@@ -8,9 +8,9 @@ import re
 import numpy as np
 from sage.all__sagemath_symbolics import NN
 
-from ...components import Entry
 from ...components.laws import BaseLaw
 from .._utils import symbol
+from ..problems import Entry
 from ..problems._kernel_scope import KernelScope
 from ._base import BasePass
 from ._census import CensusPass

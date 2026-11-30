@@ -17,8 +17,6 @@ from sage.sets.real_set import RealSet
 from shapely import Polygon
 from sklearn.base import clone
 
-from ...components import Entry
-from ...components._declared_variable import _DeclaredVariable, _Parameter, _State
 from ...components.base import BaseComponent
 from ...components.elements import BaseElement, Element
 from ...components.laws import (
@@ -33,10 +31,10 @@ from ...components.laws.utils._history import delayed, derivative, lag
 from ...components.spaces import BaseSpace, CellComplexSpace, ContinuousSpace, LatticeSpace, NetworkSpace
 from ...enums import TopologyKind, VariableKind
 from ...errors import SkcomplexError, SpaceError, ValidationError
-from ...types import MatrixGroup, Member, Period, Quantity, Tensor
+from ...types import Declaration, MatrixGroup, Member, Period, Quantity, Tensor
 from .._utils import binding_of, bound_labels, declarations_of
 from ..compile._laws import _BilinearLaw
-from ..problems import Problem
+from ..problems import Entry, Problem
 from ..problems._composite_system import _CompositeSystem
 from ..problems._declared_element import _DeclaredElement
 from ..problems._field_element import _FieldElement
@@ -60,6 +58,8 @@ MEMBERSHIP = frozenset(
     },
 )
 STARTING = re.compile(r"(?P<name>[A-Za-z_]\w*)(?:(?P<primes>'+)|\[-(?P<lag>[1-9]\d*)\])")
+
+type _Declared = tuple[object, Declaration]
 
 
 class _StateInference:
@@ -321,9 +321,9 @@ class _StateInference:
     def _get_new_member_default(
         element: Element,
         name: str,
-        declared: _DeclaredVariable,
+        declared: _Declared,
         member: object,
-    ) -> _DeclaredVariable:
+    ) -> _Declared:
         """Return the declaration of a value per member, defaulting to the class default.
 
         A member that the laws add to a group, such as a new species or a new edge, takes the default of the argument
@@ -336,7 +336,7 @@ class _StateInference:
         default = parameter.default
         if np.ndim(np.asarray(default, dtype=object)) != np.ndim(np.asarray(member, dtype=object)):
             return declared
-        return _DeclaredVariable(default, declared.spec)
+        return default, declared[1]
 
     @staticmethod
     def _get_class_defaults(element: Element, names: Collection[str]) -> dict[str, object]:
@@ -367,8 +367,8 @@ class _StateInference:
         valueless = not _StateInference._get_values(component) and component.size is None
         if valueless and not isinstance(component.space, NetworkSpace):
             return False
-        specs = type(component)._get_specs()
-        return not any(isinstance(spec, _State | _Parameter) for spec in specs.values())
+        declarations = type(component).get_declarations()
+        return not any(fields['kind'] in ('state', 'parameter') for fields in declarations.values())
 
     @staticmethod
     def _get_quantity(annotation: object) -> str | None:
@@ -447,8 +447,8 @@ class _StateInference:
         control: bool = False,
         objects: bool = False,
         probing: bool = False,
-    ) -> _DeclaredVariable:
-        """Return the declaration of a value as a state or a parameter.
+    ) -> _Declared:
+        """Return the value and the declaration of a value as a state or a parameter.
 
         A control of an objective law is an adaptive parameter, bounded by the interval of its allowed values, such as
         `u: Annotated[float, RealSet.closed(0, 1)]`. A value of objects, such as the queue of orders `(3, 7)` every
@@ -535,42 +535,43 @@ class _StateInference:
             )
             raise ValidationError(error_msg)
         if order is None:
-            declared = _Parameter(domain=domain, vector=vector, n_dim=n_dim, tensor=tensor)
-            return _DeclaredVariable(value, declared)
+            return value, {'kind': 'parameter', 'domain': domain, 'vector': vector, 'n_dim': n_dim, 'tensor': tensor}
         if control:
             bounds = (float(domain.inf()), float(domain.sup())) if isinstance(domain, RealSet) else None
-            return _DeclaredVariable(value, _Parameter(domain=domain, adaptive=True, bounds=bounds))
+            return value, {'kind': 'parameter', 'domain': domain, 'adaptive': True, 'bounds': bounds}
         if order == 0:
-            spec = _State(
-                domain=domain,
-                vector=vector,
-                n_dim=n_dim,
-                tensor=tensor,
-                algebraic=True,
-                role=role,
-                quantity=quantity,
-            )
-            return _DeclaredVariable(value, spec)
+            fields: Declaration = {
+                'kind': 'state',
+                'domain': domain,
+                'vector': vector,
+                'n_dim': n_dim,
+                'tensor': tensor,
+                'algebraic': True,
+                'role': role,
+                'quantity': quantity,
+            }
+            return value, fields
         if group is not None:
-            return _DeclaredVariable(value, _State(group=group, role=role, quantity=quantity))
+            return value, {'kind': 'state', 'group': group, 'role': role, 'quantity': quantity}
         missing = value if lags else 0.0
         initial = tuple(starting.get(index, missing) for index in range(1, count + 1)) if starting else ()
         steps = 1 if lags else order
-        spec = _State(
-            domain=domain,
-            vector=vector,
-            n_dim=n_dim,
-            tensor=tensor,
-            order=steps,
-            lags=lags,
-            initial=initial,
-            period=period,
-            role=role,
-            quantity=quantity,
-            reference=member,
-            history=history,
-        )
-        return _DeclaredVariable(value, spec)
+        fields = {
+            'kind': 'state',
+            'domain': domain,
+            'vector': vector,
+            'n_dim': n_dim,
+            'tensor': tensor,
+            'order': steps,
+            'lags': lags,
+            'initial': initial,
+            'period': period,
+            'role': role,
+            'quantity': quantity,
+            'reference': member,
+            'history': history,
+        }
+        return value, fields
 
     def _replace(
         self,
@@ -1078,7 +1079,8 @@ class _StateInference:
                 discretization=space.discretization,
                 boundary=space.boundary if isinstance(space.boundary, Mapping) else None,
                 symmetry=space.symmetry,
-                scheme=space._get_scheme(),
+                scheme=space.scheme,
+                scheme_params=space.scheme_params,
             )
         mesh = isinstance(space, CellComplexSpace) and space._is_mesh()
         boundary = space.boundary if isinstance(space, CellComplexSpace) else None
@@ -1239,7 +1241,7 @@ class _StateInference:
         derivatives: Mapping[str, tuple[str, str, object]],
         count: int | None,
         axes: Collection[str],
-    ) -> dict[str, _DeclaredVariable]:
+    ) -> dict[str, _Declared]:
         """Return the declarations of the derivatives that the rules of agents change.
 
         They are keyed by engine name, and the first derivative of a position, such as `"x'"`, is a velocity.
@@ -1248,7 +1250,8 @@ class _StateInference:
         for name, (_, base, given) in derivatives.items():
             role = 'velocity' if name == f'{base}_d1' and base in axes else None
             member = _StateInference._get_member_value(element, base, given, count)
-            declared[name] = _DeclaredVariable(member, _State(domain=RR, role=role))
+            fields: Declaration = {'kind': 'state', 'domain': RR, 'role': role}
+            declared[name] = (member, fields)
         return declared
 
     @staticmethod

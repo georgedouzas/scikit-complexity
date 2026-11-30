@@ -15,7 +15,6 @@ import scipy.sparse
 from sage.all__sagemath_symbolics import Expression
 from scipy.sparse.csgraph import connected_components
 
-from ...components import Entry
 from ...components.spaces import (
     BaseNeighborhood,
     BaseSpace,
@@ -30,6 +29,7 @@ from ...types import Array, Indices
 from ..types import Pairs
 from ._base import BaseKernel
 from ._compiled_element import _Variable
+from ._entry import Entry
 from ._expression_printer import ExpressionPrinter
 from ._neighbor_search import NeighborSearch, _Direction
 from ._reduction_kernel import ReductionKernel, _Read

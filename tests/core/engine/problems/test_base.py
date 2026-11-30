@@ -80,6 +80,7 @@ def test_public_records_are_the_solver_contract():
         'BaseRecord',
         'CompiledElement',
         'DiffusiveLimit',
+        'Entry',
         'Frame',
         'KernelScope',
         'Layout',
@@ -93,6 +94,7 @@ def test_public_records_are_the_solver_contract():
         'Problem',
         'Reference',
         'RunState',
+        'TensorEntries',
         'TransferNetwork',
     }
     assert {name for name in package.__all__ if dataclasses.is_dataclass(getattr(package, name))} == expected

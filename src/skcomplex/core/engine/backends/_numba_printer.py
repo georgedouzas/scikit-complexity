@@ -11,11 +11,10 @@ import numpy as np
 import scipy.sparse
 from sage.all__sagemath_symbolics import Expression
 
-from ...components import Entry
 from ...errors import BackendError, ValidationError
 from .._utils import symbols_of
 from ..enums import ReadKind
-from ..problems import BasePrinter
+from ..problems import BasePrinter, Entry
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._law_kernel import LawKernel, _Output
 from ..problems._neighbor_search import NeighborSearch

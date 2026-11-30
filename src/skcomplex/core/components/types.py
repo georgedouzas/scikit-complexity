@@ -16,7 +16,7 @@ from sage.all__sagemath_symbolics import Expression
 from sage.modules.free_module_element import FreeModuleElement
 from shapely import Polygon
 
-from ._role_binding import RoleBinding
+from ..types import Declaration
 from .spaces import Neighborhood
 
 type Target = Expression | FreeModuleElement
@@ -57,7 +57,7 @@ class RequirementsResult:
         (['target'], ())
     """
 
-    roles: Mapping[str, RoleBinding] = field(default_factory=dict)
+    roles: Mapping[str, Declaration] = field(default_factory=dict)
     laws: tuple[type, ...] = ()
 
 

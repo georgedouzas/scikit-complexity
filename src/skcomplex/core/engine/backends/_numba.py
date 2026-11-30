@@ -17,12 +17,12 @@ import numpy as np
 from numba.core.dispatcher import Dispatcher
 
 from ..._tags import BackendTags, Tags
-from ...components import Entry
 from ...components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...enums import FormKind
 from ...errors import BackendWarning, ValidationError
 from ...types import Array, VectorFunction
 from ..enums import ReadKind
+from ..problems import Entry
 from ..problems._draw_kernel import DrawKernel
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._law_kernel import LawKernel

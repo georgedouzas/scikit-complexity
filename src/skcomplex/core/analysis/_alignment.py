@@ -10,7 +10,7 @@ import numpy as np
 import numpy.typing as npt
 
 from .._tags import AnalysisTags, Tags, carry_tags
-from ..components import TensorEntries
+from ..engine.problems import TensorEntries
 from ..engine.runtime import Trajectory
 from ..enums import DataKind
 from ..errors import AnalysisError

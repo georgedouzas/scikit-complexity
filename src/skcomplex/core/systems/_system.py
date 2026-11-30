@@ -10,13 +10,12 @@ from collections.abc import Mapping, Sequence
 
 import numpy as np
 
-from ..components import Entry
 from ..components.base import BaseComponent
 from ..components.elements import BaseElement
 from ..components.interactions import BaseInteraction
 from ..components.spaces import BaseSpace
 from ..engine.backends import BaseBackend, JaxBackend, NumbaBackend, NumpyBackend
-from ..engine.problems import BaseProblem, Layout, Problem
+from ..engine.problems import BaseProblem, Entry, Layout, Problem
 from ..engine.problems._composite_system import _CompositeSystem
 from ..engine.problems._neighborhood_kernel import NeighborhoodKernel
 from ..engine.problems._reduction_kernel import ReductionKernel

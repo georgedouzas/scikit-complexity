@@ -11,10 +11,10 @@ from dataclasses import dataclass, field
 import numpy as np
 import numpy.typing as npt
 
-from ...components import Entry
 from ...errors import ValidationError
 from ...types import Array, Indices, IntTuple
 from ..enums import ReadKind
+from ._entry import Entry
 from ._field_operator_kernel import FieldOperatorKernel
 
 
@@ -125,7 +125,7 @@ class Reference:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import RR
-        >>> from skcomplex.core.components import Entry
+        >>> from skcomplex.core.engine.problems import Entry
         >>> from skcomplex.core.engine.problems._reference import Reference
         >>> Reference(Entry('population.x', 0, (), RR), True, 0).source
         <ReadKind.SINGLE: 'single'>

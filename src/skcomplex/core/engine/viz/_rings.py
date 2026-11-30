@@ -7,8 +7,7 @@ import numpy as np
 import rerun as rr
 import rerun.blueprint as rrb
 
-from ...components import Entry
-from ..problems import BaseProblem, CompiledElement, Frame
+from ..problems import BaseProblem, CompiledElement, Entry, Frame
 from ..problems._base_problem import _CompiledAgents
 from ._base import UPWARD, BaseVisual
 

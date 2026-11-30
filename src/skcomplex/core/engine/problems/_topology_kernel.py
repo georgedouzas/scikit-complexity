@@ -11,13 +11,13 @@ from typing import Self
 import numpy as np
 import numpy.typing as npt
 
-from ...components import Entry
 from ...components.laws import JumpLaw, UpdateLaw
 from ...components.laws._base import REQUEST_PARAMS
 from ...enums import TopologyKind
 from ...errors import CapacityError, ValidationError
 from ...types import Array, Indices, Pair
 from ._base import BaseKernel
+from ._entry import Entry
 from ._law_kernel import LawKernel
 from ._neighbor_search import ACTIVE_THRESHOLD
 from ._neighborhood_kernel import _ReductionSchedule

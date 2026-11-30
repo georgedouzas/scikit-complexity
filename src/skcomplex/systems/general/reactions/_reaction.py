@@ -243,7 +243,7 @@ class ReactionInteraction(Interaction):
         entries = entries or {}
         pairs = [entry for entry in entries if not isinstance(entry, str)]
         sources: dict[object, SimpleNamespace] = {}
-        if pairs and name in self._get_specs():
+        if pairs and name in self.get_declarations():
             sources = dict(zip(pairs, getattr(namespace, name), strict=True))
         elif pairs:
             bound = self._get_bound(namespace)

@@ -7,27 +7,25 @@ import copy
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from types import SimpleNamespace
-from typing import Annotated, Self
+from typing import Self
 
 import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression, I, function
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components import Entry
-from ...components._declared_variable import _State
-from ...components.elements import Element
 from ...components.interactions import BaseInteraction
 from ...components.laws.utils import local_operator
 from ...components.laws.utils._history import derivative
 from ...components.laws.utils._local_operators import has_operator
 from ...enums import FormKind, VariableKind
 from ...errors import ValidationError
-from ...types import AnyArray, Array, Indices, Observable
+from ...types import AnyArray, Array, Declaration, Indices, Observable
 from .._utils import binding_of, bound_labels, declarations_of, symbol, symbols_of, vector
 from ..enums import ReadKind
-from ..problems import BaseProblem, Problem, RunState
+from ..problems import BaseProblem, Entry, Problem, RunState
 from ..problems._composite_system import _CompositeSystem
+from ..problems._declared_element import _DeclaredElement
 from ..problems._drive_kernel import DriveKernel
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._law_kernel import LawKernel
@@ -68,22 +66,21 @@ class _HeldReduction:
         return (self.group, str(self.reduce), str(self.argument), str(self.condition))
 
 
-class _HeldElement(Element):
+class _HeldElement(_DeclaredElement):
     """Element that holds the value of a held reduction in its state `value`.
+
+    The state starts at zero.
 
     Laws of other partitions read this state.
     """
 
-    def __init__(
-        self,
-        label: str,
-        value: Annotated[float, _State()] = 0.0,
-        *,
-        reduction: _HeldReduction | None = None,
-    ) -> None:
+    def __init__(self, label: str, *, reduction: _HeldReduction | None = None) -> None:
         super().__init__(label)
-        self.value = value
         self.reduction = reduction
+
+    def _declare_variables(self) -> Mapping[str, tuple[object, Declaration]]:
+        """Return the state `value` the element holds, which starts at zero."""
+        return {'value': (0.0, {'kind': 'state'})}
 
 
 class ObservableEvaluator:
