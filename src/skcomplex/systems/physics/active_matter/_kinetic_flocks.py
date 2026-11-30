@@ -7,6 +7,7 @@ The theory runs over position and orientation.
 # License: MIT
 
 import math
+from collections.abc import Sequence
 from types import SimpleNamespace
 
 import numpy as np
@@ -18,7 +19,7 @@ from ....core.components.spaces import LatticeSpace, PhaseSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ...general.kinetics import EncounterInteraction
 from ..common.fields import AdvectionInteraction, PhaseSpaceDensityElement
 
@@ -218,6 +219,9 @@ class BertinDrozGregoireSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
         solver:
             The solver of the problem, or `'auto'` for Runge-Kutta steps of 0.05.
 
@@ -247,10 +251,12 @@ class BertinDrozGregoireSystem(BaseSystem):
         noise: float = 0.5,
         perturbation: float = 0.01,
         label: str = 'system',
+        observables: Sequence[Observable] = (),
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(label, solver=solver, backend=backend)
+        self.observables = observables
         self.positions = positions
         self.angles = angles
         self.density = density

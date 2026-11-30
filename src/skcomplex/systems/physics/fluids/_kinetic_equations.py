@@ -24,7 +24,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, RungeKuttaSolver, SemiLagrangianSolver, StrangSplittingSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ...general.kinetics import EncounterInteraction
 from ..common.fields import AdvectionInteraction, PhaseSpaceDensityElement
 
@@ -237,6 +237,9 @@ class BoltzmannEquationSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
         solver:
             The solver of the problem, or `'auto'` for the steps the system chooses.
 
@@ -293,10 +296,12 @@ class BoltzmannEquationSystem(BaseSystem):
         knudsen: float = 1.0,
         half_width: float = 6.0,
         label: str = 'system',
+        observables: Sequence[Observable] = (),
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(label, solver=solver, backend=backend)
+        self.observables = observables
         self.positions = positions
         self.velocities = velocities
         self.knudsen = knudsen
@@ -365,6 +370,9 @@ class EnskogSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        observables:
+            The observables compiled with the problem, or none for the tuned ones.
+
         solver:
             The solver of the problem, or `'auto'` for the steps the system chooses.
 
@@ -391,10 +399,12 @@ class EnskogSystem(BaseSystem):
         diameter: float = 0.2,
         half_width: float = 6.0,
         label: str = 'system',
+        observables: Sequence[Observable] = (),
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(label, solver=solver, backend=backend)
+        self.observables = observables
         self.positions = positions
         self.velocities = velocities
         self.knudsen = knudsen
