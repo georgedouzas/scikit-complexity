@@ -666,6 +666,48 @@ Documented but ignored, for the user to decide:
   as private test functions parametrised over every concrete solver, backend, law, analysis, and experiment, and over
   sample systems of each form, where it checks that the declared tags agree with the compiled problem and that the
   default solver fits. A public `check_*` function would add API that only the tests use, so it stays in the tests.
+- **Compile passes in the compile package (8.3.4, T6).** The modules of `compile/passes` moved into `compile`, and the
+  subpackage is gone. No import contract named it. `MemberShiftPass` joined `MemberLowering` in `_members.py`, the one
+  module name both held.
+- **Engine laws private (8.3.4, T5).** `_BilinearLaw`, `_AlgebraicLaw`, `_ArrayUpdateLaw`, `_FluxLaw`,
+  `_RelaxationLaw`, and `_RenewalLaw` live in `compile/_laws.py` beside the tuples that group them, and `BilinearLaw`
+  left `engine/problems`. Their `_get_tags` hooks are unchanged, so the common check suite still finds them through
+  `BaseLaw`. Their docstrings lost the examples, which named a private class, and their tests live in
+  `tests/core/engine/compile/test_laws.py`.
+- **One pass per step (8.3.4, T6).** `JacobianPass(form=...)` derives the Jacobian with `'rates'`, adds the terms of
+  fields with `'fields'`, and drops it for encounters with `'encounters'`. `ExtendProblemPass(form=...)` adds the
+  encounters, the flows, the topology, the fields, or the fractional rows to the problem, in place of five passes.
+  `SetApartPass(laws=...)` sets renewal laws or the rules of agents apart. Each option keeps the reads and writes of the
+  pass it replaces, and `PASSES` now holds instances at the same places, so the order and the results of the compile
+  are those of before. `PassCompiler` clones them as it cloned the passes it built. `ExpandFlowsPass` and
+  `LowerFlowsPass` stay two passes, since one turns flows into laws before the kernels and the other checks the
+  conserved quantities and builds the network after them, on other fields. They joined `TransferLowering` in
+  `_flows.py`. `SplitRequestsPass`, `MaskRequestsPass`, and `RequestJumpsPass` also stay apart, since they set update
+  requests apart, silence the free rows of a growing group, and replace jumps that request changes, three operations
+  on three fields, and they share the module `_requests.py`. The compile package went from 84 Python files to 66.
+- **One search (8.3.4, T7).** `NeighborSearch(method=...)` in `problems/_neighbor_search.py` replaces `StaticSearch`,
+  `EdgeRowSearch`, `MetricSearch`, `EdgeSearch`, and `PairSearch` with `'static'`, `'edge_rows'`, `'metric'`,
+  `'edges'`, and `'pairs'`, each method running the code of its class unchanged. The settings of the methods are
+  keywords of the class, not a `method_params` dict, since the backends and the printers read them as typed
+  attributes, and the class is an engine record users never write. `pairs_` is always the triple of row starts,
+  neighbours, and edges, with `None` edges for `'edges'` and `'pairs'`, and the law kernel reads its first two items.
+  `size` also gives the number of edges of `'edges'`, which a property gave before. The type aliases `NeighborSearch`
+  and `PairsSearch` are gone. `BaseSearch` stays the public base of searches.
+- **Engine records (8.3.4, T8).** `KineticProblem` differed from `Problem` only by its encounters, so it is gone and
+  `Problem.encounters` holds them, empty for other systems. `KineticSolver` reads the field. `_TooDenseError` joined
+  `_jacobian_kernel.py`, its one reader. `BaseRecord` joined the bases in `problems/_base.py` and `LoopTerm` joined
+  `TransferNetwork` in `_transfer_network.py`. Both stay public, since solvers hand records back in `events_` and a
+  transfer network, a field of `Problem`, holds loop terms that the analysis of loops reads. `RunState`, `Partition`,
+  `LinearTerm`, and `DiffusiveLimit` stay public in their modules, since solvers read them: every kernel and solver
+  runs at a `RunState`, co-simulation reads `Problem.partitions`, the splitting solvers `Problem.linear`, and the SSPRK
+  solver `Problem.diffusive_limits`. `_steps.py` stays, since it holds no record but `step_count`, which the solvers
+  and the generated Numba loops share by its module path. No record became private beyond `_TooDenseError`, which
+  already was. The engine went from 241 to 214 Python files.
+- **Small modules (8.3.4, T9).** `Member`, `Period`, `Quantity`, and `Tensor` live in `elements/_markers.py`. `_State`,
+  `_Parameter`, and `_DeclaredVariable` live in `components/_declared_variable.py`, which also holds the alias
+  `_Declaration` that `_role_binding.py` held, so the merged module and `RoleBinding` import each other no more. The
+  ordered rate and noise laws joined `_rate.py` and `_noise.py`, the three reductions `laws/_reduction.py`, and
+  `SignatureResult` joined `_signatures.py`. The mirrored tests merged the same way.
 
 ### Duplicates across packages (decided by the user, 2026-11-29)
 
