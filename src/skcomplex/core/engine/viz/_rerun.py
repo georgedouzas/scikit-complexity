@@ -25,7 +25,7 @@ from ..problems import BaseProblem, CompiledElement, Frame
 from ..problems._base_problem import _CompiledAgents
 from ..problems._declared_element import _DeclaredElement
 from ..problems._group_element import _GroupElement
-from ..problems._learning_problem import LearningProblem
+from ..problems._learning_problem import SOLVER_PATH, LearningProblem
 from ..problems._renewal_kernel import _RenewalRecord
 from ..runtime import BaseObserver
 from ._agents import AgentsVisual
@@ -417,7 +417,7 @@ class RerunObserver(BaseObserver):
 
         The heat maps of the matrices follow it.
         """
-        loss = rrb.TimeSeriesView(origin=f'/reporters/{problem.training}', name='loss')
+        loss = rrb.TimeSeriesView(origin=f'/reporters/{SOLVER_PATH}', name='loss')
         return [loss, *(view for visual in self.visuals_ for view in visual.views_)]
 
     def _get_ordered_views(self, problem: BaseProblem) -> tuple[list[rrb.View], list[rrb.View]]:

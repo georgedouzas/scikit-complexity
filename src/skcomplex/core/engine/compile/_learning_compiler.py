@@ -4,9 +4,9 @@
 # License: MIT
 
 import dataclasses
-from dataclasses import dataclass
 from collections import defaultdict
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import cast
 
@@ -118,12 +118,12 @@ class _LearningCompiler(BaseCompiler):
 
     @staticmethod
     def _is_learning(solver: object) -> bool:
-        """Return whether a solver trains a nested system, which its tags show by the learning form."""
+        """Return whether the tags of a solver show the learning form."""
         return solver is not None and BaseCompiler._get_solver_tags(solver).form == FormKind.LEARNING
 
     @staticmethod
     def _get_training(solver: BaseConfig[LearningProblem, object]) -> _Training:
-        """Return the settings of the training that the parameters of a checked solver hold.
+        """Return the settings of the training in the parameters of a solver.
 
         The defaults of `OPTIMIZERS` fill the settings of the optimizer that are not given.
         """
@@ -132,7 +132,7 @@ class _LearningCompiler(BaseCompiler):
         settings = {**OPTIMIZERS[optimizer], **(params['optimizer_params'] or {})}
         data = cast(Mapping[str, object], params['data'])
         values = cast(Mapping[str, object], data['values'])
-        shape = np.shape(next(iter(values.values())))
+        shape = np.shape(cast(npt.ArrayLike, next(iter(values.values()))))
         return _Training(
             params['system'],
             tuple(params['trained']),

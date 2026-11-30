@@ -273,11 +273,12 @@ class ElmanNetworkSystem(BaseSystem):
     `n_hidden` hidden units, and one output unit. The input sets the drive `u = D x` of the hidden units, the hidden
     units take `s <- sigmoid(A s + u + b)` (Gros 2015 Eq. 10.18), and the output predicts `y <- sigmoid(W s + c)`, in
     three phases of every step, so the prediction of a step reads its input. Its solver, a `GradientDescentSolver`,
-    trains `D`, `A`, `W`, `b`, and `c` with Adam on the squared error of predicting the next input from the inputs so far, over
-    windows of `window` bits that start at every third bit of a stream in which every third bit is the exclusive or of
-    the two before it. Only those bits can be predicted, so the metric `xor_error` falls toward 0 while `random_error`,
-    the error on the other bits, stays near 0.25. One step of the system is one epoch. The system has the nested system
-    `net`, and the loss and the metrics are recorded as `solver/loss`, `solver/xor_error`, and `solver/random_error`.
+    trains `D`, `A`, `W`, `b`, and `c` with Adam on the squared error of predicting the next input from the inputs so
+    far, over windows of `window` bits that start at every third bit of a stream in which every third bit is the
+    exclusive or of the two before it. Only those bits can be predicted, so the metric `xor_error` falls toward 0 while
+    `random_error`, the error on the other bits, stays near 0.25. One step of the system is one epoch. The system has
+    the nested system `net`, and the loss and the metrics are recorded as `solver/loss`, `solver/xor_error`, and
+    `solver/random_error`.
 
     Args:
         n_hidden:

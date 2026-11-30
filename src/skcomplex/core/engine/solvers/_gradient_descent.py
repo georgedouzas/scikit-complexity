@@ -120,6 +120,7 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
 
     def __init__(
         self,
+        *,
         system: str | None = None,
         trained: Sequence[str] = (),
         loss: Observable | None = None,
@@ -160,8 +161,8 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
     def _get_optimizer(self) -> tuple[optax.GradientTransformation, dict[str, str]]:
         """Return the Optax optimizer and the names of its hyperparameters.
 
-        The optimizer reads its hyperparameters from the parameters of the problem. The names map every hyperparameter of
-        the Optax optimizer to the setting that sets it.
+        The optimizer reads its hyperparameters from the parameters of the problem. The names map every
+        hyperparameter of the Optax optimizer to the setting that sets it.
         """
         name = self.optimizer
         names = {'learning_rate': 'learning_rate'}
@@ -358,7 +359,7 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
                 raise ValidationError(error_msg)
 
     def _check_observables(self) -> None:
-        """Raise an error for no nested system, no trained parameter, bad observables, or a repeated label."""
+        """Raise an error for no nested system or trained parameter, or bad observables."""
         if not isinstance(self.system, str) or not self.system:
             error_msg = (
                 f'GradientDescentSolver trains the nested system {self.system!r}. Give the path of a nested system, '
@@ -410,7 +411,9 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
             raise ValidationError(error_msg)
         for path, array in values.items():
             if not isinstance(path, str):
-                error_msg = f'The values in the data of GradientDescentSolver map dotted paths of parameters, not {path!r}.'
+                error_msg = (
+                    f'The values in the data of GradientDescentSolver map dotted paths of parameters, not {path!r}.'
+                )
                 raise ValidationError(error_msg)
             if np.ndim(array) < MIN_DIMENSIONS:
                 error_msg = (
@@ -420,7 +423,7 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
                 raise ValidationError(error_msg)
 
     def _check(self) -> None:
-        """Raise an error for a precision, an optimizer, counts, parameters, observables, or data.
+        """Raise an error for a bad precision, optimizer, count, observable, or data.
 
         Raises:
             ValidationError:

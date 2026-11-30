@@ -35,9 +35,10 @@ class LearningProblem(BaseProblem):
 
     Its states are the trained parameters, named by their paths, and its parameters are the settings of the optimizer,
     such as `solver.learning_rate`, which a schedule of `simulate` changes between epochs. The defaults of the settings
-    are those of `OPTIMIZERS`, and every setting lies in its domain of `SETTING_DOMAINS`. The nested system compiles to its own problem, which the solver runs over the sequences
-    of a dataset and differentiates, and one step of the problem is one epoch of gradient steps. It trains a recurrent
-    network on a time series, the readout of a reservoir, and the policy of a learning agent.
+    are those of `OPTIMIZERS`, and every setting lies in its domain of `SETTING_DOMAINS`. The nested system compiles to
+    its own problem, which the solver runs over the sequences of a dataset and differentiates, and one step of the
+    problem is one epoch of gradient steps. It trains a recurrent network on a time series, the readout of a reservoir,
+    and the policy of a learning agent.
 
     Read more in the user guide, under Extend the library.
 
