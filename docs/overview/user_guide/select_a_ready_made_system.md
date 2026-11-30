@@ -43,7 +43,7 @@ McKendrick (1927).
 
 ```python continuation
 system = SIRSystem()
-system.get_params(), system.get_tags().laws, SIRSystem.until
+system.get_params(), system.get_tags().system_tags.laws, SIRSystem.until
 ```
 
 The parameters are 990 susceptible, 10 infected, and 0 recovered people, the infection rate `beta = 0.0003`, the

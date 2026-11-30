@@ -525,17 +525,18 @@ def test_backends_derive_from_the_backend_base():
     assert issubclass(NumpyBackend, BaseBackend)
 
 
-def test_backends_support_the_tags_of_the_classes_they_support():
-    """Test that a backend supports the tags of the classes it supports."""
-    assert JaxBackend.get_supported_tags().space == {'none'}
-    assert 'noise' not in JaxBackend.get_supported_tags().laws
-    assert 'noise' in NumpyBackend.get_supported_tags().laws
+def test_get_tags_states_what_a_backend_runs():
+    """Test that a backend states the spaces and law forms it runs and what it can do."""
+    assert JaxBackend().get_tags().backend_tags.space == {'none'}
+    assert 'noise' not in JaxBackend().get_tags().backend_tags.law_forms
+    assert 'noise' in NumpyBackend().get_tags().backend_tags.law_forms
+    assert NumbaBackend().get_tags().backend_tags.compiled
 
 
 @pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend])
 def test_backends_support_every_order(backend):
     """Test that every backend supports integer and fractional orders."""
-    assert backend._get_support().orders == set(OrderKind)
+    assert backend().get_tags().backend_tags.orders == set(OrderKind)
 
 
 def test_public_names_are_classes_under_the_bases():
@@ -548,12 +549,12 @@ def test_public_names_are_classes_under_the_bases():
 
 
 def test_public_records_are_the_backend_contract():
-    """The only public record is the support a backend declares."""
-    assert {name for name in package.__all__ if dataclasses.is_dataclass(getattr(package, name))} == {'Support'}
+    """No public name of the backends is a record, since tags live in the root module."""
+    assert not {name for name in package.__all__ if dataclasses.is_dataclass(getattr(package, name))}
 
 
 def test_backends_name_themselves_and_their_support():
     """Every concrete backend answers the hooks of its name and of what it supports."""
     for backend in (package.NumpyBackend, package.NumbaBackend, package.JaxBackend):
         assert isinstance(backend._get_name(), str)
-        assert backend._get_support().laws
+        assert backend().get_tags().backend_tags.law_forms

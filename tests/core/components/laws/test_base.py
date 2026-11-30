@@ -16,7 +16,6 @@ from skcomplex.core.components.laws import (
     JumpLaw,
     NoiseLaw,
     RateLaw,
-    RequirementsResult,
     UpdateLaw,
 )
 from skcomplex.core.components.spaces import LatticeNeighborhood
@@ -43,14 +42,15 @@ def _get_methods(klass):
 
 
 def test_law_base_lists_its_methods():
-    """Test that the law base gives its targets, requirements, reads, value, and name, and has no `prepare`."""
+    """Test that the law base gives its targets, tags, reads, value, and name, and has no `prepare`."""
     assert _get_methods(BaseLaw) == {
         '_check',
         '_get_targets',
-        '_get_requirements',
+        '_get_tags',
+        '_get_tags_of_laws',
+        '_get_law_tags',
         '_get_name',
-        '_get_law_requirements',
-        'get_requirements',
+        'get_tags',
         '_get_value',
         '_get_fields',
         '_get_values',
@@ -113,11 +113,11 @@ def test_law_reads_the_symbols_of_its_nested_arguments():
     assert RateLaw(vector([x, y]), vector([a * x, b]))._get_reads() == {x, y, a, b}
 
 
-def test_law_requirements_are_a_requirements_result():
-    """Test that a rate law requires continuous time."""
-    requirements = RateLaw(var('x'), 1)._get_requirements()
-    assert isinstance(requirements, RequirementsResult)
-    assert [time.time_tag for time in requirements.time] == ['continuous']
+def test_get_tags_states_the_kind_form_and_time_of_a_law():
+    """Test that a rate law gives the rate kind and form and continuous time as tags."""
+    tags = RateLaw.get_tags()
+    assert tags.kind == 'law'
+    assert (tags.law_tags.kind, tags.law_tags.form, tags.law_tags.time) == ('rate', 'rate', {'continuous'})
 
 
 def test_law_rejects_a_numpy_array_value():
@@ -139,28 +139,27 @@ def test_values_flatten_calls_vectors_and_mappings():
     assert JumpLaw(k * x, {x: -1, y: 1})._get_values() == [k * x, x, -1, y, 1, None, None, None, None]
 
 
-def test_get_requirements_reads_every_law_class_without_an_instance():
-    """Test that every public law class states its time and space before any law of it exists."""
+def test_get_tags_reads_every_law_class_without_an_instance():
+    """Test that every public law class states its tags before any law of it exists."""
     classes = [getattr(laws, name) for name in laws.__all__]
     for law in [
         item for item in classes if inspect.isclass(item) and issubclass(item, BaseLaw) and item is not BaseLaw
     ]:
-        assert isinstance(law.get_requirements(), RequirementsResult)
-    assert JumpLaw.get_requirements().time == RateLaw.get_requirements().time
+        assert law.get_tags().law_tags is not None, law.__name__
+    assert JumpLaw.get_tags().law_tags.time == RateLaw.get_tags().law_tags.time
 
 
 def test_laws_give_their_kind_and_times():
     """Test that a law class gives its kind and the times it runs in."""
-    assert (RateLaw.law_tag, NoiseLaw.law_tag) == ('rate', 'noise')
-    times = {time.time_tag for time in ConstraintLaw(var('x'))._get_law_requirements().time}
-    assert times == {'continuous', 'static'}
+    assert (RateLaw.get_tags().law_tags.kind, NoiseLaw.get_tags().law_tags.kind) == ('rate', 'noise')
+    assert ConstraintLaw(var('x'))._get_law_tags().time == {'continuous', 'static'}
 
 
 def test_every_core_law_names_a_known_kind():
     """Test that every law of the core names one of the law kinds of the tags."""
     for law in [item for item in vars(laws).values() if inspect.isclass(item) and issubclass(item, BaseLaw)]:
         if law is not BaseLaw:
-            assert law.law_tag in set(LawTag), law.__name__
+            assert law.get_tags().law_tags.kind in set(LawTag), law.__name__
 
 
 def test_check_checks_the_calls_a_law_holds():

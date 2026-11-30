@@ -13,9 +13,19 @@ import griffe
 import mkdocs_gen_files
 from gallery_tools import library_systems
 
-from skcomplex.core import analysis, experiments, systems
-from skcomplex.core.analysis import AnalysisTags
-from skcomplex.core.components import RoleBinding, Tags, elements, interactions, laws, spaces
+from skcomplex.core import (
+    AnalysisTags,
+    BackendTags,
+    SolverTags,
+    SystemTags,
+    Tags,
+    analysis,
+    check_compatible,
+    experiments,
+    get_tags,
+    systems,
+)
+from skcomplex.core.components import RoleBinding, elements, interactions, laws, spaces
 from skcomplex.core.components.base import BaseComponent
 from skcomplex.core.components.elements import BaseElement
 from skcomplex.core.components.interactions import BaseInteraction
@@ -24,7 +34,8 @@ from skcomplex.core.components.spaces import BaseNeighborhood, BaseSpace
 from skcomplex.core.engine import backends, solvers
 from skcomplex.core.engine.backends import BaseBackend
 from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.enums import LawTag, SpaceTag, TimeTag
+from skcomplex.core.enums import SpaceTag, TimeTag
+from skcomplex.core.errors import TagError, ValidationError
 from skcomplex.core.systems import BaseSystem
 from skcomplex.systems import all_systems
 from skcomplex.systems.general import dynamics
@@ -88,16 +99,34 @@ def _supported_rows(runners: Iterable[type[BaseSolver] | type[BaseBackend]]) -> 
     """
     rows = []
     for runner in runners:
-        tags = runner.get_supported_tags()
+        tags = _runner_tags(runner)
         rows.append(
             [
                 f'`{runner.__name__}`',
                 _values(tags.time, TimeTag),
                 _values(tags.space, SpaceTag),
-                _values(tags.laws, LawTag),
+                _values(tags.law_forms),
             ],
         )
     return rows
+
+
+def _runner_tags(runner: type[BaseSolver] | type[BaseBackend]) -> SolverTags | BackendTags:
+    """Return the solver or backend tags of a solver or a backend class built with its defaults."""
+    tags = runner().get_tags()
+    found = tags.solver_tags or tags.backend_tags
+    if found is None:
+        raise NotImplementedError
+    return found
+
+
+def _fits(runner: type[BaseSolver] | type[BaseBackend], held: SystemTags) -> bool:
+    """Check whether a solver or a backend class built with its defaults fits system tags."""
+    try:
+        check_compatible(runner(), Tags('system', system_tags=held))
+    except TagError:
+        return False
+    return True
 
 
 def _declares_support(runner: type[BaseSolver] | type[BaseBackend]) -> bool:
@@ -106,8 +135,8 @@ def _declares_support(runner: type[BaseSolver] | type[BaseBackend]) -> bool:
     Generic classes do not.
     """
     try:
-        runner.get_supported_tags()
-    except NotImplementedError:
+        _runner_tags(runner)
+    except (NotImplementedError, TypeError):
         return False
     return True
 
@@ -196,27 +225,32 @@ def _fact_sheet(
     Elements and interactions list their values and law kinds, laws their kind, and spaces their tag.
     """
     if family in {'elements', 'interactions'}:
-        laws = BaseComponent._get_law_tags(item._get_declared_laws()).laws
-        tags = Tags(laws=laws)
+        laws = BaseLaw._get_tags_of_laws(item._get_declared_laws()).laws
+        held = BaseLaw._get_tags_of_laws(item._get_declared_laws())
         values = _value_names(item)
         facts = [
             f'- Values: {", ".join(f"`{name}`" for name in values) or "given as data or by a subclass"}',
             f'- Law kinds: {_values(laws, empty="none of its own")}',
         ]
     elif issubclass(item, BaseLaw):
-        tags = BaseComponent._get_law_tags([item]) if item.get_requirements() is not None else Tags()
-        facts = [f'- Law kind: {_values(tags.laws, empty="from a subclass")}', f'- Randomness: `{tags.randomness}`']
+        held = BaseLaw._get_tags_of_laws([item]) if not inspect.isabstract(item) else SystemTags()
+        form = item.get_tags().law_tags.form if not inspect.isabstract(item) else 'from a subclass'
+        facts = [
+            f'- Law kind: {_values(held.laws, empty="from a subclass")}',
+            f'- Law form: `{form}`',
+            f'- Randomness: `{held.randomness}`',
+        ]
     elif issubclass(item, BaseSpace):
-        tags = Tags(space=frozenset(item.space_tags[:1]))
-        facts = [f'- Space tags: {_values(item.space_tags, empty="from a subclass")}']
+        held = SystemTags(space=frozenset({item._space_tag} - {''}))
+        facts = [f'- Space tags: {_values(held.space, empty="from a subclass")}']
     else:
-        tags = Tags()
+        held = SystemTags()
         facts = []
     runners = [runner for runner in _public_classes(solvers, BaseSolver) if _declares_support(runner)]
-    accepted = [runner for runner in runners if not runner.get_supported_tags().get_missing(tags)]
-    times = {time for runner in accepted for time in runner.get_supported_tags().time}
+    accepted = [runner for runner in runners if _fits(runner, held)]
+    times = {time for runner in accepted for time in _runner_tags(runner).time}
     engines = [runner for runner in _public_classes(backends, BaseBackend) if _declares_support(runner)]
-    compiled = [runner for runner in engines if not runner.get_supported_tags().get_missing(tags)]
+    compiled = [runner for runner in engines if _fits(runner, held)]
     if family != 'systems' and not issubclass(item, BaseNeighborhood):
         facts += [
             f'- Times: {_values(times, TimeTag)}',
@@ -286,7 +320,7 @@ def _elements_page() -> str:
     """
     rows = []
     for element in _public_classes(elements, BaseElement):
-        tags = BaseComponent._get_law_tags(element._get_declared_laws())
+        tags = BaseLaw._get_tags_of_laws(element._get_declared_laws())
         names = ', '.join(f'`{name}`' for name in _value_names(element)) or 'given as data or by a subclass'
         rows.append([f'`{element.__name__}`', names, 'from its values', _values(tags.laws, empty='none')])
     intro = """
@@ -309,7 +343,7 @@ from skcomplex.systems.general.reactions import ReactionInteraction
 
 tank = Element('tank', values={'x': 10.0})
 decay = ReactionInteraction('decay', target='tank', reactants={'x': 1}, k=0.5)
-sorted(tank.get_tags().domains)
+sorted(tank.get_tags().system_tags.domains)
 trajectory = System(elements=[tank], interactions=[decay]).prepare().simulate(until=2)
 round(trajectory.get_values('tank.x')[-1], 2)
 ```
@@ -337,7 +371,7 @@ class SwitchElement(Element):
 
 
 switch = SwitchElement('switch')
-sorted(switch.get_tags().domains)
+sorted(switch.get_tags().system_tags.domains)
 flip = ReactionInteraction('flip', target='switch', products={'lit': 1})
 try:
     System(elements=[switch], interactions=[flip]).prepare()
@@ -371,7 +405,7 @@ def _interactions_page() -> str:
     for interaction in _public_classes(interactions, BaseInteraction):
         roles = [(name, spec) for name, spec in interaction._get_specs().items() if isinstance(spec, RoleBinding)]
         cells = '<br>'.join(_role_cell(name, role) for name, role in roles) or 'from a subclass'
-        tags = BaseComponent._get_law_tags(interaction._get_declared_laws())
+        tags = BaseLaw._get_tags_of_laws(interaction._get_declared_laws())
         rows.append([f'`{interaction.__name__}`', cells, _values(tags.laws, empty='from a subclass')])
     intro = """
 An interaction changes the states of the elements bound to its roles. A role is a named slot, such as `target`, and it
@@ -393,7 +427,7 @@ from skcomplex.systems.general.reactions import ReactionInteraction
 
 tank = Element('tank', values={'x': 10.0})
 decay = ReactionInteraction('decay', target='tank', reactants={'x': 1}, k=0.5)
-sorted(decay.get_tags().laws), sorted(decay.get_tags().time)
+sorted(decay.get_tags().system_tags.laws), sorted(decay.get_tags().system_tags.time)
 trajectory = System(elements=[tank], interactions=[decay]).prepare().simulate(until=2)
 round(trajectory.get_values('tank.x')[-1], 2)
 ```
@@ -414,7 +448,7 @@ from skcomplex.systems.general.reactions import ReactionInteraction
 
 tank = Element('tank', values={'x': 10.0})
 decay = ReactionInteraction('decay', target='tank', reactants={'x': 1}, k=0.5, mode='jump')
-sorted(decay.get_tags().laws)
+sorted(decay.get_tags().system_tags.laws)
 try:
     System(elements=[tank], interactions=[decay], solver=EulerSolver()).prepare()
 except TagError as error:
@@ -438,8 +472,8 @@ def _laws_page() -> str:
     """
     rows = []
     for law in _public_classes(laws, BaseLaw):
-        tags = BaseComponent._get_law_tags([law])
-        spaces = {tag for space in law.get_requirements().space for tag in getattr(space, 'space_tags', ())}
+        tags = BaseLaw._get_tags_of_laws([law])
+        spaces = law.get_tags().law_tags.space
         cells = [_values(tags.laws), _values(tags.time, TimeTag), _values(spaces, SpaceTag), f'`{tags.randomness}`']
         rows.append([f'`{law.__name__}`', *cells])
     intro = """
@@ -462,7 +496,7 @@ from skcomplex.systems.general.reactions import ReactionInteraction
 
 queue = Element('queue', values={'x': 0.0})
 arrive = ReactionInteraction('arrive', target='queue', products={'x': 1}, k=2.0, mode='jump')
-sorted(arrive.get_tags().laws)
+sorted(arrive.get_tags().system_tags.laws)
 system = System(elements=[queue], interactions=[arrive], solver=GillespieSolver(), random_state=0).prepare()
 system.simulate(until=5).get_values('queue.x')[-1]
 ```
@@ -505,7 +539,7 @@ def _spaces_page() -> str:
     rows = []
     for item in _family_classes(spaces):
         if issubclass(item, BaseSpace):
-            kind, tags = 'space', _values(item.space_tags, empty='from a subclass')
+            kind, tags = 'space', _values({item._space_tag} - {''}, empty='from a subclass')
         else:
             kind, tags = 'neighbourhood', 'none'
         rows.append([f'`{item.__name__}`', kind, tags])
@@ -524,7 +558,7 @@ of its space and its time. The table lists the tags that each class declares.
 from skcomplex.core.components.spaces import LatticeSpace
 
 grid = LatticeSpace((4, 4))
-sorted(grid.get_tags().space)
+sorted(grid.get_tags().system_tags.space)
 ```
 
 A lattice of 4 by 4 sites has the space tag `lattice`.
@@ -539,22 +573,28 @@ A lattice of 4 by 4 sites has the space tag `lattice`.
     )
 
 
+def _solver_form(solver: type[BaseSolver]) -> str:
+    """Return the form of the problems a solver class solves."""
+    tags = _runner_tags(solver)
+    return tags.form if isinstance(tags, SolverTags) else ''
+
+
 def _solvers_page() -> str:
     """Return the page of solvers.
 
     It shows the form and the supported tags of every solver.
     """
     found = [solver for solver in _public_classes(solvers, BaseSolver) if _declares_support(solver)]
-    ordered = sorted(found, key=lambda solver: (str(solver._get_form()).lower(), solver.__name__))
+    ordered = sorted(found, key=lambda solver: (_solver_form(solver).lower(), solver.__name__))
     rows = [
-        [row[0], str(solver._get_form()), *row[1:]]
+        [row[0], _solver_form(solver), *row[1:]]
         for solver, row in zip(ordered, _supported_rows(ordered), strict=True)
     ]
     intro = """
-A solver steps a system through time, or solves a static system at once. `get_supported_tags()` of a solver class
-returns the times, spaces, and law kinds it supports. `simulate` compares them with the tags of the system before it
-compiles the system, and raises a `TagError` when the solver lacks one. Leave the solver out and the tags choose the
-default solver. The table lists the supported tags of every solver, grouped by the mathematical form it solves.
+A solver steps a system through time, or solves a static system at once. `get_tags()` of a solver returns its form
+and the times, spaces, and law forms it runs in `solver_tags`. `prepare` compares them with the tags the laws of the
+system show, and raises a `TagError` when the solver lacks one. Leave the solver out and the tags of the compiled system
+choose the default solver. The table lists the tags of every solver, grouped by the mathematical form it solves.
 """
     examples = """
 ## A compatible solver
@@ -573,23 +613,23 @@ tank = Element('tank', values={'x': 10.0})
 laws = lambda s: [RateLaw(s.target.x, -0.5 * s.target.x), NoiseLaw(s.target.x, 0.1)]
 decay = Interaction('decay', roles={'target': 'tank'}, laws=laws)
 system = System(elements=[tank], interactions=[decay], solver=EulerMaruyamaSolver(), random_state=0).prepare()
-system.form_, sorted(EulerMaruyamaSolver.get_supported_tags().laws)
+system.form_, sorted(EulerMaruyamaSolver().get_tags().solver_tags.law_forms)
 round(system.simulate(until=1).get_values('tank.x')[-1], 2)
 ```
 
-The system is a stochastic differential equation, and the solver supports `constraint`, `event`, `jump`, `noise`,
-`rate`, and `update`. With the seed 0 the tank holds 6.15 after one time unit, near the 6.07 of the decay without noise.
+The system is a stochastic differential equation, and the solver runs the law forms `boundary`, `constraint`, `event`,
+`jump`, `noise`, `rate`, and `renewal`. With the seed 0 the tank holds 6.15 after one time unit, near the 6.07 of the decay without noise.
 
 ## An incompatible solver
 
-`RK4Solver` integrates deterministic equations and does not support noise laws, so `prepare` raises a `SolverError`.
+`RK4Solver` integrates deterministic equations and does not run noise laws, so `prepare` raises a `TagError`.
 
 ```python
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import NoiseLaw, RateLaw
 from skcomplex.core.engine.solvers import RK4Solver
-from skcomplex.core.errors import SolverError
+from skcomplex.core.errors import TagError
 from skcomplex.core.systems import System
 
 tank = Element('tank', values={'x': 10.0})
@@ -597,16 +637,16 @@ laws = lambda s: [RateLaw(s.target.x, -0.5 * s.target.x), NoiseLaw(s.target.x, 0
 decay = Interaction('decay', roles={'target': 'tank'}, laws=laws)
 try:
     System(elements=[tank], interactions=[decay], solver=RK4Solver()).prepare()
-except SolverError as error:
+except TagError as error:
     message = str(error)
 message
-assert 'does not support the laws NoiseLaw' in message
+assert 'does not fit the law forms noise' in message
 ```
 
-The message says that `RK4Solver` does not support the noise law, and names the solvers of stochastic differential
-equations.
+The message names `RK4Solver`, the law form it does not run, the law forms it runs, and the solvers whose tags fit the
+laws.
 """
-    return _page('Solvers', intro, ['Solver', 'Form', 'Time', 'Space', 'Law kinds'], rows, examples)
+    return _page('Solvers', intro, ['Solver', 'Form', 'Time', 'Space', 'Law forms'], rows, examples)
 
 
 def _backends_page() -> str:
@@ -615,7 +655,7 @@ def _backends_page() -> str:
     rows = _supported_rows(found)
     intro = """
 A backend turns the compiled laws of a system into numeric functions, with NumPy, Numba, or JAX.
-`get_supported_tags()` of a backend class returns the times, spaces, and law kinds it can write functions for.
+`get_tags()` of a backend returns the times, spaces, and law forms it can write functions for in `backend_tags`.
 `simulate` raises a `TagError` for a backend that lacks a tag of the system, and uses the NumPy backend when you leave
 it out. The table lists the supported tags of every backend.
 """
@@ -647,25 +687,25 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import NoiseLaw, RateLaw
 from skcomplex.core.engine.backends import JaxBackend
-from skcomplex.core.errors import SolverError
+from skcomplex.core.errors import TagError
 from skcomplex.core.systems import System
 
 tank = Element('tank', values={'x': 10.0})
 laws = lambda s: [RateLaw(s.target.x, -0.5 * s.target.x), NoiseLaw(s.target.x, 0.1)]
 decay = Interaction('decay', roles={'target': 'tank'}, laws=laws)
-sorted(JaxBackend.get_supported_tags().laws)
+sorted(JaxBackend().get_tags().backend_tags.law_forms)
 try:
     System(elements=[tank], interactions=[decay], backend=JaxBackend()).prepare()
-except SolverError as error:
+except TagError as error:
     message = str(error)
 message
-assert 'backend JaxBackend lacks' in message
+assert 'The backend JaxBackend does not fit' in message
 ```
 
-The law kinds of `JaxBackend` are `constraint`, `rate`, and `update`. The message says that the noise law needs diagonal
-noise, which the backend lacks.
+The law forms of `JaxBackend` are `constraint`, `map`, and `rate`. The message names the backend and the noise law form
+it does not run.
 """
-    return _page('Backends', intro, ['Backend', 'Time', 'Space', 'Law kinds'], rows, examples)
+    return _page('Backends', intro, ['Backend', 'Time', 'Space', 'Law forms'], rows, examples)
 
 
 def _summary(item: object) -> str:
@@ -691,17 +731,9 @@ def _needs(tags: AnalysisTags) -> list[str]:
     return [f'`{tags.data}`', _values(tags.time), _values(tags.space), randomness]
 
 
-def _kind_cell(tags: AnalysisTags, by_kind: dict[str, AnalysisTags]) -> str:
-    """Return the kinds of an analysis whose needs differ from the analysis.
-
-    Each comes with what it needs.
-    """
-    names = ('data', 'time', 'space', 'randomness')
-    default = _needs(tags)
-    cells = []
-    for kind, needed in sorted(by_kind.items()):
-        differ = zip(names, _needs(needed), default, strict=True)
-        cells.append(f'`{kind}`: ' + ', '.join(f'{name} {value}' for name, value, base in differ if value != base))
+def _kind_cell(tags: AnalysisTags) -> str:
+    """Return the kinds of an analysis that read another kind of data, each with the data it reads."""
+    cells = [f'`{kind}`: data `{data}`' for kind, data in sorted(tags.kinds.items())]
     return '<br>'.join(cells) or 'none'
 
 
@@ -712,19 +744,20 @@ def _analyses_page() -> str:
     """
     rows = []
     for function in _analysis_functions():
-        module = sys.modules[function.__module__]
-        tags: AnalysisTags | None = getattr(module, 'TAGS', None)
+        try:
+            tags = get_tags(function).analysis_tags
+        except ValidationError:
+            tags = None
         if tags is None:
             rows.append([f'`{function.__name__}`', 'any source', 'any', 'any', 'any', 'none'])
             continue
-        by_kind: dict[str, AnalysisTags] = getattr(module, 'KIND_TAGS', {})
-        rows.append([f'`{function.__name__}`', *_needs(tags), _kind_cell(tags, by_kind)])
+        rows.append([f'`{function.__name__}`', *_needs(tags), _kind_cell(tags)])
     intro = """
 An analysis is a function of a source, which is a system, a trajectory, or measured data, and it returns a frozen
 result. Each analysis reads one kind of data, such as a series, a field, or a network, and may need a capability tag
-of the system behind the source. Lyapunov exponents, for instance, need the randomness `deterministic`. The analysis
-checks the tags of the system, or of the system behind a trajectory, before it does any work, and raises a `TagError`
-that names the tag it lacks. Measured data carries no tags, so only its kind is checked. The table lists what every
+of the system behind the source. Lyapunov exponents, for instance, need the randomness `deterministic`. Every analysis
+carries its tags, which `get_tags` reads, and checks the source and the system behind it before it does any work, and
+raises a `TagError` that names the tag it lacks. Measured data carries no tags, so only its kind is checked. The table lists what every
 analysis needs, and the kinds of an analysis whose needs differ from its own.
 """
     examples = """
@@ -738,7 +771,7 @@ from skcomplex.core.analysis import lyapunov
 from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem
 
 system = LogisticMapSystem(r=4.0)
-system.get_tags().randomness
+system.get_tags().system_tags.randomness
 round(float(lyapunov(system, until=20000).exponents[0]), 2)
 ```
 
@@ -755,7 +788,7 @@ from skcomplex.core.errors import TagError
 from skcomplex.systems.biology.epidemiology import SIRSystem
 
 system = SIRSystem(stochastic=True)
-system.get_tags().randomness
+system.get_tags().system_tags.randomness
 try:
     lyapunov(system)
 except TagError as error:

@@ -321,7 +321,7 @@ class DifferentiableCovidAbmSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import DifferentiableCovidAbmSystem
-        >>> DifferentiableCovidAbmSystem(n_households=10).get_tags().differentiable
+        >>> DifferentiableCovidAbmSystem(n_households=10).get_tags().system_tags.differentiable
         True
     """
 

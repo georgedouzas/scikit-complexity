@@ -134,7 +134,7 @@ This section points to the catalog systems that are stochastic maps, so you can 
 ```python continuation
 from skcomplex.systems.mathematics.stochastic_processes import MarkovSourceSystem
 
-MarkovSourceSystem().get_tags().randomness
+MarkovSourceSystem().get_tags().system_tags.randomness
 ```
 
 The tag `randomness` of `MarkovSourceSystem` reads `'stochastic'`.

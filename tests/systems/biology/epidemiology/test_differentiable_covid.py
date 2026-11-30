@@ -57,7 +57,7 @@ def test_no_transmission_gives_no_infections():
 
 def test_system_holds_the_tag_differentiable():
     """Test that the relaxed draws make the system differentiable."""
-    assert DifferentiableCovidAbmSystem(n_households=5).get_tags().differentiable
+    assert DifferentiableCovidAbmSystem(n_households=5).get_tags().system_tags.differentiable
 
 
 def test_variational_calibration_recovers_the_three_betas():

@@ -177,7 +177,7 @@ propensity. The tags follow the mode.
 
 ```python continuation
 jumps = binding.set_params(mode='jump')
-sorted(jumps.get_tags().laws), jumps.get_tags().randomness
+sorted(jumps.get_tags().system_tags.laws), jumps.get_tags().system_tags.randomness
 ```
 
 The laws are `['jump']` and the randomness is `'stochastic'`.
@@ -272,7 +272,7 @@ The `mode` writes the reactions as rate equations, `'rate'`, as random events of
 chemical Langevin equations, `'langevin'`.
 
 ```python continuation
-sir.set_params(mode='jump').get_tags().randomness
+sir.set_params(mode='jump').get_tags().system_tags.randomness
 ```
 
 The jump mode makes the system `'stochastic'`.

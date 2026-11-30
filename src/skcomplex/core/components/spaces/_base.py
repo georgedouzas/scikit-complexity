@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from collections.abc import Hashable, Sequence
+from typing import ClassVar
 
 import numpy as np
 import numpy.typing as npt
@@ -191,9 +192,11 @@ class BaseSpace(BaseComponent[None]):
         (True, 100)
     """
 
+    _space_tag: ClassVar[str] = ''
+
     def _get_tags(self) -> Tags:
-        """Return the tags of a space of any kind, which holds no laws."""
-        return Tags('space', system_tags=SystemTags())
+        """Return the tags of the space: the space tag its class declares, and no laws."""
+        return Tags('space', system_tags=SystemTags(space=frozenset({self._space_tag} - {''})))
 
     def _get_lacks(self) -> frozenset[str]:
         """Return the options lattices offer that the space does not.

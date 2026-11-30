@@ -263,7 +263,7 @@ reactions = {
 }
 jumps = ReactionNetworkSystem(species={'hares': 30, 'lynx': 4}, reactions=reactions, mode='jump')
 runs = [jumps.set_params(random_state=seed).prepare().simulate(until=20, dt=1.0).get_values('hares.x')[:6].tolist() for seed in (0, 0, 1)]
-jumps.get_tags().randomness, runs
+jumps.get_tags().system_tags.randomness, runs
 ```
 
 The tags call the system `stochastic`, so the default solver is `GillespieSolver`, the exact [algorithm of Gillespie](glossary.md#gillespie-algorithm) for

@@ -638,12 +638,13 @@ class Simulation(BaseConfig[None, float]):
     def _get_learned_tags(self, compiler: BaseCompiler | None) -> Tags:
         """Return the tags of the system with what its laws and its compiled form show.
 
-        The declared tags of the components come first. The census of a system the pass compiler compiled adds the
-        kinds and forms of its laws, its noise, and its randomness, and the compiled problem adds its form.
+        The declared tags of the components come first, with the forms of their laws unknown, since an update law of
+        an agent group compiles to a rule. The census of a system the pass compiler compiled adds the kinds and forms
+        of its laws, its noise, and its randomness, and the compiled problem adds its form.
         """
         source = self.system.system if isinstance(self.system, BaseProblem) else self.system
         declared = source.get_tags().system_tags if isinstance(source, _CompositeSystem) else None
-        held = declared or SystemTags(laws=None, law_forms=None, randomness=None)
+        held = replace(declared or SystemTags(laws=None, randomness=None), law_forms=None)
         compilation = getattr(compiler, 'compilation_', None)
         if isinstance(compiler, PassCompiler) and isinstance(compilation, Compilation) and compilation.census:
             learned = PassCompiler._get_learned_tags(compilation)

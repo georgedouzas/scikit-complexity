@@ -5,6 +5,7 @@
 
 import copy
 import dataclasses
+import functools
 import heapq
 import inspect
 import math
@@ -2040,8 +2041,10 @@ class PassCompiler(BaseCompiler):
             wieners = LayoutPass._get_noise_processes(compilation.nodes)
             noise = frozenset(map(str, PassCompiler._get_noise_needs(records, wieners)))
         drawn = any(item.kind in STOCHASTIC_LAWS or item.draws for item in laws)
+        known = [item.time for item in laws if item.time]
+        common = functools.reduce(frozenset.intersection, known) if known else frozenset()
         return SystemTags(
-            time=frozenset(held),
+            time=frozenset(held) or common,
             space=spaces,
             laws=frozenset(item.kind for item in laws),
             law_forms=frozenset(item.form for item in laws),

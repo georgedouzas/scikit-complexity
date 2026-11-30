@@ -326,7 +326,7 @@ class PulsedElectrochemicalReactorSystem(BaseSystem):
         >>> from skcomplex.systems.chemistry.kinetics import PulsedElectrochemicalReactorSystem
         >>> PulsedElectrochemicalReactorSystem(width=1.0).prepare().system_.interactions[0].width
         1.0
-        >>> sorted(PulsedElectrochemicalReactorSystem().get_tags().laws)
+        >>> sorted(PulsedElectrochemicalReactorSystem().get_tags().system_tags.laws)
         ['rate']
     """
 

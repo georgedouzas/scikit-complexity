@@ -17,7 +17,6 @@ from sage.structure.element import Matrix
 from sage.symbolic.function import BuiltinFunction, SymbolicFunction
 from sage.symbolic.operators import FDerivativeOperator
 
-from .....core import SystemTags, Tags
 from .....core.components.base import BaseComponent
 from .....core.components.interactions import Interaction
 from .....core.components.laws import BaseLaw, RateLaw
@@ -106,9 +105,7 @@ class SpacetimeSpace(ContinuousSpace):
         2
     """
 
-    def _get_tags(self) -> Tags:
-        """Return the tags of a curved spacetime, which holds no laws."""
-        return Tags('space', system_tags=SystemTags(space=frozenset({'curved spacetime'})))
+    _space_tag: ClassVar[str] = 'curved spacetime'
 
     def __init__(
         self,

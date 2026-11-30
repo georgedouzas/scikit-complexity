@@ -16,7 +16,7 @@ class DataKind(StrEnum):
     Read more in the user guide, under Analyse.
 
     See Also:
-        AnalysisTags: Lists the kinds of data an analysis reads.
+        AnalysisTags: Names the kinds of data an analysis reads.
 
     Examples:
         >>> from skcomplex.core.enums import DataKind
@@ -620,8 +620,8 @@ class LawTag(StrEnum):
 
     It names one of the seven kinds of laws, `'rate'`, `'noise'`, `'jump'`, `'update'`, `'constraint'`, `'event'`,
     and `'objective'`, such as `'rate'` for a law of how fast a value changes, so a system picks a solver that can run
-    all its laws. The engine adds `'sampling'` for the Monte Carlo sweeps that sampling interactions build, which no
-    user writes as a law but which only some solvers run. Gravity is a rate law, the toss of a coin a jump law, and the
+    all its laws. The Monte Carlo sweeps that sampling interactions build are update laws of the `'sampling'` form.
+    Gravity is a rate law, the toss of a coin a jump law, and the
     rule of the Game of Life an update law.
 
     Read more in the user guide, under Laws.
@@ -643,7 +643,6 @@ class LawTag(StrEnum):
     CONSTRAINT = 'constraint'
     EVENT = 'event'
     OBJECTIVE = 'objective'
-    SAMPLING = 'sampling'
 
 
 class RandomnessTag(StrEnum):

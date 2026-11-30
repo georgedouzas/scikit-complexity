@@ -1763,7 +1763,7 @@ def test_validate_reports_lammps_with_shared_process():
 def test_validate_accepts_correlated_noise_with_automatic_solver():
     """Test that the automatic SDE solver declares correlated noise, so validation accepts it."""
     assert PassCompiler().prepare(_correlated([[1.0, 0.5], [0.5, 1.0]])).report_.ok
-    assert NoiseKind.CORRELATED in DEFAULT_SOLVERS[FormKind.SDE]._get_support().noise
+    assert NoiseKind.CORRELATED in DEFAULT_SOLVERS[FormKind.SDE]().get_tags().solver_tags.noise
 
 
 def test_observable_among_the_laws_is_rejected():

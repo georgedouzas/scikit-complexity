@@ -489,7 +489,7 @@ def _growth(label: str, target: str) -> Interaction:
 
 def test_prepare_checks_every_component():
     """Test that preparing a system checks its components, which reject their invalid labels."""
-    with pytest.raises(LabelError, match='Label 1'):
+    with pytest.raises(LabelError, match='must be a string'):
         System(elements=[Element(1, values={'n': 1.0})]).prepare()
 
 
@@ -533,7 +533,7 @@ def test_periodic_space_wraps_positions_and_keeps_velocities():
 def test_tags_follow_the_laws_of_the_components():
     """Test that a system of a rate and a noise interaction is stochastic, with both law kinds."""
     noisy = ReactionInteraction('growth', target='stock', products={'n': 1}, mode='langevin')
-    tags = System(elements=[Element('stock', values={'n': 1.0})], interactions=[noisy]).get_tags()
+    tags = System(elements=[Element('stock', values={'n': 1.0})], interactions=[noisy]).get_tags().system_tags
     assert (tags.laws, tags.randomness, tags.time, tags.space, tags.domains) == (
         {'rate', 'noise'},
         'stochastic',
@@ -547,9 +547,9 @@ def test_tags_reject_elements_on_spaces_that_nothing_joins():
     """Test that elements on a lattice and on a network, in a system without a space, disagree on the space."""
     cells = Element('cells', values={'n': 1.0}, space=LatticeSpace((3,)))
     nodes = Element('nodes', values={'n': 1.0}, space=NetworkSpace(nx.cycle_graph(3)))
-    with pytest.raises(TagError, match=r"The components 'cells' and 'nodes' disagree on the tag 'space'"):
+    with pytest.raises(TagError, match=r"Element 'cells' and Element 'nodes' disagree on the space"):
         System(elements=[cells, nodes]).get_tags()
-    assert System(elements=[cells, nodes], space=ContinuousSpace(n_dim=2)).get_tags().space == {
+    assert System(elements=[cells, nodes], space=ContinuousSpace(n_dim=2)).get_tags().system_tags.space == {
         'continuous',
         'lattice',
         'network',

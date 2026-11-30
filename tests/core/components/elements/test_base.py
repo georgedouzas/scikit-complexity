@@ -55,14 +55,14 @@ class CellElement(Element):
 def test_element_tags_hold_the_domains_of_its_states_before_it_is_prepared():
     """Test that boolean cells on a lattice have the domain boolean and the space lattice, before they are prepared."""
     cells = CellElement('cells', space=LatticeSpace((4,)))
-    tags = cells.get_tags()
+    tags = cells.get_tags().system_tags
     assert (tags.domains, tags.space) == ({'boolean'}, {'lattice'})
     assert not hasattr(cells, 'size_')
 
 
 def test_element_tags_hold_no_law_kinds():
     """Test that an element, which sets no laws, has no law kinds."""
-    assert CellElement('cell').get_tags().laws == frozenset()
+    assert CellElement('cell').get_tags().system_tags.laws == frozenset()
 
 
 class _FallingBall(Element):

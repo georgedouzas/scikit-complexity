@@ -87,7 +87,7 @@ def test_section_reads_the_named_variables():
 
 def test_section_rejects_maps_and_unknown_states():
     """Test that maps and names that are not scalar states are rejected."""
-    with pytest.raises(TagError, match='needs the time continuous, but the system has the time discrete'):
+    with pytest.raises(TagError, match='does not fit the time discrete'):
         _section('stroboscopic', LogisticMapSystem(), period=1.0)
     with pytest.raises(AnalysisError, match='not a scalar state'):
         _section('poincare', LogisticGrowthSystem().prepare().system_, state='population.r')

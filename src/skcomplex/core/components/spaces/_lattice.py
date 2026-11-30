@@ -8,12 +8,11 @@ from __future__ import annotations
 import itertools
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, ClassVar
 
 import numpy as np
 import numpy.typing as npt
 
-from ..._tags import SystemTags, Tags
 from ...enums import BoundaryKind
 from ...errors import ValidationError
 from ._base import BaseNeighborhood, BaseSpace
@@ -142,9 +141,7 @@ class LatticeSpace(BaseSpace):
         (200, 2, (10, 20))
     """
 
-    def _get_tags(self) -> Tags:
-        """Return the tags of a lattice, which holds no laws."""
-        return Tags('space', system_tags=SystemTags(space=frozenset({'lattice'})))
+    _space_tag: ClassVar[str] = 'lattice'
 
     def __init__(
         self,

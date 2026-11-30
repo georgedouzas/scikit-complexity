@@ -3,7 +3,6 @@
 import pytest
 
 from skcomplex.core.components.laws._rule import _RuleLaw
-from skcomplex.core.components.spaces._discrete_time import _DiscreteTime
 from skcomplex.core.errors import ValidationError
 
 
@@ -19,7 +18,7 @@ def test_rule_changes_no_state_and_needs_discrete_time():
     """Test that a rule targets no state, since it changes agents in place, and runs in discrete time."""
     law = _RuleLaw(lambda system: None, phase='trade')
     assert (law._get_targets(), law.phase) == ((), 'trade')
-    assert law._get_requirements().time == (_DiscreteTime,)
+    assert (law._get_law_tags().form, law._get_law_tags().time) == ('agent', {'discrete'})
 
 
 def test_rule_needs_a_callable_function():

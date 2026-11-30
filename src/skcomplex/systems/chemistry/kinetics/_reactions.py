@@ -128,7 +128,7 @@ class MichaelisMentenSystem(ReactionNetworkSystem):
         >>> from skcomplex.systems.chemistry.kinetics import MichaelisMentenSystem
         >>> [element.label for element in MichaelisMentenSystem().prepare().system_.elements]
         ['E', 'S', 'C', 'P']
-        >>> sorted(MichaelisMentenSystem(stochastic=True).get_tags().laws)
+        >>> sorted(MichaelisMentenSystem(stochastic=True).get_tags().system_tags.laws)
         ['jump']
     """
 

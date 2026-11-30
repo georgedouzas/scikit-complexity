@@ -17,7 +17,7 @@ from gallery_tools import Example, build_from_environment, library_systems
 from inventory_checks import InventoryError, inventory_problems
 
 from skcomplex.core.analysis import symbolic
-from skcomplex.core.components import Tags
+from skcomplex.core import SystemTags
 from skcomplex.core.components.elements import BaseElement
 from skcomplex.core.components.interactions import BaseInteraction
 from skcomplex.core.errors import AnalysisError
@@ -56,12 +56,17 @@ def _built(system: type[BaseSystem]) -> BaseSystem:
     return BUILT[key]
 
 
-def _tags(system: type[BaseSystem]) -> Tags:
+def _tags(system: type[BaseSystem]) -> SystemTags:
     """Return the capability tags of a system class.
 
-    They are those of the system it builds with its default parameters.
+    They are those of the system it builds with its default parameters, prepared when its declarations leave its laws
+    unknown.
     """
-    return _built(system).get_tags()
+    built = _built(system)
+    held = built.get_tags().system_tags or SystemTags()
+    if held.laws is None or held.randomness is None:
+        held = built.prepare().get_tags().system_tags or held
+    return held
 
 
 def _import_line(system: type[BaseSystem]) -> str:
@@ -105,7 +110,7 @@ def _tag_values(values: Iterable[str] | str | None, empty: str = 'any') -> str:
     return ', '.join(f'`{value}`' for value in found) or empty
 
 
-def _tag_cell(tags: Tags, name: str) -> str:
+def _tag_cell(tags: SystemTags, name: str) -> str:
     """Return the values of one capability tag, an empty structure read as fixed."""
     return _tag_values(getattr(tags, name), empty='fixed' if name == 'structure' else 'any')
 
@@ -257,7 +262,7 @@ def _equations(system: BaseSystem) -> str | None:
 
     It returns `None` for forms without equations.
     """
-    tags = system.get_tags()
+    tags = system.get_tags().system_tags or SystemTags()
     if tags.space != {'none'} or not tags.laws or not tags.laws <= EQUATION_LAWS:
         return None
     try:

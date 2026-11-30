@@ -412,5 +412,6 @@ def test_check_rejects_invalid_rule_params(rule, params, message):
 def test_queue_in_a_fixed_order_draws_no_random_numbers():
     """Test that only a queue in a fixed order makes the matching deterministic."""
     fixed = MatchingInteraction('m', requesters='a', providers='b', rule='queue', rule_params={'order': 'reserve'})
-    assert fixed.get_tags().randomness != 'stochastic'
-    assert MatchingInteraction('m', requesters='a', providers='b', rule='queue').get_tags().randomness == 'stochastic'
+    assert fixed.get_tags().system_tags.randomness != 'stochastic'
+    queue = MatchingInteraction('m', requesters='a', providers='b', rule='queue')
+    assert queue.get_tags().system_tags.randomness == 'stochastic'

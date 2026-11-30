@@ -133,7 +133,7 @@ small population.
 
 ```python continuation
 jumps = HareLynxSystem(hares=30, lynx=4, mode='jump')
-sorted(jumps.get_tags().laws), jumps.get_tags().randomness
+sorted(jumps.get_tags().system_tags.laws), jumps.get_tags().system_tags.randomness
 ```
 
 ## As a system class with model parameters

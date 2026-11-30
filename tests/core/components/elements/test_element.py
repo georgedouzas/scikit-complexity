@@ -273,8 +273,8 @@ def test_prepare_rejects_a_value_of_its_own_named_on():
 def test_element_on_a_space_has_the_tags_of_its_space():
     """Test that an element on a phase space asks for a solver of phase spaces, and one without a space for none."""
     space = PhaseSpace(LatticeSpace(4), [('v', 2, -1.0, 1.0, False)])
-    assert Element('gas', values={'x': 1.0}, space=space).get_tags().space == frozenset({'phase space'})
-    assert not Element('ball', values={'x': 1.0}).get_tags().space
+    assert Element('gas', values={'x': 1.0}, space=space).get_tags().system_tags.space == frozenset({'phase space'})
+    assert not Element('ball', values={'x': 1.0}).get_tags().system_tags.space
 
 
 class VoterElement(Element):
@@ -288,8 +288,8 @@ class VoterElement(Element):
 
 def test_plain_element_has_the_domains_of_all_its_values_before_prepare():
     """Test that a plain element, whose laws decide its states, has the domain tags of every numeric value."""
-    assert VoterElement('voter').get_tags().domains == {'boolean', 'real'}
-    assert Element('counter', values={'n': 3}).get_tags().domains == {'integer'}
+    assert VoterElement('voter').get_tags().system_tags.domains == {'boolean', 'real'}
+    assert Element('counter', values={'n': 3}).get_tags().system_tags.domains == {'integer'}
 
 
 class HeatedElement(Element):

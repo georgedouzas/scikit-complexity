@@ -8,6 +8,7 @@ from __future__ import annotations
 import re
 from collections.abc import Hashable, Sequence
 from pathlib import Path
+from typing import ClassVar
 
 import numpy as np
 import numpy.typing as npt
@@ -16,7 +17,6 @@ import rerun.blueprint as rrb
 from sage.all__sagemath_gap import libgap
 from sage.libs.gap.element import GapElement
 
-from .....core import SystemTags, Tags
 from .....core.components.spaces import BaseNeighborhood, BaseSpace
 from .....core.engine.problems import BaseProblem, CompiledElement, Frame
 from .....core.engine.viz import BaseVisual
@@ -355,9 +355,7 @@ class CayleySpace(BaseSpace):
         (6, ['1', 'a', 'b', 'b^-1'], [1, 4, 6, 6])
     """
 
-    def _get_tags(self) -> Tags:
-        """Return the tags of a lattice of the cells of a group, which holds no laws."""
-        return Tags('space', system_tags=SystemTags(space=frozenset({'lattice'})))
+    _space_tag: ClassVar[str] = 'lattice'
 
     def __init__(
         self,

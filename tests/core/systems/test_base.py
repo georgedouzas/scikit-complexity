@@ -161,22 +161,23 @@ class CountInteraction(Interaction):
 def test_get_tags_reads_the_domains_of_values_from_the_laws() -> None:
     """The tags of a system whose element is given by values name the domains of the states its laws change."""
     counter = Element('counter', values={'n': 0.0, 'step': 0.5})
-    tags = System(elements=[counter], interactions=[CountInteraction('count')]).get_tags()
+    tags = System(elements=[counter], interactions=[CountInteraction('count')]).get_tags().system_tags
     assert tags.domains == {'real'}
     assert tags.laws == {'update'}
 
 
-def test_get_tags_reads_the_laws_of_a_one_off_interaction_from_the_census() -> None:
-    """The tags of a system name the kinds of laws a one-off interaction learns only when it is prepared."""
+def test_get_tags_reads_the_laws_of_a_one_off_interaction_once_prepared() -> None:
+    """The kinds of laws a one-off interaction learns only when it is prepared are unknown until the system is."""
     flip = Interaction('flip', roles={'target': 'voter'}, laws=lambda s: [UpdateLaw(s.target.n, 1 - s.target.n)])
-    tags = System(elements=[Element('voter', values={'n': 0})], interactions=[flip]).get_tags()
-    assert flip.get_tags().laws is None
-    assert (tags.laws, tags.time) == ({'update'}, {'discrete'})
+    system = System(elements=[Element('voter', values={'n': 0})], interactions=[flip])
+    assert system.get_tags().system_tags.laws is None
+    tags = system.prepare().get_tags().system_tags
+    assert (tags.laws, tags.law_forms, tags.time, tags.form) == ({'update'}, {'map'}, {'discrete'}, 'discrete map')
 
 
-def test_get_tags_of_a_system_that_trains_reads_the_laws_of_the_trained_system() -> None:
-    """The tags of a system that trains a nested network name the kinds of laws of that network."""
-    assert ElmanNetworkSystem().get_tags().laws == {'update'}
+def test_get_tags_of_a_system_that_trains_reads_its_form() -> None:
+    """The tags of a prepared system that trains a nested network name the form of learning by gradient steps."""
+    assert ElmanNetworkSystem().prepare().get_tags().system_tags.form == 'learning by gradient steps'
 
 
 def test_simulate_a_static_system_needs_no_end_time():

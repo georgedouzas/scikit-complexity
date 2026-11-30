@@ -286,7 +286,7 @@ def _record(stochastic, settings):
         laws=lambda s: [UpdateLaw(s.target.x, rule, stochastic=stochastic, **settings)],
     )
     system = System(elements=[row], interactions=[law], random_state=0)
-    tags = system.get_tags()
+    tags = system.get_tags().system_tags
     system.prepare().simulate(until=1)
     return received[0], tags
 

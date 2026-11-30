@@ -15,7 +15,6 @@ from skcomplex.core.components import Observable
 from skcomplex.core.components.elements import Element, Member
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw, UpdateLaw
-from skcomplex.core.components.laws._rule import _RuleLaw
 from skcomplex.core.components.spaces import (
     ContinuousSpace,
     DelaunayNeighborhood,
@@ -338,9 +337,9 @@ def test_agent_parameter_changes_live():
 
 def test_mesa_declares_its_support():
     """Test that the Mesa backend declares discrete time and rule laws."""
-    supports = MesaSolver._get_support()
-    assert {time.time_tag for time in supports.time} == {'discrete'}
-    assert not supports.get_missing('laws', {_RuleLaw})
+    tags = MesaSolver().get_tags().solver_tags
+    assert tags.time == {'discrete'}
+    assert 'agent' in tags.law_forms
 
 
 def test_mesa_validates_systems_against_its_support():

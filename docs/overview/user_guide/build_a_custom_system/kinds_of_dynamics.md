@@ -12,7 +12,7 @@ from skcomplex.systems.biology.epidemiology import SIRSystem
 
 system = SIRSystem()
 trajectory = system.prepare().simulate()
-sorted(system.get_tags().laws), sorted(system.get_tags().time), trajectory.get_values('R.x')[-1].round(1)
+sorted(system.get_tags().system_tags.laws), sorted(system.get_tags().system_tags.time), trajectory.get_values('R.x')[-1].round(1)
 ```
 
 The tags read `['rate']` and `['continuous']`, so the system returns rates in continuous time and `prepare` picks a

@@ -14,7 +14,6 @@ from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import bilinear
 from skcomplex.core.components.spaces import BaseSpace, LatticeSpace
-from skcomplex.core.engine.problems._bilinear_law import BilinearLaw
 from skcomplex.core.engine.solvers import KineticSolver
 from skcomplex.core.errors import SolverError
 from skcomplex.core.experiments import ensemble
@@ -209,4 +208,4 @@ def test_particle_solver_rejects_rate_laws_when_run():
 
 def test_kinetic_solver_supports_bilinear_laws():
     """Test that the kinetic solver supports the bilinear laws."""
-    assert KineticSolver(n=1000)._get_support().laws == {BilinearLaw}
+    assert KineticSolver(n=1000).get_tags().solver_tags.law_forms == {'bilinear'}

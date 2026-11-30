@@ -6,10 +6,10 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import ClassVar
 
 import numpy as np
 
-from ..._tags import SystemTags, Tags
 from ...errors import PhaseSpaceTooLargeError, ValidationError
 from ...types import Axis
 from ._lattice import LatticeSpace
@@ -80,9 +80,7 @@ class PhaseSpace(LatticeSpace):
         (8192, (64, 128))
     """
 
-    def _get_tags(self) -> Tags:
-        """Return the tags of a phase space, which holds no laws."""
-        return Tags('space', system_tags=SystemTags(space=frozenset({'phase space'})))
+    _space_tag: ClassVar[str] = 'phase space'
 
     def __init__(
         self,

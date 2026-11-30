@@ -194,7 +194,7 @@ has two friends, so the consensus weighs each opinion by the number of friends, 
 system confirms the choices of the four questions.
 
 ```python continuation
-society.form_, sorted(society.get_tags().space)
+society.form_, sorted(society.get_tags().system_tags.space)
 ```
 
 The form is `'discrete map'`, the next values that the update law sets once per step, and the space `['network']`.

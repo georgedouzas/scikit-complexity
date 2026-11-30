@@ -4,13 +4,13 @@
 # License: MIT
 
 from collections.abc import Mapping, Sequence
+from typing import ClassVar
 
 import numpy as np
 import numpy.typing as npt
 import shapely
 from shapely import Polygon, STRtree
 
-from ..._tags import SystemTags, Tags
 from ...errors import SpaceError, ValidationError
 from ._base import BaseNeighborhood, BaseSpace
 
@@ -78,9 +78,7 @@ class ContinuousSpace(BaseSpace):
         ((10.0, 5.0), ('x', 'y'))
     """
 
-    def _get_tags(self) -> Tags:
-        """Return the tags of a continuous space, which holds no laws."""
-        return Tags('space', system_tags=SystemTags(space=frozenset({'continuous'})))
+    _space_tag: ClassVar[str] = 'continuous'
 
     def __init__(
         self,

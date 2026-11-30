@@ -4,6 +4,7 @@
 # License: MIT
 
 from collections.abc import Mapping, Sequence
+from typing import ClassVar
 
 import networkx as nx
 import numpy as np
@@ -92,10 +93,13 @@ class NetworkSpace(BaseSpace):
         (3, [[0, 1], [1, 2]])
     """
 
+    _space_tag: ClassVar[str] = 'network'
+
     def _get_tags(self) -> Tags:
         """Return the tags of the network: a hypergraph with hyperedges, and no laws."""
         hypergraph = isinstance(self.hyperedges, xgi.Hypergraph) or len(self.hyperedges) > 0
-        return Tags('space', system_tags=SystemTags(space=frozenset({'hypergraph' if hypergraph else 'network'})))
+        tag = 'hypergraph' if hypergraph else self._space_tag
+        return Tags('space', system_tags=SystemTags(space=frozenset({tag})))
 
     def __init__(
         self,

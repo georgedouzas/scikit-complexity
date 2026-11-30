@@ -25,13 +25,14 @@ Lotka and Volterra.
 
 ## Tags
 
-Every component says what it is through its [tags](glossary.md#tag). `get_tags()` of an interaction returns the
-kinds of the [laws](glossary.md#law) it emits and the time they run in. `get_tags()` of a system joins those of its
+Every component says what it is through its [tags](glossary.md#tag). `get_tags()` returns one `Tags` whose `kind`
+says what the part is and whose `system_tags` hold what it holds. `get_tags()` of an interaction returns the kinds and
+forms of the [laws](glossary.md#law) it emits and the time they run in. `get_tags()` of a system joins those of its
 interactions with the [domains](glossary.md#domain) of its [states](glossary.md#state), the set of values a state may
-take, such as `real`.
+take, such as `real`, and a prepared system adds the form of its problem.
 
 ```python continuation
-tags = system.get_tags()
+tags = system.get_tags().system_tags
 sorted(tags.time), sorted(tags.laws), sorted(tags.domains), tags.randomness
 ```
 
@@ -42,7 +43,7 @@ where each tag comes from.
 ```python continuation
 prey, predators = system.system_.elements
 growth, predation, death = system.system_.interactions
-sorted(predation.get_tags().laws), sorted(predation.get_tags().time)
+sorted(predation.get_tags().system_tags.laws), sorted(predation.get_tags().system_tags.time)
 ```
 
 `predation` gives the [law kind](glossary.md#law-kind) `rate` and the time `continuous`.
@@ -211,14 +212,15 @@ messages
 ## The solver
 
 The [solver](glossary.md#solver) advances the compiled system. It can be left out, because the tags of a system decide its default solver.
-Every solver class lists the tags it supports in `get_supported_tags()`, and `prepare` rejects a solver that lacks a
-tag of the system with a [TagError][skcomplex.core.errors.TagError] that names it, before it compiles anything.
+Every solver lists what it runs in the `solver_tags` of its `get_tags()`, and `prepare` rejects a solver whose tags do
+not fit the tags of the system with a [TagError][skcomplex.core.errors.TagError] that names both and what fits, through
+`check_compatible`, before it lowers anything.
 
 ```python continuation
 from skcomplex.core.engine.solvers import IterationSolver, RK4Solver
 from skcomplex.core.errors import TagError
 
-fits = tags.laws <= RK4Solver.get_supported_tags().laws
+fits = tags.law_forms <= RK4Solver().get_tags().solver_tags.law_forms
 try:
     system.set_params(solver=IterationSolver()).prepare().simulate(until=20)
 except TagError as error:
@@ -228,7 +230,7 @@ fits, message, system.set_params(solver=RK4Solver()).prepare().simulate(until=20
 
 `RK4Solver`, the classical Runge-Kutta method of order four, integrates the rates of the model, and its run matches the
 default solver of the build tutorial: 30.0, 46.4, 68.5, 81.2, 48.8, 18.6 thousand hares from 1900 to 1905.
-`IterationSolver`, which iterates maps, does not support the time `continuous`, and the message says so. The
+`IterationSolver`, which iterates maps, does not run the time `continuous`, and the message says so. The
 [solvers page](../../components/solvers.md) lists what every solver supports, and the
 [backends page](../../components/backends.md) what every [backend](glossary.md#backend) supports. The tutorial [Simulate](simulate.md) runs the
 checked system.
