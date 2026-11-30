@@ -25,7 +25,7 @@ class TensorEntries:
     """The independent components of a matrix value of one symmetry.
 
     A matrix value of two or three rows, such as a stress or an orientation order, often has a symmetry that ties its
-    entries, and the spec keeps only the entries that are free, such as `xx` and `xy` for a symmetric traceless matrix
+    entries, and the class keeps only the entries that are free, such as `xx` and `xy` for a symmetric traceless matrix
     of two rows. It turns these components into the full matrix and back. It holds the order of liquid crystals, the
     stress of a material, and the covariance of two prices.
 

@@ -97,7 +97,7 @@ class Reference:
     """The value that a symbol of a law stands for, and how it is read.
 
     Every symbol of a compiled law stands for one number of a state or parameter, such as the size of a population, and
-    the spec says where it sits, whether it is a state, which number of the value it is, and how it is read for every
+    it says where it sits, whether it is a state, which number of the value it is, and how it is read for every
     member: its own value, a shared value, a neighbour, or a partner in a pair. It locates the size of a population, the
     position of a particle, and the price of a stock.
 

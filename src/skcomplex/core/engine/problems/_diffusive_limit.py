@@ -19,7 +19,7 @@ class DiffusiveLimit:
     """The largest stable time step of explicit diffusion on a grid.
 
     An explicit step of diffusion blows up when it is longer than `1 / (stiffness * D)`, where `D` is the diffusion
-    coefficient and the stiffness `sum(2 / h^2)` over the axes grows as the cells shrink. The spec computes that step at
+    coefficient and the stiffness `sum(2 / h^2)` over the axes grows as the cells shrink. It computes that step at
     the current parameters, so a solver keeps below it. It limits the steps of heat in a plate, a chemical in a gel, and
     a population that spreads over a landscape.
 

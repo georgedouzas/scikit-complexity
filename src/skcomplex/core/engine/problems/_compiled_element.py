@@ -149,7 +149,7 @@ class _Variable:
 
 @dataclass(frozen=True)
 class CompiledElement:
-    """A spec of an element of a compiled problem, with the names of its values.
+    """An element of a compiled problem, with the names of its values.
 
     It holds the path of the element, the element, and the names its states and parameters take in the flat vectors,
     such as `{'x': 'population.x'}`, with its members, adaptive values, lattice shape, and roles. Observers and visuals

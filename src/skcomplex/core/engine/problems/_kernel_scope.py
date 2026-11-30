@@ -23,7 +23,7 @@ class _SetSymbol:
     """A record of the one symbol that stands for every element of an element set.
 
     An element set is a list of elements that a law treats alike, such as every species of a reaction, and the engine
-    writes the law once in one symbol and evaluates it for every element of the set. The spec holds that symbol and the
+    writes the law once in one symbol and evaluates it for every element of the set. The scope holds that symbol and the
     value it stands for in each element. It writes the law of every species of a reaction, every tank of a plant, and
     every account of a bank once.
 
@@ -88,13 +88,13 @@ class KernelScope:
             The set symbol of every symbol that stands for one element of an element set.
 
         set_index:
-            The index of the element of a set the spec is evaluated for.
+            The index of the element of a set the scope is evaluated for.
 
         aligned:
             The groups of one size the laws read member by member, row `i` of each together.
 
         edges:
-            The spec of the edges of an interaction over neighbours, whose laws that read one end of an edge the spec
+            The scope of the edges of an interaction over neighbours, whose laws that read one end of an edge the scope
             evaluates once per member of the group on the nodes, or `None`.
 
         hyperedge:

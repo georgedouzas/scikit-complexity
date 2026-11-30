@@ -37,7 +37,7 @@ class LoweredKernels:
             The state changes of every jump output, keyed by the output's identity.
 
         laws:
-            The kernel spec and the law every output was lowered from, keyed by the output's identity.
+            The kernel scope and the law every output was lowered from, keyed by the output's identity.
 
         form:
             The form of the problem, which a backend writes the numeric functions of, or `None` before it is known.
