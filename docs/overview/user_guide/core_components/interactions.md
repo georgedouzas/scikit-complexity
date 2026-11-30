@@ -305,7 +305,7 @@ gradient descent on its squared error.
 
 ```python continuation
 class SquaredErrorTrainingInteraction(TrainingInteraction):
-    def __init__(self, label, *, system, trained, data, learning_rate=0.01):
+    def __init__(self, label, *, system, trained, data, optimizer_params=None):
         super().__init__(
             label,
             system=system,
@@ -313,7 +313,7 @@ class SquaredErrorTrainingInteraction(TrainingInteraction):
             loss=squared_error,
             data=data,
             optimizer='sgd',
-            learning_rate=learning_rate,
+            optimizer_params=optimizer_params,
         )
 
 
