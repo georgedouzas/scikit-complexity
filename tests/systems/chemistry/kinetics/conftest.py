@@ -4,6 +4,8 @@ from skcomplex.core.engine.runtime import Trajectory
 from skcomplex.core.engine.solvers import BaseSolver
 from skcomplex.core.systems import BaseSystem
 
+from ...conftest import _configured
+
 
 def _run(
     system: BaseSystem,
@@ -12,6 +14,6 @@ def _run(
     *,
     solver: BaseSolver | None = None,
 ) -> Trajectory:
-    """Return the trajectory of a system, with its tuned solver unless one is given."""
+    """Return the trajectory of a system, with its tuned solver unless one is given, seeded if it takes a seed."""
     prepared = system.prepare() if solver is None else system.set_params(solver=solver).prepare()
-    return prepared.set_params(random_state=0).prepare().simulate(until=until, dt=dt)
+    return _configured(prepared, random_state=0).prepare().simulate(until=until, dt=dt)
