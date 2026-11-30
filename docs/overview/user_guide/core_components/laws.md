@@ -976,18 +976,18 @@ and its [API entry][skcomplex.core.components.laws.BaseLaw].
 
 ## RequirementsResult
 
-`get_requirements()` of a law class and of an interaction returns a `RequirementsResult`, what the laws need of a
-system: the classes of time and of space they run in, where an empty field accepts any class, whether they also run on
-any space with sites, and, for an interaction, its roles and the law classes it returns. A law written outside the
-library returns one from its class method `_get_requirements`.
+`get_requirements()` of an interaction returns a `RequirementsResult`, what it needs of the elements its roles bind:
+its roles, with the states each reads, and the law classes it returns. What a law runs in lives in its tags instead:
+`get_tags()` of a law class gives its kind, its form, and the times and spaces it runs in, as strings, where an empty
+set accepts any. A law written outside the library returns them from its class method `_get_tags`.
 
 ```python
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw, RequirementsResult, UpdateLaw
 
 growth = Interaction('growth', roles={'target': 'rabbits'}, laws=lambda s: [RateLaw(s.target.n, 1.0)])
-law, interaction = UpdateLaw.get_requirements(), growth.get_requirements()
-isinstance(interaction, RequirementsResult), law.roles, list(interaction.roles)
+law, interaction = UpdateLaw.get_tags().law_tags, growth.get_requirements()
+isinstance(interaction, RequirementsResult), sorted(law.time), list(interaction.roles)
 ```
 
 The law needs discrete time and binds no roles, and the interaction reads the role `target`.

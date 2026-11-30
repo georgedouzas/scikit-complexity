@@ -534,7 +534,8 @@ from dataclasses import dataclass
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RequirementsResult
+from skcomplex.core import LawTags, Tags
+from skcomplex.core.components.laws import BaseLaw
 from skcomplex.core.errors import UnregisteredLawError
 from skcomplex.core.systems import System
 
@@ -548,8 +549,8 @@ class GrowthLaw(BaseLaw):
         return (self.target,)
 
     @classmethod
-    def _get_requirements(cls):
-        return RequirementsResult()
+    def _get_tags(cls):
+        return Tags('law', law_tags=LawTags('rate', 'growth'))
 
 
 hares = Element('hares', values={'x': 30.0})
