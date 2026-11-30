@@ -8,7 +8,7 @@ Players imitate more successful neighbours.
 
 from collections.abc import Sequence
 from types import SimpleNamespace
-from typing import Annotated
+from typing import Annotated, cast
 
 import numpy as np
 from sage.all__sagemath_symbolics import NN, oo
@@ -271,7 +271,7 @@ class IteratedDilemmaInteraction(Interaction):
 
         The play is against the neighbours.
         """
-        cells = dict(zip(DIAMOND.offsets, values, strict=True))
+        cells = dict(zip(cast(tuple[Pair, ...], DIAMOND._get_setting('offsets')), values, strict=True))
         payoffs = {'rounds': rounds, 'reward': reward, 'sucker': sucker, 'temptation': temptation}
 
         def score(center: Pair) -> Array:
@@ -378,7 +378,7 @@ class PrisonersDilemmaInteraction(Interaction):
 
         Every player plays against its neighbours.
         """
-        cells = dict(zip(SQUARE.offsets, values, strict=True))
+        cells = dict(zip(cast(tuple[Pair, ...], SQUARE._get_setting('offsets')), values, strict=True))
 
         def payoff(center: Pair) -> Array:
             own = cells[center]
