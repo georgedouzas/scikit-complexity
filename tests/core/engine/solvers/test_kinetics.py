@@ -15,7 +15,7 @@ from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import bilinear
 from skcomplex.core.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.core.engine.solvers import KineticSolver
-from skcomplex.core.errors import SolverError
+from skcomplex.core.errors import SolverError, TagError
 from skcomplex.core.experiments import ensemble
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
@@ -194,7 +194,7 @@ def test_particles_sample_proliferation_and_destruction():
 def test_particle_solver_rejects_rate_laws_in_validation():
     """Test that validation reports a rate law with the particle solver."""
     system = _system(DecayInteraction('decay', population='wealth'), solver=KineticSolver())
-    with pytest.raises(SolverError, match=r'KineticSolver does not support the laws RateLaw.*\[solver-unsupported\]'):
+    with pytest.raises(TagError, match=r'KineticSolver does not fit the law forms rate.*\[solver-unsupported\]'):
         system.prepare()
     assert isinstance(_system(solver=KineticSolver()).prepare().solver_, KineticSolver)
 

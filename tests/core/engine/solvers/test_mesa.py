@@ -350,7 +350,7 @@ def test_mesa_validates_systems_against_its_support():
     )
     issues = PassCompiler(solver=MesaSolver()).prepare(system).report_.issues
     assert [issue.code for issue in issues] == ['solver-unsupported']
-    assert 'RateLaw' in issues[0].message
+    assert 'MesaSolver does not fit the time continuous' in issues[0].message
     assert PassCompiler(solver=MesaSolver()).prepare(_money_system()).report_.ok
 
 

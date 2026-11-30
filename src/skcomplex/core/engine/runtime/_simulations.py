@@ -676,7 +676,7 @@ class Simulation(BaseConfig[None, float]):
     @staticmethod
     def _is_stepwise_form(form: object) -> bool:
         """Return whether the default solver of a form advances in whole steps."""
-        solver = DEFAULT_SOLVERS.get(FormKind(form)) if form in FormKind else None
+        solver = DEFAULT_SOLVERS.get(FormKind(str(form))) if str(form) in set(FormKind) else None
         return solver is not None and Simulation._is_stepwise(solver())
 
     def _get_solver_advice(self, compiler: BaseCompiler) -> str:
@@ -721,7 +721,8 @@ class Simulation(BaseConfig[None, float]):
         form, laws = held.form, held.laws or frozenset()
         if form == FormKind.COUPLED:
             return CoSimulationSolver()
-        if form not in FormKind or FormKind(form) not in DEFAULT_SOLVERS:
+        kind = FormKind(form) if form is not None and form in set(FormKind) else None
+        if kind is None or kind not in DEFAULT_SOLVERS:
             error_msg = f'The {form} form has no default solver. Give a solver, or a compiler that names one.'
             raise ValidationError(error_msg)
         if form == FormKind.SDE and NoiseKind.FRACTIONAL in held.noise:
@@ -730,7 +731,7 @@ class Simulation(BaseConfig[None, float]):
             return MinimizeSolver()
         if form == FormKind.ODE and 'objective' in laws:
             return CollocationSolver()
-        return DEFAULT_SOLVERS[FormKind(form)]()
+        return DEFAULT_SOLVERS[kind]()
 
     def prepare(self, context: None = None) -> Self:
         """Compile the system of the checked simulation and choose the solver.

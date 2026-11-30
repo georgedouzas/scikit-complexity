@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
+from enum import StrEnum
 
 from .enums import (
     DataKind,
@@ -54,13 +55,8 @@ def _join(values: frozenset[str] | set[str]) -> str:
     return ', '.join(sorted(map(str, values))) or 'none'
 
 
-def _check_values(owner: str, name: str, values: frozenset[str], known: type) -> None:
-    """Raise an error for a value of a field that is none of the values of its enumeration.
-
-    Raises:
-        ValidationError:
-            A value is unknown, named in the message with the values of its field.
-    """
+def _check_values(owner: str, name: str, values: frozenset[str], known: type[StrEnum]) -> None:
+    """Raise an error for a value of a field that is none of the values of its enumeration."""
     unknown = sorted(set(values) - set(known))
     if unknown:
         accepted = ', '.join(repr(str(item)) for item in known)
@@ -600,7 +596,7 @@ def _get_runner_missing(runner: SolverTags | BackendTags, system: SystemTags) ->
             found[name] = values - supported
     if isinstance(runner, SolverTags) and system.form is not None:
         forms = {runner.form, *runner.other_forms}
-        if system.form not in forms and system.form != FormKind.COUPLED:
+        if system.form not in forms and FormKind.COUPLED not in (system.form, runner.form):
             found['form'] = frozenset({system.form})
     return found
 

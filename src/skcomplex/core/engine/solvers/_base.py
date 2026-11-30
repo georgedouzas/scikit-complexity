@@ -8,7 +8,7 @@ from collections.abc import Mapping
 
 import numpy as np
 
-from ..._tags import Tags
+from ..._tags import SystemTags, Tags, check_compatible
 from ...base import BaseConfig
 from ...errors import ContextError, SolverError, ValidationError
 from ...types import Array
@@ -115,11 +115,16 @@ class BaseSolver[P: BaseProblem](BaseConfig[P, Step]):
             ContextError:
                 No problem is passed.
 
+            TagError:
+                The problem has a form the tags of the solver do not take.
+
         """
         if context is None:
             error_msg = f'{type(self).__name__} prepares on a compiled problem. Pass the problem to `prepare`.'
             raise ContextError(error_msg)
         problem = context
+        form = SystemTags(form=str(problem.form), laws=None, law_forms=None, randomness=None)
+        check_compatible(self, Tags('system', system_tags=form))
         self.problem_ = problem
         self.rng_ = self._get_generator(problem)
         if isinstance(problem, Problem):

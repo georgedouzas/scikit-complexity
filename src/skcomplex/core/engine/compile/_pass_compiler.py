@@ -1090,7 +1090,7 @@ class PassCompiler(BaseCompiler):
         """Return the time tag of a time class, such as `'discrete'`, or `None` for an unknown time."""
         if time is None or not issubclass(time, _BaseTime):
             return None
-        held = time().get_tags().system_tags
+        held = time(label='time').get_tags().system_tags
         return next(iter(held.time), None) if held is not None else None
 
     @staticmethod

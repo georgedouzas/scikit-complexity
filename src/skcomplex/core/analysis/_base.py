@@ -445,15 +445,7 @@ def _get_data_kinds(source: DataSource | BaseProblem) -> list[DataKind]:
 
 
 def _check_data(analysis: Callable[..., object], source: object, data: str) -> None:
-    """Raise an error for a source that holds no data of the kind an analysis reads.
-
-    A system analysis refuses a plain array, and an analysis of series, paths, fields, agents, or networks refuses a
-    trajectory, a system, or a problem that holds none. A plain array, a graph, and runs are read as they are.
-
-    Raises:
-        TagError:
-            The source holds no data of the kind, named in the message with the kinds it holds.
-    """
+    """Raise an error for a source that holds no data of the kind an analysis reads."""
     systemic = (Trajectory, _CompositeSystem, BaseProblem, systems.BaseSystem)
     if data == DataKind.SYSTEM and isinstance(source, np.ndarray):
         error_msg = f'{analysis.__name__} reads a system, not an array. Pass a system, a problem, or a trajectory.'
