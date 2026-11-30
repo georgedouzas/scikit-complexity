@@ -85,7 +85,7 @@ from typing import Annotated
 
 import numpy as np
 from sage.all__sagemath_symbolics import oo
-from sage.sets.real_set import RealSet
+from sage.all__sagemath_symbolics import RealSet
 
 from skcomplex.core.components.elements import Element
 

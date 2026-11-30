@@ -80,7 +80,7 @@ value of zero or above.
 from typing import Annotated
 
 from sage.all__sagemath_symbolics import oo
-from sage.sets.real_set import RealSet
+from sage.all__sagemath_symbolics import RealSet
 
 
 class CompartmentElement(NonnegativeElement):
@@ -654,7 +654,7 @@ build it from their `allowed=` and `quantities=`. Here a herd that cannot have a
 
 ```python
 from sage.all__sagemath_symbolics import oo
-from sage.sets.real_set import RealSet
+from sage.all__sagemath_symbolics import RealSet
 
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
@@ -983,7 +983,7 @@ declared stocks `['water']`. A stock allowed only values of zero or more rejects
 
 ```python continuation
 from sage.all__sagemath_symbolics import oo
-from sage.sets.real_set import RealSet
+from sage.all__sagemath_symbolics import RealSet
 
 drained = StockFlowSystem(
     stocks={'water': -1.0},

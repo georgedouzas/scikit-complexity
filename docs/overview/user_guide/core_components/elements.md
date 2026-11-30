@@ -71,7 +71,7 @@ negative, and `prepare` raises a `ValidationError` that names a value outside th
 from typing import Annotated
 
 from sage.all__sagemath_symbolics import oo
-from sage.sets.real_set import RealSet
+from sage.all__sagemath_symbolics import RealSet
 
 from skcomplex.core.errors import ValidationError
 
@@ -188,7 +188,7 @@ only the value it leaves. Here a tank drains into the ground, and the monitor fo
 from typing import Annotated
 
 from sage.all__sagemath_symbolics import oo
-from sage.sets.real_set import RealSet
+from sage.all__sagemath_symbolics import RealSet
 
 from skcomplex.core.components.elements import Element, Quantity
 from skcomplex.core.components.interactions import Interaction

@@ -15,7 +15,7 @@ its power is a control input between 0 and 1. The interaction `warming` sets a
 ```python
 from typing import Annotated
 
-from sage.sets.real_set import RealSet
+from sage.all__sagemath_symbolics import RealSet
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
@@ -69,7 +69,7 @@ principle of Pontryagin.
 ```python
 from typing import Annotated
 
-from sage.sets.real_set import RealSet
+from sage.all__sagemath_symbolics import RealSet
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction

@@ -14,7 +14,7 @@ Here a deer population is a subclass of [`Element`](../core_components/elements.
 from typing import Annotated
 
 from sage.all__sagemath_symbolics import oo
-from sage.sets.real_set import RealSet
+from sage.all__sagemath_symbolics import RealSet
 from sklearn.base import clone
 
 from skcomplex.core.components.elements import Element
@@ -389,7 +389,7 @@ slows the growth of a herd below a capacity and shrinks it above, with a conditi
 from typing import Annotated
 
 from sage.all__sagemath_symbolics import exp, oo, sqrt
-from sage.sets.real_set import RealSet
+from sage.all__sagemath_symbolics import RealSet
 
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
