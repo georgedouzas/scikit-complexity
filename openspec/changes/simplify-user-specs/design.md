@@ -621,6 +621,52 @@ future cases.
   windows are gone and `EarlyWarningResult` is unchanged. A window whose high frequencies carry no power gives `nan`
   as before, and the trend leaves it out as it leaves out the windows before the first full one.
 
+- **No spec (task 7.3.5).** `BaseSpec` is gone, and every class that derived from it is a plain frozen dataclass with
+  no base, or derives only from a base of values of its kind, `BaseLaw`, `BaseProblem`, `BaseRecord`, or
+  `BaseStructure`, each itself a frozen dataclass with no base. No class or type alias of the library ends in `Spec`.
+  The suffix renames of N2 are undone. The renames: `RoleSpec` to `RoleBinding`, `MatrixGroupSpec` to `MatrixGroup`,
+  `PowerSeriesSpec` to `PowerSeries`, `TensorSpec` to `TensorEntries`, `SubshiftSpec` to `Subshift`, `EntrySpec` to
+  `Entry`, `CallSpec` to `Call`, `FrameSpec` to `Frame`, `StepSpec` to `Step`, `StructureStateSpec` to
+  `StructureState`, `SupportSpec` to `Support`, `IssueSpec` to `Issue`, `BaseProblemSpec` to `BaseProblem`,
+  `ProblemSpec` to `Problem`, `OperatorProblemSpec` to `OperatorProblem`, `KineticProblemSpec` to `KineticProblem`,
+  `LearningProblemSpec` to `LearningProblem`, `RewritingProblemSpec` to `RewritingProblem`, `BaseRecordSpec` to
+  `BaseRecord`, `LoweredKernelsSpec` to `LoweredKernels`, `KernelSpec` to `KernelScope`, `RunStateSpec` to
+  `RunState`, `CompiledElementSpec` to `CompiledElement`, `DiffusiveLimitSpec` to `DiffusiveLimit`, `LayoutSpec` to
+  `Layout`, `LinearTermSpec` to `LinearTerm`, `LoopTermSpec` to `LoopTerm`, `PartitionSpec` to `Partition`,
+  `ReferenceSpec` to `Reference`, `TransferNetworkSpec` to `TransferNetwork`, `StructureSpec` to `Structure`,
+  `BaseStructureSpec`, `WordStructureSpec` and `PatchStructureSpec` to `BaseStructure`, `WordStructure` and
+  `PatchStructure`, and the private `_CascadeRecordSpec`, `_RenewalRecordSpec` and `_EventRecordSpec` to
+  `_CascadeRecord`, `_RenewalRecord` and `_EventRecord`. The pass `SpecsPass`, which builds the kernel scopes,
+  becomes `ScopesPass`, and the private type alias `_Spec` of the declarations becomes `_Declaration`. Each module
+  is renamed to match inside its package, such as `_role_spec.py` to `_role_binding.py`, and so is its test.
+- **Names that differ from the plain one.** `RoleSpec` becomes `RoleBinding`, not `Role`, since `Role` is already the
+  type alias of `skcomplex.core.types` that users annotate a role with, `target: Role`, and `components/base.py`
+  maps that alias to `Annotated[str, RoleBinding()]`, so both names live in one module. `KernelSpec` becomes
+  `KernelScope`, not `Kernel`, since the kernels are the classes that derive from `BaseKernel`, such as
+  `EventKernel`, and this value is not one: it holds what the laws of one component read while they compile, the
+  namespace, the references, the rows, and the bindings of the roles. `TensorSpec` becomes `TensorEntries`, since
+  `Tensor` is the marker of a tensor value, and the class maps the free entries of a matrix of one symmetry to the
+  full matrix and back. `PowerSeries` clashes with the class of Sage that its method `get_series_of` returns, so
+  that module imports the Sage module `power_series_ring_element` and names the Sage class through it.
+- **Call stays a class.** `CallSpec` becomes `Call` and not a plain callable, since it carries the arguments the
+  function reads and the switches `relative`, `random`, and `vectorized`, which a bare function cannot hold, so one
+  way stays one way.
+- **Validation of former specs.** Every former spec with a `_check` keeps it as a private method, and its owner calls
+  it from its own validation, as before: the compiler checks every law, the declarations check a `RoleBinding`, the
+  state inference checks `Quantity`, `Period`, `Tensor`, and `Member`, the layout and field elements check a
+  `TensorEntries`, the kernels pass checks a `Call`, the automata analysis checks a `Subshift`, the Wilson sampling
+  checks its `MatrixGroup`, and the reading of a molecule checks its `Structure`. `BaseLaw` gains a `_check` of its
+  own, which the laws chain with `super()._check()` as they chained to `BaseSpec`: it checks every `Call` the law
+  holds as a field, so a relative call with arguments fails when the compiler checks the law, with the message the
+  kernels pass gave.
+- **Branches that named `BaseSpec`.** Each became a plain test of what it meant. The translation of the fields of a law
+  into states, the choice of the arguments of an element that are its values, and the variants that a subclass
+  handles test for a dataclass instance with `dataclasses.is_dataclass`, which every spec was. `_check_variant` takes
+  the keyword `custom=True` in place of the kinds `(BaseSpec,)`, for the selection and replacement of
+  `EvolutionInteraction`, the rules of `ChoiceInteraction` and `ImitationInteraction`, and the neighbours and mode of
+  `TopplingInteraction`, and its message ends with "or a frozen dataclass that a subclass handles". The allowed
+  values of an `Annotated` argument no longer exclude specs, since no spec ever defined `__contains__`.
+
 ## Audit for the scikit-learn way (task 7.1)
 
 Findings, gathered before the proposals of task 7.2. Each names the place, the scikit-learn reason and whether it
