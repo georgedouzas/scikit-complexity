@@ -50,7 +50,7 @@ class _Recorded:
 
 @dataclass(frozen=True)
 class TransferNetwork:
-    """What flows between the stocks of a system and what runs record.
+    """A network of the flows between the stocks of a system.
 
     A system of stocks and flows, such as water that drains from one tank into another, keeps the quantities every flow
     moves, the flows themselves, the values a trajectory records, and the terms of its feedback graph. Analyses read it

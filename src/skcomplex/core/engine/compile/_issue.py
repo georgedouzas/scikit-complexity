@@ -11,7 +11,7 @@ from ...errors import SkcomplexError, ValidationError
 
 @dataclass(frozen=True)
 class Issue:
-    """One problem found in a system, with where it is and how to fix it.
+    """An issue found in a system, with where it is and how to fix it.
 
     When `prepare` checks a system, it collects every problem it finds as an issue, such as a law that reads a value its
     element does not hold, with a short code, the path of the component, what is wrong, and how to fix it. The issues go

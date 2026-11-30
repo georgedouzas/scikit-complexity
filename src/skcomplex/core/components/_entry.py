@@ -28,7 +28,7 @@ BOOLEAN_THRESHOLD = 0.5
 
 @dataclass(frozen=True)
 class Entry:
-    """Where one named value sits in the flat vector of a run.
+    """An entry of the flat vector of a run, where one named value sits.
 
     A run keeps every state in one flat vector, and this entry says where one value starts, its shape, the set of values
     it takes, and how many members hold it, such as the 1000 positions of a gas from index 0. A complex value takes two

@@ -16,7 +16,7 @@ from ...enums import NoiseKind, OrderKind
 
 @dataclass(frozen=True)
 class Support:
-    """What a solver or a backend supports.
+    """A support, what a solver or a backend can run.
 
     It lists the kinds of time, space, and law a solver or a backend can run, so a system can refuse a choice that does
     not fit, such as a backend that writes rate laws alone in `Support(laws={RateLaw})`. An empty field supports

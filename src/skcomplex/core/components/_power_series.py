@@ -19,7 +19,7 @@ from ..types import Array
 
 @dataclass(frozen=True)
 class PowerSeries:
-    """The values of a state that are power series cut after some terms.
+    """A ring of power series cut after some terms, the values of a state.
 
     A value is a series `a_0 + a_1 t + a_2 t^2 + ...` kept by its first `order` coefficients, such as
     `PowerSeries(4)` for the terms up to `t^3`. Sums add the coefficients, and products multiply the series and drop

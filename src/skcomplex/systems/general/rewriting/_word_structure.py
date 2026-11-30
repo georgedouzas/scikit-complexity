@@ -15,7 +15,7 @@ from .types import Module
 
 @dataclass(frozen=True)
 class WordStructure(BaseStructure):
-    """The word of a string rewriting system at one generation.
+    """A structure, the word of a string rewriting system at one generation.
 
     It holds its segments where a word geometry is declared.
 

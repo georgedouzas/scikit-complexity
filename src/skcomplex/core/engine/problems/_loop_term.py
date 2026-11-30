@@ -13,7 +13,7 @@ from ._reference import Reference
 
 @dataclass(frozen=True)
 class LoopTerm:
-    """One node of the feedback graph of a system: a flow or a rate.
+    """A term of the feedback graph of a system, a flow or a rate.
 
     The feedback graph shows which values drive which, so loops that reinforce or balance themselves can be found, such
     as a population whose growth rate reads its own size. Every node is a flow between stocks or a rate law outside

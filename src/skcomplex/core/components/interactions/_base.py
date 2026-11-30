@@ -385,7 +385,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         symbols: Mapping[str, Expression],
         discrete: bool,
     ) -> object:
-        """Return a frozen dataclass in a field of a law with the states of its own fields translated.
+        """Return a frozen dataclass of a law with the states of its fields translated.
 
         The arguments of a `Call` are such fields. Any other value is returned as it is.
         """
@@ -872,7 +872,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         functions: bool = False,
         custom: bool = False,
     ) -> None:
-        """Raise an error for a variant of no named value and of no other value it also takes.
+        """Raise an error for a variant that is none of the values it takes.
 
         The variant is none of its named values, no function when it takes one, and no frozen dataclass when it takes
         one that a subclass handles.

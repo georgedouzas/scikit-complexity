@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 
 @dataclass(frozen=True)
 class StructureState:
-    """The structures of elements kept outside the state vector at a frame.
+    """A state of the structures kept outside the state vector at a frame.
 
     It holds the structures by the path of their element, such as the word of a rewriting system, and the reporters that
     measure them, such as its length. It keeps the words of a grammar, the shapes of a growing plant, and the strings of

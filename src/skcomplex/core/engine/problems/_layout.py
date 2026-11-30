@@ -21,7 +21,7 @@ COMPANION = re.compile(r'_(?P<kind>d|lag)(?P<count>\d+)(?P<index>\[[\w, ]+\])?$'
 
 @dataclass(frozen=True)
 class Layout:
-    """The named values stored in one flat vector, in order.
+    """A layout of the named values stored in one flat vector, in order.
 
     It names each slice of a flat vector, such as `'population.x'` at index 0, and reads a value by its name, so solvers
     work on plain arrays while users read values by name. It lays out the states of a population, the spins of a magnet,

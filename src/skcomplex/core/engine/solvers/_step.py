@@ -10,7 +10,7 @@ from ...types import Array
 
 @dataclass(frozen=True)
 class Step:
-    """One step of a run, a state at a time and the time to move it to.
+    """A step of a run, a state at a time and the time to move it to.
 
     It holds the time `t`, the state `x`, and the parameters `p` at the start of a step, and the time `until` a solver
     moves the state to, such as from 0 to 1. A solver reads it in `run`. It carries a step of a population, a magnet,

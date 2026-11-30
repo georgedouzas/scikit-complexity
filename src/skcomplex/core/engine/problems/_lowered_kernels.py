@@ -20,7 +20,7 @@ from ._reference import Reference
 
 @dataclass(frozen=True)
 class LoweredKernels:
-    """The kernels that the laws of a system compile to, by kind of law.
+    """A set of the kernels the laws of a system compile to, by kind of law.
 
     After it lowers every law, the compiler holds the kernels of every kind of law in the order they run, the changes of
     every jump, the law every value came from, and the reductions, draws, and random stream the kernels read, such as

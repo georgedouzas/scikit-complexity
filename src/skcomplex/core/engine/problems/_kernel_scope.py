@@ -50,7 +50,7 @@ class _SetSymbol:
 
 @dataclass(frozen=True)
 class KernelScope:
-    """What the laws of one component read while the engine compiles them.
+    """A scope, what the laws of one component read while they compile.
 
     It holds the namespace the laws of a component read, the value every symbol stands for, the number of rows the laws
     run over, and how they bind their roles, such as the members of a group, the pairs of a neighbourhood, or the edges

@@ -14,7 +14,7 @@ from ._base_problem import BaseProblem
 
 @dataclass(frozen=True)
 class Partition:
-    """One subsystem of a system whose subsystems run with their own solvers.
+    """A partition of a system, a subsystem that runs with its own solver.
 
     When the subsystems of a system need different solvers, such as a linear program of a cell inside a growing
     population, each runs as a partition that advances in turn. The partition holds the problem of its subsystem and the

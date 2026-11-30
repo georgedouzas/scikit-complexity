@@ -22,7 +22,7 @@ AXIS_NAMES = 'xyz'
 
 @dataclass(frozen=True)
 class TensorEntries:
-    """The independent components of a matrix value of one symmetry.
+    """A map from the free entries of a matrix of one symmetry to the matrix.
 
     A matrix value of two or three rows, such as a stress or an orientation order, often has a symmetry that ties its
     entries, and the class keeps only the entries that are free, such as `xx` and `xy` for a symmetric traceless matrix

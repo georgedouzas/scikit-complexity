@@ -17,7 +17,7 @@ from ._base_record import BaseRecord
 
 @dataclass(frozen=True)
 class Frame:
-    """The state of a run at one time, which observers receive.
+    """A frame, the state of a run at one time, which observers receive.
 
     It holds the step, the time, the states and parameters, and the agents, reporters, observables, events, and
     structures of one frame, such as the size 10 of a population at time 0. A run hands one to every observer at every

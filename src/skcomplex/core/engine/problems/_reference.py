@@ -94,7 +94,7 @@ class _NeighborRead:
 
 @dataclass(frozen=True)
 class Reference:
-    """The value that a symbol of a law stands for, and how it is read.
+    """A reference to the value a symbol of a law stands for, and its reading.
 
     Every symbol of a compiled law stands for one number of a state or parameter, such as the size of a population, and
     it says where it sits, whether it is a state, which number of the value it is, and how it is read for every

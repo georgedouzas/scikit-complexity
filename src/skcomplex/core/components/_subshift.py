@@ -13,7 +13,7 @@ from ..errors import ValidationError
 
 @dataclass(frozen=True)
 class Subshift:
-    """The values of cells that no forbidden pattern may appear in.
+    """A subshift, the values of cells in which no forbidden pattern appears.
 
     The cells take the values `0` to `states - 1`, and a pattern is a tuple of values over the cells of a neighbourhood,
     such as `(1, 1)` for two live cells side by side. A configuration is allowed when no forbidden pattern appears at

@@ -19,7 +19,7 @@ PARTS = 2
 
 @dataclass(frozen=True)
 class MatrixGroup:
-    """The values of a state that are unitary matrices of one size.
+    """A group of unitary matrices of one size, the values of a state.
 
     A unitary matrix keeps the length of every complex vector it multiplies, and the group is `U(n)` of all of them or
     `SU(n)` of those with determinant 1, such as `MatrixGroup('SU', 2)` for the rotations of a spin. A state of the

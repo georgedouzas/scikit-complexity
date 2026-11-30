@@ -13,7 +13,7 @@ from ...types import Array
 
 @dataclass(frozen=True)
 class RunState:
-    """The state of a run at one time, which kernels and searches act at.
+    """A state of a run at one time, which kernels and searches act at.
 
     It holds the time `t`, the state `x`, the parameters `p`, the random generator, and the source of outside data, such
     as the size 10 of a population at time 0. Kernels and searches read it in `run`. It carries the state of a

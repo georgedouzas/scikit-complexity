@@ -16,7 +16,7 @@ DIFFERENTIABLE_LAWS = frozenset({LawTag.RATE, LawTag.UPDATE, LawTag.CONSTRAINT})
 
 @dataclass(frozen=True)
 class Tags:
-    """The tags that say what a component, a solver, or a backend handles.
+    """A set of tags that say what a component, a solver, or a backend handles.
 
     They say the times a component runs in, the domains of its values, its spaces, the kinds of its laws, whether it
     draws random numbers, and whether its structure changes, such as a continuous time and rate and noise laws for a

@@ -19,7 +19,7 @@ SPACE_DIMENSIONS = 3
 
 @dataclass(frozen=True)
 class BaseStructure:
-    """The abstract structure of a rewriting element at one generation.
+    """An abstract structure of a rewriting element at one generation.
 
     A structure is a word, a patch of tiles, or a graph. The readers `parts`, `segments`, `polygons`, `geometry`, and
     `raster` describe the structure. Subclasses give the parts of the structure, the segments, and the polygons, and the
