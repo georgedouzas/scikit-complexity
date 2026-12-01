@@ -4,7 +4,7 @@
 # License: MIT
 
 import dataclasses
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 import numpy as np
@@ -17,14 +17,13 @@ from ..engine.solvers import Solver
 from ..enums import FormKind
 from ..errors import AnalysisError
 from ..types import Array
-from ._base import _check_choice, _check_settings, _composite, _read_system, _validate_source
+from ._base import _composite, _get_kind_params, _read_system, _validate_source
 from ._utils import get_general_problem
 from .types import DataSource
 
-KINDS = ('poincare', 'stroboscopic')
-SETTINGS = {
-    'poincare': {'variables', 'state', 'value', 'direction', 'until', 'transient', 'solver', 'random_state'},
-    'stroboscopic': {'variables', 'period', 'n_points', 'transient', 'solver', 'random_state'},
+KINDS: dict[str, dict[str, object]] = {
+    'poincare': {'state': None, 'value': 0.0, 'direction': 1, 'until': 1000.0, 'transient': 0.0},
+    'stroboscopic': {'period': None, 'n_points': 1000, 'n_transient': 100},
 }
 DIRECTIONS = (-1, 0, 1)
 SECTION = '__section'
@@ -41,9 +40,6 @@ class SectionResult:
     Read more in the user guide, under Analyse.
 
     Args:
-        problem:
-            The compiled problem of a Poincaré or stroboscopic section.
-
         times:
             The time of every point of a section.
 
@@ -60,11 +56,11 @@ class SectionResult:
     Examples:
         >>> from skcomplex.core.analysis import section
         >>> from skcomplex.systems.physics.mechanics import HarmonicOscillatorSystem
-        >>> section(HarmonicOscillatorSystem(), state='mass.x', until=20.0).values["mass.x'"].round(3).tolist()
+        >>> crossings = section(HarmonicOscillatorSystem(), kind_params={'state': 'mass.x', 'until': 20.0})
+        >>> crossings.values["mass.x'"].round(3).tolist()
         [1.0, 1.0, 1.0]
     """
 
-    problem: Problem
     times: Array
     states: Array
     values: dict[str, Array]
@@ -75,14 +71,8 @@ def section(
     source: DataSource,
     *,
     kind: str = 'poincare',
+    kind_params: Mapping[str, object] | None = None,
     variables: Sequence[str] | None = None,
-    state: str | None = None,
-    value: float = 0.0,
-    direction: int = 1,
-    until: float = 1000.0,
-    transient: float | None = None,
-    period: float | None = None,
-    n_points: int = 1000,
     solver: Solver | None = None,
     random_state: int | None = None,
 ) -> SectionResult:
@@ -104,30 +94,17 @@ def section(
             direction, located like an event. `'stroboscopic'` gives the states of a periodically forced flow at
             multiples of the forcing period.
 
+        kind_params:
+            The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. A Poincaré
+            section reads `state`, the dotted name of the scalar state that defines it such as `oscillator.x`, which
+            it needs, `value`, the value of the state on the section, `direction`, `1` for crossings upward, `-1` for
+            crossings downward, and `0` for both, `until`, the time it runs until, and `transient`, the time before
+            which crossings are discarded. A stroboscopic section reads `period`, the period of the forcing such as
+            `2 * pi / omega`, which it needs, `n_points`, the number of its points, and `n_transient`, the number of
+            periods discarded before its first point.
+
         variables:
             The dotted names of the states whose values to read at the points of a section, or `None` for every state.
-
-        state:
-            The dotted name of the scalar state that defines a Poincaré section, such as `oscillator.x`.
-
-        value:
-            The value of the state on the Poincaré section.
-
-        direction:
-            `1` for crossings upward, `-1` for crossings downward, and `0` for both.
-
-        until:
-            The time a Poincaré section runs until.
-
-        transient:
-            The time before which crossings are discarded, or the number of periods discarded before the first
-            stroboscopic point. `None` gives 0 and 100 periods.
-
-        period:
-            The period of the forcing, such as `2 * pi / omega`.
-
-        n_points:
-            The number of points of a stroboscopic section.
 
         solver:
             The solver, as in `simulate`.
@@ -141,7 +118,7 @@ def section(
 
     Raises:
         AnalysisError:
-            The kind is unknown, a setting the kind does not read is changed, a needed setting is missing, the system
+            The kind is unknown, a setting the kind does not read is given, a needed setting is missing, the system
             is not a flow in continuous time, or the state is not a scalar state.
 
         TagError:
@@ -154,36 +131,20 @@ def section(
     Examples:
         >>> from skcomplex.core.analysis import section
         >>> from skcomplex.systems.physics.mechanics import HarmonicOscillatorSystem
-        >>> len(section(HarmonicOscillatorSystem(), state='mass.x', until=20.0).times) > 2
+        >>> len(section(HarmonicOscillatorSystem(), kind_params={'state': 'mass.x', 'until': 20.0}).times) > 2
         True
     """
     _validate_source(section, source)
     source = _composite(source)
-    _check_choice('section', 'kind', kind, KINDS)
-    _check_settings(
-        section,
-        'kind',
-        SETTINGS[kind],
-        kind=kind,
-        variables=variables,
-        state=state,
-        value=value,
-        direction=direction,
-        until=until,
-        transient=transient,
-        period=period,
-        n_points=n_points,
-        solver=solver,
-        random_state=random_state,
-    )
-    needed: dict[str, object] = {'state': state} if kind == 'poincare' else {'period': period}
-    missing = [name for name, item in needed.items() if item is None]
-    if missing:
-        error_msg = f'section of kind {kind!r} needs {", ".join(missing)}. Give them.'
+    params = _get_kind_params('section', kind, kind_params, KINDS)
+    needed = 'state' if kind == 'poincare' else 'period'
+    if params[needed] is None:
+        error_msg = f"section of kind {kind!r} needs {needed}. Give it in kind_params, such as {{'{needed}': ...}}."
         raise AnalysisError(error_msg)
-    if direction not in DIRECTIONS:
-        error_msg = f'section has direction={direction!r}. Use one of -1, 0, or 1.'
+    if params.get('direction', 1) not in DIRECTIONS:
+        error_msg = f'section has direction={params["direction"]!r}. Use one of -1, 0, or 1.'
         raise AnalysisError(error_msg)
+    state = params.get('state')
     problem = get_general_problem(_read_system(source), 'A section')
     if problem.form not in {FormKind.ODE, FormKind.SDE}:
         error_msg = f'Sections are taken of flows in continuous time, but the system is a {problem.form}.'
@@ -196,19 +157,19 @@ def section(
         times, states = _crossings(
             problem,
             state,
-            value=value,
-            direction=direction,
-            until=until,
-            transient=transient,
+            value=params['value'],
+            direction=params['direction'],
+            until=params['until'],
+            transient=params['transient'],
             solver=solver,
             random_state=random_state,
         )
     else:
         times, states = _samples(
             problem,
-            period,
-            n_points=n_points,
-            transient=transient,
+            params['period'],
+            n_points=params['n_points'],
+            n_transient=params['n_transient'],
             solver=solver,
             random_state=random_state,
         )
@@ -218,7 +179,7 @@ def section(
         read = np.asarray([problem.states.read(row, name) for row in states], dtype=float)
         size = problem.states.get_entry(name).size
         values[Layout._get_display_name(name)] = read.reshape(len(times), -1) if size > 1 else read.reshape(-1)
-    return SectionResult(problem, times, states, values)
+    return SectionResult(times, states, values)
 
 
 def _crossings(
@@ -228,7 +189,7 @@ def _crossings(
     value: float,
     direction: int,
     until: float,
-    transient: float | None,
+    transient: float,
     solver: Solver | None,
     random_state: int | None,
 ) -> tuple[Array, Array]:
@@ -244,7 +205,7 @@ def _crossings(
     def guard(t: float, x: Array, p: Array) -> float:
         return float(x[index] - value)
 
-    start = transient if transient is not None else 0.0
+    start = float(transient)
     event = EventKernel(SECTION, guard, None, int(direction), False).prepare()
     sectioned = dataclasses.replace(problem, events=(*problem.events, event))
     simulation = Simulation(sectioned, solver=solver, dt=until / 100, random_state=random_state)
@@ -265,7 +226,7 @@ def _samples(
     period: float | None,
     *,
     n_points: int,
-    transient: float | None,
+    n_transient: int,
     solver: Solver | None,
     random_state: int | None,
 ) -> tuple[Array, Array]:
@@ -274,7 +235,7 @@ def _samples(
         error_msg = 'A stroboscopic section needs a period. Give one.'
         raise AnalysisError(error_msg)
     step = float(period)
-    skipped = int(transient if transient is not None else 100)
+    skipped = int(n_transient)
     until = step * (skipped + n_points - 1)
     simulation = Simulation(problem, solver=solver, dt=step, random_state=random_state)
     trajectory = simulation.prepare().apply(until).trajectory_

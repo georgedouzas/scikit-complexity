@@ -53,7 +53,7 @@ observer.recording_.flush()
 
 slopes = np.linspace(1.2, 1.8, 13)
 spectra = np.array(
-    [lyapunov(LoziMapSystem(), until=5000, parameters={'lozi.a': a}).exponents for a in slopes],
+    [lyapunov(LoziMapSystem(), kind_params={'until': 5000, 'parameters': {'lozi.a': a}}).exponents for a in slopes],
 )
 fig, (attractor, exponent_axes) = plt.subplots(1, 2, figsize=(10, 4))
 attractor.plot(points[:, 0], -points[:, 1], ',', color='C0')

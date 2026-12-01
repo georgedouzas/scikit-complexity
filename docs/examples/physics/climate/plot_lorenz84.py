@@ -29,7 +29,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 # contracts volumes.
 
 settled = trajectory.times > 10
-exponents = lyapunov(system.prepare().system_, until=500.0, dt=0.01).exponents
+exponents = lyapunov(system.prepare().system_, kind_params={'until': 500.0, 'dt': 0.01}).exponents
 fig, (attractor, spectrum) = plt.subplots(1, 2, figsize=(10, 4))
 attractor.plot(
     trajectory.get_values('atmosphere.x')[settled],

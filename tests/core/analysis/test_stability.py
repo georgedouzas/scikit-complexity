@@ -68,7 +68,7 @@ def test_lotka_volterra_centre():
     assert bool(interior['predators.x'] == r / a)
     assert analysis.classifications[index] == 'centre'
     assert abs(analysis.eigenvalues[index].real).max() < 1e-9
-    assert _stability(system, points=[{'prey.x': 0, 'predators.x': 0}]).classifications == ['saddle']
+    assert _stability(system, kind_params={'points': [{'prey.x': 0, 'predators.x': 0}]}).classifications == ['saddle']
 
 
 def test_logistic_map_fixed_point_is_stable():
@@ -83,7 +83,10 @@ def test_logistic_map_fixed_point_is_stable():
 
 def test_parameters_substitute_before_solving():
     """Test that parameter values given by path give numeric fixed points."""
-    points = _stability(LorenzSystem(), parameters={'lorenz.rho': 28.0, 'lorenz.beta': 8 / 3}).fixed_points
+    points = _stability(
+        LorenzSystem(),
+        kind_params={'parameters': {'lorenz.rho': 28.0, 'lorenz.beta': 8 / 3}},
+    ).fixed_points
     assert sorted(round(float(point['lorenz.z']), 6) for point in points) == [0.0, 27.0, 27.0]
 
 
@@ -146,7 +149,10 @@ def test_group_above_limit():
 
 def test_points_are_the_given_points():
     """Test that given points replace the fixed points found by solving."""
-    analysis = _stability(LotkaVolterraSystem().prepare().system_, points=[{'prey.x': 0, 'predators.x': 0}])
+    analysis = _stability(
+        LotkaVolterraSystem().prepare().system_,
+        kind_params={'points': [{'prey.x': 0, 'predators.x': 0}]},
+    )
     assert analysis.fixed_points == [{'prey.x': 0, 'predators.x': 0}]
     assert len(analysis.eigenvalues) == 1
 
@@ -161,7 +167,6 @@ def test_dispersion_relation_finds_the_turing_band():
     assert relation.band.min() == pytest.approx(low, abs=step)
     assert relation.band.max() == pytest.approx(high, abs=step)
     assert relation.growth_rates[relation.magnitudes == 0] < 0
-    assert isinstance(relation.system, System)
 
 
 def test_dispersion_relation_of_finite_differences_and_below_threshold():
@@ -202,7 +207,11 @@ def test_dispersion_relation_of_a_central_difference():
     space = LatticeSpace(32, spacing=0.5, discretization='finite-difference')
     line = Element('line', values={'u': np.full(32, 2.0)}, space=space)
     transport = _rate('transport', 'u', lambda s: -divergence([s.target.u**2 / 2]), 'line')
-    relation = stability(System(elements=[line], interactions=[transport]), kind='dispersion', at={'u': 2.0})
+    relation = stability(
+        System(elements=[line], interactions=[transport]),
+        kind='dispersion',
+        kind_params={'at': {'u': 2.0}},
+    )
     assert relation.growth_rates == pytest.approx(0.0, abs=1e-12)
     assert relation.frequencies == pytest.approx(-2 * np.sin(relation.wavenumbers[:, 0] * 0.5) / 0.5)
 
@@ -211,8 +220,8 @@ def test_stability_checks_its_kind_and_settings():
     """Test that an unknown kind and a setting the kind ignores raise errors."""
     with pytest.raises(AnalysisError, match='fixed-points, dispersion'):
         stability(LotkaVolterraSystem().prepare().system_, kind='unknown')
-    with pytest.raises(AnalysisError, match='does not read points'):
-        stability(LotkaVolterraSystem().prepare().system_, kind='dispersion', points=[{'x': 0.0}])
+    with pytest.raises(AnalysisError, match="does not read 'points'"):
+        stability(LotkaVolterraSystem().prepare().system_, kind='dispersion', kind_params={'points': [{'x': 0.0}]})
 
 
 class _Fisher(Interaction):

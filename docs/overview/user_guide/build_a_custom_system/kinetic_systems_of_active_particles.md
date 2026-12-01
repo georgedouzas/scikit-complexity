@@ -515,7 +515,7 @@ ring = LatticeSpace(8)
 right = Neighborhood('lattice', {'offsets': ((1,),)})
 shift = cellular_automaton(ring, right, {(1,): 1}, rule='table')
 back = automaton(shift, kind='inverse').inverse
-composition = automaton(shift, kind='compose', second=back).composition
+composition = automaton(shift, kind='compose', kind_params={'second': back}).composition
 start = {'cells.alive': [1, 0, 1, 1, 0, 0, 0, 1]}
 composition.prepare().simulate(until=1, initial_state=start).get_values('cells.alive')[-1].astype(int).tolist()
 ```
@@ -585,7 +585,7 @@ The rule is not injective on the ring, so the block returns `False`. On the infi
 `infinite=True` reads the Laurent polynomial of the rule in place of its matrix.
 
 ```python continuation
-automaton(laplacian, kind='surjective', infinite=True).surjective
+automaton(laplacian, kind='surjective', kind_params={'infinite': True}).surjective
 ```
 
 The block returns `True`, since the polynomial is not zero. The algebra decides each case.
@@ -624,7 +624,7 @@ windows `F`, the number of bits per cell that the subshift allows.
 ```python continuation
 windows = [LatticeSpace(24, boundary='fixed')]
 system = golden(windows[0])
-automaton(system, kind='entropy', windows=windows).entropy.round(3)
+automaton(system, kind='entropy', kind_params={'windows': windows}).entropy.round(3)
 ```
 
 The entropy on a window of 24 cells is 0.704 bits per cell, which approaches the base 2 logarithm of the golden ratio,
@@ -635,7 +635,7 @@ every cell holds a value of the alphabet, so it runs from a configuration with a
 forbidden = [1, 1, 0, 0, 0]
 keep = local_rule('keep', {(1,): 1}, Neighborhood('lattice', {'offsets': ((0,),)}), rule='table')
 held = System(elements=[GoldenCells('cells', alive=forbidden, space=LatticeSpace(5))], interactions=[keep])
-automaton(held, kind='admissible', configuration=forbidden).admissible
+automaton(held, kind='admissible', kind_params={'configuration': forbidden}).admissible
 ```
 
 The configuration `[1, 1, 0, 0, 0]` is not admissible, so the block returns `False`. A run that keeps every cell still

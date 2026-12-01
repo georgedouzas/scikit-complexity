@@ -38,7 +38,7 @@ trajectory = start(1.0, 0.0).prepare().simulate(until=100, observers=[observer])
 
 fig, ax = plt.subplots(figsize=(6, 5))
 for q2 in np.linspace(-1.0, 1.0, 9):
-    points = section(start(q2, 0.0), state='nucleus.q1', value=0.0, until=800)
+    points = section(start(q2, 0.0), kind_params={'state': 'nucleus.q1', 'value': 0.0, 'until': 800})
     ax.plot(points.values['nucleus.q2'], points.values['nucleus.p2'], '.', markersize=1.5)
 ax.set_xlabel('q2')
 ax.set_ylabel('p2')

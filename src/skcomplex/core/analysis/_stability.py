@@ -8,6 +8,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from types import SimpleNamespace
+from typing import Self
 
 import numpy as np
 import numpy.typing as npt
@@ -27,16 +28,15 @@ from ..enums import FormKind, VariableKind
 from ..errors import AnalysisError
 from ..systems import System
 from ..types import Array, ComplexArray
-from ._base import _check_choice, _check_settings, _composite, _get_system, _read_system, _validate_source
+from ._base import _composite, _get_kind_params, _get_system, _read_system, _validate_source
 from ._groups import _Expansion
 from ._symbolic import _declare_domains
 from ._utils import get_general_problem
 from .types import DataSource, Point
 
-KINDS = ('fixed-points', 'dispersion')
-SETTINGS = {
-    'fixed-points': {'parameters', 'points'},
-    'dispersion': {'at'},
+KINDS: dict[str, dict[str, object]] = {
+    'fixed-points': {'parameters': None, 'points': None},
+    'dispersion': {'at': None},
 }
 OPERATOR_NAMES = ('laplacian', 'partial', 'upwind', 'inverse_helmholtz', 'convolve', 'shifted')
 EIGENVALUE = symbol('_eigenvalue_')
@@ -63,94 +63,6 @@ class _Dynamics:
     def time(self) -> Expression:
         """Time symbol of the equations."""
         return self.problem.time
-
-
-@dataclass(frozen=True)
-class StabilityResult:
-    """A result of `stability`, the linear stability of a system.
-
-    It holds the Jacobian, the nullclines, and the fixed points with their classes, or the growth rate of every wave of
-    a field, such as a stable node at the carrying capacity of logistic growth. It reports whether a steady state of an
-    epidemic, a chemical reactor, or a power grid returns after a small push.
-
-    Read more in the user guide, under Analyse.
-
-    Args:
-        problem:
-            The compiled problem, set for `'fixed-points'`.
-
-        names:
-            The state component names, in the order of the rows of the Jacobian, set for `'fixed-points'`.
-
-        jacobian:
-            The Sage matrix of the partial derivatives of the right sides by the states, set for `'fixed-points'`.
-
-        divergence:
-            The trace of the Jacobian, 0 for volume-preserving flows, set for `'fixed-points'`.
-
-        nullclines:
-            A mapping from state component name to its nullcline as a Sage relation, where its rate is 0 or where it
-            is its own next value, set for `'fixed-points'`.
-
-        fixed_points:
-            One mapping from state component name to its value per point, the fixed points found or the given points,
-            set for `'fixed-points'`.
-
-        eigenvalues:
-            The eigenvalues of the Jacobian at every point, set for `'fixed-points'`.
-
-        classifications:
-            The class of every point: `stable node`, `stable focus`, `unstable node`, `unstable focus`, `saddle`,
-            `centre`, or `marginal` for flows, and `stable`, `unstable`, `saddle`, or `marginal` for maps, set for
-            `'fixed-points'`.
-
-        system:
-            The `System` of one field, the one a ready-made system builds, set for `'dispersion'`.
-
-        wavenumbers:
-            The wave vector of every mode, one row per mode, set for `'dispersion'`.
-
-        magnitudes:
-            The length of every wave vector, set for `'dispersion'`.
-
-        growth_rates:
-            The largest real part of the eigenvalues of the linearisation at every mode, set for `'dispersion'`.
-
-        frequencies:
-            The imaginary part of the leading eigenvalue at every mode, nonzero for travelling or oscillating modes, set
-            for `'dispersion'`.
-
-        uniform:
-            The uniform state the system is linearised around, by state name, set for `'dispersion'`.
-
-        band:
-            The lengths of the wave vectors whose modes grow, set for `'dispersion'`.
-
-    See Also:
-        stability: Returns this result.
-
-    Examples:
-        >>> from skcomplex.core.analysis import stability
-        >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> stability(LogisticGrowthSystem(), points=[{'population.x': 100.0}]).classifications
-        ['stable node']
-    """
-
-    problem: Problem | None = None
-    names: list[str] | None = None
-    jacobian: Matrix | None = None
-    divergence: Expression | None = None
-    nullclines: dict[str, Expression] | None = None
-    fixed_points: list[dict[str, Expression | float]] | None = None
-    eigenvalues: list[npt.NDArray[np.complex128]] | None = None
-    classifications: list[str] | None = None
-    system: System | None = None
-    wavenumbers: Array | None = None
-    magnitudes: Array | None = None
-    growth_rates: Array | None = None
-    frequencies: Array | None = None
-    uniform: dict[str, float] | None = None
-    band: Array | None = None
 
     @staticmethod
     def _check_groups(problem: Problem) -> None:
@@ -197,7 +109,7 @@ class StabilityResult:
             AnalysisError:
                 A group has more members than the limit, or an element set reads a weighted reduction.
         """
-        StabilityResult._check_groups(problem)
+        _Dynamics._check_groups(problem)
         expansion = _Expansion(parameter_values).prepare(problem)
         names: list[str] = []
         symbols: list[Expression] = []
@@ -280,11 +192,12 @@ class StabilityResult:
         large = any(element.members is not None and element.members > MEMBER_LIMIT for element in problem.elements)
         return not operators and not large
 
-    @staticmethod
+    @classmethod
     def _get_dynamics_of(
+        cls,
         system: CompositeSystem | BaseProblem,
         parameters: Mapping[str, float] | None = None,
-    ) -> _Dynamics:
+    ) -> Self:
         """Return the first-order equations of a system.
 
         The parameters are at their current values.
@@ -305,7 +218,7 @@ class StabilityResult:
                 The system is not an ODE or a discrete map, has callable laws or sums over members into single elements,
                 or has a group of more than 64 members.
         """
-        problem, values = StabilityResult._get_problem_of(system, parameters)
+        problem, values = cls._get_problem_of(system, parameters)
         if problem.has_callables or problem.has_group_sums:
             error_msg = (
                 'The system has callable laws or sums over group members into single elements, which have no symbolic '
@@ -316,8 +229,8 @@ class StabilityResult:
         for entry in problem.parameters.entries:
             for column, item in enumerate(components_of(problem.symbols[entry.name])):
                 current[item] = float(values[entry.start + column])
-        names, symbols, rates, members = StabilityResult._expand_groups(problem, values)
-        return _Dynamics(
+        names, symbols, rates, members = cls._expand_groups(problem, values)
+        return cls(
             problem=problem,
             names=names,
             symbols=symbols,
@@ -327,14 +240,92 @@ class StabilityResult:
         )
 
 
+@dataclass(frozen=True)
+class StabilityResult:
+    """A result of `stability`, the linear stability of a system.
+
+    It holds the Jacobian, the nullclines, and the fixed points with their classes, or the growth rate of every wave of
+    a field, such as a stable node at the carrying capacity of logistic growth. It reports whether a steady state of an
+    epidemic, a chemical reactor, or a power grid returns after a small push.
+
+    Read more in the user guide, under Analyse.
+
+    Args:
+        names:
+            The state component names, in the order of the rows of the Jacobian, set for `'fixed-points'`.
+
+        jacobian:
+            The Sage matrix of the partial derivatives of the right sides by the states, set for `'fixed-points'`.
+
+        divergence:
+            The trace of the Jacobian, 0 for volume-preserving flows, set for `'fixed-points'`.
+
+        nullclines:
+            A mapping from state component name to its nullcline as a Sage relation, where its rate is 0 or where it
+            is its own next value, set for `'fixed-points'`.
+
+        fixed_points:
+            One mapping from state component name to its value per point, the fixed points found or the given points,
+            set for `'fixed-points'`.
+
+        eigenvalues:
+            The eigenvalues of the Jacobian at every point, set for `'fixed-points'`.
+
+        classifications:
+            The class of every point: `stable node`, `stable focus`, `unstable node`, `unstable focus`, `saddle`,
+            `centre`, or `marginal` for flows, and `stable`, `unstable`, `saddle`, or `marginal` for maps, set for
+            `'fixed-points'`.
+
+        wavenumbers:
+            The wave vector of every mode, one row per mode, set for `'dispersion'`.
+
+        magnitudes:
+            The length of every wave vector, set for `'dispersion'`.
+
+        growth_rates:
+            The largest real part of the eigenvalues of the linearisation at every mode, set for `'dispersion'`.
+
+        frequencies:
+            The imaginary part of the leading eigenvalue at every mode, nonzero for travelling or oscillating modes, set
+            for `'dispersion'`.
+
+        uniform:
+            The uniform state the system is linearised around, by state name, set for `'dispersion'`.
+
+        band:
+            The lengths of the wave vectors whose modes grow, set for `'dispersion'`.
+
+    See Also:
+        stability: Returns this result.
+
+    Examples:
+        >>> from skcomplex.core.analysis import stability
+        >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
+        >>> stability(LogisticGrowthSystem(), kind_params={'points': [{'population.x': 100.0}]}).classifications
+        ['stable node']
+    """
+
+    names: list[str] | None = None
+    jacobian: Matrix | None = None
+    divergence: Expression | None = None
+    nullclines: dict[str, Expression] | None = None
+    fixed_points: list[dict[str, Expression | float]] | None = None
+    eigenvalues: list[npt.NDArray[np.complex128]] | None = None
+    classifications: list[str] | None = None
+    wavenumbers: Array | None = None
+    magnitudes: Array | None = None
+    growth_rates: Array | None = None
+    frequencies: Array | None = None
+    uniform: dict[str, float] | None = None
+    band: Array | None = None
+
+
 @carry_tags(Tags('analysis', analysis_tags=AnalysisTags('system')))
 def stability(
     source: DataSource,
     *,
     kind: str = 'fixed-points',
-    parameters: Mapping[str, float] | None = None,
-    points: Sequence[Point] | None = None,
-    at: Mapping[str, float] | None = None,
+    kind_params: Mapping[str, object] | None = None,
 ) -> StabilityResult:
     """Return the linear stability of a system, of one kind.
 
@@ -362,16 +353,13 @@ def stability(
             order `n` is `(i k)^n`. Without `at`, the uniform state is the fixed point of the laws nearest the mean
             initial values.
 
-        parameters:
-            Values of parameters by dotted path that replace the system's values. They are substituted before solving,
-            and without them the symbolic fixed points keep the parameters as symbols.
-
-        points:
-            The points whose stability to analyse, each a mapping from state component name to its value, symbolic
-            or numeric, or `None` for every fixed point found.
-
-        at:
-            The uniform state of the dispersion relation by state name, or `None` for the nearest fixed point.
+        kind_params:
+            The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. The fixed points
+            read `parameters`, values of parameters by dotted path that replace the system's values, substituted
+            before solving, without which the symbolic fixed points keep the parameters as symbols, and `points`, the
+            points whose stability to analyse, each a mapping from state component name to its value, symbolic or
+            numeric, or `None` for every fixed point found. The dispersion relation reads `at`, its uniform state by
+            state name, or `None` for the nearest fixed point.
 
     Returns:
         result:
@@ -379,7 +367,7 @@ def stability(
 
     Raises:
         AnalysisError:
-            The kind is unknown, a setting the kind does not read is changed, or the system has no form of the kind.
+            The kind is unknown, a setting the kind does not read is given, or the system has no form of the kind.
 
     See Also:
         linearization: Gives the linear state space system of a system near an operating point.
@@ -396,16 +384,14 @@ def stability(
     _validate_source(stability, source)
     system = _get_system(source)
     source = _composite(system)
-    _check_choice('stability', 'kind', kind, KINDS)
-    _check_settings(stability, 'kind', SETTINGS[kind], kind=kind, parameters=parameters, points=points, at=at)
+    params = _get_kind_params('stability', kind, kind_params, KINDS)
     if kind == 'dispersion':
         if not isinstance(system, System) or not isinstance(source, CompositeSystem):
             error_msg = f'A dispersion relation is computed from a system, not from {type(system).__name__}.'
             raise AnalysisError(error_msg)
         declared = PassCompiler()._get_declared_system(source)
-        waves, magnitudes, growth_rates, frequencies, uniform = _dispersion_relation(declared, at)
+        waves, magnitudes, growth_rates, frequencies, uniform = _dispersion_relation(declared, params['at'])
         return StabilityResult(
-            system=system,
             wavenumbers=waves,
             magnitudes=magnitudes,
             growth_rates=growth_rates,
@@ -413,8 +399,8 @@ def stability(
             uniform=uniform,
             band=np.unique(np.round(magnitudes[growth_rates > 0], 12)),
         )
-    problem = StabilityResult._get_dynamics_of(_read_system(source), parameters).problem
-    dynamics = StabilityResult._get_dynamics_of(problem, parameters)
+    parameters, points = params['parameters'], params['points']
+    dynamics = _Dynamics._get_dynamics_of(_read_system(source), parameters)
     jacobian = matrix(SR, [[rate.diff(item) for item in dynamics.symbols] for rate in dynamics.rates])
     nullclines = {
         name: (rate - item if dynamics.discrete else rate) == 0
@@ -427,7 +413,6 @@ def stability(
     )
     eigenvalues = [_eigenvalues_at(dynamics, jacobian, point) for point in fixed_points]
     return StabilityResult(
-        problem=problem,
         names=dynamics.names,
         jacobian=jacobian,
         divergence=jacobian.trace().simplify_full(),

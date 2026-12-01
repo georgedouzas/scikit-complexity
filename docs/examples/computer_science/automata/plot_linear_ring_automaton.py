@@ -52,7 +52,7 @@ laplacian = System(
     ],
 )
 invertible = automaton(laplacian, kind='injective').injective
-surjective = automaton(laplacian, kind='surjective', infinite=True).surjective
+surjective = automaton(laplacian, kind='surjective', kind_params={'infinite': True}).surjective
 fig, ax = plt.subplots(figsize=(6, 4))
 ax.plot(steps, (values != 0).sum(axis=1), 'o-', label='nonzero cells')
 ax.plot(steps, 2 * steps + 1, '--', label='light cone $2t + 1$')

@@ -43,18 +43,17 @@ from ..engine.runtime._simulations import Simulation
 from ..enums import FormKind
 from ..errors import AnalysisError, ConservationError
 from ..types import Array, ComplexArray
-from ._base import _check_choice, _check_settings, _composite, _read_system, _validate_source
+from ._base import _composite, _get_kind_params, _read_system, _validate_source
 from ._utils import get_general_problem
 from .types import DataSource
 
 ASYMPTOTIC_ORDER = 2
 DESOLVE_ORDER = 2
-KINDS = ('equations', 'solve', 'hamiltonian', 'conservation')
-SETTINGS: dict[str, set[str]] = {
-    'equations': set(),
-    'solve': {'use_initial_state'},
-    'hamiltonian': set(),
-    'conservation': set(),
+KINDS: dict[str, dict[str, object]] = {
+    'equations': {},
+    'solve': {'use_initial_state': False},
+    'hamiltonian': {},
+    'conservation': {},
 }
 PURPOSES = {
     'equations': 'The equations of a system',
@@ -266,16 +265,13 @@ MITTAG_LEFFLER = _MittagLefflerFunction()
 class SymbolicResult:
     """A result of `symbolic`, the symbolic form of a system.
 
-    It holds the compiled problem and what the kind derives: the equations, their exact solution, the Hamiltonian, or
-    the flows across the boundary, such as `x' = r x` for exponential growth. It reports the equations of an epidemic,
-    a circuit, and a mechanical system, and their exact solutions where they exist.
+    It holds what the kind derives: the equations, their exact solution, the Hamiltonian, or the flows across the
+    boundary, such as `x' = r x` for exponential growth. It reports the equations of an epidemic, a circuit, and a
+    mechanical system, and their exact solutions where they exist.
 
     Read more in the user guide, under Analyse.
 
     Args:
-        problem:
-            The compiled problem.
-
         equations:
             A mapping from state component name to its equation, set for `'equations'`.
 
@@ -296,11 +292,11 @@ class SymbolicResult:
     Examples:
         >>> from skcomplex.core.analysis import symbolic
         >>> from skcomplex.systems.biology.ecology import ExponentialGrowthSystem
-        >>> symbolic(ExponentialGrowthSystem(), kind='solve', use_initial_state=True).solutions['population.x']
+        >>> result = symbolic(ExponentialGrowthSystem(), kind='solve', kind_params={'use_initial_state': True})
+        >>> result.solutions['population.x']
         x_population(t) == 10*e^(r_growth*t)
     """
 
-    problem: Problem | OperatorProblem
     equations: dict[str, Expression] | None = None
     solutions: dict[str, Expression] | None = None
     hamiltonian: Expression | None = None
@@ -308,7 +304,12 @@ class SymbolicResult:
 
 
 @carry_tags(Tags('analysis', analysis_tags=AnalysisTags('system')))
-def symbolic(source: DataSource, *, kind: str = 'equations', use_initial_state: bool = False) -> SymbolicResult:
+def symbolic(
+    source: DataSource,
+    *,
+    kind: str = 'equations',
+    kind_params: Mapping[str, object] | None = None,
+) -> SymbolicResult:
     """Return the symbolic form of a system.
 
     Each state component is a function of time `t`, and the equations say how it changes, such as `x' = r x` for
@@ -340,14 +341,15 @@ def symbolic(source: DataSource, *, kind: str = 'equations', use_initial_state: 
             `'conservation'` gives the net inflow from the environment of every quantity of a system with a transfer
             network, after checking that its internal flows cancel, so the total changes only through the boundary.
 
-        use_initial_state:
-            Whether `'solve'` uses the initial state of the system, with the initial values of every derivative of
-            states of higher order, as initial conditions at `t = 0`. Without them, the solution keeps its integration
-            constants.
+        kind_params:
+            The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. `'solve'` reads
+            `use_initial_state`, whether to use the initial state of the system, with the initial values of every
+            derivative of states of higher order, as initial conditions at `t = 0`. Without them, the solution keeps
+            its integration constants.
 
     Returns:
         result:
-            The compiled problem and the symbolic form of the kind.
+            The symbolic form of the kind.
 
     Raises:
         AnalysisError:
@@ -369,8 +371,7 @@ def symbolic(source: DataSource, *, kind: str = 'equations', use_initial_state: 
     """
     _validate_source(symbolic, source)
     source = _composite(source)
-    _check_choice('symbolic', 'kind', kind, KINDS)
-    _check_settings(symbolic, 'kind', SETTINGS[kind], kind=kind, use_initial_state=use_initial_state)
+    params = _get_kind_params('symbolic', kind, kind_params, KINDS)
     system = _read_system(source)
     compiled = system if isinstance(system, BaseProblem) else _get_compiler_of(system).prepare(system).apply().problem_
     if not isinstance(compiled, Problem | OperatorProblem):
@@ -381,7 +382,7 @@ def symbolic(source: DataSource, *, kind: str = 'equations', use_initial_state: 
         raise AnalysisError(error_msg)
     if kind == 'hamiltonian':
         operators = _operator_problem(compiled)
-        return SymbolicResult(operators, hamiltonian=operators.generator_operator)
+        return SymbolicResult(hamiltonian=operators.generator_operator)
     if kind == 'equations' and compiled.form == FormKind.OPERATOR:
         error_msg = (
             'An operator system has an operator Hamiltonian, not state equations. Use '
@@ -390,10 +391,10 @@ def symbolic(source: DataSource, *, kind: str = 'equations', use_initial_state: 
         raise AnalysisError(error_msg)
     problem = get_general_problem(compiled, PURPOSES[kind])
     if kind == 'equations':
-        return SymbolicResult(problem, equations=_equations_of_problem(problem))
+        return SymbolicResult(equations=_equations_of_problem(problem))
     if kind == 'solve':
-        return SymbolicResult(problem, solutions=_solve(problem, use_initial_state=use_initial_state))
-    return SymbolicResult(problem, inflows=_conservation(problem))
+        return SymbolicResult(solutions=_solve(problem, use_initial_state=params['use_initial_state']))
+    return SymbolicResult(inflows=_conservation(problem))
 
 
 def _get_compiler_of(system: CompositeSystem) -> BaseCompiler:

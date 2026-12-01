@@ -17,7 +17,7 @@ from ..enums import FormKind
 from ..errors import AnalysisError, ValidationError
 from ..types import Array
 from ._base import _composite, _read_system, _validate_source
-from ._stability import StabilityResult
+from ._stability import _Dynamics
 from ._utils import get_general_problem
 from .types import DataSource
 
@@ -33,9 +33,6 @@ class LinearizationResult:
     Read more in the user guide, under Analyse.
 
     Args:
-        problem:
-            The compiled problem.
-
         A:
             The state matrix, the Jacobian of the rates by the states.
 
@@ -77,7 +74,6 @@ class LinearizationResult:
         [[0.0, 1.0], [-1.0, 0.0]]
     """
 
-    problem: Problem
     A: Array
     B: Array
     C: Array
@@ -169,7 +165,7 @@ def linearization(
         error_msg = f'linearization takes systems under continuous time, but the system is a {problem.form}.'
         raise ValidationError(error_msg)
     adaptive = problem.adaptive_parameters
-    dynamics = StabilityResult._get_dynamics_of(problem)
+    dynamics = _Dynamics._get_dynamics_of(problem)
     display = Layout._get_display_name
     internal = {display(name): name for name in [*dynamics.names, *adaptive, *problem.parameters.names]}
     chosen = [name for name, item in adaptive.items() if item.bounds is not None] if controls is None else controls
@@ -203,7 +199,6 @@ def linearization(
         else _lqr(state_matrix, input_matrix, state_weights, control_weights)
     )
     return LinearizationResult(
-        problem=problem,
         A=state_matrix,
         B=input_matrix,
         C=output_matrix,

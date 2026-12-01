@@ -180,7 +180,7 @@ def test_closed_economy_changes_money_only_by_lending_and_repayment():
     created = trajectory.get_values('firms.lending') - trajectory.get_values('firms.repayments')
     assert np.diff(money) == pytest.approx(created[:-1], abs=1e-9)
     for frame in (0, 50, 100):
-        matrix = loops(trajectory, kind='flow-matrix', frame=frame).matrix
+        matrix = loops(trajectory, kind='flow-matrix', kind_params={'frame': frame}).matrix
         assert matrix.sum(axis=1) == pytest.approx(0.0, abs=1e-12)
 
 
