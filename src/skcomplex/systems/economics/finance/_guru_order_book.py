@@ -131,7 +131,7 @@ class GuruMarketInteraction(PolicyRuleInteraction[SystemView]):
             The label of the market.
 
         rule:
-            Unused, since the market overrides `act`.
+            Unused, since the market overrides `_act`.
 
         phase:
             The phase the market acts in, or `None` for the default phase.
@@ -302,7 +302,7 @@ class GuruMarketInteraction(PolicyRuleInteraction[SystemView]):
                 price = (bids[0][PRICE] + asks[0][PRICE]) / 2
         return price, volume
 
-    def act(self, system: SystemView) -> None:
+    def _act(self, system: SystemView) -> None:
         """Rewire the network, form the expectations, and run the trading day.
 
         Args:

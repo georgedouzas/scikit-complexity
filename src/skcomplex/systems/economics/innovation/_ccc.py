@@ -79,7 +79,7 @@ class CombinatorialUpdateInteraction(PolicyRuleInteraction[SystemView]):
             The label of the update.
 
         rule:
-            Unused, since the update overrides `act`.
+            Unused, since the update overrides `_act`.
 
         phase:
             The phase the update acts in, or `None` for the default phase.
@@ -129,7 +129,7 @@ class CombinatorialUpdateInteraction(PolicyRuleInteraction[SystemView]):
         array = np.asarray(triples, dtype=int).reshape(-1, 3)
         return [array[array[:, 0] == entity, 1:] for entity in range(size)]
 
-    def act(self, system: SystemView) -> None:
+    def _act(self, system: SystemView) -> None:
         """Update every entity once in random order.
 
         Args:

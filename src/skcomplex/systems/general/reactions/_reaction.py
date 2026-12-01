@@ -463,7 +463,7 @@ class ReactionInteraction(Interaction):
         if agent.alive:
             self._apply_agent_step(agent, self._get_agent_step(agent, system))
 
-    def react(self, system: SystemViewProtocol) -> None:
+    def _react(self, system: SystemViewProtocol) -> None:
         """React in every agent of the target on its own states, by the schedule.
 
         Without a schedule every agent reacts at once.
@@ -503,7 +503,7 @@ class ReactionInteraction(Interaction):
         if self.schedule == 'member':
             return [UpdateLaw(self._get_member(namespace, 'target'), self._react_member, phase=self.phase)]
         if self.schedule is not None:
-            return [UpdateLaw(namespace, self.react, phase=self.phase)]
+            return [UpdateLaw(namespace, self._react, phase=self.phase)]
         propensity = self._get_rate(namespace)
         changes = self._get_changes(namespace)
         mode = self._get_mode()

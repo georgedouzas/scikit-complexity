@@ -61,7 +61,7 @@ class CentralBankInteraction(PolicyRuleInteraction):
         self.rate = rate
         self.target = target
 
-    def act(self, system):
+    def _act(self, system):
         """Measure inflation and raise the rate above the target."""
         level = system.get_observable('price_level')
         inflation = level / system.storage.get('level', 1.0) - 1

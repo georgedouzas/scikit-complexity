@@ -280,7 +280,7 @@ class AuctionLedgerInteraction(PolicyRuleInteraction[SystemView]):
 
     _reports: ClassVar[tuple[str, ...]] = ('surplus', 'efficiency')
 
-    def act(self, system: SystemView) -> None:
+    def _act(self, system: SystemView) -> None:
         """Report the surplus and the efficiency of the trading period.
 
         It then opens the next one.

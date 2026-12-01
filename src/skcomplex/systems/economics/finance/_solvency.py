@@ -33,7 +33,7 @@ class DefaultCascadeInteraction(PolicyRuleInteraction[SystemView]):
             The label of the cascade.
 
         rule:
-            Unused, since the cascade overrides `act`.
+            Unused, since the cascade overrides `_act`.
 
         phase:
             The phase the cascade acts in, or `None` for the default phase.
@@ -75,7 +75,7 @@ class DefaultCascadeInteraction(PolicyRuleInteraction[SystemView]):
         self.threshold = threshold
         self.recovery = recovery
 
-    def act(self, system: SystemView) -> None:
+    def _act(self, system: SystemView) -> None:
         """Pass on the losses of the defaulting banks.
 
         Then default the banks below the threshold.
@@ -111,7 +111,7 @@ class PaymentClearingInteraction(PolicyRuleInteraction[SystemView]):
             The label of the clearing.
 
         rule:
-            Unused, since the clearing overrides `act`.
+            Unused, since the clearing overrides `_act`.
 
         phase:
             The phase the clearing acts in, or `None` for the default phase.
@@ -143,7 +143,7 @@ class PaymentClearingInteraction(PolicyRuleInteraction[SystemView]):
         self.banks = banks
         self.liabilities = liabilities
 
-    def act(self, system: SystemView) -> None:
+    def _act(self, system: SystemView) -> None:
         """Make one round of payments and record the shortfall and the defaults.
 
         Args:

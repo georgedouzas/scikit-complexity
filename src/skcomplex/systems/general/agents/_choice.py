@@ -326,7 +326,7 @@ class ChoiceInteraction(Interaction):
         if agent.alive:
             self._set_choice(agent, self._get_choice(agent, system))
 
-    def choose(self, system: SystemViewProtocol) -> None:
+    def _choose(self, system: SystemViewProtocol) -> None:
         """Set the state of every revising agent to the option it draws, by the schedule.
 
         An agent revises in this step. Without a schedule every agent draws at once.
@@ -354,7 +354,7 @@ class ChoiceInteraction(Interaction):
         if self.schedule == 'member':
             return [UpdateLaw(self._get_member(namespace, 'target'), self._choose_member, phase=self.phase)]
         if self.schedule is not None:
-            return [UpdateLaw(namespace, self.choose, phase=self.phase)]
+            return [UpdateLaw(namespace, self._choose, phase=self.phase)]
         state = getattr(self._get_member(namespace, 'target'), self.state)
         revised = where(
             draw(self._get_draw_name(state, 'activity'), 'uniform') < self._get_parameter_symbol('activity', namespace),

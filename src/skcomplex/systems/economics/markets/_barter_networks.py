@@ -275,7 +275,7 @@ class BilateralBarterInteraction(MatchingInteraction[SystemView]):
         trades = system.storage.get('trades')
         return float(trades) if isinstance(trades, int | float) else 0.0
 
-    def match(self, system: SystemView) -> None:
+    def _match(self, system: SystemView) -> None:
         """Pair and trade, and report the units traded and the neighbours searched.
 
         The report comes besides the matching reporters.
@@ -285,7 +285,7 @@ class BilateralBarterInteraction(MatchingInteraction[SystemView]):
                 The system view of the interaction.
         """
         system.storage['trades'] = 0.0
-        super().match(system)
+        super()._match(system)
         system.report('trades', self._get_trades(system))
         traders = cast(list[BarterTraderView], system.get_agents('requesters'))
         system.report('searches', float(sum(trader.links for trader in traders)))

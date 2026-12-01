@@ -93,7 +93,7 @@ class CoalitionBarInteraction(PolicyRuleInteraction[SystemView]):
             The label of the bar.
 
         rule:
-            Unused, since the bar overrides `act`.
+            Unused, since the bar overrides `_act`.
 
         phase:
             The phase the bar acts in, or `None` for the default phase.
@@ -212,7 +212,7 @@ class CoalitionBarInteraction(PolicyRuleInteraction[SystemView]):
                     joins += 1
         return joins
 
-    def act(self, system: SystemView) -> None:
+    def _act(self, system: SystemView) -> None:
         """Decide the night, score the patrons, and let the coalitions split and merge.
 
         Args:

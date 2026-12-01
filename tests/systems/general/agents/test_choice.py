@@ -57,9 +57,9 @@ class PayoffFeedback(Interaction):
     def _prepare(self, context=None):
         """Set the rule that reports the payoff in its phase."""
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context, self.act, phase=self.phase)]
+        self.laws_ = [UpdateLaw(context, self._act, phase=self.phase)]
 
-    def act(self, system: SystemView) -> None:
+    def _act(self, system: SystemView) -> None:
         """Report the payoff of option 1."""
         system.report('payoff', 5.0)
 

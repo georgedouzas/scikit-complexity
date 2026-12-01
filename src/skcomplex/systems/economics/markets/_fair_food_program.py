@@ -98,7 +98,7 @@ class FairFoodMarketInteraction(PolicyRuleInteraction[SystemView]):
             The label of the market.
 
         rule:
-            Unused, since the market overrides `act`.
+            Unused, since the market overrides `_act`.
 
         phase:
             The phase the market acts in, or `None` for the default phase.
@@ -145,7 +145,7 @@ class FairFoodMarketInteraction(PolicyRuleInteraction[SystemView]):
         left[order] -= taken
         return float(taken.sum())
 
-    def act(self, system: SystemView) -> None:
+    def _act(self, system: SystemView) -> None:
         """Run the four rules of one period.
 
         Args:

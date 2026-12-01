@@ -85,7 +85,7 @@ class FireSaleInteraction(PolicyRuleInteraction[SystemView]):
             The label of the fire sales.
 
         rule:
-            Unused, since the fire sales override `act`.
+            Unused, since the fire sales override `_act`.
 
         phase:
             The phase the fire sales act in, or `None` for the default phase.
@@ -158,7 +158,7 @@ class FireSaleInteraction(PolicyRuleInteraction[SystemView]):
             error_msg = f'The rule of {self.label!r} is {self.selling!r}. Use one of {SELLING_RULES}.'
             raise ValidationError(error_msg)
 
-    def act(self, system: SystemView) -> None:
+    def _act(self, system: SystemView) -> None:
         """Value the portfolios, sell, and move the prices by the market impact.
 
         Args:

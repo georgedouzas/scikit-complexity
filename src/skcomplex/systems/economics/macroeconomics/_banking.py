@@ -345,7 +345,7 @@ class PolicySwitchInteraction(PolicyRuleInteraction[SystemView]):
             The label of the institution.
 
         rule:
-            Unused, the regulator overrides `act`.
+            Unused, the regulator overrides `_act`.
 
         phase:
             The phase the regulator acts in, or `None` for the default phase.
@@ -385,7 +385,7 @@ class PolicySwitchInteraction(PolicyRuleInteraction[SystemView]):
         self.change_at = change_at
         self.banks = banks
 
-    def act(self, system: SystemView) -> None:
+    def _act(self, system: SystemView) -> None:
         """Set the reserve ratio of the banks from the schedule.
 
         Args:

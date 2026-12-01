@@ -875,9 +875,9 @@ class MatchingInteraction[SystemT: SystemViewProtocol](Interaction):
             laws:
                 The laws of the interaction.
         """
-        return [UpdateLaw(namespace, self.match, phase=self.phase)]
+        return [UpdateLaw(namespace, self._match, phase=self.phase)]
 
-    def match(self, system: SystemT) -> None:
+    def _match(self, system: SystemT) -> None:
         """Match the members, settle the matches, and report the results.
 
         It reports the value, the volume, and the unmatched quantity.

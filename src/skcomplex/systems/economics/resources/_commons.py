@@ -411,7 +411,7 @@ class GrazingInteraction(MatchingInteraction[SystemView]):
         transfer(pasture, cow, eaten, 'grass', 'energy')
         self._get_herder(cow).income += system.get_parameter('milk') * eaten
 
-    def match(self, system: SystemView) -> None:
+    def _match(self, system: SystemView) -> None:
         """Pair and feed the cows, then let every cow burn its metabolism.
 
         Every cow is counted in its herd, and it starves.
@@ -420,7 +420,7 @@ class GrazingInteraction(MatchingInteraction[SystemView]):
             system:
                 The system view of the grazing.
         """
-        super().match(system)
+        super()._match(system)
         for cow in cast(list[CowView], system.get_agents('requesters')):
             cow.energy -= system.get_parameter('metabolism')
             self._get_herder(cow).herd += 1
@@ -440,7 +440,7 @@ class QuotaRegulatorInteraction(PolicyRuleInteraction[SystemView]):
             The label of the regulator.
 
         rule:
-            Unused, since the regulator overrides `act`.
+            Unused, since the regulator overrides `_act`.
 
         phase:
             The phase the regulator acts in.
@@ -475,7 +475,7 @@ class QuotaRegulatorInteraction(PolicyRuleInteraction[SystemView]):
         self.low = low
         self.high = high
 
-    def act(self, system: SystemView) -> None:
+    def _act(self, system: SystemView) -> None:
         """Change the quota with the share of grass left on the meadow.
 
         Args:

@@ -127,7 +127,7 @@ class Mark0EconomyInteraction(PolicyRuleInteraction[SystemView]):
             The label of the economy.
 
         rule:
-            Unused, since the economy overrides `act`.
+            Unused, since the economy overrides `_act`.
 
         phase:
             The phase the economy acts in, or `None` for the default phase.
@@ -339,7 +339,7 @@ class Mark0EconomyInteraction(PolicyRuleInteraction[SystemView]):
         wage = np.where(over & (profit < 0), wage * (1 - gamma * unemployment * xi), wage)
         state['n'], state['p'], state['w'] = np.maximum(workforce, 0.0), price, wage
 
-    def act(self, system: SystemView) -> None:
+    def _act(self, system: SystemView) -> None:
         """Run one month of the economy.
 
         It adjusts, pays, sells, distributes, defaults, revives, and sets the rates.

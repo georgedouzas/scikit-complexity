@@ -140,7 +140,7 @@ class HeuristicPricingInteraction(PolicyRuleInteraction[SystemView]):
             The label of the institution.
 
         rule:
-            Unused, since the institution overrides `act`.
+            Unused, since the institution overrides `_act`.
 
         phase:
             The phase the institution clears in.
@@ -197,7 +197,7 @@ class HeuristicPricingInteraction(PolicyRuleInteraction[SystemView]):
         self.noise = noise
         self.initial = initial
 
-    def act(self, system: SystemView) -> None:
+    def _act(self, system: SystemView) -> None:
         """Clear the price from the forecasts of the traders' heuristics.
 
         It also reports the fitnesses.

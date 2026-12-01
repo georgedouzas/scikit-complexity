@@ -91,7 +91,7 @@ class AdaptiveAuctionInteraction(PolicyRuleInteraction[SystemView]):
             The label of the auction.
 
         rule:
-            Unused, since the auction overrides `act`.
+            Unused, since the auction overrides `_act`.
 
         phase:
             The phase the auction acts in, or `None` for the default phase.
@@ -135,7 +135,7 @@ class AdaptiveAuctionInteraction(PolicyRuleInteraction[SystemView]):
         self.step = step
         self.unlimited = unlimited
 
-    def act(self, system: SystemView) -> None:
+    def _act(self, system: SystemView) -> None:
         """Run the meetings of one iteration.
 
         Args:

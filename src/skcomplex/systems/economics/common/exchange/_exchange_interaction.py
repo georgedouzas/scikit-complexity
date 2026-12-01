@@ -93,11 +93,11 @@ class ExchangeInteraction(Interaction):
         """
         super()._prepare(context)
         self.laws_: list[BaseLaw] = [
-            UpdateLaw(context, self.trade, phase=self.phase),
-            UpdateLaw(context, self.report_trades, phase=self.phase),
+            UpdateLaw(context, self._trade, phase=self.phase),
+            UpdateLaw(context, self._report_trades, phase=self.phase),
         ]
 
-    def trade(self, system: SystemViewProtocol) -> None:
+    def _trade(self, system: SystemViewProtocol) -> None:
         """Pair the traders and let every pair barter, in random order.
 
         Args:
@@ -109,9 +109,9 @@ class ExchangeInteraction(Interaction):
         for index in system.rng.permutation(len(found)):
             first, second = found[int(index)]
             if first.alive and second.alive:
-                self.transfer(first, second, system)
+                self._transfer(first, second, system)
 
-    def transfer(self, source: AgentViewProtocol, target: AgentViewProtocol, system: SystemViewProtocol) -> bool:
+    def _transfer(self, source: AgentViewProtocol, target: AgentViewProtocol, system: SystemViewProtocol) -> bool:
         """Barter between two traders while both gain.
 
         It keeps the trades of the step for its report.
@@ -137,7 +137,7 @@ class ExchangeInteraction(Interaction):
             logs.extend(trades)
         return bool(trades)
 
-    def report_trades(self, system: SystemViewProtocol) -> None:
+    def _report_trades(self, system: SystemViewProtocol) -> None:
         """Report the mean price of the second good in the first, and the trades.
 
         It also reports the dispersion of the price, and the trades are those of the step.

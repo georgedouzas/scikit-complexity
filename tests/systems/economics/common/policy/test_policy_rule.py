@@ -47,7 +47,7 @@ class ControllerInteraction(PolicyRuleInteraction):
         self.rate = rate
         self.target = target
 
-    def act(self, system):
+    def _act(self, system):
         """Report the total and raise the rate when it exceeds the target."""
         total = system.get_observable('total')
         system.report('total', total)
@@ -87,7 +87,7 @@ def test_act_raises_for_an_undeclared_report():
 
 
 def test_act_raises_without_a_rule():
-    """Test that a feedback with neither a rule nor its own `act` raises an error."""
+    """Test that a feedback with neither a rule nor its own `_act` raises an error."""
     system = System(
         elements=[Element('participants', values={'level': 0.0}, size=1)],
         interactions=[CountInteraction('count', target='participants'), PolicyRuleInteraction('reader')],

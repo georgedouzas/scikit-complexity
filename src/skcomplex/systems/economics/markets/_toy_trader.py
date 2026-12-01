@@ -147,7 +147,7 @@ class ToyMarketInteraction(PolicyRuleInteraction[SystemView]):
             The label of the market.
 
         rule:
-            Unused, since the market overrides `act`.
+            Unused, since the market overrides `_act`.
 
         phase:
             The phase the market acts in, or `None` for the default phase.
@@ -305,7 +305,7 @@ class ToyMarketInteraction(PolicyRuleInteraction[SystemView]):
             if rng.random() < COPY:
                 state['down'][trader] = float(np.clip(state['down'][model] + rng.uniform(-0.01, 0.01), 0.001, 1.0))
 
-    def act(self, system: SystemView) -> None:
+    def _act(self, system: SystemView) -> None:
         """Run one iteration: trade, evolve the pricing rules, and move.
 
         Args:

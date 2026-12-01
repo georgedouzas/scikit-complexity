@@ -1766,9 +1766,9 @@ class ClerkInteraction(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [UpdateLaw(s, self.act, phase='trade')]
+        self.laws_ = [UpdateLaw(s, self._act, phase='trade')]
 
-    def act(self, system):
+    def _act(self, system):
         traded = sum(agent.goods for agent in system.get_agents('buyers'))
         system.report('traded', traded)
         system.set_parameter('fee', 0.01 * traded)
@@ -2204,7 +2204,7 @@ examples to read, and the gallery example of each system runs it.
   [Simplex domains](../build_a_custom_system/phase_space_fields.md#simplex-domains) runs it.
 - `PolicyRuleInteraction` sets parameters once per round of its phase from what happened in the round, as in
   `BrockHommesSystem` of `skcomplex.systems.economics.markets`. A plain `Interaction` that sets
-  `UpdateLaw(s, self.act, phase=...)` does the same, as the clerk of the market above shows.
+  `UpdateLaw(s, self._act, phase=...)` does the same, as the clerk of the market above shows.
 - `SpacetimeSpace` and `GeodesicInteraction` move a particle along the geodesics of a metric, as in
   `SchwarzschildPrecessionSystem` of `skcomplex.systems.physics.celestial_mechanics`. They need the extra
   `relativity`, which installs EinsteinPy.

@@ -118,9 +118,9 @@ class DebtExchangeInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.trade, phase=self.phase)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._trade, phase=self.phase)]
 
-    def trade(self, system: SystemViewProtocol) -> None:
+    def _trade(self, system: SystemViewProtocol) -> None:
         """Let every trader pay the amount to a random trader, in random order, while it stays above the limit.
 
         Args:
@@ -187,9 +187,9 @@ class SavingExchangeInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.trade, phase=self.phase)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._trade, phase=self.phase)]
 
-    def trade(self, system: SystemViewProtocol) -> None:
+    def _trade(self, system: SystemViewProtocol) -> None:
         """Let every trader trade a random share of the pooled wealth with a random trader, in random order.
 
         Args:

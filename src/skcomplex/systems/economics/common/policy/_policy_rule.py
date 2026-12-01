@@ -23,7 +23,7 @@ class PolicyRuleInteraction[SystemT: SystemViewProtocol](Interaction):
     phase. It reads observables with `system.get_observable(name)`, reporters with `system.get_history(name)`, and
     agents with `system.get_agents(name)`, and sets parameters of any group or interaction with
     `system.set_parameter(name, value)`. A change is visible to every rule at once and recorded in the trajectory like
-    any parameter. Subclasses declare their own parameters, such as a target, and override `act`. Otherwise
+    any parameter. Subclasses declare their own parameters, such as a target, and override `_act`. Otherwise
     `rule(system)` acts.
 
     Args:
@@ -31,7 +31,7 @@ class PolicyRuleInteraction[SystemT: SystemViewProtocol](Interaction):
             The label of the feedback.
 
         rule:
-            The function of the system view that acts, used when a subclass does not override `act`.
+            The function of the system view that acts, used when a subclass does not override `_act`.
 
         phase:
             The phase the feedback acts in, or `None` for the default phase.
@@ -63,9 +63,9 @@ class PolicyRuleInteraction[SystemT: SystemViewProtocol](Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.act, phase=self.phase)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._act, phase=self.phase)]
 
-    def act(self, system: SystemT) -> None:
+    def _act(self, system: SystemT) -> None:
         """Read the system and set parameters.
 
         Args:
@@ -74,9 +74,9 @@ class PolicyRuleInteraction[SystemT: SystemViewProtocol](Interaction):
 
         Raises:
             ValidationError:
-                The feedback has neither a rule nor its own `act`.
+                The feedback has neither a rule nor its own `_act`.
         """
         if self.rule is None:
-            error_msg = f'The feedback {self.label!r} has no rule. Pass `rule` or override `act`.'
+            error_msg = f'The feedback {self.label!r} has no rule. Pass `rule` or override `_act`.'
             raise ValidationError(error_msg)
         self.rule(system)
