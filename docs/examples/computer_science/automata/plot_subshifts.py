@@ -32,10 +32,17 @@ trajectory = system.set_params(random_state=0).prepare().simulate(observers=[obs
 # words of length `n` approaches the logarithm of the golden ratio.
 
 alive = trajectory.get_values('cells.alive')
-admissible = all(automaton(system, kind='admissible', configuration=row.astype(int)).admissible for row in alive)
+admissible = all(
+    automaton(
+        system,
+        kind='admissible',
+        kind_params={'configuration': row.astype(int)},
+    ).admissible
+    for row in alive
+)
 lengths = np.arange(2, 31, 4)
 windows = [LatticeSpace(int(length), boundary='fixed') for length in lengths]
-entropies = automaton(system, kind='entropy', windows=windows).entropy
+entropies = automaton(system, kind='entropy', kind_params={'windows': windows}).entropy
 fig, (left, right) = plt.subplots(1, 2, figsize=(9, 4))
 left.plot(trajectory.times, alive.mean(axis=1), label='density of ones')
 left.axhline((5 - np.sqrt(5)) / 10, linestyle='--', color='gray', label='maximal entropy')

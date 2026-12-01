@@ -32,7 +32,7 @@ trajectory = system.prepare().simulate(dt=0.5, observers=[observer], until=100)
 
 species = ['frogs', 'mice', 'snakes', 'hawks']
 final = {f'{name}.x': trajectory.get_values(f'{name}.x')[-1] for name in species}
-result = stability(system, points=[final])
+result = stability(system, kind_params={'points': [final]})
 eigenvalues = np.asarray(result.eigenvalues[0], dtype=complex)
 fig, (series, spectrum) = plt.subplots(1, 2, figsize=(11, 4))
 for name in species:

@@ -29,7 +29,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 # Lyapunov exponent of the flow should be positive.
 
 settled = trajectory.times > 20
-exponent = lyapunov(system, n_exponents=1, until=500.0, dt=0.01).exponents[0]
+exponent = lyapunov(system, kind_params={'n_exponents': 1, 'until': 500.0, 'dt': 0.01}).exponents[0]
 fig, ax = plt.subplots(figsize=(6, 5))
 ax.plot(trajectory.get_values('circuit.v')[settled], trajectory.get_values('circuit.i')[settled], linewidth=0.5)
 ax.set_xlabel('capacitor voltage v')

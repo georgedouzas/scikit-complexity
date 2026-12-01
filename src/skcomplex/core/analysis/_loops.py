@@ -21,17 +21,16 @@ from ..engine.problems._transfer_network import LoopTerm
 from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
 from ..types import Array
-from ._base import _check_choice, _check_settings, _composite, _read_system, _validate_source
-from ._stability import StabilityResult
+from ._base import _composite, _get_kind_params, _read_system, _validate_source
+from ._stability import _Dynamics
 from ._symbolic import _transfer_network
 from ._utils import get_general_problem
 from .types import DataSource
 
-KINDS = ('loops', 'dominance', 'flow-matrix')
-SETTINGS = {
-    'loops': {'at'},
-    'dominance': set(),
-    'flow-matrix': {'frame', 'quantity'},
+KINDS: dict[str, dict[str, object]] = {
+    'loops': {'state': None},
+    'dominance': {},
+    'flow-matrix': {'frame': -1, 'quantity': None},
 }
 POLARITIES = {1: 'reinforcing', -1: 'balancing', 0: 'neutral'}
 
@@ -114,7 +113,7 @@ class _Graph:
         The edges come from its row of the Jacobian. The row of a map is that of the change of every state in one step,
         its next value minus itself, so that its edges and those of flows per step have the same meaning.
         """
-        dynamics = StabilityResult._get_dynamics_of(self.problem)
+        dynamics = _Dynamics._get_dynamics_of(self.problem)
         nodes = {}
         for name, item in zip(dynamics.names, dynamics.symbols, strict=True):
             entry_name = name.partition('[')[0]
@@ -207,12 +206,6 @@ class LoopsResult:
     Read more in the user guide, under Analyse.
 
     Args:
-        problem:
-            The compiled problem.
-
-        trajectory:
-            The trajectory of `'dominance'` and `'flow-matrix'`.
-
         graph:
             The signed dependency graph from each state or flow to every node whose amount or rate depends on it, with
             the edge attributes `sign` and `gain`, for `'loops'`. The members of a group and the components of a vector
@@ -227,10 +220,7 @@ class LoopsResult:
             of edge signs, `'balancing'` for a negative one, or `'neutral'` when an edge has no influence.
 
         gains:
-            The gain of every loop, with one row per frame for `'dominance'`.
-
-        times:
-            The time of every frame of `'dominance'`.
+            The gain of every loop, with one row per frame of the trajectory for `'dominance'`.
 
         dominant:
             The index of the loop with the largest absolute gain at every frame of `'dominance'`.
@@ -254,13 +244,10 @@ class LoopsResult:
         ['reinforcing', 'balancing']
     """
 
-    problem: Problem
-    trajectory: TrajectoryResult | None = None
     graph: nx.DiGraph | None = None
     loops: list[tuple[str, ...]] | None = None
     polarities: list[str] | None = None
     gains: Array | None = None
-    times: Array | None = None
     dominant: npt.NDArray[np.intp] | None = None
     flows: tuple[str, ...] | None = None
     holders: tuple[str, ...] | None = None
@@ -272,9 +259,7 @@ def loops(
     source: DataSource,
     *,
     kind: str = 'loops',
-    at: npt.ArrayLike | None = None,
-    frame: int = -1,
-    quantity: str | None = None,
+    kind_params: Mapping[str, object] | None = None,
 ) -> LoopsResult:
     """Return the feedback loops of the signed dependency graph of a system.
 
@@ -308,14 +293,11 @@ def loops(
             sink, positive, so every row sums to zero, and flows of a group sum over its members. It needs a system
             that declares flows, since the Jacobian does not hold the amounts the flows move.
 
-        at:
-            The state vector the signs of `'loops'` are evaluated at, or `None` for the initial state.
-
-        frame:
-            The index of the frame of the flow matrix.
-
-        quantity:
-            The quantity whose flows form the rows of the flow matrix, or `None` for every flow.
+        kind_params:
+            The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. `'loops'` reads
+            `state`, the state vector the signs are evaluated at, or `None` for the initial state. `'flow-matrix'`
+            reads `frame`, the index of the frame of the matrix, and `quantity`, the quantity whose flows form its
+            rows, or `None` for every flow.
 
     Returns:
         result:
@@ -323,7 +305,7 @@ def loops(
 
     Raises:
         AnalysisError:
-            The kind is unknown, a setting the kind does not read is changed, the kind reads a trajectory and gets
+            The kind is unknown, a setting the kind does not read is given, the kind reads a trajectory and gets
             another source, the system has no loop to dominate, or it declares no flows for a flow matrix.
 
     See Also:
@@ -339,8 +321,7 @@ def loops(
     """
     _validate_source(loops, source)
     source = _composite(source)
-    _check_choice('loops', 'kind', kind, KINDS)
-    _check_settings(loops, 'kind', SETTINGS[kind], kind=kind, at=at, frame=frame, quantity=quantity)
+    params = _get_kind_params('loops', kind, kind_params, KINDS)
     if kind != 'loops' and not isinstance(source, TrajectoryResult):
         error_msg = f'loops of kind {kind!r} reads a trajectory, not {type(source).__name__}.'
         raise AnalysisError(error_msg)
@@ -354,6 +335,7 @@ def loops(
         raise AnalysisError(error_msg)
     if kind == 'loops':
         graph = _Graph(problem)
+        at = params['state']
         state = np.asarray(problem.initial_state if at is None else at, dtype=float)[np.newaxis]
         parameters, times = problem.initial_parameters[np.newaxis], np.zeros(1)
         gains = {
@@ -361,8 +343,6 @@ def loops(
         }
         directed, found = _signed_loops(graph, gains)
         return LoopsResult(
-            problem,
-            trajectory=trajectory,
             graph=directed,
             loops=[nodes for nodes, _, _ in found],
             polarities=[polarity for _, polarity, _ in found],
@@ -373,7 +353,7 @@ def loops(
         raise AnalysisError(error_msg)
     if kind == 'dominance':
         return _dominance(problem, trajectory)
-    return _flow_matrix(problem, trajectory, frame, quantity)
+    return _flow_matrix(problem, trajectory, params['frame'], params['quantity'])
 
 
 def _dominance(problem: Problem, trajectory: TrajectoryResult) -> LoopsResult:
@@ -399,12 +379,9 @@ def _dominance(problem: Problem, trajectory: TrajectoryResult) -> LoopsResult:
         ],
     )
     return LoopsResult(
-        problem,
-        trajectory=trajectory,
         loops=[nodes for nodes, _, _ in found],
         polarities=[polarity for _, polarity, _ in found],
         gains=gains,
-        times=times,
         dominant=np.argmax(np.abs(gains), axis=1),
     )
 
@@ -420,8 +397,6 @@ def _flow_matrix(problem: Problem, trajectory: TrajectoryResult, frame: int, qua
         values[row, holders.index(flow.source_label)] -= amount
         values[row, holders.index(flow.sink_label)] += amount
     return LoopsResult(
-        problem,
-        trajectory=trajectory,
         flows=tuple(flow.path for flow in flows),
         holders=tuple(holders),
         matrix=values,

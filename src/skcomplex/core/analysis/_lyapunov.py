@@ -24,14 +24,20 @@ from ..engine.types import TracedArray, TracedFunction
 from ..enums import FormKind
 from ..errors import AnalysisError, SkcomplexError
 from ..types import Array, VectorFunction
-from ._base import _check_choice, _check_settings, _composite, _read_series, _read_system, _validate_source
-from ._stability import StabilityResult, _Dynamics
+from ._base import _composite, _get_kind_params, _read_series, _read_system, _validate_source
+from ._stability import _Dynamics
 from .types import DataSource, TangentFunction
 
-KINDS = ('spectrum', 'largest')
-SETTINGS = {
-    'spectrum': {'n_exponents', 'until', 'dt', 'transient', 'parameters'},
-    'largest': {'variables', 'dt', 'dimension', 'delay', 'min_separation', 'trajectory_length', 'skip'},
+KINDS: dict[str, dict[str, object]] = {
+    'spectrum': {'n_exponents': None, 'until': None, 'dt': None, 'transient': None, 'parameters': None},
+    'largest': {
+        'dt': 1.0,
+        'dimension': 3,
+        'delay': 1,
+        'min_separation': None,
+        'trajectory_length': 20,
+        'skip': 0,
+    },
 }
 FUNCTIONS: dict[str, Callable[..., Array]] = {}
 DIFFERENCE_STEP = 1e-6
@@ -105,18 +111,15 @@ class LyapunovResult:
     """A result of `lyapunov`, the Lyapunov exponents of a system or of series.
 
     It holds the exponents, the rates at which nearby runs separate along each direction, with the dimension and the
-    entropy they give, or the largest exponent of every recorded series, such as `ln 2` for the logistic map at
-    `r = 4`. It reports how fast small errors grow in the weather, a double pendulum, and the orbits of asteroids.
+    entropy they give, or the largest exponent of every series, such as `ln 2` for the logistic map at `r = 4`. It
+    reports how fast small errors grow in the weather, a double pendulum, and the orbits of asteroids.
 
     Read more in the user guide, under Analyse.
 
     Args:
-        problem:
-            The compiled problem of the spectrum of a system, or `None` for an array of exponents or for `'largest'`.
-
         exponents:
             The exponents of the spectrum in decreasing order, per unit of time for flows and per iteration for maps,
-            or `None` for `'largest'`.
+            for `'spectrum'`, or the largest exponent per unit time of every series for `'largest'`.
 
         kaplan_yorke_dimension:
             The Kaplan-Yorke dimension of the spectrum, with `j` the largest number of exponents whose sum is
@@ -126,14 +129,8 @@ class LyapunovResult:
             The entropy rate of the dynamics in nats per unit time, the sum of the positive exponents, or `None` for
             `'largest'`.
 
-        values:
-            The series of `'largest'`, one per column, or `None` for `'spectrum'`.
-
         labels:
             The label of every series of `'largest'`, or `None` for `'spectrum'`.
-
-        largest_exponent:
-            The largest exponent per unit time of every series of `'largest'`, or `None` for `'spectrum'`.
 
     See Also:
         lyapunov: Returns this result.
@@ -144,13 +141,10 @@ class LyapunovResult:
         2.06
     """
 
-    problem: Problem | None = None
-    exponents: Array | None = None
+    exponents: Array
     kaplan_yorke_dimension: float | None = None
     kolmogorov_sinai_entropy: float | None = None
-    values: Array | None = None
     labels: list[str] | None = None
-    largest_exponent: Array | None = None
 
 
 @carry_tags(
@@ -160,17 +154,8 @@ def lyapunov(
     source: DataSource,
     *,
     kind: str = 'spectrum',
+    kind_params: Mapping[str, object] | None = None,
     variables: Sequence[str] | None = None,
-    n_exponents: int | None = None,
-    until: float | None = None,
-    dt: float | None = None,
-    transient: float | None = None,
-    parameters: Mapping[str, float] | None = None,
-    dimension: int = 3,
-    delay: int = 1,
-    min_separation: int | None = None,
-    trajectory_length: int = 20,
-    skip: int = 0,
 ) -> LyapunovResult:
     """Return the Lyapunov exponents of a system, or the largest exponent of series.
 
@@ -200,41 +185,21 @@ def lyapunov(
             estimate of Rosenstein of the largest exponent of every series, from the divergence of neighbours of its
             delay embedding.
 
+        kind_params:
+            The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. The spectrum
+            reads `n_exponents`, the number of exponents or `None` for all of them, `until`, the time averaged over or
+            the number of iterations of a map, `None` for 1000 for flows and 10,000 for maps, `dt`, the fixed step of
+            the RK4 integration of flows, `None` for 0.01, `transient`, the time or the number of iterations run before
+            averaging, `None` for a tenth of `until`, and `parameters`, values of parameters by dotted path that
+            replace the system's values. The largest exponent reads `dt`, the time between samples of a series,
+            `dimension` and `delay`, the dimension and the delay in steps of the delay embedding, `min_separation`,
+            the fewest steps between neighbours or `None` for the mean period from the spectrum,
+            `trajectory_length`, the number of steps over which the divergence of neighbours is followed and fitted,
+            and `skip`, the number of first steps of the divergence left out of the fit, while neighbours align with
+            the unstable direction.
+
         variables:
             The variables of a trajectory to read for `'largest'`, or `None` for every scalar series.
-
-        n_exponents:
-            The number of exponents of the spectrum, or `None` for all of them.
-
-        until:
-            The time averaged over, or the number of iterations of a map, or `None` for 1000 for flows and 10,000 for
-            maps.
-
-        dt:
-            The fixed step of the RK4 integration of flows, or the time between samples of a series, or `None` for
-            0.01 and 1.
-
-        transient:
-            The time, or the number of iterations, run before averaging, or `None` for a tenth of `until`.
-
-        parameters:
-            Values of parameters by dotted path that replace the system's values.
-
-        dimension:
-            The dimension of the delay embedding.
-
-        delay:
-            The delay of the embedding in steps.
-
-        min_separation:
-            The fewest steps between neighbours, or `None` for the mean period from the spectrum.
-
-        trajectory_length:
-            The number of steps over which the divergence of neighbours is followed and fitted.
-
-        skip:
-            The number of first steps of the divergence left out of the fit, while neighbours align with the unstable
-            direction.
 
     Returns:
         result:
@@ -242,7 +207,7 @@ def lyapunov(
 
     Raises:
         AnalysisError:
-            The kind is unknown, a setting the kind does not read is changed, or a setting is not positive.
+            The kind is unknown, a setting the kind does not read is given, or a setting is not positive.
 
         TagError:
             The system of the source is stochastic, since the exponents need a deterministic system.
@@ -254,29 +219,13 @@ def lyapunov(
     Examples:
         >>> from skcomplex.core.analysis import lyapunov
         >>> from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem
-        >>> float(lyapunov(LogisticMapSystem(r=4.0), until=20000).exponents[0].round(2))
+        >>> float(lyapunov(LogisticMapSystem(r=4.0), kind_params={'until': 20000}).exponents[0].round(2))
         0.69
     """
     _validate_source(lyapunov, source)
     source = _composite(source)
-    _check_choice('lyapunov', 'kind', kind, KINDS)
-    _check_settings(
-        lyapunov,
-        'kind',
-        SETTINGS[kind],
-        kind=kind,
-        variables=variables,
-        n_exponents=n_exponents,
-        until=until,
-        dt=dt,
-        transient=transient,
-        parameters=parameters,
-        dimension=dimension,
-        delay=delay,
-        min_separation=min_separation,
-        trajectory_length=trajectory_length,
-        skip=skip,
-    )
+    params = _get_kind_params('lyapunov', kind, kind_params, KINDS)
+    dt, dimension, delay = params['dt'], params.get('dimension', 1), params.get('delay', 1)
     if (dt is not None and dt <= 0) or dimension < 1 or delay < 1:
         error_msg = f'lyapunov has dt={dt!r}, dimension={dimension!r}, and delay={delay!r}. Use positive values.'
         raise AnalysisError(error_msg)
@@ -288,23 +237,23 @@ def lyapunov(
                     np.asarray(column, dtype=float),
                     emb_dim=dimension,
                     lag=delay,
-                    min_tsep=min_separation,
-                    tau=dt if dt is not None else 1.0,
-                    trajectory_len=trajectory_length,
+                    min_tsep=params['min_separation'],
+                    tau=dt,
+                    trajectory_len=params['trajectory_length'],
                     fit='poly',
-                    fit_offset=skip,
+                    fit_offset=params['skip'],
                 )
                 for column in series.values.T
             ],
             dtype=float,
         )
-        return LyapunovResult(values=series.values, labels=series.labels, largest_exponent=largest)
-    problem = None
+        return LyapunovResult(exponents=largest, labels=series.labels)
     if isinstance(source, CompositeSystem | BaseProblem | TrajectoryResult):
-        problem, values = StabilityResult._get_problem_of(_read_system(source), parameters)
-        settings = (n_exponents, until, dt, transient)
-        if StabilityResult._is_expandable(problem):
-            dynamics = StabilityResult._get_dynamics_of(problem, parameters)
+        parameters = params['parameters']
+        problem, values = _Dynamics._get_problem_of(_read_system(source), parameters)
+        settings = (params['n_exponents'], params['until'], dt, params['transient'])
+        if _Dynamics._is_expandable(problem):
+            dynamics = _Dynamics._get_dynamics_of(problem, parameters)
             f, tangent, start, values = _get_symbolic_functions(dynamics)
             exponents = _compute_spectrum(problem, f, tangent, start, values, settings, compiled=True)
         else:
@@ -313,7 +262,6 @@ def lyapunov(
     else:
         exponents = np.sort(np.asarray(source, dtype=float).ravel())[::-1]
     return LyapunovResult(
-        problem=problem,
         exponents=exponents,
         kaplan_yorke_dimension=_kaplan_yorke(exponents),
         kolmogorov_sinai_entropy=float(exponents[exponents > 0].sum()),

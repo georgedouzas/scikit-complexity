@@ -68,8 +68,8 @@ symbolic(crowd, kind='conservation').inflows
 The inflow of `people` is the birth rate times the population, `b_crowd*n_crowd` times the table of the birth rate,
 minus the deaths `d_crowd*n_crowd`. The compiler accumulates this inflow in the hidden state `__boundary.<quantity>`,
 and the observer `ConservationObserver` checks at every frame that each total changed only by it. The analysis
-`loops(trajectory, kind='flow-matrix', frame=frame)` gives the transaction-flow matrix of a frame of a trajectory, with
-one row per flow and one column per holder.
+`loops(trajectory, kind='flow-matrix', kind_params={'frame': frame})` gives the transaction-flow matrix of a frame of a
+trajectory, with one row per flow and one column per holder.
 
 ```python continuation
 monitored = crowd.simulate(until=10, dt=1.0, observers=[ConservationObserver()])
@@ -121,7 +121,7 @@ through both populations.
 ```python continuation
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
-predation = loops(LotkaVolterraSystem(), at=[1.0, 1.0])
+predation = loops(LotkaVolterraSystem(), kind_params={'state': [1.0, 1.0]})
 dict(zip(predation.loops, predation.polarities, strict=True))
 ```
 

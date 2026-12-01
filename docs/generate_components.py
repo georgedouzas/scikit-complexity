@@ -795,7 +795,7 @@ from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem
 
 system = LogisticMapSystem(r=4.0)
 system.get_tags().system_tags.randomness
-round(float(lyapunov(system, until=20000).exponents[0]), 2)
+round(float(lyapunov(system, kind_params={'until': 20000}).exponents[0]), 2)
 ```
 
 The randomness is `deterministic`, and the estimate rounds to 0.69, which is `log 2`.

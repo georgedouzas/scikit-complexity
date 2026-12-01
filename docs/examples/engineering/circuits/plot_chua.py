@@ -29,7 +29,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 # the largest Lyapunov exponent of the flow should be positive.
 
 settled = trajectory.times > 10
-exponents = lyapunov(system, n_exponents=1, until=300.0, dt=0.01).exponents
+exponents = lyapunov(system, kind_params={'n_exponents': 1, 'until': 300.0, 'dt': 0.01}).exponents
 fig, ax = plt.subplots(figsize=(6, 5))
 ax.plot(trajectory.get_values('circuit.x')[settled], trajectory.get_values('circuit.z')[settled], linewidth=0.5)
 ax.set_xlabel('voltage x')

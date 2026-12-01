@@ -45,7 +45,7 @@ reactions = {
 }
 jumps = ReactionNetworkSystem(species={'hares': 30, 'lynx': 4}, reactions=reactions, mode='jump')
 try:
-    lyapunov(jumps, until=20)
+    lyapunov(jumps, kind_params={'until': 20})
 except TagError as error:
     message = str(error)
 message
@@ -94,7 +94,7 @@ oscillator = System(
     space=ContinuousSpace(n_dim=1),
 )
 equation = symbolic(oscillator).equations['p.x[0]']
-equation, symbolic(oscillator, kind='solve', use_initial_state=True).solutions['p.x[0]']
+equation, symbolic(oscillator, kind='solve', kind_params={'use_initial_state': True}).solutions['p.x[0]']
 ```
 
 The equation is `diff(x_p_0(t), t, t) == -4.0*x_p_0(t)`, and its solution from the initial position 1 is
@@ -102,8 +102,9 @@ The equation is `diff(x_p_0(t), t, t) == -4.0*x_p_0(t)`, and its solution from t
 
 - `symbolic(x, kind='equations')`, the default kind, returns the equations of a system as Sage relations.
 - `symbolic(x, kind='solve')` solves an ODE system exactly where Maxima can. It uses `desolve` for one equation and
-  `desolve_system` for linear systems with constant coefficients. With `use_initial_state=True`, the initial state of
-  the system gives the initial conditions at `t = 0`. Without it, the solution keeps its integration constants.
+  `desolve_system` for linear systems with constant coefficients. With `kind_params={'use_initial_state': True}`, the
+  initial state of the system gives the initial conditions at `t = 0`. Without it, the solution keeps its integration
+  constants.
 
 ## Fixed points and stability
 
@@ -154,7 +155,7 @@ The Lyapunov exponents measure how fast two nearby paths separate. A positive ex
 contraction, and zero a direction along which paths neither separate nor approach.
 
 ```python continuation
-lyapunov(system, until=200).exponents.round(2).tolist()
+lyapunov(system, kind_params={'until': 200}).exponents.round(2).tolist()
 ```
 
 Both exponents of the pelt model are zero to two decimals, 0.0 and -0.0, as for every closed orbit: the cycles neither
@@ -166,7 +167,7 @@ from skcomplex.core.analysis import lyapunov
 from skcomplex.core.experiments import orbit_diagram
 from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem, LorenzSystem
 
-exponents = lyapunov(LorenzSystem(), until=200).exponents.round(2).tolist()
+exponents = lyapunov(LorenzSystem(), kind_params={'until': 200}).exponents.round(2).tolist()
 logistic_map = LogisticMapSystem()
 periods = orbit_diagram(logistic_map, 'map.r', [2.9, 3.2, 3.5], 'map.x', transient=500, keep=32, dt=1).periods
 exponents, periods.tolist()
@@ -185,7 +186,7 @@ state crosses a value in a direction, here the hares crossing the 33.33 thousand
 ```python continuation
 from skcomplex.core.analysis import section
 
-crossings = section(system, kind='poincare', state='prey.x', value=33.33, until=100)
+crossings = section(system, kind='poincare', kind_params={'state': 'prey.x', 'value': 33.33, 'until': 100})
 gaps = crossings.times[1:] - crossings.times[:-1]
 crossings.states.round(2)[0].tolist(), gaps.round(2)[:3].tolist()
 ```
@@ -203,7 +204,7 @@ import numpy as np
 from skcomplex.core.analysis import section
 from skcomplex.systems.physics.nonlinear_oscillators import DuffingSystem
 
-points = section(DuffingSystem(), kind='stroboscopic', period=2 * math.pi / 1.2, n_points=200)
+points = section(DuffingSystem(), kind='stroboscopic', kind_params={'period': 2 * math.pi / 1.2, 'n_points': 200})
 len(np.unique(np.round(points.states, 4), axis=0))
 ```
 

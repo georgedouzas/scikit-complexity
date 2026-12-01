@@ -60,7 +60,7 @@ observer.recording_.flush()
 fig, ax = plt.subplots(figsize=(6, 4.5))
 for (order, run), color in zip(runs.items(), COLORS, strict=True):
     times = run.times[1:]
-    solve = symbolic(FractionalRelaxationSystem(order=order), kind='solve', use_initial_state=True)
+    solve = symbolic(FractionalRelaxationSystem(order=order), kind='solve', kind_params={'use_initial_state': True})
     solution = solve.solutions['relaxation.x'].rhs()
     symbols = {str(symbol): symbol for symbol in solution.variables()}
     exact = [float(solution.subs({symbols['t']: time, symbols['lam_relaxation_law']: 1.0})) for time in times]

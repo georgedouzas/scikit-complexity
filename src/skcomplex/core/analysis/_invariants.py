@@ -12,13 +12,13 @@ from sage.all__sagemath_symbolics import SR, Expression
 
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.compile._observables import ObservableEvaluator
-from ..engine.problems import CompositeSystem, Problem
+from ..engine.problems import CompositeSystem
 from ..errors import AnalysisError
 from ..systems import System
 from ..types import Observable
 from ._base import _get_system, _read_system, _validate_source
 from ._expressions import express
-from ._stability import StabilityResult, _Dynamics
+from ._stability import _Dynamics
 from .types import DataSource
 
 TOLERANCE = 1e-9
@@ -28,25 +28,24 @@ TOLERANCE = 1e-9
 class InvariantsResult:
     """A result of `invariants`, the rates of expressions and if they are conserved.
 
-    It holds the system, its equations, and for every expression its rate of change, whether it is conserved, and the
-    method that decided, such as the energy `x² + x'²` of a unit spring with a rate of 0. It reports the conserved
-    energy of a pendulum, the conserved total of an epidemic, and the conserved money of an exchange economy.
+    It holds the symbols of the system, its first-order equations, and for every expression its rate of change,
+    whether it is conserved, and the method that decided, such as the energy `x² + x'²` of a unit spring with a rate of
+    0. It reports the conserved energy of a pendulum, the conserved total of an epidemic, and the conserved money of an
+    exchange economy.
 
     Read more in the user guide, under Analyse.
 
     Args:
-        problem:
-            The compiled problem.
-
-        system:
-            The `System` whose expressions were checked, the one a ready-made system builds.
-
-        dynamics:
-            The first-order equations of the system, with the values of its parameters.
-
         namespace:
             The namespace of the symbols of the states and parameters of the system, where `s.<element>.<state>` is
-            the symbol of a state.
+            the symbol of a state and `s.t` the time.
+
+        derivatives:
+            A mapping from the symbol of every state component to its first-order derivative, the right side of the
+            equations of the system.
+
+        parameters:
+            A mapping from the symbol of every parameter to its value.
 
         rates:
             A mapping from every label to the rate of change of its expression.
@@ -69,10 +68,9 @@ class InvariantsResult:
         x_d1_mass
     """
 
-    problem: Problem
-    system: System
-    dynamics: _Dynamics
     namespace: SimpleNamespace
+    derivatives: dict[Expression, Expression]
+    parameters: dict[Expression, float]
     rates: dict[str, Expression]
     conserved: dict[str, bool]
     methods: dict[str, str]
@@ -83,7 +81,7 @@ def invariants(
     source: DataSource,
     *,
     expressions: Sequence[Observable] = (),
-    samples: int = 16,
+    n_samples: int = 16,
     random_state: int | np.random.Generator | None = None,
 ) -> InvariantsResult:
     """Return the rates of expressions of a system and whether they are conserved.
@@ -104,7 +102,7 @@ def invariants(
         expressions:
             The expressions to check.
 
-        samples:
+        n_samples:
             The number of random states of the numeric check.
 
         random_state:
@@ -133,7 +131,7 @@ def invariants(
         {'energy': True}
     """
     _validate_source(invariants, source)
-    _check_inputs(expressions, samples)
+    _check_inputs(expressions, n_samples)
     system = _get_system(source)
     declared = _read_system(system)
     if not isinstance(system, System) or not isinstance(declared, CompositeSystem):
@@ -142,7 +140,7 @@ def invariants(
             'system.'
         )
         raise AnalysisError(error_msg)
-    dynamics = StabilityResult._get_dynamics_of(declared)
+    dynamics = _Dynamics._get_dynamics_of(declared)
     namespace = ObservableEvaluator._get_namespace_of(dynamics.problem)
     rng = np.random.default_rng(random_state)
     rates, conserved, methods = {}, {}, {}
@@ -150,20 +148,21 @@ def invariants(
         value = express(namespace, expression)
         terms = [value.diff(SR(dynamics.problem.time))]
         terms += [value.diff(item) * rate for item, rate in zip(dynamics.symbols, dynamics.rates, strict=True)]
-        rate, is_conserved, method = _decide(dynamics, terms, rng, samples)
+        rate, is_conserved, method = _decide(dynamics, terms, rng, n_samples)
         rates[expression.label] = rate
         conserved[expression.label], methods[expression.label] = is_conserved, method
-    return InvariantsResult(dynamics.problem, system, dynamics, namespace, rates, conserved, methods)
+    derivatives = dict(zip(dynamics.symbols, dynamics.rates, strict=True))
+    return InvariantsResult(namespace, derivatives, dict(dynamics.parameters), rates, conserved, methods)
 
 
-def _check_inputs(expressions: Sequence[Observable], samples: int) -> None:
+def _check_inputs(expressions: Sequence[Observable], n_samples: int) -> None:
     """Raise an error for a foreign expression or a number of samples below one."""
     for expression in expressions:
         if not isinstance(expression, Observable) or expression.group is not None:
             error_msg = f'{expression!r} is not an expression of the system. Give an Observable without group.'
             raise AnalysisError(error_msg)
-    if not isinstance(samples, int) or samples < 1:
-        error_msg = f'samples = {samples!r} must be a positive integer.'
+    if not isinstance(n_samples, int) or n_samples < 1:
+        error_msg = f'invariants has n_samples={n_samples!r}. Use a positive integer.'
         raise AnalysisError(error_msg)
 
 

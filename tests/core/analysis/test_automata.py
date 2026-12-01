@@ -86,7 +86,7 @@ def test_automaton_reads_a_subshift_in_the_annotation_of_a_plain_element():
     """Test that six cells of the golden mean shift hold 21 words, and that two adjacent ones are not one of them."""
     golden = System(elements=[GoldenCellElement('cells', space=LatticeSpace(6, boundary='fixed'))])
     assert _automaton('count', golden).count == 21
-    assert not _automaton('admissible', golden, configuration=np.array([0, 1, 1, 0, 0, 0])).admissible
+    assert not _automaton('admissible', golden, kind_params={'configuration': np.array([0, 1, 1, 0, 0, 0])}).admissible
 
 
 def _automaton(kind, source, **settings):
@@ -132,36 +132,38 @@ def test_life_is_not_surjective_with_a_garden_of_eden():
         LIFE,
         rule='outer-totalistic',
     )
-    assert not _automaton('surjective', life, method='sat').surjective
+    assert not _automaton('surjective', life, kind_params={'method': 'sat'}).surjective
     eden = _automaton('garden-of-eden', life, random_state=0).pattern
     assert eden is not None
-    assert _automaton('garden-of-eden', life, window=range(36), tries=1, random_state=0).pattern is not None
+    garden = _automaton('garden-of-eden', life, random_state=0, kind_params={'window': range(36), 'n_tries': 1})
+    assert garden.pattern is not None
 
 
 def test_enumeration_and_sat_agree():
     """Test that enumeration and SAT decide injectivity and pre-injectivity alike on small rings."""
     for number in (15, 30, 90, 170, 204):
         automaton = _elementary(number, 8)
-        enumerated = _automaton('injective', automaton, method='enumeration').injective
-        assert enumerated == _automaton('injective', automaton, method='sat').injective, number
+        enumerated = _automaton('injective', automaton, kind_params={'method': 'enumeration'}).injective
+        assert enumerated == _automaton('injective', automaton, kind_params={'method': 'sat'}).injective, number
         window = [2, 3]
-        enumerated = _automaton('pre-injective', automaton, window=window, method='enumeration').pre_injective
-        assert enumerated == _automaton('pre-injective', automaton, window=window, method='sat').pre_injective, number
+        enumerated = _automaton('pre-injective', automaton, kind_params={'window': window, 'method': 'enumeration'})
+        solved = _automaton('pre-injective', automaton, kind_params={'window': window, 'method': 'sat'})
+        assert enumerated.pre_injective == solved.pre_injective, number
 
 
 def test_enumeration_limit_raises():
     """Test that enumeration of too many configurations raises an error that names the SAT method."""
     with pytest.raises(AnalysisError, match='SAT method'):
-        _automaton('injective', _elementary(30, 40), method='enumeration')
+        _automaton('injective', _elementary(30, 40), kind_params={'method': 'enumeration'})
 
 
 def test_inverse_of_the_shift_is_the_opposite_shift():
     """Test that the inverse of the shift reads the other neighbour, and that their composition is the identity."""
     shift = _automaton_system(LatticeSpace(8), Neighborhood('lattice', {'offsets': ((1,),)}), {(1,): 1}, rule='table')
-    back = _automaton('inverse', shift, max_radius=1).inverse
+    back = _automaton('inverse', shift, kind_params={'max_radius': 1}).inverse
     configuration = np.random.default_rng(0).integers(2, size=8)
     np.testing.assert_array_equal(_step(back, configuration), np.roll(configuration, 1))
-    composition = _automaton('compose', shift, second=back).composition
+    composition = _automaton('compose', shift, kind_params={'second': back}).composition
     np.testing.assert_array_equal(_step(composition, configuration), configuration)
     assert _automaton('inverse', _elementary(30, 8)).inverse is None
 
@@ -170,7 +172,7 @@ def test_inverse_on_a_group_space():
     """Test that the inverse of the rotation of the cyclic group of order 6 is found within the ball of radius 1."""
     rotation = _automaton_system(_cycle(6), MemoryNeighborhood(('a',)), {(1,): 1}, rule='table')
     configuration = np.array([1, 0, 0, 1, 1, 0])
-    back = _automaton('inverse', rotation, max_radius=1).inverse
+    back = _automaton('inverse', rotation, kind_params={'max_radius': 1}).inverse
     np.testing.assert_array_equal(_step(back, _step(rotation, configuration)), configuration)
 
 
@@ -203,9 +205,9 @@ def test_linear_automaton_on_the_integers():
         rule='linear',
         rule_params={'field': 'GF(2)'},
     )
-    assert _automaton('surjective', rule90, infinite=True).surjective
-    assert _automaton('pre-injective', rule90, infinite=True).pre_injective
-    assert not _automaton('injective', rule90, infinite=True).injective
+    assert _automaton('surjective', rule90, kind_params={'infinite': True}).surjective
+    assert _automaton('pre-injective', rule90, kind_params={'infinite': True}).pre_injective
+    assert not _automaton('injective', rule90, kind_params={'infinite': True}).injective
     shift = _automaton_system(
         LatticeSpace(7),
         Neighborhood('lattice', {'offsets': ((1,),)}),
@@ -213,7 +215,7 @@ def test_linear_automaton_on_the_integers():
         rule='linear',
         rule_params={'field': 'QQ'},
     )
-    assert _automaton('injective', shift, infinite=True).injective
+    assert _automaton('injective', shift, kind_params={'infinite': True}).injective
     assert _automaton('injective', shift).injective
 
 
@@ -221,7 +223,7 @@ def test_golden_mean_shift_entropy_nears_log_phi():
     """Test that the entropy of the golden mean shift on growing windows decreases towards log2 of phi."""
     golden = _subshift_system(LatticeSpace(10, boundary='fixed'), GOLDEN_PAIR, ((1, 1),))
     windows = [LatticeSpace(length, boundary='fixed') for length in (10, 16, 22)]
-    entropies = _automaton('entropy', golden, windows=windows).entropy
+    entropies = _automaton('entropy', golden, kind_params={'windows': windows}).entropy
     assert np.all(np.diff(entropies) < 0)
     assert entropies[-1] == pytest.approx(np.log2(GOLDEN_RATIO), abs=0.02)
 
@@ -229,14 +231,14 @@ def test_golden_mean_shift_entropy_nears_log_phi():
 def test_configuration_entropy_of_an_automaton_image():
     """Test that the image of a surjective rule has full entropy and that of the majority rule less."""
     windows = [LatticeSpace(12, boundary='fixed')]
-    assert _automaton('entropy', _elementary(90, 12), windows=windows).entropy[0] == pytest.approx(1.0)
+    assert _automaton('entropy', _elementary(90, 12), kind_params={'windows': windows}).entropy[0] == pytest.approx(1.0)
     majority = _automaton_system(
         LatticeSpace(12),
         Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}),
         {2: 1, 3: 1},
         rule='totalistic',
     )
-    assert _automaton('entropy', majority, windows=windows).entropy[0] < 0.9
+    assert _automaton('entropy', majority, kind_params={'windows': windows}).entropy[0] < 0.9
 
 
 def test_spatial_entropy_rate_does_not_increase():
@@ -257,7 +259,11 @@ def test_spatial_entropy_rate_does_not_increase():
 def test_difference_pattern_spreads_at_the_speed_of_light():
     """Test that a flip under rule 30 spreads at most one cell per step on each side."""
     rule = _elementary(30, 41)
-    differences = _automaton('difference', rule, configuration=np.zeros(41, dtype=int), site=20, steps=10).differences
+    differences = _automaton(
+        'difference',
+        rule,
+        kind_params={'configuration': np.zeros(41, dtype=int), 'site': 20, 'n_steps': 10},
+    ).differences
     widths = differences.sum(axis=1)
     assert widths[0] == 1
     assert (widths <= 2 * np.arange(11) + 1).all()
@@ -269,8 +275,8 @@ def test_kind_reads_its_system():
     golden = _subshift_system(LatticeSpace(5), GOLDEN_PAIR, ((1, 1),))
     with pytest.raises(AnalysisError, match='reads a system with an automaton or a linear automaton'):
         automaton(golden)
-    with pytest.raises(AnalysisError, match='does not read tries'):
-        automaton(golden, tries=3)
+    with pytest.raises(AnalysisError, match="does not read 'n_tries'"):
+        automaton(golden, kind_params={'n_tries': 3})
     with pytest.raises(AnalysisError, match='reads a system with a subshift, not ndarray'):
         automaton(np.zeros(3), kind='count')
     with pytest.raises(AnalysisError, match='needs configuration'):
@@ -299,7 +305,7 @@ def test_reference_values_on_a_lattice():
     decisions = {
         number: (
             _automaton('injective', _elementary(number, 8)).injective,
-            _automaton('pre-injective', _elementary(number, 8), window=[2, 3]).pre_injective,
+            _automaton('pre-injective', _elementary(number, 8), kind_params={'window': [2, 3]}).pre_injective,
         )
         for number in (15, 30, 90, 170, 204)
     }
@@ -321,7 +327,7 @@ def test_reference_values_on_a_lattice():
         (1, 1, 0),
         (1, 1, 1),
     ]
-    composition = _automaton('compose', shift, second=back).composition
+    composition = _automaton('compose', shift, kind_params={'second': back}).composition
     assert _law(composition).over.prepare().offsets_ == ((0,), (1,), (2,))
     configurations = np.zeros((8, 8), dtype=int)
     configurations[:, :3] = list(itertools.product((0, 1), repeat=3))
@@ -337,9 +343,9 @@ def test_reference_values_on_a_group():
     assert space.prepare()._get_index_table(MemoryNeighborhood(('a',))).ravel().tolist() == [1, 3, 0, 5, 2, 4]
     assert _automaton('injective', rotation).injective
     assert _automaton('surjective', rotation).surjective
-    assert _automaton('pre-injective', rotation, window=[1, 2]).pre_injective
-    assert _automaton('garden-of-eden', rotation, tries=5, random_state=0).pattern is None
-    back = _automaton('inverse', rotation, max_radius=1).inverse
+    assert _automaton('pre-injective', rotation, kind_params={'window': [1, 2]}).pre_injective
+    assert _automaton('garden-of-eden', rotation, random_state=0, kind_params={'n_tries': 5}).pattern is None
+    back = _automaton('inverse', rotation, kind_params={'max_radius': 1}).inverse
     assert _law(back).over.elements == ('1', 'a', 'a^-1')
     assert sorted(pattern for pattern, value in _law(back).rule.mapping.items() if value) == [
         (0, 0, 1),
@@ -350,11 +356,11 @@ def test_reference_values_on_a_group():
     quotient = CayleySpace(libgap.PermGroupOnLevel(lamplighter(), 3))
     memory = MemoryNeighborhood(('1', 'a', 'b'))
     parity = _automaton_system(quotient, memory, lambda total: total % 2, rule='totalistic')
-    assert _automaton('injective', parity, method='sat').injective
-    assert _automaton('surjective', parity, method='sat').surjective
+    assert _automaton('injective', parity, kind_params={'method': 'sat'}).injective
+    assert _automaton('surjective', parity, kind_params={'method': 'sat'}).surjective
     majority = _automaton_system(quotient, memory, lambda total: total >= 2, rule='totalistic')
     assert not _automaton('injective', majority).injective
-    assert not _automaton('pre-injective', majority, window=[0, 1]).pre_injective
+    assert not _automaton('pre-injective', majority, kind_params={'window': [0, 1]}).pre_injective
     assert np.flatnonzero(_automaton('garden-of-eden', majority, random_state=0).pattern).tolist() == QUOTIENT_EDEN
     linear = _automaton_system(quotient, memory, (1, 1, 1), rule='linear', rule_params={'field': 'GF(2)'})
     assert _automaton('matrix', linear).matrix.rank() == 32
@@ -373,21 +379,21 @@ def test_reference_values_of_linear_decisions_and_measures():
     )
     assert not _automaton('injective', rule90).injective
     assert not _automaton('surjective', rule90).surjective
-    assert not _automaton('injective', rule90, infinite=True).injective
-    assert _automaton('surjective', rule90, infinite=True).surjective
-    assert _automaton('pre-injective', rule90, infinite=True).pre_injective
+    assert not _automaton('injective', rule90, kind_params={'infinite': True}).injective
+    assert _automaton('surjective', rule90, kind_params={'infinite': True}).surjective
+    assert _automaton('pre-injective', rule90, kind_params={'infinite': True}).pre_injective
     memory = MemoryNeighborhood(('a^-1', '1', 'a'))
     laplacian = _automaton_system(_cycle(5), memory, (1, -2, 1), rule='linear', rule_params={'field': 'GF(2)'})
     assert _step(laplacian, [1, 0, 0, 1, 0]).tolist() == [0, 0, 1, 0, 1]
     assert not _automaton('pre-injective', laplacian).pre_injective
-    settings = {'configuration': np.zeros(41, dtype=int), 'site': 20, 'steps': 10}
-    differences = _automaton('difference', _elementary(30, 41), **settings).differences
+    settings = {'configuration': np.zeros(41, dtype=int), 'site': 20, 'n_steps': 10}
+    differences = _automaton('difference', _elementary(30, 41), kind_params=settings).differences
     assert differences.sum(axis=1).tolist() == [1, 3, 3, 6, 4, 9, 5, 12, 7, 12, 11]
     golden = _subshift_system(LatticeSpace(10), GOLDEN_PAIR, ((1, 1),))
     windows = [LatticeSpace(length, boundary='fixed') for length in (10, 20)]
-    entropies = _automaton('entropy', golden, windows=windows).entropy
+    entropies = _automaton('entropy', golden, kind_params={'windows': windows}).entropy
     assert entropies.tolist() == pytest.approx([0.7169925001442313, 0.7056179025755023])
-    natural = _automaton('entropy', golden, windows=windows[1:], base=np.e).entropy
+    natural = _automaton('entropy', golden, kind_params={'windows': windows[1:], 'base': np.e}).entropy
     assert natural.tolist() == pytest.approx([0.4890970597228316])
     majority = _automaton_system(
         LatticeSpace(12),
@@ -395,7 +401,7 @@ def test_reference_values_of_linear_decisions_and_measures():
         {2: 1, 3: 1},
         rule='totalistic',
     )
-    image = _automaton('entropy', majority, windows=[LatticeSpace(12, boundary='fixed')]).entropy
+    image = _automaton('entropy', majority, kind_params={'windows': [LatticeSpace(12, boundary='fixed')]}).entropy
     assert image.tolist() == pytest.approx([0.8954196310386876])
 
 
@@ -534,7 +540,7 @@ def test_composition_runs_in_a_simulation():
     """Test that the system of a composition runs as the identity in a simulation."""
     shift = _automaton_system(LatticeSpace(8), Neighborhood('lattice', {'offsets': ((1,),)}), {(1,): 1}, rule='table')
     back = _automaton('inverse', shift).inverse
-    composition = _automaton('compose', shift, second=back).composition
+    composition = _automaton('compose', shift, kind_params={'second': back}).composition
     start = np.array([1, 0, 1, 1, 0, 0, 0, 1])
     assert isinstance(composition, System)
     trajectory = composition.prepare().simulate(until=1, dt=1, initial_state={'cells.alive': start})
@@ -557,24 +563,24 @@ def test_golden_mean_shift_counts_follow_fibonacci():
 def test_violations_mark_the_forbidden_patterns():
     """Test that two adjacent ones are flagged at the first of them, and that the edge of a window is not checked."""
     window = _subshift_system(LatticeSpace(5, boundary='fixed'), GOLDEN_PAIR, ((1, 1),))
-    violations = _automaton('violations', window, configuration=[0, 1, 1, 0, 1]).violations
+    violations = _automaton('violations', window, kind_params={'configuration': [0, 1, 1, 0, 1]}).violations
     np.testing.assert_array_equal(violations, [False, True, False, False, False])
-    assert _automaton('admissible', window, configuration=[1, 0, 1, 0, 1]).admissible
+    assert _automaton('admissible', window, kind_params={'configuration': [1, 0, 1, 0, 1]}).admissible
     ring = _subshift_system(LatticeSpace(5), GOLDEN_PAIR, ((1, 1),))
-    assert _automaton('violations', ring, configuration=[1, 0, 0, 0, 1]).violations.tolist() == [
+    assert _automaton('violations', ring, kind_params={'configuration': [1, 0, 0, 0, 1]}).violations.tolist() == [
         False,
         False,
         False,
         False,
         True,
     ]
-    assert not _automaton('admissible', ring, configuration=[1, 0, 1, 0, 1]).admissible
+    assert not _automaton('admissible', ring, kind_params={'configuration': [1, 0, 1, 0, 1]}).admissible
 
 
 def test_reference_values_of_samples():
     """Test that the golden mean shift keeps its recorded samples with fixed seeds, from zeros and from a start."""
     ring = _subshift_system(LatticeSpace(12), GOLDEN_PAIR, ((1, 1),))
-    assert _automaton('sample', ring, sweeps=10, random_state=0).sample.tolist() == [
+    assert _automaton('sample', ring, random_state=0, kind_params={'n_sweeps': 10}).sample.tolist() == [
         0,
         0,
         1,
@@ -589,10 +595,17 @@ def test_reference_values_of_samples():
         0,
     ]
     window = _subshift_system(LatticeSpace(12, boundary='fixed'), GOLDEN_PAIR, ((1, 1),))
-    assert np.flatnonzero(_automaton('sample', window, sweeps=5, random_state=7).sample).tolist() == [0, 8, 10]
+    assert np.flatnonzero(
+        _automaton(
+            'sample',
+            window,
+            random_state=7,
+            kind_params={'n_sweeps': 5},
+        ).sample,
+    ).tolist() == [0, 8, 10]
     initial = [1, 0, 1, 0, 1, 0, 1, 0, 1, 0]
     small = _subshift_system(LatticeSpace(10), GOLDEN_PAIR, ((1, 1),))
-    sample = _automaton('sample', small, sweeps=3, configuration=initial, random_state=3).sample
+    sample = _automaton('sample', small, random_state=3, kind_params={'n_sweeps': 3, 'configuration': initial}).sample
     assert sample.tolist() == [0, 0, 1, 0, 0, 1, 0, 1, 0, 1]
 
 
@@ -600,24 +613,33 @@ def test_reference_values_on_a_group_and_with_three_values():
     """Test that subshifts on a cyclic group and over three values keep their recorded counts and samples."""
     golden = _subshift_system(_cycle(12), MemoryNeighborhood(('1', 'a')), ((1, 1),))
     assert _automaton('count', golden).count == 322
-    sample = _automaton('sample', golden, sweeps=20, random_state=0).sample
+    sample = _automaton('sample', golden, random_state=0, kind_params={'n_sweeps': 20}).sample
     assert sample.tolist() == [0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0]
-    violations = _automaton('violations', golden, configuration=[1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]).violations
+    violations = _automaton(
+        'violations',
+        golden,
+        kind_params={'configuration': [1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]},
+    ).violations
     assert np.flatnonzero(violations).tolist() == [0]
     window = _subshift_system(LatticeSpace(5, boundary='fixed'), GOLDEN_PAIR, ((0, 2), (2, 0)), 3)
     assert _automaton('count', window).count == 99
     ring = _subshift_system(LatticeSpace(8), GOLDEN_PAIR, ((0, 2), (2, 0)), 3)
-    assert _automaton('sample', ring, sweeps=5, random_state=1).sample.tolist() == [0, 1, 1, 1, 1, 0, 0, 1]
+    assert _automaton(
+        'sample',
+        ring,
+        random_state=1,
+        kind_params={'n_sweeps': 5},
+    ).sample.tolist() == [0, 1, 1, 1, 1, 0, 0, 1]
 
 
 def test_golden_mean_shift_samples_admissible_configurations():
     """Test that the Markov chain keeps configurations without two adjacent ones, and rejects a bad start."""
     golden = _subshift_system(_cycle(60), MemoryNeighborhood(('1', 'a')), ((1, 1),))
-    sample = _automaton('sample', golden, sweeps=20, random_state=0).sample
-    assert _automaton('admissible', golden, configuration=sample).admissible
+    sample = _automaton('sample', golden, random_state=0, kind_params={'n_sweeps': 20}).sample
+    assert _automaton('admissible', golden, kind_params={'configuration': sample}).admissible
     assert 0 < sample.mean() < 0.5
     with pytest.raises(AnalysisError, match='forbidden pattern'):
-        _automaton('sample', golden, configuration=np.ones(60))
+        _automaton('sample', golden, kind_params={'configuration': np.ones(60)})
 
 
 class ParityInteraction(Interaction):
@@ -643,8 +665,8 @@ def test_automaton_of_a_system_with_plain_cells():
         laws=lambda s: [UpdateLaw(s.target.alive, (1, 1), neighborhood=neighborhood, rule='linear')],
     )
     system = System(elements=[Element('cells', values={'alive': 0}, space=LatticeSpace(7))], interactions=[interaction])
-    assert _automaton('surjective', system, infinite=True).surjective
-    assert not _automaton('injective', system, infinite=True).injective
+    assert _automaton('surjective', system, kind_params={'infinite': True}).surjective
+    assert not _automaton('injective', system, kind_params={'infinite': True}).injective
 
 
 def test_automaton_of_an_interaction_that_sets_an_update_with_a_neighbourhood():
@@ -682,11 +704,11 @@ def test_attractors_of_rule_90_on_a_ring():
     """Test that rule 90 maps every configuration of a ring of 8 to zero and has cycles of 1 or 2 on a ring of 6."""
     eight = automaton(ElementaryAutomatonSystem(90, size=8), kind='attractors')
     six = automaton(ElementaryAutomatonSystem(90, size=6), kind='attractors')
-    assert eight.basins.sum() == 256
-    assert eight.lengths.tolist() == [1]
+    assert eight.attractors.size == 256
+    assert [len(cycle) for cycle in eight.cycles] == [1]
     np.testing.assert_array_equal(eight.cycles[0], np.zeros((1, 8)))
-    assert six.basins.sum() == 64
-    assert all(2 % length == 0 for length in six.lengths)
+    assert six.attractors.size == 64
+    assert all(2 % len(cycle) == 0 for cycle in six.cycles)
 
 
 def test_attractors_match_the_iteration_of_every_configuration():
@@ -700,7 +722,8 @@ def test_attractors_match_the_iteration_of_every_configuration():
 
     expected = _get_brute_force(step, configurations)
     assert result.transients.tolist() == [transient for transient, _ in expected]
-    assert result.lengths[result.attractors].tolist() == [length for _, length in expected]
+    lengths = np.asarray([len(cycle) for cycle in result.cycles])
+    assert lengths[result.attractors].tolist() == [length for _, length in expected]
     for cycle in result.cycles:
         np.testing.assert_array_equal(np.roll(cycle, -1, axis=0), [step(cells) for cells in cycle])
         assert _get_codes(cycle)[0] == _get_codes(cycle).min()
@@ -710,10 +733,11 @@ def test_attractors_of_the_yeast_cell_cycle():
     """Test that the yeast network has seven fixed points and the stationary G1 state drains 1764 of 2048 states."""
     system = YeastCellCycleSystem()
     result = automaton(system, kind='attractors')
-    largest = int(np.argmax(result.basins))
+    basins = np.bincount(result.attractors)
+    largest = int(np.argmax(basins))
     g1 = [int(node.label in ('Cdh1', 'Sic1')) for node in system.prepare().system_.elements]
-    assert result.lengths.tolist() == [1] * 7
-    assert result.basins[largest] == 1764
+    assert [len(cycle) for cycle in result.cycles] == [1] * 7
+    assert basins[largest] == 1764
     np.testing.assert_array_equal(result.cycles[largest], [g1])
 
 
@@ -730,7 +754,8 @@ def test_attractors_of_a_random_boolean_network_follow_its_tables():
 
     expected = _get_brute_force(step, configurations)
     assert result.transients.tolist() == [transient for transient, _ in expected]
-    assert result.basins.sum() == 1024
+    assert result.attractors.size == 1024
+    assert (result.attractors >= 0).all()
 
 
 def test_attractors_refuse_more_than_two_to_the_twenty_four_configurations():
@@ -752,9 +777,8 @@ def test_difference_of_an_ordered_boolean_network_stays_small():
     for k in (1, 3):
         system = RandomBooleanNetworkSystem(2000, k, random_state=2)
         start = np.asarray(system.prepare().system_.elements[0].x)
-        result = automaton(system, kind='difference', configuration=start, site=7, steps=50)
-        np.testing.assert_array_equal(result.distances, result.differences.sum(axis=1))
-        distances[k] = result.distances
+        result = automaton(system, kind='difference', kind_params={'configuration': start, 'site': 7, 'n_steps': 50})
+        distances[k] = result.differences.sum(axis=1)
     assert distances[1][0] == 1
     assert distances[1].max() <= 5
     assert distances[3][-1] > 100
@@ -765,11 +789,12 @@ def test_difference_of_a_network_changes_several_nodes():
     system = RandomBooleanNetworkSystem(30, 2, random_state=1)
     nodes = system.prepare().system_.elements[0]
     start = np.zeros(30, dtype=int)
-    result = automaton(system, kind='difference', configuration=start, site=[0, 4, 9], steps=3)
+    result = automaton(system, kind='difference', kind_params={'configuration': start, 'site': [0, 4, 9], 'n_steps': 3})
     changed = start.copy()
     changed[[0, 4, 9]] = 1
     runs = [start, changed]
     for _ in range(3):
         runs = [nodes.table[np.arange(30), run[nodes.inputs] @ np.array([2, 1])] for run in runs]
-    assert result.distances[0] == 3
-    assert result.distances[-1] == np.sum(runs[0] != runs[1])
+    distances = result.differences.sum(axis=1)
+    assert distances[0] == 3
+    assert distances[-1] == np.sum(runs[0] != runs[1])

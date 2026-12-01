@@ -60,7 +60,7 @@ observer.recording_.flush()
 # and `alpha ln lambda_a + (1 - alpha) ln lambda_b`, and the Kaplan-Yorke dimension they give should match the
 # information dimension `1 + λ1 / |λ2|` of Farmer, Ott, and Yorke.
 
-found = lyapunov(system, until=20000)
+found = lyapunov(system, kind_params={'until': 20000})
 exponents = found.exponents
 expected = [
     -ALPHA * np.log(ALPHA) - (1 - ALPHA) * np.log(1 - ALPHA),

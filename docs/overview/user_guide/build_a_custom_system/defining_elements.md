@@ -589,5 +589,5 @@ numbers.simulate(until=6).get_values('fib.x').tolist()
 The recurrence gives 1, 1, 2, 3, 5, 8, and 13.
 
 `symbolic(system)` of `skcomplex.core.analysis` returns these equations in the order they were written.
-`symbolic(system, kind='solve', use_initial_state=True)` takes the initial values of every derivative and returns a
-solution only when it has a closed form.
+`symbolic(system, kind='solve', kind_params={'use_initial_state': True})` takes the initial values of every derivative
+and returns a solution only when it has a closed form.
