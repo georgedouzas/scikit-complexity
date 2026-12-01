@@ -21,9 +21,6 @@ class SusceptibilityResult:
     There is one series per control value.
 
     Args:
-        values:
-            The samples, one per column.
-
         labels:
             The label of every series.
 
@@ -47,7 +44,6 @@ class SusceptibilityResult:
             `None` without control parameter values.
     """
 
-    values: Array
     labels: list[str]
     mean: Array
     variance: Array
@@ -119,7 +115,6 @@ def susceptibility(
         values = values / np.asarray(temperatures, dtype=float)
     peak = None if parameters is None else _refined_peak(np.asarray(parameters, dtype=float), values)
     return SusceptibilityResult(
-        moments.values,
         moments.labels,
         moments.mean,
         moments.variance,
