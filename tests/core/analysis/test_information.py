@@ -15,9 +15,23 @@ from skcomplex.core.errors import AnalysisError
 SAMPLES = 20_000
 
 
-def _analysis(kind: str, source: object, **settings: object) -> InformationResult:
-    """Return the run information analysis of a source for one kind."""
-    return information(source, kind=kind, **settings)
+def _analysis(
+    kind: str,
+    source: object,
+    symbols: str | None = None,
+    base: float = 2.0,
+    **settings: object,
+) -> InformationResult:
+    """Return the information analysis of a source for one kind, the symbol settings apart from the kind settings."""
+    coding = {name: settings.pop(name) for name in ('n_bins', 'order', 'delay') if name in settings}
+    return information(
+        source,
+        kind=kind,
+        kind_params=settings,
+        symbols=symbols,
+        symbols_params=coding or None,
+        base=base,
+    )
 
 
 def _information(kind: str, source: object, **settings: object) -> np.ndarray | float:
@@ -99,7 +113,7 @@ def test_symbolisation_and_permutations():
     """Test quantile and bin symbols and the error of an unknown symbolisation."""
     assert _analysis('mutual', [1.0, 2.0, 3.0, 4.0], symbols='bins').symbols[:, 0].tolist() == [0, 0, 1, 1]
     noise = np.random.default_rng(3).normal(size=1000)
-    symbols = _analysis('mutual', noise, symbols='quantiles', bins=4).symbols[:, 0]
+    symbols = _analysis('mutual', noise, symbols='quantiles', n_bins=4).symbols[:, 0]
     assert np.bincount(symbols).tolist() == [250] * 4
     with pytest.raises(AnalysisError, match=r"symbols='words'"):
         information([0, 1, 0, 1], symbols='words')
@@ -129,7 +143,7 @@ def test_ordinal_patterns_rank_every_permutation():
 def test_auto_mutual_information_of_noise():
     """Test that white noise in 4 quantiles holds 2 bits at delay 0 and nothing at delay 1."""
     noise = np.random.default_rng(0).standard_normal(10_000)
-    information = _information('auto-mutual', noise, symbols='quantiles', bins=4, max_delay=2)[0]
+    information = _information('auto-mutual', noise, symbols='quantiles', n_bins=4, max_delay=2)[0]
     assert information[0] == pytest.approx(2.0, abs=0.01)
     assert information[1] < 0.01
 
@@ -149,7 +163,7 @@ def test_transfer_entropy_linear_gaussian():
     y = np.zeros(size)
     for t in range(1, size):
         y[t] = 0.5 * y[t - 1] + 0.4 * x[t - 1] + noise[t]
-    information = _information('transfer', np.column_stack([x, y]), estimator='knn', base=math.e)
+    information = _information('transfer', np.column_stack([x, y]), method='knn', base=math.e)
     assert information[0, 1] == pytest.approx(0.5 * math.log(1.16), abs=0.02)
     assert information[1, 0] < 0.01
 
@@ -165,17 +179,17 @@ def test_transfer_entropy_directed_coupling_of_two_domains():
     information = _information('transfer', np.column_stack([driver, response]), symbols='bins')
     assert information[0, 1] > 5 * information[1, 0]
     source, target = _coupled_rossler(0.2, 12_000)
-    information = _information('transfer', np.column_stack([source, target]), estimator='knn', history=2, k=8)
+    information = _information('transfer', np.column_stack([source, target]), method='knn', history=2, n_neighbors=8)
     assert information[0, 1] > 5 * max(information[1, 0], 0.0)
     assert information[0, 1] > 0.1
 
 
-def test_transfer_entropy_rejects_unknown_estimators():
-    """Test that an unknown estimator raises an error naming the known ones."""
+def test_transfer_entropy_rejects_unknown_methods():
+    """Test that an unknown method raises an error naming the known ones."""
     with pytest.raises(AnalysisError, match='plugin, knn'):
-        information([0, 1, 0, 1], kind='transfer', estimator='kernel')
+        information([0, 1, 0, 1], kind='transfer', kind_params={'method': 'kernel'})
     with pytest.raises(AnalysisError, match='plugin, knn'):
-        information([0, 1, 0, 1], kind='transfer', estimator='gaussian')
+        information([0, 1, 0, 1], kind='transfer', kind_params={'method': 'gaussian'})
 
 
 def test_o_information_xor_is_synergistic():
@@ -209,9 +223,9 @@ def test_total_correlation_gaussian_matches_closed_form():
     data = rng.multivariate_normal([0.0, 0.0], [[1.0, correlation], [correlation, 1.0]], SAMPLES)
     sample = np.corrcoef(data, rowvar=False)[0, 1]
     expected = -np.log2(1 - sample**2) / 2
-    assert _information('total-correlation', data, estimator='gaussian') == pytest.approx(expected, abs=1e-9)
-    assert _information('dual-total-correlation', data, estimator='gaussian') == pytest.approx(expected, abs=1e-9)
-    assert _information('o-information', data, estimator='gaussian') == pytest.approx(0.0, abs=1e-9)
+    assert _information('total-correlation', data, method='gaussian') == pytest.approx(expected, abs=1e-9)
+    assert _information('dual-total-correlation', data, method='gaussian') == pytest.approx(expected, abs=1e-9)
+    assert _information('o-information', data, method='gaussian') == pytest.approx(0.0, abs=1e-9)
 
 
 def test_o_information_gaussian_common_driver_is_redundant():
@@ -219,9 +233,9 @@ def test_o_information_gaussian_common_driver_is_redundant():
     rng = np.random.default_rng(4)
     driver = rng.normal(size=4000)
     data = np.column_stack([driver + 0.3 * rng.normal(size=driver.size) for _ in range(3)])
-    gaussian = _information('o-information', data, estimator='gaussian')
+    gaussian = _information('o-information', data, method='gaussian')
     assert gaussian > 0.5
-    assert _information('o-information', data, estimator='knn') == pytest.approx(gaussian, abs=0.15)
+    assert _information('o-information', data, method='knn') == pytest.approx(gaussian, abs=0.15)
 
 
 def test_o_information_gaussian_sum_is_synergistic():
@@ -229,13 +243,13 @@ def test_o_information_gaussian_sum_is_synergistic():
     rng = np.random.default_rng(5)
     first, second = rng.normal(size=(2, SAMPLES))
     data = np.column_stack([first, second, first + second + 0.1 * rng.normal(size=SAMPLES)])
-    assert _information('o-information', data, estimator='gaussian') < -0.5
+    assert _information('o-information', data, method='gaussian') < -0.5
 
 
-def test_total_correlation_unknown_estimator():
-    """Test that an unknown estimator raises an error naming the known ones."""
+def test_total_correlation_unknown_method():
+    """Test that an unknown method raises an error naming the known ones."""
     with pytest.raises(AnalysisError, match='plugin, gaussian, knn'):
-        information([0, 1, 0, 1], kind='total-correlation', estimator='binned')
+        information([0, 1, 0, 1], kind='total-correlation', kind_params={'method': 'binned'})
 
 
 def test_unknown_kind_lists_the_kinds():
@@ -246,18 +260,20 @@ def test_unknown_kind_lists_the_kinds():
 
 def test_ignored_settings_are_rejected():
     """Test that a setting the kind or the symbolization does not read raises an error naming it."""
-    with pytest.raises(AnalysisError, match='does not read lag'):
-        information([0, 1, 0, 1], kind='mutual', lag=2)
-    with pytest.raises(AnalysisError, match='does not read bins'):
-        information([0, 1, 0, 1], kind='mutual', bins=4)
-    with pytest.raises(AnalysisError, match='does not read symbols'):
+    with pytest.raises(AnalysisError, match="does not read 'lag'"):
+        information([0, 1, 0, 1], kind='mutual', kind_params={'lag': 2})
+    with pytest.raises(AnalysisError, match="does not read 'order'"):
+        information([0, 1, 0, 1], symbols='bins', symbols_params={'order': 4})
+    with pytest.raises(AnalysisError, match='but no symbols'):
+        information([0, 1, 0, 1], symbols_params={'n_bins': 4})
+    with pytest.raises(AnalysisError, match='not symbols'):
         information([0, 1, 0, 1], kind='kl-divergence', symbols='bins')
 
 
 def test_negative_history_is_rejected():
     """Test that a history below 1 raises an error naming it."""
     with pytest.raises(AnalysisError, match='history=0'):
-        information([0, 1, 0, 1], kind='transfer', history=0)
+        information([0, 1, 0, 1], kind='transfer', kind_params={'history': 0})
 
 
 def test_result_is_frozen():

@@ -88,7 +88,7 @@ def test_two_time_correlation_aging_on_two_domains():
     quenches = [system.set_params(random_state=seed).prepare().simulate(until=400, dt=1) for seed in range(4, 8)]
     runs = [quench.get_lattice('spins.spin') for quench in quenches]
     waiting, lags = [50, 100, 200], np.arange(0, 200)
-    ising = correlation(np.stack(runs), kind='two-time', waiting=waiting, lags=lags)
+    ising = correlation(np.stack(runs), kind='two-time', kind_params={'waiting': waiting, 'lags': lags})
     horizon = 1000.0
     renewals = _trap_renewals(np.random.default_rng(1), 20_000, horizon)
     grid = np.arange(0, 1001, 5.0)

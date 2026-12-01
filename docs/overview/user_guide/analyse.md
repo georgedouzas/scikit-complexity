@@ -230,8 +230,8 @@ lynx = np.array(
     + [8.0, 12.3, 19.5, 45.7, 51.1, 29.7, 15.8, 9.7, 10.1, 8.6]
 )
 records = np.column_stack([hares, lynx])
-model = spectrum(system.prepare().simulate(until=200, dt=0.1), dt=0.1)
-data = spectrum(records, dt=1.0)
+model = spectrum(system.prepare().simulate(until=200, dt=0.1), kind_params={'dt': 0.1})
+data = spectrum(records, kind_params={'dt': 1.0})
 [round(float(1 / result.frequencies[result.power[0].argmax()]), 2) for result in (model, data)]
 ```
 
@@ -505,7 +505,7 @@ sample = entropy(rng.standard_normal(2000), kind='sample', kind_params={'dimensi
 plane = complexity(rng.standard_normal(20_000), dimension=4)
 x = rng.standard_normal(5000)
 y = np.concatenate([[0.0], 0.8 * x[:-1]]) + 0.6 * rng.standard_normal(5000)
-transfer = information(np.column_stack([x, y]), kind='transfer', estimator='knn', base=math.e)
+transfer = information(np.column_stack([x, y]), kind='transfer', kind_params={'method': 'knn'}, base=math.e)
 (
     renyi.entropy.round(3).tolist(),
     sample.entropy.round(1).tolist(),
@@ -549,7 +549,9 @@ xor = np.column_stack([bits, bits[:, 0] ^ bits[:, 1]])
 gate = np.column_stack([bits, bits[:, 0] & bits[:, 1]])
 parts = partial_information(gate)
 measure = bind_analysis(information, kind='o-information')
-test = surrogate_test(xor, analysis=measure, attribute='information', n=19, alternative='less', random_state=0)
+test = surrogate_test(
+    xor, analysis=measure, attribute='information', n_surrogates=19, alternative='less', random_state=0
+)
 synergy = information(xor, kind='o-information').information
 round(synergy, 2), round(parts.redundancy, 2), round(parts.synergy, 2), test.p_value
 ```
@@ -585,8 +587,8 @@ from skcomplex.core.analysis import emergence, epsilon_machine
 
 parity = rng.integers(0, 2, (5000, 4))
 parity[:, -1] = (parity[:, :-1].sum(axis=1) + np.arange(5000) // 100) % 2
-criteria = emergence(parity, kind='criteria', partition=lambda micro: micro.sum(axis=1) % 2)
-closure = emergence(rng.integers(0, 4, 5000), kind='closure', partition=[0, 0, 1, 1])
+criteria = emergence(parity, kind='criteria', kind_params={'partition': lambda micro: micro.sum(axis=1) % 2})
+closure = emergence(rng.integers(0, 4, 5000), kind='closure', kind_params={'partition': [0, 0, 1, 1]})
 golden = [1]
 for _ in range(20_000):
     golden.append(1 if golden[-1] == 0 else int(rng.random() < 0.5))
@@ -626,7 +628,7 @@ points = np.random.default_rng(1).random((3000, 2))
 dimension = round(scaling(points, kind='correlation-dimension').exponent, 1)
 kaplan_yorke = round(lyapunov([0.906, 0.0, -14.572]).kaplan_yorke_dimension, 2)
 chain = ergodicity(lambda x: 4 * x * (1 - x), kind='ulam', edges=np.linspace(0, 1, 21), samples=200)
-sine = embedding(np.sin(np.arange(1000) * 0.1), delay=15, dimension=2).points
+sine = embedding(np.sin(np.arange(1000) * 0.1), delay=15, kind_params={'dimension': 2}).points
 dimension, kaplan_yorke, chain.density.round(1)[:3].tolist(), round(recurrence(sine).determinism, 2)
 ```
 
@@ -934,9 +936,10 @@ threshold 0.15 of the ratio of the infection rate to the recovery rate.
 
 `correlation_network` builds a network from many series, one node per series and one link per significant
 correlation, as for stocks, brain regions, or climate grid points. Its `method` is `'pearson'`, `'spearman'`, or
-`'kendall'`, and its `correction` of the p-values of all pairs is `'benjamini-hochberg'`, `'bonferroni'`, or `None`.
-`backbone='spanning-tree'` keeps instead the maximum spanning tree of the correlations, and `backbone='disparity'` the
-pairs the disparity filter finds significant at `level`. Its `graph` carries the absolute correlation as `weight`.
+`'kendall'`, and the `correction` in `kind_params` of the p-values of all pairs is `'benjamini-hochberg'`,
+`'bonferroni'`, or `None`. `kind='spanning-tree'` keeps instead the maximum spanning tree of the correlations, and
+`kind='disparity'` the pairs the disparity filter finds significant at `alpha`. Its `graph` carries the absolute
+correlation as `weight`.
 
 ```python
 import numpy as np

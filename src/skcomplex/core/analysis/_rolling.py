@@ -24,16 +24,13 @@ MIN_WINDOW = 3
 class RollingResult:
     """A result of `rolling`, a statistic in rolling windows and its trend.
 
-    It holds the series, the statistic of every window set at its last sample, and the trend of the statistic, such as
-    a trend of 1 for a variance that grows in every window. It reports the early warnings of a lake that turns turbid,
-    a market that crashes, or a climate that shifts.
+    It holds the statistic of every window set at its last sample, and the trend of the statistic, such as a trend of
+    1 for a variance that grows in every window. It reports the early warnings of a lake that turns turbid, a market
+    that crashes, or a climate that shifts.
 
     Read more in the user guide, under Analyse.
 
     Args:
-        values:
-            The series, one per column.
-
         labels:
             The label of every series.
 
@@ -52,7 +49,6 @@ class RollingResult:
         [[nan, nan, 0.22, 0.67, 0.89, 1.56]]
     """
 
-    values: Array
     labels: list[str]
     statistic: Array
     trend: Array
@@ -99,7 +95,7 @@ def rolling(
 
     Returns:
         result:
-            The series, the rolling statistic of every series, and its trend.
+            The rolling statistic of every series, and its trend.
 
     Raises:
         AnalysisError:
@@ -126,7 +122,7 @@ def rolling(
         [_rolling(column, window, _statistic, kind, detrend=detrend) for column in series.values.T],
     )
     trend = np.asarray([_trend(row) for row in statistic])
-    return RollingResult(series.values, series.labels, statistic, trend)
+    return RollingResult(series.labels, statistic, trend)
 
 
 def _reddening(segment: Array) -> float:

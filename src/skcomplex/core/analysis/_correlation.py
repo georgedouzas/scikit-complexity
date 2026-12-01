@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 import numpy as np
@@ -17,7 +17,7 @@ from ..types import Array
 from ._base import (
     STEP_TOLERANCE,
     _check_choice,
-    _check_settings,
+    _get_kind_params,
     _read_fields,
     _read_real,
     _read_series,
@@ -29,15 +29,14 @@ from .types import DataSource
 
 MIN_LINE_POINTS = 2
 MIN_FIT_POINTS = 3
-KINDS = ('auto', 'two-time', 'function', 'length', 'overlap')
-METHODS = ('moment', 'fit')
-SETTINGS = {
-    'auto': {'max_lag', 'dt'},
-    'two-time': {'waiting', 'lags', 'connected'},
-    'function': {'max_distance'},
-    'length': {'method', 'spacing', 'frames'},
-    'overlap': set(),
+KINDS: dict[str, dict[str, object]] = {
+    'auto': {'max_lag': None, 'dt': None},
+    'two-time': {'waiting': None, 'lags': None, 'connected': False},
+    'function': {'max_distance': None},
+    'length': {'method': 'moment', 'spacing': 1.0, 'per_frame': False},
+    'overlap': {},
 }
+METHODS = ('moment', 'fit')
 MOMENT_ITERATIONS = 8
 REPLICAS = 2
 
@@ -53,9 +52,6 @@ class CorrelationResult:
     Read more in the user guide, under Analyse.
 
     Args:
-        values:
-            The series, one per column, the ensemble, the field, or the two configurations.
-
         labels:
             The label of every series, of the ensemble or field, or of the two configurations.
 
@@ -83,11 +79,10 @@ class CorrelationResult:
 
     Examples:
         >>> from skcomplex.core.analysis import correlation
-        >>> correlation([1.0, -1.0, 1.0, -1.0], max_lag=1).correlation.round(2).tolist()
+        >>> correlation([1.0, -1.0, 1.0, -1.0], kind_params={'max_lag': 1}).correlation.round(2).tolist()
         [[1.0, -0.75]]
     """
 
-    values: Array
     labels: list[str]
     lags: Array | None = None
     correlation: Array | None = None
@@ -102,16 +97,8 @@ def correlation(
     source: DataSource,
     *,
     kind: str = 'auto',
+    kind_params: Mapping[str, object] | None = None,
     variables: Sequence[str] | None = None,
-    max_lag: int | None = None,
-    dt: float | None = None,
-    waiting: Sequence[int] | None = None,
-    lags: Sequence[int] | None = None,
-    connected: bool = False,
-    max_distance: int | None = None,
-    method: str = 'moment',
-    spacing: float = 1.0,
-    frames: bool = False,
 ) -> CorrelationResult:
     """Return the correlation of series, of an ensemble at two times, or of a field.
 
@@ -135,45 +122,28 @@ def correlation(
             gives how far the correlation of a field reaches, by the `'moment'` fit of the Ornstein-Zernike form or the
             `'fit'` of `C(r) ~ r^-a exp(-r / xi)`. `'overlap'` gives `q = <s_i t_i>` of two configurations of the same
             sites, 1 for equal and near 0 for unrelated ones. The field kinds read the last frame of a trajectory, or
-            every frame when `frames` is true.
+            every frame of `'length'` when `per_frame` is true.
+
+        kind_params:
+            The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. `max_lag` is the
+            largest lag in steps, or `None` for half the series length, and `dt` the time between the samples of an
+            array, or `None` for 1, a trajectory giving its own step. `waiting` holds the waiting times `t_w` and
+            `lags` the lags `tau`, both in frames, and `connected` says whether to subtract the product of the means
+            at the two times. `max_distance` is the largest distance in cells, or `None` for half the smallest side.
+            `method` is the method of the correlation length, `'moment'` or `'fit'`, `spacing` the distance between
+            neighbouring sites, and `per_frame` whether the first axis of an array indexes frames, and whether to read
+            every frame of a trajectory, giving one length per frame.
 
         variables:
             The variables of a trajectory to read, or `None` for every scalar series, or the first field for a field.
 
-        max_lag:
-            The largest lag in steps, or `None` for half the series length.
-
-        dt:
-            The time between the samples of an array, or `None` for 1. A trajectory gives its own step.
-
-        waiting:
-            The waiting times `t_w` in frames.
-
-        lags:
-            The lags `tau` in frames.
-
-        connected:
-            Whether to subtract the product of the means at the two times.
-
-        max_distance:
-            The largest distance in cells, or `None` for half the smallest side.
-
-        method:
-            The method of the correlation length, `'moment'` or `'fit'`.
-
-        spacing:
-            The distance between neighbouring sites.
-
-        frames:
-            Whether the first axis of an array indexes frames, and whether to read every frame of a trajectory.
-
     Returns:
         result:
-            The data read and its correlation.
+            The correlation of the data.
 
     Raises:
         AnalysisError:
-            The kind or method is unknown, a setting the kind does not read is changed, a setting the kind needs is
+            The kind or method is unknown, a setting the kind does not read is given, a setting the kind needs is
             missing, a setting is not positive, or `dt` differs from the step of a trajectory.
 
     See Also:
@@ -186,27 +156,13 @@ def correlation(
         0.5
     """
     _validate_source(correlation, source)
-    _check_choice('correlation', 'kind', kind, KINDS)
-    _check_choice('correlation', 'method', method, METHODS)
-    _check_settings(
-        correlation,
-        'kind',
-        SETTINGS[kind] | {'variables'},
-        kind=kind,
-        variables=variables,
-        max_lag=max_lag,
-        dt=dt,
-        waiting=waiting,
-        lags=lags,
-        connected=connected,
-        max_distance=max_distance,
-        method=method,
-        spacing=spacing,
-        frames=frames,
-    )
-    if kind == 'two-time' and (waiting is None or lags is None):
-        error_msg = 'correlation of kind two-time needs waiting times and lags. Give both in frames.'
+    params = _get_kind_params('correlation', kind, kind_params, KINDS)
+    if kind == 'length':
+        _check_choice('correlation', 'method', params['method'], METHODS)
+    if kind == 'two-time' and (params['waiting'] is None or params['lags'] is None):
+        error_msg = 'correlation of kind two-time needs waiting times and lags. Give both in frames in kind_params.'
         raise AnalysisError(error_msg)
+    dt, spacing = params.get('dt'), params.get('spacing', 1.0)
     if (dt is not None and dt <= 0) or spacing <= 0:
         error_msg = f'correlation has dt={dt!r} and spacing={spacing!r}. Use positive values.'
         raise AnalysisError(error_msg)
@@ -214,33 +170,33 @@ def correlation(
         series = _read_series(source, variables)
         step = _read_step(source, series, dt)
         values = series.values
-        autocorrelation = np.asarray([_autocorrelation(column, max_lag) for column in values.T])
+        autocorrelation = np.asarray([_autocorrelation(column, params['max_lag']) for column in values.T])
         return CorrelationResult(
-            values,
             series.labels,
             lags=np.asarray(np.arange(autocorrelation.shape[1]) * step, dtype=float),
             correlation=autocorrelation,
             time=np.asarray([_autocorrelation_time(column, step) for column in values.T]),
         )
     name = variables[0] if variables else None
-    if kind == 'two-time' and waiting is not None and lags is not None:
+    if kind == 'two-time':
         ensemble = np.asarray(source, dtype=float)
-        two_time = _two_time_correlation(ensemble, waiting, lags, connected=connected)
-        return CorrelationResult(ensemble, [name or 'ensemble'], correlation=two_time)
+        two_time = _two_time_correlation(ensemble, params['waiting'], params['lags'], connected=params['connected'])
+        return CorrelationResult([name or 'ensemble'], correlation=two_time)
     if kind == 'overlap':
         replicas = _read_replicas(source, name)
         product = replicas[0] * replicas[1]
         overlap = float(product.mean()) if product.ndim == 1 else product.reshape(product.shape[0], -1).mean(axis=1)
-        return CorrelationResult(replicas, ['first', 'second'], overlap=overlap)
+        return CorrelationResult(['first', 'second'], overlap=overlap)
+    per_frame = params.get('per_frame', False)
     field = _read_fields(source, name)
-    if isinstance(source, TrajectoryResult) and not frames:
+    if isinstance(source, TrajectoryResult) and not per_frame:
         field = field[-1]
     labels = [name or 'field']
     if kind == 'function':
-        distances, curve = _correlation_function(field, max_distance)
-        return CorrelationResult(field, labels, correlation=curve, distances=distances)
-    grids = field if frames else field[None]
-    return CorrelationResult(field, labels, length=_correlation_length(grids, method, spacing))
+        distances, curve = _correlation_function(field, params['max_distance'])
+        return CorrelationResult(labels, correlation=curve, distances=distances)
+    grids = field if per_frame else field[None]
+    return CorrelationResult(labels, length=_correlation_length(grids, params['method'], spacing))
 
 
 def _read_replicas(source: DataSource, name: str | None) -> Array:

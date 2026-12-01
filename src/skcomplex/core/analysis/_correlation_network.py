@@ -5,7 +5,7 @@
 
 import itertools
 import warnings
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 import networkx as nx
@@ -14,13 +14,16 @@ from scipy import stats
 
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..types import Array
-from ._base import _check_choice, _check_settings, _read_real, _read_series, _validate_source
+from ._base import _check_choice, _get_kind_params, _read_real, _read_series, _validate_source
 from .types import DataSource
 
 METHODS = ('pearson', 'spearman', 'kendall')
 CORRECTIONS = ('bonferroni', 'benjamini-hochberg')
-BACKBONES = ('spanning-tree', 'disparity')
-SETTINGS = {None: {'level', 'correction'}, 'spanning-tree': set(), 'disparity': {'level'}}
+KINDS: dict[str, dict[str, object]] = {
+    'significance': {'alpha': 0.05, 'correction': 'benjamini-hochberg'},
+    'spanning-tree': {},
+    'disparity': {'alpha': 0.05},
+}
 
 
 @dataclass(frozen=True)
@@ -45,7 +48,7 @@ class CorrelationNetworkResult:
             The two sided p-value of every pair, of the same shape, `nan` on the diagonal.
 
         threshold:
-            The p-value below which a pair is a link, or `nan` for a backbone.
+            The p-value below which a pair is a link, for `'significance'`, or `nan` for a backbone.
 
         links:
             The kept pairs as `(source, target)` tuples of labels, the source before the target in label order.
@@ -77,11 +80,10 @@ class CorrelationNetworkResult:
 def correlation_network(
     source: DataSource,
     *,
-    method: str = 'pearson',
+    kind: str = 'significance',
+    kind_params: Mapping[str, object] | None = None,
     variables: Sequence[str] | None = None,
-    level: float = 0.05,
-    correction: str | None = 'benjamini-hochberg',
-    backbone: str | None = None,
+    method: str = 'pearson',
 ) -> CorrelationNetworkResult:
     """Return the network of the significant correlations of many series.
 
@@ -98,25 +100,24 @@ def correlation_network(
         source:
             The trajectory, or an array with one row per time and one column per series.
 
-        method:
-            The correlation, `'pearson'`, `'spearman'` of the ranks, or `'kendall'` of the concordant pairs. Kendall
-            loops over all pairs and suits tens of series.
+        kind:
+            The links to keep. `'significance'` keeps the pairs whose correlation is significant after a correction
+            over all pairs, `'spanning-tree'` the maximum spanning tree of the signed correlations, and `'disparity'`
+            the pairs that the disparity filter of Serrano, Boguñá, and Vespignani keeps at `alpha` for one of their
+            ends. The disparity filter keeps few links of a dense network with even weights.
+
+        kind_params:
+            The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. `alpha` is the
+            significance level of the links or of the disparity filter. `correction` is the correction of the p-values
+            over all pairs, `'bonferroni'`, `'benjamini-hochberg'`, or `None` for `alpha` itself. Bonferroni bounds the
+            chance of any false link, and Benjamini and Hochberg the share of false links among the kept ones.
 
         variables:
             The series of a trajectory, or the labels of the columns of an array, or `None` for every scalar series.
 
-        level:
-            The significance level of the links, or of the disparity filter.
-
-        correction:
-            The correction of the p-values over all pairs, `'bonferroni'`, `'benjamini-hochberg'`, or `None` for the
-            level itself. Bonferroni bounds the chance of any false link, and Benjamini and Hochberg the share of false
-            links among the kept ones.
-
-        backbone:
-            `None` for the corrected links, `'spanning-tree'` for the maximum spanning tree of the signed correlations,
-            or `'disparity'` for the pairs that the disparity filter of Serrano, Boguñá, and Vespignani keeps at
-            `level` for one of their ends. The disparity filter keeps few links of a dense network with even weights.
+        method:
+            The correlation, `'pearson'`, `'spearman'` of the ranks, or `'kendall'` of the concordant pairs. Kendall
+            loops over all pairs and suits tens of series.
 
     Returns:
         result:
@@ -124,7 +125,7 @@ def correlation_network(
 
     Raises:
         AnalysisError:
-            The method, correction, or backbone is unknown, or a setting the backbone does not read is changed.
+            The kind, method, or correction is unknown, or a setting the kind does not read is given.
 
     See Also:
         correlation: Correlates one series with itself.
@@ -138,29 +139,20 @@ def correlation_network(
         [('0', '1')]
     """
     _validate_source(correlation_network, source)
+    params = _get_kind_params('correlation_network', kind, kind_params, KINDS)
     _check_choice('correlation_network', 'method', method, METHODS)
-    _check_choice('correlation_network', 'correction', correction, (*CORRECTIONS, None))
-    _check_choice('correlation_network', 'backbone', backbone, (*BACKBONES, None))
-    _check_settings(
-        correlation_network,
-        'backbone',
-        SETTINGS[backbone] | {'method', 'variables'},
-        backbone=backbone,
-        method=method,
-        variables=variables,
-        level=level,
-        correction=correction,
-    )
+    if kind == 'significance':
+        _check_choice('correlation_network', 'correction', params['correction'], (*CORRECTIONS, None))
     series = _read_series(source, variables)
     values = _read_real(series.values, 'series')
     values = values[~np.isnan(values).any(axis=1)]
     strengths, p_values = _correlate(values, method)
-    if backbone == 'spanning-tree':
+    if kind == 'spanning-tree':
         pairs, threshold = _spanning_tree(strengths), float('nan')
-    elif backbone == 'disparity':
-        pairs, threshold = _disparity(strengths, level), float('nan')
+    elif kind == 'disparity':
+        pairs, threshold = _disparity(strengths, params['alpha']), float('nan')
     else:
-        pairs, threshold = _significant(p_values, level, correction)
+        pairs, threshold = _significant(p_values, params['alpha'], params['correction'])
     labels = series.labels
     graph = nx.Graph()
     graph.add_nodes_from(labels)

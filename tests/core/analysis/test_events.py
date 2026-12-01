@@ -218,7 +218,7 @@ def test_activity_spectrum_of_a_sandpile():
     records = SandpileSystem((50, 50), random_state=0).prepare().simulate(until=100_000, dt=100_000).events
     activity = _events('activity', records)
     assert activity.values.shape[0] == sum(record.duration for record in records) + len(records)
-    power = spectrum(activity.values[:, 0], segment_length=8192)
+    power = spectrum(activity.values[:, 0], kind_params={'segment_length': 8192})
     low = power.power[0][(power.frequencies > 1e-3) & (power.frequencies < 2e-3)].mean()
     high = power.power[0][(power.frequencies > 1e-1) & (power.frequencies < 2e-1)].mean()
     assert low > 10 * high

@@ -39,7 +39,7 @@ activity.set_xlabel('step')
 activity.set_ylabel('share of cells that advance')
 activity.set_title('Activity rises as the spirals take over')
 for step in (0, 20, 60, 300):
-    phase = correlation(np.cos(2 * np.pi * levels[step] / 14), kind='function', max_distance=40)
+    phase = correlation(np.cos(2 * np.pi * levels[step] / 14), kind='function', kind_params={'max_distance': 40})
     reach.plot(phase.distances, phase.correlation, label=f'step {step}')
 reach.axhline(0.0, color='gray', linewidth=0.8)
 reach.set_xlabel('distance (cells)')

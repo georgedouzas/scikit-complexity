@@ -37,7 +37,7 @@ edges, density = histogram.edges, histogram.density
 variance = sigma**2 / (2 * lam)
 grid = np.linspace(edges[0], edges[-1], 200)
 fig, (memory, distribution_axes) = plt.subplots(1, 2, figsize=(10, 4))
-autocorrelation = correlation(anomaly, max_lag=79).correlation[0]
+autocorrelation = correlation(anomaly, kind_params={'max_lag': 79}).correlation[0]
 memory.plot(lags, autocorrelation, label='simulation')
 memory.plot(lags, np.exp(-lam * lags), color='black', linestyle='--', label='exp(-lam t)')
 memory.set_xlabel('lag')

@@ -33,7 +33,7 @@ trajectory = HodgepodgeSystem(random_state=0).prepare().simulate(until=600, obse
 fields = trajectory.get_lattice('cells.level')[300:]
 levels = fields.reshape(len(fields), -1)
 cells = levels[:, ::7]
-correlations = correlation(cells, max_lag=60).correlation.mean(axis=0)
+correlations = correlation(cells, kind_params={'max_lag': 60}).correlation.mean(axis=0)
 period = np.argmax(correlations[5:]) + 5
 fig, (cell, lags) = plt.subplots(1, 2, figsize=(10, 4))
 for index in (2020, 5070, 8030):

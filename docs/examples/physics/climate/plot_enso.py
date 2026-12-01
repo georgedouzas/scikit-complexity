@@ -32,7 +32,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 anomaly = trajectory.get_values('pacific.T')
 shift = int(6.0 / 0.5)
 settled = slice(len(anomaly) // 2, None)
-power = spectrum(anomaly[settled], dt=0.5)
+power = spectrum(anomaly[settled], kind_params={'dt': 0.5})
 frequencies, density = power.frequencies, power.power[0]
 peak = frequencies[1:][np.argmax(density[1:])]
 fig, (loop, spectrum_axes) = plt.subplots(1, 2, figsize=(10, 4))

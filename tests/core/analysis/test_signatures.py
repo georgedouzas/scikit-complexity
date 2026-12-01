@@ -22,7 +22,7 @@ def test_signature_result_holds_a_figure_with_linear_axes_by_default():
     """Test that a signature keeps its curves, states no values, and draws lines on linear axes by default."""
     curves = {'x': (np.arange(3.0), np.ones(3))}
     signature = SignatureResult(DataKind.SERIES, 'Series', 'time', 'x', curves)
-    assert (signature.xscale, signature.yscale, signature.points, signature.values) == ('linear', 'linear', False, {})
+    assert (signature.xscale, signature.yscale, signature.scatter, signature.values) == ('linear', 'linear', False, {})
     with pytest.raises(dataclasses.FrozenInstanceError):
         signature.title = 'Other'
 
@@ -43,9 +43,9 @@ def test_signature_analysis_of_a_series():
 
 
 def test_signature_analysis_of_a_map():
-    """Test that a map gives its return map as points."""
+    """Test that a map gives its return map as markers."""
     (signature,) = _signatures(LogisticMapSystem().prepare().simulate(100))
-    assert signature.points
+    assert signature.scatter
     assert signature.title == 'Return map'
 
 

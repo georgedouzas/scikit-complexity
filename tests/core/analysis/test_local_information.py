@@ -7,24 +7,24 @@ from skcomplex.core.analysis import entropy, information, local_information
 from skcomplex.core.errors import AnalysisError
 
 
-def _local(kind: str, source: object, **settings: object) -> np.ndarray:
+def _local(kind: str, source: object, method: str = 'plugin', **settings: object) -> np.ndarray:
     """Return the local information of a source for one kind."""
-    return local_information(source, kind=kind, **settings).information
+    return local_information(source, kind=kind, kind_params=settings, method=method).information
 
 
 def _global(kind: str, source: object, **settings: object) -> np.ndarray | float:
     """Return the global information of a source for one kind."""
-    return information(source, kind=kind, **settings).information
+    return information(source, kind=kind, kind_params=settings).information
 
 
 def test_local_mutual_information_gaussian_mean_is_global():
     """Test that the mean local mutual information of correlated Gaussians equals the global one within 1e-9."""
     rng = np.random.default_rng(0)
     data = rng.multivariate_normal([0.0, 0.0], [[1.0, 0.7], [0.7, 1.0]], 50_000)
-    local = _local('mutual', data, estimator='gaussian')
+    local = _local('mutual', data, method='gaussian')
     assert local.shape == (2, 2, 50_000)
     assert np.isnan(local[0, 0]).all()
-    expected = _global('total-correlation', data, estimator='gaussian')
+    expected = _global('total-correlation', data, method='gaussian')
     assert local[0, 1].mean() == pytest.approx(expected, abs=1e-9)
 
 
@@ -48,7 +48,7 @@ def test_local_entropy_gaussian_mean_is_differential_entropy():
     """Test that the mean local entropy of a Gaussian sample is the entropy of the fitted Gaussian."""
     values = np.random.default_rng(3).normal(0.0, 2.0, 10_000)
     expected = np.log2(2 * np.pi * np.e * values.var()) / 2
-    assert _local('entropy', values, estimator='gaussian')[0].mean() == pytest.approx(expected, abs=1e-9)
+    assert _local('entropy', values, method='gaussian')[0].mean() == pytest.approx(expected, abs=1e-9)
 
 
 @pytest.mark.parametrize(('history', 'lag'), [(1, 1), (2, 1), (1, 3)])
@@ -71,18 +71,18 @@ def test_local_transfer_entropy_gaussian_detects_coupling():
     target = np.zeros(5000)
     for t in range(1, 5000):
         target[t] = 0.5 * target[t - 1] + 0.8 * source[t - 1] + 0.3 * rng.normal()
-    local = _local('transfer', np.column_stack([source, target]), estimator='gaussian')
+    local = _local('transfer', np.column_stack([source, target]), method='gaussian')
     assert local[0, 1].mean() > 1.0
     assert local[1, 0].mean() == pytest.approx(0.0, abs=0.01)
 
 
-def test_local_entropy_unknown_estimator():
-    """Test that an unknown estimator raises an error naming the known ones."""
+def test_local_entropy_unknown_method():
+    """Test that an unknown method raises an error naming the known ones."""
     with pytest.raises(AnalysisError, match='plugin, gaussian'):
-        local_information([0, 1, 0, 1], estimator='knn')
+        local_information([0, 1, 0, 1], method='knn')
 
 
 def test_local_entropy_ignores_lag():
-    """Test that the local entropy rejects a changed lag, which only the transfer entropy reads."""
-    with pytest.raises(AnalysisError, match='does not read lag'):
-        local_information([0, 1, 0, 1], kind='entropy', lag=2)
+    """Test that the local entropy rejects a lag, which only the transfer entropy reads."""
+    with pytest.raises(AnalysisError, match="does not read 'lag'"):
+        local_information([0, 1, 0, 1], kind='entropy', kind_params={'lag': 2})

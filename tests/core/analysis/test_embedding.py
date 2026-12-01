@@ -9,8 +9,10 @@ from skcomplex.core.errors import AnalysisError
 
 
 def _embedding(kind: str, source: object, **settings: object) -> EmbeddingResult:
-    """Return the embedding analysis of a source for one kind, run."""
-    return embedding(source, kind=kind, **settings)
+    """Return the embedding analysis of a source for one kind, the kind settings apart from the shared ones."""
+    names = ('delay', 'max_delay', 'max_dimension', 'n_bins')
+    shared = {name: settings.pop(name) for name in names if name in settings}
+    return embedding(source, kind=kind, kind_params=settings, **shared)
 
 
 def _lorenz_states(rho: float, step: float, duration: float) -> np.ndarray:
@@ -69,5 +71,5 @@ def test_unknown_kind_and_ignored_setting():
     """Test that an unknown kind and a setting the kind ignores raise errors."""
     with pytest.raises(AnalysisError, match='delay, false-nearest-neighbors'):
         embedding([0, 1, 0, 1], kind='unknown')
-    with pytest.raises(AnalysisError, match='does not read ratio'):
-        embedding([0, 1, 0, 1], kind='delay', ratio=5.0)
+    with pytest.raises(AnalysisError, match="does not read 'ratio'"):
+        embedding([0, 1, 0, 1], kind='delay', kind_params={'ratio': 5.0})

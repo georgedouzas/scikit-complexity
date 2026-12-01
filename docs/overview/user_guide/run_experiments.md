@@ -133,7 +133,7 @@ setting `dt` gives the spectrum the time between frames, so its frequencies are 
 ```python continuation
 from skcomplex.core.analysis import bind_analysis, spectrum
 
-rhythm = bind_analysis(spectrum, variables=['prey.x'], dt=0.5)
+rhythm = bind_analysis(spectrum, variables=['prey.x'], kind_params={'dt': 0.5})
 cycles = sweep(system, {'r': [0.45, 0.65]}, until=60, dt=0.5, analyses=[rhythm])
 [round(float(1 / row['spectrum.frequencies'][row['spectrum.power'][0].argmax()]), 1) for row in cycles.rows]
 ```

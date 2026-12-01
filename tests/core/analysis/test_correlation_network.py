@@ -89,7 +89,7 @@ def test_bonferroni_threshold():
     """Test that Bonferroni over 20 series sets the threshold 0.05 over 190 and keeps only pairs below it."""
     rng = np.random.default_rng(0)
     values = rng.standard_normal((300, 20)) + 0.4 * rng.standard_normal((300, 1))
-    result = correlation_network(values, correction='bonferroni', level=0.05)
+    result = correlation_network(values, kind_params={'correction': 'bonferroni', 'alpha': 0.05})
     assert result.threshold == pytest.approx(0.05 / 190)
     assert result.links
     assert all(result.graph.edges[link]['p_value'] < result.threshold for link in result.links)
@@ -110,7 +110,7 @@ def test_benjamini_hochberg_links_match_scipy():
 def test_independent_series_rarely_link():
     """Test that independent white noise series hold a Bonferroni link in at most a tenth of the networks."""
     networks = [np.random.default_rng(seed).standard_normal((1000, 20)) for seed in range(200)]
-    linked = [bool(correlation_network(values, correction='bonferroni').links) for values in networks]
+    linked = [bool(correlation_network(values, kind_params={'correction': 'bonferroni'}).links) for values in networks]
     assert np.mean(linked) <= 0.1
 
 
@@ -118,7 +118,7 @@ def test_corrections_are_nested():
     """Test that Bonferroni links are Benjamini-Hochberg links, which are uncorrected links."""
     values = _mixed()
     none, hochberg, bonferroni = (
-        set(correlation_network(values, correction=correction).links)
+        set(correlation_network(values, kind_params={'correction': correction}).links)
         for correction in (None, 'benjamini-hochberg', 'bonferroni')
     )
     assert bonferroni <= hochberg <= none
@@ -127,7 +127,7 @@ def test_corrections_are_nested():
 
 def test_spanning_tree_of_two_groups():
     """Test that the spanning tree of two groups holds 9 links, of which one joins the groups."""
-    result = correlation_network(_two_groups(), backbone='spanning-tree')
+    result = correlation_network(_two_groups(), kind='spanning-tree')
     assert len(result.links) == 9
     assert sum(_crosses(link) for link in result.links) == 1
     assert nx.is_tree(result.graph)
@@ -136,14 +136,14 @@ def test_spanning_tree_of_two_groups():
 
 def test_disparity_filter_of_two_groups():
     """Test that the disparity backbone of two groups at level 0.2 holds the pairs within a group only."""
-    result = correlation_network(_two_groups(), backbone='disparity', level=0.2)
+    result = correlation_network(_two_groups(), kind='disparity', kind_params={'alpha': 0.2})
     assert len(result.links) == 20
     assert not any(_crosses(link) for link in result.links)
 
 
 def test_disparity_significance():
     """Test that a pair is a disparity link exactly when its significance is below the level at one end."""
-    result = correlation_network(_mixed(), backbone='disparity', level=0.3)
+    result = correlation_network(_mixed(), kind='disparity', kind_params={'alpha': 0.3})
     weights = np.abs(result.strengths) - np.eye(len(result.labels))
     sums = weights.sum(axis=1)
     alphas = (1 - weights / sums[:, None]) ** (len(result.labels) - 2)
@@ -156,16 +156,16 @@ def test_disparity_significance():
     assert expected
 
 
-def test_spanning_tree_does_not_read_the_level():
-    """Test that the spanning tree with a level raises an error that names the level."""
-    with pytest.raises(AnalysisError, match='does not read level'):
-        correlation_network(_mixed(), backbone='spanning-tree', level=0.01)
+def test_spanning_tree_does_not_read_the_alpha():
+    """Test that the spanning tree with a significance level raises an error that names it."""
+    with pytest.raises(AnalysisError, match="does not read 'alpha'"):
+        correlation_network(_mixed(), kind='spanning-tree', kind_params={'alpha': 0.01})
 
 
 def test_disparity_does_not_read_the_correction():
     """Test that the disparity filter with a correction raises an error that names the correction."""
-    with pytest.raises(AnalysisError, match='does not read correction'):
-        correlation_network(_mixed(), backbone='disparity', correction='bonferroni')
+    with pytest.raises(AnalysisError, match="does not read 'correction'"):
+        correlation_network(_mixed(), kind='disparity', kind_params={'correction': 'bonferroni'})
 
 
 def test_missing_values_and_constant_series():
@@ -176,6 +176,6 @@ def test_missing_values_and_constant_series():
     dropped = correlation_network(np.delete(values, 3, axis=0))
     assert np.array_equal(correlation_network(gapped).strengths, dropped.strengths)
     values[:, 0] = 1.0
-    result = correlation_network(values, correction=None)
+    result = correlation_network(values, kind_params={'correction': None})
     assert np.isnan(result.strengths[0, 1:]).all()
     assert result.graph.degree['0'] == 0

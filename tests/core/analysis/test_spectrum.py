@@ -11,8 +11,8 @@ from ..engine.compile.conftest import phase_system
 
 
 def _spectrum(kind: str, source: object, **settings: object) -> SpectrumResult:
-    """Return the spectrum analysis of a source for one kind, run."""
-    return spectrum(source, kind=kind, **settings)
+    """Return the spectrum analysis of a source for one kind."""
+    return spectrum(source, kind=kind, kind_params=settings)
 
 
 def test_power_spectrum_of_a_sine():
@@ -42,8 +42,8 @@ def test_unknown_kind_and_ignored_setting():
     """Test that an unknown kind and a setting the kind ignores raise errors."""
     with pytest.raises(AnalysisError, match='power, structure-factor'):
         spectrum(np.zeros(10), kind='unknown')
-    with pytest.raises(AnalysisError, match='does not read spacing'):
-        spectrum(np.zeros(10), kind='power', spacing=2.0)
+    with pytest.raises(AnalysisError, match="does not read 'spacing'"):
+        spectrum(np.zeros(10), kind='power', kind_params={'spacing': 2.0})
 
 
 def test_power_spectrum_rejects_complex_series():
@@ -64,6 +64,6 @@ def test_power_spectrum_segment_length_sets_the_frequencies():
 def test_power_spectrum_segment_length_checks():
     """Test that a segment of one sample and a segment length of a structure factor raise errors."""
     with pytest.raises(AnalysisError, match='segment_length'):
-        spectrum(np.zeros(10), segment_length=1)
-    with pytest.raises(AnalysisError, match='does not read segment_length'):
-        spectrum(np.zeros((8, 8)), kind='structure-factor', segment_length=16)
+        spectrum(np.zeros(10), kind_params={'segment_length': 1})
+    with pytest.raises(AnalysisError, match="does not read 'segment_length'"):
+        spectrum(np.zeros((8, 8)), kind='structure-factor', kind_params={'segment_length': 16})

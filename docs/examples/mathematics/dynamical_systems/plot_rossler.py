@@ -56,7 +56,7 @@ observer.recording_.flush()
 
 x = RosslerSystem().prepare().simulate(3000).get_values('rossler.x')[400:]
 maxima = x[find_peaks(x)[0]]
-power = spectrum(x, dt=0.05)
+power = spectrum(x, kind_params={'dt': 0.05})
 frequencies, density = power.frequencies, power.power[0]
 fig, (returns, power) = plt.subplots(1, 2, figsize=(10, 4))
 returns.plot(maxima[:-1], maxima[1:], '.', markersize=5)

@@ -75,8 +75,8 @@ class SignatureResult:
         yscale:
             `'linear'` or `'log'`.
 
-        points:
-            Whether the curves are drawn as points rather than lines.
+        scatter:
+            Whether the curves are drawn as markers rather than lines.
 
     See Also:
         signatures: Returns one result per kind of data of a trajectory.
@@ -97,15 +97,15 @@ class SignatureResult:
     values: dict[str, float] = field(default_factory=dict)
     xscale: str = 'linear'
     yscale: str = 'linear'
-    points: bool = False
+    scatter: bool = False
 
 
 @dataclass(frozen=True)
 class SignaturesResult:
     """A result of `signatures`, one default analysis per kind of data.
 
-    It holds the kinds of data of the trajectory, the data read for each, and one figure per kind with its curves,
-    axis labels, title, and values, such as the power spectrum of the series of a Lotka-Volterra run. It gives the
+    It holds the kinds of data of the trajectory and one figure per kind with its curves, axis labels, title, and
+    values, such as the power spectrum of the series of a Lotka-Volterra run. It gives the
     first look at the series of an ecosystem, the jumps of a market, or the field of a chemical pattern.
 
     Read more in the user guide, under Analyse.
@@ -121,24 +121,6 @@ class SignaturesResult:
             One signature per data kind, in the order of `kinds`, each with its kind, title, axis labels and scales,
             curves, and stated values.
 
-        snapshots:
-            The agents of the first group at every frame, for the agents kind.
-
-        frames:
-            The frames of the first lattice state, for the field kind.
-
-        graphs:
-            The network of every frame, for the network kind.
-
-        path:
-            The jump path of the first discrete state, for the path kind.
-
-        jumps:
-            The size of the jumps of that state between frames, for the path kind.
-
-        series:
-            The scalar series, for the series kind.
-
     See Also:
         signatures: Returns this result.
 
@@ -153,12 +135,6 @@ class SignaturesResult:
     kinds: list[DataKind]
     discrete: bool
     signatures: list[SignatureResult]
-    snapshots: _Snapshots | None = None
-    frames: Array | None = None
-    graphs: list[nx.Graph] | None = None
-    path: _JumpPath | None = None
-    jumps: Array | None = None
-    series: _Series | None = None
 
 
 @carry_tags(Tags('analysis', analysis_tags=AnalysisTags('system')))
@@ -180,7 +156,7 @@ def signatures(source: DataSource) -> SignaturesResult:
 
     Returns:
         result:
-            The data of every kind and one signature per kind.
+            The kinds of data and one signature per kind.
 
     Raises:
         AnalysisError:
@@ -225,7 +201,7 @@ def signatures(source: DataSource) -> SignaturesResult:
             found.append(_get_path_signature(path, jumps))
         elif series is not None:
             found.append(_get_series_signature(series, discrete=discrete))
-    return SignaturesResult(kinds, discrete, found, snapshots, frames, graphs, path, jumps, series)
+    return SignaturesResult(kinds, discrete, found)
 
 
 def _get_series_signature(series: _Series, *, discrete: bool) -> SignatureResult:
@@ -239,7 +215,7 @@ def _get_series_signature(series: _Series, *, discrete: bool) -> SignatureResult
     dt = float(np.median(np.diff(times))) if times.size > 1 else 1.0
     if discrete:
         curves = {label: (column[:-1], column[1:]) for label, column in zip(labels, columns.T, strict=True)}
-        return SignatureResult(DataKind.SERIES, 'Return map', 'x(t)', 'x(t + 1)', curves, points=True)
+        return SignatureResult(DataKind.SERIES, 'Return map', 'x(t)', 'x(t + 1)', curves, scatter=True)
     curves = {}
     for label, column in zip(labels, columns.T, strict=True):
         frequencies, density = _power_spectrum(column, dt)

@@ -106,4 +106,4 @@ def test_discovery_lists_only_core_analyses():
 def test_discovery_of_an_array_of_series_lists_the_correlation_network():
     """Test that the series of a plain array offer the correlation network."""
     analyses = _discover(np.random.default_rng(0).standard_normal((100, 4))).analyses['series']
-    assert ('correlation_network', None) in _names(analyses)
+    assert ('correlation_network', 'significance') in _names(analyses)

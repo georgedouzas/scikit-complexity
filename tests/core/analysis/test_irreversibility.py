@@ -184,7 +184,7 @@ def test_fluctuation_dissipation_ratio_in_equilibrium():
     rng = np.random.default_rng(0)
     lags = np.arange(31)
     unperturbed = _ornstein_uhlenbeck(rng, 1031, 0.0, 1000)
-    curves = correlation(unperturbed, kind='two-time', waiting=[100, 1000], lags=lags).correlation
+    curves = correlation(unperturbed, kind='two-time', kind_params={'waiting': [100, 1000], 'lags': lags}).correlation
     perturbed = _ornstein_uhlenbeck(np.random.default_rng(0), 1031, 0.1, 1000)
     ratio = _irreversibility(
         'fluctuation-dissipation',
