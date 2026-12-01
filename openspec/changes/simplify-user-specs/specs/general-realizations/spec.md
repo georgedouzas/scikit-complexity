@@ -39,7 +39,7 @@ term, never by the term of one field.
 - **THEN** each module has importers in at least two fields
 
 #### Scenario: Core features return plain composites
-- **WHEN** a data-driven function of the core, such as `sparse_identification`, returns a fitted system
+- **WHEN** a data-driven experiment of the core, such as `identify`, returns a fitted system
 - **THEN** it is a `System` of core components, and the core imports nothing from `skcomplex.systems.general`
 
 #### Scenario: No engine support in the package

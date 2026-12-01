@@ -1,3 +1,8 @@
+## RENAMED Requirements
+
+- FROM: `### Requirement: Surrogates are analysis functions`
+- TO: `### Requirement: Surrogates are identified by an experiment`
+
 ## MODIFIED Requirements
 
 ### Requirement: Values carry fields and validate when prepared
@@ -66,6 +71,16 @@ code that uses them.
 - **WHEN** a test lists the public classes of `skcomplex.core`
 - **THEN** no engine record, such as the lowered functions, the draw log, or the event records of a run, is among
   them, and every public class that ends with `Spec` is a value that a system, a test, or a document builds or reads
+
+### Requirement: Surrogates are identified by an experiment
+A surrogate SHALL be identified by the experiment `identify` of `skcomplex.core.experiments`, whose `method` is
+`'sindy'`, `'dmd'`, or `'reservoir'` and whose `method_params` holds the settings of the method. It SHALL return a
+dict, as `cross_validate` does, that holds the identified `system`, ready to `prepare` and `simulate`, the fitted values
+of the method, and a `score_<name>` entry per metric of `scoring`.
+
+#### Scenario: Prepare and run
+- **WHEN** a user calls `identify` on the series of a Lotka-Volterra run
+- **THEN** `result['system']` prepares and simulates like a hand-written system, and `result['score_r2']` is a number
 
 ## ADDED Requirements
 

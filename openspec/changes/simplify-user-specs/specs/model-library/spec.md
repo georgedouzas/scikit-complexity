@@ -1,3 +1,8 @@
+## RENAMED Requirements
+
+- FROM: `### Requirement: The next-generation reservoir reuses the analysis readout`
+- TO: `### Requirement: The next-generation reservoir reuses the identified readout`
+
 ## MODIFIED Requirements
 
 ### Requirement: Specific realizations live in the system library
@@ -318,3 +323,12 @@ in `biology.collective_behaviour`, and the region and holonomy scores in their s
 - **WHEN** the banking, Mark-0, and commons systems set parameters from what they read every round
 - **THEN** each uses `PolicyRuleInteraction` of `skcomplex.systems.economics.common.policy`, and its trajectory equals
   the one before the move
+
+### Requirement: The next-generation reservoir reuses the identified readout
+`NextGenerationReservoirSystem` SHALL take its readout from `identify(series, method='reservoir')` with a
+next-generation reservoir and SHALL NOT fit a readout of its own.
+
+#### Scenario: Agreement with the reservoir analysis
+- **WHEN** `NextGenerationReservoirSystem` and the system that `identify` returns are fitted to the same series with the
+  same settings, and both forecast from the end of that series
+- **THEN** their forecasts over one Lyapunov time agree within 1e-6 of the attractor size

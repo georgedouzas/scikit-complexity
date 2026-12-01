@@ -866,6 +866,63 @@ Documented but ignored, for the user to decide:
   experiment of W4 is not built, see the report of 7.3.2.3: the design names it in one line, the three fitting
   analyses return results of different fields, which S4 forbids folding into one union result, and the analysis agent
   of 7.3.2.2 edits the same modules in parallel.
+- **Identification experiment (7.3.2.3, W4).** `identify(data, *, method='sindy', method_params=None, variables=None,
+  scoring=None, validation=0.2, dt=1.0, label='surrogate', random_state=None, verbose=0)` of
+  `experiments/_identify.py` replaces `sparse_identification`, `mode_decomposition` and `reservoir`, whose logic moved
+  there as private functions, with `_SurrogateElement` and `_ReservoirStep` as private classes. The flat keywords are
+  those every method reads or that select the data, and the rest are `method_params`: `'sindy'` takes `degree`,
+  `threshold` and `alpha`, `'dmd'` takes `rank`, `dictionary` and `inputs`, and `'reservoir'` takes `kind`, `delay`,
+  `order`, `units`, `spectral_radius`, `leak`, `input_scaling`, `ridge`, `standardize` and `warmup`. Every method gives
+  an honest `System` of one element and one interaction with the fitted laws, rate laws for SINDy and DMD and an update
+  law that calls the reservoir map for the reservoir, so no model needed faking.
+  - The result is a dict, as `cross_validate` returns: `system`, `labels`, `states`, `score_<name>`, and the fitted
+    values of the method as plain entries, `features` and `coefficients` for SINDy, `eigenvalues`, `modes`,
+    `amplitudes`, `generator`, `input_generator`, `operator`, `input_matrix`, `dictionary` and `inputs` for DMD, and the
+    fitted ReservoirPy `node` and `readout` with `mean` and `scale` for the reservoir. The keys differ by method, as the
+    keys of `cross_validate` differ by its options, since S4 forbids one union result. The systems
+    `koopman_model_predictive_control` and `next_generation_reservoir` read these entries.
+  - Scoring follows `calibrate`: `scoring` is a dict of metrics of the observed and predicted values by name, checked by
+    the shared `get_metrics` of `experiments/_utils.py`, which `calibrate` now uses too. The scores are those of the
+    one-step predictions on the samples `validation` holds out at the end of every run, the rates for SINDy and the
+    changes over one sample for DMD and the reservoir, NaN when no sample is held out. The defaults are `r2`, `rmse` and
+    `mae`, without the `mape` of `calibrate`, since rates and changes cross zero.
+  - Gone with the old results: `horizon` and `forecast` (a forecast is a run of `system`, from `initial_state` for SINDy
+    and DMD, which start at the first sample, and from its start for the reservoir, which starts at the last),
+    `training_error` and `validation_error` (the scores replace them), and the echoes `samples`, `last_state`, `dt` and
+    `step`. Errors are `ValidationError`, as for the other experiments, in place of `AnalysisError`. The seed of the
+    echo state network comes from `get_seeds(random_state, 1)` and defaults to fresh entropy, not 0.
+  - The experiment reads its data itself, since the readers of the analyses are private to that package: a trajectory,
+    an array, or a list of them or a 3-D array. Without `variables`, a trajectory gives its scalar states, as
+    `calibrate` reads a trajectory, not its observables and reporters first as the analysis reader did. An array whose
+    columns differ in number from `variables` raises an error. The experiment carries its tags and checks the system
+    behind every trajectory with `check_compatible`, as the analyses checked their source.
+  - `Run`, `Runs`, `Metric` and `ReservoirNodeProtocol` moved to `experiments/types.py`, beside their one consumer, and
+    `_Samples`, `_read_samples`, `_runs_of` and `RUNS_DIMENSIONS` left `analysis/_base.py`.
+  - `NextGenerationReservoirSystem` loses `result=`, which took a `ReservoirResult`: it fits through `identify` with
+    its own settings, reads the lags from its `delay` and its own series, and its tests compare its forecast with a run
+    of the system `identify` returns. The private `_PredictiveProblem` of the Koopman system takes the operator, the
+    input matrix and the dictionary in place of the whole result.
+- **No bind_analysis (7.3.2.3, W3).** Scorers replace it, so it is gone. `applicable_analyses` binds the kinds with
+  `functools.partial`, as do the examples of `surrogate_test`, the guide, and `tca_labelling_analysis`.
+- **verbose (7.3.2.3, W3).** Every experiment takes `verbose=0` and runs inside `set_verbosity` of
+  `experiments/_utils.py`, which sets the level of the `skcomplex` logger for the call, WARNING for 0, INFO for 1 and
+  DEBUG for 2 or more, adds a handler to standard error only when the logger has none, and restores the level and
+  removes its handler afterwards. `map_calls` logs `k of n calls done.` as every call finishes, at INFO by default. The
+  runs of every evaluation of `calibrate` log at DEBUG, since an optimiser makes hundreds of them, and `calibrate` logs
+  one INFO line of what it fits. `identify` logs what it fits and every score. The experiments that call others,
+  `posterior_coverage`, `identifiability`, `calibrate_individuals` and `virtual_population`, pass `verbose` on, so a
+  nested call on threads keeps the level of the outer one.
+- **MCMC demo (7.3.2.3).** The demo of the calibration guide runs two chains of 200 draws, about 27 s on one thread,
+  where one chain of 100 did not converge. Every split R-hat lies within 0.01 of 1 and `success` is true. One chain of
+  300 or 500 draws left some R-hat above 1.03, so the second chain is what converges.
+- **Orbit diagram prose (7.3.2.3).** `periods` holds the period of every orbit, not the count of distinct values, so
+  the guide now says that the lynx at the capacity 2000 do not repeat within the 20 kept years, a period of 0, and the
+  docstring of `OrbitDiagramResult` says so too.
+- **Specs of identification (7.3.2.3).** The base-interfaces delta renames "Surrogates are analysis functions" to
+  "Surrogates are identified by an experiment", the data-driven-dynamics delta states every requirement through
+  `identify` and adds the held-out scores, the model-library delta renames the requirement of the next-generation
+  reservoir to read the identified readout, keeping the name of its scenario, which `openspec validate` requires, and a
+  new declared-state-elements delta names `identify` in place of `sparse_identification`.
 - **Kind settings (7.3.2.2, S5).** Every analysis with kinds takes `kind=..., kind_params=None`, and its module constant
   `KINDS` maps every kind to the defaults of the settings it reads, as `Neighborhood` does. The private
   `_get_kind_params` of `analysis/_base.py` checks the kind and the keys and merges the given settings over the
