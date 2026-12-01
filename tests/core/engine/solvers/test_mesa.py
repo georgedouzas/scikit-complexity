@@ -22,7 +22,7 @@ from skcomplex.core.components.spaces import (
 )
 from skcomplex.core.engine.compile._agents_problem import AGENT_RESERVED_NAMES
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.solvers import AgentView, MesaSolver, Step
+from skcomplex.core.engine.solvers import AgentView, MesaSolver
 from skcomplex.core.enums import FormKind
 from skcomplex.core.errors import (
     BackendError,
@@ -33,7 +33,7 @@ from skcomplex.core.errors import (
     ValidationError,
 )
 from skcomplex.core.systems import System
-from skcomplex.core.types import Member, Observable, Role
+from skcomplex.core.types import Member, Observable, Role, Step
 from skcomplex.systems.biology.collective_behaviour import BoidsSystem
 from skcomplex.systems.biology.common.populations import ExponentialGrowthInteraction, PopulationElement
 from skcomplex.systems.general.agents import MovementInteraction

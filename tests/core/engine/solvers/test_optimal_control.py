@@ -12,9 +12,10 @@ from scipy.optimize import brentq
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import ObjectiveLaw, RateLaw
-from skcomplex.core.engine.solvers import OptimalControlSolver, Step
+from skcomplex.core.engine.solvers import OptimalControlSolver
 from skcomplex.core.errors import SolverError, ValidationError
 from skcomplex.core.systems import System
+from skcomplex.core.types import Step
 
 HORIZON = 1.0
 

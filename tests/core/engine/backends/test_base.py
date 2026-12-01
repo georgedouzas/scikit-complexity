@@ -31,13 +31,12 @@ from skcomplex.core.engine.solvers import (
     IterationSolver,
     RungeKuttaSolver,
     SDESolver,
-    Step,
     SymplecticSolver,
 )
 from skcomplex.core.enums import FormKind, OrderKind
 from skcomplex.core.errors import BackendWarning, SolverError
 from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Call, Role
+from skcomplex.core.types import Call, Role, Step
 from skcomplex.systems.biology.common.populations import PopulationElement
 from skcomplex.systems.biology.epidemiology import InfectionInteraction, RecoveryInteraction
 from skcomplex.systems.physics.statistical_mechanics import ContactProcessSystem

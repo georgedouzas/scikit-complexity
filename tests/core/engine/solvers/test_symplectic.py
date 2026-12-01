@@ -16,13 +16,10 @@ from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import neighbors
 from skcomplex.core.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.engine.solvers import (
-    Step,
-    SymplecticSolver,
-)
+from skcomplex.core.engine.solvers import SymplecticSolver
 from skcomplex.core.errors import SolverError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Role, Step
 from skcomplex.systems.physics.common.mechanics import HamiltonianInteraction
 
 

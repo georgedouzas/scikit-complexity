@@ -14,10 +14,11 @@ from skcomplex.core.components.laws.utils import laplacian
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.problems import Frame
-from skcomplex.core.engine.solvers import SplitSolver, Step
+from skcomplex.core.engine.solvers import SplitSolver
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.core.errors import SolverError, ValidationError
 from skcomplex.core.systems import System
+from skcomplex.core.types import Step
 from skcomplex.systems.biology.ecology import CometsSystem, LogisticGrowthSystem
 from skcomplex.systems.physics.fluids import (
     BurgersSystem,

@@ -15,9 +15,10 @@ from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import divergence
 from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, PhaseSpace
-from skcomplex.core.engine.solvers import RungeKuttaSolver, Step
+from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import SolverError
 from skcomplex.core.systems import System
+from skcomplex.core.types import Step
 from skcomplex.systems.physics.fluids import BurgersSystem, ShallowWaterSystem
 from skcomplex.systems.social.cooperation import SimplexSpace
 

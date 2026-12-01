@@ -20,10 +20,10 @@ from skcomplex.core.components.laws.utils import laplacian, reduction, step, whe
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine.backends import NumpyBackend
 from skcomplex.core.engine.problems import RunState
-from skcomplex.core.engine.solvers import RungeKuttaSolver, ScipyODESolver, SplitSolver, Step, _scipy_ode
+from skcomplex.core.engine.solvers import RungeKuttaSolver, ScipyODESolver, SplitSolver, _scipy_ode
 from skcomplex.core.errors import SolverError, ValidationError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Role, Step
 from skcomplex.systems.biology.common.populations import ExponentialGrowthInteraction, PopulationElement
 from skcomplex.systems.biology.ecology import FisherKPPSystem
 from skcomplex.systems.biology.physiology import FitzhughNagumoSystem

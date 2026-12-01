@@ -31,13 +31,13 @@ from skcomplex.core.engine.solvers import (
     SDESolver,
     Solver,
     SplitSolver,
-    Step,
     SymplecticSolver,
     SystemView,
 )
 from skcomplex.core.enums import FormKind, OrderKind
 from skcomplex.core.errors import SkcomplexError, SolverError, TagError, ValidationError
 from skcomplex.core.systems import System
+from skcomplex.core.types import Step
 from skcomplex.systems.biology.ecology import HutchinsonSystem
 from skcomplex.systems.biology.physiology import MackeyGlassSystem
 from skcomplex.systems.engineering.processes import BathtubSystem
@@ -160,21 +160,11 @@ def test_fractional_solvers_support_every_order(method):
 
 
 def test_public_names_are_classes_under_the_bases():
-    """Every public name is a solver, a value a solver returns, an error, or a view that system rules receive."""
+    """Every public name is a solver, an error, or a view that system rules receive."""
     for name in solvers.__all__:
         item = getattr(solvers, name)
         assert inspect.isclass(item), name
-        frozen = dataclasses.is_dataclass(item) and item.__dataclass_params__.frozen
-        assert issubclass(item, BaseSolver | SkcomplexError) or frozen or item in VIEWS, name
-
-
-def test_public_records_are_the_solver_contract():
-    """The public records are the step a solver runs and the states of a structure.
-
-    The states are what users get back.
-    """
-    expected = {'Step', 'StructureState'}
-    assert {name for name in solvers.__all__ if dataclasses.is_dataclass(getattr(solvers, name))} == expected
+        assert issubclass(item, BaseSolver | SkcomplexError) or item in VIEWS, name
 
 
 def test_concrete_solvers_answer_their_hooks():

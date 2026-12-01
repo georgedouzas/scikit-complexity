@@ -26,7 +26,6 @@ from skcomplex.core.engine.solvers import (
     ScipyODESolver,
     SDESolver,
     Solver,
-    Step,
     SymplecticSolver,
 )
 from skcomplex.core.engine.solvers._defaults import DEFAULT_SOLVERS
@@ -34,7 +33,7 @@ from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.core.enums import FormKind
 from skcomplex.core.errors import SolverError, TagError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Role, Step
 from skcomplex.systems.biology.common.populations import ExponentialGrowthInteraction, PopulationElement
 from skcomplex.systems.economics.markets import CobwebInteraction, MarketElement
 

@@ -12,10 +12,10 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import BaseLaw, NoiseLaw
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.engine.solvers import SDESolver, Step
+from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role, WienerProcess
+from skcomplex.core.types import Role, Step, WienerProcess
 from skcomplex.systems.economics.finance import (
     AssetElement,
     GeometricBrownianMotionInteraction,

@@ -15,12 +15,11 @@ from scipy.optimize import brentq
 from ..._tags import SystemTags, Tags, check_compatible
 from ...base import BaseConfig
 from ...errors import ContextError, SolverError, ValidationError
-from ...types import Array, Indices
+from ...types import Array, Indices, Step
 from ..problems import BaseProblem, BaseRecord, Problem, RunState
 from ..problems._draw_recorder import DrawRecorder
 from ..problems._event_kernel import EventKernel
 from ..types import BoundaryFunction, Interpolant, InterpolatingStepFunction
-from ._step import Step
 
 RESTART = 1e-12
 SEPARATION = 1e-10

@@ -13,16 +13,12 @@ from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import fractional
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.engine.solvers import (
-    CoSimulationSolver,
-    FractionalSolver,
-    RungeKuttaSolver,
-    Step,
-)
+from skcomplex.core.engine.solvers import CoSimulationSolver, FractionalSolver, RungeKuttaSolver
 from skcomplex.core.engine.solvers._defaults import DEFAULT_SOLVERS
 from skcomplex.core.enums import FormKind
 from skcomplex.core.errors import SolverError, TagError, ValidationError
 from skcomplex.core.systems import System
+from skcomplex.core.types import Step
 
 SCHEMES = ['grunwald-letnikov', 'l1', 'abm']
 

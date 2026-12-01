@@ -28,6 +28,8 @@ from skcomplex.core.types import (
     Preference,
     Quantity,
     Role,
+    Step,
+    StructureState,
     Subshift,
     Tensor,
 )
@@ -437,3 +439,15 @@ def test_traceless_tensor_holds_five_components_in_three_dimensions():
     """Test that a symmetric traceless tensor on a lattice of three dimensions holds five components per site."""
     system = _film(LatticeSpace((4, 4, 4)), _decay, Q=np.tile([1.0, 0.0, 0.0, 0.5, 0.0], (64, 1))).prepare()
     assert np.shape(system.simulate(until=1.0, dt=1.0).get_values('film.Q')) == (2, 64, 5)
+
+
+def test_step_holds_the_state_and_the_time_to_advance_to():
+    """Test that a step holds the state, the parameters, and the time to advance to."""
+    step = Step(0.0, np.ones(1), np.zeros(0), 2.0)
+    assert (step.t, step.until, step.x.tolist()) == (0.0, 2.0, [1.0])
+
+
+def test_structure_state_starts_without_structures_or_reporters():
+    """Test that a structure state holds no structures and no reporters by default."""
+    state = StructureState()
+    assert (state.structures, state.reporters) == ({}, {})

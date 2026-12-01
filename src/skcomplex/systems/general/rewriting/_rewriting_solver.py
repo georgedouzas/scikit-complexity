@@ -7,9 +7,9 @@ import numpy as np
 
 from ....core import SolverTags, Tags
 from ....core.engine.problems import RunState
-from ....core.engine.solvers import BaseSolver, StructureState
+from ....core.engine.solvers import BaseSolver
 from ....core.errors import SolverError
-from ....core.types import Array
+from ....core.types import Array, StructureState
 from ._patch_kernel import PatchKernel
 from ._patch_structure import PatchStructure
 from ._rewriting_problem import RewritingProblem

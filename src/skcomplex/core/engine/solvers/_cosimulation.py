@@ -13,7 +13,7 @@ from sklearn.base import clone
 from ..._tags import SolverTags, Tags
 from ...enums import FormKind
 from ...errors import ContextError, SolverError, ValidationError
-from ...types import Array
+from ...types import Array, Step
 from ..backends import NumbaBackend, NumpyBackend
 from ..compile._observables import ObservableEvaluator, _HeldReduction
 from ..compile._pass_compiler import PassCompiler
@@ -26,7 +26,6 @@ from ._defaults import DEFAULT_SOLVERS
 from ._mesa import _AgentState
 from ._metropolis import MetropolisSolver
 from ._solver import Solver
-from ._step import Step
 
 STEPWISE_FORMS = (FormKind.DISCRETE, FormKind.AGENT)
 TOLERANCE = 1e-9

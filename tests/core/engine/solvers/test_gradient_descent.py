@@ -13,12 +13,12 @@ from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import BaseLaw, RateLaw
 from skcomplex.core.components.laws.utils import contraction
 from skcomplex.core.engine.backends import NumpyBackend
-from skcomplex.core.engine.solvers import GradientDescentSolver, Step
+from skcomplex.core.engine.solvers import GradientDescentSolver
 from skcomplex.core.engine.solvers._defaults import DEFAULT_SOLVERS
 from skcomplex.core.enums import OptimizerKind
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Observable, Role
+from skcomplex.core.types import Observable, Role, Step
 from skcomplex.systems.computer_science.neural_networks import ElmanNetworkSystem
 
 RATES = {'alpha': 1.1, 'beta': 0.4, 'gamma': 0.4, 'delta': 0.1}

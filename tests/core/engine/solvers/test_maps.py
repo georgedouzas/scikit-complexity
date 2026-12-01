@@ -8,8 +8,9 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.laws.utils import where
-from skcomplex.core.engine.solvers import IterationSolver, Step
+from skcomplex.core.engine.solvers import IterationSolver
 from skcomplex.core.systems import System
+from skcomplex.core.types import Step
 from skcomplex.systems.economics.markets import CobwebInteraction, MarketElement
 
 

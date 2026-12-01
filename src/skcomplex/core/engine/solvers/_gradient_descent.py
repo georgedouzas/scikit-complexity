@@ -15,12 +15,11 @@ import optax
 from ..._tags import SolverTags, Tags
 from ...enums import FormKind, OptimizerKind
 from ...errors import SolverError, ValidationError
-from ...types import Array, Observable
+from ...types import Array, Observable, StructureState
 from ..backends import JaxBackend
 from ..problems._learning_problem import OPTIMIZERS, SETTING_DOMAINS, SOLVER_PATH, LearningProblem
 from ..types import TracedArray
 from ._base import BaseSolver
-from ._structure_state import StructureState
 
 DATA_KEYS = ('values', 'weights', 'times')
 MIN_DIMENSIONS = 2

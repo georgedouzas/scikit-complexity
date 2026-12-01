@@ -11,8 +11,9 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.engine.backends import NumbaBackend
-from skcomplex.core.engine.solvers import GillespieSolver, Step
+from skcomplex.core.engine.solvers import GillespieSolver
 from skcomplex.core.systems import System
+from skcomplex.core.types import Step
 from skcomplex.systems.biology.epidemiology import InfectionInteraction, RecoveryInteraction, SIRSystem
 
 

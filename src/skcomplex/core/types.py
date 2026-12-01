@@ -10,7 +10,8 @@ the identity, and interactions that bind the same label share the processes.
 The values users write in signatures and settings live here too. The markers `Member`, `Period`, `Quantity` and
 `Tensor` annotate a value of an element, such as `Annotated[float, Period(2 * pi)]` for an angle. The state domains
 `MatrixGroup`, `PowerSeries` and `Subshift` give the values a state takes besides a Sage set. A `Call` stands for a
-Python function in a law, and an `Observable` names a number a run records.
+Python function in a law, and an `Observable` names a number a run records. A `Step` is what a solver moves, and a
+`StructureState` holds the structures a solver keeps outside the state vector.
 """
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
@@ -20,7 +21,7 @@ import functools
 import math
 import pickle
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from multiprocessing.reduction import ForkingPickler
 from typing import TypedDict
 
@@ -866,6 +867,75 @@ class Quantity:
         if not isinstance(self.name, str) or not self.name:
             error_msg = f"A quantity has a nonempty name, such as Quantity('energy'), but it is {self.name!r}."
             raise ValidationError(error_msg)
+
+
+@dataclass(frozen=True)
+class Step:
+    """A step of a run, a state at a time and the time to move it to.
+
+    It holds the time `t`, the state `x`, and the parameters `p` at the start of a step, and the time `until` a solver
+    moves the state to, such as from 0 to 1. A solver reads it in `apply`. It carries a step of a population, a magnet,
+    and a market alike.
+
+    Read more in the user guide, under Solvers.
+
+    Args:
+        t:
+            The current time.
+
+        x:
+            The current state vector.
+
+        p:
+            The parameter vector.
+
+        until:
+            The time to advance to.
+
+    See Also:
+        BaseSolver: Moves the state of a step.
+
+    Examples:
+        >>> import numpy as np
+        >>> from skcomplex.core.types import Step
+        >>> Step(0.0, np.ones(1), np.zeros(0), 1.0).until
+        1.0
+    """
+
+    t: float
+    x: Array
+    p: Array
+    until: float
+
+
+@dataclass(frozen=True)
+class StructureState:
+    """A state of the structures kept outside the state vector at a frame.
+
+    It holds the structures by the path of their element, such as the word of a rewriting system, and the reporters that
+    measure them, such as its length. It keeps the words of a grammar, the shapes of a growing plant, and the strings of
+    a language.
+
+    Read more in the user guide, under Solvers.
+
+    Args:
+        structures:
+            A mapping from element path to its structure, such as a word or a patch.
+
+        reporters:
+            A mapping from dotted reporter name, such as `<path>.length`, to its value.
+
+    See Also:
+        BaseSolver: Collects it after a step.
+
+    Examples:
+        >>> from skcomplex.core.types import StructureState
+        >>> StructureState().structures
+        {}
+    """
+
+    structures: Mapping[str, object] = field(default_factory=dict)
+    reporters: Mapping[str, float] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

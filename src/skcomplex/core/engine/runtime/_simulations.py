@@ -21,7 +21,7 @@ from ..._tags import SystemTags, Tags, check_compatible
 from ...base import BaseConfig
 from ...enums import FormKind, NoiseKind
 from ...errors import CapacityError, ParameterError, SimulationError, TagError, ValidationError
-from ...types import Array, Observable
+from ...types import Array, Observable, Step, StructureState
 from .. import solvers
 from ..backends import BaseBackend
 from ..compile import BaseCompiler
@@ -39,8 +39,6 @@ from ..solvers import (
     MinimizeSolver,
     OptimalControlSolver,
     RootSolver,
-    Step,
-    StructureState,
 )
 from ..solvers._defaults import DEFAULT_SOLVERS
 from ..solvers._mesa import _AgentState

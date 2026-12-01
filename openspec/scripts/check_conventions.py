@@ -162,7 +162,7 @@ CONCEPT_EXCEPTIONS = (Path('core') / 'components' / 'laws' / 'utils',)
 SOLVERS = Path('core') / 'engine' / 'solvers'
 GUARDED_PACKAGES = ('skcomplex.core.components', 'skcomplex.core.engine')
 CORE_DEPTH = 3
-SOLVER_ROOTS = ('BaseSolver', 'Step', 'StructureState', 'AgentView', 'SystemView')
+SOLVER_ROOTS = ('BaseSolver', 'AgentView', 'SystemView')
 COMPONENTS_ROOT = Path('core') / 'components'
 COMPONENTS_TYPES = 'types.py'
 DECLARATION_RECORDS = ('_State', '_Parameter', '_RoleBinding')
@@ -2224,8 +2224,8 @@ def _concept_findings(source: Path) -> list[tuple[Path, int, str]]:
 
     A concept package holds its bases and their subclasses alone, private classes included, and `laws/utils` holds the
     functions laws are written with. The root of the components holds its bases, the declaration records its base
-    module builds, and its module of types. The solvers hold their base, its solvers, and the values a solver reads,
-    such as `Step`, with private helpers in the solver modules aside.
+    module builds, and its module of types. The solvers hold their base, its solvers, and the views of the Mesa solver,
+    with private helpers in the solver modules aside.
     """
     found = []
     for package, roots in CONCEPT_ROOTS.items():
@@ -2255,7 +2255,7 @@ def check_concept_packages_hold_only_their_concept(root: Path) -> list[str]:
 
     The laws hold `BaseLaw` and its laws, the interactions `BaseInteraction` and its interactions, the elements
     `BaseElement` and its elements, the spaces their bases with the spaces and neighbourhoods, the root of the
-    components its bases, and the solvers `BaseSolver`, its solvers, and the values a solver reads.
+    components its bases, and the solvers `BaseSolver`, its solvers, and the views of the Mesa solver.
     """
     source = root / SOURCE
     return [

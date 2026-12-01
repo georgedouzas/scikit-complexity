@@ -29,9 +29,7 @@ from ._sde import SDESolver
 from ._semi_lagrangian import SemiLagrangianSolver
 from ._solver import Solver
 from ._split import SplitSolver
-from ._step import Step
 from ._strang_splitting import StrangSplittingSolver
-from ._structure_state import StructureState
 from ._symplectic import SymplecticSolver
 
 __all__: list[str] = [
@@ -60,9 +58,7 @@ __all__: list[str] = [
     'SemiLagrangianSolver',
     'Solver',
     'SplitSolver',
-    'Step',
     'StrangSplittingSolver',
-    'StructureState',
     'SymplecticSolver',
     'SystemView',
 ]
