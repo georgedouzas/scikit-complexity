@@ -11,7 +11,7 @@ from skcomplex.systems.general.dynamics import NetworkDynamicalSystem
 def diffusion(states: dict[str, object]) -> NetworkDynamicalSystem:
     """Return diffusion on a path of three nodes with the given initial values."""
     return NetworkDynamicalSystem(
-        nx.path_graph(3),
+        graph=nx.path_graph(3),
         states=states,
         coupling={'u': lambda s: s.member.D * (s.other.u - s.member.u)},
         parameters={'D': 1.0},
@@ -43,7 +43,7 @@ def test_network_dynamical_system_broadcasts_a_number_to_every_node():
 
 def test_network_dynamical_system_rejects_the_coupling_of_an_unknown_state():
     """Test that a coupling of an undeclared state names it."""
-    system = NetworkDynamicalSystem(nx.path_graph(2), states={'u': 0.0}, coupling={'v': lambda s: 0.0})
+    system = NetworkDynamicalSystem(graph=nx.path_graph(2), states={'u': 0.0}, coupling={'v': lambda s: 0.0})
     with pytest.raises(ValidationError, match="'v'"):
         system.prepare()
 

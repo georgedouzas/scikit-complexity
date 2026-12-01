@@ -3,10 +3,11 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 
 import networkx as nx
+import numpy as np
 
 from ....core.components.elements import BaseElement, Element
 from ....core.components.interactions import BaseInteraction
@@ -15,6 +16,7 @@ from ....core.components.spaces import NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
+from ....core.types import Observable
 from ._dynamical import DynamicalSystem
 from ._equation import EquationInteraction
 from .types import Equations, Noises
@@ -48,7 +50,7 @@ class NetworkDynamicalSystem(DynamicalSystem):
         >>> import networkx as nx
         >>> from skcomplex.systems.general.dynamics import NetworkDynamicalSystem
         >>> diffusion = NetworkDynamicalSystem(
-        ...     nx.path_graph(3),
+        ...     graph=nx.path_graph(3),
         ...     states={'u': [1.0, 0.0, 0.0]},
         ...     coupling={'u': lambda s: s.member.D * (s.other.u - s.member.u)},
         ...     parameters={'D': 1.0},
@@ -60,7 +62,7 @@ class NetworkDynamicalSystem(DynamicalSystem):
         Cells coupled by gap junctions, each relaxing to its own rest value while it exchanges with its neighbours:
 
         >>> cells = NetworkDynamicalSystem(
-        ...     nx.cycle_graph(4),
+        ...     graph=nx.cycle_graph(4),
         ...     states={'v': [1.0, 0.0, 0.0, 0.0]},
         ...     equations={'v': lambda s: -s.target.v / s.target.tau},
         ...     coupling={'v': lambda s: s.member.g * (s.other.v - s.member.v)},
@@ -74,16 +76,21 @@ class NetworkDynamicalSystem(DynamicalSystem):
 
     def __init__(
         self,
+        *,
         graph: nx.Graph | None = None,
         states: Mapping[str, object] | None = None,
         equations: Equations | None = None,
         coupling: Equations | None = None,
-        *,
         parameters: Mapping[str, object] | None = None,
         noises: Noises | None = None,
         convention: str = 'ito',
         element: str = 'nodes',
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = None,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -118,6 +125,21 @@ class NetworkDynamicalSystem(DynamicalSystem):
             label:
                 The label of the system, which names it when it is nested in another one.
 
+            random_state:
+                The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+            until:
+                The end time of a run, or `None` for none.
+
+            dt:
+                The time between frames, or `None` for the default of the form of the problem.
+
+            observables:
+                The observables recorded at every frame.
+
+            invariants:
+                The tolerance of each observable that must stay constant, or `None` for none.
+
             solver:
                 The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -125,13 +147,18 @@ class NetworkDynamicalSystem(DynamicalSystem):
                 The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
         """
         super().__init__(
-            states,
-            equations,
+            states=states,
+            equations=equations,
             parameters=parameters,
             noises=noises,
             convention=convention,
             element=element,
             label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
             solver=solver,
             backend=backend,
         )

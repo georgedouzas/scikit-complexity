@@ -6,6 +6,8 @@
 from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 
+import numpy as np
+
 from ....core.components.elements import BaseElement, Element
 from ....core.components.interactions import BaseInteraction
 from ....core.components.laws.utils import laplacian
@@ -13,6 +15,7 @@ from ....core.components.spaces import LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
+from ....core.types import Observable
 from ._dynamical import DynamicalSystem
 from ._equation import EquationInteraction
 from .types import Equations, Noises
@@ -82,10 +85,10 @@ class ReactionDiffusionSystem(DynamicalSystem):
 
     def __init__(
         self,
+        *,
         states: Mapping[str, object] | None = None,
         equations: Equations | None = None,
         diffusivities: Mapping[str, Callable[[SimpleNamespace], object] | float] | None = None,
-        *,
         shape: Sequence[int] | int = 64,
         spacing: float = 1.0,
         boundary: str = 'periodic',
@@ -95,6 +98,11 @@ class ReactionDiffusionSystem(DynamicalSystem):
         convention: str = 'ito',
         element: str = 'medium',
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = None,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
@@ -138,6 +146,21 @@ class ReactionDiffusionSystem(DynamicalSystem):
             label:
                 The label of the system, which names it when it is nested in another one.
 
+            random_state:
+                The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+            until:
+                The end time of a run, or `None` for none.
+
+            dt:
+                The time between frames, or `None` for the default of the form of the problem.
+
+            observables:
+                The observables recorded at every frame.
+
+            invariants:
+                The tolerance of each observable that must stay constant, or `None` for none.
+
             solver:
                 The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -145,13 +168,18 @@ class ReactionDiffusionSystem(DynamicalSystem):
                 The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
         """
         super().__init__(
-            states,
-            equations,
+            states=states,
+            equations=equations,
             parameters=parameters,
             noises=noises,
             convention=convention,
             element=element,
             label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
             solver=solver,
             backend=backend,
         )
