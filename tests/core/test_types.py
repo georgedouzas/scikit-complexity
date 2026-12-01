@@ -32,6 +32,7 @@ from skcomplex.core.types import (
     StructureState,
     Subshift,
     Tensor,
+    check_random_state,
 )
 
 from ..conftest import _total, _two_populations
@@ -451,3 +452,25 @@ def test_structure_state_starts_without_structures_or_reporters():
     """Test that a structure state holds no structures and no reporters by default."""
     state = StructureState()
     assert (state.structures, state.reporters) == ({}, {})
+
+
+def test_check_random_state_returns_a_generator_as_it_is():
+    """Test that a generator is returned as it is, so its draws go on where they stopped."""
+    generator = np.random.default_rng(0)
+    assert check_random_state(generator) is generator
+
+
+@pytest.mark.parametrize('random_state', [0, np.int64(3), None])
+def test_check_random_state_starts_a_generator_from_a_seed_or_none(random_state):
+    """Test that a seed or `None` starts a NumPy generator, and the same seed gives the same draws."""
+    generator = check_random_state(random_state)
+    assert isinstance(generator, np.random.Generator)
+    if random_state is not None:
+        assert generator.random() == np.random.default_rng(random_state).random()
+
+
+@pytest.mark.parametrize('random_state', [0.5, '0', True])
+def test_check_random_state_rejects_other_values(random_state):
+    """Test that a random state that is neither a whole number, a generator, nor `None` raises an error."""
+    with pytest.raises(ValidationError, match='A random state is a seed, a NumPy generator, or None'):
+        check_random_state(random_state)

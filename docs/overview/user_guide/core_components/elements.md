@@ -61,7 +61,7 @@ deposit.states_, deposit.parameters_
 The balance `deposit.x` is the state, and the rate `interest.r` is a parameter.
 
 **How it combines.** Interactions add laws to its values, and the laws of several interactions on one value add up.
-`size=N` makes `N` members of one element, and `space=` puts one member on every site of a space, so one class covers
+`n_members=N` makes `N` members of one element, and `space=` puts one member on every site of a space, so one class covers
 one member, a group, and a field. An element bound to an interaction that gives it a rule is an agent.
 
 **Limits and errors.** The allowed values of a value are written in `Annotated`, such as a size that is never

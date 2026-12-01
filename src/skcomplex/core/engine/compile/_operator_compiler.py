@@ -370,7 +370,7 @@ class OperatorCompiler(BaseCompiler):
         params = element.get_params(deep=False)
         settings: dict[str, object] = {
             'label': f'{element.label}_{member}',
-            'size': None,
+            'n_members': None,
             'space': None,
             'values': None,
         }

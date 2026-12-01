@@ -1067,6 +1067,9 @@ def check_random_state(random_state: int | np.random.Generator | None) -> np.ran
         ValidationError:
             The random state is neither a whole number, a generator, nor `None`.
 
+    See Also:
+        BaseSystem: Takes a random state for what it draws and for its runs.
+
     Examples:
         >>> from skcomplex.core.types import check_random_state
         >>> float(check_random_state(0).random()) == float(check_random_state(0).random())

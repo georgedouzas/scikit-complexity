@@ -154,7 +154,7 @@ The value `b` falls from 2.0 to 1.213 at time 1, which is `2 exp(-0.5)`. Values 
 - `values` maps every name to its starting value, and the values keep the order in which they are given.
 - A law reads a value from its namespace by name, such as `getattr(s.target, 'b')`.
 - `set_params` changes a value with the nested name `<element>__values`, and `clone` copies the values.
-- `size=N` gives one value per member as an array, and `space=` one per site of a space.
+- `n_members=N` gives one value per member as an array, and `space=` one per site of a space.
 
 ## Writing laws
 

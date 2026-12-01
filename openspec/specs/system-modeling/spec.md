@@ -800,17 +800,17 @@ interaction adds a term without changing the others.
 - **THEN** the derivative of its velocity is the sum of both rates
 
 ### Requirement: One element class makes one member, many members, or one member per site
-An element class SHALL create N members when given `size=N`, and one member per site when given `space=`, with
+An element class SHALL create N members when given `n_members=N`, and one member per site when given `space=`, with
 per-member values given as an array whose first dimension is the number of members or as one shared value. Creating
-members SHALL reject at once a size below one, an unknown value name, and an array of the wrong length. `size` and
-`space` SHALL be reserved names that no state or parameter takes.
+members SHALL reject at once a number of members below one, an unknown value name, and an array of the wrong length.
+`n_members` and `space` SHALL be reserved names that no state or parameter takes.
 
 #### Scenario: Members with per-member positions
-- **WHEN** a user creates `Particle('gas', size=1000, x=positions)` with an array of 1000 two-dimensional positions
+- **WHEN** a user creates `Particle('gas', n_members=1000, x=positions)` with an array of 1000 two-dimensional positions
 - **THEN** the element has 1000 members, and its state `x` has shape `(1000, 2)`
 
 #### Scenario: Wrong number of values
-- **WHEN** a user gives 999 positions to an element of size 1000
+- **WHEN** a user gives 999 positions to an element of 1000 members
 - **THEN** creating it raises a named error that names the element, the variable, and both sizes
 
 #### Scenario: One member per site
@@ -818,9 +818,9 @@ members SHALL reject at once a size below one, an unknown value name, and an arr
 - **THEN** the element has one member at every site of the mesh
 
 #### Scenario: A reserved name
-- **WHEN** an element class stores a quantity of its own under the name `size`, such as the half side of a table
-- **THEN** preparing it raises a named error that names `size` and the reserved names `label`, `size`, `space`, and
-  `values`
+- **WHEN** an element class stores a quantity of its own under the name `n_members`, such as the half side of a table
+- **THEN** preparing it raises a named error that names `n_members` and the reserved names `label`, `n_members`,
+  `space`, and `values`
 
 ### Requirement: Components are prepared against their context
 Elements, interactions, spaces, neighbourhoods, and systems SHALL derive from `BaseComponent`, which gives `label`,

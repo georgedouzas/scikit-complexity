@@ -193,7 +193,7 @@ class SystemView:
 
     @property
     def random_state(self) -> np.random.Generator:
-        """Random number generator of the system, seeded by the random state of the simulation."""
+        """Random number generator of the system, seeded by the simulation."""
         return self._stepper.system_.rng
 
     def draw(self, name: str, distribution: str, **arguments: npt.ArrayLike) -> float:

@@ -2,6 +2,7 @@
 
 import logging
 
+import numpy as np
 import pytest
 from sklearn.metrics import r2_score
 
@@ -35,6 +36,13 @@ def test_seeds_repeat_for_a_seed_and_differ_between_runs():
     seeds = get_seeds(0, 3)
     assert seeds == get_seeds(0, 3)
     assert len(set(seeds)) == 3
+
+
+def test_seeds_of_a_generator_follow_those_of_its_seed():
+    """Test that a generator gives the seeds of the seed it started from, and new seeds on its next call."""
+    generator = np.random.default_rng(0)
+    assert get_seeds(generator, 3) == get_seeds(0, 3)
+    assert get_seeds(generator, 3) != get_seeds(0, 3)
 
 
 def test_a_seed_becomes_the_seed_of_a_system_that_takes_one():

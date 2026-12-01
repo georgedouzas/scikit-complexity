@@ -208,7 +208,7 @@ class FieldFunctionsPass(BasePass):
                         raise ValidationError(error_msg)
                     if parity is not None:
                         signs.append((axis, -1 if parity == 'odd' else 1))
-                indices = entry.start + column + np.arange(place.size_) * entry.columns
+                indices = entry.start + column + np.arange(place.n_members_) * entry.columns
                 found.append(_Symmetry(indices, space.shape_, tuple(signs)))
         return found
 

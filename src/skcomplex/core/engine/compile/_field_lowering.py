@@ -1132,7 +1132,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
 
         The window covers the sites within its radius.
         """
-        size = place.size_
+        size = place.n_members_
         total = csr_matrix((size, size))
         centre = np.asarray(window.shape) // 2
         for index in zip(*np.nonzero(window), strict=True):

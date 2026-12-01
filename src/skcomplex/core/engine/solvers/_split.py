@@ -362,7 +362,7 @@ class SplitSolver(Solver):
         Its boundary values are left out.
         """
         space = place.space
-        size = place.size_
+        size = place.n_members_
         kind, _ = place._get_boundary(reference.entry.name.rpartition('.')[2])
         if isinstance(space, NetworkSpace):
             adjacency = csr_matrix(nx.to_scipy_sparse_array(space.graph, nodelist=list(space.graph.nodes), weight=None))
@@ -401,7 +401,7 @@ class SplitSolver(Solver):
         The field is a finite-difference or finite element field.
         """
         place = term.place
-        matrix = identity(place.size_, format='csr')
+        matrix = identity(place.n_members_, format='csr')
         for name, axis in reversed(term.chain):
             operator = (
                 SplitSolver._get_mesh_operator(place.space, name)
@@ -409,7 +409,7 @@ class SplitSolver(Solver):
                 else SplitSolver._get_lattice_operator(name, axis, place, term.source)
             )
             matrix = operator @ matrix
-        return diags(np.broadcast_to(np.asarray(coefficient, dtype=float), place.size_)) @ matrix
+        return diags(np.broadcast_to(np.asarray(coefficient, dtype=float), place.n_members_)) @ matrix
 
     @staticmethod
     def _get_sparse(

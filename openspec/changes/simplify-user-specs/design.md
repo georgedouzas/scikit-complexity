@@ -1244,7 +1244,7 @@ future cases.
   public `random_state` takes `int | np.random.Generator | None`, and its docstring says a seed or a generator.
   NetworkX, SciPy, SALib and XGI take a generator too, so the library passes a random state to them as it is. The
   private functions that take the integer seeds `get_seeds` gives, for Optuna, JAX and ReservoirPy, keep `int`. The
-  five systems that seeded a second stream with `random_state + 1`, or read the seed as a number, now draw both from
+  systems that seeded a second stream with `random_state + 1`, or read the seed as a number, now draw both from
   one generator. The generator that rules read is `system.random_state` on `SystemView` and `SystemViewProtocol`, the
   function of a `Call(random=True)` receives the keyword `random_state`, `RunState` holds `random_state`, solvers set
   `random_state_`, and `pairs` takes `random_state`. Positional arguments of user functions, such as the generator a

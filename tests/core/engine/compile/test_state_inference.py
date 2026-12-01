@@ -398,7 +398,7 @@ def test_get_declared_places_one_member_per_site():
     assert np.ravel(last) == pytest.approx(heights - 9.81 / 2, rel=1e-6)
 
 
-@pytest.mark.parametrize('name', ['size', 'label', 'not a name'])
+@pytest.mark.parametrize('name', ['n_members', 'label', 'not a name'])
 def test_get_declared_rejects_a_reserved_name(name):
     """Test that a value named like a setting of the element, or not a Python name, raises an error."""
     ball = Element('ball', values={name: 1.0})
@@ -1185,7 +1185,7 @@ class Relaxation(Interaction):
         self.laws_ = [RateLaw(context.target.S, -context.rate * context.target.S)]
 
 
-@pytest.mark.parametrize('members', [{}, {'size': 3}, {'space': LatticeSpace(3)}])
+@pytest.mark.parametrize('members', [{}, {'n_members': 3}, {'space': LatticeSpace(3)}])
 def test_get_declared_reads_a_matrix_value_as_a_matrix_state(members):
     """Test that a square matrix is a state that laws read as a matrix, for one element, a group, or a field."""
     start = np.array([[1.0, 0.5], [0.5, 2.0]])
@@ -1242,7 +1242,11 @@ class Spring(Interaction):
             [1.0, 0.0],
             ('ball.x[i, 0]', 'ball.x[i, 1]', "ball.x'[i, 0]", "ball.x'[i, 1]"),
         ),
-        ({'size': 2}, [[1.0, 0.0], [0.0, 1.0]], ('ball.x[i, 0]', 'ball.x[i, 1]', "ball.x'[i, 0]", "ball.x'[i, 1]")),
+        (
+            {'n_members': 2},
+            [[1.0, 0.0], [0.0, 1.0]],
+            ('ball.x[i, 0]', 'ball.x[i, 1]', "ball.x'[i, 0]", "ball.x'[i, 1]"),
+        ),
     ],
 )
 def test_get_declared_reads_the_second_derivative_of_a_vector(members, start, names):
