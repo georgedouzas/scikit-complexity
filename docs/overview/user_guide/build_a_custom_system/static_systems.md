@@ -32,11 +32,11 @@ def dose_response(dose=2.0):
     return System(elements=[cells], interactions=[Interaction('radiation', roles={'target': 'cells'}, laws=survive)])
 
 
-result = sweep(dose_response, {'dose': [0.0, 2.0]}, until=0.0, outputs=['cells.survival'])
-[round(float(row['cells.survival']), 4) for row in result.rows]
+result = sweep(dose_response, {'dose': [0.0, 2.0]}, until=0.0, scoring={'survival': 'cells.survival'})
+result['score_survival'].round(4).tolist()
 ```
 
-The survival is 1.0 without a dose and 0.4868 after a dose of 2. Each static run gives one row of the sweep. The
+The survival is 1.0 without a dose and 0.4868 after a dose of 2. Each static run gives one score of the sweep. The
 equations are solved in one of two ways.
 
 - The compiler solves the equations with Sage when it finds a unique explicit solution, and `problem.equations` holds

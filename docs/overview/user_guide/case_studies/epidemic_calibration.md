@@ -83,12 +83,12 @@ bounds = {'beta': (0.0005, 0.005), 'gamma': (0.1, 1.0)}
 fit = calibrate(school, data, bounds)
 reproduction = fit.estimates['beta'] * 763 / fit.estimates['gamma']
 estimates = round(fit.estimates['beta'], 5), round(fit.estimates['gamma'], 3), round(reproduction, 1)
-estimates, round(fit.r2, 3), round(fit.rmse, 1)
+estimates, round(fit.scores['r2'], 3), round(fit.scores['rmse'], 1)
 ```
 
 The fit gives `beta = 0.00223` per pair of boys and day and `gamma = 0.447` per day, so a boy stays infected for about
 `1 / gamma = 2.2` days. Each sick boy infected about 3.8 others at the start of the outbreak. The model explains 97.4%
-of the variance of the counts, with a root mean square error of 16.6 boys.
+of the variance of the counts, with a root mean square error of 16.6 boys, the scores `r2` and `rmse` of the fit.
 
 ## Analysing the fitted run
 
@@ -125,14 +125,15 @@ in_bed = np.array([3, 8, 26, 76, 225, 298, 258, 233, 189, 128, 68, 29, 14, 4], d
 school = SIRSystem(susceptible=760.0, infected=3.0, recovered=0.0)
 data = {'I.x': (days, in_bed)}
 bounds = {'beta': (0.0005, 0.005), 'gamma': (0.1, 1.0)}
+settings = {'n_samples': 200, 'n_steps': 1000}
 posterior = calibrate(
-    school, data, bounds, method='variational', loss='likelihood', n_samples=200, budget=1000, random_state=0
+    school, data, bounds, method='variational', loss='likelihood', method_params=settings, random_state=0
 )
 low, high = np.quantile(posterior.samples['gamma'], [0.05, 0.95])
 round(posterior.estimates['gamma'], 3), round(float(low), 3), round(float(high), 3), posterior.predictive['coverage']
 ```
 
-The posterior median of `gamma` is 0.448 per day, and 90% of the posterior lies between 0.421 and 0.478. The band from
+The posterior median of `gamma` is 0.448 per day, and 90% of the posterior lies between 0.423 and 0.474. The band from
 the 5% to the 95% quantile of the posterior runs holds every one of the 14 counts, a coverage of 1.0.
 
 A band that holds the data does not prove that the intervals are honest.
@@ -159,8 +160,7 @@ check = posterior_coverage(
     n=3,
     levels=(0.9,),
     noise=15.0,
-    n_samples=200,
-    budget=1000,
+    method_params={'n_samples': 200, 'n_steps': 1000},
     random_state=0,
 )
 check.coverage[0.9]
@@ -189,14 +189,14 @@ days = np.arange(14.0)
 in_bed = np.array([3, 8, 26, 76, 225, 298, 258, 233, 189, 128, 68, 29, 14, 4], dtype=float)
 school = SIRSystem(susceptible=760.0, infected=3.0, recovered=0.0)
 bounds = {'beta': (0.0005, 0.005), 'gamma': (0.1, 1.0)}
-profile = identifiability(school, {'I.x': (days, in_bed)}, bounds, n_starts=1, random_state=0)
+profile = identifiability(school, {'I.x': (days, in_bed)}, bounds, method_params={'n_starts': 1}, random_state=0)
 intervals = {name: tuple(float(f'{value:.3g}') for value in pair) for name, pair in profile.intervals.items()}
 profile.verdicts, intervals
 ```
 
 Both rates are identifiable. The 95% interval of `beta` runs from 0.00215 to 0.00231, and that of `gamma` from 0.419 to
 0.478, close to the 90% posterior interval above. The outbreak rises and falls within the data, so the rise fixes `beta`
-and the decline fixes `gamma`. A real study takes `n_starts=5` or more, so the best fit does not depend on one start.
+and the decline fixes `gamma`. A real study takes `method_params={'n_starts': 5}` or more, so the best fit does not depend on one start.
 
 ## Scenarios of earlier isolation
 
@@ -204,8 +204,9 @@ A scenario changes the system before or during a run. Isolating the sick boys fr
 infection, which the study models as halving `beta` from a given day. The system takes the fitted rates, rounded.
 [compare_scenarios][skcomplex.core.experiments.compare_scenarios] runs every scenario of the dict of their
 settings by name on it. The `schedule` of a scenario changes the parameter
-`beta` of the interaction `infection` at the given day. An output is a path, kept as a series and as its last value, or
-a function of the trajectory, here the highest number of boys in bed.
+`beta` of the interaction `infection` at the given day. `scoring` names what every run gives: a path gives its last
+value, and a function of the trajectory gives what it returns, here the highest number of boys in bed and the whole
+series of the infected. The result is a dict of arrays with one entry per run, as `cross_validate` returns.
 
 ```python
 from skcomplex.core.experiments import compare_scenarios
@@ -216,14 +217,20 @@ def peak_in_bed(trajectory):
     return float(trajectory.get_values('I.x').max())
 
 
+def infected(trajectory):
+    return trajectory.get_values('I.x')
+
+
 fitted = SIRSystem(susceptible=760.0, infected=3.0, recovered=0.0, beta=0.00223, gamma=0.447)
 scenarios = {
     'baseline': {},
     'isolation from day 4': {'schedule': [(4.0, 'infection.beta', 0.00223 / 2)]},
     'isolation from day 2': {'schedule': [(2.0, 'infection.beta', 0.00223 / 2)]},
 }
-outcomes = compare_scenarios(fitted, scenarios, until=30, dt=1.0, outputs=['I.x', 'R.x', peak_in_bed])
-[(row['scenario'], round(row['peak_in_bed']), round(row['R.x'])) for row in outcomes.rows]
+scoring = {'peak': peak_in_bed, 'recovered': 'R.x', 'infected': infected}
+outcomes = compare_scenarios(fitted, scenarios, until=30, dt=1.0, scoring=scoring)
+names, peaks, recovered = outcomes['scenario'], outcomes['score_peak'], outcomes['score_recovered']
+[(str(name), round(peak), round(total)) for name, peak, total in zip(names, peaks, recovered)]
 ```
 
 Without isolation the fitted model peaks at 290 boys in bed, and 744 boys catch the virus by day 30. Isolation from day
@@ -245,8 +252,8 @@ import numpy as np
 
 in_bed = np.array([3, 8, 26, 76, 225, 298, 258, 233, 189, 128, 68, 29, 14, 4], dtype=float)
 fig, ax = plt.subplots(figsize=(6, 4))
-for row, series in zip(outcomes.rows, outcomes.get_series('I.x')):
-    ax.plot(np.arange(series.size), series, label=row['scenario'])
+for name, series in zip(outcomes['scenario'], outcomes['score_infected']):
+    ax.plot(np.arange(series.size), series, label=name)
 ax.plot(np.arange(in_bed.size), in_bed, 'o', color='black', label='in bed, 1978')
 ax.set_xlabel('days from 22 January 1978')
 ax.set_ylabel('boys')

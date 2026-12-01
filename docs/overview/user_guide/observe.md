@@ -405,7 +405,8 @@ around it. `get_values` returns the series of a state path and `times` the times
 to calendar years.
 
 An experiment result gives its arrays in the same way. Below, a sweep of the growth rate of the hares is drawn with
-the peak of the hares on one axis and the rate on the other, from `get_column` of the result.
+the peak of the hares on one axis and the rate on the other, from the entries `param_r` and `score_peak` of the
+result, a dict of arrays with one entry per run.
 
 ```python continuation
 from skcomplex.core.experiments import sweep
@@ -416,13 +417,13 @@ def hare_peak(trajectory):
 
 
 rates = np.linspace(0.4, 0.7, 7)
-swept = sweep(system, {'r': rates}, until=20, dt=0.5, outputs=[hare_peak])
+swept = sweep(system, {'r': rates}, until=20, dt=0.5, scoring={'peak': hare_peak})
 figure, axes = plt.subplots(figsize=(5, 4))
-axes.plot(swept.get_column('r'), swept.get_column('hare_peak'), 'o-')
+axes.plot(swept['param_r'], swept['score_peak'], 'o-')
 axes.set(xlabel='growth rate of the hares (per year)', ylabel='highest count of hares (thousands)')
 figure.savefig(path.with_name('sweep.png'))
 plt.close(figure)
-swept.get_column('hare_peak').round(1).tolist()
+swept['score_peak'].round(1).tolist()
 ```
 
 The highest count of hares rises with their growth rate, from 65.0 thousand at `r = 0.4` to 98.6 thousand at

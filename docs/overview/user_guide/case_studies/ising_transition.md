@@ -57,7 +57,9 @@ The susceptibility measures how strongly the magnetization fluctuates. For a lat
 `chi = N (<m^2> - <|m|>^2) / T`, where the brackets are means over the sweeps of a run. It peaks at the transition, and
 on a finite lattice the peak sits a little above `T_c` and moves towards it as the lattice grows.
 [sweep][skcomplex.core.experiments.sweep] runs a grid of the side `size` and the `temperature`, two replicates per pair.
-An output function returns the moments of `|m|` of a run after 300 sweeps of warm-up.
+The system records the observable of the magnetization through its parameter `observables`, and a scorer returns
+the first, second, and fourth moments of `|m|` of a run after 300 sweeps of warm-up, so the scores of the runs stack
+into one row per run.
 
 ```python
 import numpy as np
@@ -71,22 +73,21 @@ magnetization = Observable('magnetization', group='spins', variable='spin', kind
 
 def moments(trajectory):
     values = np.abs(trajectory.get_values('magnetization')[300:])
-    return {'m': values.mean(), 'm2': (values**2).mean(), 'm4': (values**4).mean()}
+    return [values.mean(), (values**2).mean(), (values**4).mean()]
 
 
 sizes = np.array([8, 16, 32])
 temperatures = np.round(np.arange(1.9, 2.95, 0.1), 2)
 swept = sweep(
-    IsingSystem(initial='up'),
+    IsingSystem(initial='up', observables=[magnetization]),
     {'size': sizes, 'temperature': temperatures},
     replicates=2,
     until=1500,
-    observables=[magnetization],
-    outputs=[moments],
+    scoring={'moments': moments},
     random_state=0,
 )
 shape = (sizes.size, temperatures.size, 2)
-m, m2, m4 = (swept.get_column(f'moments.{name}').reshape(shape) for name in ('m', 'm2', 'm4'))
+m, m2, m4 = (swept['score_moments'][:, column].reshape(shape) for column in range(3))
 chi_runs = sizes[:, None, None] ** 2 * (m2 - m**2) / temperatures[:, None]
 chi = chi_runs.mean(axis=2)
 peaks = temperatures[chi.argmax(axis=1)]
@@ -94,8 +95,8 @@ tc = 2 / np.log(1 + np.sqrt(2))
 peaks.tolist(), round(float(tc), 3), bool(abs(peaks[-1] - tc) < 0.3)
 ```
 
-The grid runs the last name fastest, so the rows reshape into sizes, temperatures, and replicates. The susceptibility
-peaks at `T = 2.5`, 2.4, and 2.3 for the sides 8, 16, and 32. The peak moves towards `T_c = 2.269` as the lattice grows,
+The grid runs the last name fastest, so the scores reshape into sizes, temperatures, and replicates. The susceptibility
+peaks at `T = 2.6`, 2.4, and 2.3 for the sides 8, 16, and 32. The peak moves towards `T_c = 2.269` as the lattice grows,
 and on the lattice of 32 by 32 spins it lies within the tolerance 0.3 of the exact value. The grid steps by 0.1, so the
 peak cannot be located more finely than that.
 
@@ -130,9 +131,9 @@ decay = scaling(m[-1].mean(axis=1)[below], kind='power', parameters=temperatures
 )
 ```
 
-The Binder cumulants of the sides 8 and 16 cross at 2.28, and those of 16 and 32 at 2.22, on both sides of the exact
-2.269. The collapse gives `nu = 0.98` against the exact 1, and `gamma / nu = 1.81` against the exact 7/4 = 1.75. The
-growth of the peak of the susceptibility gives 1.79. The magnetization of the lattice of 32 by 32 spins gives
+The Binder cumulants of the sides 8 and 16 cross at 2.24, and those of 16 and 32 at 2.26, both slightly below the exact
+2.269. The collapse gives `nu = 1.01` against the exact 1, and `gamma / nu = 1.68` against the exact 7/4 = 1.75. The
+growth of the peak of the susceptibility gives 1.63. The magnetization of the lattice of 32 by 32 spins gives
 `beta = 0.10` against the exact 1/8 = 0.125. The fit uses the temperatures below `T_c`, where a small lattice still
 keeps some magnetization close to the transition, so the estimate of `beta` is the least accurate of the four.
 

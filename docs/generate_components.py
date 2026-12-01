@@ -868,17 +868,17 @@ as the [analyses](analyses.md) page lists. The table lists what every experiment
     examples = """
 ## A compatible experiment
 
-The stochastic SIR epidemic draws its events from random streams, so `ensemble` runs it once per stream.
+The stochastic SIR epidemic draws its events at random, so `ensemble` runs it once per seed.
 
 ```python
 from skcomplex.core.experiments import ensemble
 from skcomplex.systems.biology.epidemiology import SIRSystem
 
 result = ensemble(SIRSystem(stochastic=True), replicates=3, until=10, random_state=0)
-result.get_column('seed').tolist()
+result['replicate'].tolist()
 ```
 
-The result holds one run for each of the seeds 0, 1, and 2.
+The result holds one run for each of the replicates 0, 1, and 2, each with its own seed in `random_state`.
 
 ## An incompatible experiment
 

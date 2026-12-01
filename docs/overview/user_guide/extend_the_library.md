@@ -391,7 +391,7 @@ This section names the two packages that study runs. `skcomplex.core.analysis` h
 systems, trajectories, and data, their frozen results, and `bind_analysis`, with the types that only they read in
 `skcomplex.core.analysis.types`. `skcomplex.core.experiments` holds the experiment functions over designs of
 parameters, scenarios, and replicates, sensitivity, basin stability, orbit diagrams, and calibration. Its `types` hold
-the rows of a design and the runs of an experiment.
+the rows of a design, the systems it runs, and the scorers of its runs.
 
 ### The systems
 

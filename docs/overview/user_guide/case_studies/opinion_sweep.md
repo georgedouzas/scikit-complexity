@@ -74,9 +74,11 @@ or three clusters.
 ## Sweeping the confidence bound
 
 [sweep][skcomplex.core.experiments.sweep] runs the model over a grid of values of a model parameter. With `replicates`
-it repeats every value with different random encounters, an ensemble of runs per value. An output may be a function of
-the trajectory, here the number of clusters of at least five agents, so that a few stragglers between the large clusters
-do not count. The initial opinions of every run are those of the seed `random_state=0` of the system.
+it repeats every value with different random encounters, an ensemble of runs per value. `scoring` names what every
+run gives, here a function of the trajectory that counts the clusters of at least five agents, so that a few stragglers
+between the large clusters do not count. Every replicate gets its own seed, spawned from `random_state=0` of the sweep,
+which becomes the seed of the system, so the replicates start from different opinions and every bound of a replicate
+starts from the same ones.
 
 ```python continuation
 from skcomplex.core.experiments import sweep
@@ -90,25 +92,25 @@ def large_clusters(trajectory):
 
 bounds = np.array([0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5])
 swept = sweep(
-    DeffuantSystem(100), {'confidence': bounds}, replicates=4, outputs=[large_clusters], random_state=0
+    DeffuantSystem(100), {'confidence': bounds}, replicates=4, scoring={'clusters': large_clusters}, random_state=0
 )
-counts = swept.get_column('large_clusters').reshape(len(bounds), 4)
+counts = swept['score_clusters'].reshape(len(bounds), 4)
 counts.mean(axis=1).tolist(), np.floor(1 / (2 * bounds)).tolist()
 ```
 
-The rows of the result run over the bounds, with the four replicates of a bound next to each other, so the column
-reshapes into one row per bound. The mean count falls from 4.25 clusters at `d = 0.1` to one cluster, a consensus, at
-`d = 0.4` and above. The integer part of `1 / (2 d)` gives 5, 3, 2, 2, 1, 1, and 1 clusters. The simulated means lie
+The result is a dict of arrays with one entry per run, as `cross_validate` returns. Its runs go over the bounds, with
+the four replicates of a bound next to each other, so the scores reshape into one row per bound. The mean count falls
+from 4.75 clusters at `d = 0.1` to one cluster, a consensus, at `d = 0.4` and above. The integer part of `1 / (2 d)` gives 5, 3, 2, 2, 1, 1, and 1 clusters. The simulated means lie
 within one cluster of these values at every bound, as the known result predicts.
 
 ## Sensitivity of the final consensus
 
 The variance of the opinions measures the final consensus. It is zero when every agent holds the same opinion and grows
 as the opinions split into clusters far apart. An [Observable][skcomplex.core.types.Observable] computes it at
-every frame, as it reduces the variable `opinion` of the group `people` with `'var'`.
-[sensitivity][skcomplex.core.experiments.sensitivity] then varies the bound and the convergence rate within their bounds
-and measures the effect of each on the last value of the observable. The method `'morris'` runs Morris trajectories,
-each of which changes one input at a time. Its index `mu_star` is the mean absolute change of the output per change of
+every frame, as it reduces the variable `opinion` of the group `people` with `'var'`, and the system records it through its parameter
+`observables`. [sensitivity][skcomplex.core.experiments.sensitivity] then varies the bound and the convergence rate within their bounds
+and measures the effect of each on the last value of the observable, which `scoring` names. The method `'morris'` runs
+Morris trajectories, each of which changes one input at a time, and `method_params` sets their number. Its index `mu_star` is the mean absolute change of the output per change of
 an input, and ranks the inputs.
 
 ```python continuation
@@ -118,12 +120,18 @@ from skcomplex.core.types import Observable
 spread = Observable('spread', group='people', variable='opinion', kind='var')
 ranges = {'confidence': (0.1, 0.5), 'convergence': (0.1, 0.5)}
 effects = sensitivity(
-    DeffuantSystem(100), ranges, output='spread', method='morris', n=10, until=100, observables=[spread], random_state=0
+    DeffuantSystem(100, observables=[spread]),
+    ranges,
+    scoring='spread',
+    method='morris',
+    method_params={'n_trajectories': 10},
+    until=100,
+    random_state=0,
 )
 effects.ranking, {name: round(value, 4) for name, value in effects.mu_star.items()}
 ```
 
-The bound ranks first, with `mu_star` equal to 0.1109, and the convergence rate has 0.0035, about 30 times smaller. The
+The bound ranks first, with `mu_star` equal to 0.0841, and the convergence rate has 0.0061, about 14 times smaller. The
 runs last 100 rounds, so that slow convergence rates also settle. This matches the finding of Deffuant et al. that the
 bound decides the final state and the convergence rate only how fast it is reached.
 

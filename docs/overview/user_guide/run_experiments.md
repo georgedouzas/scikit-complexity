@@ -3,8 +3,9 @@
 This tutorial runs the hare and lynx model many times and reads what the runs say together. It [sweeps](glossary.md#sweep) the rates,
 repeats a [stochastic](glossary.md#stochastic) version, compares an intervention with the baseline, ranks the rates by their effect, measures how
 often the lynx fall to a dangerous level, and finds where the cycles settle. Every experiment is a function of
-[`skcomplex.core.experiments`][skcomplex.core.experiments] that takes a [system](glossary.md#system) and returns a frozen result, as the model
-selection functions of scikit-learn take an estimator. As `cross_val_score` fits clones of an estimator, an experiment
+[`skcomplex.core.experiments`][skcomplex.core.experiments] that takes a [system](glossary.md#system) and returns a dict of arrays, as
+`cross_validate` of scikit-learn does, or a frozen result, as the model selection functions of scikit-learn take an
+estimator. As `cross_val_score` fits clones of an estimator, an experiment
 clones the system, sets the values of a run with `set_params`, prepares the clone, and simulates it, so the system you
 pass in never changes.
 
@@ -31,9 +32,10 @@ a component, which keeps its value for the whole run of a clone prepared once.
 
 ## Sweeps
 
-A sweep runs the system once per row of a design and collects the outputs of every run in one table. Here
-[`sweep`][skcomplex.core.experiments.sweep] runs three growth rates of the hares. An output is a state path, whose
-series the run keeps, or a function of a [trajectory](glossary.md#trajectory) that returns a number, named after the function.
+A sweep runs the system once per row of a design and scores every run, as `scoring` of scikit-learn scores every fold.
+Here [`sweep`][skcomplex.core.experiments.sweep] runs three growth rates of the hares. The argument `scoring` names
+every scorer. A scorer is a state path, which gives the last value of the state, or a function of a
+[trajectory](glossary.md#trajectory), which gives what it returns, a number or a whole series.
 
 ```python continuation
 from skcomplex.core.experiments import sweep
@@ -43,36 +45,45 @@ def hare_peak(trajectory):
     return float(trajectory.get_values('prey.x').max())
 
 
-swept = sweep(system, {'r': [0.45, 0.55, 0.65]}, until=20, dt=1.0, outputs=['predators.x', hare_peak])
-[(row['r'], round(row['hare_peak'], 1)) for row in swept.rows]
+def lynx(trajectory):
+    return trajectory.get_values('predators.x')
+
+
+scoring = {'peak': hare_peak, 'lynx': lynx, 'last_lynx': 'predators.x'}
+swept = sweep(system, {'r': [0.45, 0.55, 0.65]}, until=20, dt=1.0, scoring=scoring)
+swept['param_r'].tolist(), swept['score_peak'].round(1).tolist()
 ```
 
 The highest count of hares over twenty years rises with their growth rate, from 69.8 thousand at `r = 0.45` through
-81.2 thousand at the estimate of Carpenter to 85.8 thousand at `r = 0.65`. The result is an
-[`ExperimentResult`][skcomplex.core.experiments.ExperimentResult]. Its `rows` hold one mapping per run, with the values
-of the row, the [scenario](glossary.md#scenario), the replicate, the seed, and the outputs. A state output appears in a row by its last value,
-and `get_series` returns its whole series, one row per run.
+81.2 thousand at the estimate of Carpenter to 85.8 thousand at `r = 0.65`. The result is a dict with one entry per run
+in every value, as `cross_validate` returns. `params` holds the row of every run, `param_<name>` the value of every
+name of the rows, `scenario`, `replicate`, and `random_state` the [scenario](glossary.md#scenario), the replicate, and
+the seed of every run, and `score_<name>` the score of every scorer. Series of one length are stacked with one row per
+run.
 
 ```python continuation
-swept.get_column('hare_peak').round(1).tolist(), swept.get_series('predators.x').shape
+swept['score_lynx'].shape, swept['score_last_lynx'].round(1).tolist()
 ```
 
-`get_column` returns the scalar output of every run, here the three peaks, and `get_series` the lynx of the three runs
-at the 21 [frames](glossary.md#frame) of the years 1900 to 1920.
+`score_lynx` holds the lynx of the three runs at the 21 [frames](glossary.md#frame) of the years 1900 to 1920, and
+`score_last_lynx` their last values. Without `scoring`, a sweep scores the last value of every observable, or of every
+state when the system declares none.
 
 ### Designs
 
 A grid runs every combination of the values it is given. For several inputs a sampled design covers the space with
 fewer runs. The rates below are dotted paths, and `design='latin_hypercube'` draws 8 rows, one in every eighth of the
-range of each rate. `convert_to_frame` returns the rows as a pandas data frame.
+range of each rate. A pandas data frame reads the result as a table, one row per run, when every score is a number.
 
 ```python continuation
+import pandas as pd
+
 bounds = {'growth.r': (0.4, 0.7), 'death.d': (0.6, 1.0)}
 sampled = sweep(
-    system, bounds, design='latin_hypercube', n=8, until=20, dt=1.0, outputs=[hare_peak], random_state=0
+    system, bounds, design='latin_hypercube', n=8, until=20, dt=1.0, scoring={'peak': hare_peak}, random_state=0
 )
-frame = sampled.convert_to_frame()
-frame[['growth.r', 'death.d', 'hare_peak']].round(2).head(3).values.tolist()
+frame = pd.DataFrame({name: values for name, values in sampled.items() if name != 'params'})
+frame[['param_growth.r', 'param_death.d', 'score_peak']].round(2).head(3).values.tolist()
 ```
 
 The first three rows pair a growth rate and a death rate with the peak of the hares they produce, such as 0.53 and 0.79
@@ -83,8 +94,8 @@ with a peak of 77.85 thousand. The designs are these:
 - `'latin_hypercube'` draws `n` rows with one in every stratum of every name.
 - `'sobol'` takes `n` points of a scrambled Sobol sequence, best with `n` a power of 2.
 
-The sweep prepared the model once for all eight rows. Runs that change only dotted paths, initial states, or seeds
-simulate one prepared clone, while each new value of a [model parameter](glossary.md#model-parameter) such as `r` clones and prepares the
+The sweep prepared the model once for all eight rows. Runs that change only dotted paths or initial states simulate one
+prepared clone, while each new value of a [model parameter](glossary.md#model-parameter) such as `r` clones and prepares the
 system again. A study of thousands of rows should therefore sweep dotted paths.
 
 A sequence of mappings is a design of given rows, which run as they are. The first argument may also be a factory of
@@ -92,8 +103,9 @@ systems, such as the [system class](glossary.md#system-class) itself, which take
 
 ```python continuation
 records = {'prey': 30.0, 'predators': 4.0, 'r': 0.55, 'a': 0.028, 'b': 0.024, 'd': 0.80}
-given = sweep(LotkaVolterraSystem, [records, {**records, 'predators': 8.0}], until=20, dt=1.0, outputs=[hare_peak])
-given.get_column('hare_peak').round(1).tolist()
+rows = [records, {**records, 'predators': 8.0}]
+given = sweep(LotkaVolterraSystem, rows, until=20, dt=1.0, scoring={'peak': hare_peak})
+given['score_peak'].round(1).tolist()
 ```
 
 Twice as many lynx in 1900 hold the highest count of the hares down from 81.2 to 59.9 thousand.
@@ -116,8 +128,8 @@ def nested_peak(trajectory):
     return float(trajectory.get_values('pelts/prey.x').max())
 
 
-nested = sweep(records, {'pelts__r': [0.45, 0.65]}, until=20, dt=1.0, outputs=[nested_peak])
-nested.get_column('nested_peak').round(1).tolist(), records.get_params() == before
+nested = sweep(records, {'pelts__r': [0.45, 0.65]}, until=20, dt=1.0, scoring={'peak': nested_peak})
+nested['score_peak'].round(1).tolist(), records.get_params() == before
 ```
 
 The peaks are those of the sweep of `r` above, 69.8 and 85.8 thousand, and the system keeps its parameters, since every
@@ -125,17 +137,22 @@ run sets `pelts__r` on a clone.
 
 ### Analyses of every run
 
-An analysis function can run on every trajectory of an experiment. `bind_analysis` fixes its settings, and every field
-of its result becomes a column named `<function>.<field>`. Here [`spectrum`][skcomplex.core.analysis.spectrum]
-computes the power spectrum of the hares, and the frequency of the highest power gives the period of the cycle. The
-setting `dt` gives the spectrum the time between frames, so its frequencies are per year.
+An analysis function runs on every trajectory of an experiment inside a scorer, which keeps only what the study needs.
+Here [`spectrum`][skcomplex.core.analysis.spectrum] computes the power spectrum of the hares, and the frequency of the
+highest power gives the period of the cycle. The setting `dt` gives the spectrum the time between frames, so its
+frequencies are per year.
 
 ```python continuation
-from skcomplex.core.analysis import bind_analysis, spectrum
+from skcomplex.core.analysis import spectrum
 
-rhythm = bind_analysis(spectrum, variables=['prey.x'], dt=0.5)
-cycles = sweep(system, {'r': [0.45, 0.65]}, until=60, dt=0.5, analyses=[rhythm])
-[round(float(1 / row['spectrum.frequencies'][row['spectrum.power'][0].argmax()]), 1) for row in cycles.rows]
+
+def period(trajectory):
+    power = spectrum(trajectory, variables=['prey.x'], dt=0.5)
+    return float(1 / power.frequencies[power.power[0].argmax()])
+
+
+cycles = sweep(system, {'r': [0.45, 0.65]}, until=60, dt=0.5, scoring={'period': period})
+cycles['score_period'].round(1).tolist()
 ```
 
 The cycle lasts about 12.1 years at `r = 0.45` and 10.1 years at `r = 0.65`, so faster growth of the hares shortens
@@ -144,8 +161,8 @@ peaks of the same runs are 11.4 and 10.0 years, and a study of the period would 
 
 ## Ensembles
 
-An [ensemble](glossary.md#ensemble) repeats the runs of a stochastic system with independent random streams, to show the spread of its
-outcomes. Only the random streams change, so the system is prepared once and simulated once per stream. [`ensemble`][skcomplex.core.experiments.ensemble] refuses the [deterministic](glossary.md#deterministic) model, because its runs repeat one
+An [ensemble](glossary.md#ensemble) repeats the runs of a stochastic system with independent seeds, to show the spread of its
+outcomes. Every run gets its own seed, which becomes the parameter `random_state` of a clone of the system. [`ensemble`][skcomplex.core.experiments.ensemble] refuses the [deterministic](glossary.md#deterministic) model, because its runs repeat one
 another.
 
 ```python continuation
@@ -179,30 +196,32 @@ reactions = {
     'deaths': ({'predators': 1}, {}, 0.80),
 }
 island = ReactionNetworkSystem({'prey': 30, 'predators': 4}, reactions, mode='jump')
-runs = ensemble(island, replicates=20, until=10, dt=1.0, outputs=['predators.x'], random_state=0)
-times, values, seeds = runs.get_ensemble('predators.x')
+runs = ensemble(island, replicates=20, until=10, dt=1.0, scoring={'lynx': lynx}, random_state=0)
+values = runs['score_lynx']
 values.shape, int((values[:, -1] == 0).sum())
 ```
 
-`get_ensemble` returns the common times, one row of values per run, and the seed of every run. The 20 runs of ten years
-hold 11 values each, and in 4 of them the lynx have died out by the tenth year. The deterministic model never reaches
-zero, so the extinctions come from chance alone. `get_summary` gives the mean, the standard deviation, and the 5%, 50%,
-and 95% quantiles of every output across the replicates.
+`score_lynx` holds one row of values per run, and `random_state` the seed of every run. The 20 runs of ten years
+hold 11 values each, and in 7 of them the lynx have died out by the tenth year. The deterministic model never
+reaches zero, so the extinctions come from chance alone. NumPy gives the mean and the quantiles of the last values
+across the replicates.
 
 ```python continuation
-summary = runs.get_summary()[0]
-round(summary['predators.x.mean'], 1), round(summary['predators.x.q0.05'], 1), round(summary['predators.x.q0.95'], 1)
+import numpy as np
+
+last = values[:, -1]
+round(float(last.mean()), 1), round(float(np.quantile(last, 0.05)), 1), round(float(np.quantile(last, 0.95)), 1)
 ```
 
-After ten years the island holds 6.3 lynx on average, with 0.0 at the 5% quantile and 16.2 at the 95% quantile. A study
-of the risk of extinction would run hundreds or thousands of replicates.
+After ten years the island holds 3.9 lynx on average, with 0.0 at the 5% quantile and 10.2 at the 95%
+quantile. A study of the risk of extinction would run hundreds or thousands of replicates.
 
-Every design row and replicate gets its own random stream, spawned from `random_state` in a fixed order. An ensemble
-of a ready-made system with its own `random_state`, which seeds its initial state, also sets that parameter per run
-from the same stream, so the replicates start apart and the column `random_state` records it. The results
-are therefore the same whether the runs go one after another, on threads, or on processes, which the argument
-`executor` chooses with `'serial'`, `'thread'`, or `'process'`. A sweep with `replicates` greater than one repeats every
-row in the same way.
+Every replicate gets its own seed, spawned from `random_state` in a fixed order, and every row and scenario of a
+replicate shares it, so they differ only through their values. The seed becomes the parameter `random_state` of a
+system that takes one, which seeds what it draws when it is built and its run. The results are therefore the same
+whether the runs go one after another, on threads, or on processes, which the argument `executor` chooses with
+`'serial'`, `'thread'`, or `'process'`, in the role of `n_jobs` of scikit-learn. A sweep with `replicates` greater than
+one repeats every row in the same way.
 
 ## Scenarios
 
@@ -217,28 +236,35 @@ trappers raise the death rate of the lynx from 0.80 to 1.0 from year 10 on, and
 from skcomplex.core.experiments import compare_scenarios
 
 scenarios = {'baseline': {}, 'trapping': {'schedule': [(10.0, 'death.d', 1.0)]}}
-compared = compare_scenarios(system, scenarios, until=60, dt=0.1, outputs=['prey.x'], warmup=10)
-[row['scenario'] for row in compared.rows], compared.get_series('prey.x').mean(axis=1).round(1).tolist()
+
+
+def hares_after_trapping(trajectory):
+    return float(trajectory.get_values('prey.x')[trajectory.times >= 10].mean())
+
+
+compared = compare_scenarios(system, scenarios, until=60, dt=0.1, scoring={'hares': hares_after_trapping})
+compared['scenario'].tolist(), compared['score_hares'].round(1).tolist()
 ```
 
-`warmup` drops the frames before year 10 from the kept series, so the means cover the years after the trapping starts.
+The scorer averages the hares over the frames from year 10 on, so the means cover the years after the trapping starts.
 The hares average 34.4 thousand without trapping and 41.6 thousand with it. This is the principle of Volterra: the
 average of the prey over a cycle is `d / b`, which is 33.3 at `d = 0.80` and 41.7 at `d = 1.0`, so killing the
 predators raises the average of their prey. A scenario with `overrides={'predators.x': 8.0}` would start from more lynx
-instead. Every scenario of a replicate shares one random stream, so the scenarios of a stochastic system differ only
+instead. Every scenario of a replicate shares one seed, so the scenarios of a stochastic system differ only
 through what they change.
 
 ## Sensitivity
 
 [Sensitivity analysis](glossary.md#sensitivity-analysis) ranks the inputs of a model by their effect on one output. Here the output is the count of hares
 in 1903, the year of the first peak, and each of the four rates varies by a tenth to a fifth around its estimate.
-[`sensitivity`][skcomplex.core.experiments.sensitivity] reads the last value of the output, so the runs stop at year 3.
+[`sensitivity`][skcomplex.core.experiments.sensitivity] reads one score per run, here the last value of the state
+path given as `scoring`, so the runs stop at year 3.
 
 ```python continuation
 from skcomplex.core.experiments import sensitivity
 
 rates = {'growth.r': (0.45, 0.65), 'predation.a': (0.023, 0.033), 'predation.b': (0.019, 0.029), 'death.d': (0.7, 0.9)}
-one_at_a_time = sensitivity(system, rates, output='prey.x', method='oat', until=3, dt=1.0)
+one_at_a_time = sensitivity(system, rates, scoring='prey.x', method='oat', until=3, dt=1.0)
 one_at_a_time.ranking, {name: round(effect, 1) for name, effect in one_at_a_time.effects.items()}
 ```
 
@@ -247,13 +273,15 @@ gives the change of the output. The feeding rate `b` matters most: raising it lo
 because fed lynx multiply faster and eat the hares sooner. The growth rate `r` raises the peak by 16.1 thousand, the
 death rate `d` by 15.9 thousand, and the hunting rate `a` lowers it by 11.4 thousand.
 
-One move per input misses interactions between inputs. The method `'morris'` takes `n` random paths through a grid of
+One move per input misses interactions between inputs. The method `'morris'` takes random paths through a grid of
 four levels per input and averages the absolute effects of the steps, and `'sobol'` splits the variance of the output
-into shares, with SALib.
+into shares, with SALib. A method takes its settings in `method_params`, as a solver does: the number of paths
+`n_trajectories` for Morris and the number of base points `n_samples` for Sobol.
 
 ```python continuation
-screening = sensitivity(system, rates, output='prey.x', method='morris', n=10, until=3, dt=1.0, random_state=0)
-variance = sensitivity(system, rates, output='prey.x', method='sobol', n=64, until=3, dt=1.0, random_state=0)
+settings = {'scoring': 'prey.x', 'until': 3, 'dt': 1.0, 'random_state': 0}
+screening = sensitivity(system, rates, method='morris', method_params={'n_trajectories': 10}, **settings)
+variance = sensitivity(system, rates, method='sobol', method_params={'n_samples': 64}, **settings)
 screening.ranking, {name: round(index, 2) for name, index in variance.total_order.items()}
 ```
 
