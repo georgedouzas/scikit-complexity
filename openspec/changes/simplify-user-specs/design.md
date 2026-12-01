@@ -814,6 +814,55 @@ Documented but ignored, for the user to decide:
   - `check_no_package_imports_a_private_name_of_another` covers the whole of `skcomplex.core` and `skcomplex.systems`,
     and reports no finding. Private method calls across packages, such as `PassCompiler()._get_declared_system`, are
     attribute reads the check does not cover, and remain for wave 4.
+- **Kind settings (7.3.2.2, S5).** Every analysis with kinds takes `kind=..., kind_params=None`, and its module constant
+  `KINDS` maps every kind to the defaults of the settings it reads, as `Neighborhood` does. The private
+  `_get_kind_params` of `analysis/_base.py` checks the kind and the keys and merges the given settings over the
+  defaults, and `_check_settings` with `_is_changed` is gone. A keyword stays flat when every kind reads it, when it
+  selects the data (`variables`, `group`, the attribute read), or when it is `random_state`. Everything else, `dt`
+  included, goes in `kind_params`. Analyses without kinds keep flat keywords, as scikit-learn functions do.
+  `cell_complex` and `elementary_modes` take a `kind_params` with empty defaults for one shape, and `rolling`, whose
+  kinds read no setting of their own, takes none.
+- **Selectors (7.3.2.2, N1).** `fit_law(law=)` becomes `kind`, and the backbone of `correlation_network` becomes its
+  `kind` (`'significance'`, `'spanning-tree'`, `'disparity'`), since both choose what is computed. The redundancy of
+  `partial_information` and the rule of `coarse_grain` become `method`, since the output keeps its shape. The
+  estimators of `information`, `local_information` and `emergence` become `method`, and the search of `emergence`'s
+  causal kind too. The centrality of `network_measures` is `kind_params['centrality']`, and the Katz attenuation
+  `kind_params['attenuation']`, since `alpha` means significance. The symbols of `information` are a variant with
+  settings, so they follow S5 as `symbols` with `symbols_params`, defaults in `SYMBOLS`. The ordinal patterns of the
+  permutation entropy keep `kind_params['measure']`, a setting of that kind.
+- **Names (7.3.2.2, N1).** Counts: `n_resamples` (bootstrap and resamples), `n_candidates`, `n_simulations`,
+  `n_clones` (the cloning population), `n_samples`, `n_surrogates`, `n_tries`, `n_steps`, `n_sweeps`, `n_neighbors`
+  (the `k` of neighbour estimators), `n_tail`, `n_transient` (the periods of a stroboscopic transient, split from the
+  Poincaré `transient`, a time), and `n_bins` where only a count is meant. `bins` stays where numpy takes a count or
+  the edges, and replaces the edge settings `ratios` of `data_collapse` and `edges` of the Ulam kind of `ergodicity`.
+  Significance is `alpha`, confidence `confidence_level`. `random_state` defaults to `None` everywhere, and the docs
+  and tests that leaned on the seed 0 pass it. The control values of `data_collapse` and `scaling` are
+  `control_values`, and `parameters` keeps meaning system values that override a system's own. `frames` as a bool is
+  `per_frame`, `scaling(points=)` is `as_points`, `SignatureResult.points` is `scatter`, `elementary_modes(normalize=)`
+  naming a variable is `scale_to`, `loops(at=)` holding a state vector is `kind_params['state']`, and the level of
+  `passage` is `threshold` in every kind. Options use hyphens only, such as `'williams-beer'`, `'girvan-newman'`,
+  `'truncated-power-law'`, also as the keys of `FitLawResult.comparisons`.
+- **Plain results (7.3.2.2, S3).** Results drop the echoed inputs (`values` read back in about 25 results, the
+  positions, graphs, frames, snapshots and samples read), the compiled problems, the input systems, and the private
+  records, `SignaturesResult` its `_Snapshots`, `_JumpPath` and `_Series` included. The methods of `StabilityResult`
+  are gone. Their helpers became static methods of the private record `_Dynamics`, since the conventions flag a
+  module function that a class of another module reads. `InvariantsResult` keeps `namespace`, the Sage symbols that
+  `express`, `poisson_brackets` and `noether` take, and gains `derivatives` and `parameters` in place of `dynamics`.
+  `AlignmentResult.vectors` stays although it echoes the velocities, since `kinetic_temperature` reads the velocities
+  of agents only through it and no public reader of them exists. `EventsResult` gains `activity`, which `values`
+  carried. The systems results built from the echo, `CracklingNoiseResult`, `SusceptibilityResult` and
+  `EarlyWarningResult`, drop it too.
+- **Trimmed unions (7.3.2.2, S4).** Union results lose their echoes and the fields that are trivial functions of
+  others: `spectral_radius`, `algebraic_connectivity` and `mean_degree` of `NetworkMeasuresResult`, `wavenumber` of
+  `DomainsResult`, `distances`, `lengths` and `basins` of `AutomatonResult`, and `largest_exponent`, merged into
+  `exponents`, of `LyapunovResult`. `micro_information` of `EmergenceResult` merges into `information`. Fields that
+  hold distinct quantities stay rather than merge into a generic `statistic`, and no result is split. `nodes` and
+  `edges` of the network measures are `n_nodes` and `n_edges`.
+- **Left out of 7.3.2.2.** `sparse_identification`, `mode_decomposition` and `reservoir` are left to the identification
+  experiment of W4 in 7.3.2.3. `section(solver=)` stays, since W3 drops `solver=` from the experiments only.
+  `NetworkSnapshotResult.get_graph` of the engine, `noether(samples=)` and
+  `NetworkStructureAnalysisSystem(null_samples=)` of the systems, and the private `_check_settings` of the quantum
+  measures are left to their waves.
 
 ### Duplicates across packages (decided by the user, 2026-11-29)
 

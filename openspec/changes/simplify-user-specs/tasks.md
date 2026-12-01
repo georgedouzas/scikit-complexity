@@ -97,7 +97,7 @@
   - [ ] 7.3.2 Wave 2, analysis and experiments
     - [x] 7.3.2.1 Engine first: `Trajectory` to the frozen `TrajectoryResult`, `Step`, `StructureState`, `AgentView` and
           `SystemView` to `core/types.py`, and public names for the engine records read across packages
-    - [ ] 7.3.2.2 Analysis: kind settings in `kind_params`, one name per concept, plain results, trimmed union results
+    - [x] 7.3.2.2 Analysis: kind settings in `kind_params`, one name per concept, plain results, trimmed union results
     - [ ] 7.3.2.3 Experiments: scoring by name, no `solver=` or `observables=`, one executor and seeding, a dict result,
           the identification experiment
   - [ ] 7.3.3 Wave 3, systems by field
