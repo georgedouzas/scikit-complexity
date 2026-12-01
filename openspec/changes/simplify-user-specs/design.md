@@ -1616,3 +1616,12 @@ such as `Lars.method`. References sit in the docstring's References section, nev
   `score_*` entries. The experiments take `verbose`, which sets the level of the `skcomplex` logger for the call and
   adds a handler to standard error only when none is set, with no `print`. The MCMC demo of the calibration guide
   converges, through more draws or a second chain, and stays short enough for the docs.
+- Answers of the user after the shared step of wave 3 (2026-12-01): W5 also merges the same-field pairs
+  `BrusselatorSystem` and `BrusselatorODESystem`, `KuramotoSystem` and `DelayedKuramotoSystem`, `SIRSystem` and
+  `NetworkSIRSystem`, `RandomWalkSystem` and `NetworkRandomWalkSystem`, and `SchellingSystem` and
+  `StochasticSchellingSystem`, and the cross-field pairs `FractionalVanDerPolSystem` into `VanDerPolSystem` and
+  `CoupledRosslerSystem` into `RosslerSystem`, in a last step after the field agents. The voter merge folds
+  `VoterSystem`, `VoterVariantsSystem` and `CoevolvingVoterSystem` into one system with options. `Element(size=)`
+  becomes `n_members`. The generator that rules read on the agent and system views is named `random_state`, not `rng`,
+  and every `random_state` takes `None`, an `int` or a NumPy generator, normalised once as `check_random_state` of
+  scikit-learn does.
