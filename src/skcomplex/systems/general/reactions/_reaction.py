@@ -442,7 +442,7 @@ class ReactionInteraction(Interaction):
         """
         if self._get_mode() == 'rate':
             return propensity
-        return float(system.rng.random() < 1.0 - math.exp(-max(propensity, 0.0)))
+        return float(system.random_state.random() < 1.0 - math.exp(-max(propensity, 0.0)))
 
     def _get_agent_step(self, agent: AgentViewProtocol, system: SystemViewProtocol) -> dict[str, float]:
         """Return the change of every state of an agent in the step.

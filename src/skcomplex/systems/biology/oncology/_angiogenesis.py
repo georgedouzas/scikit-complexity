@@ -24,6 +24,7 @@ from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import check_random_state
 from ...general.agents import BirthDeathInteraction, MovementInteraction
 
 OXYGEN = 'tissue/tissue.oxygen'
@@ -497,7 +498,7 @@ class TumourAngiogenesisSystem(BaseSystem):
         cells = cast('list[tuple[int, int]]', list(tip.get_neighbor_cells()))
         levels = np.array([system.get_field(VEGF, cell) for cell in cells])
         weights = np.exp(tip.chemotaxis * (levels - levels.max()) / level)
-        return cells[int(system.rng.choice(len(cells), p=weights / weights.sum()))]
+        return cells[int(system.random_state.choice(len(cells), p=weights / weights.sum()))]
 
     def _get_tissue(self) -> list[Interaction]:
         """Return the diffusion and the decay of oxygen and VEGF in the tissue."""
@@ -592,7 +593,7 @@ class TumourAngiogenesisSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         center = (3 * self.width // 4, self.height // 2)
         tumour = [
             (x, y)

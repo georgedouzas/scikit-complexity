@@ -20,7 +20,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role
+from ....core.types import Array, Observable, Role, check_random_state
 from ...general.agents import ChoiceInteraction
 from ..common.forecasting import heuristics
 from ..common.learning import PayoffLearningInteraction
@@ -191,7 +191,7 @@ class ForecastingInteraction(Interaction):
         """Return the attendances, after ten random weeks drawn at the first week."""
         seeded = system.storage.get('seeded')
         if not isinstance(seeded, np.ndarray):
-            seeded = system.rng.integers(0, int(MAX_ATTENDANCE) + 1, N_SEEDED_WEEKS).astype(float)
+            seeded = system.random_state.integers(0, int(MAX_ATTENDANCE) + 1, N_SEEDED_WEEKS).astype(float)
             system.storage['seeded'] = seeded
         return np.concatenate([seeded, system.get_history(self._attendance)])
 
@@ -416,7 +416,7 @@ class ElFarolSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         masks = [
             float(sum(1 << int(index) for index in rng.choice(len(PREDICTORS), self.n_predictors, replace=False)))
             for _ in range(self.n_agents)

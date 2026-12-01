@@ -74,7 +74,7 @@ def section(
     kind_params: Mapping[str, object] | None = None,
     variables: Sequence[str] | None = None,
     solver: Solver | None = None,
-    random_state: int | None = None,
+    random_state: int | np.random.Generator | None = None,
 ) -> SectionResult:
     """Return the states of a flow where it crosses a value or at each period.
 
@@ -110,7 +110,7 @@ def section(
             The solver, as in `simulate`.
 
         random_state:
-            The seed of stochastic solvers.
+            The seed or the generator of stochastic solvers.
 
     Returns:
         result:
@@ -191,7 +191,7 @@ def _crossings(
     until: float,
     transient: float,
     solver: Solver | None,
-    random_state: int | None,
+    random_state: int | np.random.Generator | None,
 ) -> tuple[Array, Array]:
     """Return the times and the states where the state crosses the section value.
 
@@ -228,7 +228,7 @@ def _samples(
     n_points: int,
     n_transient: int,
     solver: Solver | None,
-    random_state: int | None,
+    random_state: int | np.random.Generator | None,
 ) -> tuple[Array, Array]:
     """Return the times and the states at multiples of the forcing period."""
     if period is None:

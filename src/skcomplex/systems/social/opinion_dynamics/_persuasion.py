@@ -24,7 +24,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 from ._random_pairs import NeighborhoodsInteraction
 
 
@@ -344,7 +344,7 @@ class SocialImpactInteraction(Interaction):
 
         Otherwise it is its own.
         """
-        field = system.rng.uniform(-agent.noise, agent.noise)
+        field = system.random_state.uniform(-agent.noise, agent.noise)
         return -agent.opinion if self._get_impact(agent, system) + field > 0 else float(agent.opinion)
 
 
@@ -395,7 +395,7 @@ class PersuasionInteraction(NeighborhoodsInteraction):
         agent, *neighbors = cast(list[PersuaderView], members)
         if not neighbors:
             return
-        partner = neighbors[int(system.rng.integers(len(neighbors)))]
+        partner = neighbors[int(system.random_state.integers(len(neighbors)))]
         if partner.opinion != agent.opinion:
             return
         for other in [*neighbors, *partner.get_neighbors()]:
@@ -445,7 +445,7 @@ class SznajdSystem(BaseSystem):
     @staticmethod
     def _get_shares(size: int, share: float, random_state: int | np.random.Generator | None) -> Array:
         """Return opinions that are 1 with a probability and 0 otherwise."""
-        return (np.random.default_rng(random_state).random(size) < share).astype(float)
+        return (check_random_state(random_state).random(size) < share).astype(float)
 
     def __init__(
         self,
@@ -646,7 +646,7 @@ class SocialImpactSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         size = self.width * self.height
         people = InfluenceeElement(
             'people',

@@ -891,7 +891,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             for agent, value in zip(agents, values, strict=True):
                 set_next(agent, value)
             return
-        order = system.rng.permutation(len(agents)) if schedule == 'random-sequential' else range(len(agents))
+        order = system.random_state.permutation(len(agents)) if schedule == 'random-sequential' else range(len(agents))
         for index in order:
             agent = agents[int(index)]
             if agent.alive:
@@ -920,7 +920,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         best = np.flatnonzero(values == values.max())
         if ties == 'first':
             return int(best[0])
-        return int(best[int(system.rng.integers(len(best)))])
+        return int(best[int(system.random_state.integers(len(best)))])
 
     def _check_processes(self) -> None:
         """Raise an error for a role of Wiener processes that binds no valid tuple.

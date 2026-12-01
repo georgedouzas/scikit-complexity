@@ -9,6 +9,7 @@ from collections.abc import Hashable, Mapping
 from concurrent.futures import Executor
 from dataclasses import dataclass
 
+import numpy as np
 import numpy.typing as npt
 import pandas as pd
 
@@ -68,7 +69,7 @@ def calibrate_individuals(
     loss: str = 'squares',
     replicates: int = 1,
     dt: float | None = None,
-    random_state: int | None = None,
+    random_state: int | np.random.Generator | None = None,
     executor: str | Executor = 'serial',
     verbose: int = 0,
 ) -> IndividualCalibrationResult:
@@ -111,7 +112,7 @@ def calibrate_individuals(
             The time between frames, or `None` for the tuned one.
 
         random_state:
-            The seed of the seeds of the individuals.
+            The seed or the generator of the seeds of the individuals.
 
         executor:
             `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor that runs the calibrations.

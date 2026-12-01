@@ -21,7 +21,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role
+from ....core.types import Array, Observable, Role, check_random_state
 from ..common.avalanches import TopplingInteraction
 
 THRESHOLD = 4
@@ -212,7 +212,7 @@ class FixedEnergySandpileSystem(BaseSystem):
         """
         super()._prepare(context)
         size = int(np.prod(self.shape))
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         grains = rng.integers(size, size=round(self.density * size))
         heights = np.bincount(grains, minlength=size).astype(float)
         space = LatticeSpace(tuple(self.shape), boundary='periodic')
@@ -302,7 +302,7 @@ class ZhangSandpileSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        energies = np.random.default_rng(self.random_state).uniform(0.0, self.threshold, size=tuple(self.shape))
+        energies = check_random_state(self.random_state).uniform(0.0, self.threshold, size=tuple(self.shape))
         space = LatticeSpace(tuple(self.shape), boundary='fixed')
         avalanche = TopplingInteraction(
             'avalanche',

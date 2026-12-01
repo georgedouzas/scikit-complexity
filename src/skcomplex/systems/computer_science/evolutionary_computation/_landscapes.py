@@ -15,7 +15,7 @@ from ....core.components.types import SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 from ...general.agents import EvolutionInteraction
 
 
@@ -241,7 +241,7 @@ class BitStringEvolutionSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         zero_values, one_values = rng.random(self.n_bits), rng.random(self.n_bits)
         genomes = rng.integers(0, 2**self.n_bits, size=self.n_agents).astype(float)
         fitness = ReproductionInteraction._get_fitness_of(genomes, zero_values, one_values)

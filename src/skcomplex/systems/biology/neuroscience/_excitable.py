@@ -23,7 +23,7 @@ from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import AnyArray, Observable
+from ....core.types import AnyArray, Observable, check_random_state
 
 EXCITED = 1
 
@@ -202,7 +202,7 @@ class KinouchiCopelliSystem(BaseSystem):
         """
         super()._prepare(context)
         graph = self.graph
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         graph = nx.gnp_random_graph(1000, 10 / 999, seed=int(rng.integers(2**31))) if graph is None else graph
         size = graph.number_of_nodes()
         degree = 2 * graph.number_of_edges() / size

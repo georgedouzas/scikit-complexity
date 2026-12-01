@@ -25,7 +25,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Period, Role
+from ....core.types import Period, Role, check_random_state
 
 EDGE_FRACTION = 1e-9
 BEACON_MARGIN = 5.0
@@ -357,7 +357,7 @@ class SwarmtaxisInteraction(Interaction):
         if count < agent.connections and count < agent.alpha:
             return agent.heading + math.pi
         if count > agent.connections:
-            return float(system.rng.uniform(0.0, 2 * math.pi))
+            return float(system.random_state.uniform(0.0, 2 * math.pi))
         return agent.heading
 
     def _avoid(self, agent: SwarmRobotView, neighbors: Sequence[AgentViewProtocol], heading: float) -> float:
@@ -622,7 +622,7 @@ class SwarmtaxisSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         start = np.array([self.size / 5, self.size / 2])
         points = np.clip(start + rng.normal(0.0, self.spread, (self.n_robots, 2)), 0.0, self.size)
         arena = ContinuousSpace(extent=(self.size, self.size))

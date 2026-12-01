@@ -129,7 +129,11 @@ class WritingInteraction(Interaction):
         counts = [int(word.count) for word in words]
         tokens = np.repeat(np.arange(len(counts)), counts).tolist()
         for _ in range(self.words_per_step):
-            index = len(counts) if system.rng.random() < innovation else tokens[int(system.rng.integers(len(tokens)))]
+            index = (
+                len(counts)
+                if system.random_state.random() < innovation
+                else tokens[int(system.random_state.integers(len(tokens)))]
+            )
             if index == len(counts):
                 counts.append(0)
             counts[index] += 1

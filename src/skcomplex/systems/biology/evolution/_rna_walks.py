@@ -19,7 +19,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import IntArray
+from ....core.types import IntArray, check_random_state
 from ..._extras import import_extra
 from ..common.sequences import SequenceSamplingInteraction
 
@@ -222,7 +222,7 @@ class RNANeutralNetworksSystem(BaseSystem):
             `'neutral'` or `'adaptive'`.
 
         random_state:
-            The seed of the random starting sequences.
+            The seed or the generator of the random starting sequences.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -262,7 +262,7 @@ class RNANeutralNetworksSystem(BaseSystem):
         start: str | None = START,
         target: str = TARGET,
         regime: str = 'neutral',
-        random_state: int = 0,
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -303,7 +303,7 @@ class RNANeutralNetworksSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
         if self.start is None:
-            bases = np.random.default_rng(self.random_state).integers(0, len(BASES), size=(self.walkers, self.length))
+            bases = check_random_state(self.random_state).integers(0, len(BASES), size=(self.walkers, self.length))
         else:
             bases = np.tile([BASES.index(letter) for letter in self.start], (self.walkers, 1))
         self.system_ = System(

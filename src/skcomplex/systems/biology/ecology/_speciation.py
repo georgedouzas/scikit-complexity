@@ -19,7 +19,7 @@ from ....core.components.spaces import BaseSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import AnyArray, Observable, Role
+from ....core.types import AnyArray, Observable, Role, check_random_state
 from ...general.agents import EvolutionInteraction
 
 
@@ -185,7 +185,7 @@ class NeutralBiodiversitySystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        labels = np.random.default_rng(self.random_state).integers(self.species, size=self.individuals).astype(float)
+        labels = check_random_state(self.random_state).integers(self.species, size=self.individuals).astype(float)
         self.system_ = System(
             self.label,
             elements=[

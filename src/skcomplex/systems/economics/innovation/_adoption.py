@@ -23,7 +23,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role
+from ....core.types import Array, Observable, Role, check_random_state
 
 UPPER = 0
 MIDDLE = 1
@@ -154,7 +154,7 @@ class AdoptionInteraction(Interaction):
     def _adopt(self, system: SystemView) -> None:
         """Give a phone to every household that can afford it and has a neighbour with one, in a random order."""
         households = cast(list[HouseholdView], system.get_agents('target'))
-        for index in system.rng.permutation(len(households)):
+        for index in system.random_state.permutation(len(households)):
             household = households[int(index)]
             if household.alive and not household.phone and household.income >= household.threshold:
                 household.phone = float(
@@ -271,7 +271,7 @@ class PhoneAdoptionSystem(BaseSystem):
         """Set the system of the households on a torus and their adoption."""
         super()._prepare(context)
         width, height = (int(side) for side in self.shape)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         classes = self._get_social_classes(width, height)
         scales = np.asarray(self.class_incomes, dtype=float)[classes.astype(int)]
         incomes = scales * rng.lognormal(0.0, INCOME_SIGMA, len(classes))

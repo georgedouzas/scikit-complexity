@@ -24,7 +24,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.errors import SpaceError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 
 MONTH = 30
 QUARTER = 90
@@ -266,10 +266,10 @@ class DailyMovementsInteraction(Interaction):
         if not free:
             return
         width, height = self._get_shape(system)
-        city = int(system.rng.integers(self.n_cities))
+        city = int(system.random_state.integers(self.n_cities))
         start, stop = city * width // self.n_cities, (city + 1) * width // self.n_cities
-        cell = (int(system.rng.integers(start, stop)), int(system.rng.integers(height)))
-        self._travel(free[int(system.rng.integers(len(free)))], cell, width)
+        cell = (int(system.random_state.integers(start, stop)), int(system.random_state.integers(height)))
+        self._travel(free[int(system.random_state.integers(len(free)))], cell, width)
 
     def move_victims(self, system: SystemView) -> None:
         """Move a random number of the victims of every brothel to random brothels.
@@ -291,9 +291,9 @@ class DailyMovementsInteraction(Interaction):
                 for woman in women
                 if woman.victim and DailyMovementsInteraction._get_cell(woman.location) == brothel
             ]
-            moved = system.rng.permutation(len(victims))[: int(system.rng.integers(len(victims) + 1))]
+            moved = system.random_state.permutation(len(victims))[: int(system.random_state.integers(len(victims) + 1))]
             for index in moved:
-                self._travel(victims[index], brothels[int(system.rng.integers(len(brothels)))], width)
+                self._travel(victims[index], brothels[int(system.random_state.integers(len(brothels)))], width)
 
     @staticmethod
     def _get_cell(location: object) -> tuple[int, int]:
@@ -403,7 +403,7 @@ class TraffickingSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         n_places = self.n_houses + self.n_brothels
         cells = rng.permutation(self.width * self.height)[:n_places]
         places = [(int(cell % self.width), int(cell // self.width)) for cell in cells]

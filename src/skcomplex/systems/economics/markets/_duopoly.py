@@ -144,7 +144,7 @@ class CournotAdjustmentInteraction(Interaction):
         """
         a, b, error = (system.get_parameter(name) for name in ('a', 'b', 'error'))
         rival = next(firm for firm in cast(list[DuopolistView], system.get_agents('target')) if firm.id != agent.id)
-        belief = rival.output * (1 + error * float(system.rng.uniform(-1.0, 1.0)))
+        belief = rival.output * (1 + error * float(system.random_state.uniform(-1.0, 1.0)))
         return max((a - agent.cost) / (2 * b) - belief / 2, 0.0)
 
 

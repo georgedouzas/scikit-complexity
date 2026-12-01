@@ -18,7 +18,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 from ..common.policy import PolicyRuleInteraction
 
 OUTSIDE, COMMITTED, MEMBER = 0, 1, 2
@@ -152,7 +152,7 @@ class FairFoodMarketInteraction(PolicyRuleInteraction[SystemView]):
             system:
                 The system view of the market.
         """
-        rng = system.rng
+        rng = system.random_state
         shops = sorted(cast(list[ProgramMemberView], system.get_agents('shops')), key=lambda shop: shop.id)
         farms = sorted(cast(list[ProgramMemberView], system.get_agents('farms')), key=lambda farm: farm.id)
         need = np.array([shop.acres for shop in shops])
@@ -274,7 +274,7 @@ class FairFoodProgramSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         _, needs = self._get_sizes(self.n_shops, self.acres, rng)
         _, grown = self._get_sizes(self.n_farms, self.acres, rng)
         shops = ProgramMemberElement('shops', acres=np.floor(needs), n_members=self.n_shops)

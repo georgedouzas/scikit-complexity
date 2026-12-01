@@ -155,7 +155,7 @@ class WashingInteraction(Interaction):
         if not fronts:
             return
         short = [car for car in fronts if car.crew < CREW_SIZE]
-        car = short[0] if short else fronts[int(system.rng.integers(len(fronts)))]
+        car = short[0] if short else fronts[int(system.random_state.integers(len(fronts)))]
         car.crew += 1
         car.work -= 1.0
 
@@ -308,7 +308,7 @@ class CarWashOperationInteraction(Interaction):
 
         Otherwise, take its payment and let it leave.
         """
-        if car.stage == WASH and system.rng.random() < values['p_valet']:
+        if car.stage == WASH and system.random_state.random() < values['p_valet']:
             car.stage, car.work = VALET, values['valet_work']
             return
         if car.stage == WASH:
@@ -344,7 +344,7 @@ class CarWashOperationInteraction(Interaction):
             car.crew = 0
             if car.work <= 0:
                 self._finish(car, till, system, values)
-        if system.rng.random() >= values['p_pass'] * values['p_enter']:
+        if system.random_state.random() >= values['p_pass'] * values['p_enter']:
             return
         if sum(car.stage == WASH for car in cast(list[CarView], system.get_agents('cars'))) >= values['balk']:
             till.turned_away += 1

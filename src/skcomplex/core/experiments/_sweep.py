@@ -7,6 +7,8 @@ from collections.abc import Mapping, Sequence
 from concurrent.futures import Executor
 from typing import Any
 
+import numpy as np
+
 from .._tags import ExperimentTags, Tags, carry_tags
 from ._designs import _get_rows
 from ._runs import _run_experiment, _Scenario
@@ -25,7 +27,7 @@ def sweep(
     scoring: Scoring | None = None,
     until: float | None = None,
     dt: float | None = None,
-    random_state: int | None = None,
+    random_state: int | np.random.Generator | None = None,
     executor: str | Executor = 'serial',
     verbose: int = 0,
 ) -> dict[str, Any]:
@@ -74,9 +76,9 @@ def sweep(
             The time between frames, or `None` for the tuned one.
 
         random_state:
-            The seed of the design and of the seeds of the replicates. Every row of a replicate runs with its seed,
-            which becomes the parameter `random_state` of a system that takes one, so the rows differ only through
-            their values.
+            The seed or the generator of the design and of the seeds of the replicates. Every row of a replicate runs
+            with its seed, which becomes the parameter `random_state` of a system that takes one, so the rows differ
+            only through their values.
 
         executor:
             `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor, in the role of `n_jobs`.

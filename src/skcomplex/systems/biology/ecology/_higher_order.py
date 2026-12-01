@@ -17,7 +17,7 @@ from ....core.components.laws.utils import contraction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 from ..common.populations import LogisticGrowthInteraction
 
 
@@ -189,7 +189,7 @@ class HigherOrderRandomLotkaVolterraSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         tensor = self._draw_tensor(self.size, self.mu, self.sigma, self.gamma, rng)
         species = Element('species', values={'x': rng.random(self.size)}, n_members=self.size)
         self.system_ = System(

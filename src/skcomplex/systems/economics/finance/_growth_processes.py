@@ -233,9 +233,9 @@ class GibratGrowthInteraction(Interaction):
         """Multiply the size of every firm by a growth factor of the normal or the discrete law."""
         firms = cast(list[GibratFirmView], system.get_agents('target'))
         if self.factors is None:
-            factors = [float(system.rng.normal(firm.mu, firm.sigma)) for firm in firms]
+            factors = [float(system.random_state.normal(firm.mu, firm.sigma)) for firm in firms]
         else:
-            factors = system.rng.choice(self.factors, size=len(firms), p=self.weights).tolist()
+            factors = system.random_state.choice(self.factors, size=len(firms), p=self.weights).tolist()
         sizes = [firm.x * factor for firm, factor in zip(firms, factors, strict=True)]
         for firm, size in zip(firms, sizes, strict=True):
             firm.x = size
@@ -282,8 +282,8 @@ class KestenGrowthInteraction(Interaction):
         firms = cast(list[KestenFirmView], system.get_agents('target'))
         sizes = []
         for firm in firms:
-            factor = float(system.rng.uniform(firm.lambda_low, firm.lambda_high))
-            sizes.append(factor * firm.x + float(system.rng.uniform(firm.b_low, firm.b_high)))
+            factor = float(system.random_state.uniform(firm.lambda_low, firm.lambda_high))
+            sizes.append(factor * firm.x + float(system.random_state.uniform(firm.b_low, firm.b_high)))
         for firm, size in zip(firms, sizes, strict=True):
             firm.x = size
 

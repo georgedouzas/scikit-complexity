@@ -23,7 +23,7 @@ from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable
+from ....core.types import Observable, check_random_state
 from ...general.agents import ChoiceInteraction, MovementInteraction
 from ..common.learning import PayoffLearningInteraction
 
@@ -318,7 +318,7 @@ class PerishableGoodsDuopolySystem(BaseSystem):
         groups = set(system.get_groups('products'))
         products = [other for other in customer.get_agents_here() if other.group in groups]
         if len(products) > 1:
-            products = [products[int(index)] for index in system.rng.permutation(len(products))[:1]]
+            products = [products[int(index)] for index in system.random_state.permutation(len(products))[:1]]
         for product in products:
             if customer.alive and product.alive and isinstance(product, ProductView):
                 restock = float(product.shelved - system.time)
@@ -329,7 +329,7 @@ class PerishableGoodsDuopolySystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         shelf = max(round(self.stock * self.customers), 1)
         space = NetworkSpace(nx.empty_graph(N_SHOPS))
         satisfaction = 0.5 + 0.01 * rng.standard_normal((N_SHOPS, self.customers))

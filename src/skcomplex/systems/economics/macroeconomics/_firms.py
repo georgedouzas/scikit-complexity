@@ -18,7 +18,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role
+from ....core.types import Observable, Role, check_random_state
 
 
 class InvestingFirmView(AgentViewProtocol, Protocol):
@@ -170,7 +170,7 @@ class InvestmentInteraction(Interaction):
         agent.K = agent.K + agent.gamma * agent.Z
         agent.Y = agent.phi * agent.K
         agent.B = max(agent.K - agent.A, 0.0)
-        agent.P = agent.pbar + 2.0 * float(system.rng.random())
+        agent.P = agent.pbar + 2.0 * float(system.random_state.random())
         agent.Z = agent.P * agent.Y - agent.r * agent.K
         agent.A = agent.A + agent.Z
         if agent.A < 0:
@@ -257,7 +257,7 @@ class ToyFirmInvestmentSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        profits = self.pbar + 2.0 * np.random.default_rng(self.random_state).random(self.n_firms)
+        profits = self.pbar + 2.0 * check_random_state(self.random_state).random(self.n_firms)
         firms = InvestingFirmElement(
             'firms',
             Z=profits,

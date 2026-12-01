@@ -17,7 +17,7 @@ from ....core.components.elements import Element
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable
+from ....core.types import Observable, check_random_state
 from ..common.exchange import ExchangeInteraction, cobb_douglas
 
 GOODS = ('chocolate', 'cigarettes')
@@ -214,7 +214,7 @@ class BarterSystem(BaseSystem):
         if self.n_barterers < EDGEWORTH_BARTERERS:
             error_msg = f'Barter needs at least two barterers, but got {self.n_barterers}.'
             raise ValueError(error_msg)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         if self.n_barterers == EDGEWORTH_BARTERERS:
             holdings: dict[str, list[float] | npt.NDArray[np.float64]] = {
                 'chocolate': list(self.chocolate),

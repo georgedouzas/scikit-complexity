@@ -21,7 +21,7 @@ from ....core.components.laws.utils import both, draw, mod, reduction, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role
+from ....core.types import Array, Observable, Role, check_random_state
 
 
 class LearnerElement(Element):
@@ -273,7 +273,7 @@ class EvolutionarySKGameSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         couplings = self._get_sk_couplings(self.n_agents, rng)
         spins = rng.choice([-1.0, 1.0], size=self.n_agents)
         evolving = self.temperature is None

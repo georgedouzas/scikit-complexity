@@ -22,7 +22,7 @@ from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 from ...general.agents import ChoiceInteraction
 
 STRATEGIES = ('random', 'crowd_avoiding')
@@ -231,8 +231,8 @@ class RestaurantsInteraction(Interaction):
         groups = []
         for value in sorted(shared):
             members = shared[value]
-            groups.append([members[int(index)] for index in system.rng.permutation(len(members))])
-        for index in system.rng.permutation(len(groups)):
+            groups.append([members[int(index)] for index in system.random_state.permutation(len(members))])
+        for index in system.random_state.permutation(len(groups)):
             self.act_on(groups[int(index)], system)
 
     def act_on(self, members: list[AgentViewProtocol], system: SystemViewProtocol) -> None:
@@ -336,7 +336,7 @@ class KolkataRestaurantSystem(BaseSystem):
             raise ValueError(error_msg)
         n_restaurants = self.n_agents if n_restaurants is None else n_restaurants
         options = [float(restaurant) for restaurant in range(n_restaurants)]
-        choices = np.random.default_rng(self.random_state).integers(n_restaurants, size=self.n_agents).astype(float)
+        choices = check_random_state(self.random_state).integers(n_restaurants, size=self.n_agents).astype(float)
         diners = DinerElement('diners', restaurant=choices, n_members=self.n_agents)
         choice = (
             CrowdAvoidanceInteraction('choice', target='diners', options=options)

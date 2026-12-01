@@ -20,7 +20,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.errors import ParameterError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, IntArray, Role
+from ....core.types import Array, IntArray, Role, check_random_state
 from ...general.agents import EvolutionInteraction
 
 N_SITUATIONS = 243
@@ -139,7 +139,7 @@ class RoomCleaningInteraction(Interaction):
         """Set the score of every strategy of the target to its mean score in random rooms."""
         agents = cast(list[StrategyView], system.get_agents('target'))
         strategies = np.array([agent.actions for agent in agents], dtype=np.int64)
-        for agent, score in zip(agents, self.score(strategies, system.rng), strict=True):
+        for agent, score in zip(agents, self.score(strategies, system.random_state), strict=True):
             agent.score = float(score)
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -346,7 +346,7 @@ class CircumstanceInteraction(Interaction):
         Their places are filled with children of survivors.
         """
         agents = cast(list[AgedStrategyView], system.get_agents('target'))
-        rng = system.rng
+        rng = system.random_state
         ages = np.array([agent.age for agent in agents]) + 1
         scores = np.array([agent.score for agent in agents])
         dead = ages >= self.lifespan
@@ -485,7 +485,7 @@ class RobbyGASystem(BaseSystem):
         if self.regime not in REGIMES:
             error_msg = f'Unknown regime {self.regime!r}. Use one of {", ".join(REGIMES)}.'
             raise ParameterError(error_msg)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         evolution = EvolutionInteraction(
             'evolution',
             target='strategies',

@@ -16,7 +16,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 from ..common.policy import PolicyRuleInteraction
 
 
@@ -140,7 +140,7 @@ class CombinatorialUpdateInteraction(PolicyRuleInteraction[SystemView]):
             cast(list[CombinatorialEntityView], system.get_agents('entities')),
             key=lambda entity: entity.id,
         )
-        size, rng = len(entities), system.rng
+        size, rng = len(entities), system.random_state
         states = np.array([entity.exists for entity in entities])
         before = states.copy()
         plus, minus = self._get_sets(self.production, size), self._get_sets(self.destruction, size)
@@ -252,7 +252,7 @@ class CccModelSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the entities, with random productive and destructive sets, and their update."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         entities = CombinatorialEntityElement(
             'entities',
             exists=(rng.random(self.n_entities) < self.initial).astype(float),

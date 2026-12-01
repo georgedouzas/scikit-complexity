@@ -118,7 +118,7 @@ class Meal(Interaction):
 
     def serve(self, system):
         eaters, providers = system.get_agents('eaters'), system.get_agents('providers')
-        for eater, provider in pairs(eaters, providers, system.rng, 'partners', candidates=1.0, fallback='nearest'):
+        for eater, provider in pairs(eaters, providers, system.random_state, 'partners', candidates=1.0, fallback='nearest'):
             eater.level += self.amount
             provider.sold += 1.0
 

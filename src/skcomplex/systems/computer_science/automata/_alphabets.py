@@ -24,7 +24,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ParameterError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, PowerSeries, Role
+from ....core.types import Array, PowerSeries, Role, check_random_state
 from ..common.automata import CayleySpace, StateTranslationNeighborhood
 from ._groups import free_group
 from ._pascal_cell import PascalCellElement
@@ -435,7 +435,7 @@ class SelfIndexedShiftSystem(BaseSystem):
         space = CayleySpace(free_group(2) if self.group is None else self.group, ball=self.radius, fill=NO_ELEMENT)
         size = space.prepare().size_
         if self.initial is None:
-            values = np.random.default_rng(self.random_state).integers(0, size, size).astype(float)
+            values = check_random_state(self.random_state).integers(0, size, size).astype(float)
         else:
             values = np.asarray(self.initial, dtype=float)
         self.system_ = System(
@@ -667,7 +667,7 @@ class RealQuadraticAutomatonSystem(BaseSystem):
         """Set the system of a ring of real cells and the quadratic rule."""
         super()._prepare(context)
         if self.initial is None:
-            values = np.random.default_rng(self.random_state).uniform(-self.amplitude, self.amplitude, self.size)
+            values = check_random_state(self.random_state).uniform(-self.amplitude, self.amplitude, self.size)
         else:
             values = np.asarray(self.initial, dtype=float)
         self.system_ = System(
@@ -743,7 +743,7 @@ class GroupDifferenceAutomatonSystem(BaseSystem):
         super()._prepare(context)
         order = int((SymmetricGroup(3) if self.group is None else self.group).order())
         if self.initial is None:
-            values = np.random.default_rng(self.random_state).integers(0, order, self.size).astype(float)
+            values = check_random_state(self.random_state).integers(0, order, self.size).astype(float)
         else:
             values = np.asarray(self.initial, dtype=float)
         self.system_ = System(

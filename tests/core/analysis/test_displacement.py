@@ -82,13 +82,13 @@ class WalkerElement(Element):
 def _grid_step(agent: AgentView, system: SystemView) -> None:
     """Move to a random neighbouring cell."""
     cells = agent.get_neighbor_cells()
-    agent.move_to(cells[int(system.rng.integers(len(cells)))])
+    agent.move_to(cells[int(system.random_state.integers(len(cells)))])
     agent.steps += 1
 
 
 def _gaussian_step(agent: AgentView, system: SystemView) -> None:
     """Take a Gaussian step of unit variance per coordinate and wrap into the square."""
-    position = np.asarray(agent.location, dtype=float) + system.rng.standard_normal(2)
+    position = np.asarray(agent.location, dtype=float) + system.random_state.standard_normal(2)
     agent.move_to(tuple(np.mod(position, 20.0)))
     agent.steps += 1
 

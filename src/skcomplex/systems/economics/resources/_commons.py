@@ -24,7 +24,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.errors import SimulationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Member, Observable, Role
+from ....core.types import Member, Observable, Role, check_random_state
 from ...general.agents import BirthDeathInteraction
 from ...general.matching import MatchingInteraction
 from ...general.matching.types import Match
@@ -603,7 +603,7 @@ class TragedyOfTheCommonsSystem(BaseSystem):
     def _get_cell(herder: AgentViewProtocol | None, system: SystemViewProtocol) -> tuple[int, ...]:
         """Return a random cell of the meadow, where a new cow starts."""
         del herder
-        return tuple(int(system.rng.integers(int(size))) for size in system.dimensions or ())
+        return tuple(int(system.random_state.integers(int(size))) for size in system.dimensions or ())
 
     @staticmethod
     def _clear(herder: HerderView, system: SystemView) -> None:
@@ -668,7 +668,7 @@ class TragedyOfTheCommonsSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         cells = [(x, y) for x in range(self.width) for y in range(self.height)]
         space = LatticeSpace((self.width, self.height), boundary='periodic', metric='chebyshev')
         xs, ys = np.array(cells).T

@@ -22,7 +22,7 @@ from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Period, Role
+from ....core.types import Array, Period, Role, check_random_state
 
 
 class CellOscillatorElement(Element):
@@ -322,7 +322,7 @@ class TwoLayerSepsisSystem(BaseSystem):
             The probability of a fixed parenchymal link.
 
         random_state:
-            The seed of the fixed links, the pathological cells, and the initial phases and couplings.
+            The seed or the generator of the fixed links, the pathological cells, and the initial phases and couplings.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -362,7 +362,7 @@ class TwoLayerSepsisSystem(BaseSystem):
         epsilon_p: float = 0.03,
         epsilon_s: float = 0.3,
         connectivity: float = 0.5,
-        random_state: int | None = 0,
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -390,7 +390,7 @@ class TwoLayerSepsisSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         n = self.n_cells
         parenchyma = nx.complete_graph(range(n), create_using=nx.DiGraph)
         parenchyma.add_nodes_from(range(n, 2 * n))

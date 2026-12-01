@@ -19,7 +19,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role
+from ....core.types import Array, Observable, Role, check_random_state
 from ..common.policy import PolicyRuleInteraction
 
 PRICE, QUANTITY, TRADER = 0, 1, 2
@@ -254,7 +254,7 @@ class GuruMarketInteraction(PolicyRuleInteraction[SystemView]):
 
         It returns the closing price and the volume.
         """
-        rng, tau = system.rng, int(system.get_parameter('tau'))
+        rng, tau = system.random_state, int(system.get_parameter('tau'))
         reference, volume = price, 0.0
         bids: list[list[float]] = []
         asks: list[list[float]] = []
@@ -310,7 +310,7 @@ class GuruMarketInteraction(PolicyRuleInteraction[SystemView]):
                 The system view of the market.
         """
         traders = sorted(cast(list[GuruTraderView], system.get_agents('traders')), key=lambda trader: trader.id)
-        rng, store = system.rng, system.storage
+        rng, store = system.random_state, system.storage
         price = self._get_stored(system, 'price', system.get_parameter('opening'))
         beta = self._get_stored(system, 'beta', 1.0)
         cash = np.array([trader.cash for trader in traders])
@@ -442,7 +442,7 @@ class GuruOrderBookSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         links = rng.integers(self.n_traders - 1, size=self.n_traders)
         links += links >= np.arange(self.n_traders)
         traders = GuruTraderElement(

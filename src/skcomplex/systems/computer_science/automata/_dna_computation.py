@@ -23,7 +23,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.errors import ParameterError
 from ....core.systems import BaseSystem, System
-from ....core.types import AnyArray, IntArray, Observable, Role
+from ....core.types import AnyArray, IntArray, Observable, Role, check_random_state
 
 ADLEMAN_EDGES = (
     (0, 1),
@@ -138,7 +138,7 @@ class LigationInteraction(Interaction):
         Every consumed strand is replaced with a fresh oligo.
         """
         strands = cast(list[StrandView], system.get_agents('target'))
-        rng = system.rng
+        rng = system.random_state
         order = rng.permutation(len(strands))
         for first, second in zip(order[::2], order[1::2], strict=False):
             head, tail = np.asarray(strands[first].path), np.asarray(strands[second].path)
@@ -265,7 +265,7 @@ class DNAComputationSystem(BaseSystem):
         if not self.edges or self.start not in nodes or self.end not in nodes:
             error_msg = f'The start {self.start!r} and the end {self.end!r} need to be nodes of a graph with links.'
             raise ParameterError(error_msg)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         paths = np.full((self.n_strands, len(nodes)), EMPTY)
         paths[:, :2] = np.asarray(self.edges)[rng.integers(len(self.edges), size=self.n_strands)]
         strands = StrandElement('strands', path=paths, n_members=self.n_strands)

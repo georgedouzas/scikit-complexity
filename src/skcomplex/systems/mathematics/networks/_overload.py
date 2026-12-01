@@ -23,7 +23,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 
 ATTACKS = ('load', 'degree', 'random')
 
@@ -196,7 +196,7 @@ class MotterLaiOverloadSystem(BaseSystem):
         if self.attack not in ATTACKS:
             error_msg = f'Unknown attack {self.attack!r}. Use one of {", ".join(ATTACKS)}.'
             raise ValidationError(error_msg)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         graph = nx.barabasi_albert_graph(300, 2, seed=int(rng.integers(2**31))) if self.graph is None else self.graph
         graph = nx.convert_node_labels_to_integers(graph)
         found = nx.betweenness_centrality(graph, normalized=False)

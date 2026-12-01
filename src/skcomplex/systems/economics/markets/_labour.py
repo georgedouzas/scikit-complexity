@@ -20,7 +20,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Member, Observable, Role
+from ....core.types import Member, Observable, Role, check_random_state
 from ...general.matching import MatchingInteraction
 
 
@@ -255,9 +255,9 @@ class JobOffersInteraction(Interaction):
         """
         firms = cast(list[EmployerView], system.get_agents('firms'))
         for firm in firms:
-            firm.demand = float(system.rng.random() < firm.vacancy_rate)
+            firm.demand = float(system.random_state.random() < firm.vacancy_rate)
         for firm in firms:
-            firm.bid = float(system.rng.uniform(firm.low_wage, firm.high_wage)) if firm.demand else firm.bid
+            firm.bid = float(system.random_state.uniform(firm.low_wage, firm.high_wage)) if firm.demand else firm.bid
         for firm in firms:
             firm.posted = float(system.time if firm.demand else firm.posted)
         workers = cast(list[JobseekerView], system.get_agents('workers'))
@@ -266,7 +266,7 @@ class JobOffersInteraction(Interaction):
         for worker in workers:
             worker.ask = worker.reservation * (1 - worker.decline) ** worker.duration if worker.supply else worker.ask
         for worker in workers:
-            if worker.employer >= 0 and system.rng.random() < worker.separation:
+            if worker.employer >= 0 and system.random_state.random() < worker.separation:
                 worker.employer = -1.0
         for worker in workers:
             worker.wage = 0.0 if worker.employer < 0 else worker.wage
@@ -413,7 +413,7 @@ class LabourMarketSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         employed = rng.random(self.n_workers) >= self.unemployment
         employers = np.where(employed, rng.integers(self.n_firms, size=self.n_workers), -1)
         firms = EmployerElement(

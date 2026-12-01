@@ -16,7 +16,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array
+from ....core.types import Array, check_random_state
 from ...general.dynamics import ReactionDiffusionSystem
 from ...general.reactions import ReactionInteraction
 from ..common.kinetics import BrusselatorReactionElement, CubicAutocatalysisInteraction
@@ -141,7 +141,7 @@ class GrayScottSystem(ReactionDiffusionSystem):
     @staticmethod
     def _get_noise(shape: tuple[int, ...], scale: float, random_state: int | np.random.Generator | None) -> Array:
         """Return small uniform noise of a shape."""
-        return scale * np.random.default_rng(random_state).uniform(-1.0, 1.0, size=shape)
+        return scale * check_random_state(random_state).uniform(-1.0, 1.0, size=shape)
 
     def __init__(
         self,

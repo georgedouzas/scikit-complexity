@@ -14,7 +14,7 @@ import numpy.typing as npt
 from .._tags import ExperimentTags, Tags, carry_tags
 from ..enums import CalibrationMethodKind
 from ..errors import ValidationError
-from ..types import Array
+from ..types import Array, check_random_state
 from ._calibration import LOSSES, CalibrationResult, _check_priors, _series_of, calibrate
 from ._runs import _check_count, _check_source
 from ._utils import (
@@ -141,7 +141,7 @@ def posterior_coverage(
     levels: Sequence[float] = (0.5, 0.9),
     noise: float = 0.0,
     dt: float | None = None,
-    random_state: int | None = None,
+    random_state: int | np.random.Generator | None = None,
     executor: str | Executor = 'serial',
     verbose: int = 0,
 ) -> CoverageResult:
@@ -190,7 +190,7 @@ def posterior_coverage(
             The time between frames, or `None` for the tuned one.
 
         random_state:
-            The seed of the true values, and of the seeds of the runs, the noise, and the calibrations.
+            The seed or the generator of the true values, and of the seeds of the runs, the noise, and the calibrations.
 
         executor:
             `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor that runs the calibrations. MCMC
@@ -248,7 +248,7 @@ def posterior_coverage(
             )
             raise ValidationError(error_msg)
         priors = _check_priors(bounds)
-        rng = np.random.default_rng(random_state)
+        rng = check_random_state(random_state)
         draws = {name: np.asarray(prior.rvs(size=n, random_state=rng), dtype=float) for name, prior in priors.items()}
         truths = [{name: float(values[index]) for name, values in draws.items()} for index in range(n)]
         seeds = get_seeds(random_state, n)

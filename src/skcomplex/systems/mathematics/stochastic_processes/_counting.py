@@ -167,7 +167,7 @@ class BernoulliTrialInteraction(Interaction):
 
     def _run_trial(self, agent: BernoulliTrialView, system: SystemView) -> None:
         """Run one trial of a sequence and count its success."""
-        agent.outcome = float(system.rng.random() < self.p)
+        agent.outcome = float(system.random_state.random() < self.p)
         agent.successes += agent.outcome
 
 

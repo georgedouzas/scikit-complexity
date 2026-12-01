@@ -23,7 +23,7 @@ from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 from ..common.networks import EdgeDrawInteraction, WeightedEdgeElement
 
 
@@ -158,7 +158,7 @@ class SequentiallyLinearEcosystemSystem(BaseSystem):
             The abundance below which a species goes extinct.
 
         random_state:
-            The seed of the network and of the initial strengths.
+            The seed or the generator of the network and of the initial strengths.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -190,7 +190,7 @@ class SequentiallyLinearEcosystemSystem(BaseSystem):
         *,
         rate: float = 0.2,
         threshold: float = 1e-3,
-        random_state: int | None = 1,
+        random_state: int | np.random.Generator | None = 1,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -210,7 +210,7 @@ class SequentiallyLinearEcosystemSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         graph = nx.DiGraph()
         graph.add_nodes_from(range(self.n))
         for node in range(self.n):

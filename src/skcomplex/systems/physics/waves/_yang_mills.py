@@ -22,7 +22,7 @@ from ....core.engine.runtime import TrajectoryResult
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import AnalysisError, ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Indices, MatrixGroup, Observable
+from ....core.types import Array, Indices, MatrixGroup, Observable, check_random_state
 from ..common.fields import WilsonSamplingInteraction
 
 COLOR = MatrixGroup('SU', 3)
@@ -378,7 +378,7 @@ class LatticeYangMillsSystem(BaseSystem):
             Haar measure of the group.
 
         random_state:
-            The seed of the initial link matrices.
+            The seed or the generator of the initial link matrices.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -450,7 +450,7 @@ class LatticeYangMillsSystem(BaseSystem):
         width: float = 0.5,
         hits: int = 4,
         links: npt.ArrayLike | None = None,
-        random_state: int = 0,
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -497,7 +497,7 @@ class LatticeYangMillsSystem(BaseSystem):
         space = CellComplexSpace(LatticeSpace(shape)).prepare()
         count = space.incidences_[0].shape[0]
         if self.links is None:
-            matrices = group.get_uniform_of(np.random.default_rng(self.random_state), count)
+            matrices = group.get_uniform_of(check_random_state(self.random_state), count)
         else:
             matrices = np.asarray(self.links, dtype=complex)
         if matrices.shape != (count, self.colors, self.colors) or not np.allclose(

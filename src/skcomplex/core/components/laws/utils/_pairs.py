@@ -10,7 +10,7 @@ from typing import cast
 import numpy as np
 
 from ....errors import ValidationError
-from ....types import Preference
+from ....types import Preference, check_random_state
 from ...types import AgentViewProtocol, Feasibility, Pairing
 
 PAIRINGS = ('random', 'partners')
@@ -242,7 +242,7 @@ def _get_random_pairs(
 def pairs(
     left: Sequence[AgentViewProtocol],
     right: Sequence[AgentViewProtocol] | None,
-    rng: np.random.Generator,
+    random_state: int | np.random.Generator | None,
     pairing: str | Pairing = 'random',
     *,
     capacity: str | float | None = None,
@@ -256,11 +256,11 @@ def pairs(
 
     By default the agents pair uniformly at random, such as 2 pairs for 3 buyers and 2 sellers. The pairing
     `'partners'` lets every agent pick partners among its `candidates`, within reach, by score, or among neighbours,
-    such as `pairs(people, restaurants, rng, 'partners', candidates='reach', fallback='nearest')` for people who eat
-    at a restaurant within their reach, or at the nearest one when none is. Any other pairing, such as a stable
-    matching or an auction, is a function `pairing(left, right, rng, capacity)` that returns the pairs. With
-    `feasible`, the pairs come one at a time in a random order of agents, so a rule can settle each pair before the
-    next one is checked. It matches workers with firms, buyers with sellers, birds with mates, and players with
+    such as `pairs(people, restaurants, system.random_state, 'partners', candidates='reach', fallback='nearest')` for
+    people who eat at a restaurant within their reach, or at the nearest one when none is. Any other pairing, such as a
+    stable matching or an auction, is a function `pairing(left, right, random_state, capacity)` that returns the pairs.
+    With `feasible`, the pairs come one at a time in a random order of agents, so a rule can settle each pair before
+    the next one is checked. It matches workers with firms, buyers with sellers, birds with mates, and players with
     opponents.
 
     Read more in the user guide, under Agents.
@@ -272,8 +272,8 @@ def pairs(
         right:
             The agents of the second group, or `None` for pairs within the first.
 
-        rng:
-            The random generator, such as `system.rng`.
+        random_state:
+            The seed or the generator of the random pairs, such as `system.random_state`, or `None` for fresh entropy.
 
         pairing:
             The pairing, `'random'` for uniform random pairs, `'partners'` for partners every agent picks, or a
@@ -329,6 +329,7 @@ def pairs(
     if pairing not in PAIRINGS and not callable(pairing):
         error_msg = f'Unknown pairing {pairing!r}. Use one of {PAIRINGS}, or a function of both groups.'
         raise ValidationError(error_msg)
+    rng = check_random_state(random_state)
     right = left if right is None else right
     partners = _Partners(candidates, choice, fallback, capacity, score)
     if pairing != 'partners':

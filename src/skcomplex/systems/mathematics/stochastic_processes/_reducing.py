@@ -107,8 +107,8 @@ class CascadeInteraction(Interaction):
         """Replace a ball by its offspring at lower states, or remove it at state 1."""
         if agent.level > 1:
             whole = math.floor(self.mu)
-            for _ in range(whole + int(system.rng.random() < self.mu - whole)):
-                agent.create(level=float(system.rng.integers(1, round(agent.level))))
+            for _ in range(whole + int(system.random_state.random() < self.mu - whole)):
+                agent.create(level=float(system.random_state.integers(1, round(agent.level))))
         agent.remove()
 
 
@@ -192,8 +192,8 @@ class BreakingInteraction(Interaction):
     def _split(self, agent: FragmentView, system: SystemView) -> None:
         """Cut a fragment in two with the probability `rate`, unless it has size 1."""
         length = round(agent.length)
-        if length > 1 and system.rng.random() < self.rate:
-            kept = int(system.rng.integers(1, length))
+        if length > 1 and system.random_state.random() < self.rate:
+            kept = int(system.random_state.integers(1, length))
             agent.length = float(kept)
             agent.create(length=float(length - kept))
 
@@ -248,10 +248,10 @@ class ReducingJumpInteraction(Interaction):
         top = round(self.n_states)
         if agent.level <= 1:
             agent.level = float(top)
-        elif system.rng.random() < self.lam:
-            agent.level = float(system.rng.integers(1, round(agent.level)))
+        elif system.random_state.random() < self.lam:
+            agent.level = float(system.random_state.integers(1, round(agent.level)))
         else:
-            agent.level = float(system.rng.integers(1, top + 1))
+            agent.level = float(system.random_state.integers(1, top + 1))
 
 
 class SampleSpaceReducingSystem(BaseSystem):

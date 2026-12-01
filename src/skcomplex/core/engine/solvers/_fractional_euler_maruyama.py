@@ -143,7 +143,7 @@ class FractionalEulerMaruyamaSolver(Solver):
         increments = np.zeros((steps, hurst.size))
         for value in np.unique(hurst[fractional]):
             columns = fractional[hurst[fractional] == value]
-            noise = self._get_fractional_gaussian_noise(steps, float(value), columns.size, self.rng_)
+            noise = self._get_fractional_gaussian_noise(steps, float(value), columns.size, self.random_state_)
             increments[:, columns] = noise * self.dt**value
         self._origin, self._increments, self._ordinary, self.hurst_ = t, increments, ~mask, hurst
         return increments
@@ -226,7 +226,7 @@ class FractionalEulerMaruyamaSolver(Solver):
         for index in range(self._get_grid_index(t), self._get_grid_index(until)):
             time = self._origin + index * self.dt
             noise = increments[index].copy()
-            noise[ordinary] = self.rng_.standard_normal(int(np.count_nonzero(ordinary))) * root
+            noise[ordinary] = self.random_state_.standard_normal(int(np.count_nonzero(ordinary))) * root
             following = state + problem.drift(time, state, p) * self.dt
             np.add.at(following, rows, problem.diffusion(time, state, p) * noise)
             state = self._get_bounded(time + self.dt, following, p)

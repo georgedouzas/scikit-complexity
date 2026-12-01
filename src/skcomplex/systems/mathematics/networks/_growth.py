@@ -24,6 +24,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
+from ....core.types import check_random_state
 from ..common.networks import VertexElement
 
 SMALLEST_DEGREE = 1e-9
@@ -339,7 +340,7 @@ class BarabasiAlbertSystem(BaseSystem):
             growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params=request)])
             self.system_ = BarabasiAlbertSystem._get_grown(nodes, growth, label=self.label)
             return
-        seed_fitness = np.random.default_rng(self.random_state).uniform(0.0, 1.0, self.seed_nodes)
+        seed_fitness = check_random_state(self.random_state).uniform(0.0, 1.0, self.seed_nodes)
         nodes = FitnessVertexElement('nodes', age=1.0, fitness=seed_fitness, space=space)
         request = {
             'edges': self.edges,
@@ -626,7 +627,7 @@ class PopularitySimilarityNetworkSystem(BaseSystem):
             raise ValidationError(error_msg)
         seed_nodes = self.edges + 1
         fading = 1 / (self.exponent - 1)
-        angles = np.random.default_rng(self.random_state).uniform(0.0, 2 * np.pi, seed_nodes)
+        angles = check_random_state(self.random_state).uniform(0.0, 2 * np.pi, seed_nodes)
         ages = np.arange(seed_nodes - 1, -1, -1, dtype=float)
         nodes = SimilarityVertexElement(
             'nodes',

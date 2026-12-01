@@ -25,7 +25,7 @@ from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role
+from ....core.types import Observable, Role, check_random_state
 
 PAIR = 2
 TRIANGLE = 3
@@ -206,7 +206,7 @@ class SimplicialContagionSystem(BaseSystem):
             The share of infected nodes at the start.
 
         random_state:
-            The seed of the complex and the infected nodes.
+            The seed or the generator of the complex and the infected nodes.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -233,7 +233,7 @@ class SimplicialContagionSystem(BaseSystem):
     dt = 0.5
     observables = (Observable('prevalence', group='nodes', variable='infected'),)
 
-    random_state: int
+    random_state: int | np.random.Generator | None
 
     def __init__(
         self,
@@ -245,7 +245,7 @@ class SimplicialContagionSystem(BaseSystem):
         mean_triangles: float = 6.0,
         recovery: float = 1.0,
         share: float = 0.4,
-        random_state: int = 0,
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -265,13 +265,13 @@ class SimplicialContagionSystem(BaseSystem):
         n_nodes: int,
         links: float,
         triangles: float,
-        seed: int,
+        rng: np.random.Generator,
     ) -> tuple[nx.Graph, list[tuple]]:
         """Return a random simplicial complex.
 
         It holds random links, and random filled triangles whose sides join the links.
         """
-        simplices = xgi.random_simplicial_complex(n_nodes, [links, triangles], seed=seed)
+        simplices = xgi.random_simplicial_complex(n_nodes, [links, triangles], seed=rng)
         members = [tuple(sorted(edge)) for edge in simplices.edges.members(dtype=list)]
         graph = nx.Graph()
         graph.add_nodes_from(range(n_nodes))
@@ -285,11 +285,11 @@ class SimplicialContagionSystem(BaseSystem):
         triples = math.comb(self.n_nodes - 1, TRIANGLE - 1)
         triangles = min(self.mean_triangles / triples, 1.0)
         links = min(max(self.mean_degree - 2 * self.mean_triangles, 0.0) / pairs, 1.0)
-        graph, hyperedges = self._get_simplicial_complex(self.n_nodes, links, triangles, self.random_state)
+        rng = check_random_state(self.random_state)
+        graph, hyperedges = self._get_simplicial_complex(self.n_nodes, links, triangles, rng)
         sizes = [len(members) for members in hyperedges]
         degree = max(PAIR * sizes.count(PAIR) / self.n_nodes, 1.0)
         shared = max(TRIANGLE * sizes.count(TRIANGLE) / self.n_nodes, 1.0)
-        rng = np.random.default_rng(self.random_state + 1)
         infected = (rng.permutation(self.n_nodes) < round(self.share * self.n_nodes)).astype(float)
         nodes = InfectiveElement(
             'nodes',

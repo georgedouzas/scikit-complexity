@@ -25,7 +25,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 from ...general.dynamics import NetworkDynamicalSystem
 from ...general.dynamics.types import Equations
 
@@ -199,7 +199,7 @@ class NetworkStepInteraction(Interaction):
         """Move a walker to a random neighbouring node and count the step."""
         nodes = agent.get_neighbor_cells()
         if nodes:
-            agent.move_to(nodes[int(system.rng.integers(len(nodes)))])
+            agent.move_to(nodes[int(system.random_state.integers(len(nodes)))])
             agent.steps += 1
 
 
@@ -305,7 +305,7 @@ class NetworkRandomWalkSystem(BaseSystem):
         """
         nodes = list(graph.nodes)
         if self.start is None:
-            drawn = np.random.default_rng(self.random_state).integers(len(nodes), size=self.n_walkers)
+            drawn = check_random_state(self.random_state).integers(len(nodes), size=self.n_walkers)
             return [nodes[int(index)] for index in drawn]
         if self.start in graph:
             return [self.start] * self.n_walkers

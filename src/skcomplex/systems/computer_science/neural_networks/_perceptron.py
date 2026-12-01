@@ -24,7 +24,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 
 SENSES = ('at-least', 'at-most')
 
@@ -321,7 +321,7 @@ class PerceptronSatisfiabilitySystem(BaseSystem):
                 f'perceptron_satisfiability has n_weights={self.n_weights!r}. Use an odd number, so no pattern ties.'
             )
             raise ValidationError(error_msg)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         n_patterns = round(self.load * self.n_weights)
         patterns = rng.choice([-1, 1], size=(n_patterns, self.n_weights)) * rng.choice([-1, 1], size=(n_patterns, 1))
         indices = np.arange(1, self.n_weights + 1)

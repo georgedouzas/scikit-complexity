@@ -20,7 +20,7 @@ from ....core.components.laws.utils import draw, reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role
+from ....core.types import Array, Observable, Role, check_random_state
 
 BINARY = FiniteEnumeratedSet([0, 1])
 HOUSEHOLD_ADULTS = 2
@@ -381,7 +381,7 @@ class DifferentiableCovidAbmSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         size = HOUSEHOLD_ADULTS + HOUSEHOLD_CHILDREN
         n_agents = self.n_households * size
         children = np.tile(np.arange(size) >= HOUSEHOLD_ADULTS, self.n_households)

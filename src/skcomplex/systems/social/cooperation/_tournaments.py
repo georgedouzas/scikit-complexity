@@ -21,7 +21,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 from ...general.agents import EvolutionInteraction
 
 PAIR = 2
@@ -185,7 +185,7 @@ class TournamentInteraction(Interaction):
     def _play(self, system: SystemView) -> None:
         """Play the games of one step, the groups in random order."""
         groups = self._get_groups(system)
-        for index in system.rng.permutation(len(groups)):
+        for index in system.random_state.permutation(len(groups)):
             self._score(groups[int(index)])
 
     @staticmethod
@@ -194,7 +194,7 @@ class TournamentInteraction(Interaction):
         agents = [agent for agent in cast(list[StrategistView], system.get_agents('target')) if agent.alive]
         if len(agents) < PAIR:
             return []
-        ring = [agents[int(index)] for index in system.rng.permutation(len(agents))]
+        ring = [agents[int(index)] for index in system.random_state.permutation(len(agents))]
         return [[agent, ring[position - 1], ring[(position + 1) % len(ring)]] for position, agent in enumerate(ring)]
 
     def _score(self, members: list[StrategistView]) -> None:
@@ -270,7 +270,7 @@ class PrisonersDilemmaTournamentSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        genomes = np.random.default_rng(self.random_state).integers(0, 2, (self.n_agents, GENES)).astype(float)
+        genomes = check_random_state(self.random_state).integers(0, 2, (self.n_agents, GENES)).astype(float)
         agents = StrategistElement('agents', genome=genomes, n_members=self.n_agents)
         self.system_ = System(
             self.label,

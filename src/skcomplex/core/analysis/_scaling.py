@@ -16,7 +16,7 @@ from scipy.stats import bootstrap, linregress
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
-from ..types import Array
+from ..types import Array, check_random_state
 from ._base import _check_choice, _get_kind_params, _read_fields, _read_real, _read_series, _validate_source
 from .types import DataSource
 
@@ -120,7 +120,7 @@ def scaling(
     kind: str = 'detrended-fluctuation',
     kind_params: Mapping[str, object] | None = None,
     variables: Sequence[str] | None = None,
-    random_state: int | None = None,
+    random_state: int | np.random.Generator | None = None,
 ) -> ScalingResult:
     """Return the scaling exponent of series, fractal dimension of points, or a law.
 
@@ -176,7 +176,7 @@ def scaling(
             The variables of a trajectory to read, or `None` for every scalar series, or the first field for a field.
 
         random_state:
-            The seed of the sample of pairs that sets the default radii, or of the bootstrap.
+            The seed or the generator of the sample of pairs that sets the default radii, or of the bootstrap.
 
     Returns:
         result:
@@ -501,7 +501,7 @@ def _correlation_dimension(
     radii: npt.ArrayLike | None = None,
     *,
     fit_sums: tuple[float, float] = (1e-4, 1e-2),
-    random_state: int | None = 0,
+    random_state: int | np.random.Generator | None = 0,
 ) -> tuple[Array, Array, float, tuple[float, float]]:
     """Return the radii, correlation sums, dimension, and fit range of points.
 
@@ -511,7 +511,7 @@ def _correlation_dimension(
     array = array.reshape(array.shape[0], -1)
     size = array.shape[0]
     if radii is None:
-        distances = _pair_distances(array, np.random.default_rng(random_state))
+        distances = _pair_distances(array, check_random_state(random_state))
         low, high = np.quantile(distances, [fit_sums[0] / 10, 0.5])
         radii = np.geomspace(max(low, 1e-12), high, RADII)
     grid = np.asarray(radii, dtype=float)

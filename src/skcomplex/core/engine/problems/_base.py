@@ -88,10 +88,10 @@ class BaseKernel(BaseConfig[object, RunState]):
             ValidationError:
                 The state has no random number generator.
         """
-        if state.rng is None:
+        if state.random_state is None:
             error_msg = 'The kernel draws random numbers. Pass a state with a random number generator.'
             raise ValidationError(error_msg)
-        return state.rng
+        return state.random_state
 
 
 class BaseSearch(BaseConfig[None, RunState]):

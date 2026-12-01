@@ -18,7 +18,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import AnyArray, IntArray, Observable, Role
+from ....core.types import AnyArray, IntArray, Observable, Role, check_random_state
 from ._random_pairs import NeighborhoodsInteraction
 
 
@@ -164,13 +164,13 @@ class CulturalInfluenceInteraction(NeighborhoodsInteraction):
         agent, *neighbors = cast(list[VillageView], members)
         if not neighbors:
             return
-        neighbor = neighbors[int(system.rng.integers(len(neighbors)))]
+        neighbor = neighbors[int(system.random_state.integers(len(neighbors)))]
         features, traits = int(agent.features), int(agent.traits)
         own = cultural_traits(agent.culture, features, traits)
         other = cultural_traits(neighbor.culture, features, traits)
         different = np.flatnonzero(own != other)
-        if len(different) and system.rng.random() < 1 - len(different) / features:
-            feature = int(different[int(system.rng.integers(len(different)))])
+        if len(different) and system.random_state.random() < 1 - len(different) / features:
+            feature = int(different[int(system.random_state.integers(len(different)))])
             agent.culture += float((int(other[feature]) - int(own[feature])) * traits**feature)
 
 
@@ -312,7 +312,7 @@ class AxelrodSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         size = self.width * self.height
         digits = rng.integers(self.traits, size=(size, self.features))
         cultures = (digits * self.traits ** np.arange(self.features)).sum(axis=1).astype(float)

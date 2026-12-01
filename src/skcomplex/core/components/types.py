@@ -189,8 +189,8 @@ class SystemViewProtocol(Protocol):
 
     An agent rule is a Python function `rule(agent, system)`, and the system it receives gives the agents of every
     group, the random numbers of the run, a storage that lasts the whole run, the parameters, the time, and the fields
-    of a space, such as `system.get_agents('sheep')` or `system.rng.random()`. It describes the market of the traders,
-    the pasture of a flock, and the network of the voters.
+    of a space, such as `system.get_agents('sheep')` or `system.random_state.random()`. It describes the market of the
+    traders, the pasture of a flock, and the network of the voters.
 
     Read more in the user guide, under Agents.
 
@@ -200,12 +200,12 @@ class SystemViewProtocol(Protocol):
 
     Examples:
         >>> from skcomplex.core.components.types import SystemViewProtocol
-        >>> hasattr(SystemViewProtocol, 'get_agents'), hasattr(SystemViewProtocol, 'rng')
+        >>> hasattr(SystemViewProtocol, 'get_agents'), hasattr(SystemViewProtocol, 'random_state')
         (True, True)
     """
 
     @property
-    def rng(self) -> np.random.Generator:
+    def random_state(self) -> np.random.Generator:
         """Random number generator of the system."""
 
     def draw(self, name: str, distribution: str, **arguments: npt.ArrayLike) -> float:

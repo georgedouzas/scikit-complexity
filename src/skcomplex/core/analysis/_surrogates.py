@@ -10,7 +10,7 @@ import numpy as np
 
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..errors import AnalysisError
-from ..types import Array
+from ..types import Array, check_random_state
 from ._base import _read_series, _validate_source
 from .types import DataSource
 
@@ -63,7 +63,7 @@ def surrogate_test(
     variables: Sequence[str] | None = None,
     n_surrogates: int = 99,
     alternative: str = 'two-sided',
-    random_state: int | None = None,
+    random_state: int | np.random.Generator | None = None,
 ) -> SurrogateTestResult:
     """Return the test of an analysis of many variables against surrogates.
 
@@ -96,7 +96,7 @@ def surrogate_test(
             `'greater'`, `'less'`, or `'two-sided'`, the direction in which the data differ from independence.
 
         random_state:
-            The seed of the shuffles.
+            The seed or the generator of the shuffles.
 
     Returns:
         result:
@@ -129,7 +129,7 @@ def surrogate_test(
         error_msg = f'The measure of a surrogate test is an analysis function, not {analysis!r}.'
         raise AnalysisError(error_msg)
     values = np.asarray(_read_series(source, variables).values, dtype=float)
-    rng = np.random.default_rng(random_state)
+    rng = check_random_state(random_state)
     value = _measure(analysis, attribute, values)
     surrogates = np.asarray(
         [

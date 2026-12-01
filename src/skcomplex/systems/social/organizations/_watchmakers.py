@@ -143,7 +143,7 @@ class AssemblyInteraction(Interaction):
                 The system.
         """
         for watchmaker in cast(list[WatchmakerView], system.get_agents(self.target)):
-            if system.rng.random() < self.interruption:
+            if system.random_state.random() < self.interruption:
                 watchmaker.progress = 0.0
                 continue
             watchmaker.progress += 1.0

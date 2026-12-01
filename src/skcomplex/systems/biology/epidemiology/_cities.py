@@ -21,7 +21,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, IntArray, Role
+from ....core.types import Array, IntArray, Role, check_random_state
 
 SUSCEPTIBLE, INFECTED, RECOVERED = 0.0, 1.0, 2.0
 
@@ -165,7 +165,7 @@ class ColocationInteraction(Interaction):
         places = np.array([int(person.work if at_work else person.home) for person in people])
         health = np.array([person.health for person in people])
         infected = np.bincount(places[health == INFECTED], minlength=places.max() + 1)[places]
-        draws = system.rng.random(len(people))
+        draws = system.random_state.random(len(people))
         infection = (health == SUSCEPTIBLE) & (draws < 1 - (1 - self.p) ** infected)
         recovery = (health == INFECTED) & (draws < self.gamma)
         health = np.where(infection, INFECTED, np.where(recovery, RECOVERED, health))
@@ -211,7 +211,7 @@ class EpisimsCitySystem(BaseSystem):
             Whether the workplaces are closed.
 
         random_state:
-            The seed of the households, the workplaces, and the initial infections.
+            The seed or the generator of the households, the workplaces, and the initial infections.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -245,7 +245,7 @@ class EpisimsCitySystem(BaseSystem):
         gamma: float = 0.1,
         infected: int = 5,
         closed: bool = False,
-        random_state: int | None = 0,
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -268,7 +268,7 @@ class EpisimsCitySystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         homes = rng.integers(0, max(1, round(self.people / self.household)), self.people)
         n_homes = int(homes.max()) + 1
         works = n_homes + rng.integers(0, max(1, round(self.people / self.workplace)), self.people)

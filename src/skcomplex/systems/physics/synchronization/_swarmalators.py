@@ -20,7 +20,7 @@ from ....core.components.spaces import ContinuousSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 from ..common.oscillators import SitedOscillatorElement
 
 
@@ -226,7 +226,7 @@ class SwarmalatorsSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         units = SwarmalatorElement(
             'units',
             x=rng.uniform(-1.0, 1.0, (self.n_units, 2)),

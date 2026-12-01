@@ -18,7 +18,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 
 VON_NEUMANN = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
 
@@ -190,7 +190,7 @@ class CyclicCellularAutomatonSystem(BaseSystem):
         """Set `system_` to the lattice of cells with random levels and the rule that advances them."""
         super()._prepare(context)
         shape = tuple(self.shape)
-        levels = np.random.default_rng(self.random_state).integers(0, self.n, size=shape).astype(float)
+        levels = check_random_state(self.random_state).integers(0, self.n, size=shape).astype(float)
         self.system_ = System(
             self.label,
             elements=[

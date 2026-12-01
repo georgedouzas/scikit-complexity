@@ -18,7 +18,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 from ..common.policy import PolicyRuleInteraction
 
 FITNESS_TESTS = ('none', 'money', 'assets')
@@ -255,7 +255,7 @@ class ToyMarketInteraction(PolicyRuleInteraction[SystemView]):
 
         The traders buy in random order.
         """
-        rng, sight, size = system.rng, system.get_parameter('sight'), system.get_parameter('size')
+        rng, sight, size = system.random_state, system.get_parameter('sight'), system.get_parameter('size')
         places, sold = state['places'], []
         for buyer in rng.permutation(len(places)):
             gap = np.abs(places - places[buyer])
@@ -286,7 +286,7 @@ class ToyMarketInteraction(PolicyRuleInteraction[SystemView]):
 
         The imitation passes the fitness test.
         """
-        rng, count = system.rng, len(state['money'])
+        rng, count = system.random_state, len(state['money'])
         mutation = system.get_parameter('mutation')
         for name, low, high in (('up', 1.0, np.inf), ('down', 0.001, 1.0)):
             mutating = rng.random(count) < mutation
@@ -327,7 +327,7 @@ class ToyMarketInteraction(PolicyRuleInteraction[SystemView]):
         fallback = float(last[-1]) if len(last) else float(state['prices'][:, 0].mean())
         average = float(np.mean(sold)) if sold else fallback
         self._evolve(system, state, average)
-        angles = system.rng.uniform(0, 2 * np.pi, len(traders))
+        angles = system.random_state.uniform(0, 2 * np.pi, len(traders))
         steps = np.column_stack((np.cos(angles), np.sin(angles)))
         state['places'] = (state['places'] + steps) % system.get_parameter('size')
         for index, trader in enumerate(traders):
@@ -436,7 +436,7 @@ class ToyTraderSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         places = rng.uniform(0, self.size, (self.n_traders, 2))
         stocks = dict(zip(GOODS, STOCKS[: self.n_goods] + (0.0,) * (len(GOODS) - self.n_goods), strict=True))
         traders = ToyTraderElement('traders', x=places[:, 0], y=places[:, 1], **stocks, n_members=self.n_traders)

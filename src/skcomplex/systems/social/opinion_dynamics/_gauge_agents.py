@@ -24,7 +24,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Period, Role
+from ....core.types import Array, Observable, Period, Role, check_random_state
 
 
 class TransportedCouplingInteraction(Interaction):
@@ -183,7 +183,7 @@ class GaugeNetworkAgentsSystem(BaseSystem):
             The network, or `None` for a ring of `n_agents`.
 
         random_state:
-            The seed of the initial phases.
+            The seed or the generator of the initial phases.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -265,7 +265,7 @@ class GaugeNetworkAgentsSystem(BaseSystem):
         spread: float = 1.0,
         connections: Sequence[float] | None = None,
         graph: nx.Graph | None = None,
-        random_state: int = 0,
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -297,7 +297,7 @@ class GaugeNetworkAgentsSystem(BaseSystem):
             connection = self.flux * first / np.abs(first).sum()
         else:
             connection = np.zeros(faces.shape[1])
-        phases = np.random.default_rng(self.random_state).uniform(-self.spread, self.spread, space.size_)
+        phases = check_random_state(self.random_state).uniform(-self.spread, self.spread, space.size_)
         agents = PhaseAgentElement('agents', theta=phases, space=space)
         links = ConnectionElement('links', A=connection, space=space, on='edges')
         coupling = TransportedCouplingInteraction('coupling', among='agents', K=self.K)

@@ -122,7 +122,7 @@ class NetworkStructureAnalysisSystem(BaseSystem):
             The number of edge-switched graphs of the triangle z-score, which is reported only when positive.
 
         random_state:
-            The seed of the block system, the community detection, and the null graphs.
+            The seed or the generator of the block system, the community detection, and the null graphs.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -159,7 +159,7 @@ class NetworkStructureAnalysisSystem(BaseSystem):
         Observable('triangle_zscore', _get_triangle_zscore),
     )
 
-    random_state: int | None
+    random_state: int | np.random.Generator | None
 
     def __init__(
         self,
@@ -167,7 +167,7 @@ class NetworkStructureAnalysisSystem(BaseSystem):
         *,
         reference: str | None = 'block',
         null_samples: int = 10,
-        random_state: int | None = 0,
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -179,7 +179,7 @@ class NetworkStructureAnalysisSystem(BaseSystem):
         self.random_state = random_state
 
     @staticmethod
-    def _get_planted_partition(random_state: int | None) -> nx.Graph:
+    def _get_planted_partition(random_state: int | np.random.Generator | None) -> nx.Graph:
         """Return a stochastic block graph of 4 blocks of 100 nodes.
 
         The mean degree is 16 in a block and 2 out of it.

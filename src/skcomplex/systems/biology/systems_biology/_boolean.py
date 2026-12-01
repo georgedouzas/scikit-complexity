@@ -20,7 +20,7 @@ from ....core.engine.backends import BaseBackend, NumpyBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Call, IntArray, Role
+from ....core.types import Call, IntArray, Role, check_random_state
 from ..common.networks import BooleanNodeElement
 
 BOOLEAN = FiniteEnumeratedSet([0, 1])
@@ -377,7 +377,7 @@ class RandomBooleanNetworkSystem(BaseSystem):
                 f'k = {self.k} inputs per node must be between 1 and the number of nodes, n_nodes = {self.n_nodes}.'
             )
             raise ValidationError(error_msg)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         x = rng.integers(2, size=self.n_nodes)
         if self.annealed:
             nodes = RandomBooleanNodeElement('nodes', x=x, n_members=self.n_nodes)

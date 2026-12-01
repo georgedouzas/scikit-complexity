@@ -22,6 +22,7 @@ from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import check_random_state
 
 
 @runtime_checkable
@@ -193,7 +194,7 @@ class SupplyChainDiffusionSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         network = self._supply_network(self.buyers, self.factories, rng) if self.graph is None else self.graph
         if not isinstance(network, nx.DiGraph):
             network = nx.DiGraph(network)

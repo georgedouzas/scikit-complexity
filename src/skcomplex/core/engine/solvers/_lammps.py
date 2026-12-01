@@ -361,7 +361,7 @@ class LammpsSolver(ExternalSolver):
 
     def _seed(self) -> int:
         """Return a random seed for a LAMMPS fix."""
-        return int(self.rng_.integers(1, MAX_SEED))
+        return int(self.random_state_.integers(1, MAX_SEED))
 
     def _get_external_callback(self) -> Callable[..., None]:
         """Return the `fix external` callback.

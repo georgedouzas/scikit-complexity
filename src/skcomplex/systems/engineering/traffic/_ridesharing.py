@@ -24,7 +24,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role
+from ....core.types import Observable, Role, check_random_state
 from ...general.agents import BirthDeathInteraction
 from ...general.matching import MatchingInteraction
 
@@ -394,7 +394,7 @@ class ArrivalInteraction(BirthDeathInteraction):
             cell:
                 The coordinates of the cell.
         """
-        x, y = system.rng.integers((self.width, self.height))
+        x, y = system.random_state.integers((self.width, self.height))
         return int(x), int(y)
 
     def destine(self, agent: RiderView | None, system: SystemView) -> dict[str, object]:
@@ -411,7 +411,7 @@ class ArrivalInteraction(BirthDeathInteraction):
             values:
                 The coordinates of the destination by state name.
         """
-        to_x, to_y = system.rng.integers((self.width, self.height))
+        to_x, to_y = system.random_state.integers((self.width, self.height))
         return {'destination_x': float(to_x), 'destination_y': float(to_y)}
 
 
@@ -549,7 +549,7 @@ class RidesharingSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         cells = rng.integers((self.width, self.height), size=(self.n_cabs + 1, 2))
         grid = LatticeSpace((self.width, self.height), boundary='fixed', metric='manhattan')
         riders = RiderElement(

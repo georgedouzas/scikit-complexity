@@ -24,7 +24,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 from ..common.avalanches import TopplingInteraction
 
 NEAREST = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
@@ -319,7 +319,7 @@ class SandpileSystem(BaseSystem):
                 'pile with no loss never stabilises, so give a conservation in (0, 1), such as 0.99.'
             )
             raise ValidationError(error_msg)
-        heights = np.random.default_rng(self.random_state).integers(0, 4, size=tuple(self.shape)).astype(float)
+        heights = check_random_state(self.random_state).integers(0, 4, size=tuple(self.shape)).astype(float)
         space = LatticeSpace(tuple(self.shape), boundary='fixed')
         self.system_ = System(
             self.label,
@@ -396,7 +396,7 @@ class MannaSandpileSystem(BaseSystem):
         """
         super()._prepare(context)
         heights = (
-            np.random.default_rng(self.random_state).integers(0, MANNA_THRESHOLD, size=tuple(self.shape)).astype(float)
+            check_random_state(self.random_state).integers(0, MANNA_THRESHOLD, size=tuple(self.shape)).astype(float)
         )
         space = LatticeSpace(tuple(self.shape), boundary='fixed')
         self.system_ = System(
@@ -505,7 +505,7 @@ class ForestFireSystem(BaseSystem):
                 f'ForestFireSystem has the boundary {self.boundary!r}. Use one of {", ".join(FOREST_BOUNDARIES)}.'
             )
             raise ValidationError(error_msg)
-        cover = (np.random.default_rng(self.random_state).random(tuple(self.shape)) < self.density).astype(float)
+        cover = (check_random_state(self.random_state).random(tuple(self.shape)) < self.density).astype(float)
         forest = ForestElement(
             'forest',
             cover=cover.ravel(),
@@ -611,7 +611,7 @@ class HexagonalForestFireSystem(BaseSystem):
         ).prepare()
         size = int(space.size_ or 0)
         initial = (
-            (np.random.default_rng(self.random_state).random(size) < self.density).astype(float)
+            (check_random_state(self.random_state).random(size) < self.density).astype(float)
             if self.cover is None
             else np.ravel(np.asarray(self.cover, dtype=float))
         )

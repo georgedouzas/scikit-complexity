@@ -331,7 +331,7 @@ def test_live_brings_arrivals_at_placed_locations():
         target='members',
         arrival=lambda system: 50.0,
         placement=lambda parent, system: (2, 1),
-        values=lambda parent, system: {'trait': float(system.rng.integers(5))},
+        values=lambda parent, system: {'trait': float(system.random_state.integers(5))},
     )
     trajectory = _cycle(life, members, until=4)
     snapshot = trajectory.get_agents('members', 4)

@@ -27,7 +27,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 from ..common.networks import NetworkNodeElement
 from ..common.networks._regulated_node import ACTIVITY_VISUAL
 from ..common.networks._vertex import DEGREE_VISUAL
@@ -686,7 +686,7 @@ class KroneckerGraphSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the network and its nodes."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         first = nx.barabasi_albert_graph(30, 2, seed=int(rng.integers(2**31))) if self.first is None else self.first
         second = nx.barabasi_albert_graph(20, 1, seed=int(rng.integers(2**31))) if self.second is None else self.second
         graph = nx.convert_node_labels_to_integers(nx.tensor_product(first, second), label_attribute='pair')
@@ -731,7 +731,7 @@ class ConfigurationModelSystem(BaseSystem):
 
         random_state:
             The seed or generator of the degrees, the pairing, and the rewiring. They are drawn when the system is
-            prepared from `np.random.default_rng(random_state)`, as in scikit-learn, so they follow the first draws of
+            prepared from `check_random_state(random_state)`, as in scikit-learn, so they follow the first draws of
             that generator. The `random_state` of `simulate` seeds the run apart.
 
         label:
@@ -931,7 +931,7 @@ class ConfigurationModelSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the network and its nodes."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         graph = self._get_directed_graph(rng) if self.directed else self._get_undirected_graph(rng)
         self.system_ = KroneckerGraphSystem._get_static_system(self.label, graph)
 
@@ -1006,7 +1006,7 @@ class InterdependentNetworkCascadeSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the network and its nodes."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         probability = self.mean_degree / (self.n_nodes - 1)
         first = nx.gnp_random_graph(self.n_nodes, probability, seed=int(rng.integers(2**31)))
         second = nx.gnp_random_graph(self.n_nodes, probability, seed=int(rng.integers(2**31)))

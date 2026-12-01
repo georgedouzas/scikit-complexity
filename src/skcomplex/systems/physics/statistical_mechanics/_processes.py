@@ -24,7 +24,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 
 BURNING = 2
 BURNT = 3
@@ -568,7 +568,7 @@ class StickingWalkInteraction(Interaction):
             agent.stuck = 1.0
             return
         cells = agent.get_neighbor_cells()
-        agent.move_to(cells[int(system.rng.integers(len(cells)))])
+        agent.move_to(cells[int(system.random_state.integers(len(cells)))])
 
 
 class Q2rSystem(BaseSystem):
@@ -643,7 +643,7 @@ class Q2rSystem(BaseSystem):
         """
         super()._prepare(context)
         shape = tuple(self.shape)
-        spins = np.where(np.random.default_rng(self.random_state).random(shape) < self.up, 1.0, -1.0)
+        spins = np.where(check_random_state(self.random_state).random(shape) < self.up, 1.0, -1.0)
         sites = Q2RSpinElement(
             'spins',
             spin=spins.ravel(),
@@ -720,7 +720,7 @@ class SitePercolationSystem(BaseSystem):
         """
         super()._prepare(context)
         shape = tuple(self.shape)
-        cover = (np.random.default_rng(self.random_state).random(shape) < self.p).astype(float)
+        cover = (check_random_state(self.random_state).random(shape) < self.p).astype(float)
         cover[0] *= BURNING
         sites = PercolationSiteElement('lattice', cover=cover.ravel(), space=LatticeSpace(shape, boundary='fixed'))
         fire = FireSpreadInteraction('fire', target='lattice')
@@ -807,7 +807,7 @@ class ContactProcessSystem(BaseSystem):
         """
         super()._prepare(context)
         shape = tuple(self.shape)
-        states = (np.random.default_rng(self.random_state).random(shape) < self.infected).astype(float)
+        states = (check_random_state(self.random_state).random(shape) < self.infected).astype(float)
         lattice = ContactSiteElement(
             'lattice',
             infected=states.ravel(),
@@ -908,7 +908,7 @@ class TASEPSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         occupied = np.zeros(self.n_sites)
         occupied[rng.choice(self.n_sites, round(self.density * self.n_sites), replace=False)] = 1.0
         boundary = 'periodic' if self.ring else 'fixed'
@@ -986,7 +986,7 @@ class DiffusionLimitedAggregationSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         middle = self.size // 2
         cells = rng.integers(0, self.size, (self.n_walkers, 2))
         cells[0] = middle

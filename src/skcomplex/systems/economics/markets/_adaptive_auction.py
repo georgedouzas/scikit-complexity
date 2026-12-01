@@ -17,7 +17,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 from ..common.policy import PolicyRuleInteraction
 
 
@@ -142,7 +142,7 @@ class AdaptiveAuctionInteraction(PolicyRuleInteraction[SystemView]):
             system:
                 The system view of the auction.
         """
-        rng, step = system.rng, system.get_parameter('step')
+        rng, step = system.random_state, system.get_parameter('step')
         buyers = sorted(cast(list[AdaptiveTraderView], system.get_agents('buyers')), key=lambda trader: trader.id)
         sellers = sorted(cast(list[AdaptiveTraderView], system.get_agents('sellers')), key=lambda trader: trader.id)
         prices = []
@@ -264,7 +264,7 @@ class GoodingDoubleAuctionSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         values = self.value * (1 + self.spread * rng.uniform(-1, 1, self.n_buyers))
         costs = self.cost * (1 + self.spread * rng.uniform(-1, 1, self.n_sellers))
         buyers = AdaptiveTraderElement(

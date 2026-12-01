@@ -47,7 +47,9 @@ def _symbolic(s):
 
 def _policy(s):
     """Return the random walk, whose update draws from the stream of the simulation."""
-    return [UpdateLaw(s.target.n, Call(lambda t, n, rng: n + rng.normal(), (s.target.n,), random=True))]
+    return [
+        UpdateLaw(s.target.n, Call(lambda t, n, random_state: n + random_state.normal(), (s.target.n,), random=True)),
+    ]
 
 
 def _batch(s):

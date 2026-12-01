@@ -29,7 +29,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MetropolisSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role
+from ....core.types import Array, Observable, Role, check_random_state
 
 SEEDS = 2**31
 ANNEALING = 'annealing'
@@ -237,7 +237,7 @@ class OptimizationInteraction(Interaction):
         agents = system.get_agents(self.target)
         if 'algorithm' not in system.storage:
             candidates = np.array([getattr(agent, self.state) for agent in agents], dtype=float)
-            seed = int(system.rng.integers(SEEDS))
+            seed = int(system.random_state.integers(SEEDS))
             system.storage.update(algorithm=self._get_algorithm(candidates, seed), best=np.inf)
         algorithm = cast(Algorithm, system.storage['algorithm'])
         if not algorithm.has_next():
@@ -640,7 +640,7 @@ class EvolutionaryOptimisersSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
         energy, objective, bound = LANDSCAPES[self.landscape]
-        start = np.random.default_rng(self.random_state).uniform(-bound, bound, (self.n_candidates, N_DIM))
+        start = check_random_state(self.random_state).uniform(-bound, bound, (self.n_candidates, N_DIM))
         if self.algorithm == ANNEALING:
             member = MEMBER_ENERGIES[self.landscape]
             self.observables_ = (Observable('search/lowest', member, group='candidates', kind='min'),)

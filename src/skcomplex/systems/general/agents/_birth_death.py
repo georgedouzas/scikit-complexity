@@ -280,12 +280,12 @@ class BirthDeathInteraction(Interaction):
         if chance is None:
             return False
         probability = self._evaluate(chance, agent, system)
-        return probability >= 1.0 or (probability > 0.0 and system.rng.random() < probability)
+        return probability >= 1.0 or (probability > 0.0 and system.random_state.random() < probability)
 
     def _count_births(self, agent: AgentViewProtocol, system: SystemViewProtocol) -> int:
         """Return the number of births of a parent in this step."""
         if self.rate is not None:
-            return int(system.rng.poisson(self._evaluate(self.rate, agent, system)))
+            return int(system.random_state.poisson(self._evaluate(self.rate, agent, system)))
         return int(self._happens(self.birth, agent, system))
 
     def _get_places(
@@ -302,7 +302,7 @@ class BirthDeathInteraction(Interaction):
         if self.placement == 'here':
             return [agent.location] * count
         free = [cell for cell in agent.get_neighbor_cells() if cell not in occupied]
-        chosen = [free[int(index)] for index in system.rng.permutation(len(free))[:count]]
+        chosen = [free[int(index)] for index in system.random_state.permutation(len(free))[:count]]
         occupied.update(chosen)
         return chosen
 
@@ -370,7 +370,7 @@ class BirthDeathInteraction(Interaction):
         if self.pick == 'random':
             candidates = list(members)
             if candidates:
-                candidates[int(system.rng.integers(len(candidates)))].remove()
+                candidates[int(system.random_state.integers(len(candidates)))].remove()
             return
         member = next(members, None)
         if member is not None:
@@ -431,7 +431,7 @@ class BirthDeathInteraction(Interaction):
         if self.arrival is None:
             return 0
         mean = self.arrival(system) if callable(self.arrival) else self.arrival
-        count = int(system.rng.poisson(float(mean)))
+        count = int(system.random_state.poisson(float(mean)))
         for _ in range(count):
             place = self.placement(None, system) if callable(self.placement) else None
             self._create(None, place, self._get_values(None, system), system)
@@ -453,7 +453,9 @@ class BirthDeathInteraction(Interaction):
         agents = system.get_agents(self._get_role('target'))
         occupied = {agent.location_key for agent in agents} if self.placement == 'neighbor' else set()
         births = deaths = 0
-        order = system.rng.permutation(len(agents)) if self.schedule == 'random-sequential' else range(len(agents))
+        order = (
+            system.random_state.permutation(len(agents)) if self.schedule == 'random-sequential' else range(len(agents))
+        )
         for index in order:
             agent = agents[int(index)]
             if not agent.alive:

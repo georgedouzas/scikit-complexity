@@ -22,7 +22,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ParameterError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role
+from ....core.types import Array, Observable, Role, check_random_state
 from ..common.automata import CayleySpace
 from ._binary_cell import BinaryCellElement
 from ._generator_neighborhood import GeneratorNeighborhood
@@ -251,7 +251,7 @@ class MullerAutomatonSystem(BaseSystem):
         size = space.prepare().size_
         if self.initial is not None:
             return np.asarray(self.initial, dtype=float).reshape(size, 2)
-        return np.random.default_rng(self.random_state).integers(0, self.modulus, (size, 2)).astype(float)
+        return check_random_state(self.random_state).integers(0, self.modulus, (size, 2)).astype(float)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of pairs on a ball of the free group of rank 2 and Muller's rule."""
@@ -344,7 +344,7 @@ class SurjectiveLinearAutomatonSystem(BaseSystem):
         size = space.prepare().size_
         if self.initial is not None:
             return np.asarray(self.initial, dtype=float).reshape(size, 2)
-        return np.random.default_rng(self.random_state).integers(0, self.modulus, (size, 2)).astype(float)
+        return check_random_state(self.random_state).integers(0, self.modulus, (size, 2)).astype(float)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of pairs on a ball of the free group of rank 2 and the linear rule."""
@@ -426,7 +426,7 @@ class LifeInATreeSystem(BaseSystem):
         space = CayleySpace(free_group(TREE_RANK), ball=self.radius)
         size = space.prepare().size_
         if self.initial is None:
-            cells = np.asarray(np.random.default_rng(self.random_state).random(size) < self.density, dtype=float)
+            cells = np.asarray(check_random_state(self.random_state).random(size) < self.density, dtype=float)
         else:
             cells = np.asarray(self.initial, dtype=float)
         life = LifeRuleInteraction(

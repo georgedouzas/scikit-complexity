@@ -27,7 +27,7 @@ from ....core.engine.problems import Problem, RunState
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import AnalysisError, ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 from ..common.metabolism import FluxBalanceInteraction, MetabolicCellElement
 from ..common.metabolism.types import Reaction
 
@@ -372,7 +372,7 @@ def labelling(
         distributions = {experiment: _simulated(units, flows, found) for experiment, found in units.tracers.items()}
         return LabellingResult(units.network, distributions)
     fit = _parametrization(units, measurements, measured_fluxes or {})
-    rng = np.random.default_rng(random_state)
+    rng = check_random_state(random_state)
     fits = [_fit(fit, _start(fit, rng)) for _ in range(int(starts))]
     parameters, best = min(fits, key=lambda item: item[1])
     return _estimates(fit, parameters, best, intervals)
@@ -972,7 +972,7 @@ def tca_labelling_analysis(
     kind: str = 'estimation',
     *,
     noise: float = DEVIATION,
-    random_state: int = 0,
+    random_state: int | np.random.Generator | None = 0,
     starts: int = 5,
     intervals: str = 'linear',
 ) -> partial[LabellingResult]:
@@ -991,7 +991,7 @@ def tca_labelling_analysis(
             The standard deviation of the noise of the data.
 
         random_state:
-            The seed of the noise and of the starts.
+            The seed or the generator of the noise and of the starts.
 
         starts:
             The number of feasible starts of the fit.
@@ -1028,7 +1028,7 @@ def tca_labelling_analysis(
         fluxes=TCA_TRUE_FLUXES,
         symmetric=TCA_SYMMETRIC,
     ).distributions
-    rng = np.random.default_rng(random_state)
+    rng = check_random_state(random_state)
     measurements = []
     for experiment, values in simulated.items():
         clean = values[_fragment_label(GLUTAMATE)]

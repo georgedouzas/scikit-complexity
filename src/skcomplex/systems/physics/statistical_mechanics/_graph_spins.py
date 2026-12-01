@@ -11,6 +11,7 @@ from ....core import systems
 from ....core.components.spaces import Neighborhood, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MetropolisSolver
+from ....core.types import check_random_state
 from ..common.spins import IsingSamplingInteraction, IsingSpinElement
 
 NODES = 400
@@ -103,7 +104,7 @@ class GraphIsingSystem(systems.BaseSystem):
         """
         super()._prepare(context)
         graph = self.graph
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         if graph is None:
             graph = nx.random_regular_graph(DEGREE, NODES, seed=int(rng.integers(2**31)))
         size = graph.number_of_nodes()

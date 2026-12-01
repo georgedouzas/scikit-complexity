@@ -18,7 +18,7 @@ from .....core.analysis.types import DataSource
 from .....core.components.interactions import BaseInteraction
 from .....core.errors import AnalysisError
 from .....core.systems import BaseSystem, System
-from .....core.types import Observable
+from .....core.types import Observable, check_random_state
 from ....general.mechanics import EulerLagrangeInteraction
 from ._hamiltonian import HamiltonianInteraction
 
@@ -171,7 +171,7 @@ def noether(
         terms, charge = _get_lagrangian_change(base, system, variations)
     remainder = sum(terms, SR(0)).simplify_full()
     invariant = bool(remainder.is_zero()) or (
-        not remainder.is_numeric() and _vanishes(base, terms, np.random.default_rng(random_state), samples)
+        not remainder.is_numeric() and _vanishes(base, terms, check_random_state(random_state), samples)
     )
     return NoetherResult(invariant, SR(0) if invariant else remainder, SR(charge).simplify_full())
 

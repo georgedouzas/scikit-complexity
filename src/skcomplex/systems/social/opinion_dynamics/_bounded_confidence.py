@@ -25,7 +25,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role
+from ....core.types import Observable, Role, check_random_state
 from ._random_pairs import RandomPairsInteraction
 
 PAIR = 2
@@ -316,7 +316,7 @@ class DeffuantSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        opinions = np.random.default_rng(self.random_state).random(self.n_agents)
+        opinions = check_random_state(self.random_state).random(self.n_agents)
         people = DiscussantElement(
             'people',
             opinion=opinions,
@@ -394,7 +394,7 @@ class HegselmannKrauseSystem(BaseSystem):
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         space = NetworkSpace(self.graph if self.graph is not None else nx.complete_graph(self.n_agents)).prepare()
-        opinions = np.random.default_rng(self.random_state).random(space.size_)
+        opinions = check_random_state(self.random_state).random(space.size_)
         people = ConfidentElement('people', opinion=opinions, confidence=self.confidence, space=space)
         coupling = ConfidenceCouplingInteraction('compromise', target='people')
         self.system_ = System(self.label, elements=[people], interactions=[coupling])

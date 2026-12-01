@@ -21,7 +21,7 @@ from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 from ...general.agents import MovementInteraction
 from ...general.elements import PointElement
 from ._zones import ZoneCouplingInteraction
@@ -689,7 +689,7 @@ class BoidsSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         headings = rng.uniform(0.0, 2 * math.pi, self.n_boids)
         positions = rng.uniform(0.0, self.size, (self.n_boids, 2))
         space = ContinuousSpace(extent=(self.size, self.size), boundary='periodic')
@@ -799,7 +799,7 @@ class Boids3dSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         headings = rng.normal(size=(self.n_boids, 3))
         velocities = headings / np.linalg.norm(headings, axis=1, keepdims=True)
         positions = rng.uniform(0.0, self.size, (self.n_boids, 3))
@@ -919,7 +919,7 @@ class BirdSwarmSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         positions, velocities = rng.uniform(-3.0, 3.0, (self.n_birds, 2)), rng.normal(0.0, 1.0, (self.n_birds, 2))
         plane = ContinuousSpace(n_dim=2)
         birds = PointElement('birds', x=positions, values={"x'": velocities}, n_members=self.n_birds, space=plane)

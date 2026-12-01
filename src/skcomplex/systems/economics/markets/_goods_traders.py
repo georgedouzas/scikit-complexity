@@ -18,7 +18,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable
+from ....core.types import Array, Observable, check_random_state
 from ...general.agents import MovementInteraction
 from ..common.exchange import ExchangeInteraction, cobb_douglas
 from ..common.exchange._exchange_interaction import GOODS
@@ -201,7 +201,7 @@ class GoodsTradersSystem(BaseSystem):
         if self.goods not in (2, 3):
             error_msg = f'The traders barter 2 or 3 goods, but got {self.goods}.'
             raise ValueError(error_msg)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         cells = [(x, y) for x in range(self.width) for y in range(self.height)]
         locations = [cells[index] for index in rng.integers(len(cells), size=self.n_traders)]
         weights = rng.dirichlet(np.ones(self.goods), size=self.n_traders)

@@ -20,7 +20,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 
 PAIR = 2
 
@@ -177,7 +177,7 @@ class TwoLevelBirthDeathInteraction(Interaction):
         size = len(groups)
         if size < PAIR:
             return
-        rng = system.rng
+        rng = system.random_state
         members = float(self.members)
         punishers = np.array([group.punishers for group in groups])
         time = 0.0
@@ -303,7 +303,7 @@ class TwoLevelBirthDeathSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         population = PunisherGroupElement(
             'groups',
             punishers=rng.integers(self.members + 1, size=self.groups).astype(float),

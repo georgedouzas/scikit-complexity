@@ -95,4 +95,4 @@ class JumpTrajectoriesSolver(OperatorSolver):
 
         Its seed is drawn from the random number generator.
         """
-        solver.start(self._start_state(x), t, seed=int(self.rng_.integers(MAX_SEED)))
+        solver.start(self._start_state(x), t, seed=int(self.random_state_.integers(MAX_SEED)))

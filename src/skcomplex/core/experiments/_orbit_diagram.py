@@ -65,7 +65,7 @@ def orbit_diagram(
     keep: int,
     dt: float | None = None,
     decimals: int = 6,
-    random_state: int | None = None,
+    random_state: int | np.random.Generator | None = None,
     executor: str | Executor = 'serial',
     vectorized: bool = False,
     verbose: int = 0,
@@ -107,7 +107,7 @@ def orbit_diagram(
             The decimals the kept values are rounded to before the period of every orbit is found.
 
         random_state:
-            The seed of stochastic runs.
+            The seed or the generator of stochastic runs.
 
         executor:
             `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor of the separate runs.

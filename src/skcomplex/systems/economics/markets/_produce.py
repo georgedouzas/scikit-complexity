@@ -20,7 +20,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role
+from ....core.types import Array, Observable, Role, check_random_state
 
 WHOLESALE_PRICES = (0.6, 0.5, 0.7, 0.9, 1.2, 1.5, 0.8, 0.4, 0.5, 0.3, 0.6, 1.0)
 MAX_LIST_LENGTH = 8
@@ -166,7 +166,7 @@ class ShoppingInteraction(Interaction):
         if not unvisited:
             agent.missed, agent.wanted = wanted, 0
             return
-        stall = unvisited[int(system.rng.integers(len(unvisited)))]
+        stall = unvisited[int(system.random_state.integers(len(unvisited)))]
         bought = wanted & int(stall.stock)
         agent.visited = visited | 1 << int(stall.stall)
         agent.spent += (1 + stall.markup) * sum(WHOLESALE_PRICES[item] for item in _items_of(bought))
@@ -304,7 +304,7 @@ class ProduceMarketSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         stocks = self._get_random_masks(np.full(self.n_stalls, self.n_items_stocked), rng)
         markups = rng.integers(1, MAX_MARKUP + 1, self.n_stalls) / 100
         lists = self._get_random_masks(rng.integers(1, MAX_LIST_LENGTH + 1, self.n_shoppers), rng)

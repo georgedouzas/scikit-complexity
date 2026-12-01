@@ -192,8 +192,8 @@ class SystemView:
         return self._stepper.inputs_
 
     @property
-    def rng(self) -> np.random.Generator:
-        """Random number generator of the system, seeded by the simulation's random state."""
+    def random_state(self) -> np.random.Generator:
+        """Random number generator of the system, seeded by the random state of the simulation."""
         return self._stepper.system_.rng
 
     def draw(self, name: str, distribution: str, **arguments: npt.ArrayLike) -> float:
@@ -233,7 +233,7 @@ class SystemView:
             draw, values = _Draw(distribution, name), list(np.ravel(np.asarray(named['weights'], dtype=float)))
         else:
             draw, values = _Draw(distribution, name, tuple(named)), list(named.values())
-        sampled = DrawKernel._sample_draw(draw, values, 1, self.rng)
+        sampled = DrawKernel._sample_draw(draw, values, 1, self.random_state)
         recorder = self._stepper.draw_recorder_
         if recorder is not None:
             sampled = recorder.draw(f'{self._owner}.{name}' if self._owner else name, draw, values, sampled)
@@ -1126,11 +1126,11 @@ class MesaSolver(ExternalSolver):
     """A solver that runs agents in Mesa, one step per unit of time.
 
     An agent is a member of a group whose interactions give it rules, such as `UpdateLaw(s.target, move)` with
-    `def move(agent, system): agent.x += system.rng.normal()`. Every step moves Mesa's clock by one and activates the
-    agents by `activation`, and each agent runs its rules in the order the interactions give them. A rule may add
-    members with `agent.create()` and remove them with `agent.remove()`, and a step may run in named phases, such as
-    traders that quote before a clerk settles. It runs walkers, flocks, traders, and growing populations, with no space
-    or on a lattice, a network, or a box.
+    `def move(agent, system): agent.x += system.random_state.normal()`. Every step moves Mesa's clock by one and
+    activates the agents by `activation`, and each agent runs its rules in the order the interactions give them. A rule
+    may add members with `agent.create()` and remove them with `agent.remove()`, and a step may run in named phases,
+    such as traders that quote before a clerk settles. It runs walkers, flocks, traders, and growing populations, with
+    no space or on a lattice, a network, or a box.
 
     Read more in the user guide, under Agents.
 
@@ -1196,7 +1196,7 @@ class MesaSolver(ExternalSolver):
 
     def _seed(self) -> int:
         """Return a seed for Mesa drawn from the stepper's random number generator."""
-        return int(self.rng_.integers(0, MAX_SEED))
+        return int(self.random_state_.integers(0, MAX_SEED))
 
     @classmethod
     def _get_name(cls) -> str:

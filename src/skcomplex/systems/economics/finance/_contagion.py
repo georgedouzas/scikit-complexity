@@ -18,7 +18,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role
+from ....core.types import Array, Observable, Role, check_random_state
 
 UNDISTRESSED = 0
 DISTRESSED = 1
@@ -258,7 +258,7 @@ class DebtrankSystem(BaseSystem):
             matrix, capitals = self._get_random_exposures(
                 self.n_banks,
                 self.density,
-                np.random.default_rng(self.random_state),
+                check_random_state(self.random_state),
             )
         else:
             matrix, capitals = np.asarray(self.liabilities, dtype=float), np.asarray(self.capital, dtype=float)

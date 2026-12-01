@@ -20,7 +20,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 from ...general.matching import MatchingInteraction
 from ..common.policy import PolicyRuleInteraction
 
@@ -252,10 +252,10 @@ class QuotingInteraction(Interaction):
                 The system view of the quotes.
         """
         for buyer in cast(list[ZeroIntelligenceBuyerView], system.get_agents('buyers')):
-            buyer.bid = float(system.rng.uniform(0.0, buyer.value if buyer.constrained else buyer.ceiling))
+            buyer.bid = float(system.random_state.uniform(0.0, buyer.value if buyer.constrained else buyer.ceiling))
         for seller in cast(list[ZeroIntelligenceSellerView], system.get_agents('sellers')):
             bottom = seller.value if seller.constrained else 0.0
-            seller.ask = float(system.rng.uniform(bottom, max(bottom, seller.ceiling)))
+            seller.ask = float(system.random_state.uniform(bottom, max(bottom, seller.ceiling)))
 
 
 class AuctionLedgerInteraction(PolicyRuleInteraction[SystemView]):
@@ -403,7 +403,7 @@ class DoubleAuctionSystem(BaseSystem):
         if self.protocol not in PROTOCOLS:
             error_msg = f'Unknown protocol {self.protocol!r}. Use one of {PROTOCOLS}.'
             raise ValueError(error_msg)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         values = rng.uniform(0.25 * self.ceiling, self.ceiling, self.n_buyers)
         costs = rng.uniform(0.0, 0.75 * self.ceiling, self.n_sellers)
         limit = float(self.constrained)

@@ -23,7 +23,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 
 CUTS = 2
 
@@ -204,7 +204,7 @@ class ColonySearchInteraction(Interaction):
             is_open = self._disrupt(is_open, best)
             tau[~is_open] = 0.0
             system.storage['cut'] = True
-        paths = [self._walk(tau, is_open, system.rng) for _ in range(self.ants)]
+        paths = [self._walk(tau, is_open, system.random_state) for _ in range(self.ants)]
         found = [path for path in paths if path]
         lengths = np.asarray(self.lengths, dtype=float)
         deposit = np.zeros_like(tau)
@@ -320,7 +320,7 @@ class AntColonyOptimizationSystem(BaseSystem):
             The round at which the best path is cut, or `None` for none.
 
         random_state:
-            The seed of the points.
+            The seed or the generator of the points.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -355,7 +355,7 @@ class AntColonyOptimizationSystem(BaseSystem):
         rho: float = 0.5,
         Q: float = 1.0,
         cut: int | None = None,
-        random_state: int | None = 0,
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -379,7 +379,7 @@ class AntColonyOptimizationSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        points = np.random.default_rng(self.random_state).random((self.n_points, 2))
+        points = check_random_state(self.random_state).random((self.n_points, 2))
         triangles = Delaunay(points).simplices
         pairs = {
             (int(min(a, b)), int(max(a, b))) for triangle in triangles for a, b in itertools.combinations(triangle, 2)

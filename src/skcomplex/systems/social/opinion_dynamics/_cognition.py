@@ -20,7 +20,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 from ._random_pairs import NeighborhoodsInteraction
 
 TOPICS = (0, 2)
@@ -176,8 +176,8 @@ class ConversationsInteraction(NeighborhoodsInteraction):
         speaker, *neighbors = cast(list[ThinkerView], members)
         if not neighbors:
             return
-        hearer = neighbors[int(system.rng.integers(len(neighbors)))]
-        topic = TOPICS[int(system.rng.integers(len(TOPICS)))]
+        hearer = neighbors[int(system.random_state.integers(len(neighbors)))]
+        topic = TOPICS[int(system.random_state.integers(len(TOPICS)))]
         valences = np.array(hearer.valences, dtype=np.float64)
         valences[topic] = (valences[topic] + np.asarray(speaker.valences, dtype=np.float64)[topic]) / 2
         settled = settle(valences, hearer.decay)
@@ -250,7 +250,7 @@ class CognitiveConsistencySystem(BaseSystem):
         graph = self.graph
         graph = nx.complete_graph(40) if graph is None else graph
         size = nx.number_of_nodes(graph)
-        signs = np.where(np.random.default_rng(self.random_state).random(size) < self.positive, 1.0, -1.0)
+        signs = np.where(check_random_state(self.random_state).random(size) < self.positive, 1.0, -1.0)
         valences = signs[:, None] * np.array(POSITIVE)
         thinkers = ThinkerElement(
             'thinkers',

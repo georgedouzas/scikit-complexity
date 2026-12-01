@@ -20,7 +20,7 @@ from ....core.components.laws import NoiseLaw, RateLaw
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 
 
 class ColoredNoiseParticleElement(Element):
@@ -190,7 +190,7 @@ class ColoredNoiseLangevinSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        noise = np.random.default_rng(self.random_state).normal(0.0, math.sqrt(self.D / self.tau), self.n_particles)
+        noise = check_random_state(self.random_state).normal(0.0, math.sqrt(self.D / self.tau), self.n_particles)
         self.system_ = System(
             self.label,
             elements=[ColoredNoiseParticleElement('particles', xi=noise, n_members=self.n_particles)],

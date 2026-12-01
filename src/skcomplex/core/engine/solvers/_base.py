@@ -14,7 +14,7 @@ from scipy.optimize import brentq
 from ..._tags import SystemTags, Tags, check_compatible
 from ...base import BaseConfig
 from ...errors import ContextError, SolverError, ValidationError
-from ...types import Array, Indices, Step
+from ...types import Array, Indices, Step, check_random_state
 from ..problems import BaseProblem, BaseRecord, Problem, RunState
 from ..problems._draw_recorder import DrawRecorder
 from ..problems._event_kernel import EventKernel, EventRecord
@@ -446,7 +446,7 @@ class BaseSolver[P: BaseProblem](BaseConfig[P, Step]):
         problem_:
             The problem the solver is prepared to.
 
-        rng_:
+        random_state_:
             The random number generator of stochastic solvers.
 
         initial_state_:
@@ -484,7 +484,7 @@ class BaseSolver[P: BaseProblem](BaseConfig[P, Step]):
     """
 
     problem_: P
-    rng_: np.random.Generator
+    random_state_: np.random.Generator
     initial_state_: Array
     events_: list[BaseRecord]
     stopped_at_: float | None
@@ -570,9 +570,9 @@ class BaseSolver[P: BaseProblem](BaseConfig[P, Step]):
         form = SystemTags(form=str(problem.form), laws=None, law_forms=None, randomness=None)
         check_compatible(self, Tags('system', system_tags=form))
         self.problem_ = problem
-        self.rng_ = self._get_generator(problem)
+        self.random_state_ = self._get_generator(problem)
         if isinstance(problem, Problem):
-            problem.stream.bind(self.rng_)
+            problem.stream.bind(self.random_state_)
         self.initial_state_ = problem.initial_state.copy()
         self.events_ = []
         self.stopped_at_ = None
@@ -592,11 +592,12 @@ class BaseSolver[P: BaseProblem](BaseConfig[P, Step]):
     def _get_generator(problem: BaseProblem) -> np.random.Generator:
         """Return the generator of the random state of the run of a problem.
 
-        For a seed, it is spawned from its seed sequence.
+        A generator is used as it is, and for a seed or `None` it is the first child spawned from the generator of the
+        random state.
         """
         if isinstance(problem.random_state, np.random.Generator):
             return problem.random_state
-        return np.random.default_rng(np.random.SeedSequence(problem.random_state).spawn(1)[0])
+        return check_random_state(problem.random_state).spawn(1)[0]
 
     def _advance(self, t: float, x: Array, p: Array, until: float) -> Array:
         """Advance the state from time `t` to time `until`.

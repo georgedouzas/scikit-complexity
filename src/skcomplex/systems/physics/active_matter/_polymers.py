@@ -22,7 +22,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Period, Role
+from ....core.types import Period, Role, check_random_state
 
 
 class ActiveBeadElement(Element):
@@ -222,7 +222,7 @@ class ActivePolymerSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        angles = np.random.default_rng(self.random_state).uniform(0.0, 2 * np.pi, self.n_beads)
+        angles = check_random_state(self.random_state).uniform(0.0, 2 * np.pi, self.n_beads)
         chain = ActiveBeadElement(
             'chain',
             x=np.arange(self.n_beads, dtype=float),

@@ -18,7 +18,7 @@ from ....core.components.laws.utils import draw, reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role
+from ....core.types import Array, Observable, Role, check_random_state
 
 
 class HerdingAgentElement(Element):
@@ -215,7 +215,7 @@ class NetworkHerdingSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         weights = (
             self._get_random_links(self.n_agents, self.density, self.herding, rng)
             if self.theta is None

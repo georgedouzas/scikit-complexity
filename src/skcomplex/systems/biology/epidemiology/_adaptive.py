@@ -23,7 +23,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array
+from ....core.types import Array, check_random_state
 from ...general.dynamics import NetworkDynamicalSystem
 from ...general.dynamics.types import Equations
 from ..common.networks import HostElement, SpreadingInteraction
@@ -159,7 +159,7 @@ class QuenchedMeanFieldSISSystem(NetworkDynamicalSystem):
             The initial probability that every node is infected.
 
         random_state:
-            The seed of the default network.
+            The seed or the generator of the default network.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -185,7 +185,7 @@ class QuenchedMeanFieldSISSystem(NetworkDynamicalSystem):
     until = 40.0
     dt = 0.2
 
-    random_state: int | None
+    random_state: int | np.random.Generator | None
 
     def __init__(
         self,
@@ -195,7 +195,7 @@ class QuenchedMeanFieldSISSystem(NetworkDynamicalSystem):
         m: int = 3,
         lam: float = 0.2,
         p: float = 0.05,
-        random_state: int | None = 1,
+        random_state: int | np.random.Generator | None = 1,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -263,7 +263,7 @@ class AdaptiveSISSystem(BaseSystem):
             The initial share of infected nodes.
 
         random_state:
-            The seed of the network and of the initial infections.
+            The seed or the generator of the network and of the initial infections.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -289,7 +289,7 @@ class AdaptiveSISSystem(BaseSystem):
     until = 30.0
     dt = 0.25
 
-    random_state: int | None
+    random_state: int | np.random.Generator | None
 
     def __init__(
         self,
@@ -300,7 +300,7 @@ class AdaptiveSISSystem(BaseSystem):
         gamma: float = 1.0,
         w: float = 1.0,
         infected: float = 0.2,
-        random_state: int | None = 1,
+        random_state: int | np.random.Generator | None = 1,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -338,7 +338,7 @@ class AdaptiveSISSystem(BaseSystem):
         return Interaction(f'rewiring_{keep}', roles={'nodes': 'hosts'}, laws=rewire, along='edges')
 
     @staticmethod
-    def _get_random_network(n: int, k: float, seed: int | None) -> NetworkSpace:
+    def _get_random_network(n: int, k: float, seed: int | np.random.Generator | None) -> NetworkSpace:
         """Return an Erdős-Rényi network of `n` nodes with mean degree `k`."""
         return NetworkSpace(nx.gnp_random_graph(n, k / (n - 1), seed=seed))
 
@@ -351,7 +351,7 @@ class AdaptiveSISSystem(BaseSystem):
         """
         super()._prepare(context)
         space = self._get_random_network(self.n, self.k, self.random_state)
-        initial = (np.random.default_rng(self.random_state).random(self.n) < self.infected).astype(float)
+        initial = (check_random_state(self.random_state).random(self.n) < self.infected).astype(float)
         hosts = AdaptiveHostElement('hosts', i=initial, w=self.w, space=space)
         contacts = ContactEdgeElement('contacts', space=space, on='edges')
         spreading = SpreadingInteraction('spreading', target='hosts', state='i', beta=self.beta, gamma=self.gamma)
@@ -395,7 +395,7 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
             The initial share of infected nodes.
 
         random_state:
-            The seed of the activities and the initial infections.
+            The seed or the generator of the activities and the initial infections.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -420,7 +420,7 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
     until = 150
     dt = 1.0
 
-    random_state: int | None
+    random_state: int | np.random.Generator | None
 
     def __init__(
         self,
@@ -432,7 +432,7 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
         lam: float = 0.9,
         mu: float = 0.1,
         infected: float = 0.05,
-        random_state: int | None = 1,
+        random_state: int | np.random.Generator | None = 1,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -479,7 +479,7 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         activities = np.minimum(self.least * (1 - rng.random(self.n)) ** (-1 / (self.exponent - 1)), 1.0)
         initial = (rng.random(self.n) < self.infected).astype(float)
         space = NetworkSpace(nx.empty_graph(self.n))
@@ -525,7 +525,7 @@ class ContactNetworkEpidemicSystem(BaseSystem):
             The share of hosts drawn infected when the system is prepared.
 
         random_state:
-            The seed of the default graph and of the initial infections.
+            The seed or the generator of the default graph and of the initial infections.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -559,7 +559,7 @@ class ContactNetworkEpidemicSystem(BaseSystem):
     until = 30.0
     dt = 0.25
 
-    random_state: int | None
+    random_state: int | np.random.Generator | None
 
     def __init__(
         self,
@@ -569,7 +569,7 @@ class ContactNetworkEpidemicSystem(BaseSystem):
         beta: float = 0.5,
         gamma: float = 1.0,
         infected: float = 0.05,
-        random_state: int | None = 0,
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -603,7 +603,7 @@ class ContactNetworkEpidemicSystem(BaseSystem):
             else NetworkSpace(self.graph)
         )
         size = space.graph.number_of_nodes()
-        initial = (np.random.default_rng(self.random_state).random(size) < self.infected).astype(float)
+        initial = (check_random_state(self.random_state).random(size) < self.infected).astype(float)
         spreading = SpreadingInteraction(
             'spreading',
             target='hosts',

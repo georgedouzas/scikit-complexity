@@ -21,7 +21,7 @@ from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 from ...general.agents import MovementInteraction
 
 PHASE = 'default'
@@ -316,7 +316,7 @@ class StochasticSchellingSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         size = int(self.width * self.height * self.density)
         cells = rng.permutation(self.width * self.height)[:size]
         locations = [(int(cell % self.width), int(cell // self.width)) for cell in cells]

@@ -23,7 +23,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable
+from ....core.types import Observable, check_random_state
 
 MEETINGS_VISUAL = ('sites', {'states': ['meetings']})
 SMALLEST_ANGLE = 1e-12
@@ -204,7 +204,7 @@ class UrbanScalingInteractionsSystem(BaseSystem):
         def closeness(node: SimpleNamespace) -> object:
             return self._get_closeness(node, arrivals, self.edges, fading, self.temperature)
 
-        angles = np.random.default_rng(self.random_state).uniform(0.0, 2 * np.pi, seed_nodes)
+        angles = check_random_state(self.random_state).uniform(0.0, 2 * np.pi, seed_nodes)
         ages = np.arange(seed_nodes - 1, -1, -1, dtype=float)
         space = NetworkSpace(nx.complete_graph(seed_nodes))
         residents = CityDwellerElement('residents', age=ages.tolist(), angle=angles.tolist(), space=space)

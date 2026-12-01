@@ -21,7 +21,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable
+from ....core.types import Observable, check_random_state
 from ..common.fields import AdvectionInteraction, DiffusivityInteraction
 
 
@@ -242,7 +242,7 @@ class ActiveViscoelasticGelSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         gel = ContractileGelSiteElement(
             'gel',
             c=self.density + self.perturbation * rng.standard_normal(self.n_sites),

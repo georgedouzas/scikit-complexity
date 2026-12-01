@@ -25,7 +25,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role
+from ....core.types import Observable, Role, check_random_state
 from ...general.agents import BirthDeathInteraction
 from ...general.matching import MatchingInteraction
 
@@ -207,7 +207,9 @@ class PriceAdjustmentInteraction(Interaction):
             for agent, value in zip(agents, values, strict=True):
                 setattr(agent, self.state, value)
             return
-        order = system.rng.permutation(len(agents)) if self.schedule == 'random-sequential' else range(len(agents))
+        order = (
+            system.random_state.permutation(len(agents)) if self.schedule == 'random-sequential' else range(len(agents))
+        )
         for index in order:
             self._step_member(agents[int(index)], system)
 
@@ -585,7 +587,7 @@ class ShopsSystem(BaseSystem):
         for shopper in shoppers:
             shopper.demand = 1.0
         for shopper in shoppers:
-            shopper.travel = 0.0 if system.rng.random() < shopper.online else float(shopper.distance_cost)
+            shopper.travel = 0.0 if system.random_state.random() < shopper.online else float(shopper.distance_cost)
         shops = cast(list[StoreView], system.get_agents('shops'))
         for shop in shops:
             shop.supply = float(shop.capacity)
@@ -612,7 +614,7 @@ class ShopsSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         cells = [(x, y) for x in range(self.width) for y in range(self.height)]
         places = rng.choice(len(cells), size=min(self.n_shops, len(cells)), replace=False)
         space = LatticeSpace((self.width, self.height), boundary='fixed', metric='chebyshev')

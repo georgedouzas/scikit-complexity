@@ -18,7 +18,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 
 
 class CoevolvingSpeciesView(AgentViewProtocol, Protocol):
@@ -159,7 +159,7 @@ class CoevolutionaryClimbingInteraction(Interaction):
         species = cast(list[CoevolvingSpeciesView], system.get_agents(self.species))
         genomes = [int(item.genome) for item in species]
         for index, item in enumerate(species):
-            mutant = genomes[index] ^ (1 << int(system.rng.integers(self.n)))
+            mutant = genomes[index] ^ (1 << int(system.random_state.integers(self.n)))
             trial = [*genomes[:index], mutant, *genomes[index + 1 :]]
             accepted = self._get_fitness(index, trial) > self._get_fitness(index, genomes)
             if accepted:
@@ -288,7 +288,7 @@ class NKCSSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        genomes = np.random.default_rng(self.random_state).integers(0, 2**self.n, size=self.n_species).astype(float)
+        genomes = check_random_state(self.random_state).integers(0, 2**self.n, size=self.n_species).astype(float)
         species = CoevolvingSpeciesElement('species', genome=genomes, n_members=self.n_species)
         climbing = CoevolutionaryClimbingInteraction(
             'climbing',

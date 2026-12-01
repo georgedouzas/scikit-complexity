@@ -127,9 +127,9 @@ class BoltzmannWealthSystem(BaseSystem):
         traders = system.get_agents('target')
         found = cast(
             list[tuple[TraderView, TraderView]],
-            list(pairs(traders, traders, system.rng, 'partners')),
+            list(pairs(traders, traders, system.random_state, 'partners')),
         )
-        for index in system.rng.permutation(len(found)):
+        for index in system.random_state.permutation(len(found)):
             giver, receiver = found[int(index)]
             if giver.alive and receiver.alive and giver.wealth > 0:
                 transfer(giver, receiver, 1.0, 'wealth')

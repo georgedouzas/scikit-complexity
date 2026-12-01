@@ -22,6 +22,7 @@ from ....core.components.laws.utils import reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import check_random_state
 
 
 class ReservoirUnitElement(Element):
@@ -184,7 +185,7 @@ class EchoStateNetworkSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         weights = self._get_recurrent_weights(self.n_units, self.connectivity, self.spectral_radius, rng)
         units = ReservoirUnitElement(
             'units',

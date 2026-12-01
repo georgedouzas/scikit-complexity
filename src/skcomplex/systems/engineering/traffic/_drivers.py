@@ -23,7 +23,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.errors import SimulationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 
 ROAD_WIDTH = 1.0
 
@@ -308,7 +308,7 @@ class RingRoadDrivingInteraction(Interaction):
         x, y = RingRoadDrivingInteraction._get_position(agent)
         distance = (RingRoadDrivingInteraction._get_position(ahead)[0] - x) % length if ahead is not None else length
         acceleration = min(max(agent.acceleration, agent.min_acc), agent.max_acc)
-        speed = (agent.speed + acceleration) * system.rng.uniform(1 - agent.eps, 1 + agent.eps)
+        speed = (agent.speed + acceleration) * system.random_state.uniform(1 - agent.eps, 1 + agent.eps)
         speed = min(max(speed, 0.0), agent.speed_limit)
         agent.speed = 0.0 if speed > distance else speed
         agent.move_to(((x + agent.speed) % length, y))
@@ -397,8 +397,8 @@ class CarelessBrakingInteraction(Interaction):
         cars = sorted(cast(list[MotoristView], system.get_agents('cars')), key=lambda car: car.rank)
         if not cars:
             return
-        if system.rng.random() < self.probability:
-            careless = cars[int(system.rng.integers(len(cars)))]
+        if system.random_state.random() < self.probability:
+            careless = cars[int(system.random_state.integers(len(cars)))]
             careless.v = max(careless.v - careless.braking, 0.0)
         gap = self.gap
         positions = [car.x for car in cars]
@@ -474,7 +474,7 @@ class CharbonneauTrafficSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         positions = np.cumsum(rng.uniform(3.0, 17.0, self.n_cars))
         cars = MotoristElement(
             'cars',

@@ -19,7 +19,7 @@ from ....core.components.spaces import BaseSpace, ContinuousSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role
+from ....core.types import Observable, Role, check_random_state
 
 
 class CityResidentElement(Element):
@@ -187,7 +187,7 @@ class GravityUrbanScalingSystem(BaseSystem):
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         radius = np.sqrt(self.population**self.alpha / np.pi)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         distances = radius * np.sqrt(rng.uniform(size=self.population))
         angles = rng.uniform(0.0, 2 * np.pi, self.population)
         positions = radius + distances[:, None] * np.column_stack([np.cos(angles), np.sin(angles)])

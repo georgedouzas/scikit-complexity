@@ -17,7 +17,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 
 
 class TaskView(AgentViewProtocol, Protocol):
@@ -138,12 +138,12 @@ class ExecutionInteraction(Interaction):
         if not tasks:
             return
         priorities = [task.priority for task in tasks]
-        greedy = system.rng.random() < tasks[0].greed
-        chosen = int(np.argmax(priorities)) if greedy else int(system.rng.integers(len(tasks)))
+        greedy = system.random_state.random() < tasks[0].greed
+        chosen = int(np.argmax(priorities)) if greedy else int(system.random_state.integers(len(tasks)))
         for index, task in enumerate(tasks):
             task.age += 1
             if index == chosen:
-                task.wait, task.age, task.priority = task.age, 0.0, float(system.rng.random())
+                task.wait, task.age, task.priority = task.age, 0.0, float(system.random_state.random())
                 system.report('wait', task.wait)
 
 
@@ -203,7 +203,7 @@ class PriorityQueuesSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        priorities = np.random.default_rng(self.random_state).random(self.n_tasks)
+        priorities = check_random_state(self.random_state).random(self.n_tasks)
         tasks = TaskElement('tasks', priority=priorities, greed=self.greed, n_members=self.n_tasks)
         self.system_ = System(
             self.label,

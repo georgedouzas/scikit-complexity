@@ -22,7 +22,7 @@ from ....core.components.spaces import NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 from ..common.networks import HostElement, SpreadingInteraction
 
 FRACTION = RealSet.closed(0, 1)
@@ -310,7 +310,7 @@ class PairFormationSISSystem(BaseSystem):
             The initial share of infectious people.
 
         random_state:
-            The seed of the network and of the initial infections.
+            The seed or the generator of the network and of the initial infections.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -346,7 +346,7 @@ class PairFormationSISSystem(BaseSystem):
         pressure: float = 1.5,
         turnover: float = 2.0,
         infected: float = 0.05,
-        random_state: int | None = 1,
+        random_state: int | np.random.Generator | None = 1,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -375,7 +375,7 @@ class PairFormationSISSystem(BaseSystem):
         beta = self.pressure / self.k if beta is None else beta
         sigma = self.turnover / self.k if sigma is None else sigma
         space = NetworkSpace(nx.random_regular_graph(self.k, self.n, seed=self.random_state))
-        initial = (np.random.default_rng(self.random_state).random(self.n) < self.infected).astype(float)
+        initial = (check_random_state(self.random_state).random(self.n) < self.infected).astype(float)
         people = PersonElement('people', i=initial, space=space)
         partnerships = PartnershipEdgeElement('partnerships', space=space, on='edges')
         self.system_ = System(

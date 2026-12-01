@@ -40,7 +40,7 @@ class EvolutionInteraction(Interaction):
     - `'best-mutant'`: every member draws a mutant, and the fittest mutant spreads when it beats the fittest strategy.
 
     Each gene of an offspring mutates with probability `mutation` by the rule `change`, or a function
-    `mutation(strategy, rng)` returns the mutated copy. The fitness is a state of the members, or the function
+    `mutation(strategy, random_state)` returns the mutated copy. The fitness is a state of the members, or the function
     `evaluate(strategies, system)`, which the replacement writes into the fitness state.
 
     Unlike `ImitationInteraction`, by which members copy neighbours, it replaces strategies by the offspring of the
@@ -76,8 +76,8 @@ class EvolutionInteraction(Interaction):
             replacement.
 
         mutation:
-            The probability that a gene mutates, or a function `mutation(strategy, rng)` that returns the mutated copy
-            of a strategy.
+            The probability that a gene mutates, or a function `mutation(strategy, random_state)` that returns the
+            mutated copy of a strategy.
 
         elite:
             The number of fittest strategies copied unchanged, in the generational replacement.
@@ -387,7 +387,7 @@ class EvolutionInteraction(Interaction):
 
     def _breed_generation(self, flat: Array, fitness: Array, system: SystemViewProtocol) -> Array:
         """Return the strategies of the next generation, one row per member."""
-        rng = system.rng
+        rng = system.random_state
         parents = flat[self._select(fitness, len(flat), rng)]
         children = self._get_cross(parents, self._get_value('crossover', system), rng)
         children = self._mutate(children, self._get_value('mutation', system), rng, flat)
@@ -407,7 +407,7 @@ class EvolutionInteraction(Interaction):
 
         The events happen one after the other.
         """
-        rng, probability = system.rng, self._get_value('mutation', system)
+        rng, probability = system.random_state, self._get_value('mutation', system)
         strategies, fitness = flat.copy(), fitness.copy()
         for _ in range(len(strategies)):
             parent = int(self._select(fitness, 1, rng)[0])
@@ -428,7 +428,7 @@ class EvolutionInteraction(Interaction):
 
         It also returns the dead members.
         """
-        rng = system.rng
+        rng = system.random_state
         dead = rng.random(len(flat)) < self._get_value('death', system)
         if not dead.any():
             return flat, dead
@@ -455,9 +455,14 @@ class EvolutionInteraction(Interaction):
         if not count:
             return flat, replaced
         others = np.arange(len(flat)) if replaced.all() else np.flatnonzero(~replaced)
-        parents = others[self._select(fitness[others], count, system.rng)]
+        parents = others[self._select(fitness[others], count, system.random_state)]
         strategies = flat.copy()
-        strategies[replaced] = self._mutate(flat[parents], self._get_value('mutation', system), system.rng, flat)
+        strategies[replaced] = self._mutate(
+            flat[parents],
+            self._get_value('mutation', system),
+            system.random_state,
+            flat,
+        )
         return strategies, replaced
 
     def _breed_best_mutant(
@@ -471,7 +476,7 @@ class EvolutionInteraction(Interaction):
 
         A member takes it when it is fitter or all mutated.
         """
-        mutants = self._mutate(flat, self._get_value('mutation', system), system.rng, flat)
+        mutants = self._mutate(flat, self._get_value('mutation', system), system.random_state, flat)
         mutated = np.any(mutants != flat, axis=1)
         if not mutated.any():
             return flat

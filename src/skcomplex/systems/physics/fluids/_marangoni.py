@@ -19,7 +19,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SplitSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 from ...general.gradients import GradientInteraction
 
 
@@ -180,7 +180,7 @@ class BenardMarangoniSystem(BaseSystem):
         """
         super()._prepare(context)
         shape = tuple(self.shape)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         u = 0.01 * rng.uniform(-1.0, 1.0, shape)
         space = LatticeSpace(shape, spacing=self.length / shape[0], discretization='spectral')
         self.system_ = System(

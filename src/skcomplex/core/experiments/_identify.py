@@ -163,7 +163,7 @@ def identify(
     validation: float = 0.2,
     dt: float = 1.0,
     label: str = 'surrogate',
-    random_state: int | None = None,
+    random_state: int | np.random.Generator | None = None,
     verbose: int = 0,
 ) -> dict[str, Any]:
     """Return the system identified from series, with its scores.

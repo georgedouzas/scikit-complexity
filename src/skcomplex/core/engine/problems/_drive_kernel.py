@@ -118,7 +118,7 @@ class DriveKernel(BaseKernel):
         state = self._get_state_of(inputs)
         x, p = state.x, state.p
         shape = self.target.shape if self.target.components == 1 else (*self.target.shape, self.target.components)
-        keywords = self._get_keywords(state.t, x, p, state.rng if self.stochastic else None)
+        keywords = self._get_keywords(state.t, x, p, state.random_state if self.stochastic else None)
         values = np.reshape(x[self.target.sites].copy(), shape)
         result = self.function(values, **keywords)
         x[self.target.sites] = np.broadcast_to(np.asarray(result, dtype=float), shape).ravel()

@@ -118,7 +118,7 @@ def virtual_population(
     design: str = 'random',
     until: float | None = None,
     dt: float | None = None,
-    random_state: int | None = None,
+    random_state: int | np.random.Generator | None = None,
     executor: str | Executor = 'serial',
     verbose: int = 0,
 ) -> VirtualPopulationResult:
@@ -162,7 +162,7 @@ def virtual_population(
             The time between frames, or `None` for the tuned one.
 
         random_state:
-            The seed of the rows, and of the seeds of the runs and the selection.
+            The seed or the generator of the rows, and of the seeds of the runs and the selection.
 
         executor:
             `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor that runs the rows.

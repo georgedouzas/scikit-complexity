@@ -19,7 +19,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 from .types import AffineMap
 
 AFFINE_COEFFICIENTS = 6
@@ -258,7 +258,7 @@ class ChaosGameSystem(BaseSystem):
             PRESETS[self.preset] if self.maps is None else (self.maps, (1.0,) * len(self.maps))
         )
         weights = self.weights if self.weights is not None else preset_weights
-        starts = np.random.default_rng(self.random_state).random((self.n_points, 2))
+        starts = check_random_state(self.random_state).random((self.n_points, 2))
         game = RandomAffineMapInteraction(
             'game',
             target='points',

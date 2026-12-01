@@ -26,7 +26,7 @@ from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 from ...general.agents import BirthDeathInteraction, EvolutionInteraction
 
 ORGANISMS = 'organisms'
@@ -247,7 +247,7 @@ class ClimbingInteraction(Interaction):
                 The system.
         """
         n, k, seed = int(agent.n), int(agent.k), int(agent.seed)
-        mutant = int(agent.genome) ^ (1 << int(system.rng.integers(n)))
+        mutant = int(agent.genome) ^ (1 << int(system.random_state.integers(n)))
         fitness = ClimberElement._get_nk_fitness(mutant, n, k, seed)
         if fitness > agent.fitness:
             agent.genome = float(mutant)
@@ -569,7 +569,7 @@ class TangledNatureLifeCycleInteraction(BirthDeathInteraction):
                 The values with the mutated genome.
         """
         genome = int(np.asarray(values['trait'], dtype=float))
-        flips = np.flatnonzero(system.rng.random(self.length) < system.get_parameter('p_mut'))
+        flips = np.flatnonzero(system.random_state.random(self.length) < system.get_parameter('p_mut'))
         return {**values, 'trait': float(genome ^ sum(1 << int(locus) for locus in flips))}
 
 
@@ -757,7 +757,7 @@ class TangledNatureSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        genome = float(np.random.default_rng(self.random_state).integers(2**self.length))
+        genome = float(check_random_state(self.random_state).integers(2**self.length))
         life_cycle = TangledNatureLifeCycleInteraction(
             'evolution',
             target=ORGANISMS,
@@ -939,7 +939,7 @@ class NKLandscapeSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        genomes = np.random.default_rng(self.random_state).integers(0, 2**self.n, size=self.climbers)
+        genomes = check_random_state(self.random_state).integers(0, 2**self.n, size=self.climbers)
         fitness = [
             ClimberElement._get_nk_fitness(int(genome), self.n, self.k, self.landscape_seed) for genome in genomes
         ]

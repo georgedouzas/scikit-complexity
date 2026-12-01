@@ -23,7 +23,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, IntArray, Role
+from ....core.types import Array, IntArray, Role, check_random_state
 
 MAJORITY = 5
 UPDATES = ('random-sequential', 'single')
@@ -209,7 +209,7 @@ class VariantVotingInteraction(Interaction):
     def _update(self, system: SystemView) -> None:
         """Set the opinion of the agents one after the other in a new random order."""
         agents = cast(list[VariantVoterView], system.get_agents('target'))
-        for index in system.rng.permutation(len(agents)):
+        for index in system.random_state.permutation(len(agents)):
             agent = agents[int(index)]
             if agent.alive:
                 agent.opinion = float(self._get_opinion(agent, system))
@@ -222,7 +222,7 @@ class VariantVotingInteraction(Interaction):
     ) -> float:
         """Return the opinion a voter that conforms would take."""
         if agent.threshold <= 0:
-            return float(neighbors[int(system.rng.integers(len(neighbors)))].opinion)
+            return float(neighbors[int(system.random_state.integers(len(neighbors)))].opinion)
         disagreeing = sum(neighbor.opinion != agent.opinion for neighbor in neighbors) / len(neighbors)
         return float(1 - agent.opinion) if disagreeing > agent.threshold else float(agent.opinion)
 
@@ -297,10 +297,10 @@ class VoterImitationInteraction(Interaction):
         """Set the opinion of one voter drawn uniformly, or of every voter one after the other in a new random order."""
         agents = cast(list[VoterView], system.get_agents('target'))
         if self.update == 'single':
-            agent = agents[int(system.rng.integers(len(agents)))]
+            agent = agents[int(system.random_state.integers(len(agents)))]
             agent.opinion = float(self._get_opinion(agent, system))
             return
-        for index in system.rng.permutation(len(agents)):
+        for index in system.random_state.permutation(len(agents)):
             agent = agents[int(index)]
             if agent.alive:
                 agent.opinion = float(self._get_opinion(agent, system))
@@ -313,7 +313,7 @@ class VoterImitationInteraction(Interaction):
         neighbors = cast(list[VoterView], [item for item in agent.get_neighbors() if item.group == agent.group])
         if not neighbors:
             return float(agent.opinion)
-        return float(neighbors[int(system.rng.integers(len(neighbors)))].opinion)
+        return float(neighbors[int(system.random_state.integers(len(neighbors)))].opinion)
 
 
 class MajorityRuleInteraction(Interaction):
@@ -423,7 +423,7 @@ class MajorityRuleSystem(BaseSystem):
         random_state: int | np.random.Generator | None,
     ) -> Array:
         """Return cells that are 1 with a probability and 0 otherwise."""
-        return (np.random.default_rng(random_state).random(tuple(shape)) < density).astype(float)
+        return (check_random_state(random_state).random(tuple(shape)) < density).astype(float)
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
@@ -525,7 +525,7 @@ class VoterSystem(BaseSystem):
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         graph = self.graph
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         graph = nx.watts_strogatz_graph(50, 4, 0.0) if graph is None else graph
         size = nx.number_of_nodes(graph)
         opinions = (rng.random(size) < self.share).astype(float)
@@ -605,7 +605,7 @@ class VoterVariantsSystem(BaseSystem):
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         graph = self.graph
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         graph = nx.watts_strogatz_graph(50, 4, 0.0) if graph is None else graph
         size = nx.number_of_nodes(graph)
         voters = VariantVoterElement(

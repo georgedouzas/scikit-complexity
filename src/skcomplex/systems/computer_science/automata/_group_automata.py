@@ -20,7 +20,7 @@ from ....core.components.spaces import BaseNeighborhood, BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role, Subshift
+from ....core.types import Array, Observable, Role, Subshift, check_random_state
 from ..common.automata import CayleySpace, MemoryNeighborhood
 from ._binary_cell import BinaryCellElement
 from ._generator_neighborhood import GeneratorNeighborhood
@@ -357,7 +357,7 @@ class FreeGroupAutomatonSystem(BaseSystem):
     def _get_cells(self, space: BaseSpace) -> Array:
         """Return cells that are 1 with the probability `density`, one per site of a prepared space."""
         size = space.prepare().size_
-        return np.asarray(np.random.default_rng(self.random_state).random(size) < self.density, dtype=float)
+        return np.asarray(check_random_state(self.random_state).random(size) < self.density, dtype=float)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of random cells on a ball of the group and their majority rule."""
@@ -432,7 +432,7 @@ class LamplighterAutomatonSystem(BaseSystem):
         super()._prepare(context)
         space = CayleySpace(lamplighter(), ball=self.radius)
         cells = np.asarray(
-            np.random.default_rng(self.random_state).random(space.prepare().size_) < self.density,
+            check_random_state(self.random_state).random(space.prepare().size_) < self.density,
             dtype=float,
         )
         self.system_ = System(
@@ -499,7 +499,7 @@ class HeisenbergAutomatonSystem(BaseSystem):
     def _get_cells(self, space: BaseSpace) -> Array:
         """Return cells that are 1 with the probability `density`, one per site of a prepared space."""
         size = space.prepare().size_
-        return np.asarray(np.random.default_rng(self.random_state).random(size) < self.density, dtype=float)
+        return np.asarray(check_random_state(self.random_state).random(size) < self.density, dtype=float)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of random cells on a ball of the group and their majority rule."""
@@ -582,7 +582,7 @@ class BaumslagSolitarAutomatonSystem(BaseSystem):
     def _get_cells(self, space: BaseSpace) -> Array:
         """Return cells that are 1 with the probability `density`, one per site of a prepared space."""
         size = space.prepare().size_
-        return np.asarray(np.random.default_rng(self.random_state).random(size) < self.density, dtype=float)
+        return np.asarray(check_random_state(self.random_state).random(size) < self.density, dtype=float)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of random cells on a ball of the group and their majority rule."""
@@ -779,7 +779,7 @@ class GrigorchukAutomatonSystem(BaseSystem):
     def _get_cells(self, space: BaseSpace) -> Array:
         """Return cells that are 1 with the probability `density`, one per site of a prepared space."""
         size = space.prepare().size_
-        return np.asarray(np.random.default_rng(self.random_state).random(size) < self.density, dtype=float)
+        return np.asarray(check_random_state(self.random_state).random(size) < self.density, dtype=float)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of random cells on a ball of the group and their majority rule."""

@@ -22,7 +22,7 @@ from ....core.components.spaces import BaseSpace, ContinuousSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 
 
 class TrapWalkerElement(Element):
@@ -190,7 +190,7 @@ class TrapSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         square = ContinuousSpace(n_dim=2)
         walkers = TrapWalkerElement(
             'walkers',

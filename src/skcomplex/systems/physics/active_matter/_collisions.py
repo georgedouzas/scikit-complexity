@@ -23,7 +23,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Period, Role
+from ....core.types import Array, Observable, Period, Role, check_random_state
 
 
 class FlockerView(AgentViewProtocol, Protocol):
@@ -176,7 +176,7 @@ class BinaryCollisionsInteraction(Interaction):
         headings = np.array([agent.theta for agent in agents], dtype=np.float64)
         speed, lam, sigma, d0 = (system.get_parameter(name) for name in ('speed', 'lam', 'sigma', 'd0'))
         substeps = max(1, round(system.get_parameter('substeps')))
-        tau, rng = 1.0 / substeps, system.rng
+        tau, rng = 1.0 / substeps, system.random_state
         touching = KDTree(positions, boxsize=size).query_pairs(d0)
         for _ in range(substeps):
             positions = np.mod(positions + speed * tau * np.column_stack([np.cos(headings), np.sin(headings)]), size)
@@ -318,7 +318,7 @@ class BinaryCollisionFlockingSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         headings = rng.uniform(0.0, 2 * math.pi, self.n_particles)
         positions = rng.uniform(0.0, self.size, (self.n_particles, 2))
         birds = FlockerElement(

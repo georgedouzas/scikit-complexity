@@ -20,7 +20,7 @@ from ....core.components.spaces import BaseSpace, ContinuousSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 from ..common.particles import POINTS
 
 
@@ -243,7 +243,7 @@ class DeformableActiveParticlesSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         cells = DeformableParticleElement(
             'cells',
             x=rng.uniform(0.0, 20.0, (self.n_particles, 2)),

@@ -23,7 +23,7 @@ from ....core.engine.backends import BaseBackend, NumbaBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 
 SPECIES_NEIGHBORHOODS: dict[str, Neighborhood] = {
     'ring': Neighborhood('lattice', {'offsets': ((-1,), (1,))}),
@@ -240,7 +240,7 @@ class BakSneppenSystem(BaseSystem):
             raise ValidationError(error_msg)
         space = (LatticeSpace(self.size) if self.graph is None else NetworkSpace(self.graph)).prepare()
         count = int(space.size_ or 0)
-        fitness = np.random.default_rng(self.random_state).random(count)
+        fitness = check_random_state(self.random_state).random(count)
         species = SpeciesElement('species', fitness=fitness, space=space)
         extinction = ExtinctionInteraction(
             'extinction',

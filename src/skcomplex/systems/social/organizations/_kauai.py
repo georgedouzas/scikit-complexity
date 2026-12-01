@@ -30,7 +30,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role
+from ....core.types import Array, Observable, Role, check_random_state
 from ...general.agents import MovementInteraction
 
 AT_WORK = 1
@@ -383,7 +383,7 @@ class SentimentInteraction(Interaction):
         count = min(int(resident.partners), len(here))
         if count == 0:
             return None
-        drawn = [here[int(index)] for index in system.rng.choice(len(here), size=count, replace=False)]
+        drawn = [here[int(index)] for index in system.random_state.choice(len(here), size=count, replace=False)]
         return max(drawn, key=lambda other: self._read_probability(resident, other))
 
     def _set_sentiment(self, agent: AgentViewProtocol, system: SystemViewProtocol) -> None:
@@ -571,7 +571,7 @@ class KauaiPopulationSystem(BaseSystem):
                 f'The populations {counts} need one number for each of the {len(regions["census"])} census regions.'
             )
             raise ValidationError(error_msg)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         census = np.repeat(np.arange(len(counts)), counts)
         size = len(census)
         shares = np.array(OCCUPATION_SHARES) / sum(OCCUPATION_SHARES)

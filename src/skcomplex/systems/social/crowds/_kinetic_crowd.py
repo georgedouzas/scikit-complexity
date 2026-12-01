@@ -22,7 +22,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, IntArray, Role
+from ....core.types import Array, IntArray, Role, check_random_state
 
 TINY = 1e-12
 
@@ -340,7 +340,7 @@ class KineticCrowdInteraction(Interaction):
             stress = self.panic_stress
         velocity = np.stack([np.cos(walkers['direction']), np.sin(walkers['direction'])], axis=1)
         fields = self._get_fields(walkers['x'], walkers['y'], walkers['speed'][:, None] * velocity, walkers['target'])
-        self._interact(walkers, fields, stress, system.rng)
+        self._interact(walkers, fields, stress, system.random_state)
         self._avoid_walls(walkers)
         walkers['x'] = np.mod(walkers['x'] + self.dt * walkers['speed'] * np.cos(walkers['direction']), self.length)
         walkers['y'] = np.clip(
@@ -475,7 +475,7 @@ class KineticCrowdSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         target = (np.arange(self.n_walkers) % 2).astype(float)
         walkers = KineticWalkerElement(
             'walkers',

@@ -12,7 +12,7 @@ import numpy.typing as npt
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
-from ..types import Array
+from ..types import Array, check_random_state
 from ._base import SNAPSHOT_DIMENSIONS, _read_fields, _read_snapshots, _validate_source
 from .types import DataSource
 
@@ -205,7 +205,7 @@ def _coarse_grain_blocks(
     if method == 'mean':
         field = grouped.mean(axis=axes)
     else:
-        field = _get_majority(grouped, axes, tie, np.random.default_rng(random_state))
+        field = _get_majority(grouped, axes, tie, check_random_state(random_state))
     return CoarseGrainResult(field if isinstance(source, TrajectoryResult) else field[0])
 
 

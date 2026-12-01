@@ -21,6 +21,7 @@ from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import check_random_state
 
 DEGREE_VISUAL = ('sites', {'states': ['degree']})
 
@@ -123,7 +124,7 @@ class NodeMergingSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the node-merging network of Kim and coauthors, whose merging builds hubs."""
         super()._prepare(context)
-        graph = nx.random_labeled_tree(self.n_nodes, seed=np.random.default_rng(self.random_state))
+        graph = nx.random_labeled_tree(self.n_nodes, seed=check_random_state(self.random_state))
         merging = Interaction(
             'merging',
             roles={'target': 'nodes'},

@@ -25,7 +25,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.errors import ParameterError
 from ....core.systems import BaseSystem, System
-from ....core.types import Period, Role
+from ....core.types import Period, Role, check_random_state
 
 AXES = ('x', 'y', 'z')
 DIRECTIONS = ('ux', 'uy', 'uz')
@@ -410,7 +410,7 @@ class AnisotropicBrownianParticlesSystem(BaseSystem):
                 f'The coupling {self.D_c!r} exceeds sqrt(D_par D_spin), so the diffusion tensor is not positive.'
             )
             raise ParameterError(error_msg)
-        axes = np.random.default_rng(self.random_state).normal(size=(self.n_particles, 3))
+        axes = check_random_state(self.random_state).normal(size=(self.n_particles, 3))
         axes /= np.linalg.norm(axes, axis=1, keepdims=True)
         particles = AnisotropicParticleElement(
             'particles',
@@ -521,7 +521,7 @@ class RigidDimersSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         angles = rng.uniform(0.0, 2 * np.pi, (3, self.n_dimers))
         dimers = DimerElement(
             'dimers',

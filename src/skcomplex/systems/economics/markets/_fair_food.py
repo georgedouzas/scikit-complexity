@@ -21,7 +21,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable
+from ....core.types import Observable, check_random_state
 from ...general.agents import ChoiceInteraction
 
 
@@ -232,7 +232,7 @@ class FairFoodSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         size = self.width * self.height
         space = LatticeSpace((self.width, self.height), boundary='periodic', capacity=1)
         x, y = np.array([(x, y) for x in range(self.width) for y in range(self.height)]).T

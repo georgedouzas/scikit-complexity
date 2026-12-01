@@ -21,7 +21,7 @@ from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 from ...general.agents import BirthDeathInteraction, MovementInteraction
 
 GROWN_SHARE = 0.5
@@ -382,7 +382,7 @@ class WolfSheepSystem(BaseSystem):
         groups = set(system.get_groups(food))
         found = [other for other in animal.get_agents_here() if other.group in groups]
         if len(found) > 1:
-            found = [found[int(index)] for index in system.rng.permutation(len(found))[:1]]
+            found = [found[int(index)] for index in system.random_state.permutation(len(found))[:1]]
         for item in found:
             if not (animal.alive and item.alive) or (not removed and not self._is_grown(item, animal, system)):
                 continue
@@ -430,7 +430,7 @@ class WolfSheepSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         cells = [(column, row) for column in range(self.width) for row in range(self.height)]
         grown = (rng.random(len(cells)) < GROWN_SHARE).astype(float)
         countdown = np.where(grown > 0, self.regrowth, rng.uniform(0, self.regrowth, len(cells)))

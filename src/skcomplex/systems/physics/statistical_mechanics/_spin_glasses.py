@@ -22,7 +22,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MetropolisSolver
 from ....core.errors import ValidationError
-from ....core.types import Observable, Role
+from ....core.types import Observable, Role, check_random_state
 from ..common.spins import SpinSamplingInteraction
 
 NEAREST = Neighborhood('lattice', {'offsets': ((-1, 0), (0, -1), (0, 1), (1, 0))})
@@ -313,7 +313,7 @@ class EdwardsAndersonSystem(systems.BaseSystem):
         """
         super()._prepare(context)
         shape = EdwardsAndersonSystem._get_square(self.size)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         if self.disorder == 'bimodal':
             right, down = self.J * rng.choice([-1.0, 1.0], size=(2, *shape))
         elif self.disorder == 'gaussian':
@@ -428,7 +428,7 @@ class MattisSpinGlassSystem(systems.BaseSystem):
         """
         super()._prepare(context)
         shape = EdwardsAndersonSystem._get_square(self.size)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         pattern = rng.choice([-1.0, 1.0], size=shape)
         right = self.J * pattern * np.roll(pattern, -1, axis=1)
         down = self.J * pattern * np.roll(pattern, -1, axis=0)

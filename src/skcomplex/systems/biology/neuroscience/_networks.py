@@ -21,7 +21,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 from ..common.excitable import SpikeResetInteraction
 from ._leaky_integration import LeakyIntegrationInteraction
 
@@ -525,7 +525,7 @@ class DelayedLIFNetworkSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         potentials = rng.uniform(10.0, 20.0, self.n_neurons)
         neurons = [
             SpikingNeuronElement(f'neuron_{index}', v=float(potentials[index]), mu=self.mu, tau_s=TRACE_TIME)
@@ -684,7 +684,7 @@ class LegionSystem(BaseSystem):
         """
         super()._prepare(context)
         marks = np.asarray(self.stimulus, dtype=float)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         oscillators = TermanWangElement(
             'oscillators',
             x=rng.uniform(-2.0, 2.0, marks.shape),

@@ -108,7 +108,7 @@ class _Output:
             Whether a function reads the values keyed by the names of its component.
 
         random:
-            Whether a function receives the random stream as the keyword argument `rng`.
+            Whether a function receives the random stream as the keyword argument `random_state`.
 
         vectorized:
             Whether a `Call` function runs once per evaluation with arrays.
@@ -619,7 +619,7 @@ class LawKernel(BaseKernel):
         if self.stream is None:
             error_msg = f'A function of {self.owner} asks for the random stream, which this kind of law does not take.'
             raise ValidationError(error_msg)
-        return {'rng': self.stream.generator}
+        return {'random_state': self.stream.generator}
 
     def _call(self, output: _Output, t: float, x: Array, p: Array, *, size: int, arguments: list[Array]) -> Array:
         """Return the result of a function as an array.

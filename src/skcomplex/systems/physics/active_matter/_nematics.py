@@ -36,7 +36,7 @@ from ....core.engine.backends import BaseBackend, NumbaBackend
 from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.errors import TensorShapeError, ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role, Tensor
+from ....core.types import Observable, Role, Tensor, check_random_state
 from ...general.gradients import GradientInteraction
 
 GEL_ORDERS = ('nematic', 'polar')
@@ -677,7 +677,7 @@ class DryActiveNematicsSystem(BaseSystem):
         """
         super()._prepare(context)
         shape = tuple(self.shape)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         sites = int(np.prod(shape))
         rho = self.density + self.perturbation * rng.standard_normal(sites)
         Q = self.perturbation * rng.standard_normal((sites, 2))
@@ -871,7 +871,7 @@ class ActiveGelsSystem(BaseSystem):
         polar = self.order == 'polar'
         shape = ((32, 32) if polar else (128, 128)) if self.shape is None else tuple(self.shape)
         sites = int(np.prod(shape))
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         quadratic = (-1.0 if polar else (NEMATIC_CRITICAL_DENSITY - NEMATIC_DENSITY) / 2) if self.a is None else self.a
         cubic = (1.0 if polar else NEMATIC_DENSITY) if self.c is None else self.c
         activity = (-0.5 if polar else NEMATIC_ACTIVITY * NEMATIC_DENSITY**2) if self.zeta is None else self.zeta

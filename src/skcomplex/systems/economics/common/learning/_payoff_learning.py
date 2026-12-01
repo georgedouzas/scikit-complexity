@@ -211,7 +211,9 @@ class PayoffLearningInteraction(Interaction):
             for agent, value in zip(agents, values, strict=True):
                 self._set_value(agent, value)
             return
-        order = system.rng.permutation(len(agents)) if self.schedule == 'random-sequential' else range(len(agents))
+        order = (
+            system.random_state.permutation(len(agents)) if self.schedule == 'random-sequential' else range(len(agents))
+        )
         for index in order:
             self._update_member(agents[int(index)], system)
 

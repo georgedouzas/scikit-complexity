@@ -20,7 +20,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ParameterError
 from ....core.systems import BaseSystem, System
-from ....core.types import AnyArray, Observable, Role
+from ....core.types import AnyArray, Observable, Role, check_random_state
 from ._binary_cell import BinaryCellElement
 
 MOORE_OFFSETS = ((0, 1), (1, -1), (1, 0), (1, 1))
@@ -163,7 +163,7 @@ class SmallWorldLifeSystem(BaseSystem):
         if not 0 <= self.p <= 1:
             error_msg = f'The rewiring probability is {self.p!r}. Give a number in [0, 1].'
             raise ParameterError(error_msg)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         graph = self._get_moore_torus(self.shape)
         swaps = round(self.p * graph.number_of_edges() / 2)
         if swaps:

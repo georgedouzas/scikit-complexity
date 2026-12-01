@@ -21,7 +21,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Member, Observable, Role
+from ....core.types import Member, Observable, Role, check_random_state
 from ...general.matching import MatchingInteraction
 from ...general.matching.types import Match
 
@@ -299,7 +299,7 @@ class BalanceSheetsInteraction(Interaction):
         """
         firms = cast(list[FirmView], system.get_agents('firms'))
         for firm in firms:
-            draw = firm.mean_return + firm.volatility * system.rng.standard_normal()
+            draw = firm.mean_return + firm.volatility * system.random_state.standard_normal()
             firm.gross_return = (firm.net_worth + firm.loan) * max(draw, -1.0)
         borrowers: dict[int, list[FirmView]] = {}
         for firm in firms:
@@ -542,7 +542,7 @@ class CreditNetworksSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         lenders = LenderElement(
             'banks',
             equity=self.equity * rng.uniform(0.5, 1.5, self.banks),

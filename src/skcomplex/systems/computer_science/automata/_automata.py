@@ -20,7 +20,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import AnyArray, Array, Role
+from ....core.types import AnyArray, Array, Role, check_random_state
 from ._binary_cell import BinaryCellElement
 from ._codes import Wolfram
 from ._life_rule import LifeRuleInteraction
@@ -334,7 +334,7 @@ class GameOfLifeSystem(BaseSystem):
         """Return the initial cells, given or alive with the probability `density`."""
         if self.initial is not None:
             return np.asarray(self.initial, dtype=float)
-        random = np.random.default_rng(self.random_state).random(tuple(self.shape))
+        random = check_random_state(self.random_state).random(tuple(self.shape))
         return (random < self.density).astype(float)
 
     def _prepare(self, context: None = None) -> None:

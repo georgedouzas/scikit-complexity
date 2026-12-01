@@ -31,7 +31,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Indices, Observable, Role
+from ....core.types import Array, Indices, Observable, Role, check_random_state
 
 MATRIX_AXES = 2
 LATTICES = ('square', 'triangular', 'disordered')
@@ -855,7 +855,7 @@ class CellularPottsSystem(BaseSystem):
                 f'The shape {(rows, columns)} of the tissue is not a multiple of the cell shape {(height, width)}.'
             )
             raise ValidationError(error_msg)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         count = (rows // height) * (columns // width)
         kinds = np.asarray(self.adhesion, dtype=float).shape[0]
         kind_of = tuple(int(kind) for kind in rng.permutation(np.arange(count) % kinds))

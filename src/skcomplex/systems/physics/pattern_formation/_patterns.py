@@ -21,7 +21,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SplitSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 from ...general.gradients import GradientInteraction
 
 
@@ -244,7 +244,7 @@ class ComplexGinzburgLandauSystem(BaseSystem):
     @staticmethod
     def _get_noise(shape: tuple[int, ...], scale: float, random_state: int | np.random.Generator | None) -> Array:
         """Return small uniform noise of a shape."""
-        return scale * np.random.default_rng(random_state).uniform(-1.0, 1.0, size=shape)
+        return scale * check_random_state(random_state).uniform(-1.0, 1.0, size=shape)
 
     def __init__(
         self,
@@ -274,7 +274,7 @@ class ComplexGinzburgLandauSystem(BaseSystem):
         """
         super()._prepare(context)
         shape = tuple(self.shape)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         u = ComplexGinzburgLandauSystem._get_noise(shape, 0.01, rng)
         v = ComplexGinzburgLandauSystem._get_noise(shape, 0.01, rng)
         space = LatticeSpace(shape, spacing=self.length / shape[0], discretization='spectral')

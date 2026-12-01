@@ -26,7 +26,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 from ...general.agents import MovementInteraction
 
 MEAL_RANGES = ((400.0, 900.0), (600.0, 1100.0), (800.0, 1500.0))
@@ -259,7 +259,7 @@ class EaterElement(Element):
         """
         low, high = MEAL_RANGES[int(restaurant.kind)]
         start, stop = HABIT_RANGES[int(agent.habit)]
-        return float(system.rng.uniform(low + start * (high - low), low + stop * (high - low)))
+        return float(system.random_state.uniform(low + start * (high - low), low + stop * (high - low)))
 
     @staticmethod
     def settle_meal(agent: EaterView, restaurant: RestaurantView, amounts: Sequence[float], system: SystemView) -> None:
@@ -499,9 +499,9 @@ class ObesitySystem(BaseSystem):
         restaurants = cast(list[RestaurantView], system.get_agents('restaurants'))
         found = cast(
             Meals,
-            list(pairs(people, restaurants, system.rng, 'partners', candidates='reach', fallback='nearest')),
+            list(pairs(people, restaurants, system.random_state, 'partners', candidates='reach', fallback='nearest')),
         )
-        for index in system.rng.permutation(len(found)):
+        for index in system.random_state.permutation(len(found)):
             eater, restaurant = found[int(index)]
             if eater.alive and restaurant.alive:
                 calories = EaterElement.draw_meal(eater, restaurant, system)
@@ -515,7 +515,7 @@ class ObesitySystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         homes, works = rng.uniform(0, self.size, (2, self.n_places, 2))
         home, work = (
             homes[rng.integers(self.n_places, size=self.n_people)],

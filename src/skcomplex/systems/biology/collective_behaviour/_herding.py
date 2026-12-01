@@ -18,7 +18,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 
 
 class HerdedSheepView(AgentViewProtocol, Protocol):
@@ -236,9 +236,11 @@ class ShepherdingInteraction(Interaction):
         sheep = np.array([np.asarray(item.location, dtype=float) for item in flock])
         shepherds = np.array([np.asarray(item.location, dtype=float) for item in dogs])
         headings = np.array([[item.hx, item.hy] for item in flock])
-        moved, headings = self._move_sheep(sheep, shepherds, headings, system.rng)
+        moved, headings = self._move_sheep(sheep, shepherds, headings, system.random_state)
         targets, driving = self._get_targets(sheep, shepherds)
-        steps = self._get_unit(targets - shepherds) + 0.3 * self._get_unit(system.rng.normal(size=shepherds.shape))
+        steps = self._get_unit(targets - shepherds) + 0.3 * self._get_unit(
+            system.random_state.normal(size=shepherds.shape),
+        )
         distances = np.linalg.norm(sheep[None, :, :] - shepherds[:, None, :], axis=2)
         blocked = distances.min(axis=1) < 3 * self.ra
         shepherds = shepherds + np.where(blocked[:, None], 0.0, self.delta_s * self._get_unit(steps))
@@ -323,7 +325,7 @@ class ShepherdingSystem(BaseSystem):
             The position of the goal.
 
         random_state:
-            The seed of the initial positions.
+            The seed or the generator of the initial positions.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -353,7 +355,7 @@ class ShepherdingSystem(BaseSystem):
         *,
         size: float = 100.0,
         goal: tuple[float, float] = (5.0, 5.0),
-        random_state: int | None = 0,
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -372,7 +374,7 @@ class ShepherdingSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         positions = rng.uniform(0.4 * self.size, 0.7 * self.size, (self.n_sheep, 2))
         space = ContinuousSpace(extent=(self.size, self.size))
         sheep = HerdedSheepElement(

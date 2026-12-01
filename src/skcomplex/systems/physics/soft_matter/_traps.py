@@ -21,7 +21,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role
+from ....core.types import Array, Observable, Role, check_random_state
 
 ALONG_ROW = Neighborhood('lattice', {'offsets': ((0, 0), (0, -1), (0, 1))})
 VISITED = ('image', {'states': ['visited'], 'low': 0.0, 'high': 1.0})
@@ -222,7 +222,7 @@ class BiasedTrapWalkSystem(BaseSystem):
         """
         super()._prepare(context)
         shape = (self.n_walkers, self.n_sites)
-        tau = np.ceil(self.tau0 * (1 - np.random.default_rng(self.random_state).random(shape)) ** (-1 / self.alpha))
+        tau = np.ceil(self.tau0 * (1 - check_random_state(self.random_state).random(shape)) ** (-1 / self.alpha))
         start = np.zeros(shape)
         start[:, 0] = 1.0
         traps = TrapSiteElement(

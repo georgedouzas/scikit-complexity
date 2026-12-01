@@ -71,7 +71,7 @@ def basin_stability(
     n: int = 500,
     until: float | None = None,
     dt: float | None = None,
-    random_state: int | None = None,
+    random_state: int | np.random.Generator | None = None,
     executor: str | Executor = 'serial',
     vectorized: bool = False,
     verbose: int = 0,
@@ -106,7 +106,7 @@ def basin_stability(
             The time between frames, or `None` for the tuned one.
 
         random_state:
-            The seed of the initial states and the runs.
+            The seed or the generator of the initial states and the runs.
 
         executor:
             `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor of the separate runs.

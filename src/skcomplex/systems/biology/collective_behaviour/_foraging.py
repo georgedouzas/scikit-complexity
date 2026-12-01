@@ -319,7 +319,7 @@ class PheromoneForagingSystem(BaseSystem):
                 for cell in cells
             ],
         )
-        return cells[int(system.rng.choice(len(cells), p=weights / weights.sum()))]
+        return cells[int(system.random_state.choice(len(cells), p=weights / weights.sum()))]
 
     @staticmethod
     def _carries(ant: AgentViewProtocol, cell: object, system: SystemViewProtocol) -> bool:

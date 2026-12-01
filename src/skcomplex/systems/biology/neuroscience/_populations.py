@@ -20,7 +20,7 @@ from ....core.components.laws.utils import logistic, reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 from ..common.excitable import ThetaNeuronElement, ThetaNeuronInteraction
 from ._leaky_integration import LeakyIntegrationInteraction
 
@@ -640,7 +640,7 @@ class ThetaNeuronsSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        phases = np.random.default_rng(self.random_state).uniform(0.0, 2 * math.pi, self.n_neurons)
+        phases = check_random_state(self.random_state).uniform(0.0, 2 * math.pi, self.n_neurons)
         neurons = ThetaNeuronElement(
             'neurons',
             theta=phases,

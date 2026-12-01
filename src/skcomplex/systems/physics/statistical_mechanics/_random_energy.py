@@ -17,7 +17,7 @@ from ....core.components.laws.utils import reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 
 
 class BoltzmannAverageElement(Element):
@@ -215,7 +215,7 @@ class RandomEnergySystem(BaseSystem):
         """
         super()._prepare(context)
         size = 2**self.n_spins
-        energies = np.random.default_rng(self.random_state).normal(0.0, np.sqrt(self.n_spins / 2), size)
+        energies = check_random_state(self.random_state).normal(0.0, np.sqrt(self.n_spins / 2), size)
         levels = EnergyLevelElement('levels', energy=energies, n_members=size)
         sums = BoltzmannSumInteraction(
             'sums',

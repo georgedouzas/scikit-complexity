@@ -22,7 +22,7 @@ from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable
+from ....core.types import Array, Observable, check_random_state
 from ...general.agents import BirthDeathInteraction, MovementInteraction
 from ..common.resources import RegrowthInteraction
 
@@ -359,7 +359,7 @@ class SugarscapeSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         capacity = self._get_landscape(self.width, self.height).ravel()
         cells = [(x, y) for x in range(self.width) for y in range(self.height)]
         space = LatticeSpace((self.width, self.height), boundary='fixed', metric='manhattan')

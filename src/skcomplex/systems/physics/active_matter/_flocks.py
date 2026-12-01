@@ -27,7 +27,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ParameterError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Period, Role
+from ....core.types import Array, Observable, Period, Role, check_random_state
 from ..common.particles import PropulsionStepInteraction
 
 CLOSE = 0.2
@@ -451,7 +451,7 @@ class VicsekSystem(BaseSystem):
             The amplitude of the noise, as a fraction of `pi`.
 
         random_state:
-            The seed of the uniform initial positions and headings.
+            The seed or the generator of the uniform initial positions and headings.
 
         neighbors:
             The number of nearest particles a particle aligns with, or `None` for the particles within the unit
@@ -506,7 +506,7 @@ class VicsekSystem(BaseSystem):
         """Return the modulus of an observable of a system."""
         return abs(getattr(s, name))
 
-    random_state: int
+    random_state: int | np.random.Generator | None
 
     def __init__(
         self,
@@ -515,7 +515,7 @@ class VicsekSystem(BaseSystem):
         size: float = 10.0,
         v0: float = 0.5,
         eta: float = 0.1,
-        random_state: int = 0,
+        random_state: int | np.random.Generator | None = 0,
         neighbors: int | None = None,
         vision: float | None = None,
         delay: int = 0,
@@ -566,7 +566,7 @@ class VicsekSystem(BaseSystem):
                 'radius',
                 {'radius': 1.0, 'angle': self.vision, 'direction': 'theta', 'center': True},
             )
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         flock = VicsekParticleElement(
             'flock',
             x=rng.uniform(0.0, self.size, (self.n_particles, 2)),
@@ -622,7 +622,7 @@ class GregoireChateSystem(BaseSystem):
             The strength of the cohesion.
 
         random_state:
-            The seed of the uniform initial positions and headings.
+            The seed or the generator of the uniform initial positions and headings.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -648,7 +648,7 @@ class GregoireChateSystem(BaseSystem):
     dt = 1.0
     observables: Sequence[Observable] = tuple(_get_orders('flock'))
 
-    random_state: int
+    random_state: int | np.random.Generator | None
 
     def __init__(
         self,
@@ -659,7 +659,7 @@ class GregoireChateSystem(BaseSystem):
         eta: float = 0.1,
         alpha: float = 1.0,
         beta: float = 0.5,
-        random_state: int = 0,
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -703,9 +703,9 @@ class GregoireChateSystem(BaseSystem):
         )
 
     @staticmethod
-    def _get_flockers(n_particles: int, size: float, seed: int) -> tuple[Array, Array]:
+    def _get_flockers(n_particles: int, size: float, seed: int | np.random.Generator | None) -> tuple[Array, Array]:
         """Return uniform positions in a square and uniform headings."""
-        rng = np.random.default_rng(seed)
+        rng = check_random_state(seed)
         return rng.uniform(0.0, size, (n_particles, 2)), rng.uniform(-math.pi, math.pi, n_particles)
 
 
@@ -735,7 +735,7 @@ class GinelliNematicsSystem(BaseSystem):
             The amplitude of the noise, as a fraction of `pi`.
 
         random_state:
-            The seed of the uniform initial positions and headings.
+            The seed or the generator of the uniform initial positions and headings.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -761,7 +761,7 @@ class GinelliNematicsSystem(BaseSystem):
     dt = 1.0
     observables: Sequence[Observable] = tuple(_get_orders('flock'))
 
-    random_state: int
+    random_state: int | np.random.Generator | None
 
     def __init__(
         self,
@@ -770,7 +770,7 @@ class GinelliNematicsSystem(BaseSystem):
         size: float = 10.0,
         v0: float = 0.3,
         eta: float = 0.08,
-        random_state: int = 0,
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',

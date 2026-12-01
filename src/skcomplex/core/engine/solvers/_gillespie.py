@@ -100,7 +100,7 @@ class GillespieSolver(Solver):
         channels = jumps[channel]
         topology = self.problem_.topology
         if topology is not None and channel in (topology.channels or {}):
-            state = topology._fire(channel, event - channels.offset, t, state, p, rng=self.rng_)
+            state = topology._fire(channel, event - channels.offset, t, state, p, rng=self.random_state_)
             return self._get_bounded(t, state, p)
         targets = channels.targets[:, event - channels.offset]
         kept = targets >= 0
@@ -164,7 +164,7 @@ class GillespieSolver(Solver):
         accelerated = self.problem_.accelerated
         if recorder is None and accelerated is not None and accelerated.gillespie is not None:
             try:
-                return accelerated.gillespie(t, x, p, until, self.rng_)
+                return accelerated.gillespie(t, x, p, until, self.random_state_)
             except ValueError as error:
                 error_msg = f'Propensities at t = {t} must be finite and non-negative: {error}'
                 raise SolverError(error_msg) from error
@@ -174,14 +174,14 @@ class GillespieSolver(Solver):
             total = float(rates.sum())
             if total == 0:
                 return state
-            waiting = self.rng_.exponential(1 / total)
+            waiting = self.random_state_.exponential(1 / total)
             if t + waiting > until:
                 if recorder is not None:
                     recorder.add_log_probability(-total * (until - t))
                 return state
             t += waiting
             event = min(
-                int(np.searchsorted(np.cumsum(rates), self.rng_.uniform(0, total), side='right')),
+                int(np.searchsorted(np.cumsum(rates), self.random_state_.uniform(0, total), side='right')),
                 len(rates) - 1,
             )
             if recorder is not None:

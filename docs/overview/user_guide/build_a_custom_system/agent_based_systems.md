@@ -32,7 +32,7 @@ class Walk(Interaction):
         self.laws_ = [UpdateLaw(s.target, self.move)]
 
     def move(self, agent, system):
-        agent.x += self.step * system.rng.normal()
+        agent.x += self.step * system.random_state.normal()
 
 
 walkers = Element('walkers', values={'x': 0.0}, n_members=1000)
@@ -47,7 +47,7 @@ is 98, close to the number of steps, as a random walk spreads.
 - The rule reads and sets the values of its agent as attributes, such as `agent.x`. Since a rule may change any value,
   every value of a group with rules is a state, recorded in the trajectory. A value the element does not have raises
   Python's own `AttributeError`.
-- The rule reads the settings of its interaction as `self.step`, and `system.rng` is the random generator of the run,
+- The rule reads the settings of its interaction as `self.step`, and `system.random_state` is the random generator of the run,
   seeded by `random_state`.
 - `prepare` picks `MesaSolver` for a system with rules. Mesa is the Python library of agent-based modelling that runs
   the steps, one per unit of time.
@@ -80,7 +80,7 @@ class Branching(Interaction):
         self.laws_ = [UpdateLaw(s.target, self.reproduce)]
 
     def reproduce(self, agent, system):
-        for _ in range(system.rng.poisson(self.m)):
+        for _ in range(system.random_state.poisson(self.m)):
             agent.create(generation=agent.generation + 1)
         agent.remove()
 
@@ -96,7 +96,7 @@ on, so each step is one generation.
 
 Other births and deaths are a few lines of the same kind.
 
-- An agent dies with the probability `p` when `system.rng.random() < p` leads to `agent.remove()`.
+- An agent dies with the probability `p` when `system.random_state.random() < p` leads to `agent.remove()`.
 - A cell that divides and shares its mass halves `agent.mass` and creates `agent.create(mass=agent.mass)`.
 - An offspring inherits a trait as `agent.create(trait=agent.trait)`, and a mutation adds a draw to it.
 - `system.create(group)` adds a member of a group bound to a role of the interaction without a parent, such as an
@@ -131,8 +131,8 @@ class Forage(Interaction):
 
     def forage(self, agent, system):
         cells = agent.get_neighbor_cells()
-        agent.move_to(cells[int(system.rng.integers(len(cells)))])
-        agent.food += system.rng.poisson(0.8) - self.hunger
+        agent.move_to(cells[int(system.random_state.integers(len(cells)))])
+        agent.food += system.random_state.poisson(0.8) - self.hunger
         if agent.food <= 0:
             agent.remove()
         elif agent.food > 10:
@@ -249,7 +249,7 @@ class Braking(Interaction):
         self.laws_ = [UpdateLaw(s, self.brake)]
 
     def brake(self, system):
-        if system.rng.random() < self.p:
+        if system.random_state.random() < self.p:
             for car in system.get_agents('cars'):
                 car.v = 0
 
@@ -300,7 +300,7 @@ class Quote(Interaction):
         self.laws_ = [UpdateLaw(s.target, self.quote, phase='quote')]
 
     def quote(self, trader, system):
-        trader.bid = system.rng.uniform(0, trader.value)
+        trader.bid = system.random_state.uniform(0, trader.value)
 
 
 class Settle(Interaction):
@@ -336,7 +336,7 @@ The best bids of the three steps are 1.537, 1.77, and 1.529, and the fee of ever
   own activation, for `repeat` rounds, such as intraday rounds. Rules without a phase run in the phase `'default'`, which runs first.
 - `system.get_agents(role)` and `system.count(role)` read the agents of a group bound to a role of the interaction of
   the rule, so a rule works unchanged inside a nested system.
-- `pairs(left, right, system.rng)` of `skcomplex.core.components.laws.utils` pairs the agents of one or two groups
+- `pairs(left, right, system.random_state)` of `skcomplex.core.components.laws.utils` pairs the agents of one or two groups
   inside a rule, such as buyers and sellers that a clerk matches.
 
 ## Porting Mesa models
@@ -364,7 +364,7 @@ class Flip(Interaction):
         self.laws_ = [UpdateLaw(s.target, self.flip)]
 
     def flip(self, coin, system):
-        coin.heads += int(system.rng.random() < self.bias)
+        coin.heads += int(system.random_state.random() < self.bias)
 
 
 coins = System(elements=[Element('coins', values={'heads': 0}, n_members=10)], interactions=[Flip('flip')], random_state=0).prepare()

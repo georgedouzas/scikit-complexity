@@ -103,7 +103,7 @@ def test_solver_fit_sets_the_fitted_attributes():
     seeded = dataclasses.replace(problem, random_state=rng, until=3.0)
     solver = _DoublingSolver().prepare(seeded)
     assert solver.problem_ is seeded
-    assert solver.rng_ is rng
+    assert solver.random_state_ is rng
     assert solver.initial_state_.tolist() == [1.0]
     assert solver.initial_state_ is not problem.initial_state
     assert (solver.events_, solver.stopped_at_, solver.snapshot_, dict(solver.agents_)) == ([], None, None, {})

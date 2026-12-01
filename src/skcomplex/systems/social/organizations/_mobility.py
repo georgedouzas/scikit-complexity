@@ -152,7 +152,7 @@ class ExplorationInteraction(Interaction):
             system:
                 The system.
         """
-        rng = system.rng
+        rng = system.random_state
         memory = system.storage
         for individual in cast(list[ExplorerView], system.get_agents(self.target)):
             places = memory.setdefault(f'places {individual.id}', [(individual.x, individual.y)])
@@ -304,7 +304,7 @@ class ContainerMobilityInteraction(Interaction):
             system:
                 The system.
         """
-        rng = system.rng
+        rng = system.random_state
         memory = system.storage
         children, levels = int(self.side) ** 2, int(self.levels)
         travel = np.asarray(self.travel, dtype=float)

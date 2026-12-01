@@ -263,7 +263,7 @@ takes.
 | --- | --- | --- |
 | `RateLaw`, `NoiseLaw`, `UpdateLaw` | `value` | `f(t, values)` or `Call` |
 | `JumpLaw` | `rate`, and each value of `changes` | `f(t, values)` or `Call` |
-| `JumpLaw` on a clock of waiting times | `waiting` | `f(rng, size=, t=, **values)` |
+| `JumpLaw` on a clock of waiting times | `waiting` | `f(random_state, size=, t=, **values)` |
 | `EventLaw` | `guard`, and each value of `reset` | `f(t, values)` or `Call(f, relative=True)` |
 | `LatticeSpace` | `scheme_params['speed']` | `f(t, values)`, which gives the wave speed of the Rusanov flux |
 | `reduction(expression, kind=function)` | `function` | `f(array)` of the values of the members |
@@ -274,13 +274,13 @@ takes.
 - `relative=True` calls `f(t, values)` with the names of the interaction of the law, such as `rate` for its own
   parameter and `target.level` for a value of the element bound to the role `target`. One interaction class then works
   under any label and inside any system, as the tanks `a` and `plant/b` above show.
-- `random=True` passes the random stream of the run as the keyword `rng`, so one seed repeats the run.
+- `random=True` passes the random stream of the run as the keyword `random_state`, so one seed repeats the run.
 - `vectorized=True` calls the function once per evaluation with one array per argument, instead of once per member.
 
 `arguments=None` calls `f(t, values)` with the dotted names, like a plain function, and takes the options `random` and
 `vectorized`.
 
-A random function draws from `rng`, so two runs with the same seed agree. Here a walker adds a normal step to its
+A random function draws from `random_state`, so two runs with the same seed agree. Here a walker adds a normal step to its
 level on every step of discrete time, which its `UpdateLaw` implies.
 
 ```python continuation
@@ -292,7 +292,7 @@ class Walk(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         level = s.target.level
-        self.laws_ = [UpdateLaw(level, Call(lambda t, level, rng: level + rng.normal(), (level,), random=True))]
+        self.laws_ = [UpdateLaw(level, Call(lambda t, level, random_state: level + random_state.normal(), (level,), random=True))]
 
 
 def walk(seed):

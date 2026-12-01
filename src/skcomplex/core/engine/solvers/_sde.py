@@ -205,7 +205,7 @@ class SDESolver(Solver):
                 One increment per noise amplitude, in the order of `noise_rows`.
         """
         problem = self.problem_
-        increments = self.rng_.normal(0.0, scale, size=problem.n_processes)
+        increments = self.random_state_.normal(0.0, scale, size=problem.n_processes)
         for block in problem.noise_blocks:
             part = slice(block.start, block.start + block.size)
             increments[part] = block.factor @ increments[part]
@@ -285,7 +285,7 @@ class SDESolver(Solver):
             return self._advance_hybrid(t, x, p, until)
         accelerated = problem.accelerated
         if accelerated is not None and accelerated.euler_maruyama is not None:
-            return accelerated.euler_maruyama(t, x, p, until, self.dt, self.rng_)
+            return accelerated.euler_maruyama(t, x, p, until, self.dt, self.random_state_)
         n_steps = step_count(t, until, self.dt)
         step = (until - t) / n_steps
         state = x.copy()

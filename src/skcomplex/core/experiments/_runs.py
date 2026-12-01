@@ -433,7 +433,7 @@ def _run_experiment(
     scoring: Scoring | None,
     until: float | None,
     dt: float | None,
-    random_state: int | None,
+    random_state: int | np.random.Generator | None,
     executor: str | Executor,
 ) -> dict[str, Any]:
     """Return the scores of a system run once per row, scenario, and replicate.
@@ -466,7 +466,7 @@ def _run_experiment(
             The time between frames, or `None` for the tuned one.
 
         random_state:
-            The seed of the seeds of the replicates.
+            The seed or the generator of the seeds of the replicates.
 
         executor:
             `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor.
@@ -488,9 +488,7 @@ def _run_experiment(
     check_executor(executor)
     scorers = _check_scoring(scoring)
     seeds = get_seeds(random_state, replicates)
-    runs = [
-        (row, scenario, replicate) for row in rows for scenario in scenarios for replicate in range(replicates)
-    ]
+    runs = [(row, scenario, replicate) for row in rows for scenario in scenarios for replicate in range(replicates)]
     tasks = [
         _Task(system, dict(row), scenario, seeds[replicate], until, dt, scorers) for row, scenario, replicate in runs
     ]

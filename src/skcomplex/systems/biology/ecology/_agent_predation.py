@@ -20,7 +20,7 @@ from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array
+from ....core.types import Array, check_random_state
 from ...general.agents import BirthDeathInteraction, MovementInteraction
 
 
@@ -265,7 +265,7 @@ class AgentBasedLotkaVolterraSystem(BaseSystem):
         groups = set(system.get_groups(prey))
         found = [other for other in predator.get_agents_here() if other.group in groups]
         if len(found) > 1:
-            found = [found[int(index)] for index in system.rng.permutation(len(found))[:1]]
+            found = [found[int(index)] for index in system.random_state.permutation(len(found))[:1]]
         for item in found:
             if predator.alive and item.alive:
                 if isinstance(predator, PredatorView):
@@ -312,7 +312,7 @@ class AgentBasedLotkaVolterraSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         cells = rng.integers(0, [self.width, self.height], size=(self.prey + self.predators, 2))
         space = LatticeSpace((self.width, self.height), boundary='periodic')
         prey, predators = cells[: self.prey], cells[self.prey :]

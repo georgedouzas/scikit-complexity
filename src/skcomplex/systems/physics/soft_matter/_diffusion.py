@@ -23,7 +23,7 @@ from ....core.components.spaces import BaseSpace, ContinuousSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 from ..common.particles import (
     POINTS,
     DoubleWellElement,
@@ -557,7 +557,7 @@ class BrownianMotionSystem(BaseSystem):
             bath = ThermalNoiseInteraction('bath', target='beads')
             self.system_ = System(self.label, elements=[beads], interactions=[bath], space=space, solver=solver)
             return
-        velocities = np.random.default_rng(self.random_state).normal(
+        velocities = check_random_state(self.random_state).normal(
             0.0,
             math.sqrt(self.kT / self.m),
             (self.n_particles, self.n_dim),
@@ -759,7 +759,7 @@ class KramersEscapeSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        positions = -1.0 + np.random.default_rng(self.random_state).normal(0.0, 0.1, self.n_particles)
+        positions = -1.0 + check_random_state(self.random_state).normal(0.0, 0.1, self.n_particles)
         self.system_ = System(
             self.label,
             elements=[DoubleWellElement('particles', x=positions, n_members=self.n_particles)],
@@ -1036,7 +1036,7 @@ class DiffusionInASpeckleFieldSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         centers = rng.uniform(0.0, self.size, (self.n_hotspots, 2))
         intensities = (1 - rng.random(self.n_hotspots)) ** -0.5
         lengths = self.length * (1 - rng.random(self.n_hotspots)) ** -0.5

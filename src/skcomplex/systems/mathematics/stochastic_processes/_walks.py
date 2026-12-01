@@ -23,7 +23,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role
+from ....core.types import Observable, Role, check_random_state
 
 TIMES = ('continuous', 'discrete')
 
@@ -524,7 +524,7 @@ class AgeingStepInteraction(Interaction):
 
     def _step(self, agent: AgeingWalkerView, system: SystemView) -> None:
         """Step one walker up or down, counting its up steps."""
-        up = float(system.rng.random() < self.p / (1 + agent.ups) ** self.nu)
+        up = float(system.random_state.random() < self.p / (1 + agent.ups) ** self.nu)
         agent.ups += up
         agent.x += 2 * up - 1
 
@@ -885,7 +885,7 @@ class PersistentRandomWalkSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the walkers on a line and their persistent steps."""
         super()._prepare(context)
-        directions = np.random.default_rng(self.random_state).choice([-1.0, 1.0], size=self.n_walkers)
+        directions = check_random_state(self.random_state).choice([-1.0, 1.0], size=self.n_walkers)
         walkers = PersistentWalkerElement(
             'walkers',
             d=directions,

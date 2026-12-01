@@ -473,7 +473,7 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
 
         The mean batch loss is returned.
         """
-        order = self.rng_.permutation(self.problem_.shape[0])
+        order = self.random_state_.permutation(self.problem_.shape[0])
         losses = []
         for start in range(0, len(order), self.batch_size):
             rows = order[start : start + self.batch_size]

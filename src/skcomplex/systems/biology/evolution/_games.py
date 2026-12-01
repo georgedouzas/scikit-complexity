@@ -22,7 +22,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 from ..common.populations import ReplicatorInteraction
 
 NEAREST = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'})
@@ -302,9 +302,7 @@ class RockPaperScissorsSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        strategies = (
-            np.random.default_rng(self.random_state).integers(0, STRATEGIES, size=tuple(self.shape)).astype(float)
-        )
+        strategies = check_random_state(self.random_state).integers(0, STRATEGIES, size=tuple(self.shape)).astype(float)
         self.system_ = System(
             self.label,
             elements=[

@@ -166,7 +166,7 @@ class BaseProblem:
         random_state:
             The seed or the generator of the random numbers of the run the problem is solved in, or `None` for fresh
             entropy. A seed starts a stream spawned from `np.random.SeedSequence(random_state)`, so the dynamics never
-            repeat the numbers that `np.random.default_rng(random_state)` gives a system for what it draws when it is
+            repeat the numbers that `check_random_state(random_state)` gives a system for what it draws when it is
             built. A generator is used as it is. The simulation sets it from the `random_state` of the system.
 
         until:

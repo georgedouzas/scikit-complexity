@@ -20,7 +20,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 
 
 class TypedWordView(AgentViewProtocol, Protocol):
@@ -149,8 +149,8 @@ class TypingInteraction(Interaction):
         words, code, length = storage['words'], storage.get('code', 0), storage.get('length', 0)
         if not isinstance(words, dict) or not isinstance(code, int) or not isinstance(length, int):
             return
-        spaces = system.rng.random(int(self.keystrokes)) < self.space_bar
-        keys = system.rng.integers(int(self.letters), size=int(self.keystrokes))
+        spaces = system.random_state.random(int(self.keystrokes)) < self.space_bar
+        keys = system.random_state.integers(int(self.letters), size=int(self.keystrokes))
         new: dict[tuple[int, int], int] = {}
         for is_space, key in zip(spaces.tolist(), keys.tolist(), strict=True):
             if not is_space:
@@ -234,7 +234,7 @@ class RandomTypewritingSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         code, length = 0, 0
         while length == 0 or rng.random() >= self.space:
             code, length = code * self.letters + int(rng.integers(self.letters)) + 1, length + 1

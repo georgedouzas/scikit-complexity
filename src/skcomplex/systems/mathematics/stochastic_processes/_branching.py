@@ -183,7 +183,7 @@ class BranchingInteraction(Interaction):
 
     def _replace(self, agent: IndividualView, system: SystemView) -> None:
         """Create the offspring of an individual and remove it."""
-        for _ in range(self._draw_offspring(self.offspring, self.m, 1, system.rng)):
+        for _ in range(self._draw_offspring(self.offspring, self.m, 1, system.random_state)):
             agent.create(generation=agent.generation + 1)
         agent.remove()
 
@@ -254,9 +254,9 @@ class GenerationInteraction(Interaction):
         count = context.target.count
         self.laws_: list[BaseLaw] = [UpdateLaw(count, Call(self._draw_total, (count,), random=True))]
 
-    def _draw_total(self, t: float, count: float, *, rng: np.random.Generator) -> float:
+    def _draw_total(self, t: float, count: float, *, random_state: np.random.Generator) -> float:
         """Return the total number of offspring of `count` individuals."""
-        return float(BranchingInteraction._draw_offspring(self.offspring, self.m, int(count), rng))
+        return float(BranchingInteraction._draw_offspring(self.offspring, self.m, int(count), random_state))
 
 
 class GaltonWatsonSystem(BaseSystem):

@@ -24,7 +24,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Pair, Role
+from ....core.types import Array, Pair, Role, check_random_state
 from ...general.agents import ImitationInteraction
 from ._contributor import ContributorElement
 
@@ -552,7 +552,7 @@ class SpatialPrisonersDilemmaSystem(BaseSystem):
 
         The other strategies are 0, defection.
         """
-        return (np.random.default_rng(random_state).random(tuple(shape)) < share).astype(float)
+        return (check_random_state(random_state).random(tuple(shape)) < share).astype(float)
 
     def __init__(
         self,
@@ -786,7 +786,7 @@ class IteratedLatticeDilemmaSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         if self.extremes:
             strategies = self.rounds * rng.integers(2, size=tuple(self.shape)).astype(float)
         else:

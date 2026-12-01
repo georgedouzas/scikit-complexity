@@ -23,7 +23,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, RungeKuttaSolver, SplitSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array
+from ....core.types import Array, check_random_state
 from ..common.fields import AdvectionInteraction, DiffusivityInteraction
 
 
@@ -511,7 +511,7 @@ class DecayingTurbulenceSystem(BaseSystem):
 
         The values are scaled to unit largest value.
         """
-        rng = np.random.default_rng(random_state)
+        rng = check_random_state(random_state)
         spectrum = np.fft.rfftn(rng.standard_normal(shape))
         frequencies = np.meshgrid(
             *[np.abs(np.fft.fftfreq(size, d=1.0 / size)) for size in shape[:-1]],

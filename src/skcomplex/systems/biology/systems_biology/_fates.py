@@ -18,7 +18,7 @@ from ....core.components.laws.utils import reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 
 
 class FateLandscapeElement(Element):
@@ -257,7 +257,7 @@ class ThreeWayFateDecisionSystem(BaseSystem):
             The half-width of the uniform initial states around the centre.
 
         random_state:
-            The seed of the initial states.
+            The seed or the generator of the initial states.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -291,7 +291,7 @@ class ThreeWayFateDecisionSystem(BaseSystem):
         v1: float = 0.0,
         v2: float = 0.0,
         spread: float = 0.6,
-        random_state: int | None = 0,
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -314,7 +314,7 @@ class ThreeWayFateDecisionSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         start = rng.uniform(-self.spread, self.spread, (2, self.cells))
         self.system_ = System(
             self.label,
@@ -363,7 +363,7 @@ class BristleLateralInhibitionSystem(BaseSystem):
             The largest initial neural state, drawn uniformly from zero.
 
         random_state:
-            The seed of the initial states.
+            The seed or the generator of the initial states.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -396,7 +396,7 @@ class BristleLateralInhibitionSystem(BaseSystem):
         length: float = 2.5,
         width: float = 0.127,
         noise: float = 0.05,
-        random_state: int | None = 0,
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -422,7 +422,7 @@ class BristleLateralInhibitionSystem(BaseSystem):
         distance = np.minimum(distance, self.cells - distance)
         kernel = self.strength * np.exp(-(distance**2) / (2 * self.length**2))
         np.fill_diagonal(kernel, 0.0)
-        states = np.random.default_rng(self.random_state).uniform(0, self.noise, self.cells)
+        states = check_random_state(self.random_state).uniform(0, self.noise, self.cells)
         group = ProneuralCellElement('cells', a=states, width=self.width, n_members=self.cells)
         inhibition = LateralInhibitionInteraction(
             'inhibition',

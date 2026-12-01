@@ -25,7 +25,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ParameterError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 from ._binary_cell import BinaryCellElement
 from ._codes import Wolfram
 from ._life_rule import LifeRuleInteraction
@@ -301,7 +301,7 @@ class HighlifeSystem(BaseSystem):
         """Return the initial cells, given or alive with the probability `density`."""
         if self.initial is not None:
             return np.asarray(self.initial, dtype=float)
-        random = np.random.default_rng(self.random_state).random(tuple(self.shape))
+        random = check_random_state(self.random_state).random(tuple(self.shape))
         return (random < self.density).astype(float)
 
     def _prepare(self, context: None = None) -> None:
@@ -378,7 +378,7 @@ class NoisyAutomataSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of a ring of random cells and their noisy rule."""
         super()._prepare(context)
-        values = (np.random.default_rng(self.random_state).random(self.size) < self.density).astype(float)
+        values = (check_random_state(self.random_state).random(self.size) < self.density).astype(float)
         self.system_ = System(
             self.label,
             elements=[BinaryCellElement('cells', alive=values, space=LatticeSpace(self.size))],

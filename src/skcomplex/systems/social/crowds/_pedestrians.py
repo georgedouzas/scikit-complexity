@@ -17,7 +17,7 @@ from ....core.components.spaces import ContinuousSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 from ...general.elements import PointElement
 from ...general.gradients import GradientInteraction
 
@@ -268,7 +268,7 @@ class SocialForceSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         cutoff = 2.0
         corridor = ContinuousSpace(extent=(self.length, self.length), boundary='periodic')
         walkers = [

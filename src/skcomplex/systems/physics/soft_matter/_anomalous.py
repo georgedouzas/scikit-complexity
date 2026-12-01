@@ -21,7 +21,7 @@ from ....core.components.spaces import ContinuousSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, FractionalEulerMaruyamaSolver, RungeKuttaSolver, SDESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 
 
 class ContinuousTimeWalkerElement(Element):
@@ -635,7 +635,7 @@ class LevyWalkSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        directions = np.random.default_rng(self.random_state).standard_normal((self.n_walkers, self.n_dim))
+        directions = check_random_state(self.random_state).standard_normal((self.n_walkers, self.n_dim))
         velocities = self.speed * directions / np.linalg.norm(directions, axis=1, keepdims=True)
         walkers = LevyWalkerElement(
             'walkers',
@@ -735,7 +735,7 @@ class AnnealedTransientTimeMotionSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        coefficients = np.random.default_rng(self.random_state).beta(self.sigma, 1.0, self.n_walkers)
+        coefficients = check_random_state(self.random_state).beta(self.sigma, 1.0, self.n_walkers)
         walkers = TransientWalkerElement(
             'walkers',
             x=np.zeros((self.n_walkers, self.n_dim)),

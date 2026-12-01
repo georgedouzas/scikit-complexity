@@ -25,7 +25,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Member, Observable, Quantity, Role
+from ....core.types import Array, Member, Observable, Quantity, Role, check_random_state
 from ...general.matching import MatchingInteraction
 from ...general.matching.types import Match
 from ..common.resources import RegrowthInteraction
@@ -391,15 +391,15 @@ class SettlerElement(Element):
 
         Otherwise move to a neighbouring cell.
         """
-        if system.rng.random() < agent.exploration:
+        if system.random_state.random() < agent.exploration:
             width, height = system.dimensions or (1, 1)
             reach = int(sight)
-            dx, dy = system.rng.integers(-reach, reach + 1, size=2)
+            dx, dy = system.random_state.integers(-reach, reach + 1, size=2)
             x, y = SettlerElement._get_cell(agent)
             agent.move_to(((x + int(dx)) % int(width), (y + int(dy)) % int(height)))
             return
         cells = agent.get_neighbor_cells()
-        agent.move_to(cells[int(system.rng.integers(len(cells)))])
+        agent.move_to(cells[int(system.random_state.integers(len(cells)))])
 
 
 class LivingInteraction(Interaction):
@@ -456,10 +456,10 @@ class LivingInteraction(Interaction):
         """Have a child with mutated propensities at the probability of fertility."""
         fed = agent.food >= agent.endowment + agent.need
         spaced = system.time - agent.born >= agent.spacing
-        if not (fed and spaced and system.rng.random() < agent.fertility):
+        if not (fed and spaced and system.random_state.random() < agent.fertility):
             return
         traits = {
-            name: float(np.clip(getattr(agent, name) + system.rng.normal(0.0, agent.mutation), 0.0, 1.0))
+            name: float(np.clip(getattr(agent, name) + system.random_state.normal(0.0, agent.mutation), 0.0, 1.0))
             for name in PROPENSITIES
         }
         agent.food -= agent.endowment
@@ -472,12 +472,12 @@ class LivingInteraction(Interaction):
         It returns whether the person is employed.
         """
         if agent.employer >= 0:
-            if system.rng.random() < agent.restlessness:
+            if system.random_state.random() < agent.restlessness:
                 agent.employer = -1.0
             return agent.employer >= 0
         if agent.get_agents_here('businesses') or SettlerElement._get_patch_here(agent).food <= 0:
             return False
-        if system.rng.random() >= agent.enterprise:
+        if system.random_state.random() >= agent.enterprise:
             return False
         firm = agent.create('businesses', owner=float(agent.id))
         agent.employer = float(firm.id)
@@ -501,7 +501,7 @@ class LivingInteraction(Interaction):
         if agent.food < 0:
             agent.fate = STARVED
             return
-        if agent.age > agent.lifespan and system.rng.random() < OLD_AGE_DEATH:
+        if agent.age > agent.lifespan and system.random_state.random() < OLD_AGE_DEATH:
             agent.fate = AGED
             return
         if not adult:
@@ -850,7 +850,7 @@ class EstateInteraction(Interaction):
         """
         near = [person for person in living if person.location == dead.location] or living
         if near:
-            heir = near[int(system.rng.integers(len(near)))]
+            heir = near[int(system.random_state.integers(len(near)))]
             transfer(dead, heir, dead.money, 'money')
             transfer(dead, heir, dead.loans, 'loans')
         if dead.money == 0 and dead.loans == 0:
@@ -1207,8 +1207,8 @@ class MetaphoriaSystem(BaseSystem):
         holders: list[SettlerView] | list[BusinessView] = cast(list[SettlerView], system.get_agents('people'))
         if not any(holder.alive for holder in holders):
             holders = cast(list[BusinessView], system.get_agents('businesses'))
-        found = cast(Dividends, list(pairs(banks, holders, system.rng, 'partners')))
-        for index in system.rng.permutation(len(found)):
+        found = cast(Dividends, list(pairs(banks, holders, system.random_state, 'partners')))
+        for index in system.random_state.permutation(len(found)):
             bank, holder = found[int(index)]
             income = bank.money + bank.loans
             if bank.alive and holder.alive and income > 0:
@@ -1222,7 +1222,7 @@ class MetaphoriaSystem(BaseSystem):
         if self.mode not in MODES:
             error_msg = f'Unknown mode {self.mode!r}. Use one of {MODES}.'
             raise ValueError(error_msg)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         shape = tuple(int(item) for item in shape)
         space = LatticeSpace(shape)
         sites = list(np.ndindex(*shape))

@@ -24,7 +24,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role
+from ....core.types import Observable, Role, check_random_state
 from ..common.oscillators import LinkElement, PhaseOscillatorElement, PhaseRotationInteraction
 
 MODELS = ('NL', 'NLT')
@@ -202,7 +202,7 @@ class TopologicalKuramotoSystem(BaseSystem):
             The standard deviation of the natural frequencies of the nodes and the links.
 
         random_state:
-            The seed of the graph, the frequencies, and the initial phases.
+            The seed or the generator of the graph, the frequencies, and the initial phases.
 
         model:
             The coupling, `'NL'` for the Nodes-Links system or `'NLT'` for the Nodes-Links-Triangles system.
@@ -275,7 +275,7 @@ class TopologicalKuramotoSystem(BaseSystem):
         density: float = 0.4,
         coupling: float = 2.0,
         width: float = 1.0,
-        random_state: int = 0,
+        random_state: int | np.random.Generator | None = 0,
         model: str = 'NL',
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
@@ -315,7 +315,7 @@ class TopologicalKuramotoSystem(BaseSystem):
         if self.model not in MODELS:
             error_msg = f'Unknown model {self.model!r}. Use one of {", ".join(MODELS)}.'
             raise ValidationError(error_msg)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         graph = nx.gnp_random_graph(self.n_nodes, self.density, seed=self.random_state)
         space = CellComplexSpace(NetworkSpace(graph), faces='cliques').prepare()
         n_links = space.incidences_[0].shape[0]

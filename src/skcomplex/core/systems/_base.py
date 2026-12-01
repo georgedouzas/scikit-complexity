@@ -109,7 +109,7 @@ class BaseSystem(BaseComponent[None]):
                 The seed or the generator of the random numbers, or `None` for fresh entropy. It seeds what the system
                 draws when it is built, such as a random network, and the dynamics of every run. A seed starts the
                 stream of a run spawned from `np.random.SeedSequence(random_state)`, so the dynamics never repeat the
-                numbers that `np.random.default_rng(random_state)` gives the build, and a generator is used as it is.
+                numbers that `check_random_state(random_state)` gives the build, and a generator is used as it is.
 
             until:
                 The end time of a run, or `None` for none. A static system, which only solves its objectives and

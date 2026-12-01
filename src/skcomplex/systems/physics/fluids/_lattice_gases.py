@@ -20,7 +20,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 
 DIRECTIONS = 6
 CHANNELS = tuple(f'n{direction}' for direction in range(DIRECTIONS))
@@ -469,7 +469,7 @@ class FHPLatticeGasSystem(BaseSystem):
         size = min(space.shape_) / 6 if self.radius is None else self.radius
         inside = np.linalg.norm(positions - centre, axis=1) < size
         probability = np.where(inside, self.bump, self.density)[:, None]
-        occupied = (np.random.default_rng(self.random_state).random((space.size_, DIRECTIONS)) < probability).astype(
+        occupied = (check_random_state(self.random_state).random((space.size_, DIRECTIONS)) < probability).astype(
             float,
         )
         channels = {name: occupied[:, direction] for direction, name in enumerate(CHANNELS)}
@@ -572,7 +572,7 @@ class HPPLatticeGasSystem(BaseSystem):
         """
         super()._prepare(context)
         space = LatticeSpace(tuple(self.shape), boundary='periodic').prepare()
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         if self.full:
             occupied = np.repeat((rng.random((space.size_, 1)) < self.density).astype(float), SQUARE_DIRECTIONS, axis=1)
         else:

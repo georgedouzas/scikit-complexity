@@ -22,7 +22,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend, NumbaBackend
 from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 
 
 class ActiveScalarElement(Element):
@@ -218,7 +218,7 @@ class ActiveSystemBSystem(BaseSystem):
         """
         super()._prepare(context)
         shape = tuple(self.shape)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         phi = self.mean + 0.05 * rng.uniform(-1.0, 1.0, shape)
         currents = ActiveCahnHilliardInteraction(
             'currents',

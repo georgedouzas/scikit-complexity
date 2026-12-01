@@ -109,7 +109,7 @@ def sensitivity(
     method_params: Mapping[str, object] | None = None,
     until: float | None = None,
     dt: float | None = None,
-    random_state: int | None = None,
+    random_state: int | np.random.Generator | None = None,
     executor: str | Executor = 'serial',
     verbose: int = 0,
 ) -> SensitivityResult:
@@ -153,7 +153,7 @@ def sensitivity(
             The time between frames, or `None` for the tuned one.
 
         random_state:
-            The seed of the design, of the runs, and of the bootstrap confidence intervals.
+            The seed or the generator of the design, of the runs, and of the bootstrap confidence intervals.
 
         executor:
             `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor.

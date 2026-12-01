@@ -20,6 +20,7 @@ from ....core.components.laws.utils import pulse
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, ScipyODESolver
 from ....core.systems import BaseSystem, System
+from ....core.types import check_random_state
 from ...general.reactions import ReactionInteraction
 
 
@@ -609,7 +610,7 @@ class StemCellDifferentiationSystem(BaseSystem):
             The duration of the pulse of a pulsed therapy.
 
         random_state:
-            The seed of the random factor of the mutation rate.
+            The seed or the generator of the random factor of the mutation rate.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -643,7 +644,7 @@ class StemCellDifferentiationSystem(BaseSystem):
         therapy: Literal['none', 'pulsed', 'continuous'] = 'continuous',
         start: float = 100.0,
         duration: float = 100.0,
-        random_state: int = 0,
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -698,7 +699,7 @@ class StemCellDifferentiationSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        m1 = self.m0 * (1 + np.random.default_rng(self.random_state).uniform())
+        m1 = self.m0 * (1 + check_random_state(self.random_state).uniform())
         tissue = StemCellDifferentiationElement(
             'tissue',
             m1=m1,

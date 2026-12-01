@@ -112,7 +112,7 @@ class NamingGamesInteraction(RandomPairsInteraction):
         if not spoken.any():
             self._invent(spoken, system)
         known = np.flatnonzero(spoken)
-        name = known[int(system.rng.integers(len(known)))]
+        name = known[int(system.random_state.integers(len(known)))]
         if heard[name]:
             spoken[:] = heard[:] = 0.0
             spoken[name] = heard[name] = 1.0

@@ -17,7 +17,7 @@ from scipy import stats
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..enums import TieKind
 from ..errors import AnalysisError
-from ..types import Array
+from ..types import Array, check_random_state
 from ._base import SNAPSHOT_DIMENSIONS, _check_choice, _get_kind_params, _read_fields, _read_series, _validate_source
 from ._utils import load_module
 from .types import DataSource
@@ -89,7 +89,7 @@ def entropy(
     kind: str = 'shannon',
     kind_params: Mapping[str, object] | None = None,
     variables: Sequence[str] | None = None,
-    random_state: int | None = None,
+    random_state: int | np.random.Generator | None = None,
 ) -> EntropyResult:
     """Return the entropy of every series of a source, or of every frame of a field.
 
@@ -133,7 +133,7 @@ def entropy(
             The variables of a trajectory to read, or `None` for every scalar series, or the first field for a field.
 
         random_state:
-            The seed of the random ranks of equal values.
+            The seed or the generator of the random ranks of equal values.
 
     Returns:
         result:
@@ -212,7 +212,7 @@ def _compute(
     values: npt.NDArray[np.generic],
     kind: str,
     params: dict[str, Any],
-    random_state: int | None,
+    random_state: int | np.random.Generator | None,
 ) -> float | Array:
     """Return the entropy of one series or one frame."""
     if kind in MEASURES:
@@ -246,7 +246,11 @@ def _compute_blocks(symbols: npt.NDArray[np.generic], kind: str, params: dict[st
     return _excess_entropy(symbols, max_m, base=params['base'])
 
 
-def _compute_permutation(values: npt.NDArray[np.generic], params: dict[str, Any], random_state: int | None) -> float:
+def _compute_permutation(
+    values: npt.NDArray[np.generic],
+    params: dict[str, Any],
+    random_state: int | np.random.Generator | None,
+) -> float:
     """Return the entropy of the ordinal patterns of a series or of a field's windows."""
     dimension, delay = params['dimension'], params['delay']
     dx, dy = (dimension, 1) if isinstance(dimension, int) else dimension
@@ -358,7 +362,7 @@ def _excess_entropy(symbols: npt.ArrayLike, max_m: int, *, base: float = 2.0) ->
     return float(entropies[-1] - max_m * max(entropies[-1] - entropies[-2], 0.0))
 
 
-def _break_ties(values: npt.ArrayLike, ties: str, random_state: int | None) -> Array:
+def _break_ties(values: npt.ArrayLike, ties: str, random_state: int | np.random.Generator | None) -> Array:
     """Return values with ties kept in order, or broken by random offsets.
 
     The offsets stay below a quarter of the smallest gap.
@@ -368,7 +372,7 @@ def _break_ties(values: npt.ArrayLike, ties: str, random_state: int | None) -> A
         return array
     gaps = np.diff(np.unique(array))
     scale = gaps.min() / 4 if gaps.size else 1.0
-    return array + np.random.default_rng(random_state).uniform(0, scale, array.shape)
+    return array + check_random_state(random_state).uniform(0, scale, array.shape)
 
 
 def _measure_of(probabilities: Array, measure: str, order: float) -> float:

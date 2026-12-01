@@ -278,14 +278,14 @@ class ChoiceInteraction(Interaction):
         """
         current = float(getattr(agent, self.state))
         others = [option for option in self.options if self.proposal == 'all' or option != current]
-        proposal = float(others[int(system.rng.integers(len(others)))])
+        proposal = float(others[int(system.random_state.integers(len(others)))])
         before = float(self.utility(agent, system, current)) if current in self.options else 0.0
         gain = float(self.utility(agent, system, proposal)) - before
         if self.rule == 'metropolis':
             acceptance = 1.0 if gain >= 0 else math.exp(intensity * gain)
         else:
             acceptance = float(expit(intensity * gain))
-        return proposal if system.rng.random() < acceptance else current
+        return proposal if system.random_state.random() < acceptance else current
 
     def _draw_agent(self, agent: AgentViewProtocol, system: SystemViewProtocol, intensity: float) -> float:
         """Return the option an agent draws by the rule."""
@@ -298,11 +298,11 @@ class ChoiceInteraction(Interaction):
             raise self._get_variant_error(self.rule, 'rule', '_draw_agent')
         scaled = np.where(np.isneginf(utilities), -np.inf, intensity * utilities)
         probabilities = softmax(scaled)
-        return float(self.options[int(system.rng.choice(len(self.options), p=probabilities))])
+        return float(self.options[int(system.random_state.choice(len(self.options), p=probabilities))])
 
     def _is_active(self, system: SystemViewProtocol, activity: float) -> bool:
         """Return whether a member revises its choice in this step."""
-        return activity >= 1 or bool(system.rng.random() < activity)
+        return activity >= 1 or bool(system.random_state.random() < activity)
 
     def _get_choice(self, agent: AgentViewProtocol, system: SystemViewProtocol) -> float | None:
         """Return the option an agent draws if it revises in this step.

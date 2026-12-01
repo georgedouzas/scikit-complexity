@@ -18,7 +18,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ParameterError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role
+from ....core.types import Array, Observable, Role, check_random_state
 from ._binary_cell import BinaryCellElement
 
 MIN_NILPOTENT_CLASS = 2
@@ -207,7 +207,7 @@ class NilpotentAutomatonSystem(BaseSystem):
         """Return the initial cells, given or 1 with the probability `density`."""
         if self.initial is not None:
             return np.asarray(self.initial, dtype=float)
-        return (np.random.default_rng(self.random_state).random(self.size) < self.density).astype(float)
+        return (check_random_state(self.random_state).random(self.size) < self.density).astype(float)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a ring of cells and their nilpotent rule."""
@@ -299,7 +299,7 @@ class InvolutiveAutomatonSystem(BaseSystem):
         """Return the initial cells, given or 1 with the probability `density`."""
         if self.initial is not None:
             return np.asarray(self.initial, dtype=float)
-        return (np.random.default_rng(self.random_state).random(self.size) < self.density).astype(float)
+        return (check_random_state(self.random_state).random(self.size) < self.density).astype(float)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a ring of cells and their involutive rule."""

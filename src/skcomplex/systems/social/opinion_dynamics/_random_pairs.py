@@ -62,7 +62,7 @@ class MeetingsInteraction(Interaction):
     def _run_meetings(self, system: SystemView) -> None:
         """Act on every group of one step in random order."""
         groups = self._get_groups(system)
-        for index in system.rng.permutation(len(groups)):
+        for index in system.random_state.permutation(len(groups)):
             self.act_on(groups[int(index)], system)
 
     def _get_groups(self, system: SystemView) -> list[list[AgentViewProtocol]]:
@@ -117,7 +117,7 @@ class RandomPairsInteraction(MeetingsInteraction):
         agents = [agent for agent in system.get_agents('target') if agent.alive]
         if len(agents) < PAIR:
             return []
-        draws = [system.rng.choice(len(agents), size=PAIR, replace=False) for _ in agents]
+        draws = [system.random_state.choice(len(agents), size=PAIR, replace=False) for _ in agents]
         return [[agents[int(first)], agents[int(second)]] for first, second in draws]
 
 

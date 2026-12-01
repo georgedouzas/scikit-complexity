@@ -15,7 +15,7 @@ from ..engine.compile._observables import ObservableEvaluator
 from ..engine.problems import CompositeSystem
 from ..errors import AnalysisError
 from ..systems import System
-from ..types import Observable
+from ..types import Observable, check_random_state
 from ._base import _get_system, _read_system, _validate_source
 from ._expressions import express
 from ._stability import _Dynamics
@@ -142,7 +142,7 @@ def invariants(
         raise AnalysisError(error_msg)
     dynamics = _Dynamics._get_dynamics_of(declared)
     namespace = ObservableEvaluator._get_namespace_of(dynamics.problem)
-    rng = np.random.default_rng(random_state)
+    rng = check_random_state(random_state)
     rates, conserved, methods = {}, {}, {}
     for expression in expressions:
         value = express(namespace, expression)

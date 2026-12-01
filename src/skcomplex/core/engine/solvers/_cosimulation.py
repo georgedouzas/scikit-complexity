@@ -178,8 +178,8 @@ class CoSimulationSolver(Solver):
                 error_msg = f'The compiler returned a {type(partitioned).__name__}, not a Problem.'
                 raise TypeError(error_msg)
             problem = partitioned
-        self.problem_, self.rng_ = problem, self._get_generator(context)
-        generators = self.rng_.spawn(len(problem.partitions))
+        self.problem_, self.random_state_ = problem, self._get_generator(context)
+        generators = self.random_state_.spawn(len(problem.partitions))
         given = dict(self.solvers or {})
         self.steppers_: dict[str, Solver] = {}
         for partition, generator in zip(problem.partitions, generators, strict=True):
@@ -340,7 +340,7 @@ class CoSimulationSolver(Solver):
             and problem.form in STEPWISE_FORMS
             and problem.update is not None
         ):
-            drawn = (stepper.rng_,) if problem.stochastic else ()
+            drawn = (stepper.random_state_,) if problem.stochastic else ()
             state = problem.update(start, source.copy(), p, *drawn)
             return state if boundary is None else boundary(end, state, p)
         held = stepper.get_tags().solver_tags

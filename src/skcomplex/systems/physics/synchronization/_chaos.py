@@ -22,7 +22,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 
 MAPS = ('logistic', 'bernoulli')
 PAIR = 2
@@ -458,7 +458,7 @@ class CoupledRosslerSystem(BaseSystem):
             The third Rössler parameter.
 
         random_state:
-            The seed of the initial states.
+            The seed or the generator of the initial states.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -496,7 +496,7 @@ class CoupledRosslerSystem(BaseSystem):
         a: float = 0.2,
         b: float = 0.2,
         c: float = 5.7,
-        random_state: int = 0,
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -519,7 +519,7 @@ class CoupledRosslerSystem(BaseSystem):
         """
         super()._prepare(context)
         omegas = np.linspace(1 - self.mismatch, 1 + self.mismatch, self.n_oscillators)
-        starts = np.random.default_rng(self.random_state).uniform(-1.0, 1.0, (self.n_oscillators, 2))
+        starts = check_random_state(self.random_state).uniform(-1.0, 1.0, (self.n_oscillators, 2))
         oscillators = [
             RosslerOscillatorElement(f'oscillator_{index}', x1=float(starts[index, 0]), x2=float(starts[index, 1]))
             for index in range(self.n_oscillators)

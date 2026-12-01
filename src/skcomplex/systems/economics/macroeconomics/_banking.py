@@ -23,7 +23,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.errors import SimulationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Member, Observable, Role
+from ....core.types import Member, Observable, Role, check_random_state
 from ..common.policy import PolicyRuleInteraction
 
 TOLERANCE = 1e-9
@@ -220,8 +220,8 @@ class PaymentsInteraction(Interaction):
                 The system view of the payments.
         """
         customers = cast(list[DepositorView], system.get_agents('customers'))
-        found = cast(Pairs, list(pairs(customers, customers, system.rng, 'partners')))
-        for index in system.rng.permutation(len(found)):
+        found = cast(Pairs, list(pairs(customers, customers, system.random_state, 'partners')))
+        for index in system.random_state.permutation(len(found)):
             payer, payee = found[int(index)]
             if not (payer.alive and payee.alive):
                 continue
@@ -242,7 +242,7 @@ class PaymentsInteraction(Interaction):
                 The system view of the repayments.
         """
         customers = cast(list[DepositorView], system.get_agents('customers'))
-        for index in system.rng.permutation(len(customers)):
+        for index in system.random_state.permutation(len(customers)):
             customer = customers[int(index)]
             amount = min(customer.repayment * customer.loan, customer.deposit)
             if not customer.alive or amount <= 0:
@@ -322,8 +322,8 @@ class LendingInteraction(Interaction):
         own = [customer for customer in customers if customer.get_referenced('bank') is agent]
         if excess <= TOLERANCE or not own:
             return
-        borrower = own[int(system.rng.integers(len(own)))]
-        payee = customers[int(system.rng.integers(len(customers)))]
+        borrower = own[int(system.random_state.integers(len(own)))]
+        payee = customers[int(system.random_state.integers(len(customers)))]
         bank = payee.get_referenced('bank')
         if not isinstance(bank, ReserveBankView):
             return
@@ -496,7 +496,7 @@ class FractionalReserveBankingSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         owners = rng.integers(self.banks, size=self.customers)
         deposit = self.base_money / self.customers
         holdings = np.bincount(owners, minlength=self.banks) * deposit

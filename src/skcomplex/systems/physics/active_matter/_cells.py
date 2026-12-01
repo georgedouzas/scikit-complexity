@@ -23,7 +23,7 @@ from ....core.components.spaces import BaseSpace, ContinuousSpace, Neighborhood
 from ....core.engine.backends import BaseBackend, NumbaBackend
 from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Period, Role
+from ....core.types import Observable, Period, Role, check_random_state
 
 SOFTENING = 1e-12
 
@@ -300,7 +300,7 @@ class SzaboCellsSystem(BaseSystem):
         """
         super()._prepare(context)
         size = math.sqrt(self.n_cells / self.density)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         cells = MotileCellElement(
             'cells',
             x=rng.uniform(0.0, size, (self.n_cells, 2)),

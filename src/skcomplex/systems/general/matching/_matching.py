@@ -79,9 +79,9 @@ class MatchingInteraction[SystemT: SystemViewProtocol](Interaction):
             The path of the group of providers.
 
         rule:
-            The name of the algorithm that matches the members, or a function `rule(requesters, providers, rng,
-            capacity)` of the agents with a positive quantity that returns their pairs, which match at the midpoint
-            of both reserves. The names are these.
+            The name of the algorithm that matches the members, or a function
+            `rule(requesters, providers, random_state, capacity)` of the agents with a positive quantity that returns
+            their pairs, which match at the midpoint of both reserves. The names are these.
 
             - `'random-search'`: every requester, in random order, meets up to `tries` providers that still offer
               something and matches when the reserves cross, at the `value` `'midpoint'`, `'requester'`, or
@@ -746,7 +746,7 @@ class MatchingInteraction[SystemT: SystemViewProtocol](Interaction):
         """
         if not requesters or not providers:
             return []
-        rng = system.rng
+        rng = system.random_state
         match self.rule:
             case 'random-search':
                 matches = self._match_random_search(requesters, providers, rng)

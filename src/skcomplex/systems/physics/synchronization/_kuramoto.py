@@ -23,7 +23,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 from ..common.oscillators import (
     PhaseOscillatorElement,
     PhaseRotationInteraction,
@@ -232,7 +232,7 @@ class DelayedKuramotoSystem(BaseSystem):
             The width of the interval of natural frequencies around 1.
 
         random_state:
-            The seed of the initial phases.
+            The seed or the generator of the initial phases.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -257,7 +257,7 @@ class DelayedKuramotoSystem(BaseSystem):
     until = 50.0
     dt = 0.1
 
-    random_state: int
+    random_state: int | np.random.Generator | None
 
     def __init__(
         self,
@@ -266,7 +266,7 @@ class DelayedKuramotoSystem(BaseSystem):
         K: float = 2.0,
         tau: float = 1.0,
         spread: float = 0.2,
-        random_state: int = 0,
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -286,10 +286,8 @@ class DelayedKuramotoSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        phases = [
-            2 * math.pi * ((self.random_state * 0.618 + index / self.n_oscillators) % 1.0)
-            for index in range(self.n_oscillators)
-        ]
+        offset = check_random_state(self.random_state).random()
+        phases = [2 * math.pi * ((offset + index / self.n_oscillators) % 1.0) for index in range(self.n_oscillators)]
         omegas = [
             1.0 + self.spread * (index / max(self.n_oscillators - 1, 1) - 0.5) for index in range(self.n_oscillators)
         ]
@@ -338,7 +336,7 @@ class KuramotoSystem(BaseSystem):
             The standard deviation of the natural frequencies.
 
         random_state:
-            The seed of the natural frequencies and the initial phases.
+            The seed or the generator of the natural frequencies and the initial phases.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -368,11 +366,11 @@ class KuramotoSystem(BaseSystem):
     observables = tuple(order_parameter('order', 'oscillators'))
 
     @staticmethod
-    def _spread_phases(size: int, seed: int) -> list[float]:
-        """Return phases drawn uniformly from the circle with a seed."""
-        return [float(phase) for phase in np.random.default_rng(seed).uniform(0, 2 * math.pi, size)]
+    def _spread_phases(size: int, random_state: int | np.random.Generator | None) -> list[float]:
+        """Return phases drawn uniformly from the circle with a random state."""
+        return [float(phase) for phase in check_random_state(random_state).uniform(0, 2 * math.pi, size)]
 
-    random_state: int
+    random_state: int | np.random.Generator | None
 
     def __init__(
         self,
@@ -380,7 +378,7 @@ class KuramotoSystem(BaseSystem):
         *,
         K: float = 4.0,
         sigma: float = 1.0,
-        random_state: int = 0,
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -399,7 +397,7 @@ class KuramotoSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         oscillators = PhaseOscillatorElement(
             'oscillators',
             theta=KuramotoSystem._spread_phases(self.n_oscillators, self.random_state),
@@ -494,7 +492,7 @@ class KuramotoSakaguchiChimeraSystem(BaseSystem):
             The width of the initial phases of the first population.
 
         random_state:
-            The seed of the initial phases.
+            The seed or the generator of the initial phases.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -523,7 +521,7 @@ class KuramotoSakaguchiChimeraSystem(BaseSystem):
         *order_parameter('second_order', 'second'),
     )
 
-    random_state: int
+    random_state: int | np.random.Generator | None
 
     def __init__(
         self,
@@ -532,7 +530,7 @@ class KuramotoSakaguchiChimeraSystem(BaseSystem):
         A: float = 0.2,
         beta: float = 0.1,
         spread: float = 0.1,
-        random_state: int = 0,
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -552,10 +550,10 @@ class KuramotoSakaguchiChimeraSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         alpha, mu, nu = math.pi / 2 - self.beta, (1 + self.A) / 2, (1 - self.A) / 2
         first = rng.normal(0.0, self.spread, self.n_oscillators)
-        second = KuramotoSystem._spread_phases(self.n_oscillators, self.random_state + 1)
+        second = KuramotoSystem._spread_phases(self.n_oscillators, rng)
         populations = [
             Element('first', values={'theta': first}, n_members=self.n_oscillators),
             Element('second', values={'theta': second}, n_members=self.n_oscillators),
@@ -604,7 +602,7 @@ class NonlocalRingChimeraSystem(BaseSystem):
             The natural frequency.
 
         random_state:
-            The seed of the initial phases.
+            The seed or the generator of the initial phases.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -630,7 +628,7 @@ class NonlocalRingChimeraSystem(BaseSystem):
     dt = 1.0
     observables = tuple(order_parameter('order', 'ring'))
 
-    random_state: int
+    random_state: int | np.random.Generator | None
 
     def __init__(
         self,
@@ -639,7 +637,7 @@ class NonlocalRingChimeraSystem(BaseSystem):
         R: int = 14,
         alpha: float = 1.46,
         omega: float = 0.0,
-        random_state: int = 0,
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',

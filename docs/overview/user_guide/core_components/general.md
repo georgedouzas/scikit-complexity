@@ -1570,7 +1570,7 @@ quantity moves from the requester to the provider, and with `('goods', 1)` the q
 the same. `on_match` adds any other effect.
 
 **How it combines.** The rule is one of the names below, with its settings in the dict `rule_params`, as scikit-learn
-pairs `metric` with `metric_params`. It can also be a function `rule(requesters, providers, rng, capacity)` that
+pairs `metric` with `metric_params`. It can also be a function `rule(requesters, providers, random_state, capacity)` that
 returns pairs, which match at the midpoint of both limits. A name given as a pair, such as `reserve=('bid', 'ask')`,
 names the state of the requesters and of the providers. A labelled [`RateLaw`](laws.md#ratelaw) flow map moves amounts
 between given stocks, while this interaction forms the pairs first.
@@ -1752,8 +1752,8 @@ class QuoteInteraction(Interaction):
         self.laws_ = [UpdateLaw(s.target, self.quote, phase='quote')]
 
     def quote(self, agent, system):
-        agent.bid = system.rng.uniform(0, agent.value) if agent.demand else 0.0
-        agent.ask = system.rng.uniform(agent.value, 2.0) if agent.supply else 2.0
+        agent.bid = system.random_state.uniform(0, agent.value) if agent.demand else 0.0
+        agent.ask = system.random_state.uniform(agent.value, 2.0) if agent.supply else 2.0
 
 
 class ClerkInteraction(Interaction):

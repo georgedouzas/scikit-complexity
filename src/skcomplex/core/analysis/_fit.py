@@ -14,7 +14,7 @@ from scipy import stats
 
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..errors import AnalysisError
-from ..types import Array
+from ..types import Array, check_random_state
 from ._base import _get_kind_params, _read_real, _read_samples_of, _validate_source
 from .types import DataSource
 
@@ -148,7 +148,7 @@ def fit_law(
     kind_params: Mapping[str, object] | None = None,
     variables: Sequence[str] | None = None,
     group: str | None = None,
-    random_state: int | None = None,
+    random_state: int | np.random.Generator | None = None,
 ) -> FitLawResult:
     """Return the law fitted to the values of a source, pooled into one sample.
 
@@ -197,7 +197,7 @@ def fit_law(
             the first group of a trajectory without series.
 
         random_state:
-            The seed of the bootstrap of the power law and of the Monte Carlo samples of a named law.
+            The seed or the generator of the bootstrap of the power law and of the Monte Carlo samples of a named law.
 
     Returns:
         result:
@@ -247,7 +247,7 @@ def fit_law(
         known_params=dict(params['fixed'] or {}),
         statistic='ks',
         n_mc_samples=params['n_simulations'],
-        rng=np.random.default_rng(random_state),
+        rng=check_random_state(random_state),
     )
     return FitLawResult(
         labels,
@@ -267,14 +267,14 @@ def _fit_bootstrap(
     discrete: bool,
     bootstrap: int,
     candidates: int,
-    random_state: int | None,
+    random_state: int | np.random.Generator | None,
 ) -> float:
     """Return the share of synthetic samples farther from their fit.
 
     A synthetic sample is a power-law tail and a resampled body.
     """
     alpha, cutoff, distance = float(fit.power_law.alpha), float(fit.xmin), float(fit.power_law.D)
-    rng = np.random.default_rng(random_state)
+    rng = check_random_state(random_state)
     body = array[array < cutoff]
     exceed = 0
     for _ in range(bootstrap):
@@ -293,7 +293,12 @@ def _fit_bootstrap(
     return exceed / bootstrap
 
 
-def _fit_power(values: Array, labels: list[str], params: dict[str, Any], random_state: int | None) -> FitLawResult:
+def _fit_power(
+    values: Array,
+    labels: list[str],
+    params: dict[str, Any],
+    random_state: int | np.random.Generator | None,
+) -> FitLawResult:
     """Fit a power law to the tail of the positive samples, and test and compare it.
 
     It is compared with the alternatives.

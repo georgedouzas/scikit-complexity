@@ -18,7 +18,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 from ..common.policy import PolicyRuleInteraction
 
 CREDIT_POLICIES = ('none', 'naive', 'adaptive')
@@ -307,7 +307,7 @@ class Mark0EconomyInteraction(PolicyRuleInteraction[SystemView]):
 
         The adjustment follows last month's demand and profit.
         """
-        rng, gamma = system.rng, system.get_parameter('gamma')
+        rng, gamma = system.random_state, system.get_parameter('gamma')
         active = state['active'] > 0
         workforce, demand, price, wage, profit = (state[name] for name in ('n', 'd', 'p', 'w', 'profit'))
         production = zeta * workforce
@@ -397,8 +397,8 @@ class Mark0EconomyInteraction(PolicyRuleInteraction[SystemView]):
         for key in ('n', 'd', 'e', 'profit', 'active'):
             state[key] = np.where(defaulted, 0.0, state[key])
         unemployment = 1 - state['n'].sum() / size
-        revived = (state['active'] == 0) & ~defaulted & (system.rng.random(size) < system.get_parameter('phi'))
-        start_size = unemployment * system.rng.random(size)
+        revived = (state['active'] == 0) & ~defaulted & (system.random_state.random(size) < system.get_parameter('phi'))
+        start_size = unemployment * system.random_state.random(size)
         state['n'] = np.where(revived, start_size, state['n'])
         state['p'] = np.where(revived, mean_price, state['p'])
         state['w'] = np.where(revived, mean_wage, state['w'])
@@ -581,7 +581,7 @@ class Mark0System(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         firms = Mark0FirmElement(
             'firms',
             workforce=rng.uniform(0.9, 1.0, self.n_firms),

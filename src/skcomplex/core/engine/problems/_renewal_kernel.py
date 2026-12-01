@@ -124,8 +124,9 @@ class RenewalKernel(BaseKernel):
             The draws of the waiting time alone, taken after the reset.
 
         sampler:
-            A function `f(rng, size=, t=, **values)` that returns the waiting times, or `None` for a symbolic one. It
-            receives the random stream, the number of renewing members, their times, and their values by name.
+            A function `f(random_state, size=, t=, **values)` that returns the waiting times, or `None` for a
+            symbolic one. It receives the random stream, the number of renewing members, their times, and their
+            values by name.
 
         reads:
             The states and parameters of the renewing members that a sampler receives, by name.

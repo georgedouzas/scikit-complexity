@@ -14,7 +14,7 @@ from scipy import stats
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
-from ..types import Array
+from ..types import Array, check_random_state
 from ._base import _get_kind_params, _read_path, _read_series, _validate_source
 from ._markov import _stationary_distribution, _transition_counts
 from .types import DataSource
@@ -145,7 +145,7 @@ def irreversibility(
     kind: str = 'entropy-production',
     kind_params: Mapping[str, object] | None = None,
     variables: Sequence[str] | None = None,
-    random_state: int | None = None,
+    random_state: int | np.random.Generator | None = None,
 ) -> IrreversibilityResult:
     """Return the irreversibility of a process, of one kind.
 
@@ -198,7 +198,7 @@ def irreversibility(
             The discrete state or the position of a trajectory to read, or `None` for the first one.
 
         random_state:
-            The seed of the bootstrap.
+            The seed or the generator of the bootstrap.
 
     Returns:
         result:
@@ -265,7 +265,7 @@ def _of_ensemble(
     values: npt.NDArray[np.int64] | Array,
     kind: str,
     params: dict[str, Any],
-    random_state: int | None,
+    random_state: int | np.random.Generator | None,
 ) -> IrreversibilityResult:
     """Return the measure of a kind that reads samples or an ensemble."""
     if kind == 'langevin-entropy-production':
@@ -379,7 +379,7 @@ def _uncertainty_relation(
     values: npt.NDArray[np.int64] | Array,
     entropy: float,
     resamples: int,
-    random_state: int | None,
+    random_state: int | np.random.Generator | None,
 ) -> IrreversibilityResult:
     """Return the precision of the current against the entropy production."""
     currents = np.asarray(values, dtype=np.float64).ravel()
@@ -393,7 +393,7 @@ def _uncertainty_relation(
     if mean == 0:
         error_msg = 'The mean current is zero, so its relative fluctuation is undefined. Measure a current that flows.'
         raise AnalysisError(error_msg)
-    rng = np.random.default_rng(random_state)
+    rng = check_random_state(random_state)
     boots = [_get_product(currents[rng.integers(currents.size, size=currents.size)], entropy) for _ in range(resamples)]
     product, error = _get_product(currents, entropy), float(np.std(boots, ddof=1))
     return IrreversibilityResult(

@@ -23,7 +23,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SplitSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 from ...general.gradients import GradientInteraction
 
 
@@ -192,7 +192,7 @@ class AllenCahnSystem(BaseSystem):
         and leaves the solver to the system.
         """
         shape = tuple(shape)
-        rng = np.random.default_rng(random_state)
+        rng = check_random_state(random_state)
         phi = mean + 0.05 * rng.uniform(-1.0, 1.0, shape)
         discretization = 'finite-difference' if temperature else 'spectral'
         space = LatticeSpace(shape, spacing=length / shape[0], discretization=discretization)

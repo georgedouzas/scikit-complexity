@@ -21,7 +21,7 @@ from ....core.components.spaces import ContinuousSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend, NumbaBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 
 TREE_ASPECT = 0.7
 
@@ -419,7 +419,7 @@ class ZeroRangeProcessSystem(BaseSystem):
 
         The particles arrive one at a time on random sites.
         """
-        sites = np.random.default_rng(random_state).integers(0, n_sites, n_particles)
+        sites = check_random_state(random_state).integers(0, n_sites, n_particles)
         return np.bincount(sites, minlength=n_sites).astype(float)
 
     def _prepare(self, context: None = None) -> None:
@@ -677,7 +677,7 @@ class ASEPSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        occupied = (np.random.default_rng(self.random_state).random(self.n_sites) < self.density).astype(float)
+        occupied = (check_random_state(self.random_state).random(self.n_sites) < self.density).astype(float)
         lane = Element('lane', values={'n': occupied}, space=LatticeSpace(self.n_sites, boundary='fixed'))
         interactions = [
             ExclusionHopsInteraction('hops', sites='lane', p=self.p, q=self.q),

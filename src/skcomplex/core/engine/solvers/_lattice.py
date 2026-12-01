@@ -74,7 +74,7 @@ class LatticeSolver(Solver):
         state = x.copy()
         self._record_activity(t, state, p, first=True)
         for step in range(round(t), math.floor(until + 1e-9)):
-            current = RunState(float(step), state, p, self.rng_)
+            current = RunState(float(step), state, p, self.random_state_)
             for item in self.problem_.lattice:
                 result = item.apply(current).values_
                 if isinstance(result, CascadeRecord):

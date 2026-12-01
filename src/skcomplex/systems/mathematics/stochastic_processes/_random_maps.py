@@ -17,7 +17,7 @@ from ....core.components.laws.utils import draw
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role
+from ....core.types import Observable, Role, check_random_state
 
 
 class RandomBranchMapElement(Element):
@@ -168,7 +168,7 @@ class RandomBranchMapSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the orbits and their random map."""
         super()._prepare(context)
-        start = np.random.default_rng(self.random_state).uniform(0.0, 1.0, self.n_orbits)
+        start = check_random_state(self.random_state).uniform(0.0, 1.0, self.n_orbits)
         self.system_ = System(
             self.label,
             elements=[RandomBranchMapElement('orbits', x=start, n_members=self.n_orbits)],

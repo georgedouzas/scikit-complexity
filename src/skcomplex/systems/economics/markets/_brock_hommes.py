@@ -217,7 +217,10 @@ class HeuristicPricingInteraction(PolicyRuleInteraction[SystemView]):
         )
         traders = cast(list[HeuristicTraderView], system.get_agents('traders'))
         share = float(np.mean([trader.predictor for trader in traders])) if traders else 0.0
-        price = float(forecasts @ [1 - share, share] + system.rng.normal(0.0, system.get_parameter('noise'))) / rate
+        price = (
+            float(forecasts @ [1 - share, share] + system.random_state.normal(0.0, system.get_parameter('noise')))
+            / rate
+        )
         excess = price - rate * history[-1]
         if previous is None:
             fitness = np.zeros(len(PREDICTORS))

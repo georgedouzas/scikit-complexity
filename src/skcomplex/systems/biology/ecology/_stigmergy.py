@@ -21,7 +21,7 @@ from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array
+from ....core.types import Array, check_random_state
 from ...general.agents import BirthDeathInteraction, MovementInteraction
 from ..common.stigmergy import EvaporationInteraction
 
@@ -497,7 +497,7 @@ class StigmergicPredatorPreySystem(BaseSystem):
         It is `None` when there is none.
         """
         cells = [] if agent is None else self._get_empty_cells(agent)
-        return cells[int(system.rng.integers(len(cells)))] if cells else None
+        return cells[int(system.random_state.integers(len(cells)))] if cells else None
 
     @staticmethod
     def _get_one(agent: AgentViewProtocol, system: SystemViewProtocol) -> float:
@@ -573,7 +573,7 @@ class StigmergicPredatorPreySystem(BaseSystem):
         ]
         if not options:
             return None
-        noise = system.rng.random(len(options)) * 1e-3
+        noise = system.random_state.random(len(options)) * 1e-3
         scores = [self._get_preference(animal, system, cell, occupant, marks) for cell, occupant in options]
         return options[int(np.argmax(np.asarray(scores) + noise))][0]
 
@@ -802,7 +802,7 @@ class StigmergicPredatorPreySystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         plant_cells, prey_cells, predator_cells = self._get_random_cells(
             rng,
             self.width,

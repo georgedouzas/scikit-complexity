@@ -18,6 +18,7 @@ from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import check_random_state
 from ...general.agents import BirthDeathInteraction, MovementInteraction
 
 DAYS_PER_YEAR = 365
@@ -285,7 +286,7 @@ class InsiderSabotageSystem(BaseSystem):
         """
         if not agent.predisposed:
             return float(agent.feeling)
-        return float(system.rng.normal(agent.culture, np.sqrt(agent.change)))
+        return float(system.random_state.normal(agent.culture, np.sqrt(agent.change)))
 
     @staticmethod
     def _remember_first(agent: EmployeeView, system: SystemViewProtocol) -> float:
@@ -344,7 +345,7 @@ class InsiderSabotageSystem(BaseSystem):
     @staticmethod
     def _learn(agent: EmployeeView, system: SystemViewProtocol) -> float:
         """Return the growth of the skill of an employee in a day."""
-        return float(system.rng.normal(agent.skill_growth, np.sqrt(agent.skill_variance)))
+        return float(system.random_state.normal(agent.skill_growth, np.sqrt(agent.skill_variance)))
 
     @staticmethod
     def _leave(agent: EmployeeView, system: SystemViewProtocol) -> float:
@@ -357,7 +358,7 @@ class InsiderSabotageSystem(BaseSystem):
 
         The new hire keeps its affect.
         """
-        return {'predisposed': float(system.rng.random() < PREDISPOSED), **dict.fromkeys(HIRE_RESETS, 0.0)}
+        return {'predisposed': float(system.random_state.random() < PREDISPOSED), **dict.fromkeys(HIRE_RESETS, 0.0)}
 
     @staticmethod
     def _sum_risk(agent: EmployeeView, system: SystemViewProtocol) -> float:
@@ -389,7 +390,7 @@ class InsiderSabotageSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         predisposed = (rng.random(self.n_employees) < PREDISPOSED).astype(float)
         affect = rng.choice(AFFECTS, self.n_employees, p=AFFECT_SHARES)
         employees = EmployeeElement(

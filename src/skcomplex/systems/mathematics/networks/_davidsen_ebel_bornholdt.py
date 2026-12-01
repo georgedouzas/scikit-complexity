@@ -21,6 +21,7 @@ from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import check_random_state
 
 DEGREE_VISUAL = ('sites', {'states': ['degree']})
 
@@ -129,7 +130,7 @@ class DavidsenEbelBornholdtSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the Davidsen-Ebel-Bornholdt network, whose closure and turnover give high clustering."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         graph = nx.gnm_random_graph(self.n_nodes, self.n_nodes if self.links is None else self.links, seed=rng)
         closure = Interaction(
             'closure',

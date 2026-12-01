@@ -21,7 +21,7 @@ from ....core.components.spaces import ContinuousSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role
+from ....core.types import Observable, Role, check_random_state
 from ..common.particles import ActiveDiffusionInteraction, ActiveParticleElement, SelfPropulsionInteraction
 
 HEADINGS = (
@@ -204,7 +204,7 @@ class AligningActiveBrownianParticlesSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         swimmers = SwimmerElement(
             'swimmers',
             x=rng.uniform(0.0, self.size, (self.n_particles, 2)),

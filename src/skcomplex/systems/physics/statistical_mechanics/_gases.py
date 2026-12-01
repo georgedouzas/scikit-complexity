@@ -14,6 +14,7 @@ from ....core.components.spaces import ContinuousSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SymplecticSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import check_random_state
 from ..common.particles import LangevinThermostatInteraction, LennardJonesInteraction, MassPointElement
 
 
@@ -107,7 +108,7 @@ class IdealGasSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         velocities = rng.normal(0.0, np.sqrt(self.kT / self.mass), size=(self.n_molecules, self.n_dim))
         velocities -= velocities.mean(axis=0)
         box = ContinuousSpace(extent=[self.size] * self.n_dim, boundary='reflecting')
@@ -196,7 +197,7 @@ class LennardJonesFluidSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         size = float(np.sqrt(self.n_particles / self.density))
         side = int(np.ceil(np.sqrt(self.n_particles)))
         spacing = size / side

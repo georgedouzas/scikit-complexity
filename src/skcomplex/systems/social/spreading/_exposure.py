@@ -24,7 +24,7 @@ from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role
+from ....core.types import Observable, Role, check_random_state
 
 
 class ParticipantElement(Element):
@@ -168,7 +168,7 @@ class HypergraphExposureSisSystem(BaseSystem):
             The share of infected participants at the start.
 
         random_state:
-            The seed of the hypergraph and the infected participants.
+            The seed or the generator of the hypergraph and the infected participants.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -204,7 +204,7 @@ class HypergraphExposureSisSystem(BaseSystem):
         exponent: float = 2.0,
         recovery: float = 0.05,
         share: float = 0.3,
-        random_state: int = 0,
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -222,7 +222,7 @@ class HypergraphExposureSisSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         hypergraph = xgi.Hypergraph()
         hypergraph.add_nodes_from(range(self.n_nodes))
         for size in self.sizes:

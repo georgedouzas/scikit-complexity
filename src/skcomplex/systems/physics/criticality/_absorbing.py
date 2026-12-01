@@ -20,7 +20,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 
 
 class ActiveFieldElement(Element):
@@ -257,7 +257,7 @@ class DirectedPercolationLangevinSystem(BaseSystem):
         """
         super()._prepare(context)
         shape = tuple(self.shape)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         neurons = ActiveFieldElement(
             'neurons',
             rho=rng.uniform(0.0, 2 * self.density, shape).ravel(),

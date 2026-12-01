@@ -23,7 +23,7 @@ from ....core.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace,
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, RungeKuttaSolver, SDESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 from ...general.elements import PointElement
 from ..common.particles import ActiveDiffusionInteraction, ActiveParticleElement, SelfPropulsionInteraction
 
@@ -414,7 +414,7 @@ class MotilityInducedPhaseSeparationSystem(BaseSystem):
         random_state: int | np.random.Generator | None,
     ) -> tuple[Array, Array]:
         """Return positions on a jittered square grid over a box, and uniform orientations."""
-        rng = np.random.default_rng(random_state)
+        rng = check_random_state(random_state)
         side = math.ceil(math.sqrt(n_particles))
         spacing = size / side
         grid = np.stack(np.meshgrid(np.arange(side), np.arange(side)), axis=-1).reshape(-1, 2)[:n_particles]
@@ -690,7 +690,7 @@ class CuckerSmaleFlockingSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         plane = ContinuousSpace(n_dim=2)
         birds = BirdElement(
             'birds',
@@ -816,7 +816,7 @@ class TonerTuSystem(BaseSystem):
         """
         super()._prepare(context)
         shape = tuple(self.shape)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         flock = PolarFluidElement(
             'flock',
             rho=np.full(shape, self.rho0).ravel(),

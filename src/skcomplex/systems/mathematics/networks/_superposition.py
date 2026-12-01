@@ -19,7 +19,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array
+from ....core.types import Array, check_random_state
 
 DEGREE_VISUAL = ('sites', {'states': ['degree']})
 
@@ -178,7 +178,7 @@ class NetworkSuperpositionSystem(BaseSystem):
                 f'The linking probabilities lie in [{self.low}, {self.high}]. Give bounds with 0 < low <= high <= 1.'
             )
             raise ValidationError(error_msg)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         graph = nx.Graph()
         for index, chance in enumerate(
             self._get_linking_probabilities(self.n_subgraphs, self.exponent, (self.low, self.high), rng),

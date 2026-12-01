@@ -23,7 +23,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role
+from ....core.types import Array, Observable, Role, check_random_state
 
 
 class FullyConnectedSpinElement(Element):
@@ -188,7 +188,7 @@ class CurieWeissSystem(BaseSystem):
         """Return all spins up, or random spins, for `initial` set to `'up'` or `'random'`."""
         if initial == 'up':
             return np.ones(n_spins)
-        return np.random.default_rng(random_state).choice([-1.0, 1.0], size=n_spins).astype(np.float64)
+        return check_random_state(random_state).choice([-1.0, 1.0], size=n_spins).astype(np.float64)
 
     def __init__(
         self,
@@ -309,7 +309,7 @@ class SherringtonKirkpatrickSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         upper = np.triu(rng.normal(0.0, 1.0 / np.sqrt(self.n_spins), (self.n_spins, self.n_spins)), 1)
         spins = CurieWeissSystem._get_initial_spins(self.n_spins, 'random', rng)
         flips = GlauberFlipInteraction(

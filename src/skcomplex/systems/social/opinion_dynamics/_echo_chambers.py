@@ -20,7 +20,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 
 PAIR = 2
 
@@ -185,7 +185,7 @@ class RadicalizationInteraction(Interaction):
         opinions = np.array([agent.opinion for agent in agents])
         activities = np.array([agent.activity for agent in agents])
         for _ in range(int(self.substeps)):
-            inputs = self._get_inputs(opinions, activities, system.rng)
+            inputs = self._get_inputs(opinions, activities, system.random_state)
             opinions = opinions + self.dt * (-opinions + self.strength * inputs)
         for agent, opinion in zip(agents, opinions.tolist(), strict=True):
             agent.opinion = opinion
@@ -286,7 +286,7 @@ class EchoChamberRadicalizationSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         low, power = self.least_activity ** (1 - self.exponent), 1 - self.exponent
         activities = (low + rng.random(self.n_agents) * (1 - low)) ** (1 / power)
         agents = RadicalElement(

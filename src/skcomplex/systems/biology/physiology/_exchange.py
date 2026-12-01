@@ -23,7 +23,7 @@ from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 
 
 class ContourCellElement(Element):
@@ -289,7 +289,7 @@ class ClosedContourCellExchangeSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         cells = ContourCellElement(
             'cells',
             x=rng.uniform(0.2, 0.8, self.n_cells),
@@ -411,7 +411,7 @@ class NanotubeGapJunctionExchangeSystem(BaseSystem):
         """
         super()._prepare(context)
         graph = self.graph
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         if graph is None:
             graph = nx.random_partition_graph([10] * 10, 0.297, 0.0033, seed=int(rng.integers(2**31)))
         size = graph.number_of_nodes()

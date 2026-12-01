@@ -18,7 +18,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array
+from ....core.types import Array, check_random_state
 from ..common.avalanches import TopplingInteraction
 
 THRESHOLD = 1.0
@@ -133,7 +133,7 @@ class EarthquakesSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        forces = np.random.default_rng(self.random_state).random(tuple(self.shape))
+        forces = check_random_state(self.random_state).random(tuple(self.shape))
         space = LatticeSpace(tuple(self.shape), boundary='fixed')
         self.system_ = System(
             self.label,

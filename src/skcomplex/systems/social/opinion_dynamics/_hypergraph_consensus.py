@@ -24,7 +24,7 @@ from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role
+from ....core.types import Observable, Role, check_random_state
 
 TRIANGLE = 3
 
@@ -195,7 +195,7 @@ class HypergraphConsensusSystem(BaseSystem):
             The period of the schedules of the triangles.
 
         random_state:
-            The seed of the hypergraph, the phases, and the opinions.
+            The seed or the generator of the hypergraph, the phases, and the opinions.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -232,7 +232,7 @@ class HypergraphConsensusSystem(BaseSystem):
         triangles: float = 0.05,
         reinforcement: float = -1.0,
         period: float = 2.0,
-        random_state: int = 0,
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -247,7 +247,7 @@ class HypergraphConsensusSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         triads = [
             triad for triad in itertools.combinations(range(self.n_nodes), TRIANGLE) if rng.random() < self.triangles
         ]

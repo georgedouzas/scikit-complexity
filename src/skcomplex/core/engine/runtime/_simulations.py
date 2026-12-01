@@ -109,7 +109,7 @@ class Simulation(BaseConfig[None, float]):
         random_state:
             The seed or generator of the random numbers of the run, which every run hands its solver through the
             problem. A seed starts a stream spawned from `np.random.SeedSequence(random_state)`, independent of
-            `np.random.default_rng(random_state)`, so a system can draw its initial state from the same seed. A
+            `check_random_state(random_state)`, so a system can draw its initial state from the same seed. A
             generator is used as it is.
 
         checked:
@@ -428,7 +428,7 @@ class Simulation(BaseConfig[None, float]):
         """
         if self.problem_.topology is None:
             return self.stepper_.apply(step, final=final).state_
-        parameters, stream = self.parameters_.copy(), self.stepper_.rng_.bit_generator.state
+        parameters, stream = self.parameters_.copy(), self.stepper_.random_state_.bit_generator.state
         try:
             return self.stepper_.apply(step, final=final).state_
         except CapacityError as error:
@@ -477,7 +477,7 @@ class Simulation(BaseConfig[None, float]):
         self._frame_parameters = None
         self.observables_ = ObservableEvaluator(problem).prepare()
         self.stepper_.prepare(problem)
-        self.stepper_.rng_.bit_generator.state = stream
+        self.stepper_.random_state_.bit_generator.state = stream
         self.stepper_.draw_recorder_ = self.draw_recorder_
 
     def _get_grown(self, system: CompositeSystem, error: CapacityError, scope: str = '') -> CompositeSystem | None:

@@ -24,7 +24,7 @@ from ....core.components.spaces import NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role
+from ....core.types import Observable, Role, check_random_state
 from ..common.oscillators import PhaseRotationInteraction, order_parameter
 
 PAIR = 2
@@ -116,7 +116,7 @@ class HypergraphKuramotoSystem(BaseSystem):
             The initial phases, or `None` for phases drawn uniformly from the circle.
 
         random_state:
-            The seed of the hypergraph, the frequencies, and the phases.
+            The seed or the generator of the hypergraph, the frequencies, and the phases.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -146,7 +146,7 @@ class HypergraphKuramotoSystem(BaseSystem):
     dt = 0.1
     observables: Sequence[Observable] = tuple(order_parameter('order', 'oscillators'))
 
-    random_state: int
+    random_state: int | np.random.Generator | None
 
     def __init__(
         self,
@@ -158,7 +158,7 @@ class HypergraphKuramotoSystem(BaseSystem):
         links: float = 1.0,
         triangles: float = 1.0,
         phases: Sequence[float] | None = None,
-        random_state: int = 0,
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         observables: Sequence[Observable] = (),
         solver: BaseSolver | str = 'auto',
@@ -176,12 +176,12 @@ class HypergraphKuramotoSystem(BaseSystem):
         self.observables = observables
 
     @staticmethod
-    def _get_simplices(n_oscillators: int, links: float, triangles: float, seed: int) -> xgi.Hypergraph:
+    def _get_simplices(n_oscillators: int, links: float, triangles: float, rng: np.random.Generator) -> xgi.Hypergraph:
         """Return a random hypergraph over the oscillators.
 
         The hypergraph has the given densities of links and of triangles.
         """
-        return xgi.fast_random_hypergraph(n_oscillators, [links, triangles], seed=seed)
+        return xgi.fast_random_hypergraph(n_oscillators, [links, triangles], seed=rng)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of Kuramoto oscillators coupled in pairs and by three-body interactions.
@@ -191,12 +191,12 @@ class HypergraphKuramotoSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        hypergraph = self._get_simplices(self.n_oscillators, self.links, self.triangles, self.random_state)
+        rng = check_random_state(self.random_state)
+        hypergraph = self._get_simplices(self.n_oscillators, self.links, self.triangles, rng)
         space = NetworkSpace(nx.complete_graph(self.n_oscillators), hyperedges=hypergraph)
         sizes = [len(members) for members in hypergraph.edges.members(dtype=list)]
         mean_links = max(PAIR * sizes.count(PAIR) / self.n_oscillators, 1.0)
         mean_triangles = max(TRIANGLE * sizes.count(TRIANGLE) / self.n_oscillators, 1.0)
-        rng = np.random.default_rng(self.random_state + 1)
         omega = self.width * stats.cauchy.ppf(rng.uniform(size=self.n_oscillators))
         theta = (
             rng.uniform(0, 2 * math.pi, self.n_oscillators)

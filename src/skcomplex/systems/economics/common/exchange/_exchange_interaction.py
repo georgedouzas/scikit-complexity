@@ -105,8 +105,10 @@ class ExchangeInteraction(Interaction):
                 The system view of the exchange.
         """
         traders = system.get_agents('target')
-        found = list(pairs(traders, traders, system.rng, 'partners', candidates=PAIRINGS[self.pairing], capacity=1))
-        for index in system.rng.permutation(len(found)):
+        found = list(
+            pairs(traders, traders, system.random_state, 'partners', candidates=PAIRINGS[self.pairing], capacity=1),
+        )
+        for index in system.random_state.permutation(len(found)):
             first, second = found[int(index)]
             if first.alive and second.alive:
                 self._transfer(first, second, system)

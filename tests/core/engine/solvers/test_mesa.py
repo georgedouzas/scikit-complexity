@@ -65,7 +65,7 @@ def _breed(agent, system):
 def _wander(agent, system):
     """Move to a random neighbouring cell and count the move."""
     cells = agent.get_neighbor_cells()
-    agent.move_to(cells[int(system.rng.integers(len(cells)))])
+    agent.move_to(cells[int(system.random_state.integers(len(cells)))])
     agent.moves += 1
 
 
@@ -171,7 +171,7 @@ class Give(Interaction):
         if agent.wealth > 0:
             transfer = system.get_parameter('transfer')
             agents = system.get_agents(agent.group, AgentView)
-            other = agents[int(system.rng.integers(len(agents)))]
+            other = agents[int(system.random_state.integers(len(agents)))]
             other.wealth += transfer
             agent.wealth -= transfer
 
@@ -937,8 +937,8 @@ def test_network_neighbours_of_one_group_read_the_member_sets_of_the_nodes_aroun
 
 def _toss(agent, system):
     """Draw a named uniform value and the next value of a copy of the generator."""
-    copy = np.random.Generator(type(system.rng.bit_generator)())
-    copy.bit_generator.state = system.rng.bit_generator.state
+    copy = np.random.Generator(type(system.random_state.bit_generator)())
+    copy.bit_generator.state = system.random_state.bit_generator.state
     agent.expected = 2 + 3 * copy.random()
     agent.drawn = system.draw('toss', 'uniform', loc=2, scale=3)
 
@@ -1358,14 +1358,14 @@ class Branching(Interaction):
 
     def reproduce(self, agent, system):
         """Create the offspring of one individual, one generation later, and remove the individual."""
-        for _ in range(system.rng.poisson(self.mean)):
+        for _ in range(system.random_state.poisson(self.mean)):
             agent.create(generation=agent.generation + 1)
         agent.remove()
 
 
 def _walk(agent, system):
     """Move a walker by a standard normal step."""
-    agent.x += system.rng.normal()
+    agent.x += system.random_state.normal()
 
 
 def test_random_walk_of_agents_spreads_with_the_number_of_steps():
@@ -1453,7 +1453,7 @@ def test_phases_of_the_solver_run_in_order():
     """Test that rules in named phases of the solver run phase after phase, so a clerk reads the bids of the step."""
 
     def quote(trader, system):
-        trader.bid = system.rng.uniform(0, 1)
+        trader.bid = system.random_state.uniform(0, 1)
 
     def settle(clerk, system):
         clerk.best = max(trader.bid for trader in system.get_agents('traders'))
@@ -1551,7 +1551,7 @@ class Braking(Interaction):
 
     def brake(self, system):
         """Slow every car by one cell per step with probability `p`."""
-        if system.rng.random() < self.p:
+        if system.random_state.random() < self.p:
             for car in system.get_agents('cars'):
                 car.v = max(car.v - 1, 0)
 

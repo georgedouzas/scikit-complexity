@@ -19,7 +19,7 @@ from ....core.components.spaces import BaseSpace, ContinuousSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role
+from ....core.types import Observable, Role, check_random_state
 
 DOUBLING_DENOMINATOR = 1125899906840747.0
 
@@ -319,7 +319,7 @@ class SkewTentMapSystem(BaseSystem):
         random_state: int | np.random.Generator | None,
     ) -> np.ndarray:
         """Return points drawn uniformly from the interval `[start, start + spread]`."""
-        return np.random.default_rng(random_state).uniform(start, start + spread, size)
+        return check_random_state(random_state).uniform(start, start + spread, size)
 
     def __init__(
         self,

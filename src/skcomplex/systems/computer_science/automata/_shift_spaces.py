@@ -24,7 +24,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ParameterError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role
+from ....core.types import Array, Observable, Role, check_random_state
 from ...general.rewriting import ProductionLaw, RewritingInteraction, WordElement
 from ._binary_cell import BinaryCellElement
 
@@ -417,7 +417,7 @@ class GapSubshiftSystem(BaseSystem):
 
         The gaps are drawn independently, after a burn-in.
         """
-        generator = np.random.default_rng(random_state)
+        generator = check_random_state(random_state)
         cells: list[float] = []
         while len(cells) < BURN_IN * size:
             cells += [1.0] + [0.0] * int(generator.choice(probabilities.size, p=probabilities))
@@ -503,7 +503,7 @@ class ContextFreeSubshiftSystem(BaseSystem):
         """Set the system of a ring of balanced blocks and its random moves."""
         super()._prepare(context)
         if self.initial is None:
-            generator = np.random.default_rng(self.random_state)
+            generator = check_random_state(self.random_state)
             blocks: list[float] = []
             while len(blocks) < self.size:
                 height = int(generator.geometric(BALANCED_BLOCK))

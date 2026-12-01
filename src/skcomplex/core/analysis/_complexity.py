@@ -69,7 +69,7 @@ def complexity(
     dimension: int | tuple[int, int] = 6,
     delay: int = 1,
     ties: str = 'first',
-    random_state: int | None = None,
+    random_state: int | np.random.Generator | None = None,
 ) -> ComplexityResult:
     """Return the place of series on Rosso's complexity and entropy plane.
 
@@ -97,7 +97,7 @@ def complexity(
             `'first'` to rank equal values by position, or `'random'` to rank them at random.
 
         random_state:
-            The seed of the random ranks of equal values.
+            The seed or the generator of the random ranks of equal values.
 
     Returns:
         result:

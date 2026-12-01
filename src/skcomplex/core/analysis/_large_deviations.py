@@ -18,7 +18,7 @@ from ..engine.runtime import TrajectoryResult
 from ..engine.runtime._simulations import Simulation
 from ..engine.runtime._utils import compile_problem
 from ..errors import AnalysisError
-from ..types import Array
+from ..types import Array, check_random_state
 from ._base import _composite, _get_kind_params, _get_system, _read_series, _validate_source
 from .types import DataSource
 
@@ -109,7 +109,7 @@ def large_deviations(
     kind: str = 'tilted',
     kind_params: Mapping[str, object] | None = None,
     variables: Sequence[str] | None = None,
-    random_state: int | None = None,
+    random_state: int | np.random.Generator | None = None,
 ) -> LargeDeviationsResult:
     """Return the large deviations of a time-additive observable, of one kind.
 
@@ -158,7 +158,7 @@ def large_deviations(
             The series of a trajectory whose values are the increments of `'block'`, or `None` for the first one.
 
         random_state:
-            The seed of the clones and of the selection.
+            The seed or the generator of the clones and of the selection.
 
     Returns:
         result:
@@ -250,7 +250,7 @@ def _clone(
     system: CompositeSystem | Problem,
     tilt: float,
     params: dict[str, Any],
-    random_state: int | None,
+    random_state: int | np.random.Generator | None,
 ) -> tuple[float, float]:
     """Return the generating function at one tilt and the least effective population.
 
@@ -259,7 +259,7 @@ def _clone(
     observable, population, simulation = params['observable'], params['n_clones'], params['simulation']
     interval, until = params['interval'], params['until']
     steps = round(until / interval)
-    rng = np.random.default_rng(random_state)
+    rng = check_random_state(random_state)
     settings = {'dt': interval, **(simulation or {})}
     compiled = system if isinstance(system, Problem) else compile_problem(system)[0]
     first = Simulation(compiled).set_params(**settings).prepare().apply(until=interval)

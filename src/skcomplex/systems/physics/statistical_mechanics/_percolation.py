@@ -15,6 +15,7 @@ from ....core.components.spaces import BaseSpace, ContinuousSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import check_random_state
 
 
 class DiskElement(Element):
@@ -127,7 +128,7 @@ class ContinuumPercolationSystem(BaseSystem):
         """
         super()._prepare(context)
         size = round(self.filling * self.side**2 / (np.pi * self.radius**2))
-        positions = np.random.default_rng(self.random_state).uniform(0.0, self.side, (size, 2))
+        positions = check_random_state(self.random_state).uniform(0.0, self.side, (size, 2))
         square = ContinuousSpace(extent=[self.side, self.side])
         disks = DiskElement('disks', x=positions, radius=self.radius, n_members=size, space=square)
         self.system_ = System(self.label, elements=[disks], space=square)

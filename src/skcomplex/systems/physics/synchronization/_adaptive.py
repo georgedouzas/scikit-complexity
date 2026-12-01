@@ -20,7 +20,7 @@ from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 from ..common.oscillators import PhaseOscillatorElement, PhaseRotationInteraction
 
 
@@ -172,7 +172,7 @@ class AdaptiveKuramotoSystem(BaseSystem):
             The natural frequency of every oscillator.
 
         random_state:
-            The seed of the random initial phases and weights.
+            The seed or the generator of the random initial phases and weights.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -206,7 +206,7 @@ class AdaptiveKuramotoSystem(BaseSystem):
         beta: float = 0.23 * math.pi,
         epsilon: float = 0.01,
         omega: float = 0.0,
-        random_state: int = 0,
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -227,7 +227,7 @@ class AdaptiveKuramotoSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         graph = nx.complete_graph(self.n_oscillators, create_using=nx.DiGraph)
         space = NetworkSpace(graph)
         nodes = NodeOscillatorElement(

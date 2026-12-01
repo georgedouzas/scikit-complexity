@@ -15,7 +15,7 @@ from sage.sets.real_set import RealSet
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 from ..common.banking import BalanceSheetElement
 from ..common.banking._balance_sheet import DEFAULTED, DEFAULTING, SOLVENT, BalanceSheetView
 from ..common.policy import PolicyRuleInteraction
@@ -296,7 +296,7 @@ class DefaultCascadeSystem(BaseSystem):
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         if self.liabilities is None or self.equity is None:
-            rng = np.random.default_rng(self.random_state)
+            rng = check_random_state(self.random_state)
             matrix, external, capital = self._get_gai_kapadia_network(
                 self.n_banks,
                 self.degree,
@@ -400,7 +400,7 @@ class EisenbergNoeClearingSystem(BaseSystem):
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         if self.liabilities is None or self.external is None:
-            rng = np.random.default_rng(self.random_state)
+            rng = check_random_state(self.random_state)
             links = rng.random((self.n_banks, self.n_banks)) < self.density
             np.fill_diagonal(links, val=False)
             matrix = links * rng.uniform(1.0, 10.0, (self.n_banks, self.n_banks))

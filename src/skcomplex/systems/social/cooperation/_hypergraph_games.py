@@ -26,7 +26,7 @@ from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 from ...general.agents import ImitationInteraction
 from ._contributor import ContributorElement
 
@@ -263,7 +263,7 @@ class HypergraphPublicGoodsSystem(BaseSystem):
             The share of cooperators at the start.
 
         random_state:
-            The seed of the hypergraph and the initial strategies.
+            The seed or the generator of the hypergraph and the initial strategies.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -297,7 +297,7 @@ class HypergraphPublicGoodsSystem(BaseSystem):
         synergy: float = 4.0,
         noise: float = 0.5,
         share: float = 0.5,
-        random_state: int = 0,
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -332,7 +332,7 @@ class HypergraphPublicGoodsSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         hypergraph = self._get_hypergraph(self.n_nodes, self.sizes, self.hyperdegree, rng)
         graph = xgi.to_graph(hypergraph)
         strategies = (rng.random(self.n_nodes) < self.share).astype(float)
@@ -408,7 +408,7 @@ class SimplicialSocialDilemmasSystem(BaseSystem):
             The share of cooperators at the start.
 
         random_state:
-            The seed of the network, the 2-simplices, and the initial strategies.
+            The seed or the generator of the network, the 2-simplices, and the initial strategies.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -446,7 +446,7 @@ class SimplicialSocialDilemmasSystem(BaseSystem):
         temptation_opposed: float | None = None,
         noise: float = 0.1,
         share: float = 0.5,
-        random_state: int = 0,
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -483,7 +483,7 @@ class SimplicialSocialDilemmasSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         graph, triangles = self._get_triangle_attachment(self.n_nodes, rng)
         filled = rng.random(len(triangles)) < self.simplices
         hyperedges: list[tuple[int, ...]] = []

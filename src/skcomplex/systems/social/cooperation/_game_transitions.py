@@ -24,7 +24,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, IntArray, Role
+from ....core.types import Array, IntArray, Role, check_random_state
 
 UPDATES = ('death-birth', 'pairwise')
 MUTUAL_COOPERATION = 2
@@ -247,7 +247,7 @@ class GameTransitionsInteraction(Interaction):
             return
         if not isinstance(neighbors, list):
             return
-        rng = system.rng
+        rng = system.random_state
         strategies = np.array([player.strategy for player in players])
         payoffs = np.zeros(len(players))
         for _ in range(len(players)):
@@ -375,7 +375,7 @@ class GameTransitionsSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         graph = nx.random_regular_graph(self.degree, self.n_players, seed=int(rng.integers(2**31)))
         players = DonorElement(
             'players',

@@ -20,7 +20,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 
 
 class WillingVoterView(AgentViewProtocol, Protocol):
@@ -136,7 +136,7 @@ class WillingMajorityInteraction(Interaction):
             return
         opinions = np.array([voter.opinion for voter in voters])
         willingness = np.array([voter.willingness for voter in voters])
-        rng = system.rng
+        rng = system.random_state
         for chosen in rng.integers(size, size=size).tolist():
             others = rng.choice(size - 1, group_size, replace=False)
             others = others + (others >= chosen)
@@ -220,7 +220,7 @@ class WillingMajoritySystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         opinions = rng.integers(2, size=self.n_agents).astype(float)
         stubborn = rng.random(self.n_agents) < self.zealots
         if self.zealot_opinion is not None:

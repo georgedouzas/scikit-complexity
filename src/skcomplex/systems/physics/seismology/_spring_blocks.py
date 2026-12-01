@@ -15,7 +15,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 
 
 class SpringBlockElement(Element):
@@ -227,7 +227,7 @@ class BurridgeKnopoffSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        offsets = np.random.default_rng(self.random_state).uniform(-0.5, 0.5, self.n_blocks)
+        offsets = check_random_state(self.random_state).uniform(-0.5, 0.5, self.n_blocks)
         fault = SpringBlockElement('fault', x=offsets, space=LatticeSpace(self.n_blocks, boundary='reflecting'))
         friction = StickSlipInteraction(
             'friction',

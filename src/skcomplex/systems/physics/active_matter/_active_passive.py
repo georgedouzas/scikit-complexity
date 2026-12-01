@@ -26,7 +26,7 @@ from ....core.engine.backends import BaseBackend, NumbaBackend
 from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role
+from ....core.types import Array, Observable, Role, check_random_state
 from ...general.elements import PointElement
 
 SOFTENING = 1e-12
@@ -442,7 +442,7 @@ class ActivePassiveFlockingSystem(BaseSystem):
                 'all.'
             )
             raise ValidationError(error_msg)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         box = ContinuousSpace(extent=(self.size, self.size), boundary='periodic')
         agents = FlockingAgentElement(
             'agents',

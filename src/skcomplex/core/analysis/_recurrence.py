@@ -13,7 +13,7 @@ from scipy.spatial import cKDTree
 
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..errors import AnalysisError
-from ..types import Array
+from ..types import Array, check_random_state
 from ._base import _read_series, _validate_source
 from .types import DataSource
 
@@ -91,7 +91,7 @@ def recurrence(
     rate: float = 0.05,
     min_line: int = 2,
     theiler: int = 1,
-    random_state: int | None = None,
+    random_state: int | np.random.Generator | None = None,
 ) -> RecurrenceResult:
     """Return which states of a run come close to each other, with statistics.
 
@@ -124,7 +124,7 @@ def recurrence(
             returns. 1 leaves out the main diagonal alone.
 
         random_state:
-            The seed of the sample of pairs that sets the radius of large sets.
+            The seed or the generator of the sample of pairs that sets the radius of large sets.
 
     Returns:
         result:
@@ -193,13 +193,13 @@ def recurrence(
     )
 
 
-def _radius_for_rate(array: Array, rate: float, random_state: int | None) -> float:
+def _radius_for_rate(array: Array, rate: float, random_state: int | np.random.Generator | None) -> float:
     """Return the radius at which the share of recurrent pairs is the given rate."""
     size = array.shape[0]
     if size * (size - 1) // 2 <= PAIR_SAMPLE:
         first, second = np.triu_indices(size, k=1)
     else:
-        rng = np.random.default_rng(random_state)
+        rng = check_random_state(random_state)
         first, second = rng.integers(0, size, (2, PAIR_SAMPLE))
         keep = first != second
         first, second = first[keep], second[keep]

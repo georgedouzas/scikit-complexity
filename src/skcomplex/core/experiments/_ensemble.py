@@ -6,6 +6,8 @@
 from concurrent.futures import Executor
 from typing import Any
 
+import numpy as np
+
 from .._tags import ExperimentTags, Tags, carry_tags
 from ._runs import _check_source, _run_experiment, _Scenario
 from ._utils import _check_experiment, set_verbosity
@@ -20,7 +22,7 @@ def ensemble(
     scoring: Scoring | None = None,
     until: float | None = None,
     dt: float | None = None,
-    random_state: int | None = None,
+    random_state: int | np.random.Generator | None = None,
     executor: str | Executor = 'serial',
     verbose: int = 0,
 ) -> dict[str, Any]:
@@ -55,7 +57,7 @@ def ensemble(
             The time between frames, or `None` for the tuned one.
 
         random_state:
-            The seed of the seeds of the runs.
+            The seed or the generator of the seeds of the runs.
 
         executor:
             `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor, in the role of `n_jobs`.

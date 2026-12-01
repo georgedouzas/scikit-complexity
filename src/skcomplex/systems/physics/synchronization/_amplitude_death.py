@@ -23,7 +23,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role
+from ....core.types import Observable, Role, check_random_state
 from ..common.oscillators import StuartLandauInteraction
 
 QUANTILE_GRID_SIZE = 20001
@@ -172,7 +172,7 @@ class OscillatorDeathSystem(BaseSystem):
     @staticmethod
     def _spread_on_circle(size: int, random_state: int | np.random.Generator | None) -> tuple[np.ndarray, np.ndarray]:
         """Return points of the unit circle at phases drawn uniformly."""
-        phases = np.random.default_rng(random_state).uniform(0, 2 * math.pi, size)
+        phases = check_random_state(random_state).uniform(0, 2 * math.pi, size)
         return np.cos(phases), np.sin(phases)
 
     def __init__(

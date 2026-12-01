@@ -23,7 +23,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SDESolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Period, Role
+from ....core.types import Array, Period, Role, check_random_state
 from ..common.particles import POINTS, ActiveDiffusionInteraction, ActiveParticleElement, SelfPropulsionInteraction
 
 
@@ -511,8 +511,8 @@ class RunAndTumbleInteraction(Interaction):
         """
         agent.x = float(np.mod(agent.x + agent.speed * math.cos(agent.theta), agent.width))
         agent.y = float(np.mod(agent.y + agent.speed * math.sin(agent.theta), agent.width))
-        if system.rng.random() < -math.expm1(-agent.tumble_rate):
-            agent.theta = float(system.rng.uniform(0.0, 2 * math.pi))
+        if system.random_state.random() < -math.expm1(-agent.tumble_rate):
+            agent.theta = float(system.random_state.uniform(0.0, 2 * math.pi))
 
 
 class ActiveBrownianParticlesSystem(BaseSystem):
@@ -574,7 +574,7 @@ class ActiveBrownianParticlesSystem(BaseSystem):
         random_state: int | np.random.Generator | None,
     ) -> tuple[Array, Array]:
         """Return uniform positions in a square and uniform orientations."""
-        rng = np.random.default_rng(random_state)
+        rng = check_random_state(random_state)
         return rng.uniform(0.0, size, (n_particles, 2)), rng.uniform(0.0, 2 * math.pi, n_particles)
 
     def __init__(
@@ -811,7 +811,7 @@ class ActiveOrnsteinUhlenbeckParticlesSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         positions = rng.uniform(0.0, self.size, (self.n_particles, 2))
         propulsion = rng.normal(0.0, math.sqrt(self.D / self.tau), (self.n_particles, 2))
         swimmers = OrnsteinUhlenbeckParticleElement(
@@ -1010,7 +1010,7 @@ class DepotBrownianParticlesSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        velocities = np.random.default_rng(self.random_state).normal(0.0, 0.01, (self.n_particles, 2))
+        velocities = check_random_state(self.random_state).normal(0.0, 0.01, (self.n_particles, 2))
         walkers = DepotParticleElement(
             'walkers',
             x=np.zeros((self.n_particles, 2)),

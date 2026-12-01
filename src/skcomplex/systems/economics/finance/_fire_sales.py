@@ -18,7 +18,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 from ..common.banking import BalanceSheetElement
 from ..common.banking._balance_sheet import DEFAULTED, SOLVENT, BalanceSheetView
 from ..common.policy import PolicyRuleInteraction
@@ -303,7 +303,7 @@ class OverlappingPortfolioFireSalesSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         holdings = np.zeros((self.n_banks, self.n_assets))
         for bank in range(self.n_banks):
             holdings[bank, rng.choice(self.n_assets, self.diversification, replace=False)] = 1.0 / self.diversification

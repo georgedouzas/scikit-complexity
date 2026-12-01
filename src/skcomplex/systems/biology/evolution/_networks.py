@@ -25,7 +25,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 from ..common.networks import EdgeDrawInteraction, WeightedEdgeElement
 
 
@@ -329,10 +329,10 @@ class CompetitiveSelectionInteraction(Interaction):
         populations = self._relax(matrix, np.array([item.x for item in species]))
         size = len(species)
         weakest = np.flatnonzero(populations <= populations.min() + 1e-12)
-        k = int(system.rng.choice(weakest))
-        drawn = system.rng.uniform(-1, 1, (2, size)) * (system.rng.random((2, size)) < self.p)
+        k = int(system.random_state.choice(weakest))
+        drawn = system.random_state.uniform(-1, 1, (2, size)) * (system.random_state.random((2, size)) < self.p)
         matrix[k, :], matrix[:, k] = drawn[0], drawn[1]
-        matrix[k, k] = -system.rng.random()
+        matrix[k, k] = -system.random_state.random()
         populations[k] = 1 / size
         populations /= populations.sum()
         for index, item in enumerate(species):
@@ -423,7 +423,7 @@ class SoleManrubiaSystem(BaseSystem):
             The standard deviation of the drift of every coupling at a step.
 
         random_state:
-            The seed of the network and of the initial couplings.
+            The seed or the generator of the network and of the initial couplings.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -454,7 +454,7 @@ class SoleManrubiaSystem(BaseSystem):
         k: int = 5,
         *,
         noise: float = 0.05,
-        random_state: int | None = 1,
+        random_state: int | np.random.Generator | None = 1,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -473,7 +473,7 @@ class SoleManrubiaSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         graph = nx.DiGraph()
         graph.add_nodes_from(range(self.n))
         for node in range(self.n):
@@ -532,7 +532,7 @@ class JainKrishnaSystem(BaseSystem):
             The number of steps between two graph updates.
 
         random_state:
-            The seed of the initial network.
+            The seed or the generator of the initial network.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -565,7 +565,7 @@ class JainKrishnaSystem(BaseSystem):
         p: float = 0.02,
         h: float = 0.5,
         period: int = 10,
-        random_state: int | None = 1,
+        random_state: int | np.random.Generator | None = 1,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -585,7 +585,7 @@ class JainKrishnaSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         graph = nx.gnp_random_graph(self.n, self.p, seed=int(rng.integers(2**31)), directed=True)
         space = NetworkSpace(graph)
         species = ChemicalElement(
@@ -626,7 +626,7 @@ class CompetitiveJainKrishnaSystem(BaseSystem):
             The time of the population dynamics between replacements.
 
         random_state:
-            The seed of the initial matrix.
+            The seed or the generator of the initial matrix.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -656,7 +656,7 @@ class CompetitiveJainKrishnaSystem(BaseSystem):
         *,
         p: float = 0.05,
         duration: float = 20.0,
-        random_state: int | None = 1,
+        random_state: int | np.random.Generator | None = 1,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -675,7 +675,7 @@ class CompetitiveJainKrishnaSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         matrix = rng.uniform(-1, 1, (self.n, self.n)) * (rng.random((self.n, self.n)) < self.p)
         np.fill_diagonal(matrix, -rng.random(self.n))
         species = CompetingSpeciesElement('species', x=np.full(self.n, 1 / self.n), links=matrix, n_members=self.n)

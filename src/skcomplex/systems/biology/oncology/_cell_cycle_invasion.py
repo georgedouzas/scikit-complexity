@@ -18,7 +18,7 @@ from ....core.components.laws.utils import shift_member
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role
+from ....core.types import Array, Observable, Role, check_random_state
 
 BINARY = FiniteEnumeratedSet([0, 1])
 NEIGHBOURS = 6
@@ -311,7 +311,7 @@ class CellCycleInvasionSystem(BaseSystem):
             ).astype(float)
             for index, (row, column) in enumerate(steps)
         }
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         occupied = rng.random(width * height) < self.density
         if self.scratch is not None:
             low, high = self.scratch

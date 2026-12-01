@@ -124,7 +124,9 @@ class JumpLaw(BaseLaw):
     def _check_reset(self) -> None:
         """Raise an error for a `Call` as the waiting time or a function in the reset."""
         if isinstance(self.waiting, Call):
-            error_msg = 'The waiting time of a jump takes a function `f(rng, size=, t=, **values)`, not a `Call`.'
+            error_msg = (
+                'The waiting time of a jump takes a function `f(random_state, size=, t=, **values)`, not a `Call`.'
+            )
             raise ValidationError(error_msg)
         if any(self._is_function(value) for value in (self.reset or {}).values()):
             error_msg = (

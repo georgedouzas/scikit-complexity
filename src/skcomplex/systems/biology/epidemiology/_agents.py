@@ -23,7 +23,7 @@ from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array
+from ....core.types import Array, check_random_state
 from ...general.agents import MovementInteraction
 
 SUSCEPTIBLE, EXPOSED, INFECTED, RECOVERED, DEAD = 0.0, 1.0, 2.0, 3.0, 4.0
@@ -431,7 +431,7 @@ class AgentBasedSIRSystem(BaseSystem):
         record = system.storage.get(f'spreading.{agent.id}')
         if isinstance(record, tuple) and record[0] == system.time:
             return bool(record[1])
-        spreads = bool(system.rng.random() < agent.beta)
+        spreads = bool(system.random_state.random() < agent.beta)
         system.storage[f'spreading.{agent.id}'] = (system.time, spreads)
         return spreads
 
@@ -479,7 +479,7 @@ class AgentBasedSIRSystem(BaseSystem):
         if (
             person.alive
             and float(person.health) == RECOVERED
-            and system.rng.random() < self._get_person_waning(person, system)
+            and system.random_state.random() < self._get_person_waning(person, system)
         ):
             person.health = SUSCEPTIBLE
 
@@ -488,7 +488,7 @@ class AgentBasedSIRSystem(BaseSystem):
         if (
             person.alive
             and float(person.health) == INFECTED
-            and system.rng.random() < self._get_person_recovery(person, system)
+            and system.random_state.random() < self._get_person_recovery(person, system)
         ):
             person.health = RECOVERED
 
@@ -497,7 +497,7 @@ class AgentBasedSIRSystem(BaseSystem):
         if (
             person.alive
             and float(person.health) == INFECTED
-            and system.rng.random() < self._get_person_death(person, system)
+            and system.random_state.random() < self._get_person_death(person, system)
         ):
             person.health = DEAD
 
@@ -532,7 +532,7 @@ class AgentBasedSIRSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         cells = rng.integers(0, [self.width, self.height], size=(self.people, 2))
         space = LatticeSpace((self.width, self.height), boundary='fixed', metric='manhattan')
         group = PersonElement(
@@ -651,7 +651,7 @@ class RandomWalkerEpidemicsSystem(BaseSystem):
             for other in cast(list[HealthView], agent.get_agents_here(agent.group))
             if other is not agent
             and float(other.health) == source
-            and bool(system.rng.random() < float(probability(other, agent, system)))
+            and bool(system.random_state.random() < float(probability(other, agent, system)))
         ]
         for other in infected:
             other.health = destination
@@ -728,7 +728,7 @@ class RandomWalkerEpidemicsSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         if self.graph is None:
             cells = rng.integers(0, [self.width, self.height], size=(self.walkers, 2))
             places: dict[str, object] = {'x': cells[:, 0], 'y': cells[:, 1]}
@@ -880,7 +880,7 @@ class NetworkSIRSystem(BaseSystem):
         """
         super()._prepare(context)
         graph = self.graph
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         graph = nx.barabasi_albert_graph(20, 2, seed=0) if graph is None else graph
         nodes = list(nx.nodes(graph))
         size = self.residents * len(nodes)

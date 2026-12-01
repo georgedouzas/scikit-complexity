@@ -14,6 +14,7 @@ import numpy.typing as npt
 
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..errors import AnalysisError
+from ..types import check_random_state
 from ._base import _check_choice, _get_kind_params, _read_networks, _validate_source
 from ._utils import load_module
 from .types import DataSource
@@ -85,7 +86,7 @@ def motifs(
     kind: str = 'counts',
     kind_params: Mapping[str, object] | None = None,
     size: int = 3,
-    random_state: int | None = None,
+    random_state: int | np.random.Generator | None = None,
 ) -> MotifsResult:
     """Return the motifs of three or four nodes of a graph or of the networks of a run.
 
@@ -115,7 +116,7 @@ def motifs(
             The number of nodes of the motifs, 3 or 4.
 
         random_state:
-            The seed of the ensemble.
+            The seed or the generator of the ensemble.
 
     Returns:
         result:
@@ -244,11 +245,11 @@ def _motif_scores(
     size: int,
     null: str,
     samples: int,
-    random_state: int | None,
+    random_state: int | np.random.Generator | None,
 ) -> tuple[dict[str, int], dict[str, float], dict[str, float], dict[str, float]]:
     """Return the counts, null means, deviations, and z-scores of a graph's motifs."""
     counts = _motif_counts(graph, size)
-    rng = np.random.default_rng(random_state)
+    rng = check_random_state(random_state)
     ensemble = [_motif_counts(_null_graph(graph, null, rng), size) for _ in range(samples)]
     names = sorted(set(counts).union(*ensemble))
     table = np.asarray([[sample.get(name, 0) for name in names] for sample in ensemble], dtype=float)

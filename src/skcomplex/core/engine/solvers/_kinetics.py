@@ -129,7 +129,7 @@ class KineticSolver(Solver):
         for indices, total in zip(self.densities_, totals, strict=True):
             count = round(total / self.mass_)
             weights = x[indices] / total if total > 0 else np.full(indices.size, 1 / indices.size)
-            self._counts[tuple(indices.tolist())] = self.rng_.multinomial(count, weights).astype(np.int64)
+            self._counts[tuple(indices.tolist())] = self.random_state_.multinomial(count, weights).astype(np.int64)
 
     def _get_state(self, x: Array) -> Array:
         """Return a state with every density replaced by its empirical density."""
@@ -146,11 +146,11 @@ class KineticSolver(Solver):
         candidates, fields, outcomes = encounter.entries
         rates = encounter.get_weights(p) * field[fields]
         totals = np.bincount(candidates, rates, minlength=counts.size)
-        movers = self.rng_.binomial(counts, -np.expm1(-totals * step))
+        movers = self.random_state_.binomial(counts, -np.expm1(-totals * step))
         bounds = np.searchsorted(candidates, np.arange(counts.size + 1))
         for activity in np.flatnonzero(movers):
             selected = slice(bounds[activity], bounds[activity + 1])
-            shares = self.rng_.multinomial(movers[activity], rates[selected] / totals[activity])
+            shares = self.random_state_.multinomial(movers[activity], rates[selected] / totals[activity])
             counts[activity] -= movers[activity]
             np.add.at(test, outcomes[selected], shares)
 
@@ -160,7 +160,7 @@ class KineticSolver(Solver):
         field = self._counts[tuple(encounter.field.tolist())] * self.mass_
         test = self._counts[tuple(encounter.test.tolist())]
         candidates, fields, outcomes = encounter.entries
-        births = self.rng_.poisson(counts[candidates] * encounter.get_weights(p) * field[fields] * step)
+        births = self.random_state_.poisson(counts[candidates] * encounter.get_weights(p) * field[fields] * step)
         np.add.at(test, outcomes, births)
 
     def _destroy(self, encounter: EncounterKernel, p: Array, step: float) -> None:
@@ -168,7 +168,7 @@ class KineticSolver(Solver):
         counts = self._counts[tuple(encounter.candidate.tolist())]
         field = self._counts[tuple(encounter.field.tolist())] * self.mass_
         totals = -encounter.get_rate_matrix(p) @ field
-        counts -= self.rng_.binomial(counts, -np.expm1(-totals * step))
+        counts -= self.random_state_.binomial(counts, -np.expm1(-totals * step))
 
     def _apply_bilinear(self, encounter: EncounterKernel, p: Array, step: float) -> None:
         """Add the particles of a positive rate, or remove those of a negative rate.

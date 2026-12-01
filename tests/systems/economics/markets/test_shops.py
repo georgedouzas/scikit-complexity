@@ -41,7 +41,7 @@ class InflationInteraction(Interaction):
 
     def inflate(self, agent, system):
         """Raise the price."""
-        agent.price *= 1 + agent.drift + system.rng.normal(0, 0.02) - system.parameters['bank.rate']
+        agent.price *= 1 + agent.drift + system.random_state.normal(0, 0.02) - system.parameters['bank.rate']
 
 
 class CentralBankInteraction(PolicyRuleInteraction):

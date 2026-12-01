@@ -25,7 +25,7 @@ from ....core.components.spaces import BaseSpace, CellComplexSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role
+from ....core.types import Array, Observable, Role, check_random_state
 
 SOLVER_TOLERANCE = 1e-15
 
@@ -210,7 +210,7 @@ class GaugeArbitrageMarketSystem(BaseSystem):
             The height of the random part of the initial density above a density of 1.
 
         random_state:
-            The seed of the initial density.
+            The seed or the generator of the initial density.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -272,7 +272,7 @@ class GaugeArbitrageMarketSystem(BaseSystem):
         D: float = 0.5,
         q: float = 0.2,
         bump: float = 1.0,
-        random_state: int = 0,
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -317,7 +317,7 @@ class GaugeArbitrageMarketSystem(BaseSystem):
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         space = CellComplexSpace(LatticeSpace((self.size, self.size))).prepare()
-        density = 1.0 + self.bump * np.random.default_rng(self.random_state).random(self.size * self.size)
+        density = 1.0 + self.bump * check_random_state(self.random_state).random(self.size * self.size)
         field = self._get_initial_field(space.incidences_[0], density - density.mean())
         sites = GoodSiteElement('sites', rho=density, space=space)
         links = ExchangeLinkElement('links', E=field, space=space, on='edges')

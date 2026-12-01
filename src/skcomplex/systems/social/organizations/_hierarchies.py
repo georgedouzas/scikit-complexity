@@ -18,7 +18,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 
 
 @runtime_checkable
@@ -136,7 +136,7 @@ class WanderInteraction(Interaction):
 
     def _fight(self, agent: ContenderView, occupant: ContenderView, system: SystemView) -> None:
         """Fight the occupant of a cell and take its place on a win."""
-        wins = system.rng.random() < 1 / (
+        wins = system.random_state.random() < 1 / (
             1 + np.exp(np.clip(agent.eta * (occupant.strength - agent.strength), -50, 50))
         )
         if wins:
@@ -158,7 +158,7 @@ class WanderInteraction(Interaction):
         """
         agent.strength *= 1 - agent.relaxation
         cells = agent.get_neighbor_cells()
-        cell = cells[int(system.rng.integers(len(cells)))]
+        cell = cells[int(system.random_state.integers(len(cells)))]
         occupants = [
             other
             for other in agent.get_neighbors()
@@ -242,7 +242,7 @@ class BonabeauHierarchiesSystem(BaseSystem):
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         size = int(self.width * self.height * self.density)
-        cells = np.random.default_rng(self.random_state).permutation(self.width * self.height)[:size]
+        cells = check_random_state(self.random_state).permutation(self.width * self.height)[:size]
         contenders = ContenderElement(
             'contenders',
             eta=self.eta,

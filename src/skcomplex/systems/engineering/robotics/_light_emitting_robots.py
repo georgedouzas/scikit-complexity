@@ -23,7 +23,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Period, Role
+from ....core.types import Array, Period, Role, check_random_state
 
 
 class LightEmittingRobotView(AgentViewProtocol, Protocol):
@@ -188,7 +188,7 @@ class SensoryDelayInteraction(Interaction):
         for robot, position, measured, speed in zip(robots, positions, light, speeds, strict=True):
             step = speed * self.step * np.array([math.cos(robot.phi), math.sin(robot.phi)])
             robot.move_to(tuple(np.mod(position + step, self.side)))
-            robot.phi = float(robot.phi + spread * system.rng.normal())
+            robot.phi = float(robot.phi + spread * system.random_state.normal())
             robot.light = float(measured)
             robot.speed = float(speed)
 
@@ -318,7 +318,7 @@ class LightEmittingRobotsSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         positions = rng.uniform(0.0, self.side, (self.n_robots, 2))
         arena = ContinuousSpace(extent=(self.side, self.side), boundary='periodic')
         robots = LightEmittingRobotElement(

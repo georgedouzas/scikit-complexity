@@ -21,7 +21,7 @@ from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 from ...general.agents import MovementInteraction
 
 
@@ -225,8 +225,8 @@ class GrazingInteraction(Interaction):
                 The system.
         """
         patches, cows = system.get_agents('pasture'), system.get_agents('cows')
-        found = list(pairs(patches, cows, system.rng, 'partners', candidates='cell', choice='all'))
-        for index in system.rng.permutation(len(found)):
+        found = list(pairs(patches, cows, system.random_state, 'partners', candidates='cell', choice='all'))
+        for index in system.random_state.permutation(len(found)):
             patch, cow = found[int(index)]
             if patch.alive and cow.alive:
                 pasture = cast(PastureView, patch)
@@ -395,7 +395,7 @@ class MeadowCapacitySystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         cells = [(column, row) for column in range(self.width) for row in range(self.height)]
         picks = rng.choice(len(cells), size=self.cows, replace=False)
         space = LatticeSpace((self.width, self.height), boundary='fixed')

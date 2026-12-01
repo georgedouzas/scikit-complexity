@@ -24,7 +24,7 @@ from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role
+from ....core.types import Observable, Role, check_random_state
 from ..common.oscillators import LinkElement, PhaseOscillatorElement, PhaseRotationInteraction, order_parameter
 
 NETWORKS = ('watts_strogatz', 'erdos_renyi', 'barabasi_albert')
@@ -230,7 +230,7 @@ class KuramotoOnNetworksSystem(BaseSystem):
             The standard deviation of the natural frequencies.
 
         random_state:
-            The seed of the network, the frequencies, and the phases.
+            The seed or the generator of the network, the frequencies, and the phases.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -265,9 +265,15 @@ class KuramotoOnNetworksSystem(BaseSystem):
     observables: Sequence[Observable] = tuple(order_parameter('order', 'oscillators'))
 
     @staticmethod
-    def _get_network(name: str, n_nodes: int, degree: int, rewiring: float, seed: int) -> NetworkSpace:
+    def _get_network(
+        name: str,
+        n_nodes: int,
+        degree: int,
+        rewiring: float,
+        random_state: int | np.random.Generator | None,
+    ) -> NetworkSpace:
         """Return a network of a generator with a mean degree near `degree`."""
-        rng = np.random.default_rng(seed)
+        rng = check_random_state(random_state)
         if name == 'watts_strogatz':
             return NetworkSpace(nx.watts_strogatz_graph(n_nodes, degree, rewiring, seed=rng))
         if name == 'erdos_renyi':
@@ -277,7 +283,7 @@ class KuramotoOnNetworksSystem(BaseSystem):
         error_msg = f'Unknown network {name!r}. Use one of {", ".join(NETWORKS)}.'
         raise ValueError(error_msg)
 
-    random_state: int
+    random_state: int | np.random.Generator | None
 
     def __init__(
         self,
@@ -288,7 +294,7 @@ class KuramotoOnNetworksSystem(BaseSystem):
         rewiring: float = 0.1,
         K: float = 1.0,
         sigma: float = 0.5,
-        random_state: int = 0,
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         observables: Sequence[Observable] = (),
         solver: BaseSolver | str = 'auto',
@@ -312,14 +318,8 @@ class KuramotoOnNetworksSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        space = KuramotoOnNetworksSystem._get_network(
-            self.network,
-            self.n_oscillators,
-            self.degree,
-            self.rewiring,
-            self.random_state,
-        )
-        rng = np.random.default_rng(self.random_state + 1)
+        rng = check_random_state(self.random_state)
+        space = KuramotoOnNetworksSystem._get_network(self.network, self.n_oscillators, self.degree, self.rewiring, rng)
         mean_degree = 2 * space.graph.number_of_edges() / self.n_oscillators
         oscillators = NodeOscillatorElement(
             'oscillators',
@@ -366,7 +366,7 @@ class CoupledMapLatticesOnNetworksSystem(BaseSystem):
             The coupling between 0 and 1.
 
         random_state:
-            The seed of the network and the initial states.
+            The seed or the generator of the network and the initial states.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -399,7 +399,7 @@ class CoupledMapLatticesOnNetworksSystem(BaseSystem):
     dt = 1.0
     observables: Sequence[Observable] = (Observable('spread', group='maps', variable='x', kind='var'),)
 
-    random_state: int
+    random_state: int | np.random.Generator | None
 
     def __init__(
         self,
@@ -410,7 +410,7 @@ class CoupledMapLatticesOnNetworksSystem(BaseSystem):
         rewiring: float = 0.1,
         r: float = 4.0,
         epsilon: float = 0.9,
-        random_state: int = 0,
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         observables: Sequence[Observable] = (),
         solver: BaseSolver | str = 'auto',
@@ -438,14 +438,8 @@ class CoupledMapLatticesOnNetworksSystem(BaseSystem):
                 The network is unknown.
         """
         super()._prepare(context)
-        space = KuramotoOnNetworksSystem._get_network(
-            self.network,
-            self.n_nodes,
-            self.degree,
-            self.rewiring,
-            self.random_state,
-        )
-        rng = np.random.default_rng(self.random_state + 1)
+        rng = check_random_state(self.random_state)
+        space = KuramotoOnNetworksSystem._get_network(self.network, self.n_nodes, self.degree, self.rewiring, rng)
         maps = LogisticNodeElement(
             'maps',
             x=rng.uniform(0.0, 1.0, self.n_nodes),

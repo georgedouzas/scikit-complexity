@@ -19,7 +19,7 @@ from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import AnyArray, Array, Observable, Role
+from ....core.types import AnyArray, Array, Observable, Role, check_random_state
 from ...general.agents import ChoiceInteraction
 
 MARKED = 2
@@ -267,7 +267,7 @@ class StandardizedAgentsSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         marked = rng.random(self.agents) < self.standardized
         configurations = np.where(
             marked,

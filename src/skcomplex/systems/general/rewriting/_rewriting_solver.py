@@ -109,7 +109,7 @@ class RewritingSolver(BaseSolver[RewritingProblem]):
                 The counts and sizes at generation `until`.
         """
         for generation in range(round(until - t)):
-            state = RunState(t + generation, x, p, self.rng_)
+            state = RunState(t + generation, x, p, self.random_state_)
             self.structures_ = {item.path: item.apply(state).values_ for item in self.systems_}
         return self._get_state()
 

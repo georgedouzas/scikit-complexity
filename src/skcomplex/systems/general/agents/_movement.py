@@ -226,7 +226,7 @@ class MovementInteraction(Interaction):
 
     def _count_attempts(self, system: SystemViewProtocol) -> int:
         """Return the number of steps an agent attempts in one step of time."""
-        return 1 if self.rate is None else int(system.rng.poisson(self.rate))
+        return 1 if self.rate is None else int(system.random_state.poisson(self.rate))
 
     def _get_cells(self, agent: AgentViewProtocol, occupied: set[object]) -> list[object]:
         """Return the cells or nodes around an agent that it may move to."""
@@ -301,7 +301,7 @@ class MovementInteraction(Interaction):
 
     def _get_destination(self, agent: AgentViewProtocol, system: SystemViewProtocol, occupied: set[object]) -> object:
         """Return the location a step of an agent leads to, or `None` to stay."""
-        rng = system.rng
+        rng = system.random_state
         if callable(self.step):
             return self.step(agent, system)
         if self.step == 'best' and self.vision is not None:
@@ -355,12 +355,12 @@ class MovementInteraction(Interaction):
         Each step has its probability and acceptance, and every step is charged.
         """
         for _ in range(self._count_attempts(system)):
-            if probability < 1.0 and system.rng.random() >= probability:
+            if probability < 1.0 and system.random_state.random() >= probability:
                 continue
             destination = self._get_destination(agent, system, occupied)
             if destination is None:
                 continue
-            if self.accept is not None and system.rng.random() >= self.accept(agent, destination, system):
+            if self.accept is not None and system.random_state.random() >= self.accept(agent, destination, system):
                 continue
             if self._take(agent, destination, occupied):
                 self._charge(agent, system)
@@ -383,7 +383,9 @@ class MovementInteraction(Interaction):
         agents = system.get_agents(self._get_role('target'))
         occupied = {agent.location_key for agent in agents} if self.exclusive else set()
         probability = self._get_parameter_value('probability', system)
-        order = system.rng.permutation(len(agents)) if self.schedule == 'random-sequential' else range(len(agents))
+        order = (
+            system.random_state.permutation(len(agents)) if self.schedule == 'random-sequential' else range(len(agents))
+        )
         for index in order:
             agent = agents[int(index)]
             if agent.alive and (self.condition is None or self.condition(agent, system)):

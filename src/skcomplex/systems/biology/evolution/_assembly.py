@@ -229,11 +229,11 @@ class PolymerJoiningInteraction(Interaction):
                 The system.
         """
         pool = cast(list[PolymerView], system.get_agents(self.polymers))
-        partner = pool[int(system.rng.integers(len(pool)))]
+        partner = pool[int(system.random_state.integers(len(pool)))]
         if self.mode == 'directed':
             first = max(pool, key=lambda polymer: polymer.born)
         else:
-            first = pool[int(system.rng.integers(len(pool)))]
+            first = pool[int(system.random_state.integers(len(pool)))]
         born = max(polymer.born for polymer in pool) + 1
         system.create(self.polymers, length=first.length + partner.length, born=born)
 

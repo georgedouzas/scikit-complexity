@@ -25,7 +25,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MetropolisSolver, SymplecticSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Period, Role
+from ....core.types import Array, Observable, Period, Role, check_random_state
 from ..common.fields import WilsonSamplingInteraction
 
 DYNAMICS = ('monte-carlo', 'hamiltonian')
@@ -219,7 +219,7 @@ class LatticeGaugeFieldsSystem(BaseSystem):
             The amplitude of the initial transverse wave, with Hamiltonian dynamics.
 
         random_state:
-            The seed of the initial link angles.
+            The seed or the generator of the initial link angles.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -306,7 +306,7 @@ class LatticeGaugeFieldsSystem(BaseSystem):
         charges: Sequence[float] | None = None,
         angles: Sequence[float] | None = None,
         amplitude: float = 0.1,
-        random_state: int = 0,
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -352,7 +352,7 @@ class LatticeGaugeFieldsSystem(BaseSystem):
 
     def _get_monte_carlo_system(self, space: CellComplexSpace) -> System:
         """Return U(1) or Z_N link angles sampled by the Wilson action under discrete time."""
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         size = space.incidences_[0].shape[0]
         values = () if self.n is None else tuple(2 * np.pi * np.arange(self.n) / self.n)
         drawn = rng.uniform(-np.pi, np.pi, size) if self.n is None else rng.choice(values, size)

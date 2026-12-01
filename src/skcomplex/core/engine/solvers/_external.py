@@ -68,7 +68,7 @@ class ExternalSolver(Solver):
     def _build(self, problem: Problem) -> None:
         """Build the library system of a supported problem.
 
-        Its seeds are drawn from the generator `rng_`.
+        Its seeds are drawn from the generator `random_state_`.
 
         Args:
             problem:

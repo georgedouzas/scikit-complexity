@@ -24,7 +24,7 @@ from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Period, Role
+from ....core.types import Array, Period, Role, check_random_state
 from ..common.excitable import ThetaNeuronElement, ThetaNeuronInteraction
 
 
@@ -474,7 +474,7 @@ class STDPNetworkSystem(BaseSystem):
             The initial efficacy of every synapse.
 
         random_state:
-            The seed of the network, the excitabilities, and the initial phases.
+            The seed or the generator of the network, the excitabilities, and the initial phases.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -511,7 +511,7 @@ class STDPNetworkSystem(BaseSystem):
         A_minus: float = 1.05,
         tau: float = 2.0,
         kappa: float = 0.5,
-        random_state: int | None = 0,
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -536,7 +536,7 @@ class STDPNetworkSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         graph = nx.gnp_random_graph(self.n_neurons, self.p, seed=int(rng.integers(2**31)), directed=True)
         space = NetworkSpace(graph)
         neurons = TracedThetaNeuronElement(
@@ -599,7 +599,7 @@ class AdaptiveDelayNetworkSystem(BaseSystem):
             The baseline delay of every edge.
 
         random_state:
-            The seed of the frequencies and the initial phases.
+            The seed or the generator of the frequencies and the initial phases.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -634,7 +634,7 @@ class AdaptiveDelayNetworkSystem(BaseSystem):
         epsilon: float = 0.1,
         rho: float = 1.0,
         tau0: float = 3.0,
-        random_state: int | None = 0,
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -657,7 +657,7 @@ class AdaptiveDelayNetworkSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         phases, frequencies = rng.uniform(0, 2 * np.pi, self.n_units), rng.normal(self.omega, self.spread, self.n_units)
         units = [
             PhaseUnitElement(f'unit_{index}', theta=float(phases[index]), omega=float(frequencies[index]))

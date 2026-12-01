@@ -108,9 +108,9 @@ class IterationSolver(Solver):
         update = self.problem_.update
         if update is None:
             return x
-        drawn: tuple[object, ...] = (self.rng_,) if self.problem_.stochastic else ()
+        drawn: tuple[object, ...] = (self.random_state_,) if self.problem_.stochastic else ()
         if drawn and self.draw_recorder_ is not None:
-            drawn = (self.rng_, self.draw_recorder_)
+            drawn = (self.random_state_, self.draw_recorder_)
         accelerated = self.problem_.accelerated
         stepwise = self.draw_recorder_ is not None or bool(self.problem_.activities)
         if accelerated is not None and accelerated.iterate is not None and not stepwise:
@@ -121,8 +121,8 @@ class IterationSolver(Solver):
         for step in range(round(t), math.floor(until + 1e-9)):
             following = update(float(step), state, p, *drawn)
             if topology is not None:
-                fired = topology._decide(float(step), state, p, self.rng_)
-                following = topology._apply_fired(fired, float(step), following, p, self.rng_)
+                fired = topology._decide(float(step), state, p, self.random_state_)
+                following = topology._apply_fired(fired, float(step), following, p, self.random_state_)
             state = self._get_bounded(float(step + 1), following, p)
             self._record_activity(float(step + 1), state, p)
         return state

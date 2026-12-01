@@ -29,7 +29,7 @@ from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.experiments import identify
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Call, Observable, Role
+from ....core.types import Array, Call, Observable, Role, check_random_state
 
 DUFFING_A, DUFFING_B, DUFFING_D = 1.0, -1.0, -0.3
 DUFFING_FORCE, DUFFING_FREQUENCY = 0.5, 1.2
@@ -496,7 +496,7 @@ class KoopmanModelPredictiveControlSystem(BaseSystem):
 
     def _fit_problem(self, case: _PlantCase) -> _PredictiveProblem:
         """Return the tracking problem of the plant on the surrogate fitted to its training runs."""
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         dictionary = PolynomialFeatures(3, include_bias=False) if self.dictionary is None else self.dictionary
         surrogate = identify(
             [self._run_training(case, rng) for _ in range(self.n_runs)],

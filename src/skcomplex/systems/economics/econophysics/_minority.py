@@ -19,7 +19,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import IntArray, Role
+from ....core.types import IntArray, Role, check_random_state
 from ...general.agents import ChoiceInteraction, EvolutionInteraction
 from ..common.learning import PayoffLearningInteraction
 
@@ -217,7 +217,7 @@ class MinorityGameInteraction(Interaction):
         """
         state = system.storage.get('game')
         if not isinstance(state, _GameState):
-            state = _GameState(int(system.rng.integers(2**self.memory)))
+            state = _GameState(int(system.random_state.integers(2**self.memory)))
             system.storage['game'] = state
         return state
 
@@ -348,7 +348,7 @@ class MinorityGameSystem(BaseSystem):
         if self.n_agents % 2 == 0:
             error_msg = f'The minority game needs an odd number of agents, got {self.n_agents}.'
             raise ValueError(error_msg)
-        codes = np.random.default_rng(self.random_state).integers(MAX_SEED, size=(2, self.n_agents)).astype(float)
+        codes = check_random_state(self.random_state).integers(MAX_SEED, size=(2, self.n_agents)).astype(float)
         players = MinorityPlayerElement('players', first=codes[0], second=codes[1], n_members=self.n_agents)
         choice = ChoiceInteraction(
             'choice',

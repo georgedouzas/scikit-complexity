@@ -21,7 +21,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 
 
 class FarmerView(AgentViewProtocol, Protocol):
@@ -247,7 +247,7 @@ class HarvestInteraction(Interaction):
         """
         farmers = cast(list[FarmerView], system.get_agents(self.employers))
         harvesters = cast(list[HarvesterView], system.get_agents(self.workers))
-        rng = system.rng
+        rng = system.random_state
         for farmer in farmers:
             farmer.employed = 0.0
         self._hire(farmers, harvesters, rng)
@@ -344,7 +344,7 @@ class AjanisChoiceSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         employers = FarmerElement(
             'employers',
             wage=1.0 + rng.random(self.n_employers),

@@ -22,7 +22,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role
+from ....core.types import Array, Observable, Role, check_random_state
 
 NAND = (2, 0b0111)
 FALSE = (0, 0)
@@ -150,7 +150,7 @@ class InventionInteraction(Interaction):
 
         The circuit wires technologies of the pool.
         """
-        rng = system.rng
+        rng = system.random_state
         n_inputs = int(rng.integers(1, int(system.get_parameter('max_inputs')) + 1))
         n_parts = int(rng.integers(2, int(system.get_parameter('max_components')) + 1))
         signals, cost = InventionInteraction._get_input_signals(n_inputs), 0
@@ -271,7 +271,7 @@ class RedesignInteraction(Interaction):
         proposal, changed = RedesignInteraction._get_components(
             cost,
             np.asarray(self.dependencies, dtype=float),
-            system.rng,
+            system.random_state,
         )
         if proposal.sum() >= cost.sum():
             return
@@ -408,7 +408,7 @@ class NkTechnologySystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         dependencies = self._get_design_structure(self.n_components, self.d, rng)
         components = PartElement('components', cost=rng.random(self.n_components), n_members=self.n_components)
         self.system_ = System(

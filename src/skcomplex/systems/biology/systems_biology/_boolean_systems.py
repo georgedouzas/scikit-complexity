@@ -23,7 +23,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 from ..common.networks import BooleanNodeElement
 from .types import Rule
 
@@ -523,7 +523,7 @@ class NoisyBooleanNetworkSystem(BaseSystem):
             The noise, the probability of a flip.
 
         random_state:
-            The seed of the inputs.
+            The seed or the generator of the inputs.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -558,7 +558,7 @@ class NoisyBooleanNetworkSystem(BaseSystem):
         *,
         k: int = 3,
         eta: float = 0.1,
-        random_state: int | None = 0,
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -580,7 +580,7 @@ class NoisyBooleanNetworkSystem(BaseSystem):
         if self.k % 2 == 0:
             error_msg = f'The number of inputs must be odd so that the majority is defined, not {self.k}.'
             raise ValidationError(error_msg)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         inputs = np.zeros((self.n, self.n))
         for node in range(self.n):
             inputs[node, rng.choice(np.delete(np.arange(self.n), node), size=self.k, replace=False)] = 1.0

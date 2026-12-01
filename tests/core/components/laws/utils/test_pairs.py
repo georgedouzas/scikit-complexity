@@ -15,7 +15,7 @@ from skcomplex.core.systems import System
 
 def _count(system):
     """Count every pair of buyers and sellers of the step on both members."""
-    for buyer, seller in pairs(system.get_agents('buyers'), system.get_agents('sellers'), system.rng):
+    for buyer, seller in pairs(system.get_agents('buyers'), system.get_agents('sellers'), system.random_state):
         buyer.paired += 1
         seller.paired += 1
 
@@ -23,7 +23,7 @@ def _count(system):
 def _count_partners(system):
     """Count every pair of traders of the step, chosen as partners by score, on its second member."""
     traders = system.get_agents('traders')
-    for _, second in pairs(traders, None, system.rng, 'partners', choice='score', score=lambda a, b: b.paired):
+    for _, second in pairs(traders, None, system.random_state, 'partners', choice='score', score=lambda a, b: b.paired):
         second.paired += 1
 
 

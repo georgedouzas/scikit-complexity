@@ -19,7 +19,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 
 TAKEOVER = 3
 KEEP = 2
@@ -177,7 +177,7 @@ class EmploymentTakeoverSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         rows, columns = np.indices((self.size, self.size))
         employers = ((rows + columns) % 2 == 0).astype(float)
         colours = np.zeros((self.size, self.size))

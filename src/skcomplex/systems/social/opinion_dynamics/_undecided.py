@@ -23,7 +23,7 @@ from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Quantity
+from ....core.types import Observable, Quantity, check_random_state
 
 
 @runtime_checkable
@@ -210,7 +210,7 @@ class ThreeStateOpinionSystem(BaseSystem):
         total = sum(neighbor.opinion for neighbor in voter.get_neighbors() if isinstance(neighbor, UndecidedView))
         against = ThreeStateOpinionSystem._get_logistic_half(-voter.sensitivity * total)
         support = ThreeStateOpinionSystem._get_logistic_half(voter.sensitivity * total)
-        draw = float(system.rng.random())
+        draw = float(system.random_state.random())
         if draw < against:
             return -1.0
         return 1.0 if draw < against + support else 0.0
@@ -219,7 +219,7 @@ class ThreeStateOpinionSystem(BaseSystem):
     def _vote(system: SystemViewProtocol) -> None:
         """Let every voter redraw its opinion, one after the other in a new random order."""
         voters = list(system.get_agents('target'))
-        for index in system.rng.permutation(len(voters)):
+        for index in system.random_state.permutation(len(voters)):
             voter = voters[int(index)]
             if voter.alive and isinstance(voter, UndecidedView):
                 voter.opinion = ThreeStateOpinionSystem._redraw(voter, system)
@@ -227,7 +227,7 @@ class ThreeStateOpinionSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         graph = nx.random_regular_graph(self.degree, self.n_agents, seed=int(rng.integers(2**31)))
         voters = UndecidedElement(
             'voters',

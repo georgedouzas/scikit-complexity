@@ -20,7 +20,7 @@ from ....core.components.laws.utils import reduction, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 from ..common.oscillators import order_parameter
 
 
@@ -218,7 +218,7 @@ class WinfreeSystem(BaseSystem):
             The half width of the interval of natural frequencies around 1.
 
         random_state:
-            The seed of the initial phases.
+            The seed or the generator of the initial phases.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -251,7 +251,7 @@ class WinfreeSystem(BaseSystem):
         *,
         K: float = 0.5,
         spread: float = 0.1,
-        random_state: int = 0,
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -271,7 +271,7 @@ class WinfreeSystem(BaseSystem):
         """
         super()._prepare(context)
         values = {
-            'theta': np.random.default_rng(self.random_state).uniform(0, 2 * np.pi, self.n_oscillators),
+            'theta': check_random_state(self.random_state).uniform(0, 2 * np.pi, self.n_oscillators),
             'omega': np.linspace(1 - self.spread, 1 + self.spread, self.n_oscillators),
         }
         self.system_ = System(
@@ -306,7 +306,7 @@ class MirolloStrogatzSystem(BaseSystem):
             The strength of a pulse.
 
         random_state:
-            The seed of the initial charges.
+            The seed or the generator of the initial charges.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -338,7 +338,7 @@ class MirolloStrogatzSystem(BaseSystem):
         S: float = 2.0,
         gamma: float = 1.0,
         epsilon: float = 0.1,
-        random_state: int = 0,
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -358,7 +358,7 @@ class MirolloStrogatzSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        charges = np.random.default_rng(self.random_state).uniform(0.0, 1.0, self.n_oscillators)
+        charges = check_random_state(self.random_state).uniform(0.0, 1.0, self.n_oscillators)
         self.system_ = System(
             self.label,
             elements=[IntegrateAndFireOscillatorElement('oscillators', x=charges, n_members=self.n_oscillators)],

@@ -353,10 +353,10 @@ class WordKernel(BaseKernel):
 
         The rewrite reads the parameters and the random stream.
         """
-        if inputs is None or inputs.rng is None:
+        if inputs is None or inputs.random_state is None:
             error_msg = f'Word {self.path!r} rewrites at a state with a random stream, but got {inputs!r}.'
             raise RewritingError(error_msg)
-        self.values_ = self._rewrite(self.values_, inputs.p, inputs.rng)
+        self.values_ = self._rewrite(self.values_, inputs.p, inputs.random_state)
 
     def _get_initial(self, values: npt.NDArray[np.float64]) -> WordStructure:
         """Return the word at generation 0, the axiom with its geometry."""

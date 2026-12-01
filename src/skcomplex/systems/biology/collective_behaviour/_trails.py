@@ -21,7 +21,7 @@ from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array
+from ....core.types import Array, check_random_state
 from ...general.agents import BirthDeathInteraction, MovementInteraction
 
 TRAIL = 'land/ground.V'
@@ -296,7 +296,7 @@ class ActiveWalkersSystem(BaseSystem):
             return {}
         here = cast('tuple[int, int]', walker.location)
         goals = [corner for corner in self._get_corners(round(walker.width), round(walker.height)) if corner != here]
-        goal_x, goal_y = goals[int(system.rng.integers(len(goals)))]
+        goal_x, goal_y = goals[int(system.random_state.integers(len(goals)))]
         return {'goal_x': float(goal_x), 'goal_y': float(goal_y)}
 
     @staticmethod
@@ -349,7 +349,7 @@ class ActiveWalkersSystem(BaseSystem):
         heading = goal / max(float(np.hypot(*goal)), 1e-12) + walker.attraction * slope
         alignment = steps @ heading / (lengths * max(float(np.hypot(*heading)), 1e-12))
         weights = np.exp(walker.directedness * (alignment - alignment.max()))
-        return cells[int(system.rng.choice(len(cells), p=weights / weights.sum()))]
+        return cells[int(system.random_state.choice(len(cells), p=weights / weights.sum()))]
 
     @staticmethod
     def _has_stepped(walker: AgentViewProtocol, cell: object, system: SystemViewProtocol) -> bool:
@@ -385,7 +385,7 @@ class ActiveWalkersSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         corners = self._get_corners(self.size, self.size)
         starts = rng.integers(len(corners), size=self.n_walkers)
         goals = [corners[(start + 1 + int(rng.integers(len(corners) - 1))) % len(corners)] for start in starts]

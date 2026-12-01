@@ -19,6 +19,7 @@ Python function in a law, and an `Observable` names a number a run records. A `S
 
 import functools
 import math
+import numbers
 import pickle
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -83,8 +84,8 @@ class Call:
             depend on the label of the component or the system that holds it. It takes no `arguments`.
 
         random:
-            Whether to pass the random generator of the run as the keyword argument `rng`, so that one seed repeats
-            the run.
+            Whether to pass the random generator of the run as the keyword argument `random_state`, so that one seed
+            repeats the run.
 
         vectorized:
             Whether to call the function once per evaluation with one array per argument, instead of once per member
@@ -1042,3 +1043,40 @@ class Tensor:
                 f'but it is {self.symmetry!r}.'
             )
             raise ValidationError(error_msg)
+
+
+def check_random_state(random_state: int | np.random.Generator | None) -> np.random.Generator:
+    """Return the NumPy generator of a random state.
+
+    A generator is returned as it is, so its draws go on where they stopped, a seed starts a new generator, so the
+    same seed gives the same draws, and `None` starts one from fresh entropy. Every `random_state` of the library reads
+    its value with it, the noise of a market, the infections of an epidemic, and the spins of a magnet alike, as
+    `check_random_state` of scikit-learn does.
+
+    Read more in the user guide, under Run experiments.
+
+    Args:
+        random_state:
+            The seed, the generator, or `None` for fresh entropy.
+
+    Returns:
+        generator:
+            The generator.
+
+    Raises:
+        ValidationError:
+            The random state is neither a whole number, a generator, nor `None`.
+
+    Examples:
+        >>> from skcomplex.core.types import check_random_state
+        >>> float(check_random_state(0).random()) == float(check_random_state(0).random())
+        True
+    """
+    if isinstance(random_state, np.random.Generator):
+        return random_state
+    if random_state is None or (isinstance(random_state, numbers.Integral) and not isinstance(random_state, bool)):
+        return np.random.default_rng(random_state)
+    error_msg = (
+        f'A random state is a seed, a NumPy generator, or None, such as random_state=0, but it is {random_state!r}.'
+    )
+    raise ValidationError(error_msg)

@@ -21,6 +21,7 @@ from ..engine.solvers import BaseSolver
 from ..enums import ExecutorKind
 from ..errors import ExperimentError, ValidationError
 from ..systems import BaseSystem
+from ..types import check_random_state
 from .types import Metric, SystemSource
 
 LOGGER = logging.getLogger('skcomplex')
@@ -30,7 +31,7 @@ LEVELS = (logging.WARNING, logging.INFO, logging.DEBUG)
 def build_system(
     source: SystemSource,
     arguments: Mapping[str, object],
-    random_state: int | None = None,
+    random_state: int | np.random.Generator | None = None,
 ) -> BaseSystem:
     """Return a copy of the system of a source with parameters set.
 
@@ -50,7 +51,7 @@ def build_system(
             The parameters by name.
 
         random_state:
-            The seed of the copy, or `None` to keep the seed of the system.
+            The seed or the generator of the copy, or `None` to keep the seed of the system.
 
     Returns:
         system:
@@ -120,10 +121,10 @@ def takes_seed(system: BaseSystem) -> bool:
     return 'random_state' in system.get_params(deep=False)
 
 
-def get_seeds(random_state: int | None, n: int) -> list[int]:
+def get_seeds(random_state: int | np.random.Generator | None, n: int) -> list[int]:
     """Return the seeds of the runs of an experiment.
 
-    They are spawned from `np.random.SeedSequence(random_state)` in a fixed order, so the runs are independent, a seed
+    They are spawned from the generator of the random state in a fixed order, so the runs are independent, a seed
     gives the same seeds every time, and they do not depend on the executor. Every experiment seeds its runs, its draws,
     and the libraries it calls with them, for an epidemic, a market, or a magnet alike.
 
@@ -131,7 +132,7 @@ def get_seeds(random_state: int | None, n: int) -> list[int]:
 
     Args:
         random_state:
-            The seed of the experiment, or `None` for fresh entropy.
+            The seed or the generator of the experiment, or `None` for fresh entropy.
 
         n:
             The number of seeds.
@@ -148,7 +149,8 @@ def get_seeds(random_state: int | None, n: int) -> list[int]:
         >>> get_seeds(0, 2) == get_seeds(0, 2)
         True
     """
-    return [int(child.generate_state(1)[0]) for child in np.random.SeedSequence(random_state).spawn(n)]
+    children = check_random_state(random_state).spawn(n)
+    return [int(child.bit_generator.seed_seq.generate_state(1)[0]) for child in children]
 
 
 def map_calls[Argument, Value](
@@ -448,7 +450,7 @@ def simulate_system(
     until: float | None,
     *,
     dt: float | None = None,
-    random_state: int | None = None,
+    random_state: int | np.random.Generator | None = None,
     initial_state: Mapping[str, object] | None = None,
     schedule: Mapping[str, Callable[[float], npt.ArrayLike]] | None = None,
     replay: TrajectoryResult | None = None,
@@ -473,7 +475,7 @@ def simulate_system(
             The time between frames, or `None` for the tuned one.
 
         random_state:
-            The seed of the run, or `None` for the seed of the system.
+            The seed or the generator of the run, or `None` for the seed of the system.
 
         initial_state:
             The initial values by dotted state path, or `None` for those of the system.

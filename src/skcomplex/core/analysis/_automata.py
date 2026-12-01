@@ -27,7 +27,7 @@ from ..engine.compile._pass_compiler import PassCompiler
 from ..engine.problems import CompositeSystem, DeclaredElement, GroupElement
 from ..errors import AnalysisError
 from ..systems import System
-from ..types import Call, Indices, IntArray, Subshift
+from ..types import Call, Indices, IntArray, Subshift, check_random_state
 from ._base import _check_choice, _composite, _get_kind_params, _get_system, _validate_source
 from ._utils import load_module
 from .types import DataSource
@@ -980,7 +980,7 @@ def _garden_of_eden(
         configurations, codes = _images(automaton)
         missing = np.setdiff1d(np.arange(states**automaton.size), codes)
         return configurations[missing[0]] if missing.size else None
-    rng = np.random.default_rng(random_state)
+    rng = check_random_state(random_state)
     for _ in range(tries):
         target = rng.integers(states, size=automaton.size)
         if _preimage(automaton, target, sites) is None:
@@ -1563,7 +1563,7 @@ def _sample(
 
     The chain makes single-cell moves that keep it admissible.
     """
-    rng = np.random.default_rng(random_state)
+    rng = check_random_state(random_state)
     size = _size_of(space)
     values = (
         np.zeros(size, dtype=np.int64) if configuration is None else np.asarray(configuration, dtype=np.int64).copy()

@@ -22,7 +22,7 @@ from ....core.components.laws.utils import neighbors, where
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MetropolisSolver
-from ....core.types import Indices, Observable, Period, Role
+from ....core.types import Indices, Observable, Period, Role, check_random_state
 from ..common.spins import IsingSamplingInteraction, IsingSpinElement, SpinSamplingInteraction
 
 
@@ -297,7 +297,7 @@ class IsingSystem(systems.BaseSystem):
         spins = (
             np.ones(shape)
             if self.initial == 'up'
-            else np.random.default_rng(self.random_state).choice([-1.0, 1.0], size=shape)
+            else check_random_state(self.random_state).choice([-1.0, 1.0], size=shape)
         )
         space = LatticeSpace(shape)
         if not self.observables:
@@ -409,7 +409,7 @@ class PottsSystem(systems.BaseSystem):
         """
         super()._prepare(context)
         shape = IsingSystem._get_square(self.size)
-        colors = np.random.default_rng(self.random_state).integers(0, self.q, size=shape).astype(float)
+        colors = check_random_state(self.random_state).integers(0, self.q, size=shape).astype(float)
         space = LatticeSpace(shape)
         if not self.observables:
             self.observables_ = (
@@ -518,7 +518,7 @@ class XYSystem(systems.BaseSystem):
         """
         super()._prepare(context)
         shape = IsingSystem._get_square(self.size)
-        angles = np.random.default_rng(self.random_state).uniform(0, 2 * np.pi, size=shape)
+        angles = check_random_state(self.random_state).uniform(0, 2 * np.pi, size=shape)
         space = LatticeSpace(shape)
         if not self.observables:
             self.observables_ = (

@@ -17,7 +17,7 @@ from ....core.components.spaces import ContinuousSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 from ...general.elements import PointElement
 
 NEIGHBOURS = 10
@@ -432,7 +432,7 @@ class ManyBodyAlignmentSwarmSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         spacing = (np.pi * self.R**2 / NEIGHBOURS) ** (1 / self.dimension)
         sides = int(np.ceil(self.size ** (1 / self.dimension)))
         sites = np.stack(np.meshgrid(*[np.arange(sides)] * self.dimension, indexing='ij'), axis=-1)

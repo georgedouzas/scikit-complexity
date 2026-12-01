@@ -388,7 +388,7 @@ class ImitationInteraction(Interaction):
 
         It returns `None` for the agent to keep its own.
         """
-        rng = system.rng
+        rng = system.random_state
         if self.rule == 'majority':
             counts = [sum(getattr(other, self.state) == option for other in neighbours) for option in self.options]
             leaders = np.flatnonzero(np.asarray(counts) == max(counts))
@@ -418,7 +418,7 @@ class ImitationInteraction(Interaction):
         neighbours = [other for other in agent.get_neighbors(layer=self.layer) if other.group in groups]
         given = self._get_argument('probability') is not None
         probability = self._get_parameter_value('probability', system) if given else 1.0
-        if not neighbours or system.rng.random() >= probability:
+        if not neighbours or system.random_state.random() >= probability:
             return None
         return self._choose(agent, neighbours, system)
 

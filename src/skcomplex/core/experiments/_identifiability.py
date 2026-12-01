@@ -16,7 +16,7 @@ import pypesto.profile
 
 from .._tags import ExperimentTags, Tags, carry_tags
 from ..errors import ValidationError
-from ..types import Array
+from ..types import Array, check_random_state
 from ._calibration import _CalibrationObjective, _check_priors, _check_settings, _series_of, calibrate
 from ._runs import _check_count, _check_source
 from ._utils import _check_experiment, check_executor, get_method_params, get_seeds, map_calls, set_verbosity
@@ -106,7 +106,7 @@ def _get_profiles(
     objective: _CalibrationObjective,
     level: float,
     n_starts: int,
-    random_state: int,
+    random_state: int | np.random.Generator | None,
 ) -> IdentifiabilityResult:
     """Return the profile likelihood of every parameter with pyPESTO.
 
@@ -119,7 +119,7 @@ def _get_profiles(
     width = high - low
     function = pypesto.Objective(fun=lambda unit: -objective.log_likelihood(low + unit * width))
     gradient = pypesto.objective.FD(function, delta_fun=FD_STEP)
-    starts = np.random.default_rng(random_state).random((n_starts, low.size))
+    starts = check_random_state(random_state).random((n_starts, low.size))
     problem = pypesto.Problem(
         gradient,
         np.zeros(low.size),
@@ -164,7 +164,7 @@ def _get_refits(
     noise: Sequence[float],
     n_copies: int,
     dt: float | None,
-    random_state: int,
+    random_state: int | np.random.Generator | None,
     executor: str | Executor,
     verbose: int,
 ) -> IdentifiabilityResult:
@@ -214,7 +214,7 @@ def identifiability(
     method: str = 'profile',
     method_params: Mapping[str, object] | None = None,
     dt: float | None = None,
-    random_state: int | None = None,
+    random_state: int | np.random.Generator | None = None,
     executor: str | Executor = 'serial',
     verbose: int = 0,
 ) -> IdentifiabilityResult:
@@ -260,7 +260,7 @@ def identifiability(
             The time between frames, or `None` for the tuned one.
 
         random_state:
-            The seed of the seeds of the start points, the runs, and the noise.
+            The seed or the generator of the seeds of the start points, the runs, and the noise.
 
         executor:
             `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor that runs the refits.

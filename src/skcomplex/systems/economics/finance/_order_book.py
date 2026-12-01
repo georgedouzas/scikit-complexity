@@ -23,7 +23,7 @@ from ....core.components.types import AgentViewProtocol, Pairing
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role
+from ....core.types import Observable, Role, check_random_state
 from ...general.agents import ImitationInteraction
 from ...general.matching import MatchingInteraction
 from ...general.matching.types import Match
@@ -242,7 +242,7 @@ class LimitOrderInteraction(Interaction):
                 fundamental=agent.fundamental,
                 reversion=reversion,
             )
-        expected = max(LOWEST_PRICE, expected * (1 + agent.noise * system.rng.normal()))
+        expected = max(LOWEST_PRICE, expected * (1 + agent.noise * system.random_state.normal()))
         buying = expected > price
         new_bid, new_ask = (expected, 0.0) if buying else (0.0, expected)
         agent.bid = new_bid
@@ -550,7 +550,7 @@ class OrderBookSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         cells = [(x, y) for x in range(self.width) for y in range(self.height)]
         space = LatticeSpace((self.width, self.height), boundary='periodic', metric='manhattan')
         x, y = np.array(cells).T

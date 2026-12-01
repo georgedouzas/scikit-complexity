@@ -15,7 +15,7 @@ from scipy.optimize import brentq
 from ....core.components.spaces import LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, ScipyODESolver
-from ....core.types import Array
+from ....core.types import Array, check_random_state
 from ...general.dynamics import ReactionDiffusionSystem
 from ...general.reactions import ReactionInteraction
 
@@ -132,7 +132,7 @@ class MinProteinSkeletonSystem(ReactionDiffusionSystem):
 
     def _get_states(self) -> dict[str, object]:
         """Return the uniform state with 1% of MinD moved between the cytosol and the membrane."""
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         uniform = self._get_uniform_state(self.total_D, self.total_E)
         values: dict[str, Array] = {name: np.full(self.n_sites, value) for name, value in uniform.items()}
         noise = 0.01 * uniform['md'] * rng.uniform(-1.0, 1.0, self.n_sites)

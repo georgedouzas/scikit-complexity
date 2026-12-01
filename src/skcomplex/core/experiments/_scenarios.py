@@ -7,6 +7,8 @@ from collections.abc import Mapping
 from concurrent.futures import Executor
 from typing import Any
 
+import numpy as np
+
 from .._tags import ExperimentTags, Tags, carry_tags
 from ..errors import ValidationError
 from ._runs import SCENARIO_SETTINGS, _check_source, _run_experiment, _Scenario
@@ -23,7 +25,7 @@ def compare_scenarios(
     scoring: Scoring | None = None,
     until: float | None = None,
     dt: float | None = None,
-    random_state: int | None = None,
+    random_state: int | np.random.Generator | None = None,
     executor: str | Executor = 'serial',
     verbose: int = 0,
 ) -> dict[str, Any]:
@@ -65,8 +67,8 @@ def compare_scenarios(
             The time between frames, or `None` for the tuned one.
 
         random_state:
-            The seed of the seeds of the replicates. Every scenario of a replicate runs with its seed, which becomes
-            the parameter `random_state` of a system that takes one.
+            The seed or the generator of the seeds of the replicates. Every scenario of a replicate runs with its seed,
+            which becomes the parameter `random_state` of a system that takes one.
 
         executor:
             `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor, in the role of `n_jobs`.

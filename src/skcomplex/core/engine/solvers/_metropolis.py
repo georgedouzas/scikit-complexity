@@ -162,9 +162,9 @@ class MetropolisSolver(Solver):
         for _ in range(max(1, math.ceil(until - t - 1e-9))):
             for index in self.problem_.objective_targets:
                 proposal = state.copy()
-                proposal[index] += self.step * self.rng_.standard_normal()
+                proposal[index] += self.step * self.random_state_.standard_normal()
                 proposed, _ = self.evaluate_(proposal, p)
-                if self.rng_.random() < math.exp(min(0.0, -(proposed - energy) / self.temperature)):
+                if self.random_state_.random() < math.exp(min(0.0, -(proposed - energy) / self.temperature)):
                     state, energy = proposal, proposed
         return state
 

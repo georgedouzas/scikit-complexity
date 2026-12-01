@@ -34,12 +34,12 @@ class QuotingInteraction(Interaction):
 
 def _quote_below(agent, system):
     """Quote a random reserve below the value while the requester still requests a unit."""
-    agent.reserve = system.rng.uniform(0, agent.value) if agent.quantity > 0 else 0.0
+    agent.reserve = system.random_state.uniform(0, agent.value) if agent.quantity > 0 else 0.0
 
 
 def _quote_above(agent, system):
     """Quote a random reserve above the value while the provider still provides a unit."""
-    agent.reserve = system.rng.uniform(agent.value, 200) if agent.quantity > 0 else 200.0
+    agent.reserve = system.random_state.uniform(agent.value, 200) if agent.quantity > 0 else 200.0
 
 
 def _auction(size, rng):

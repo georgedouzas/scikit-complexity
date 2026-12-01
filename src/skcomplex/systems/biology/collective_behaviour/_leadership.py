@@ -22,7 +22,7 @@ from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role
+from ....core.types import Array, Observable, Role, check_random_state
 from ...general.agents import MovementInteraction
 from ._zones import ZoneCouplingInteraction
 
@@ -382,7 +382,7 @@ class CouzinLeadershipSystem(BaseSystem):
 
         The noise has the standard deviation `noise`.
         """
-        return float(system.rng.normal(0.0, agent.noise))
+        return float(system.random_state.normal(0.0, agent.noise))
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the Couzin shoal.
@@ -392,7 +392,7 @@ class CouzinLeadershipSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         radius = 5.0 * np.sqrt(rng.uniform(0.0, 1.0, self.n_fish))
         place = rng.uniform(0.0, 2 * math.pi, self.n_fish)
         headings = rng.uniform(0.0, 2 * math.pi, self.n_fish)

@@ -41,7 +41,7 @@ from ..engine.types import TracedArray, TracedFunction
 from ..enums import CalibrationMethodKind, FormKind, LossKind
 from ..errors import SkcomplexError, ValidationError
 from ..systems import BaseSystem
-from ..types import Array
+from ..types import Array, check_random_state
 from ._designs import _check_bounds
 from ._runs import _check_count, _check_source
 from ._utils import (
@@ -210,7 +210,7 @@ class _CalibrationObjective:
         *,
         seeds: Sequence[int] = (0,),
         dt: float | None = None,
-        random_state: int | None = None,
+        random_state: int | np.random.Generator | None = None,
         recorded: TrajectoryResult | None = None,
         summary: Summary | None = None,
         executor: str | Executor = 'serial',
@@ -246,7 +246,11 @@ class _CalibrationObjective:
         high = np.asarray([prior.ppf(upper) for prior, (_, upper) in zip(self.priors.values(), quantiles, strict=True)])
         return low.astype(float), high.astype(float)
 
-    def build(self, values: Sequence[float] | Array, random_state: int | None = None) -> BaseSystem:
+    def build(
+        self,
+        values: Sequence[float] | Array,
+        random_state: int | np.random.Generator | None = None,
+    ) -> BaseSystem:
         """Return the candidate system of a parameter vector and a seed."""
         return build_system(self.source, dict(zip(self.names, map(float, values), strict=True)), random_state)
 
@@ -444,7 +448,7 @@ class _CalibrationObjective:
         if not self.series:
             empty: dict[str, Array] = {}
             return {'q05': empty, 'q50': empty, 'q95': empty, 'coverage': float('nan')}
-        rng = np.random.default_rng(random_state)
+        rng = check_random_state(random_state)
         chosen = rng.choice(len(samples), size=min(len(samples), PREDICTIVE_DRAWS), p=weights)
         observed = self.observed
         runs = []
@@ -676,7 +680,7 @@ def _fit_abc(
     priors = pyabc.Distribution(
         **{name: pyabc.RV(prior.dist.name, *prior.args, **prior.kwds) for name, prior in objective.priors.items()},
     )
-    rng = np.random.default_rng(random_state)
+    rng = check_random_state(random_state)
 
     def model(parameters: Mapping[str, float]) -> dict[str, float]:
         seed = int(rng.integers(SEED_LIMIT))
@@ -905,7 +909,7 @@ def calibrate(
     scoring: Mapping[str, Metric] | None = None,
     replicates: int = 1,
     dt: float | None = None,
-    random_state: int | None = None,
+    random_state: int | np.random.Generator | None = None,
     executor: str | Executor = 'serial',
     verbose: int = 0,
 ) -> CalibrationResult:
@@ -974,7 +978,7 @@ def calibrate(
             The time between frames, or `None` for the tuned one.
 
         random_state:
-            The seed of the seeds of the runs and of the method.
+            The seed or the generator of the seeds of the runs and of the method.
 
         executor:
             `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor of the runs of every evaluation

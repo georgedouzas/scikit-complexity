@@ -214,7 +214,7 @@ class HypergraphRandomWalkSystem(BaseSystem):
             The node the walker starts at.
 
         random_state:
-            The seed of the random hypergraph.
+            The seed or the generator of the random hypergraph.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -246,7 +246,7 @@ class HypergraphRandomWalkSystem(BaseSystem):
         hypergraph: xgi.Hypergraph | None = None,
         *,
         source: int = 0,
-        random_state: int = 0,
+        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',

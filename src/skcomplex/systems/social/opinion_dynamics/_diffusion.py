@@ -22,7 +22,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Role, check_random_state
 from ...general.agents import MovementInteraction
 
 MODES = ('infection', 'influence')
@@ -333,7 +333,7 @@ class InfluentialsSystem(BaseSystem):
         for neighbor in (item for item in agent.get_neighbors() if isinstance(item, BelieverView)):
             weights = np.asarray(neighbor.belief, dtype=np.float64)
             levels = np.flatnonzero(weights == weights.max())
-            belief[levels[int(system.rng.integers(len(levels)))]] += agent.learning * neighbor.influence
+            belief[levels[int(system.random_state.integers(len(levels)))]] += agent.learning * neighbor.influence
         return belief
 
     @staticmethod
@@ -350,7 +350,7 @@ class InfluentialsSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         size = self.width * self.height
         belief = rng.integers(0, 5, (size, N_LEVELS)).astype(float)
         belief[:, PASSIONATE] += float(self.news_report)
@@ -461,14 +461,14 @@ class ThresholdAdoptionSystem(BaseSystem):
 
         It is wrapped on a square torus.
         """
-        angle = system.rng.uniform(0, 2 * np.pi)
+        angle = system.random_state.uniform(0, 2 * np.pi)
         position = np.asarray(agent.location, dtype=float) + np.array([np.cos(angle), np.sin(angle)])
         return np.mod(position, size)
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         drawn = (
             rng.uniform(1, 100, self.n_agents)
             if self.thresholds == 'uniform'

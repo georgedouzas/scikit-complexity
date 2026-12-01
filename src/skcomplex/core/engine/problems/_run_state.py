@@ -31,7 +31,7 @@ class RunState:
         p:
             The parameter vector, extended with the reductions or the draws when a kernel reads them.
 
-        rng:
+        random_state:
             The random number generator of the run, or `None` for a kernel that draws nothing.
 
         source:
@@ -50,5 +50,5 @@ class RunState:
     t: float
     x: Array
     p: Array
-    rng: np.random.Generator | None = None
+    random_state: np.random.Generator | None = None
     source: Mapping[str, Array] | None = None

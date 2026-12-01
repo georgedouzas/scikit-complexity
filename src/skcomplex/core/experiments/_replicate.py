@@ -160,7 +160,7 @@ def _run_replicated(
     values: Mapping[str, npt.ArrayLike],
     until: float | None,
     dt: float | None,
-    random_state: int | None,
+    random_state: int | np.random.Generator | None,
 ) -> tuple[TrajectoryResult, System]:
     """Return one run of a replicated system, and the prepared original.
 
@@ -180,7 +180,7 @@ def _run_replicated(
             The time between frames, or `None` for the tuned one.
 
         random_state:
-            The seed of the run.
+            The seed or the generator of the run.
 
     Returns:
         trajectory:

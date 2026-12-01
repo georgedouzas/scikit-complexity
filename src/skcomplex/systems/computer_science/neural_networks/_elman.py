@@ -18,7 +18,7 @@ from ....core.components.laws.utils import reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, GradientDescentSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role
+from ....core.types import Array, Observable, Role, check_random_state
 
 TRAINED = ('input.D', 'recurrence.A', 'readout.W', 'hidden.b', 'outputs.c')
 WEIGHT_SCALE = 0.5
@@ -384,7 +384,7 @@ class ElmanNetworkSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the network and the solver that teaches it the temporal XOR stream."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         data = self._get_dataset(self._get_temporal_xor(self.n_bits, rng), self.window)
         net = System(
             'net',

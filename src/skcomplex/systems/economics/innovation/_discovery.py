@@ -233,7 +233,7 @@ class TriggeringInteraction(Interaction):
         weights = np.asarray([ball.count for ball in own] + [1.0] * len(social), dtype=float)
         if not colors:
             return
-        chosen = colors[int(system.rng.choice(len(colors), p=weights / weights.sum()))]
+        chosen = colors[int(system.random_state.choice(len(colors), p=weights / weights.sum()))]
         agent.color = chosen
         agent.novel = float(not any(ball.color == chosen and ball.drawn for ball in own))
 

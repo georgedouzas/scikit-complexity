@@ -21,7 +21,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Role, check_random_state
 from .types import Window
 
 MANDELBROT_WINDOW: Window = (-2.2, 0.8, -1.2, 1.2)
@@ -435,7 +435,7 @@ class InverseJuliaSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the points and their random inverse map."""
         super()._prepare(context)
-        rng = np.random.default_rng(self.random_state)
+        rng = check_random_state(self.random_state)
         start = rng.uniform(-1.0, 1.0, self.n_points) + 1j * rng.uniform(-1.0, 1.0, self.n_points)
         inverse = InverseJuliaInteraction('inverse', target='points', omega=complex(self.omega), p=self.p)
         self.system_ = System(

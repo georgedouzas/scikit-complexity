@@ -343,7 +343,7 @@ class Solver(BaseSolver[Problem]):
         for recorder in self.problem_.activities:
             if first and recorder.steps_:
                 continue
-            self.locator_.records.extend(recorder.apply(RunState(t, x, p, self.rng_)).values_)
+            self.locator_.records.extend(recorder.apply(RunState(t, x, p, self.random_state_)).values_)
 
     @staticmethod
     def _warm_loops(accelerated: _Accelerated, x: Array, p: Array, drawn: tuple[np.random.Generator, ...]) -> None:
@@ -401,7 +401,7 @@ class Solver(BaseSolver[Problem]):
         self.locator_ = _EventLocator(problem)
         for recorder in problem.activities:
             recorder.prepare()
-        self.renewals_ = _RenewalClock(problem, self.rng_, self.locator_) if problem.renewals else None
+        self.renewals_ = _RenewalClock(problem, self.random_state_, self.locator_) if problem.renewals else None
         self.history_: _History | None = None
         step = getattr(self, 'dt', None)
         limit = problem.stable_step

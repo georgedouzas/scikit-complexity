@@ -14,7 +14,7 @@ from sklearn.metrics import normalized_mutual_info_score
 
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..errors import AnalysisError
-from ..types import Array
+from ..types import Array, check_random_state
 from ._base import _check_choice, _get_kind_params, _read_networks, _validate_source
 from ._fit import fit_law
 from ._utils import load_module
@@ -192,7 +192,7 @@ def network_measures(
     *,
     kind: str = 'summary',
     kind_params: Mapping[str, object] | None = None,
-    random_state: int | None = None,
+    random_state: int | np.random.Generator | None = None,
 ) -> NetworkMeasuresResult:
     """Return measures of a graph or of the network of every frame of a trajectory.
 
@@ -243,7 +243,7 @@ def network_measures(
             diameter then a lower bound by the two sweep method, or `None` for the exact values.
 
         random_state:
-            The seed of the Louvain method and of the sampled sources of the summary.
+            The seed or the generator of the Louvain method and of the sampled sources of the summary.
 
     Returns:
         result:
@@ -335,7 +335,7 @@ def _check_params(kind: str, params: dict[str, Any]) -> None:
 def _detect_communities(
     graphs: list[nx.Graph],
     params: dict[str, Any],
-    random_state: int | None,
+    random_state: int | np.random.Generator | None,
 ) -> NetworkMeasuresResult:
     """Return the communities of every frame, their modularity, and their agreement."""
     found = [
@@ -416,7 +416,7 @@ def _summarize(
     graphs: list[nx.Graph],
     measures: tuple[str, ...],
     samples: int | None,
-    random_state: int | None,
+    random_state: int | np.random.Generator | None,
 ) -> NetworkMeasuresResult:
     """Return the chosen summary measures of every frame, with the others `None`."""
     rows = [_summary(graph, measures, samples, random_state) for graph in graphs]
@@ -449,7 +449,7 @@ def _summary(
     graph: nx.Graph,
     measures: tuple[str, ...] = SUMMARY_MEASURES,
     samples: int | None = None,
-    random_state: int | None = None,
+    random_state: int | np.random.Generator | None = None,
 ) -> dict[str, float | int | list[int]]:
     """Return the chosen summary measures of a network.
 
@@ -476,7 +476,7 @@ def _summary(
     return row
 
 
-def _paths(largest: nx.Graph, samples: int | None, random_state: int | None) -> tuple[float, int]:
+def _paths(largest: nx.Graph, samples: int | None, random_state: int | np.random.Generator | None) -> tuple[float, int]:
     """Return the mean shortest path length and the diameter of a connected graph.
 
     With fewer samples than nodes, the mean is over the paths from that many seeded sources, and the diameter is the
@@ -488,7 +488,7 @@ def _paths(largest: nx.Graph, samples: int | None, random_state: int | None) -> 
     if samples is None or samples >= size:
         return float(nx.average_shortest_path_length(largest)), int(nx.diameter(largest))
     nodes = list(largest)
-    sources = np.random.default_rng(random_state).choice(size, size=samples, replace=False)
+    sources = check_random_state(random_state).choice(size, size=samples, replace=False)
     total = sum(sum(nx.single_source_shortest_path_length(largest, nodes[index]).values()) for index in sources)
     return float(total / (samples * (size - 1))), int(nx.approximation.diameter(largest, seed=random_state))
 
@@ -629,7 +629,7 @@ def _communities(
     method: str,
     *,
     reference: Sequence[object] | str | None,
-    random_state: int | None,
+    random_state: int | np.random.Generator | None,
     weight: str | None,
     n_communities: int | None,
 ) -> tuple[npt.NDArray[np.int64], float, float | None]:

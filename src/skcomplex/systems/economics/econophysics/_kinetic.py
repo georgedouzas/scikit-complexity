@@ -128,8 +128,8 @@ class DebtExchangeInteraction(Interaction):
                 The system view of the trades.
         """
         traders = system.get_agents('target')
-        found = cast(Pairs, list(pairs(traders, traders, system.rng, 'partners')))
-        for index in system.rng.permutation(len(found)):
+        found = cast(Pairs, list(pairs(traders, traders, system.random_state, 'partners')))
+        for index in system.random_state.permutation(len(found)):
             payer, payee = found[int(index)]
             if payer.alive and payee.alive and payer.wealth - self.amount >= -self.debt:
                 transfer(payer, payee, self.amount, 'wealth')
@@ -197,15 +197,15 @@ class SavingExchangeInteraction(Interaction):
                 The system view of the trades.
         """
         traders = system.get_agents('target')
-        found = cast(Pairs, list(pairs(traders, traders, system.rng, 'partners')))
-        for index in system.rng.permutation(len(found)):
+        found = cast(Pairs, list(pairs(traders, traders, system.random_state, 'partners')))
+        for index in system.random_state.permutation(len(found)):
             first, second = found[int(index)]
             if first.alive and second.alive:
                 transfer(first, second, self._get_amount(first, second, system), 'wealth')
 
     def _get_amount(self, first: SavingTraderView, second: SavingTraderView, system: SystemViewProtocol) -> float:
         """Return the wealth the first trader transfers to the second, of either sign."""
-        share = float(system.rng.random())
+        share = float(system.random_state.random())
         return (1 - self.saving) * (first.wealth - share * (first.wealth + second.wealth))
 
 
