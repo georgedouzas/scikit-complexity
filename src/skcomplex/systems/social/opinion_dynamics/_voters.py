@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
@@ -23,7 +23,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, IntArray, Role, check_random_state
+from ....core.types import Array, IntArray, Observable, Role, check_random_state
 
 MAJORITY = 5
 UPDATES = ('random-sequential', 'single')
@@ -375,11 +375,23 @@ class MajorityRuleSystem(BaseSystem):
         density:
             The probability that a voter starts with opinion 1.
 
-        random_state:
-            The seed or generator of the initial opinions.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -393,28 +405,38 @@ class MajorityRuleSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import MajorityRuleSystem
-        >>> MajorityRuleSystem((10, 10)).prepare().system_.elements[0].opinion.size
+        >>> MajorityRuleSystem(shape=(10, 10), random_state=0).prepare().system_.elements[0].opinion.size
         100
     """
 
     _topics = ('lattice', 'opinion', 'voting')
-    until = 50
-    dt = 1
 
     def __init__(
         self,
-        shape: Sequence[int] = (100, 100),
         *,
+        shape: Sequence[int] = (100, 100),
         density: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape = shape
         self.density = density
-        self.random_state = random_state
 
     @staticmethod
     def _get_random_cells(
@@ -459,11 +481,23 @@ class VoterSystem(BaseSystem):
         update:
             `'random-sequential'` for a sweep of every voter per step, or `'single'` for one voter drawn per step.
 
-        random_state:
-            The seed or generator of the opinions.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -481,33 +515,44 @@ class VoterSystem(BaseSystem):
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.social.opinion_dynamics import VoterSystem
-        >>> VoterSystem(nx.cycle_graph(8), random_state=0).prepare().system_.elements[0].n_members
+        >>> VoterSystem(graph=nx.cycle_graph(8), random_state=0).prepare().system_.elements[0].n_members
         8
-        >>> system = VoterSystem(nx.star_graph(3)).prepare()
+        >>> system = VoterSystem(graph=nx.star_graph(3), random_state=0).prepare()
         >>> trajectory = system.simulate(until=1, initial_state={'voters.opinion': [1.0, 0.0, 0.0, 1.0]})
         >>> trajectory.get_agents('voters', 0).values['opinion'].tolist()
         [1.0, 0.0, 0.0, 1.0]
     """
 
     _topics = ('opinion', 'agents', 'network')
-    until = 100
 
     def __init__(
         self,
-        graph: object = None,
         *,
+        graph: object = None,
         share: float = 0.5,
         update: str = 'random-sequential',
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.graph = graph
         self.share = share
         self.update = update
-        self.random_state = random_state
 
     def _check(self) -> None:
         """Raise an error for an unknown update.
@@ -556,11 +601,23 @@ class VoterVariantsSystem(BaseSystem):
         share:
             The share of voters with opinion 1.
 
-        random_state:
-            The seed or generator of the opinions and of the contrarians.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -575,31 +632,42 @@ class VoterVariantsSystem(BaseSystem):
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.social.opinion_dynamics import VoterVariantsSystem
-        >>> VoterVariantsSystem(nx.cycle_graph(8), random_state=0).prepare().system_.elements[0].n_members
+        >>> VoterVariantsSystem(graph=nx.cycle_graph(8), random_state=0).prepare().system_.elements[0].n_members
         8
     """
 
     _topics = ('opinion', 'agents', 'network', 'voting', 'contrarians')
-    until = 100
 
     def __init__(
         self,
-        graph: object = None,
         *,
+        graph: object = None,
         threshold: float = 0.5,
         contrarians: float = 0.1,
         share: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.graph = graph
         self.threshold = threshold
         self.contrarians = contrarians
         self.share = share
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""

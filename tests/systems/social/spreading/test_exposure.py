@@ -18,7 +18,7 @@ def _prevalence(**settings) -> np.ndarray:
 def test_hypergraph_exposure_sis_infects_with_the_probability_of_the_doses(backend):
     """Test that the share of runs in which a participant is infected after a step follows its doses."""
     system = HypergraphExposureSisSystem(
-        60,
+        n_nodes=60,
         share=0.4,
         rate=0.3,
         exponent=1.5,

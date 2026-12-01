@@ -12,7 +12,7 @@ def test_axelrod_order_disorder_transition():
     """For few traits one culture spans most of the lattice, and for many traits small regions freeze."""
     regions = {}
     for traits in (2, 50):
-        system = AxelrodSystem(8, 8, features=3, traits=traits, random_state=0).prepare().system_
+        system = AxelrodSystem(width=8, height=8, features=3, traits=traits, random_state=0).prepare().system_
         trajectory = (
             system.set_params(random_state=0, observables=culture_observables(8, 8)).prepare().simulate(until=300)
         )

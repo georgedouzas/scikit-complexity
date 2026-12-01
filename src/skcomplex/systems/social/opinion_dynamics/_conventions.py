@@ -3,6 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from typing import Protocol, cast
 
 import numpy as np
@@ -13,7 +14,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array
+from ....core.types import Array, Observable
 from ._random_pairs import RandomPairsInteraction
 
 
@@ -134,7 +135,19 @@ class NamingGameSystem(BaseSystem):
             The label of the system, which names it when it is nested in another one.
 
         random_state:
-            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -148,25 +161,36 @@ class NamingGameSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import NamingGameSystem
-        >>> NamingGameSystem(10).prepare().system_.elements[0].n_members
+        >>> NamingGameSystem(n_agents=10).prepare().system_.elements[0].n_members
         10
     """
 
     _topics = ('opinion', 'agents', 'language', 'consensus')
-    until = 50
 
     def __init__(
         self,
-        n_agents: int = 50,
         *,
+        n_agents: int = 50,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 50,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_agents = n_agents
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""

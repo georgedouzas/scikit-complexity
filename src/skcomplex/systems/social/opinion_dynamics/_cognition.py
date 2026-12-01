@@ -6,6 +6,7 @@ The attitudes settle inside each agent's beliefs.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from typing import Annotated, Protocol, cast
 
 import networkx as nx
@@ -20,7 +21,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role, check_random_state
+from ....core.types import Array, Observable, Role, check_random_state
 from ._random_pairs import NeighborhoodsInteraction
 
 TOPICS = (0, 2)
@@ -200,11 +201,23 @@ class CognitiveConsistencySystem(BaseSystem):
         decay:
             The fraction of every valence lost per update of the belief network.
 
-        random_state:
-            The seed or generator of the initial states.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -219,30 +232,41 @@ class CognitiveConsistencySystem(BaseSystem):
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.social.opinion_dynamics import CognitiveConsistencySystem
-        >>> system = CognitiveConsistencySystem(nx.complete_graph(6), random_state=0).prepare().system_
+        >>> system = CognitiveConsistencySystem(graph=nx.complete_graph(6), random_state=0).prepare().system_
         >>> system.elements[0].n_members
         6
     """
 
     _topics = ('opinion', 'agents', 'network', 'cognition')
-    until = 30
 
     def __init__(
         self,
-        graph: object = None,
         *,
+        graph: object = None,
         positive: float = 0.7,
         decay: float = 0.05,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.graph = graph
         self.positive = positive
         self.decay = decay
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""

@@ -8,6 +8,7 @@ Opinions are pulled by triangles that switch on and off in time.
 
 import itertools
 import math
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -194,11 +195,23 @@ class HypergraphConsensusSystem(BaseSystem):
         period:
             The period of the schedules of the triangles.
 
-        random_state:
-            The seed or the generator of the hypergraph, the phases, and the opinions.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -212,37 +225,46 @@ class HypergraphConsensusSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import HypergraphConsensusSystem
-        >>> system = HypergraphConsensusSystem(8, triangles=0.5).prepare().system_
+        >>> system = HypergraphConsensusSystem(n_nodes=8, triangles=0.5, random_state=0).prepare().system_
         >>> system.elements[0].x.size
         8
     """
 
     _topics = ('opinion', 'consensus', 'hypergraph', 'temporal network')
-    until = 10.0
-    dt = 0.1
-    observables = (
-        Observable('mean_opinion', group='nodes', variable='x'),
-        Observable('spread', _spread, group='nodes'),
-    )
 
     def __init__(
         self,
-        n_nodes: int = 30,
         *,
+        n_nodes: int = 30,
         triangles: float = 0.05,
         reinforcement: float = -1.0,
         period: float = 2.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (
+            Observable('mean_opinion', group='nodes', variable='x'),
+            Observable('spread', _spread, group='nodes'),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_nodes = n_nodes
         self.triangles = triangles
         self.reinforcement = reinforcement
         self.period = period
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""

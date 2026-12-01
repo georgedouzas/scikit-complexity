@@ -17,7 +17,7 @@ def _discordant(trajectory, frame):
 def test_coevolving_voter_fragments_fast_when_rewiring_dominates():
     """Test that fast rewiring removes discordant edges at once and splits opinions, while slow rewiring keeps them."""
     slow, fast = (
-        CoevolvingVoterSystem(200, rewiring=rewiring, random_state=0).prepare().simulate(until=200, dt=20)
+        CoevolvingVoterSystem(n_voters=200, rewiring=rewiring, random_state=0).prepare().simulate(until=200, dt=20)
         for rewiring in (0.1, 0.8)
     )
     assert _discordant(slow, 2) > 0.15
@@ -32,15 +32,15 @@ def test_coevolving_voter_fragments_fast_when_rewiring_dominates():
 
 def test_coevolving_voter_keeps_the_number_of_edges():
     """Test that rewiring moves edges without creating or destroying them."""
-    trajectory = CoevolvingVoterSystem(100, rewiring=0.5, random_state=1).prepare().simulate(until=50, dt=10)
+    trajectory = CoevolvingVoterSystem(n_voters=100, rewiring=0.5, random_state=1).prepare().simulate(until=50, dt=10)
     sizes = {trajectory.get_network(frame).sources.size for frame in range(len(trajectory.times))}
     assert len(sizes) == 1
 
 
 def test_join_a_club_separates_members_from_outsiders_at_strong_coupling():
     """Test that strong coupling cuts the acquaintances across the club boundary, and zero coupling keeps many."""
-    strong = JoinAClubSystem(200, beta=1.0, random_state=0).prepare().simulate(until=150, dt=10)
-    free = JoinAClubSystem(200, beta=0.0, random_state=0).prepare().simulate(until=150, dt=10)
+    strong = JoinAClubSystem(n_agents=200, beta=1.0, random_state=0).prepare().simulate(until=150, dt=10)
+    free = JoinAClubSystem(n_agents=200, beta=0.0, random_state=0).prepare().simulate(until=150, dt=10)
     assert _discordant(strong, -1) < 0.02
     assert _discordant(free, -1) > 0.25
     members = strong.get_values('voters.opinion')[-1]
@@ -57,7 +57,7 @@ def test_opinion_network_systems_build_their_components(system):
 
 def test_coevolving_voters_record_the_degrees_of_the_initial_network():
     """Test that the first frame holds the degrees of the initial network, twice its number of edges in sum."""
-    system = CoevolvingVoterSystem(200, mean_degree=4, rewiring=0.6, random_state=0).prepare()
+    system = CoevolvingVoterSystem(n_voters=200, mean_degree=4, rewiring=0.6, random_state=0).prepare()
     degrees = system.simulate(until=3).get_values('voters.degree')
     edges = system.system_.elements[0].space.graph.number_of_edges()
     assert float(np.sum(degrees[0])) == 2 * edges

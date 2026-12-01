@@ -144,7 +144,7 @@ def _final_density(system, until, dt=0.02):
 def test_nonlinear_pairwise_group_conflict_keeps_the_total(victory):
     """Test that every victory probability keeps the integral of the density at one."""
     start, final = _final_density(
-        NonlinearPairwiseGroupConflictSystem(40, victory=victory, exponent=2.0).prepare().system_,
+        NonlinearPairwiseGroupConflictSystem(cells=40, victory=victory, exponent=2.0).prepare().system_,
         3.0,
     )
     assert abs(final.sum() / 40 - 1.0) < 1e-10
@@ -157,7 +157,7 @@ def test_nonlinear_pairwise_group_conflict_strong_conflict_sustains_punishers():
     means = {}
     for strength in (0.1, 2.0):
         _, final = _final_density(
-            NonlinearPairwiseGroupConflictSystem(50, group_strength=strength).prepare().system_,
+            NonlinearPairwiseGroupConflictSystem(cells=50, group_strength=strength).prepare().system_,
             10.0,
         )
         means[strength] = float((final * centres).sum() / 50)
@@ -168,7 +168,7 @@ def test_nonlinear_pairwise_group_conflict_strong_conflict_sustains_punishers():
 @pytest.mark.parametrize('victory', ['defectors', 'payoff'])
 def test_trimorphic_multilevel_selection_lowers_defection_and_keeps_the_total(victory):
     """Test that the mean fraction of defectors falls on the simplex while the integral stays one."""
-    system = TrimorphicMultilevelSelectionSystem(16, victory=victory).prepare().system_
+    system = TrimorphicMultilevelSelectionSystem(cells=16, victory=victory).prepare().system_
     space = system.elements[0].space.prepare()
     weights = space.volumes_.ravel() / 16**2
     defectors = np.broadcast_to(space.coordinates_['y'][None, None, :], space.shape_).ravel()

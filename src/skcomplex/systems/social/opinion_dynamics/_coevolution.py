@@ -6,6 +6,7 @@ The discordant edges rewire to like-minded nodes.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -22,7 +23,7 @@ from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role, check_random_state
+from ....core.types import Observable, Role, check_random_state
 
 OPINION_VISUAL = ('sites', {'states': ['opinion'], 'low': 0.0, 'high': 1.0})
 SMALLEST_DEGREE = 1e-9
@@ -251,11 +252,23 @@ class CoevolvingVoterSystem(BaseSystem):
         activity:
             The probability that a voter acts in a step.
 
-        random_state:
-            The seed or generator of the graph and of the uniform random opinions.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -270,13 +283,12 @@ class CoevolvingVoterSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import CoevolvingVoterSystem
-        >>> trajectory = CoevolvingVoterSystem(30, random_state=0).prepare().simulate(until=5)
+        >>> trajectory = CoevolvingVoterSystem(n_voters=30, random_state=0).prepare().simulate(until=5)
         >>> int(trajectory.get_network(-1).sources.size) == int(trajectory.get_network(0).sources.size)
         True
     """
 
     _topics = ('opinion', 'voter', 'adaptive network', 'rewiring', 'fragmentation')
-    until = 200
 
     @staticmethod
     def _count_neighbors(namespace: SimpleNamespace) -> object:
@@ -316,22 +328,34 @@ class CoevolvingVoterSystem(BaseSystem):
 
     def __init__(
         self,
-        n_voters: int = 200,
         *,
+        n_voters: int = 200,
         mean_degree: float = 4.0,
         rewiring: float = 0.3,
         activity: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_voters = n_voters
         self.mean_degree = mean_degree
         self.rewiring = rewiring
         self.activity = activity
-        self.random_state = random_state
 
     @staticmethod
     def _copy_discordant(namespace: SimpleNamespace) -> object:
@@ -392,11 +416,23 @@ class JoinAClubSystem(BaseSystem):
         rewiring:
             The probability that a reconsidered acquaintance across the club boundary reforms on one side.
 
-        random_state:
-            The seed or generator of the graph and of the uniform random choices.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -410,33 +446,44 @@ class JoinAClubSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import JoinAClubSystem
-        >>> type(JoinAClubSystem(30).prepare().system_.elements[0]).__name__
+        >>> type(JoinAClubSystem(n_agents=30, random_state=0).prepare().system_.elements[0]).__name__
         'ClubMemberElement'
     """
 
     _topics = ('opinion', 'spins', 'clubs', 'adaptive network', 'heat bath')
-    until = 150
 
     def __init__(
         self,
-        n_agents: int = 200,
         *,
+        n_agents: int = 200,
         mean_degree: float = 6.0,
         beta: float = 0.5,
         appeal: float = 0.0,
         rewiring: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 150,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_agents = n_agents
         self.mean_degree = mean_degree
         self.beta = beta
         self.appeal = appeal
         self.rewiring = rewiring
-        self.random_state = random_state
 
     @staticmethod
     def _choose_club(namespace: SimpleNamespace) -> object:

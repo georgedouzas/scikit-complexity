@@ -6,6 +6,7 @@ They live on a network and in the mean-field flows between them.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, runtime_checkable
 
@@ -155,11 +156,23 @@ class ThreeStateOpinionSystem(BaseSystem):
         sensitivity:
             The sensitivity `beta` of the opinion to the sum of the opinions of the neighbours.
 
-        random_state:
-            The seed or generator of the network and of the initial opinions.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -172,12 +185,11 @@ class ThreeStateOpinionSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import ThreeStateOpinionSystem
-        >>> ThreeStateOpinionSystem(20).prepare().system_.elements[0].n_members
+        >>> ThreeStateOpinionSystem(n_agents=20, random_state=0).prepare().system_.elements[0].n_members
         20
     """
 
     _topics = ('opinion', 'agents', 'network', 'undecided')
-    until = 50
 
     @staticmethod
     def _get_logistic_half(argument: float) -> float:
@@ -189,20 +201,32 @@ class ThreeStateOpinionSystem(BaseSystem):
 
     def __init__(
         self,
-        n_agents: int = 200,
         *,
+        n_agents: int = 200,
         degree: int = 4,
         sensitivity: float = 2.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_agents = n_agents
         self.degree = degree
         self.sensitivity = sensitivity
-        self.random_state = random_state
 
     @staticmethod
     def _redraw(voter: UndecidedView, system: SystemViewProtocol) -> float:
@@ -281,6 +305,21 @@ class UndecidedFlowsSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -297,23 +336,34 @@ class UndecidedFlowsSystem(BaseSystem):
     """
 
     _topics = ('opinion', 'undecided', 'mean field', 'stocks and flows', 'ode')
-    until = 20.0
-    dt = 0.1
-    observables = (Observable('critical_size', _get_critical_size, element='population'),)
 
     def __init__(
         self,
-        n_agents: float = 100.0,
         *,
+        n_agents: float = 100.0,
         omega: float = 1.0,
         gamma: float = 0.05,
         eta: float = 0.02,
         driven: bool = True,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (Observable('critical_size', _get_critical_size, element='population'),),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_agents = n_agents
         self.omega = omega
         self.gamma = gamma

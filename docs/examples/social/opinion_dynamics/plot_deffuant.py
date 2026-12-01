@@ -60,10 +60,12 @@ plt.show()
 # over 50 steps. The log-likelihood should peak at the true bound 0.25, and the estimate should lie within 0.02 of it.
 
 recorded = (
-    DeffuantSystem(100, confidence=0.25, steepness=50.0, random_state=0).prepare().simulate(until=50, record_draws=True)
+    DeffuantSystem(n_agents=100, confidence=0.25, steepness=50.0, random_state=0)
+    .prepare()
+    .simulate(until=50, record_draws=True)
 )
 fit = calibrate(
-    DeffuantSystem(100, steepness=50.0),
+    DeffuantSystem(n_agents=100, steepness=50.0, random_state=0),
     recorded,
     {'confidence': (0.05, 0.5)},
     loss='events',
@@ -71,7 +73,7 @@ fit = calibrate(
 )
 grid = np.linspace(0.15, 0.35, 21)
 scores = [
-    DeffuantSystem(100, confidence=bound, steepness=50.0, random_state=0)
+    DeffuantSystem(n_agents=100, confidence=bound, steepness=50.0, random_state=0)
     .prepare()
     .simulate(until=50, replay=recorded)
     .log_probability

@@ -33,4 +33,4 @@ def test_threshold_adoption_by_infection_spreads_to_everyone():
 def test_threshold_adoption_rejects_unknown_mode():
     """Test that an unknown adoption mode raises a validation error when the system compiles."""
     with pytest.raises(ValidationError, match='Unknown adoption mode'):
-        _run(ThresholdAdoptionSystem(40, size=60.0, mode='contagion'), 1)
+        _run(ThresholdAdoptionSystem(n_agents=40, size=60.0, mode='contagion', random_state=0), 1)

@@ -6,6 +6,7 @@ It is the diffusion of good working conditions from buyers to suppliers.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from typing import Annotated, Protocol, runtime_checkable
 
 import networkx as nx
@@ -22,7 +23,7 @@ from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import check_random_state
+from ....core.types import Observable, check_random_state
 
 
 @runtime_checkable
@@ -111,11 +112,23 @@ class SupplyChainDiffusionSystem(BaseSystem):
         seeds:
             The number of the first nodes that adopt at the start.
 
-        random_state:
-            The seed or generator of the default network.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -129,31 +142,42 @@ class SupplyChainDiffusionSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.organizations import SupplyChainDiffusionSystem
-        >>> SupplyChainDiffusionSystem(factories=10).prepare().system_.elements[0].n_members
+        >>> SupplyChainDiffusionSystem(factories=10, random_state=0).prepare().system_.elements[0].n_members
         13
     """
 
     _topics = ('agents', 'network', 'supply chains', 'diffusion', 'labour standards')
-    until = 10
 
     def __init__(
         self,
-        graph: object = None,
         *,
+        graph: object = None,
         buyers: int = 3,
         factories: int = 40,
         seeds: int = 2,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.graph = graph
         self.buyers = buyers
         self.factories = factories
         self.seeds = seeds
-        self.random_state = random_state
 
     @staticmethod
     def _adopt(firm: SupplierView, system: SystemViewProtocol) -> float:

@@ -6,7 +6,7 @@ It follows the densities of group compositions under group-level competition.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 
 import numpy as np
@@ -23,7 +23,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ..common.kinetics import ActivityDensityElement
 
 PAIRWISE_VICTORIES = ('fermi', 'local', 'tullock')
@@ -308,6 +308,21 @@ class NonlinearPairwiseGroupConflictSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -323,13 +338,11 @@ class NonlinearPairwiseGroupConflictSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.cooperation import NonlinearPairwiseGroupConflictSystem
-        >>> NonlinearPairwiseGroupConflictSystem(40).prepare().system_.elements[0].x.size
+        >>> NonlinearPairwiseGroupConflictSystem(cells=40).prepare().system_.elements[0].x.size
         40
     """
 
     _topics = ('field', 'multilevel selection', 'punishment', 'integral operator', 'pde')
-    until = 15.0
-    dt = 0.5
 
     @staticmethod
     def _get_pairwise_payoff(z: Fraction, payoffs: tuple[float, ...]) -> Fraction:
@@ -349,8 +362,8 @@ class NonlinearPairwiseGroupConflictSystem(BaseSystem):
 
     def __init__(
         self,
-        cells: int = 100,
         *,
+        cells: int = 100,
         victory: str = 'fermi',
         group_strength: float = 2.0,
         benefit: float = 2.0,
@@ -361,10 +374,24 @@ class NonlinearPairwiseGroupConflictSystem(BaseSystem):
         sensitivity: float = 2.0,
         exponent: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 15.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.cells = cells
         self.victory = victory
         self.group_strength = group_strength
@@ -502,6 +529,21 @@ class TwoLevelReplicatorSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -517,18 +559,16 @@ class TwoLevelReplicatorSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.cooperation import TwoLevelReplicatorSystem
-        >>> TwoLevelReplicatorSystem(40).prepare().system_.elements[0].x.size
+        >>> TwoLevelReplicatorSystem(cells=40).prepare().system_.elements[0].x.size
         40
     """
 
     _topics = ('field', 'multilevel selection', 'punishment', 'two-level replicator', 'pde')
-    until = 40.0
-    dt = 1.0
 
     def __init__(
         self,
-        cells: int = 100,
         *,
+        cells: int = 100,
         victory: str = 'punishers',
         group_strength: float = 2.0,
         benefit: float = 2.0,
@@ -537,10 +577,24 @@ class TwoLevelReplicatorSystem(BaseSystem):
         interaction_cost: float = 0.5,
         fixed_cost: float = 0.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 40.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.cells = cells
         self.victory = victory
         self.group_strength = group_strength
@@ -642,6 +696,21 @@ class TrimorphicMultilevelSelectionSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -657,13 +726,11 @@ class TrimorphicMultilevelSelectionSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.cooperation import TrimorphicMultilevelSelectionSystem
-        >>> TrimorphicMultilevelSelectionSystem(10).prepare().system_.elements[0].x.size
+        >>> TrimorphicMultilevelSelectionSystem(cells=10).prepare().system_.elements[0].x.size
         100
     """
 
     _topics = ('field', 'multilevel selection', 'punishment', 'simplex', 'integral operator', 'pde')
-    until = 30.0
-    dt = 1.0
 
     @staticmethod
     def _get_trimorphic_payoff(x: Fraction, y: Fraction, payoffs: tuple[float, ...]) -> Fraction:
@@ -696,8 +763,8 @@ class TrimorphicMultilevelSelectionSystem(BaseSystem):
 
     def __init__(
         self,
-        cells: int = 30,
         *,
+        cells: int = 30,
         victory: str = 'defectors',
         group_strength: float = 4.0,
         benefit: float = 3.0,
@@ -706,10 +773,24 @@ class TrimorphicMultilevelSelectionSystem(BaseSystem):
         interaction_cost: float = 0.1,
         fixed_cost: float = 0.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.cells = cells
         self.victory = victory
         self.group_strength = group_strength

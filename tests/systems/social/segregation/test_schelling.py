@@ -26,7 +26,7 @@ def _similar_share(snapshot):
 
 def test_schelling_segregation_increases():
     """Test that the share of similar neighbours is higher after 100 steps than at the start."""
-    trajectory = SchellingSystem(20, 20, threshold=0.5, random_state=0).prepare().simulate(until=100)
+    trajectory = SchellingSystem(width=20, height=20, threshold=0.5, random_state=0).prepare().simulate(until=100)
     assert _similar_share(trajectory.get_agents('residents', 100)) > _similar_share(
         trajectory.get_agents('residents', 0),
     )
@@ -36,11 +36,11 @@ def test_big_sort_segregation_grows_with_the_number_of_choices():
     """Test that residents who pick the best of a few empty cells segregate more with more choices."""
     shares = {}
     for choices in (1, 4, 10):
-        system = SchellingSystem(20, 20, choices=choices, random_state=0).prepare().system_
+        system = SchellingSystem(width=20, height=20, choices=choices, random_state=0).prepare().system_
         trajectory = system.set_params(random_state=0).prepare().simulate(until=100)
         shares[choices] = _similar_share(trajectory.get_agents('residents', 100))
     start = _similar_share(
-        SchellingSystem(20, 20, random_state=0).prepare().simulate(until=0).get_agents('residents', 0),
+        SchellingSystem(width=20, height=20, random_state=0).prepare().simulate(until=0).get_agents('residents', 0),
     )
     assert abs(shares[1] - start) < 0.05
     assert start < shares[4] < shares[10]

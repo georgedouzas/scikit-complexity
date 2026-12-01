@@ -41,7 +41,7 @@ fig, ax = plt.subplots(figsize=(7, 4))
 for rate in rates:
     bounds = {'population': sizes, 'internal': [rate], 'random_state': seeds}
     result = sweep(
-        UrbanScalingInteractionsSystem(),
+        UrbanScalingInteractionsSystem(random_state=0),
         bounds,
         until=float(max(sizes)),
         scoring={'meetings': 'total_meetings'},

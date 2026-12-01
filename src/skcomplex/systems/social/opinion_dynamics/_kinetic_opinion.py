@@ -6,6 +6,7 @@ The opinions lie on a discrete grid.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from functools import partial
 from types import SimpleNamespace
 from typing import Annotated
@@ -244,6 +245,21 @@ class KineticOpinionSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -262,8 +278,6 @@ class KineticOpinionSystem(BaseSystem):
     """
 
     _topics = ('opinion', 'kinetic', 'distribution', 'polarization')
-    until = 60
-    dt = 0.5
 
     @staticmethod
     def _get_levels_of(system: System) -> int:
@@ -272,17 +286,31 @@ class KineticOpinionSystem(BaseSystem):
 
     def __init__(
         self,
-        levels: int = 7,
         *,
+        levels: int = 7,
         confidence: int = 2,
         persuasion: float = 0.3,
         repulsion: float = 0.1,
         eta: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 60,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.levels = levels
         self.confidence = confidence
         self.persuasion = persuasion

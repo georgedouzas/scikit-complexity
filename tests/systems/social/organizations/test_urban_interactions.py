@@ -16,7 +16,9 @@ def _fit(internal: float) -> ScalingResult:
     """Return the allometric fit of the meetings of cities over a sweep of their size."""
     observables = UrbanScalingInteractionsSystem.observables
     result = sweep(
-        lambda **arguments: UrbanScalingInteractionsSystem(**arguments).prepare().system_.set_params(
+        lambda **arguments: UrbanScalingInteractionsSystem(**arguments)
+        .prepare()
+        .system_.set_params(
             observables=observables,
         ),
         {'population': SIZES, 'internal': [internal], 'random_state': SEEDS},
@@ -43,7 +45,7 @@ def test_urban_scaling_interactions_meetings_are_linear_without_internal_links()
 
 def test_urban_scaling_interactions_city_stops_growing_at_its_population():
     """Test that a run past the size of the city leaves its residents and links unchanged."""
-    system = UrbanScalingInteractionsSystem(30, internal=0.01).prepare().system_
+    system = UrbanScalingInteractionsSystem(population=30, internal=0.01, random_state=0).prepare().system_
     trajectory = system.set_params(random_state=0).prepare().simulate(until=40)
     grown, later = trajectory.get_network(27), trajectory.get_network(-1)
     assert grown.nodes.size == later.nodes.size == 30
@@ -52,7 +54,7 @@ def test_urban_scaling_interactions_city_stops_growing_at_its_population():
 
 def test_urban_scaling_interactions_meetings_stay_within_the_neighbours():
     """Test that no resident meets more residents than it had neighbours."""
-    system = UrbanScalingInteractionsSystem(30).prepare().system_
+    system = UrbanScalingInteractionsSystem(population=30, random_state=0).prepare().system_
     trajectory = system.set_params(random_state=0).prepare().simulate(until=30)
     meetings = np.asarray(trajectory.get_values('residents.meetings')[-1])
     degree = np.asarray(trajectory.get_values('residents.degree')[-2])
@@ -73,4 +75,4 @@ def test_urban_scaling_interactions_meetings_stay_within_the_neighbours():
 def test_urban_scaling_interactions_rejects_invalid_settings(settings: dict[str, float], message: str):
     """Test that an exponent not above 2 and a temperature outside the unit interval raise an error."""
     with pytest.raises(ValidationError, match=message):
-        UrbanScalingInteractionsSystem(20, **settings).prepare()
+        UrbanScalingInteractionsSystem(population=20, **settings).prepare()

@@ -6,6 +6,7 @@ The impact is social.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast, runtime_checkable
 
@@ -24,7 +25,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role, check_random_state
+from ....core.types import Array, Observable, Role, check_random_state
 from ._random_pairs import NeighborhoodsInteraction
 
 
@@ -416,11 +417,23 @@ class SznajdSystem(BaseSystem):
             The probability that each agent starts with opinion 1, so the share that starts with it fluctuates
             around this value.
 
-        random_state:
-            The seed or generator of the opinions.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -435,12 +448,11 @@ class SznajdSystem(BaseSystem):
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.social.opinion_dynamics import SznajdSystem
-        >>> SznajdSystem(nx.cycle_graph(8), random_state=0).prepare().system_.elements[0].n_members
+        >>> SznajdSystem(graph=nx.cycle_graph(8), random_state=0).prepare().system_.elements[0].n_members
         8
     """
 
     _topics = ('opinion', 'agents', 'network', 'consensus')
-    until = 100
 
     @staticmethod
     def _get_shares(size: int, share: float, random_state: int | np.random.Generator | None) -> Array:
@@ -449,18 +461,30 @@ class SznajdSystem(BaseSystem):
 
     def __init__(
         self,
-        graph: object = None,
         *,
+        graph: object = None,
         share: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.graph = graph
         self.share = share
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
@@ -503,11 +527,23 @@ class GalamMajoritySystem(BaseSystem):
         share:
             The share of agents with opinion 1.
 
-        random_state:
-            The seed or generator of the opinions.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -521,31 +557,42 @@ class GalamMajoritySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import GalamMajoritySystem
-        >>> GalamMajoritySystem(30, random_state=0).prepare().system_.elements[0].n_members
+        >>> GalamMajoritySystem(n_agents=30, random_state=0).prepare().system_.elements[0].n_members
         30
     """
 
     _topics = ('opinion', 'agents', 'majority', 'consensus')
-    until = 20
 
     def __init__(
         self,
-        n_agents: int = 300,
         *,
+        n_agents: int = 300,
         group_size: int = 3,
         groups: str = 'partition',
         share: float = 0.4,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_agents = n_agents
         self.group_size = group_size
         self.groups = groups
         self.share = share
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
@@ -597,11 +644,23 @@ class SocialImpactSystem(BaseSystem):
         noise:
             The half-width of the uniform random field.
 
-        random_state:
-            The seed or generator of the opinions and strengths.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -615,33 +674,44 @@ class SocialImpactSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import SocialImpactSystem
-        >>> SocialImpactSystem(4, 5, random_state=0).prepare().system_.elements[0].n_members
+        >>> SocialImpactSystem(width=4, height=5, random_state=0).prepare().system_.elements[0].n_members
         20
     """
 
     _topics = ('opinion', 'agents', 'grid', 'clusters')
-    until = 20
 
     def __init__(
         self,
+        *,
         width: int = 15,
         height: int = 15,
-        *,
         share: float = 0.5,
         exponent: float = 2.0,
         noise: float = 0.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.width = width
         self.height = height
         self.share = share
         self.exponent = exponent
         self.noise = noise
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""

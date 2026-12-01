@@ -489,12 +489,23 @@ class KauaiPopulationSystem(BaseSystem):
             The largest number of residents drawn from the grid cell as possible partners, where 0 turns the interaction
             off.
 
-        random_state:
-            The seed or generator of the initial sentiments, the weights, the demographics, the work, and the favourite
-            places.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -511,18 +522,16 @@ class KauaiPopulationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.organizations import KauaiPopulationSystem
-        >>> KauaiPopulationSystem((3, 2, 0)).prepare().system_.elements[0].n_members
+        >>> KauaiPopulationSystem(populations=(3, 2, 0), random_state=0).prepare().system_.elements[0].n_members
         5
     """
 
     _topics = ('agents', 'continuous space', 'region layers', 'census', 'sentiment')
-    until = 30
-    observables = (Observable('mean_sentiment', group='residents', variable='sentiment', kind='mean'),)
 
     def __init__(
         self,
-        populations: Sequence[int] | None = None,
         *,
+        populations: Sequence[int] | None = None,
         layers: Mapping[str, Sequence[Polygon]] | None = None,
         n_topics: int = 2,
         weighted_share: float = 0.5,
@@ -531,12 +540,27 @@ class KauaiPopulationSystem(BaseSystem):
         event_rate: float = 0.05,
         cell_size: float = 1000.0,
         partners: int = 15,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (
+            Observable('mean_sentiment', group='residents', variable='sentiment', kind='mean'),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.populations = populations
         self.layers = layers
         self.n_topics = n_topics
@@ -546,7 +570,6 @@ class KauaiPopulationSystem(BaseSystem):
         self.event_rate = event_rate
         self.cell_size = cell_size
         self.partners = partners
-        self.random_state = random_state
 
     @staticmethod
     def _get_weights(n_residents: int, n_topics: int, share: float, rng: np.random.Generator) -> np.ndarray:

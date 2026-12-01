@@ -6,7 +6,7 @@ They compromise in pairs or all at once.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
@@ -262,14 +262,23 @@ class DeffuantSystem(BaseSystem):
             The steepness of the probability that a pair compromises, after Lenti et al. (2023), or `None` for the
             deterministic threshold of the confidence.
 
-        random_state:
-            The seed or generator of the uniform initial opinions.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
         observables:
             The observables compiled with the problem, or none for the tuned ones.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -285,33 +294,42 @@ class DeffuantSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import DeffuantSystem
-        >>> DeffuantSystem(20, random_state=0).prepare().system_.elements[0].n_members
+        >>> DeffuantSystem(n_agents=20, random_state=0).prepare().system_.elements[0].n_members
         20
     """
 
     _topics = ('opinion', 'agents', 'bounded confidence', 'clusters')
-    until = 50
 
     def __init__(
         self,
-        n_agents: int = 200,
         *,
+        n_agents: int = 200,
         confidence: float = 0.2,
         convergence: float = 0.5,
         steepness: float | None = None,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50,
+        dt: float | None = None,
         observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_agents = n_agents
         self.confidence = confidence
         self.convergence = convergence
         self.steepness = steepness
-        self.random_state = random_state
-        self.observables = observables
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
@@ -346,11 +364,23 @@ class HegselmannKrauseSystem(BaseSystem):
         graph:
             The network of the agents, or `None` for the complete graph.
 
-        random_state:
-            The seed or generator of the uniform initial opinions.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -365,30 +395,43 @@ class HegselmannKrauseSystem(BaseSystem):
     Examples:
         >>> import numpy as np
         >>> from skcomplex.systems.social.opinion_dynamics import HegselmannKrauseSystem
-        >>> trajectory = HegselmannKrauseSystem(50, confidence=0.3, random_state=0).prepare().simulate(until=20)
+        >>> trajectory = HegselmannKrauseSystem(
+        ...     n_agents=50, confidence=0.3, random_state=0
+        ... ).prepare().simulate(until=20)
         >>> len(np.unique(np.round(trajectory.get_values('people.opinion')[-1], 6))) <= 3
         True
     """
 
     _topics = ('opinion', 'bounded confidence', 'clusters', 'network', 'synchronous')
-    until = 30
 
     def __init__(
         self,
-        n_agents: int = 200,
         *,
+        n_agents: int = 200,
         confidence: float = 0.15,
         graph: nx.Graph | None = None,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_agents = n_agents
         self.confidence = confidence
         self.graph = graph
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""

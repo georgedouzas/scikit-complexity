@@ -6,6 +6,7 @@ The rooms of the building form a network.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from functools import partial
 from types import SimpleNamespace
 from typing import Annotated
@@ -469,6 +470,21 @@ class EvacuationSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -486,8 +502,6 @@ class EvacuationSystem(BaseSystem):
     """
 
     _topics = ('crowds', 'evacuation', 'kinetic', 'network', 'distribution')
-    until = 40
-    dt = 0.5
 
     @staticmethod
     def _get_sizes_of(system: System) -> tuple[int, int]:
@@ -500,18 +514,32 @@ class EvacuationSystem(BaseSystem):
 
     def __init__(
         self,
+        *,
         branching: int = 2,
         depth: int = 2,
         speeds: int = 3,
-        *,
         mobility: float = 0.5,
         crowding: float = 2.0,
         recovery: float = 0.5,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 40,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.branching = branching
         self.depth = depth
         self.speeds = speeds

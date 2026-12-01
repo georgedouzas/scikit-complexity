@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, runtime_checkable
 
@@ -22,7 +22,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role, check_random_state
+from ....core.types import Array, Observable, Role, check_random_state
 from ...general.agents import MovementInteraction
 
 MODES = ('infection', 'influence')
@@ -278,11 +278,23 @@ class InfluentialsSystem(BaseSystem):
         news_report:
             Whether a news report adds one to every agent's weight of caring passionately at the start.
 
-        random_state:
-            The seed or generator of the initial beliefs and of the influentials.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -295,33 +307,46 @@ class InfluentialsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import InfluentialsSystem
-        >>> InfluentialsSystem(5, 4, n_influentials=2, random_state=0).prepare().system_.elements[0].n_members
+        >>> InfluentialsSystem(
+        ...     width=5, height=4, n_influentials=2, random_state=0
+        ... ).prepare().system_.elements[0].n_members
         20
     """
 
     _topics = ('opinion', 'agents', 'grid', 'influentials')
-    until = 20
 
     def __init__(
         self,
+        *,
         width: int = 20,
         height: int = 20,
-        *,
         n_influentials: int = 10,
         influence: float = 3.0,
         news_report: bool = False,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.width = width
         self.height = height
         self.n_influentials = n_influentials
         self.influence = influence
         self.news_report = news_report
-        self.random_state = random_state
 
     @staticmethod
     def _learn(agent: BelieverView, system: SystemViewProtocol) -> Array:
@@ -407,11 +432,23 @@ class ThresholdAdoptionSystem(BaseSystem):
         shifting:
             The share of agents that move one unit in a random direction every step.
 
-        random_state:
-            The seed or generator of the positions and thresholds.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -425,35 +462,46 @@ class ThresholdAdoptionSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import ThresholdAdoptionSystem
-        >>> ThresholdAdoptionSystem(40, size=60.0, random_state=0).prepare().system_.elements[0].n_members
+        >>> ThresholdAdoptionSystem(n_agents=40, size=60.0, random_state=0).prepare().system_.elements[0].n_members
         40
     """
 
     _topics = ('opinion', 'agents', 'innovation', 'threshold')
-    until = 25
 
     def __init__(
         self,
-        n_agents: int = 300,
         *,
+        n_agents: int = 300,
         size: float = 175.0,
         reach: float = 15.0,
         mode: str = 'infection',
         thresholds: str = 'uniform',
         shifting: float = 0.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 25,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_agents = n_agents
         self.size = size
         self.reach = reach
         self.mode = mode
         self.thresholds = thresholds
         self.shifting = shifting
-        self.random_state = random_state
 
     @staticmethod
     def _shift(agent: AgentViewProtocol, system: SystemViewProtocol, size: float) -> Array:
