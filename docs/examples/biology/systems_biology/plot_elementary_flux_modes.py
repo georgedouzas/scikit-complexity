@@ -30,7 +30,7 @@ trajectory = system.prepare().simulate(observers=[observer], until=0.0)
 # Normalised to the uptake `b1`, both modes should have the growth yield 1/12. The FBA optimum should be their
 # non-negative combination, with no residual, so its growth of 50 is the bound 1000 on `v6` over the ratio 20.
 
-analysis = elementary_modes(system, normalize='cell.v_b1', sort='cell.v_vbio')
+analysis = elementary_modes(system, scale_to='cell.v_b1', sort='cell.v_vbio')
 modes = np.asarray(analysis.modes, dtype=float)
 names = [label.rpartition('v_')[2] for label in analysis.labels]
 optimum = np.array([float(trajectory.get_values(f'cell.v_{name}')[0]) for name in names])

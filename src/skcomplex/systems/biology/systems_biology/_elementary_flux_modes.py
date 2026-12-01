@@ -37,7 +37,7 @@ class ElementaryFluxModesSystem(BaseSystem):
     Examples:
         >>> from skcomplex.core.analysis import elementary_modes
         >>> from skcomplex.systems.biology.systems_biology import ElementaryFluxModesSystem
-        >>> analysis = elementary_modes(ElementaryFluxModesSystem().prepare().system_, normalize='cell.v_b1')
+        >>> analysis = elementary_modes(ElementaryFluxModesSystem().prepare().system_, scale_to='cell.v_b1')
         >>> analysis.modes.shape[0]
         2
     """

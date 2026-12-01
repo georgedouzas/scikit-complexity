@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -15,35 +15,25 @@ from sklearn.metrics import normalized_mutual_info_score
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..errors import AnalysisError
 from ..types import Array
-from ._base import _check_choice, _check_settings, _read_networks, _validate_source
+from ._base import _check_choice, _get_kind_params, _read_networks, _validate_source
 from ._fit import fit_law
 from ._utils import load_module
 from .types import DataSource
 
-KINDS = (
-    'degrees',
-    'assortativity',
-    'centrality',
-    'communities',
-    'modularity',
-    'neighbor-degree',
-    'spectrum',
-    'summary',
-)
-CENTRALITIES = ('degree', 'betweenness', 'closeness', 'eigenvector', 'pagerank', 'katz', 'edge_betweenness')
-METHODS = ('louvain', 'label_propagation', 'girvan_newman', 'leading_eigenvector')
-SPLITTING_METHODS = ('girvan_newman', 'leading_eigenvector')
-SUMMARY_MEASURES = ('size', 'clustering', 'transitivity', 'paths', 'components', 'reciprocity')
-SETTINGS = {
-    'degrees': {'orders'},
-    'assortativity': {'attribute', 'numeric'},
-    'centrality': {'measure', 'alpha'},
-    'communities': {'method', 'reference', 'random_state', 'weight', 'n_communities'},
-    'modularity': {'partition', 'weight'},
-    'neighbor-degree': set(),
-    'spectrum': {'weight'},
-    'summary': {'measures', 'samples', 'random_state'},
+KINDS: dict[str, dict[str, object]] = {
+    'degrees': {'orders': (1, 2)},
+    'assortativity': {'attribute': None, 'numeric': False},
+    'centrality': {'centrality': 'degree', 'attenuation': None},
+    'communities': {'method': 'louvain', 'n_communities': None, 'reference': None, 'weight': 'weight'},
+    'modularity': {'partition': None, 'weight': 'weight'},
+    'neighbor-degree': {},
+    'spectrum': {'weight': 'weight'},
+    'summary': {'measures': None, 'n_samples': None},
 }
+CENTRALITIES = ('degree', 'betweenness', 'closeness', 'eigenvector', 'pagerank', 'katz', 'edge-betweenness')
+METHODS = ('louvain', 'label-propagation', 'girvan-newman', 'leading-eigenvector')
+SPLITTING_METHODS = ('girvan-newman', 'leading-eigenvector')
+SUMMARY_MEASURES = ('size', 'clustering', 'transitivity', 'paths', 'components', 'reciprocity')
 MIN_FIT_NODES = 50
 HEAVY_TAIL = 5
 FIT_CANDIDATES = 20
@@ -54,16 +44,14 @@ KATZ_SHARE = 0.9
 class NetworkMeasuresResult:
     """A result of `network_measures`, measures of a network at every frame.
 
-    It holds the graph of every frame and what the kind measures: the degrees, how alike linked nodes are, how central
-    each node is, the communities, the spectrum, or a summary of size, clustering, and paths, such as the mean degree 2
-    of a ring. It reports the hubs of the internet, the clustering of a social network, and the paths of a power grid.
+    It holds what the kind measures at every frame: the degrees, how alike linked nodes are, how central each node is,
+    the communities, the spectrum, or a summary of size, clustering, and paths, such as the clustering 0 of a ring. It
+    reports the hubs of the internet, the clustering of a social network, and the paths of a power grid. The fields the
+    kind does not fill are `None`.
 
     Read more in the user guide, under Analyse.
 
     Args:
-        graphs:
-            The graph of every frame.
-
         degrees:
             The degree of every node of every frame, for `'degrees'`.
 
@@ -94,7 +82,7 @@ class NetworkMeasuresResult:
 
         centrality:
             A mapping from node to its centrality for every frame, or from edge to its centrality for
-            `'edge_betweenness'`, for `'centrality'`.
+            `'edge-betweenness'`, for `'centrality'`.
 
         labels:
             The community of every node of every frame, from 0, for `'communities'` and `'modularity'`.
@@ -103,7 +91,8 @@ class NetworkMeasuresResult:
             The modularity of every frame, for `'communities'` and `'modularity'`.
 
         agreement:
-            The normalized mutual information with the reference of every frame, or `None` without a reference.
+            The normalized mutual information with the reference of every frame, for `'communities'` with a
+            reference.
 
         distinct_degrees:
             The distinct degrees of every frame, for `'neighbor-degree'`.
@@ -113,35 +102,27 @@ class NetworkMeasuresResult:
 
         adjacency_spectrum:
             The adjacency eigenvalues of every frame, real and ascending for an undirected frame, complex and by
-            descending modulus for a directed one, for `'spectrum'`.
+            descending modulus for a directed one, for `'spectrum'`. Its largest modulus is the spectral radius.
 
         laplacian_spectrum:
-            The Laplacian eigenvalues of the undirected graph of every frame, ascending, for `'spectrum'`.
+            The Laplacian eigenvalues of the undirected graph of every frame, ascending, for `'spectrum'`. The second
+            is the algebraic connectivity, 0 for a disconnected frame.
 
         normalized_laplacian_spectrum:
             The normalised Laplacian eigenvalues of the undirected graph of every frame, ascending, for `'spectrum'`.
-
-        algebraic_connectivity:
-            The second smallest Laplacian eigenvalue of every frame, 0 for a disconnected one, for `'spectrum'`.
 
         fiedler_vector:
             The eigenvector of the algebraic connectivity of every frame in node order, `nan` for a disconnected frame
             and empty below two nodes, for `'spectrum'`.
 
-        spectral_radius:
-            The largest modulus of the adjacency eigenvalues of every frame, for `'spectrum'`.
-
         modularity_matrix:
             The modularity matrix of every frame in node order, for `'spectrum'`.
 
-        nodes:
+        n_nodes:
             The number of nodes of every frame, for `'summary'`.
 
-        edges:
+        n_edges:
             The number of edges of every frame, for `'summary'`.
-
-        mean_degree:
-            The mean degree of every frame, for `'summary'`.
 
         clustering:
             The average clustering of every frame, for `'summary'`.
@@ -151,10 +132,10 @@ class NetworkMeasuresResult:
 
         path_length:
             The average shortest path length of the largest component of every frame, estimated from the sampled
-            sources when `samples` is set, for `'summary'`.
+            sources when `n_samples` is set, for `'summary'`.
 
         diameter:
-            The diameter of the largest component of every frame, a lower bound when `samples` is set, for
+            The diameter of the largest component of every frame, a lower bound when `n_samples` is set, for
             `'summary'`.
 
         components:
@@ -172,11 +153,10 @@ class NetworkMeasuresResult:
         >>> import networkx as nx
         >>> from skcomplex.core.analysis import network_measures
         >>> spectrum = network_measures(nx.cycle_graph(4), kind='spectrum')
-        >>> spectrum.laplacian_spectrum[0].round(6).tolist() == [0, 2, 2, 4], spectrum.spectral_radius.round(6).tolist()
-        (True, [2.0])
+        >>> spectrum.laplacian_spectrum[0].round(6).tolist() == [0, 2, 2, 4]
+        True
     """
 
-    graphs: list[nx.Graph]
     degrees: list[npt.NDArray[np.int64]] | None = None
     moments: Array | None = None
     exponent: Array | None = None
@@ -194,13 +174,10 @@ class NetworkMeasuresResult:
     adjacency_spectrum: list[npt.NDArray[np.float64] | npt.NDArray[np.complex128]] | None = None
     laplacian_spectrum: list[npt.NDArray[np.float64]] | None = None
     normalized_laplacian_spectrum: list[npt.NDArray[np.float64]] | None = None
-    algebraic_connectivity: Array | None = None
     fiedler_vector: list[npt.NDArray[np.float64]] | None = None
-    spectral_radius: Array | None = None
     modularity_matrix: list[npt.NDArray[np.float64]] | None = None
-    nodes: npt.NDArray[np.int64] | None = None
-    edges: npt.NDArray[np.int64] | None = None
-    mean_degree: Array | None = None
+    n_nodes: npt.NDArray[np.int64] | None = None
+    n_edges: npt.NDArray[np.int64] | None = None
     clustering: Array | None = None
     transitivity: Array | None = None
     path_length: Array | None = None
@@ -214,26 +191,15 @@ def network_measures(
     source: DataSource,
     *,
     kind: str = 'summary',
-    orders: Sequence[int] = (1, 2),
-    attribute: str | None = None,
-    numeric: bool = False,
-    measure: str = 'degree',
-    alpha: float | None = None,
-    method: str = 'louvain',
-    n_communities: int | None = None,
-    reference: Sequence[object] | str | None = None,
-    partition: Sequence[object] | str | None = None,
-    weight: str | None = 'weight',
-    measures: Sequence[str] | None = None,
-    samples: int | None = None,
+    kind_params: Mapping[str, object] | None = None,
     random_state: int | None = None,
 ) -> NetworkMeasuresResult:
     """Return measures of a graph or of the network of every frame of a trajectory.
 
     A network is a set of nodes joined by links, and the measures describe how many links each node has, how they
-    cluster, and how far apart nodes are, such as the mean degree 2, clustering 0, and diameter 5 of a ring of 10
-    nodes. The kinds read the graph of every frame. It measures the hubs of the internet, the clustering of a social
-    network, the paths of a power grid, and the epidemic threshold `1 / λ1` of a contact network.
+    cluster, and how far apart nodes are, such as the clustering 0 and diameter 5 of a ring of 10 nodes. The kinds
+    read the graph of every frame. It measures the hubs of the internet, the clustering of a social network, the paths
+    of a power grid, and the epidemic threshold `1 / λ1` of a contact network.
 
     Read more in the user guide, under Analyse.
 
@@ -250,70 +216,44 @@ def network_measures(
             communities and gives their modularity and their agreement with a reference partition. `'modularity'`
             gives the modularity of the partition `partition`. `'neighbor-degree'` gives the mean degree of the
             neighbours of nodes against their degree, rising in assortative networks. `'spectrum'` gives the adjacency
-            and Laplacian eigenvalues, the algebraic connectivity with its Fiedler vector, the spectral radius, and the
-            modularity matrix. It is dense, of cost `n³` per frame, and reads a directed frame as undirected for the
-            Laplacian. `'summary'` gives the measures of `measures`, with the path measures on the largest component.
+            and Laplacian eigenvalues, the Fiedler vector, and the modularity matrix. It is dense, of cost `n³` per
+            frame, and reads a directed frame as undirected for the Laplacian. `'summary'` gives the measures of
+            `measures`, with the path measures on the largest component.
 
-        orders:
-            The orders `n` of the degree moments.
-
-        attribute:
-            The node attribute of the assortativity, or `None` for the degree.
-
-        numeric:
-            Whether the attribute is a number compared by correlation rather than a category compared by equality.
-
-        measure:
-            The centrality: `'degree'`, `'betweenness'`, `'closeness'`, `'eigenvector'`, `'pagerank'`, `'katz'`, or
-            `'edge_betweenness'`, the betweenness of every edge, keyed by edge. The centralities are unweighted.
-
-        alpha:
-            The attenuation of the Katz centrality, below the inverse spectral radius, or `None` for 0.9 over the
-            spectral radius of every frame.
-
-        method:
-            The community detection: `'louvain'`, Louvain modularity maximization, `'label_propagation'`,
-            `'girvan_newman'`, the removal of the edges of highest betweenness, which suits graphs of a few hundred
-            nodes, or `'leading_eigenvector'`, the splits by the leading eigenvector of the modularity matrix of
-            igraph. Label propagation and the removals of Girvan-Newman ignore the weights.
-
-        n_communities:
-            The number of communities Girvan-Newman and the leading eigenvector method stop at, or `None` for the
-            split of highest modularity of Girvan-Newman and as many as the leading eigenvector method finds.
-
-        reference:
-            The reference community of every node in node order, the name of a node attribute that holds it, or
-            `None`.
-
-        partition:
-            The community of every node in node order, or the name of a node attribute that holds it, for
-            `'modularity'`.
-
-        weight:
-            The edge attribute read as the weight of the communities, the modularity, and the spectrum, or `None` for
-            an unweighted graph.
-
-        measures:
-            The measures of the summary, among `'size'`, the nodes, edges, and mean degree, `'clustering'`,
-            `'transitivity'`, `'paths'`, the path length and diameter, `'components'`, and `'reciprocity'`, or `None`
-            for all of them. The others stay `None`.
-
-        samples:
-            The number of source nodes from which the summary estimates the mean path length, with the diameter then
-            a lower bound by the two sweep method, or `None` for the exact values.
+        kind_params:
+            The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. `orders` are
+            the orders `n` of the degree moments. `attribute` is the node attribute of the assortativity, or `None`
+            for the degree, and `numeric` whether it is a number compared by correlation rather than a category
+            compared by equality. `centrality` is `'degree'`, `'betweenness'`, `'closeness'`, `'eigenvector'`,
+            `'pagerank'`, `'katz'`, or `'edge-betweenness'`, the betweenness of every edge, keyed by edge, all
+            unweighted, and `attenuation` the attenuation of the Katz centrality, below the inverse spectral radius,
+            or `None` for 0.9 over the spectral radius of every frame. `method` is the community detection:
+            `'louvain'`, Louvain modularity maximization, `'label-propagation'`, `'girvan-newman'`, the removal of the
+            edges of highest betweenness, which suits graphs of a few hundred nodes, or `'leading-eigenvector'`, the
+            splits by the leading eigenvector of the modularity matrix of igraph. Label propagation and the removals
+            of Girvan-Newman ignore the weights. `n_communities` is the number of communities Girvan-Newman and the
+            leading eigenvector method stop at, or `None` for the split of highest modularity of Girvan-Newman and as
+            many as the leading eigenvector method finds. `reference` is the reference community of every node in
+            node order, the name of a node attribute that holds it, or `None`. `partition` is the community of every
+            node in node order, or the name of a node attribute that holds it. `weight` is the edge attribute read as
+            the weight, or `None` for an unweighted graph. `measures` are the measures of the summary, among
+            `'size'`, the numbers of nodes and edges, `'clustering'`, `'transitivity'`, `'paths'`, the path length and
+            diameter, `'components'`, and `'reciprocity'`, or `None` for all of them, and the others stay `None`.
+            `n_samples` is the number of source nodes from which the summary estimates the mean path length, with the
+            diameter then a lower bound by the two sweep method, or `None` for the exact values.
 
         random_state:
             The seed of the Louvain method and of the sampled sources of the summary.
 
     Returns:
         result:
-            The graphs and the measure of every frame.
+            The measure of every frame.
 
     Raises:
         AnalysisError:
-            The kind, centrality, method, or summary measure is unknown, a setting the kind, the centrality, or the
-            method does not read is changed, the Katz attenuation is too large, or the kind `'modularity'` has no
-            partition.
+            The kind, centrality, method, or summary measure is unknown, a setting the kind does not read is given,
+            the Katz attenuation is given for another centrality or is too large, `n_communities` is given for a
+            method that does not read it, or the kind `'modularity'` has no partition.
 
         TagError:
             The system of a trajectory has no network space.
@@ -325,115 +265,95 @@ def network_measures(
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.core.analysis import network_measures
-        >>> halves = network_measures(nx.path_graph(4), kind='modularity', partition=[0, 0, 1, 1])
+        >>> halves = network_measures(nx.path_graph(4), kind='modularity', kind_params={'partition': [0, 0, 1, 1]})
         >>> halves.modularity.round(3).tolist()
         [0.167]
     """
     _validate_source(network_measures, source)
-    _check_choice('network_measures', 'kind', kind, KINDS)
-    _check_choice('network_measures', 'measure', measure, CENTRALITIES)
-    _check_choice('network_measures', 'method', method, METHODS)
-    for name in measures or ():
-        _check_choice('network_measures', 'measures', name, SUMMARY_MEASURES)
-    _check_settings(
-        network_measures,
-        'kind',
-        SETTINGS[kind],
-        kind=kind,
-        orders=orders,
-        attribute=attribute,
-        numeric=numeric,
-        measure=measure,
-        alpha=alpha,
-        method=method,
-        n_communities=n_communities,
-        reference=reference,
-        partition=partition,
-        weight=weight,
-        measures=measures,
-        samples=samples,
-        random_state=random_state,
-    )
-    _check_dependent_settings(
-        kind,
-        measure,
-        alpha=alpha,
-        method=method,
-        n_communities=n_communities,
-        partition=partition,
-    )
+    params = _get_kind_params('network_measures', kind, kind_params, KINDS)
+    _check_params(kind, params)
     graphs = _read_networks(source)
     if kind == 'summary':
-        result = _summarize(graphs, SUMMARY_MEASURES if measures is None else tuple(measures), samples, random_state)
+        measures = SUMMARY_MEASURES if params['measures'] is None else tuple(params['measures'])
+        result = _summarize(graphs, measures, params['n_samples'], random_state)
     elif kind == 'degrees':
-        result = _measure_degrees(graphs, orders)
+        result = _measure_degrees(graphs, params['orders'])
     elif kind == 'assortativity':
-        assortativity = np.asarray([_assortativity(graph, attribute, numeric=numeric) for graph in graphs])
-        result = NetworkMeasuresResult(graphs, assortativity=assortativity)
+        assortativity = [_assortativity(graph, params['attribute'], numeric=params['numeric']) for graph in graphs]
+        result = NetworkMeasuresResult(assortativity=np.asarray(assortativity))
     elif kind == 'centrality':
-        result = NetworkMeasuresResult(graphs, centrality=[_centrality(graph, measure, alpha) for graph in graphs])
+        centrality = [_centrality(graph, params['centrality'], params['attenuation']) for graph in graphs]
+        result = NetworkMeasuresResult(centrality=centrality)
     elif kind == 'neighbor-degree':
         pairs = [_neighbor_degree(graph) for graph in graphs]
         result = NetworkMeasuresResult(
-            graphs,
             distinct_degrees=[degrees for degrees, _ in pairs],
             neighbor_degree=[connectivity for _, connectivity in pairs],
         )
     elif kind == 'spectrum':
-        result = _measure_spectra(graphs, weight)
+        result = _measure_spectra(graphs, params['weight'])
     elif kind == 'modularity':
-        scored = [_score_partition(graph, partition, weight) for graph in graphs]
+        scored = [_score_partition(graph, params['partition'], params['weight']) for graph in graphs]
         result = NetworkMeasuresResult(
-            graphs,
             labels=[labels for labels, _ in scored],
             modularity=np.asarray([modularity for _, modularity in scored]),
         )
     else:
-        found = [
-            _communities(
-                graph,
-                method,
-                reference=reference,
-                random_state=random_state,
-                weight=weight,
-                n_communities=n_communities,
-            )
-            for graph in graphs
-        ]
-        result = NetworkMeasuresResult(
-            graphs,
-            labels=[labels for labels, _, _ in found],
-            modularity=np.asarray([modularity for _, modularity, _ in found]),
-            agreement=None if reference is None else np.asarray([agreement for _, _, agreement in found]),
-        )
+        result = _detect_communities(graphs, params, random_state)
     return result
 
 
-def _check_dependent_settings(
-    kind: str,
-    measure: str,
-    *,
-    alpha: float | None,
-    method: str,
-    n_communities: int | None,
-    partition: Sequence[object] | str | None,
-) -> None:
-    """Raise an error for a setting the centrality or method ignores, or no partition."""
-    if alpha is not None and measure != 'katz':
-        error_msg = f'network_measures of measure {measure!r} does not read alpha. Only the measure katz reads it.'
-        raise AnalysisError(error_msg)
-    if n_communities is not None and method not in SPLITTING_METHODS:
+def _check_params(kind: str, params: dict[str, Any]) -> None:
+    """Raise an error for an unknown choice, a setting the centrality or method ignores, or no partition."""
+    if kind == 'summary':
+        for name in params['measures'] or ():
+            _check_choice('network_measures', 'measures', name, SUMMARY_MEASURES)
+    if kind == 'centrality':
+        _check_choice('network_measures', 'centrality', params['centrality'], CENTRALITIES)
+        if params['attenuation'] is not None and params['centrality'] != 'katz':
+            error_msg = (
+                f'network_measures of centrality {params["centrality"]!r} does not read attenuation. Only the '
+                'centrality katz reads it.'
+            )
+            raise AnalysisError(error_msg)
+    if kind == 'communities':
+        _check_choice('network_measures', 'method', params['method'], METHODS)
+        if params['n_communities'] is not None and params['method'] not in SPLITTING_METHODS:
+            error_msg = (
+                f'network_measures of method {params["method"]!r} does not read n_communities. The methods '
+                f'{", ".join(SPLITTING_METHODS)} read it.'
+            )
+            raise AnalysisError(error_msg)
+    if kind == 'modularity' and params['partition'] is None:
         error_msg = (
-            f'network_measures of method {method!r} does not read n_communities. The methods '
-            f'{", ".join(SPLITTING_METHODS)} read it.'
+            'network_measures of kind modularity scores a given partition. Give the partition in kind_params, the '
+            'community of every node in node order or the name of a node attribute.'
         )
         raise AnalysisError(error_msg)
-    if kind == 'modularity' and partition is None:
-        error_msg = (
-            'network_measures of kind modularity scores a given partition. Give partition, the community of every '
-            'node in node order or the name of a node attribute.'
+
+
+def _detect_communities(
+    graphs: list[nx.Graph],
+    params: dict[str, Any],
+    random_state: int | None,
+) -> NetworkMeasuresResult:
+    """Return the communities, their modularity, and their agreement with a reference of every frame."""
+    found = [
+        _communities(
+            graph,
+            params['method'],
+            reference=params['reference'],
+            random_state=random_state,
+            weight=params['weight'],
+            n_communities=params['n_communities'],
         )
-        raise AnalysisError(error_msg)
+        for graph in graphs
+    ]
+    return NetworkMeasuresResult(
+        labels=[labels for labels, _, _ in found],
+        modularity=np.asarray([modularity for _, modularity, _ in found]),
+        agreement=None if params['reference'] is None else np.asarray([agreement for _, _, agreement in found]),
+    )
 
 
 def _degrees(graph: nx.Graph) -> npt.NDArray[np.int64]:
@@ -451,7 +371,6 @@ def _measure_degrees(graphs: list[nx.Graph], orders: Sequence[int]) -> NetworkMe
     ins = [_directed_degrees(graph, 'in') for graph in graphs] if directed else None
     outs = [_directed_degrees(graph, 'out') for graph in graphs] if directed else None
     return NetworkMeasuresResult(
-        graphs,
         degrees=degrees,
         moments=np.asarray([_moments(values, orders) for values in degrees]),
         exponent=np.asarray([_degree_exponent(graph) for graph in graphs]),
@@ -502,10 +421,8 @@ def _summarize(
     """Return the chosen summary measures of every frame, with the others `None`."""
     rows = [_summary(graph, measures, samples, random_state) for graph in graphs]
     return NetworkMeasuresResult(
-        graphs,
-        nodes=_column(rows, 'nodes', int),
-        edges=_column(rows, 'edges', int),
-        mean_degree=_column(rows, 'mean_degree', float),
+        n_nodes=_column(rows, 'n_nodes', int),
+        n_edges=_column(rows, 'n_edges', int),
         clustering=_column(rows, 'clustering', float),
         transitivity=_column(rows, 'transitivity', float),
         path_length=_column(rows, 'path_length', float),
@@ -542,9 +459,8 @@ def _summary(
     empty = graph.number_of_nodes() == 0
     row: dict[str, float | int | list[int]] = {}
     if 'size' in measures:
-        row['nodes'] = graph.number_of_nodes()
-        row['edges'] = graph.number_of_edges()
-        row['mean_degree'] = 0.0 if empty else float(np.mean(_degrees(undirected)))
+        row['n_nodes'] = graph.number_of_nodes()
+        row['n_edges'] = graph.number_of_edges()
     if 'clustering' in measures:
         row['clustering'] = 0.0 if empty else float(nx.average_clustering(undirected))
     if 'transitivity' in measures:
@@ -602,7 +518,7 @@ def _centrality(graph: nx.Graph, measure: str, alpha: float | None) -> dict[obje
         'closeness': nx.closeness_centrality,
         'eigenvector': nx.eigenvector_centrality_numpy,
         'pagerank': nx.pagerank,
-        'edge_betweenness': nx.edge_betweenness_centrality,
+        'edge-betweenness': nx.edge_betweenness_centrality,
     }
     return dict(functions[measure](graph))
 
@@ -638,20 +554,15 @@ def _neighbor_degree(graph: nx.Graph) -> tuple[npt.NDArray[np.int64], npt.NDArra
 
 
 def _measure_spectra(graphs: list[nx.Graph], weight: str | None) -> NetworkMeasuresResult:
-    """Return the spectra, the connectivity, and the modularity matrix of every frame."""
-    adjacency = [_adjacency_spectrum(graph, weight) for graph in graphs]
+    """Return the spectra, the Fiedler vector, and the modularity matrix of every frame."""
     undirected = [graph.to_undirected() for graph in graphs]
-    connectivity = [_algebraic_connectivity(graph, weight) for graph in undirected]
     return NetworkMeasuresResult(
-        graphs,
-        adjacency_spectrum=adjacency,
+        adjacency_spectrum=[_adjacency_spectrum(graph, weight) for graph in graphs],
         laplacian_spectrum=[np.sort(nx.laplacian_spectrum(graph, weight=weight)) for graph in undirected],
         normalized_laplacian_spectrum=[
             np.sort(nx.normalized_laplacian_spectrum(graph, weight=weight)) for graph in undirected
         ],
-        algebraic_connectivity=np.asarray([value for value, _ in connectivity]),
-        fiedler_vector=[vector for _, vector in connectivity],
-        spectral_radius=np.asarray([float(np.max(np.abs(values))) if values.size else 0.0 for values in adjacency]),
+        fiedler_vector=[_fiedler_vector(graph, weight) for graph in undirected],
         modularity_matrix=[_modularity_matrix(graph, weight) for graph in graphs],
     )
 
@@ -667,18 +578,17 @@ def _adjacency_spectrum(graph: nx.Graph, weight: str | None) -> npt.NDArray[np.f
     return values[np.argsort(-np.abs(values), kind='stable')]
 
 
-def _algebraic_connectivity(graph: nx.Graph, weight: str | None) -> tuple[float, npt.NDArray[np.float64]]:
-    """Return the algebraic connectivity and the Fiedler vector of an undirected graph.
+def _fiedler_vector(graph: nx.Graph, weight: str | None) -> npt.NDArray[np.float64]:
+    """Return the Fiedler vector of an undirected graph.
 
-    A disconnected graph gives 0 and a vector of `nan`, and a graph below two nodes 0 and an empty vector.
+    A disconnected graph gives a vector of `nan`, and a graph below two nodes an empty vector.
     """
     size = graph.number_of_nodes()
     if size <= 1:
-        return 0.0, np.empty(0)
+        return np.empty(0)
     if not nx.is_connected(graph):
-        return 0.0, np.full(size, np.nan)
-    value = float(nx.algebraic_connectivity(graph, weight=weight, seed=0))
-    return value, np.asarray(nx.fiedler_vector(graph, weight=weight, seed=0), dtype=float)
+        return np.full(size, np.nan)
+    return np.asarray(nx.fiedler_vector(graph, weight=weight, seed=0), dtype=float)
 
 
 def _modularity_matrix(graph: nx.Graph, weight: str | None) -> npt.NDArray[np.float64]:
@@ -729,9 +639,9 @@ def _communities(
     """
     if method == 'louvain':
         partition = nx.community.louvain_communities(graph, weight=weight, seed=random_state)
-    elif method == 'label_propagation':
+    elif method == 'label-propagation':
         partition = list(nx.community.label_propagation_communities(graph.to_undirected()))
-    elif method == 'girvan_newman':
+    elif method == 'girvan-newman':
         partition = _girvan_newman(graph, weight, n_communities)
     else:
         partition = _leading_eigenvector(graph, weight, n_communities)

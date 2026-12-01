@@ -48,7 +48,7 @@ def test_shape_rmsd_vanishes_after_superposition():
     rng = np.random.default_rng(1)
     original = rng.normal(size=(30, 3))
     moved = Rotation.random(random_state=rng).apply(original) + rng.normal(size=3)
-    values = chain_shape(moved[None], kind='rmsd', reference=original).values
+    values = chain_shape(moved[None], kind='rmsd', kind_params={'reference': original}).values
     assert values[0] < 1e-6
 
 

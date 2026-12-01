@@ -123,8 +123,8 @@ def test_popularity_similarity_network_renormalizes_geometrically_with_its_expon
             renormalization(
                 _similarity_trajectory(2000, seed, exponent=2.5),
                 kind='geometric',
-                steps=3,
-                beta=5.0,
+                kind_params={'beta': 5.0},
+                n_steps=3,
             ).exponents
             for seed in range(4)
         ],

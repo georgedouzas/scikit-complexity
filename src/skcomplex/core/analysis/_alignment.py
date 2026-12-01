@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 import numpy as np
@@ -16,9 +16,8 @@ from ..enums import DataKind
 from ..errors import AnalysisError
 from ..types import Array
 from ._base import (
-    _check_choice,
-    _check_settings,
     _get_data_kinds,
+    _get_kind_params,
     _get_lattice_names,
     _get_phase_states,
     _read_fields,
@@ -28,13 +27,12 @@ from ._base import (
 )
 from .types import DataSource
 
-KINDS = ('mean-vector', 'mean-rotation', 'axial', 'mean-phase', 'principal-axis')
-SETTINGS = {
-    'mean-vector': {'variables', 'group', 'vectors'},
-    'mean-rotation': {'group'},
-    'axial': {'variables', 'group'},
-    'mean-phase': {'variables', 'group'},
-    'principal-axis': {'variables'},
+KINDS: dict[str, dict[str, object]] = {
+    'mean-vector': {'vectors': False},
+    'mean-rotation': {},
+    'axial': {},
+    'mean-phase': {},
+    'principal-axis': {},
 }
 READ_KINDS = (DataKind.AGENTS, DataKind.FIELD, DataKind.SERIES)
 VECTOR_DIMENSIONS = 2
@@ -51,26 +49,18 @@ class AlignmentResult:
     """A result of `alignment`, how well the members line up at every frame.
 
     It holds one order value per frame, 1 when every member points the same way and near 0 when they point at random,
-    such as `[1.0]` for three birds flying north, with the angles, vectors, positions, axes, or mean phase the kind
-    reads. It measures the order of a flock, the line-up of the spins of a magnet, and the synchrony of fireflies.
+    such as `[1.0]` for three birds flying north, with the principal axes or the mean phase the kind gives. It
+    measures the order of a flock, the line-up of the spins of a magnet, and the synchrony of fireflies.
 
     Read more in the user guide, under Analyse.
 
     Args:
-        angles:
-            The angles, frames by members, or `None` without them.
-
-        vectors:
-            The vectors or velocities, frames by members by components, or `None` without them.
-
-        positions:
-            The positions of agents, frames by agents by dimensions, or `None` without them.
-
         order:
             The alignment of every frame, between 0 and 1, or the scalar order of every site of every frame.
 
-        tensors:
-            The independent components of the tensors, with one frame per row of the first axis, for `'principal-axis'`.
+        vectors:
+            The vectors or velocities whose directions the order averages, frames by members by components, or `None`
+            when the members hold angles or tensors.
 
         axes:
             The principal axis of every site of every frame, with the components on the last axis, for
@@ -88,11 +78,8 @@ class AlignmentResult:
         [1.0]
     """
 
-    angles: Array | None
-    vectors: Array | None
-    positions: Array | None
     order: Array
-    tensors: Array | None = None
+    vectors: Array | None = None
     axes: Array | None = None
     phase: Array | None = None
 
@@ -102,9 +89,9 @@ def alignment(
     source: DataSource,
     *,
     kind: str = 'mean-vector',
+    kind_params: Mapping[str, object] | None = None,
     variables: Sequence[str] | None = None,
     group: str | None = None,
-    vectors: bool = False,
 ) -> AlignmentResult:
     """Return how well the members of a source line up at every frame.
 
@@ -129,6 +116,10 @@ def alignment(
             synchrony and the mean phase. `'principal-axis'` gives the main axis of a symmetric matrix value at every
             site and its order. An array of angles holds one snapshot in one dimension and one frame per row otherwise.
 
+        kind_params:
+            The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. `vectors` is
+            whether the members of an array or a field hold vectors rather than angles.
+
         variables:
             The field or the series of a trajectory to read, or `None` for its agents, or else its first field, its
             states with the role `'phase'`, or its scalar series.
@@ -136,16 +127,13 @@ def alignment(
         group:
             The path of the agent group of a trajectory, or `None` for the first one.
 
-        vectors:
-            Whether the members hold vectors rather than angles.
-
     Returns:
         result:
-            The members read and their alignment at every frame.
+            The alignment at every frame.
 
     Raises:
         AnalysisError:
-            The kind is unknown, a setting the kind does not read is changed, the trajectory holds no kind of data the
+            The kind is unknown, a setting the kind does not read is given, the trajectory holds no kind of data the
             function reads, or the source lacks what the kind needs.
 
     See Also:
@@ -160,15 +148,15 @@ def alignment(
         [1.0, 0.0]
     """
     _validate_source(alignment, source)
-    _check_choice('alignment', 'kind', kind, KINDS)
-    _check_settings(alignment, 'kind', SETTINGS[kind], kind=kind, variables=variables, group=group, vectors=vectors)
+    params = _get_kind_params('alignment', kind, kind_params, KINDS)
+    vectors = params.get('vectors', False)
     if isinstance(source, TrajectoryResult):
         angles, velocities, positions, tensors = _read_trajectory(source, kind, variables, group, vectors=vectors)
     else:
         angles, velocities, positions, tensors = _read_array(source, kind, vectors=vectors)
     if kind == 'principal-axis':
         axes, order = _principal_axis(tensors)
-        return AlignmentResult(angles, velocities, positions, order, tensors=tensors, axes=axes)
+        return AlignmentResult(order, axes=axes)
     derived = angles
     if derived is None and velocities is not None:
         across = velocities[..., 1] if velocities.shape[-1] > 1 else np.zeros_like(velocities[..., 0])
@@ -180,18 +168,18 @@ def alignment(
     if kind == 'mean-rotation':
         if positions is None or velocities is None:
             raise AnalysisError(error_msg)
-        return AlignmentResult(angles, velocities, positions, _mean_rotation(positions, velocities))
+        return AlignmentResult(_mean_rotation(positions, velocities), velocities)
     if derived is None:
         raise AnalysisError(error_msg)
     if kind == 'mean-vector':
         order = (
             _mean_vector_length(velocities, vectors=True) if velocities is not None else _mean_vector_length(derived)
         )
-        return AlignmentResult(angles, velocities, positions, order)
+        return AlignmentResult(order, velocities)
     if kind == 'axial':
-        return AlignmentResult(angles, velocities, positions, _axial_order(derived))
+        return AlignmentResult(_axial_order(derived), velocities)
     mean = _mean_phase(derived)
-    return AlignmentResult(angles, velocities, positions, np.abs(mean), phase=np.angle(mean))
+    return AlignmentResult(np.abs(mean), velocities, phase=np.angle(mean))
 
 
 def _principal_axis(tensors: Array | None) -> tuple[Array, Array]:

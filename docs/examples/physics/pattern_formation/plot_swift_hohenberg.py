@@ -31,7 +31,7 @@ trajectory = SwiftHohenbergSystem(random_state=0).prepare().simulate(observers=[
 field = trajectory.get_lattice('cells.u')[-1]
 spacing = 16 * np.pi / field.shape[0]
 factor = spectrum(field, kind='structure-factor', kind_params={'spacing': spacing})
-wavelength = domains(field, kind='wavelength', spacing=spacing).wavelength[0]
+wavelength = domains(field, kind='wavelength', kind_params={'spacing': spacing}).wavelength[0]
 fig, (image, spectrum_axes) = plt.subplots(1, 2, figsize=(10, 4))
 image.imshow(field, cmap='viridis', extent=(0, 16 * np.pi, 0, 16 * np.pi))
 image.set_xlabel('x')
