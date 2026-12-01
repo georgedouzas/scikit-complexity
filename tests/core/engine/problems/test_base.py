@@ -6,6 +6,7 @@ import inspect
 
 import numpy as np
 
+from skcomplex.core.components.base import BaseComponent
 from skcomplex.core.engine import problems as package
 from skcomplex.core.engine.problems import (
     BaseKernel,
@@ -23,13 +24,14 @@ BASES = (BaseKernel, BaseSearch, BasePrinter, SourceLoader)
 def test_public_names_are_classes_under_the_bases():
     """Every public name is a class derived from a base of the package, the source loader, or an enumeration.
 
-    The problems, the records, and the results runs return to users are frozen dataclasses.
+    The problems, the records, and the results runs return to users are frozen dataclasses, and the composite system and
+    the elements the engine builds are components.
     """
     for name in package.__all__:
         item = getattr(package, name)
         assert inspect.isclass(item), name
         frozen = dataclasses.is_dataclass(item) and item.__dataclass_params__.frozen
-        assert issubclass(item, BASES) or issubclass(item, enum.Enum) or frozen, name
+        assert issubclass(item, (*BASES, BaseComponent, enum.Enum)) or frozen, name
 
 
 def test_value_bases_are_plain_frozen_dataclasses():
@@ -49,7 +51,8 @@ def test_kernel_search_and_printer_bases_are_configurable():
 def test_public_problems_are_the_bases_frames_and_two_forms():
     """The bases, the shared problems, the operator form and kernel, the frames, and values are public.
 
-    The printer of expressions is public too, for the kernels of system packages.
+    The printer of expressions is public too, for the kernels of system packages, with the composite system and the
+    elements the engine builds, which the analyses read.
     """
     expected = {
         'BaseKernel',
@@ -57,7 +60,11 @@ def test_public_problems_are_the_bases_frames_and_two_forms():
         'BasePrinter',
         'BaseProblem',
         'BaseSearch',
+        'CompositeSystem',
+        'DeclaredElement',
+        'FieldElement',
         'Frame',
+        'GroupElement',
         'OperatorKernel',
         'OperatorProblem',
         'Problem',
@@ -78,9 +85,11 @@ def test_public_records_are_the_solver_contract():
         'AgentSnapshotResult',
         'BaseProblem',
         'BaseRecord',
+        'CascadeRecord',
         'CompiledElement',
         'DiffusiveLimit',
         'Entry',
+        'EventRecord',
         'Frame',
         'KernelScope',
         'Layout',

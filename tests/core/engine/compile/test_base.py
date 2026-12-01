@@ -41,8 +41,8 @@ def test_public_names_are_classes():
 
 
 def test_public_records_are_the_compiler_contract():
-    """The public record is the issue a compiler reports."""
-    expected = {'Issue'}
+    """The public records are the issue a compiler reports and the local rule law with its rules."""
+    expected = {'Issue', 'LinearRule', 'LocalRuleLaw', 'OuterTotalisticRule', 'TableRule', 'TotalisticRule'}
     assert {name for name in package.__all__ if dataclasses.is_dataclass(getattr(package, name))} == expected
 
 
