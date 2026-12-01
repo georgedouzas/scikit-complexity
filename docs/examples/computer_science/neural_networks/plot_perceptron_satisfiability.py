@@ -32,7 +32,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 fig, ax = plt.subplots(figsize=(7, 4))
 for n_weights in (15, 21):
     draws = sweep(
-        PerceptronSatisfiabilitySystem(n_weights),
+        PerceptronSatisfiabilitySystem(n_weights=n_weights, random_state=0),
         {'random_state': list(range(20))},
         until=31,
         scoring={'satisfiable': lambda trajectory: trajectory.get_values('decide.satisfiable')},

@@ -22,7 +22,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, ScipyODESolver
 from ....core.experiments import identify
 from ....core.systems import BaseSystem, System
-from ....core.types import Array
+from ....core.types import Array, Observable
 
 LORENZ_START = (-8.0, 8.0, 27.0)
 LORENZ_TRANSIENT = 5.0
@@ -114,7 +114,19 @@ class NextGenerationReservoirSystem(BaseSystem):
             The label of the system, which names it when it is nested in another one.
 
         random_state:
-            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -130,18 +142,16 @@ class NextGenerationReservoirSystem(BaseSystem):
         >>> import numpy as np
         >>> from skcomplex.systems.computer_science.neural_networks import NextGenerationReservoirSystem
         >>> values = np.sin(0.1 * np.arange(200.0))[:, None]
-        >>> NextGenerationReservoirSystem(values, variables=['v']).prepare().states_
+        >>> NextGenerationReservoirSystem(series=values, variables=['v']).prepare().states_
         ('reservoir.v', 'reservoir.v[-1]')
     """
 
     _topics = ('neural network', 'reservoir computing', 'next generation', 'lags', 'discrete map')
-    until = 200
-    dt = 1
 
     def __init__(
         self,
-        series: Array | None = None,
         *,
+        series: Array | None = None,
         variables: Sequence[str] = LORENZ_VARIABLES,
         delay: int = 2,
         order: int = 2,
@@ -151,10 +161,23 @@ class NextGenerationReservoirSystem(BaseSystem):
         step: float = 0.025,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.series = series
         self.variables = variables
         self.delay = delay
@@ -163,7 +186,6 @@ class NextGenerationReservoirSystem(BaseSystem):
         self.standardize = standardize
         self.samples = samples
         self.step = step
-        self.random_state = random_state
 
     @staticmethod
     def _get_lorenz_series(

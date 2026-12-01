@@ -7,7 +7,7 @@ The subshifts are the S-gap, even, context-free, and Morse subshifts.
 # License: MIT
 
 import itertools
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -329,11 +329,23 @@ class GapSubshiftSystem(BaseSystem):
         gaps:
             The allowed numbers of zeros between consecutive ones, the set `S`, or `None` for the even numbers.
 
-        random_state:
-            The seed or generator of the initial window.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -350,31 +362,40 @@ class GapSubshiftSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import GapSubshiftSystem
-        >>> cells = GapSubshiftSystem(40).prepare().system_.elements[0].alive
+        >>> cells = GapSubshiftSystem(size=40, random_state=0).prepare().system_.elements[0].alive
         >>> runs = [len(run) for run in ''.join(str(int(cell)) for cell in cells).strip('0').split('1') if run]
         >>> all(run % 2 == 0 for run in runs)
         True
     """
 
     _topics = ('subshift', 'S-gap', 'even shift', 'renewal', 'sofic')
-    until = 100
-    dt = 1
-    observables = (Observable('density', group='cells', variable='alive'),)
 
     def __init__(
         self,
-        size: int = 120,
         *,
+        size: int = 120,
         gaps: Sequence[int] | None = None,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (Observable('density', group='cells', variable='alive'),),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.size = size
         self.gaps = gaps
-        self.random_state = random_state
 
     @staticmethod
     def _get_gap_lengths(size: int, gaps: Sequence[int] | None) -> npt.NDArray[np.bool_]:
@@ -455,11 +476,23 @@ class ContextFreeSubshiftSystem(BaseSystem):
         initial:
             The initial symbols, an admissible ring, or `None` for random balanced blocks.
 
-        random_state:
-            The seed or generator of the initial blocks.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -476,28 +509,38 @@ class ContextFreeSubshiftSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import ContextFreeSubshiftSystem
-        >>> ContextFreeSubshiftSystem(12).prepare().system_.elements[0].symbol.tolist()
+        >>> ContextFreeSubshiftSystem(size=12, random_state=0).prepare().system_.elements[0].symbol.tolist()
         [0.0, 1.0, 1.0, 2.0, 2.0, 0.0, 1.0, 2.0, 0.0, 1.0, 2.0, 0.0]
     """
 
     _topics = ('subshift', 'context-free', 'Monte Carlo', 'not sofic')
-    until = 50
-    dt = 1
 
     def __init__(
         self,
-        size: int = 60,
         *,
+        size: int = 60,
         initial: npt.ArrayLike | None = None,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.size = size
         self.initial = initial
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a ring of balanced blocks and its random moves."""
@@ -540,6 +583,21 @@ class MorseSubshiftSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -556,18 +614,30 @@ class MorseSubshiftSystem(BaseSystem):
     """
 
     _topics = ('subshift', 'Thue-Morse', 'substitution', 'minimal', 'rewriting system')
-    until = 10
-    dt = 1
 
     def __init__(
         self,
-        axiom: str = '0',
         *,
+        axiom: str = '0',
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.axiom = axiom
 
     def _prepare(self, context: None = None) -> None:
@@ -611,6 +681,21 @@ class AddingMachineSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -626,25 +711,37 @@ class AddingMachineSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import AddingMachineSystem
-        >>> AddingMachineSystem(3).prepare().simulate(until=5).get_values('cells.digit')[-1].tolist()
+        >>> AddingMachineSystem(digits=3).prepare().simulate(until=5).get_values('cells.digit')[-1].tolist()
         [1.0, 0.0, 1.0]
     """
 
     _topics = ('odometer', 'q-adic integers', 'self-similar group', 'tree automorphism')
-    until = 64
-    dt = 1
 
     def __init__(
         self,
-        digits: int = 6,
         *,
+        digits: int = 6,
         base: int = 2,
         initial: npt.ArrayLike | None = None,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 64,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.digits = digits
         self.base = base
         self.initial = initial

@@ -6,6 +6,7 @@ It is trained on the temporal XOR stream.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
 import numpy as np
@@ -161,6 +162,8 @@ class InputCouplingInteraction(Interaction):
         'inputs'
     """
 
+    _law_classes = (UpdateLaw,)
+
     def __init__(self, label: str, *, target: Role, source: Role, D: object = 0.0) -> None:
         super().__init__(label)
         self.target = target
@@ -201,6 +204,8 @@ class RecurrenceCouplingInteraction(Interaction):
         >>> RecurrenceCouplingInteraction('recurrence', target='hidden').target
         'hidden'
     """
+
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role, A: object = 0.0) -> None:
         super().__init__(label)
@@ -245,6 +250,8 @@ class ReadoutCouplingInteraction(Interaction):
         >>> ReadoutCouplingInteraction('readout', target='outputs', source='hidden').source
         'hidden'
     """
+
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role, source: Role, W: object = 0.0) -> None:
         super().__init__(label)
@@ -300,11 +307,23 @@ class ElmanNetworkSystem(BaseSystem):
             The number of steps the gradient flows back through the hidden activities, 1 for Elman's original rule
             that holds the previous activities as constant context, or `None` for full backpropagation through time.
 
-        random_state:
-            The seed or generator of the stream and of the initial weights.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the `GradientDescentSolver` that trains the network.
@@ -318,36 +337,46 @@ class ElmanNetworkSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.neural_networks import ElmanNetworkSystem
-        >>> [item.label for item in ElmanNetworkSystem().prepare().system_.systems]
+        >>> [item.label for item in ElmanNetworkSystem(random_state=0).prepare().system_.systems]
         ['net']
     """
 
     _topics = ('neural network', 'recurrent network', 'learning', 'backpropagation through time', 'discrete map')
-    until = 200
-    dt = 1
 
     def __init__(
         self,
-        n_hidden: int = 4,
         *,
+        n_hidden: int = 4,
         n_bits: int = 3000,
         window: int = 12,
         batch_size: int = 16,
         learning_rate: float = 0.05,
         truncation: int | None = None,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_hidden = n_hidden
         self.n_bits = n_bits
         self.window = window
         self.batch_size = batch_size
         self.learning_rate = learning_rate
         self.truncation = truncation
-        self.random_state = random_state
 
     @staticmethod
     def _get_squared_error(member: SimpleNamespace) -> object:

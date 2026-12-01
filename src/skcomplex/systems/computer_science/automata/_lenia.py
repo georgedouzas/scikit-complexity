@@ -9,7 +9,7 @@ The expanded universe adds kernels and channels.
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -261,7 +261,19 @@ class LeniaSystem(BaseSystem):
             The label of the system, which names it when it is nested in another one.
 
         random_state:
-            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -285,16 +297,11 @@ class LeniaSystem(BaseSystem):
     """
 
     _topics = ('lattice', 'continuous automaton', 'convolution', 'soliton', 'artificial life', 'field')
-    until = 200
-    dt = 1
-    observables = tuple(
-        Observable(f'mass_{channel}', group='world', variable=channel, kind=_get_mass) for channel in CHANNELS
-    )
 
     def __init__(
         self,
-        shape: Sequence[int] = (64, 64),
         *,
+        shape: Sequence[int] = (64, 64),
         initial: npt.ArrayLike | None = None,
         R: float = 13.0,
         T: float = 10.0,
@@ -305,10 +312,25 @@ class LeniaSystem(BaseSystem):
         kernels: Sequence[Kernel] | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = tuple(
+            Observable(f'mass_{channel}', group='world', variable=channel, kind=_get_mass) for channel in CHANNELS
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape = shape
         self.initial = initial
         self.R = R
@@ -318,7 +340,6 @@ class LeniaSystem(BaseSystem):
         self.beta = beta
         self.channels = channels
         self.kernels = kernels
-        self.random_state = random_state
 
     @staticmethod
     def _get_initial_values(shape: tuple[int, ...], channels: int, initial: npt.ArrayLike | None) -> AnyArray:

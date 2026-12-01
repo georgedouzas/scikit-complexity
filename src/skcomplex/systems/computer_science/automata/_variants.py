@@ -8,7 +8,7 @@ The diffusion is discrete.
 
 import itertools
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -25,7 +25,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ParameterError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role, check_random_state
+from ....core.types import Array, Observable, Role, check_random_state
 from ._binary_cell import BinaryCellElement
 from ._codes import Wolfram
 from ._life_rule import LifeRuleInteraction
@@ -238,11 +238,23 @@ class HighlifeSystem(BaseSystem):
         initial:
             The initial cells, an array of the shape, or `None` for random cells.
 
-        random_state:
-            The seed or generator of the random initial cells.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -261,33 +273,43 @@ class HighlifeSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import HighlifeSystem
-        >>> rule = HighlifeSystem((10, 10), rule='B2/S').prepare().system_.interactions[0]
+        >>> rule = HighlifeSystem(shape=(10, 10), rule='B2/S', random_state=0).prepare().system_.interactions[0]
         >>> rule.born, rule.survive
         ((2,), ())
     """
 
     _topics = ('lattice', 'life', 'replicator')
-    until = 100
-    dt = 1
 
     def __init__(
         self,
-        shape: Sequence[int] = (100, 100),
         *,
+        shape: Sequence[int] = (100, 100),
         rule: str = 'B36/S23',
         density: float = 0.3,
         initial: npt.ArrayLike | None = None,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape = shape
         self.rule = rule
         self.density = density
         self.initial = initial
-        self.random_state = random_state
 
     def _parse_life_rule(self) -> tuple[tuple[int, ...], tuple[int, ...]]:
         """Return the birth and survival counts of the rule in the notation `B36/S23`."""
@@ -331,11 +353,23 @@ class NoisyAutomataSystem(BaseSystem):
         density:
             The probability that a cell starts alive.
 
-        random_state:
-            The seed or generator of the random initial cells.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -348,32 +382,44 @@ class NoisyAutomataSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import NoisyAutomataSystem
-        >>> NoisyAutomataSystem(184, size=11).prepare().simulate(until=3).get_values('cells.alive').shape
+        >>> NoisyAutomataSystem(
+        ...     rule=184, size=11, random_state=0
+        ... ).prepare().simulate(until=3).get_values('cells.alive').shape
         (4, 11)
     """
 
     _topics = ('lattice', 'elementary', 'noise', 'stochastic')
-    until = 100
-    dt = 1
 
     def __init__(
         self,
-        rule: int = 18,
         *,
+        rule: int = 18,
         noise: float = 0.01,
         size: int = 101,
         density: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.rule = rule
         self.noise = noise
         self.size = size
         self.density = density
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a ring of random cells and their noisy rule."""
@@ -405,6 +451,21 @@ class DiffusionAutomatonSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -416,25 +477,37 @@ class DiffusionAutomatonSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import DiffusionAutomatonSystem
-        >>> float(DiffusionAutomatonSystem((20, 20), width=4).prepare().system_.elements[0].level.sum())
+        >>> float(DiffusionAutomatonSystem(shape=(20, 20), width=4).prepare().system_.elements[0].level.sum())
         16.0
     """
 
     _topics = ('lattice', 'diffusion', 'conservation')
-    until = 100
-    dt = 1
 
     def __init__(
         self,
-        shape: Sequence[int] = (50, 50),
         *,
+        shape: Sequence[int] = (50, 50),
         r: float = 0.1,
         width: int = 10,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape = shape
         self.r = r
         self.width = width
@@ -469,6 +542,21 @@ class UnboundedAlphabetAutomatonSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -480,23 +568,35 @@ class UnboundedAlphabetAutomatonSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import UnboundedAlphabetAutomatonSystem
-        >>> int(UnboundedAlphabetAutomatonSystem(9).prepare().system_.elements[0].value.sum())
+        >>> int(UnboundedAlphabetAutomatonSystem(size=9).prepare().system_.elements[0].value.sum())
         1
     """
 
     _topics = ('lattice', 'integers', 'additive', 'pascal triangle')
-    until = 50
-    dt = 1
 
     def __init__(
         self,
-        size: int = 101,
         *,
+        size: int = 101,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.size = size
 
     def _prepare(self, context: None = None) -> None:

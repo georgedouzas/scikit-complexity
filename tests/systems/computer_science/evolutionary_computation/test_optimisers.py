@@ -51,9 +51,9 @@ def test_evolutionary_optimisers_rosenbrock(algorithm: str) -> None:
 def test_evolutionary_optimisers_unknown_names() -> None:
     """Test that an unknown algorithm or landscape is refused."""
     with pytest.raises(ValidationError, match='algorithm'):
-        EvolutionaryOptimisersSystem(algorithm='ga').prepare()
+        EvolutionaryOptimisersSystem(algorithm='ga', random_state=0).prepare()
     with pytest.raises(ValidationError, match='landscape'):
-        EvolutionaryOptimisersSystem(landscape='sphere').prepare()
+        EvolutionaryOptimisersSystem(landscape='sphere', random_state=0).prepare()
 
 
 class CandidateElement(Element):
@@ -162,10 +162,14 @@ def test_run_algorithm_params_change_the_search() -> None:
 
 def test_evolutionary_optimisers_algorithm_params() -> None:
     """Test that the system hands its settings to the search and refuses settings for annealing."""
-    system = EvolutionaryOptimisersSystem(algorithm='evolution-strategy', algorithm_params={'offspring': 80}).prepare()
+    system = EvolutionaryOptimisersSystem(
+        algorithm='evolution-strategy',
+        algorithm_params={'offspring': 80},
+        random_state=0,
+    ).prepare()
     assert system.system_.interactions[0].algorithm_params == {'offspring': 80}
     with pytest.raises(ValidationError, match='algorithm_params'):
-        EvolutionaryOptimisersSystem(algorithm='annealing', algorithm_params={'sigma': 0.1}).prepare()
+        EvolutionaryOptimisersSystem(algorithm='annealing', algorithm_params={'sigma': 0.1}, random_state=0).prepare()
 
 
 def _square(s):

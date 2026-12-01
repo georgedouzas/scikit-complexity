@@ -6,6 +6,7 @@ It is a reservoir of leaky tanh units driven by an input.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -22,7 +23,7 @@ from ....core.components.laws.utils import reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import check_random_state
+from ....core.types import Observable, check_random_state
 
 
 class ReservoirUnitElement(Element):
@@ -110,11 +111,23 @@ class EchoStateNetworkSystem(BaseSystem):
         frequency:
             The angular frequency of the sine input, per step.
 
-        random_state:
-            The seed or generator of the weights and of the initial activities.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -128,30 +141,41 @@ class EchoStateNetworkSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.neural_networks import EchoStateNetworkSystem
-        >>> EchoStateNetworkSystem(50).prepare().system_.elements[0].n_members
+        >>> EchoStateNetworkSystem(n_units=50, random_state=0).prepare().system_.elements[0].n_members
         50
     """
 
     _topics = ('neural network', 'reservoir computing', 'echo state', 'discrete map')
-    until = 200
-    dt = 1
 
     def __init__(
         self,
-        n_units: int = 200,
         *,
+        n_units: int = 200,
         spectral_radius: float = 0.9,
         leak: float = 0.3,
         connectivity: float = 0.1,
         input_scaling: float = 1.0,
         amplitude: float = 1.0,
         frequency: float = 0.2,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_units = n_units
         self.spectral_radius = spectral_radius
         self.leak = leak
@@ -159,7 +183,6 @@ class EchoStateNetworkSystem(BaseSystem):
         self.input_scaling = input_scaling
         self.amplitude = amplitude
         self.frequency = frequency
-        self.random_state = random_state
 
     @staticmethod
     def _get_recurrent_weights(
