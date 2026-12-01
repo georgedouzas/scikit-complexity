@@ -1443,3 +1443,9 @@ such as `Lars.method`. References sit in the docstring's References section, nev
   its internals and the import layers keep `core/types.py` below the engine. Rules of agents keep typing against
   `AgentViewProtocol` and `SystemViewProtocol`. `TrajectoryResult` keeps its accessors `get_values`, `get_lattice`,
   `get_network` and `get_structure`, as every user call reads through them, and S3 applies to the other results.
+- Answers of the user after the experiments of 7.3.2.3 (2026-12-01): W4 is one experiment
+  `identify(data, method=..., method_params=..., scoring=...)` with the methods `'sindy'`, `'dmd'` and `'reservoir'`,
+  which returns a dict like `cross_validate` holding the identified model as a ready system that simulates, and its
+  `score_*` entries. The experiments take `verbose`, which sets the level of the `skcomplex` logger for the call and
+  adds a handler to standard error only when none is set, with no `print`. The MCMC demo of the calibration guide
+  converges, through more draws or a second chain, and stays short enough for the docs.
