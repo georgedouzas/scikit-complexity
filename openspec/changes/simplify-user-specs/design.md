@@ -779,6 +779,41 @@ Documented but ignored, for the user to decide:
   `RerunObserver(visuals=)` stays the override of one run. `visual` left the reserved names of the state inference,
   the import of system dynamics, and the members of a replicate. The guide reads the law kinds an interaction returns
   from `get_tags`, the one public surface, and the doctests that showed a model constant show a parameter instead.
+- **TrajectoryResult (7.3.2.1, S3).** `Trajectory` becomes the frozen dataclass `TrajectoryResult` of
+  `engine/runtime`, with no alias. Its fields are its constructor arguments, `problem`, `times`, `states` and
+  `parameters`, then the keyword fields `agents`, `reporters`, `observables`, `events`, `structures`, `draws` and
+  `log_probability`. Its reading methods stay, `get_values`, `get_member`, `get_agents`, `get_agent_locations`,
+  `get_lattice`, `get_network` and `get_structure`, with the property `names`, since they compute views of the stored
+  frames and removing them would change every user call. This conflicts with S3, which asks for results of plain data
+  with no methods and no compiled problems or private records: the result keeps the methods, the compiled `problem`
+  that they read, and the private `_DrawLog` in `draws`. The conflict is the user's to settle. The class name replaced
+  `Trajectory` by word, so prose about a trajectory, the glossary entry and `mdtraj.Trajectory` are unchanged.
+- **Values of the solver contract (7.3.2.1).** `Step` and `StructureState` move to `core/types.py`, and the solvers
+  export no record. `AgentView` and `SystemView` stay in `engine/solvers/_mesa.py`, which conflicts with the answer
+  after 8.3.8. Both views read the internals of `MesaSolver`, call its static methods, read Mesa and Shapely spaces,
+  and draw through `DrawKernel` and `_Draw` of `engine/problems`, while `core/types.py` sits below the components and
+  the engine in the import layers. Moving them would break the layers contract, so they stay, and `SOLVER_ROOTS` keeps
+  them beside `BaseSolver` until the user decides. The rules of agents keep reading them through
+  `AgentViewProtocol` and `SystemViewProtocol` of `components/types.py`.
+- **Engine names read across packages (7.3.2.1).** The private engine names that analysis, experiments, `core/systems`
+  and `skcomplex.systems` imported get a public name in the engine package that builds them, or the reader stops
+  needing them.
+  - Public in `engine/problems`: `CompositeSystem` (was `_CompositeSystem`, with the alias `_Composite` of the
+    compilers removed), `DeclaredElement`, `GroupElement`, `FieldElement` and `CascadeRecord`. The analyses test them
+    with `isinstance` and `core/systems` and the replication build them, so they are read as types.
+  - `EventRecord` (was `_EventRecord` of `solvers/_base.py`) moves to `problems/_event_kernel.py` beside the event
+    kernel and `BaseRecord`, since a public record in the solvers would break the rule that they hold only solvers.
+  - Public in `engine/compile`: `LocalRuleLaw`, `LinearRule`, `TableRule`, `TotalisticRule` and
+    `OuterTotalisticRule`, which the analysis of automata dispatches on by type.
+  - `_Read` stays private: the expansion of groups reads the weights of a reduction through the public
+    `ReductionKernel.get_weight_matrix` in place of its own copy of that logic.
+  - `_Variable` stays private: the replication passes the state a companion follows as plain data.
+  - `_OperatorFunction` of `components/laws/utils` stays private, as the rule of symbolic functions asks. The symbolic
+    analysis defines `_CaputoFunction` and `_MittagLefflerFunction` on Sage's `BuiltinFunction` with an `__init__` of
+    no argument, the Sage idiom that pickles them without the `copyreg` reduction of `_OperatorFunction`.
+  - `check_no_package_imports_a_private_name_of_another` covers the whole of `skcomplex.core` and `skcomplex.systems`,
+    and reports no finding. Private method calls across packages, such as `PassCompiler()._get_declared_system`, are
+    attribute reads the check does not cover, and remain for wave 4.
 
 ### Duplicates across packages (decided by the user, 2026-11-29)
 

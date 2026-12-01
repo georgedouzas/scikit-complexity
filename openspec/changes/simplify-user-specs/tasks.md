@@ -95,7 +95,7 @@
   - [x] 7.3.5 Remove the spec concept: no `BaseSpec` base and no `Spec` suffix anywhere, every former spec a plain
         frozen class named for what it is and checked by its owner, and the constitution rules to match
   - [ ] 7.3.2 Wave 2, analysis and experiments
-    - [ ] 7.3.2.1 Engine first: `Trajectory` to the frozen `TrajectoryResult`, `Step`, `StructureState`, `AgentView` and
+    - [x] 7.3.2.1 Engine first: `Trajectory` to the frozen `TrajectoryResult`, `Step`, `StructureState`, `AgentView` and
           `SystemView` to `core/types.py`, and public names for the engine records read across packages
     - [ ] 7.3.2.2 Analysis: kind settings in `kind_params`, one name per concept, plain results, trimmed union results
     - [ ] 7.3.2.3 Experiments: scoring by name, no `solver=` or `observables=`, one executor and seeding, a dict result,
