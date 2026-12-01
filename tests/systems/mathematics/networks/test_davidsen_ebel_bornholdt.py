@@ -4,11 +4,11 @@ import networkx as nx
 import numpy as np
 import pytest
 
-from skcomplex.core.engine.runtime import Trajectory
+from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.systems.mathematics.networks import DavidsenEbelBornholdtSystem
 
 
-def _graph(trajectory: Trajectory, frame: int) -> nx.Graph:
+def _graph(trajectory: TrajectoryResult, frame: int) -> nx.Graph:
     """Return the network present at a frame as a NetworkX graph."""
     network = trajectory.get_network(frame)
     graph = nx.Graph()

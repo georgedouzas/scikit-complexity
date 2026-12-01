@@ -11,7 +11,7 @@ import numpy.typing as npt
 from scipy import stats
 
 from .._tags import AnalysisTags, Tags, carry_tags
-from ..engine.runtime import Trajectory
+from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
 from ..types import Array
 from ._base import _check_choice, _check_settings, _read_path, _read_series, _validate_source
@@ -416,11 +416,11 @@ def _read_values(
     The data are the rate matrix, the paths as rows, the samples, or the ensemble.
     """
     name = variables[0] if variables else None
-    if isinstance(source, Trajectory) and kind in PATH_KINDS:
+    if isinstance(source, TrajectoryResult) and kind in PATH_KINDS:
         path = _read_path(source, name)
         values = np.asarray(path.states, dtype=np.int64).reshape(1, -1)
         return values, float(path.times[-1] - path.times[0]) if duration is None else duration
-    if isinstance(source, Trajectory):
+    if isinstance(source, TrajectoryResult):
         return _read_series(source, variables).values[:, 0].reshape(1, -1), duration
     dtype = np.int64 if kind in PATH_KINDS else float
     array = np.asarray(source, dtype=dtype)

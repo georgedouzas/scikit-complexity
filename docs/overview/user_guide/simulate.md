@@ -49,9 +49,9 @@ of the highest count. The system itself does not change in a run, so the same in
 
 ## The trajectory
 
-A [Trajectory][skcomplex.core.engine.runtime.Trajectory] holds the frames of a run. Every [state](glossary.md#state) and
-parameter has a [dotted name](glossary.md#dotted-name), the [label](glossary.md#label) of its component and the name of
-the value, such as `prey.x` or `predation.a`.
+A [TrajectoryResult][skcomplex.core.engine.runtime.TrajectoryResult] holds the frames of a run. Every
+[state](glossary.md#state) and parameter has a [dotted name](glossary.md#dotted-name), the [label](glossary.md#label)
+of its component and the name of the value, such as `prey.x` or `predation.a`.
 
 ```python continuation
 trajectory.names, trajectory.times[:3].tolist(), trajectory.states.shape, trajectory.parameters.shape

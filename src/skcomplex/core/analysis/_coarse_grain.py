@@ -10,7 +10,7 @@ import numpy as np
 import numpy.typing as npt
 
 from .._tags import AnalysisTags, Tags, carry_tags
-from ..engine.runtime import Trajectory
+from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
 from ..types import Array
 from ._base import SNAPSHOT_DIMENSIONS, _read_fields, _read_snapshots, _validate_source
@@ -153,7 +153,7 @@ def coarse_grain(
         frames = positions if positions.ndim == SNAPSHOT_DIMENSIONS else positions[None]
         densities = np.asarray([_get_density(row, grid) for row in frames])
         return CoarseGrainResult(positions, None, densities if positions.ndim == SNAPSHOT_DIMENSIONS else densities[0])
-    if isinstance(source, Trajectory):
+    if isinstance(source, TrajectoryResult):
         snapshots = _read_snapshots(source)
         if snapshots.positions is None:
             error_msg = 'The agents of the trajectory have no positions with coordinates to coarse-grain.'
@@ -199,7 +199,7 @@ def _coarse_grain_blocks(
         error_msg = f"coarse_grain has tie={tie!r}. Use 'random' or a value."
         raise AnalysisError(error_msg)
     lattice = _read_fields(source, state)
-    frames = lattice if isinstance(source, Trajectory) else lattice[None]
+    frames = lattice if isinstance(source, TrajectoryResult) else lattice[None]
     sides = frames.shape[1:]
     sizes = (blocks,) * len(sides) if isinstance(blocks, int) else tuple(blocks)
     if len(sizes) != len(sides) or any(size < 1 or side % size for side, size in zip(sides, sizes, strict=False)):
@@ -215,7 +215,7 @@ def _coarse_grain_blocks(
         field = grouped.mean(axis=axes)
     else:
         field = _get_majority(grouped, axes, tie, np.random.default_rng(random_state))
-    return CoarseGrainResult(lattice, None, field if isinstance(source, Trajectory) else field[0])
+    return CoarseGrainResult(lattice, None, field if isinstance(source, TrajectoryResult) else field[0])
 
 
 def _get_majority(grouped: Array, axes: tuple[int, ...], tie: float | str, rng: np.random.Generator) -> Array:
@@ -267,7 +267,7 @@ def _read_state(source: DataSource, state: str | None) -> Array:
 
     They come from an array or from a trajectory.
     """
-    if isinstance(source, Trajectory):
+    if isinstance(source, TrajectoryResult):
         if state is None:
             error_msg = 'coarse_grain reads a trajectory with `over` at the state it names. Set `state`.'
             raise AnalysisError(error_msg)

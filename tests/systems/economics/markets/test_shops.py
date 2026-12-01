@@ -9,7 +9,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.types import AgentViewProtocol, SystemViewProtocol
-from skcomplex.core.engine.runtime import Trajectory
+from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.engine.solvers import MesaSolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
@@ -87,7 +87,7 @@ class QuoteElement(Element):
         self.goal = goal
 
 
-def _run(element: Element, adjustment: PriceAdjustmentInteraction, until: int) -> Trajectory:
+def _run(element: Element, adjustment: PriceAdjustmentInteraction, until: int) -> TrajectoryResult:
     """Return the trajectory of an element whose quote a price adjustment steps."""
     system = System(elements=[element], interactions=[adjustment], random_state=0)
     return system.prepare().simulate(until=until)

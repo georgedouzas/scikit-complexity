@@ -11,7 +11,7 @@ import numpy.typing as npt
 from scipy import fft
 
 from .._tags import AnalysisTags, Tags, carry_tags
-from ..engine.runtime import Trajectory
+from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
 from ..types import Array
 from ._base import _read_real, _read_snapshots, _validate_source
@@ -127,7 +127,7 @@ def displacement(
     if lags is not None and min(lags, default=1) < 1:
         error_msg = f'displacement has lags={lags!r}. Use lags of 1 frame or more.'
         raise AnalysisError(error_msg)
-    if isinstance(source, Trajectory):
+    if isinstance(source, TrajectoryResult):
         read = _read_snapshots(source, group).positions
         if read is None:
             error_msg = f'The agents of {group or "the first group"} have no positions. Use agents in a space.'

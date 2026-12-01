@@ -12,7 +12,7 @@ import numpy.typing as npt
 from pydtmc import MarkovChain
 
 from .._tags import AnalysisTags, Tags, carry_tags
-from ..engine.runtime import Trajectory
+from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
 from ..types import Array
 from ._base import _check_choice, _check_settings, _read_path, _read_series, _validate_source
@@ -213,7 +213,7 @@ def passage(
     _check(kind, threshold=threshold, target=target, origin=origin, lag=lag, dt=dt)
     name = variables[0] if variables else None
     if kind in MATRIX_KINDS:
-        if isinstance(source, Trajectory):
+        if isinstance(source, TrajectoryResult):
             states = np.asarray(_read_path(source, name).states, dtype=np.int64)
             matrix = _transition_matrix(states, lag=lag)
         elif isinstance(source, nx.Graph):
@@ -230,9 +230,9 @@ def passage(
         return PassageResult(matrix=matrix, mean_first_passage_time=time)
     if kind == 'return-times':
         series = _read_series(source, variables)
-        times = series.times if isinstance(source, Trajectory) else series.times * dt
+        times = series.times if isinstance(source, TrajectoryResult) else series.times * dt
         return _returns(series.values[:, 0], times, level)
-    if isinstance(source, Trajectory):
+    if isinstance(source, TrajectoryResult):
         path = _read_path(source, name)
         values = _rows(path.states)
         times = np.asarray(path.times, dtype=float)

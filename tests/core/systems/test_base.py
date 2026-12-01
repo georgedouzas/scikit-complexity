@@ -10,7 +10,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import BaseLaw, ObjectiveLaw, UpdateLaw
 from skcomplex.core.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
-from skcomplex.core.engine.runtime import Trajectory
+from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.engine.solvers import BaseSolver, RungeKuttaSolver
 from skcomplex.core.errors import NotPreparedError
 from skcomplex.core.systems import BaseSystem, System
@@ -43,7 +43,7 @@ class MeadowSystem(BaseSystem):
 def test_simulate_returns_trajectory() -> None:
     """Simulating a prepared system returns a trajectory up to the end time."""
     trajectory = MeadowSystem().prepare().simulate(until=2.0)
-    assert isinstance(trajectory, Trajectory)
+    assert isinstance(trajectory, TrajectoryResult)
     assert trajectory.times[-1] == pytest.approx(2.0)
 
 

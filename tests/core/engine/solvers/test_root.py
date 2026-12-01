@@ -17,7 +17,7 @@ from skcomplex.core.components.laws import BaseLaw, ConstraintLaw
 from skcomplex.core.components.laws.utils import reduction
 from skcomplex.core.engine.compile import Issue
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.runtime import Trajectory
+from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.enums import FormKind
 from skcomplex.core.errors import SolverError
 from skcomplex.core.systems import System
@@ -121,7 +121,7 @@ class TermInteraction(Interaction):
         self.laws_: list[BaseLaw] = [ConstraintLaw(0, context.gain, target=context.target.x)]
 
 
-def _simulated(system: System) -> Trajectory:
+def _simulated(system: System) -> TrajectoryResult:
     """Return the trajectory of a static system."""
     return system.prepare().simulate(until=1.0)
 

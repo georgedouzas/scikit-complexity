@@ -13,7 +13,7 @@ import numpy.typing as npt
 from scipy.spatial import cKDTree
 
 from .._tags import AnalysisTags, Tags, carry_tags
-from ..engine.runtime import Trajectory
+from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
 from ..types import Array, Indices
 from ._base import SNAPSHOT_DIMENSIONS, _check_settings, _read_fields, _read_networks, _read_snapshots, _validate_source
@@ -225,7 +225,7 @@ def _read_states(source: DataSource, variables: Sequence[str] | None) -> list[Ar
         return _read_networks(source)
     name = variables[0] if variables else None
     frames = _read_fields(source, name)
-    return list(frames) if isinstance(source, Trajectory) else [frames]
+    return list(frames) if isinstance(source, TrajectoryResult) else [frames]
 
 
 def _read_positions(source: DataSource, group: str | None, box: Sequence[float] | None) -> tuple[Array, Array | None]:
@@ -234,7 +234,7 @@ def _read_positions(source: DataSource, group: str | None, box: Sequence[float] 
     An array of positions is also accepted.
     """
     sides = None if box is None else np.asarray(box, dtype=float)
-    if isinstance(source, Trajectory):
+    if isinstance(source, TrajectoryResult):
         snapshots = _read_snapshots(source, group)
         if snapshots.positions is None:
             error_msg = f'The agents of {group or "the first group"} have no positions. Use agents in a space.'

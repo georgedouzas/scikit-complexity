@@ -9,7 +9,7 @@ import rerun.blueprint as rrb
 
 from skcomplex.core.components.spaces import BaseSpace
 from skcomplex.core.engine.problems import AgentSnapshotResult, BaseProblem, Frame, Problem
-from skcomplex.core.engine.runtime import BaseObserver, Trajectory
+from skcomplex.core.engine.runtime import BaseObserver, TrajectoryResult
 from skcomplex.core.engine.viz import BaseVisual, RerunObserver
 from skcomplex.core.systems import BaseSystem, System
 from skcomplex.systems.biology.evolution import MoranProcessSystem
@@ -33,7 +33,7 @@ class Logs:
         return [archetype for logged, archetype in self.logs if logged == path]
 
 
-def _simulate(system: System | BaseSystem, **settings: object) -> Trajectory:
+def _simulate(system: System | BaseSystem, **settings: object) -> TrajectoryResult:
     """Return the trajectory of a system."""
     return system.prepare().simulate(**settings)
 

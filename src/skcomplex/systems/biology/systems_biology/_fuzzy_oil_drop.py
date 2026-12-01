@@ -23,7 +23,7 @@ from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.problems import BaseProblem, CompiledElement, Frame
-from ....core.engine.runtime import Trajectory
+from ....core.engine.runtime import TrajectoryResult
 from ....core.engine.solvers import BaseSolver
 from ....core.engine.viz import PointsVisual
 from ....core.errors import AnalysisError, ValidationError
@@ -425,7 +425,7 @@ def _read_positions(source: object, structure: Structure, state: str | None) -> 
     """
     if source is None:
         return structure.effective_atoms
-    if isinstance(source, Trajectory):
+    if isinstance(source, TrajectoryResult):
         name = state if state is not None else source.problem.states.names[0]
         return np.asarray(source.get_lattice(name), dtype=float)
     return np.asarray(source, dtype=float)

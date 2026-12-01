@@ -18,7 +18,7 @@ from ..engine._utils import symbols_of
 from ..engine.problems import Problem
 from ..engine.problems._expression_printer import ExpressionPrinter
 from ..engine.problems._transfer_network import LoopTerm
-from ..engine.runtime import Trajectory
+from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
 from ..types import Array
 from ._base import _check_choice, _check_settings, _composite, _read_system, _validate_source
@@ -255,7 +255,7 @@ class LoopsResult:
     """
 
     problem: Problem
-    trajectory: Trajectory | None = None
+    trajectory: TrajectoryResult | None = None
     graph: nx.DiGraph | None = None
     loops: list[tuple[str, ...]] | None = None
     polarities: list[str] | None = None
@@ -341,10 +341,10 @@ def loops(
     source = _composite(source)
     _check_choice('loops', 'kind', kind, KINDS)
     _check_settings(loops, 'kind', SETTINGS[kind], kind=kind, at=at, frame=frame, quantity=quantity)
-    if kind != 'loops' and not isinstance(source, Trajectory):
+    if kind != 'loops' and not isinstance(source, TrajectoryResult):
         error_msg = f'loops of kind {kind!r} reads a trajectory, not {type(source).__name__}.'
         raise AnalysisError(error_msg)
-    trajectory = source if isinstance(source, Trajectory) else None
+    trajectory = source if isinstance(source, TrajectoryResult) else None
     problem = get_general_problem(_read_system(source), 'The feedback loop analysis')
     if kind == 'flow-matrix' and not _transfer_network(problem).flows:
         error_msg = (
@@ -376,7 +376,7 @@ def loops(
     return _flow_matrix(problem, trajectory, frame, quantity)
 
 
-def _dominance(problem: Problem, trajectory: Trajectory) -> LoopsResult:
+def _dominance(problem: Problem, trajectory: TrajectoryResult) -> LoopsResult:
     """Return the gains of the loops along a trajectory.
 
     The dominant loop at every frame is returned too.
@@ -409,7 +409,7 @@ def _dominance(problem: Problem, trajectory: Trajectory) -> LoopsResult:
     )
 
 
-def _flow_matrix(problem: Problem, trajectory: Trajectory, frame: int, quantity: str | None) -> LoopsResult:
+def _flow_matrix(problem: Problem, trajectory: TrajectoryResult, frame: int, quantity: str | None) -> LoopsResult:
     """Return the transaction-flow matrix of one frame."""
     transfer_network = _transfer_network(problem)
     flows = [flow for flow in transfer_network.flows if quantity is None or flow.quantity == quantity]

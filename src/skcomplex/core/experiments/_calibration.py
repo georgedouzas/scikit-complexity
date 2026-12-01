@@ -28,7 +28,7 @@ from .._tags import ExperimentTags, Tags, carry_tags
 from ..engine.backends import JaxBackend
 from ..engine.compile._pass_compiler import PassCompiler
 from ..engine.problems import Problem
-from ..engine.runtime import Trajectory
+from ..engine.runtime import TrajectoryResult
 from ..engine.solvers import BaseSolver
 from ..engine.types import TracedArray, TracedFunction
 from ..enums import CalibrationMethodKind, FormKind, LossKind
@@ -197,7 +197,7 @@ class _CalibrationObjective:
         dt: float | None = None,
         solver: BaseSolver | None = None,
         random_state: int | None = None,
-        recorded: Trajectory | None = None,
+        recorded: TrajectoryResult | None = None,
         summary: Summary | None = None,
     ) -> None:
         self.source = source
@@ -263,14 +263,14 @@ class _CalibrationObjective:
             runs.append(self._get_at_times(trajectory))
         return {path: np.mean([run[path] for run in runs], axis=0) for path in self.series}
 
-    def _get_at_times(self, trajectory: Trajectory) -> dict[str, Array]:
+    def _get_at_times(self, trajectory: TrajectoryResult) -> dict[str, Array]:
         """Return the values of a trajectory interpolated at the data times by path."""
         return {
             path: np.interp(times, trajectory.times, np.asarray(trajectory.get_values(path), dtype=float))
             for path, (times, _) in self.series.items()
         }
 
-    def _replay(self, values: Sequence[float] | Array) -> Trajectory:
+    def _replay(self, values: Sequence[float] | Array) -> TrajectoryResult:
         """Return the replay of the recorded draws under a parameter vector."""
         recorded = self.recorded
         if recorded is None:
@@ -517,7 +517,7 @@ def _check_settings(method: str, loss: str, data: object, bounds: Bounds, replic
         start = f'Unknown loss {loss!r}.' if loss not in LossKind else f'The method {method!r} does not take {loss!r}.'
         error_msg = f'{start} The method {method!r} takes the losses {", ".join(LOSSES[method])}.'
         raise ValidationError(error_msg)
-    if loss == 'events' and not (isinstance(data, Trajectory) and data.draws is not None):
+    if loss == 'events' and not (isinstance(data, TrajectoryResult) and data.draws is not None):
         error_msg = 'The loss events takes a trajectory recorded with `simulate(..., record_draws=True)` as data.'
         raise ValidationError(error_msg)
     if loss != 'events' and not data:
@@ -533,12 +533,12 @@ def _check_settings(method: str, loss: str, data: object, bounds: Bounds, replic
         raise ValidationError(error_msg)
 
 
-def _series_of(data: Mapping[str, tuple[npt.ArrayLike, npt.ArrayLike]] | Trajectory) -> Series:
+def _series_of(data: Mapping[str, tuple[npt.ArrayLike, npt.ArrayLike]] | TrajectoryResult) -> Series:
     """Return the observed series by path.
 
     A recorded trajectory gives its scalar states at its frames.
     """
-    if isinstance(data, Trajectory):
+    if isinstance(data, TrajectoryResult):
         states = data.problem.states
         return {
             name: (np.asarray(data.times, dtype=float), np.asarray(data.get_values(name), dtype=float))
@@ -906,7 +906,7 @@ def _result(
 @carry_tags(Tags('experiment', experiment_tags=ExperimentTags()))
 def calibrate(
     system: SystemSource,
-    data: Mapping[str, tuple[npt.ArrayLike, npt.ArrayLike]] | Trajectory,
+    data: Mapping[str, tuple[npt.ArrayLike, npt.ArrayLike]] | TrajectoryResult,
     bounds: Bounds,
     *,
     method: str = 'local',
@@ -1026,7 +1026,7 @@ def calibrate(
         dt=dt,
         solver=solver,
         random_state=random_state,
-        recorded=data if loss == 'events' and isinstance(data, Trajectory) else None,
+        recorded=data if loss == 'events' and isinstance(data, TrajectoryResult) else None,
         summary=summary,
     )
     budget = BUDGETS[method] if budget is None else budget

@@ -19,7 +19,7 @@ from ..components.spaces import ContinuousSpace, LatticeSpace, NetworkSpace
 from ..engine.problems import BaseProblem, CompiledElement, NetworkSnapshotResult
 from ..engine.problems._composite_system import _CompositeSystem
 from ..engine.problems._layout import Layout
-from ..engine.runtime import Trajectory
+from ..engine.runtime import TrajectoryResult
 from ..engine.runtime._utils import compile_problem
 from ..enums import DataKind, DomainKind, FormKind
 from ..errors import AnalysisError, ValidationError
@@ -198,7 +198,7 @@ def _get_source_tags(source: object) -> Tags | None:
         tags:
             The tags of the system, or `None` when the source carries none.
     """
-    if isinstance(source, Trajectory):
+    if isinstance(source, TrajectoryResult):
         source = source.problem
     if isinstance(source, BaseProblem):
         source = source.system
@@ -299,9 +299,9 @@ def _composite(source: DataSource) -> DataSource:
     return source
 
 
-def _get_problem(source: Trajectory | _CompositeSystem | BaseProblem) -> BaseProblem:
+def _get_problem(source: TrajectoryResult | _CompositeSystem | BaseProblem) -> BaseProblem:
     """Return the compiled problem of a trajectory or a system."""
-    if isinstance(source, Trajectory):
+    if isinstance(source, TrajectoryResult):
         return source.problem
     if isinstance(source, _CompositeSystem):
         return compile_problem(source)[0]
@@ -348,7 +348,7 @@ def _get_network_space(problem: BaseProblem) -> NetworkSpace | None:
     return None
 
 
-def _get_graph_observables(trajectory: Trajectory) -> list[str]:
+def _get_graph_observables(trajectory: TrajectoryResult) -> list[str]:
     """Return the observables whose value is a graph."""
     first = trajectory.observables[0] if trajectory.observables else {}
     return [name for name, value in first.items() if isinstance(value, nx.Graph)]
@@ -389,7 +389,7 @@ def _get_phase_states(problem: BaseProblem) -> list[str]:
     return [element.states[name] for element in problem.elements for name in _get_role_states(element, 'phase')]
 
 
-def _get_scalar_series(trajectory: Trajectory) -> list[str]:
+def _get_scalar_series(trajectory: TrajectoryResult) -> list[str]:
     """Return the scalar observables and reporters.
 
     Without them, the states that count as series are returned.
@@ -402,12 +402,12 @@ def _get_scalar_series(trajectory: Trajectory) -> list[str]:
     return observed + reported or _get_series_states(trajectory.problem)
 
 
-def _has_series(source: Trajectory | _CompositeSystem | BaseProblem, problem: BaseProblem) -> bool:
+def _has_series(source: TrajectoryResult | _CompositeSystem | BaseProblem, problem: BaseProblem) -> bool:
     """Check whether a source records scalar series.
 
     The series are observables, reporters, or states that count as series.
     """
-    if isinstance(source, Trajectory):
+    if isinstance(source, TrajectoryResult):
         return bool(_get_scalar_series(source))
     return bool(problem.observables or _get_series_states(problem))
 
@@ -428,12 +428,12 @@ def _get_data_kinds(source: DataSource | BaseProblem) -> list[DataKind]:
     source = _composite(source) if not isinstance(source, BaseProblem) else source
     if isinstance(source, nx.Graph | NetworkSnapshotResult):
         return [DataKind.NETWORK]
-    if not isinstance(source, Trajectory | _CompositeSystem | BaseProblem):
+    if not isinstance(source, TrajectoryResult | _CompositeSystem | BaseProblem):
         dimensions = np.ndim(source)
         return [DataKind.SERIES] if dimensions <= SERIES_DIMENSIONS else [DataKind.FIELD, DataKind.SERIES]
     problem = _get_problem(source)
     agent_groups = [agents.path for agents in problem.agents] + _get_particle_groups(problem)
-    recorded = isinstance(source, Trajectory) and bool(_get_graph_observables(source))
+    recorded = isinstance(source, TrajectoryResult) and bool(_get_graph_observables(source))
     present = {
         DataKind.AGENTS: bool(agent_groups),
         DataKind.FIELD: bool(_get_lattice_names(problem)),
@@ -471,7 +471,7 @@ def _validate_source(analysis: Callable[..., object], source: object) -> None:
         check_compatible(analysis, system)
 
 
-def _get_missing_error(trajectory: Trajectory, wanted: str) -> AnalysisError:
+def _get_missing_error(trajectory: TrajectoryResult, wanted: str) -> AnalysisError:
     """Return the error that a trajectory lacks a kind of data.
 
     The error lists the kinds it has.
@@ -510,7 +510,7 @@ def _get_columns(ids: npt.NDArray[np.int64], wanted: npt.NDArray[np.int64]) -> n
     return np.asarray([lookup[int(item)] for item in wanted], dtype=np.intp)
 
 
-def _refuse_objects(trajectory: Trajectory, group: str, names: Sequence[str]) -> None:
+def _refuse_objects(trajectory: TrajectoryResult, group: str, names: Sequence[str]) -> None:
     """Raise an error for a state of objects of an agent group read as numbers.
 
     An analysis reads the state as numbers.
@@ -525,7 +525,7 @@ def _refuse_objects(trajectory: Trajectory, group: str, names: Sequence[str]) ->
             raise ValidationError(error_msg)
 
 
-def _read_agent_snapshots(trajectory: Trajectory, group: str) -> _Snapshots:
+def _read_agent_snapshots(trajectory: TrajectoryResult, group: str) -> _Snapshots:
     """Return the snapshots of an agent group.
 
     The snapshots are aligned on the agents present in every frame.
@@ -565,7 +565,7 @@ def _get_role_states(element: CompiledElement, role: str) -> list[str]:
     return [name for name, item in element.roles.items() if item == role]
 
 
-def _read_axes(trajectory: Trajectory, states: Sequence[str]) -> Array:
+def _read_axes(trajectory: TrajectoryResult, states: Sequence[str]) -> Array:
     """Return states as frames by members by dimensions.
 
     A scalar state is one dimension.
@@ -577,7 +577,7 @@ def _read_axes(trajectory: Trajectory, states: Sequence[str]) -> Array:
     )
 
 
-def _read_particle_snapshots(trajectory: Trajectory, group: str) -> _Snapshots:
+def _read_particle_snapshots(trajectory: TrajectoryResult, group: str) -> _Snapshots:
     """Return the snapshots of a particle group from the roles of its states.
 
     They are unwrapped in a periodic box, the space of the group or else of its system.
@@ -636,7 +636,7 @@ def _read_series(source: DataSource, names: Sequence[str] | None = None) -> _Ser
         AnalysisError:
             The trajectory has no scalar series and no names are given.
     """
-    if not isinstance(source, Trajectory):
+    if not isinstance(source, TrajectoryResult):
         array = np.asarray(source)
         values = array.reshape(-1, 1) if array.ndim <= 1 else array.reshape(array.shape[0], -1)
         labels = list(names) if names is not None else [str(index) for index in range(values.shape[1])]
@@ -677,7 +677,7 @@ def _read_path(source: DataSource, name: str | None = None) -> _JumpPath:
         AnalysisError:
             The trajectory has no discrete state, or the array is not one series.
     """
-    if not isinstance(source, Trajectory):
+    if not isinstance(source, TrajectoryResult):
         values = np.asarray(source)
         if values.ndim != 1:
             error_msg = f'A jump path is one series of states, but the array has shape {values.shape}.'
@@ -715,7 +715,7 @@ def _read_fields(source: DataSource, name: str | None = None) -> Array:
         AnalysisError:
             The trajectory has no lattice or grid state.
     """
-    if not isinstance(source, Trajectory):
+    if not isinstance(source, TrajectoryResult):
         return np.asarray(source, dtype=float)
     names = _get_lattice_names(source.problem)
     chosen = names[0] if name is None and names else name
@@ -747,7 +747,7 @@ def _read_snapshots(source: DataSource, group: str | None = None) -> _Snapshots:
         AnalysisError:
             The source is not a trajectory, or it has no agent or particle group of that path.
     """
-    if not isinstance(source, Trajectory):
+    if not isinstance(source, TrajectoryResult):
         error_msg = f'Agent snapshots are read from a trajectory, not from {type(source).__name__}.'
         raise AnalysisError(error_msg)
     agent_paths = [agents.path for agents in source.problem.agents]
@@ -785,7 +785,7 @@ def _read_samples_of(source: DataSource, names: Sequence[str] | None, group: str
         AnalysisError:
             The agents of the group have no velocities.
     """
-    if not isinstance(source, Trajectory):
+    if not isinstance(source, TrajectoryResult):
         return _read_series(source, names)
     reads_agents = group is not None or (
         names is None and not _get_scalar_series(source) and DataKind.AGENTS in _get_data_kinds(source)
@@ -818,7 +818,7 @@ def _read_velocities(source: DataSource, group: str | None = None) -> Array:
         AnalysisError:
             The agents of the group have no velocities.
     """
-    if not isinstance(source, Trajectory):
+    if not isinstance(source, TrajectoryResult):
         array = np.asarray(source, dtype=float)
         return array[None] if array.ndim == SNAPSHOT_DIMENSIONS else array
     velocities = _read_snapshots(source, group).velocities
@@ -850,10 +850,10 @@ def _read_networks(source: DataSource) -> list[nx.Graph]:
         return [source]
     if isinstance(source, NetworkSnapshotResult):
         return [source.get_graph()]
-    if not isinstance(source, Trajectory):
+    if not isinstance(source, TrajectoryResult):
         error_msg = f'Networks are read from a trajectory or a graph, not from {type(source).__name__}.'
         raise AnalysisError(error_msg)
-    trajectory: Trajectory = source
+    trajectory: TrajectoryResult = source
     recorded = _get_graph_observables(trajectory)
     if recorded:
         return [frame[recorded[0]] for frame in trajectory.observables]
@@ -882,7 +882,7 @@ def _read_system(source: object) -> _CompositeSystem | BaseProblem:
         AnalysisError:
             The source is not a system, a problem, or a trajectory.
     """
-    if isinstance(source, Trajectory):
+    if isinstance(source, TrajectoryResult):
         return source.problem
     if isinstance(source, systems.BaseSystem):
         return source._get_composite()
@@ -942,18 +942,18 @@ def _runs_of(source: Runs) -> list[Run]:
         AnalysisError:
             The source is a system, a graph, or a network snapshot, which have no samples.
     """
-    if isinstance(source, Trajectory):
+    if isinstance(source, TrajectoryResult):
         return [source]
     if isinstance(source, _CompositeSystem | NetworkSnapshotResult | nx.Graph):
         error_msg = f'Runs are read from trajectories or arrays, not from {type(source).__name__}.'
         raise AnalysisError(error_msg)
     if isinstance(source, list):
-        if all(isinstance(item, Trajectory | np.ndarray) for item in source):
+        if all(isinstance(item, TrajectoryResult | np.ndarray) for item in source):
             return list(source)
-        if any(isinstance(item, Trajectory) for item in source):
+        if any(isinstance(item, TrajectoryResult) for item in source):
             error_msg = 'A list of runs holds trajectories or arrays, not nested lists beside trajectories.'
             raise AnalysisError(error_msg)
-        array = np.asarray([np.asarray(item) for item in source if not isinstance(item, Trajectory)])
+        array = np.asarray([np.asarray(item) for item in source if not isinstance(item, TrajectoryResult)])
     else:
         array = np.asarray(source)
     return list(np.asarray(array, dtype=np.float64)) if array.ndim == RUNS_DIMENSIONS else [array]
@@ -1005,7 +1005,7 @@ def _read_samples(
     for run in _runs_of(source):
         series = _read_series(run, variables)
         found.append(
-            series if isinstance(run, Trajectory) else _Series(series.times * dt, series.values, series.labels),
+            series if isinstance(run, TrajectoryResult) else _Series(series.times * dt, series.values, series.labels),
         )
     if not found:
         error_msg = 'No series is given. Pass a trajectory, an array, or a list of them.'

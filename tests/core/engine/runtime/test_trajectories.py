@@ -6,7 +6,7 @@ import pytest
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw, UpdateLaw
-from skcomplex.core.engine.runtime import Trajectory
+from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.experiments._replicate import _replicate_prepared
 from skcomplex.core.systems import System
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
@@ -38,7 +38,7 @@ def test_member_keeps_the_parameters_of_interactions():
     assert float(member.get_values('growth.r')[0]) == 1.1
 
 
-def _falling_trajectory() -> Trajectory:
+def _falling_trajectory() -> TrajectoryResult:
     """Return the trajectory of a body falling for one second."""
     gravity = Interaction('gravity', roles={'target': 'body'}, laws=lambda s: [RateLaw(s.target.h.diff(s.t, 2), -9.81)])
     system = System(elements=[Element('body', values={'h': 1.0})], interactions=[gravity]).prepare()
@@ -74,7 +74,7 @@ def _age_and_breed(agent, system):
     agent.create(age=0.0)
 
 
-def _herd(rule) -> Trajectory:
+def _herd(rule) -> TrajectoryResult:
     """Return the trajectory of two agents that follow a rule for two steps."""
     rules = Interaction('rules', roles={'target': 'herd'}, laws=lambda s: [UpdateLaw(s.target, rule)])
     system = System(elements=[Element('herd', values={'age': 0.0}, size=2)], interactions=[rules])

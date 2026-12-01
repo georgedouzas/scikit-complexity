@@ -11,7 +11,7 @@ import scipy.sparse.linalg
 
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..components.spaces import CellComplexSpace
-from ..engine.runtime import Trajectory
+from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
 from ..types import Array
 from ._base import _check_choice, _validate_source
@@ -144,7 +144,7 @@ def cell_complex(
         error_msg = f'cell_complex reads a CellComplexSpace, not {space!r}.'
         raise AnalysisError(error_msg)
     values, period = (np.empty((0, 0)), DEFAULT_PERIOD) if source is None else _read_values(source, variables)
-    found = _space_of(source, variables) if space is None and isinstance(source, Trajectory) else space
+    found = _space_of(source, variables) if space is None and isinstance(source, TrajectoryResult) else space
     if found is None:
         error_msg = 'cell_complex reads no complex. Give `space`, or the state of a group on a cell complex.'
         raise AnalysisError(error_msg)
@@ -162,7 +162,7 @@ def cell_complex(
     return _curvature(complex_space, values, period)
 
 
-def _space_of(trajectory: Trajectory, variables: str | None) -> CellComplexSpace | None:
+def _space_of(trajectory: TrajectoryResult, variables: str | None) -> CellComplexSpace | None:
     """Return the complex of the group of the state a trajectory holds."""
     owner = str(variables).rpartition('.')[0]
     for element in trajectory.problem.elements:
@@ -177,7 +177,7 @@ def _read_values(source: DataSource, variables: str | None) -> tuple[Array, floa
 
     The period they read is returned too.
     """
-    if isinstance(source, Trajectory):
+    if isinstance(source, TrajectoryResult):
         if variables is None:
             error_msg = 'cell_complex reads a trajectory by the dotted name of a state. Give `variables`.'
             raise AnalysisError(error_msg)

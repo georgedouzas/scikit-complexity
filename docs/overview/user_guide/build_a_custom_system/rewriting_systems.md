@@ -34,7 +34,7 @@ There are two kinds of rewritten element.
 `prepare` compiles a system of words or patches to the rewriting form, and every step is one generation.
 `system.simulate(until=n)` records the generations `0` to `n`. The structure itself lives next to the state vector.
 The states are the count of every symbol or prototile that is a word, and the size `<element>.size`.
-`Trajectory.get_structure(path, frame)` returns the recorded structure of a frame, which later generations do not
+`TrajectoryResult.get_structure(path, frame)` returns the recorded structure of a frame, which later generations do not
 change.
 
 ## Words and productions

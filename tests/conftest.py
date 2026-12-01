@@ -16,7 +16,7 @@ from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import NoiseLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import reduction
 from skcomplex.core.components.spaces import BaseSpace
-from skcomplex.core.engine.runtime import Trajectory
+from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role, WienerProcess
 
@@ -290,7 +290,7 @@ class QueueInteraction(Interaction):
         system.report('longest', tuple(sorted(orders)))
 
 
-def _queue_run(until: int = 3) -> Trajectory:
+def _queue_run(until: int = 3) -> TrajectoryResult:
     """Return the trajectory of two queues."""
     orders = np.empty(2, dtype=object)
     orders[:] = [(), (7,)]

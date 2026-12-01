@@ -18,7 +18,7 @@ from ..components.base import BaseComponent
 from ..engine.backends import BaseBackend
 from ..engine.problems import BaseProblem
 from ..engine.problems._composite_system import _CompositeSystem
-from ..engine.runtime import BaseClock, BaseObserver, Trajectory
+from ..engine.runtime import BaseClock, BaseObserver, TrajectoryResult
 from ..engine.runtime._utils import run_problem
 from ..engine.solvers import BaseSolver
 from ..enums import FormKind
@@ -298,8 +298,8 @@ class BaseSystem(BaseComponent[None]):
         clock: BaseClock | None = None,
         checked: bool = False,
         record_draws: bool = False,
-        replay: Trajectory | None = None,
-    ) -> Trajectory:
+        replay: TrajectoryResult | None = None,
+    ) -> TrajectoryResult:
         """Simulate the prepared system with the random state of a run."""
         self._check_prepared()
         prepared = self.system_
@@ -337,8 +337,8 @@ class BaseSystem(BaseComponent[None]):
         clock: BaseClock | None = None,
         checked: bool = False,
         record_draws: bool = False,
-        replay: Trajectory | None = None,
-    ) -> Trajectory:
+        replay: TrajectoryResult | None = None,
+    ) -> TrajectoryResult:
         """Simulate the prepared system until a time and return its trajectory.
 
         A run reuses the problem compiled by `prepare`, so a prepared system simulates many times with different end

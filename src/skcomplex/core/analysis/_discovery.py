@@ -15,7 +15,7 @@ import numpy as np
 from .._tags import Tags, check_compatible, get_tags
 from ..engine.problems import NetworkSnapshotResult
 from ..engine.problems._composite_system import _CompositeSystem
-from ..engine.runtime import Trajectory
+from ..engine.runtime import TrajectoryResult
 from ..enums import DataKind
 from ..errors import TagError
 from ._alignment import alignment
@@ -193,7 +193,7 @@ def applicable_analyses(source: DataSource) -> ApplicableAnalysesResult:
     """
     source = _composite(source)
     kinds = [str(kind) for kind in _get_data_kinds(source)]
-    if isinstance(source, Trajectory | _CompositeSystem | nx.Graph | NetworkSnapshotResult):
+    if isinstance(source, TrajectoryResult | _CompositeSystem | nx.Graph | NetworkSnapshotResult):
         readings = {kind: DataKind(kind).reading for kind in kinds}
     else:
         readings = {kind: _get_array_reading(DataKind(kind), np.ndim(source)) for kind in kinds}

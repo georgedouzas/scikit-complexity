@@ -11,7 +11,7 @@ import numpy.typing as npt
 
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.problems import TensorEntries
-from ..engine.runtime import Trajectory
+from ..engine.runtime import TrajectoryResult
 from ..enums import DataKind
 from ..errors import AnalysisError
 from ..types import Array
@@ -162,7 +162,7 @@ def alignment(
     _validate_source(alignment, source)
     _check_choice('alignment', 'kind', kind, KINDS)
     _check_settings(alignment, 'kind', SETTINGS[kind], kind=kind, variables=variables, group=group, vectors=vectors)
-    if isinstance(source, Trajectory):
+    if isinstance(source, TrajectoryResult):
         angles, velocities, positions, tensors = _read_trajectory(source, kind, variables, group, vectors=vectors)
     else:
         angles, velocities, positions, tensors = _read_array(source, kind, vectors=vectors)
@@ -234,7 +234,7 @@ def _read_array(
 
 
 def _read_trajectory(
-    source: Trajectory,
+    source: TrajectoryResult,
     kind: str,
     variables: Sequence[str] | None,
     group: str | None,

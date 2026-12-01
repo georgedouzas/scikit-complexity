@@ -20,7 +20,7 @@ from ..problems._composite_system import _CompositeSystem
 from ..solvers import BaseSolver, MetropolisSolver
 from ._base import BaseClock, BaseObserver
 from ._simulations import Simulation
-from ._trajectories import Trajectory
+from ._trajectories import TrajectoryResult
 
 
 def _clone_setting[ConfigT: BaseConfig](setting: ConfigT | None) -> ConfigT | None:
@@ -152,8 +152,8 @@ def run_problem(
     checked: bool = False,
     clock: BaseClock | None = None,
     record_draws: bool = False,
-    replay: Trajectory | None = None,
-) -> Trajectory:
+    replay: TrajectoryResult | None = None,
+) -> TrajectoryResult:
     """Return the trajectory of a run of a system, from its compiled problem if given.
 
     It runs a system from time 0 until `until`, from the problem that `compile_problem` built when one is given, so runs
@@ -260,5 +260,5 @@ def run_problem(
         record_draws=record_draws,
         replay=replay,
     )
-    trajectory: Trajectory = simulation.prepare().apply().trajectory_
+    trajectory: TrajectoryResult = simulation.prepare().apply().trajectory_
     return trajectory

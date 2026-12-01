@@ -20,7 +20,7 @@ import scipy.sparse as sp
 from .....core import systems
 from .....core.analysis.types import DataSource
 from .....core.engine.problems import BaseProblem, OperatorProblem, RunState
-from .....core.engine.runtime import Trajectory
+from .....core.engine.runtime import TrajectoryResult
 from .....core.errors import AnalysisError, ParameterError
 from .....core.types import Array
 from ._compiler import QuantumCompiler
@@ -70,7 +70,7 @@ class OperatorMeasuresResult:
     """
 
     problem: OperatorProblem
-    trajectory: Trajectory | None = None
+    trajectory: TrajectoryResult | None = None
     energies: Array | None = None
     states: npt.NDArray[np.complex128] | None = None
     energy: float | None = None
@@ -187,7 +187,7 @@ def operator_measures(
         )
         raise AnalysisError(error_msg)
     if kind in {'purity', 'entanglement'}:
-        if not isinstance(source, Trajectory):
+        if not isinstance(source, TrajectoryResult):
             error_msg = f'operator_measures of kind {kind!r} reads a trajectory, not {type(source).__name__}.'
             raise AnalysisError(error_msg)
         problem, states = _states_of(source)
@@ -261,7 +261,7 @@ def _is_changed(value: object, default: object) -> bool:
 
 def _read_system(source: object) -> systems.BaseSystem | BaseProblem:
     """Return the problem of a trajectory, or a system or a problem as it is."""
-    if isinstance(source, Trajectory):
+    if isinstance(source, TrajectoryResult):
         return source.problem
     if isinstance(source, systems.BaseSystem | BaseProblem):
         return source
@@ -325,7 +325,7 @@ def _sector_basis(
     return basis
 
 
-def _states_of(trajectory: Trajectory) -> tuple[OperatorProblem, npt.NDArray[np.complex128]]:
+def _states_of(trajectory: TrajectoryResult) -> tuple[OperatorProblem, npt.NDArray[np.complex128]]:
     """Return the operator problem of a trajectory and its states, one per frame."""
     problem = trajectory.problem
     if not isinstance(problem, OperatorProblem):

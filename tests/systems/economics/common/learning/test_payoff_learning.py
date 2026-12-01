@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from skcomplex.core.components.elements import Element
-from skcomplex.core.engine.runtime import Trajectory
+from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.engine.solvers import AgentView, SystemView
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
@@ -60,7 +60,7 @@ class PoolElement(Element):
         self.scores = scores
 
 
-def _run(interactions: list, values: dict, size: int, until: int) -> Trajectory:
+def _run(interactions: list, values: dict, size: int, until: int) -> TrajectoryResult:
     """Return the trajectory of a group of learners bound to interactions."""
     group = LearnerElement('learners', size=size, **values)
     system = System(elements=[group], interactions=interactions, random_state=0)

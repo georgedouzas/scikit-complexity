@@ -20,7 +20,7 @@ from ..engine.problems import BaseProblem, Problem
 from ..engine.problems._composite_system import _CompositeSystem
 from ..engine.problems._expression_printer import ExpressionPrinter
 from ..engine.problems._source_loader import SourceLoader
-from ..engine.runtime import Trajectory
+from ..engine.runtime import TrajectoryResult
 from ..engine.types import TracedArray, TracedFunction
 from ..enums import FormKind
 from ..errors import AnalysisError, SkcomplexError
@@ -301,7 +301,7 @@ def lyapunov(
         )
         return LyapunovResult(values=series.values, labels=series.labels, largest_exponent=largest)
     problem = None
-    if isinstance(source, _CompositeSystem | BaseProblem | Trajectory):
+    if isinstance(source, _CompositeSystem | BaseProblem | TrajectoryResult):
         problem, values = StabilityResult._get_problem_of(_read_system(source), parameters)
         settings = (n_exponents, until, dt, transient)
         if StabilityResult._is_expandable(problem):

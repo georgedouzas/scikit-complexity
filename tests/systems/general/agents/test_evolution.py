@@ -8,7 +8,7 @@ import pytest
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.engine.runtime import Trajectory
+from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.engine.solvers import AgentView, MesaSolver, SystemView
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
@@ -102,7 +102,7 @@ class AliasEvolutionInteraction(EvolutionInteraction):
         return 'alias' if name == self.renamed else name
 
 
-def _run_evolution(evolution: EvolutionInteraction, strategies: np.ndarray, until: int, seed: int) -> Trajectory:
+def _run_evolution(evolution: EvolutionInteraction, strategies: np.ndarray, until: int, seed: int) -> TrajectoryResult:
     """Return the trajectory of a group of bit strings that evolve after every scoring."""
     group = BitStringElement('agents', strategy=strategies, size=len(strategies))
     system = System(
@@ -114,7 +114,7 @@ def _run_evolution(evolution: EvolutionInteraction, strategies: np.ndarray, unti
     return system.prepare().simulate(until)
 
 
-def _strategies(trajectory: Trajectory, frame: int) -> np.ndarray:
+def _strategies(trajectory: TrajectoryResult, frame: int) -> np.ndarray:
     """Return the strategies of the agents at a frame."""
     return np.array(trajectory.get_agents('agents', frame).values['strategy'].tolist(), dtype=float)
 

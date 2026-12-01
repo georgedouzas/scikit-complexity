@@ -48,7 +48,7 @@ from ._as_fast_as_possible import AsFastAsPossibleClock
 from ._base import BaseClock, BaseObserver
 from ._invariants import InvariantObserver
 from ._recorder import RecorderObserver
-from ._trajectories import Trajectory
+from ._trajectories import TrajectoryResult
 
 DEFAULT_DT = 0.01
 SOLVERS = tuple(
@@ -202,7 +202,7 @@ class Simulation(BaseConfig[None, float]):
         initial_state: Mapping[str, object] | None = None,
         until: float | None = None,
         record_draws: bool = False,
-        replay: Trajectory | None = None,
+        replay: TrajectoryResult | None = None,
     ) -> None:
         self.system = system
         self.compiler = compiler
@@ -824,7 +824,7 @@ class Simulation(BaseConfig[None, float]):
         return self
 
     @property
-    def trajectory_(self) -> Trajectory:
+    def trajectory_(self) -> TrajectoryResult:
         """Trajectory of the frames recorded so far."""
         self._check_prepared()
         if self.recorder_ is None:
@@ -834,7 +834,7 @@ class Simulation(BaseConfig[None, float]):
         recorder = getattr(self, 'draw_recorder_', None)
         if recorder is None:
             return trajectory
-        return Trajectory(
+        return TrajectoryResult(
             trajectory.problem,
             trajectory.times,
             trajectory.states,

@@ -14,7 +14,7 @@ from ..engine._utils import declared_variables
 from ..engine.problems._compiled_element import _Variable
 from ..engine.problems._declared_element import _DeclaredElement
 from ..engine.problems._group_element import _GroupElement
-from ..engine.runtime import Trajectory
+from ..engine.runtime import TrajectoryResult
 from ..enums import VariableKind
 from ..errors import ValidationError
 from ..systems import System
@@ -160,7 +160,7 @@ def _run_replicated(
     until: float | None,
     dt: float | None,
     random_state: int | None,
-) -> tuple[Trajectory, System]:
+) -> tuple[TrajectoryResult, System]:
     """Return one run of a replicated system, and the prepared original.
 
     The system is replicated once per value of every path.

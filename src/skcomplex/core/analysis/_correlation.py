@@ -11,7 +11,7 @@ import numpy.typing as npt
 from scipy import optimize
 
 from .._tags import AnalysisTags, Tags, carry_tags
-from ..engine.runtime import Trajectory
+from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
 from ..types import Array
 from ._base import (
@@ -233,7 +233,7 @@ def correlation(
         overlap = float(product.mean()) if product.ndim == 1 else product.reshape(product.shape[0], -1).mean(axis=1)
         return CorrelationResult(replicas, ['first', 'second'], overlap=overlap)
     field = _read_fields(source, name)
-    if isinstance(source, Trajectory) and not frames:
+    if isinstance(source, TrajectoryResult) and not frames:
         field = field[-1]
     labels = [name or 'field']
     if kind == 'function':
@@ -279,7 +279,7 @@ def _read_step(source: DataSource, series: _Series, dt: float | None) -> float:
         AnalysisError:
             `dt` differs from the step of a trajectory.
     """
-    if not isinstance(source, Trajectory):
+    if not isinstance(source, TrajectoryResult):
         return 1.0 if dt is None else float(dt)
     step = _step_of(series)
     if dt is not None and not np.isclose(dt, step, rtol=STEP_TOLERANCE, atol=0.0):

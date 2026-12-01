@@ -15,7 +15,7 @@ from scipy.spatial import cKDTree
 
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..components.spaces import ContinuousSpace
-from ..engine.runtime import Trajectory
+from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
 from ..types import IntArray
 from ._base import _check_choice, _check_settings, _get_missing_error, _read_fields, _validate_source
@@ -207,7 +207,7 @@ def clusters(
     if kind == 'spanning':
         spans = [_spans(_label(grid, periodic=False, diagonal=diagonal)[0], axis) for grid in read]
         return ClustersResult(grids=read, probability=float(np.mean(spans)))
-    grids = read[-1:] if isinstance(source, Trajectory) else read[None]
+    grids = read[-1:] if isinstance(source, TrajectoryResult) else read[None]
     if kind == 'labels':
         labels, sizes = _label(grids[0], periodic=periodic, diagonal=diagonal)
         return ClustersResult(grids=grids, labels=labels, sizes=sizes, spanning=_spans(labels, axis))
@@ -276,7 +276,7 @@ def _read_points(
 
     The space is the one that holds them.
     """
-    if not isinstance(source, Trajectory):
+    if not isinstance(source, TrajectoryResult):
         points = np.asarray(source, dtype=float)
         return (points if kind == 'spanning' else points[None]), None
     system = source.problem.system

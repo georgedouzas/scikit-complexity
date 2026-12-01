@@ -58,7 +58,7 @@ flowchart LR
     A[System] -->|prepare checks the components and collects their laws| B[Laws]
     B -->|the compiler lowers the laws| C[Problem]
     C -->|simulate advances it with a solver on a backend| D[Frames]
-    D -->|observers record them| E[Trajectory]
+    D -->|observers record them| E[TrajectoryResult]
 ```
 
 `prepare` checks every component, binds every role to an element, and collects the laws. The

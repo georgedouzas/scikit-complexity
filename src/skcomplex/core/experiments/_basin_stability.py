@@ -12,7 +12,7 @@ import numpy as np
 
 from .._tags import ExperimentTags, Tags, carry_tags
 from ..engine.problems import Problem
-from ..engine.runtime import Trajectory
+from ..engine.runtime import TrajectoryResult
 from ..enums import DomainKind
 from ..errors import ValidationError
 from ._designs import _get_rows
@@ -66,7 +66,7 @@ class BasinStabilityResult:
 def basin_stability(
     system: SystemSource,
     bounds: Mapping[str, tuple[float, float]],
-    classifier: Callable[[Trajectory], object],
+    classifier: Callable[[TrajectoryResult], object],
     *,
     n: int = 500,
     until: float | None = None,
@@ -155,7 +155,7 @@ def basin_stability(
         labels = [classifier(trajectory.get_member(index, original)) for index in range(n)]
     else:
 
-        def attractor(trajectory: Trajectory) -> object:
+        def attractor(trajectory: TrajectoryResult) -> object:
             return classifier(trajectory)
 
         result = _run_experiment(

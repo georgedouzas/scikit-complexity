@@ -11,7 +11,7 @@ import numpy.typing as npt
 from scipy import signal
 
 from .._tags import AnalysisTags, Tags, carry_tags
-from ..engine.runtime import Trajectory
+from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
 from ..types import Array
 from ._base import _check_choice, _check_settings, _read_fields, _read_real, _read_series, _validate_source
@@ -165,7 +165,7 @@ def spectrum(
         return SpectrumResult(series.values, series.labels, power, frequencies=spectra[0][0])
     name = variables[0] if variables else None
     field = _read_fields(source, name)
-    if isinstance(source, Trajectory) and not frames:
+    if isinstance(source, TrajectoryResult) and not frames:
         field = field[-1]
     wavenumbers, power = _structure_factor(field if frames else field[None], spacing)
     return SpectrumResult(field, [name or 'field'], power, wavenumbers=wavenumbers)

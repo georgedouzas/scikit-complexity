@@ -15,7 +15,7 @@ class NetworkSnapshotResult:
     """A result of the nodes, links, and hyperedges of a network at one frame.
 
     It holds the nodes, the sources and targets of the links, the links themselves, and the hyperedges of a network
-    whose links change, such as the 50 links added to 100 nodes by explosive percolation. `Trajectory.get_network`
+    whose links change, such as the 50 links added to 100 nodes by explosive percolation. `TrajectoryResult.get_network`
     returns one, for a growing web, a changing friendship network, and a power grid that fails.
 
     Read more in the user guide, under Analyse.
@@ -38,7 +38,7 @@ class NetworkSnapshotResult:
             hyperedges do not change.
 
     See Also:
-        Trajectory: Returns it from `get_network`.
+        TrajectoryResult: Returns it from `get_network`.
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import ExplosivePercolationSystem

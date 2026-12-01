@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 from skcomplex.core.analysis import fit_law, network_measures, renormalization
-from skcomplex.core.engine.runtime import Trajectory
+from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.errors import ValidationError
 from skcomplex.systems.mathematics.networks import (
     BarabasiAlbertSystem,
@@ -101,7 +101,7 @@ def test_growth_systems_start_with_their_seed_network(system_class):
     assert system.elements[1].on == 'edges'
 
 
-def _similarity_trajectory(n_nodes: int, seed: int, **settings: float) -> Trajectory:
+def _similarity_trajectory(n_nodes: int, seed: int, **settings: float) -> TrajectoryResult:
     """Return the trajectory of a popularity-similarity network of a size, with the frames of its start and its end."""
     system = PopularitySimilarityNetworkSystem(random_state=seed, **settings)
     steps = n_nodes - 3

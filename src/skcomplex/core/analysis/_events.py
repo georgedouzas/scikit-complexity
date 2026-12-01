@@ -16,7 +16,7 @@ import numpy as np
 
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.problems._cascade_kernel import _CascadeRecord
-from ..engine.runtime import Trajectory
+from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
 from ..types import Array
 from ._base import _check_choice, _check_settings, _read_path, _read_real, _read_series, _validate_source
@@ -212,7 +212,7 @@ def events(
         return _record_events(records, kind)
     name = variables[0] if variables else None
     if kind == 'counts':
-        if isinstance(source, Trajectory):
+        if isinstance(source, TrajectoryResult):
             path = _read_path(source, name)
             times, labels = path.times[1:], [path.label]
         else:
@@ -303,7 +303,7 @@ def _records(source: object) -> list[_CascadeRecord]:
 
     Each record has a size and a duration, and values give nothing.
     """
-    if isinstance(source, np.ndarray | Trajectory) or not isinstance(source, Sequence):
+    if isinstance(source, np.ndarray | TrajectoryResult) or not isinstance(source, Sequence):
         return []
     records = [item for item in source if isinstance(item, _CascadeRecord)]
     return records if records and len(records) == len(source) else []

@@ -17,7 +17,7 @@ class ProblemRecordProtocol(Protocol):
     Read more in the user guide, under Simulate.
 
     See Also:
-        Trajectory: The record of a run that `simulate` returns.
+        TrajectoryResult: The record of a run that `simulate` returns.
 
     Examples:
         >>> from skcomplex.core.engine.runtime.types import ProblemRecordProtocol
@@ -36,13 +36,13 @@ class ProblemRecordProtocol(Protocol):
 class SimulatorProtocol(Protocol):
     """A protocol of a prepared system that simulates, which a trajectory reads.
 
-    A ready-made system or a `System` satisfies it once prepared, and `Trajectory.get_member` reads the layout of one
-    member from a run of no length, for an epidemic, a flock, or a market alike.
+    A ready-made system or a `System` satisfies it once prepared, and `TrajectoryResult.get_member` reads the layout of
+    one member from a run of no length, for an epidemic, a flock, or a market alike.
 
     Read more in the user guide, under Simulate.
 
     See Also:
-        Trajectory: The record whose members it lays out.
+        TrajectoryResult: The record whose members it lays out.
 
     Examples:
         >>> from skcomplex.core.engine.runtime.types import SimulatorProtocol

@@ -13,7 +13,7 @@ from scipy.spatial import cKDTree
 from scipy.stats import bootstrap, linregress
 
 from .._tags import AnalysisTags, Tags, carry_tags
-from ..engine.runtime import Trajectory
+from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
 from ..types import Array
 from ._base import _check_choice, _check_settings, _read_fields, _read_real, _read_series, _validate_source
@@ -378,7 +378,7 @@ def _read(
         return (frames if frames.ndim == FRAME_DIMENSIONS else frames[None]), None, [name or 'field']
     if kind == 'box-counting':
         field = _read_fields(source, name)
-        return (field[-1] if isinstance(source, Trajectory) else field), None, [name or 'field']
+        return (field[-1] if isinstance(source, TrajectoryResult) else field), None, [name or 'field']
     series = _read_series(source, variables)
     return series.values, None, series.labels
 
@@ -505,7 +505,7 @@ def _power_exponent(values: Array, parameters: Sequence[float] | None, critical:
 
 def _is_points(source: object, values: Array) -> bool:
     """Return whether an array of shape `(N, d)` holds points rather than a grid."""
-    if isinstance(source, Trajectory) or values.ndim != POINT_DIMENSIONS:
+    if isinstance(source, TrajectoryResult) or values.ndim != POINT_DIMENSIONS:
         return False
     rows, columns = values.shape
     return rows > columns > 1 and not np.isin(values, (0, 1)).all()

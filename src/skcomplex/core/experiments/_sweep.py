@@ -7,7 +7,7 @@ from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import Executor
 
 from .._tags import ExperimentTags, Tags, carry_tags
-from ..engine.runtime import Trajectory
+from ..engine.runtime import TrajectoryResult
 from ..engine.solvers import BaseSolver
 from ..types import Observable
 from ._designs import _get_rows
@@ -25,7 +25,7 @@ def sweep(
     design: str = 'grid',
     n: int = 64,
     replicates: int = 1,
-    analyses: Sequence[Callable[[Trajectory], object]] | None = None,
+    analyses: Sequence[Callable[[TrajectoryResult], object]] | None = None,
     until: float | None = None,
     dt: float | None = None,
     solver: BaseSolver | None = None,

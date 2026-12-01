@@ -10,7 +10,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.laws.utils import reduction
-from skcomplex.core.engine.runtime import Trajectory
+from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.engine.solvers import AgentView, MesaSolver, SystemView
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
@@ -64,7 +64,7 @@ class PayoffFeedback(Interaction):
         system.report('payoff', 5.0)
 
 
-def _run_choice(choice: ChoiceInteraction, initial: np.ndarray, until: int, seed: int = 0) -> Trajectory:
+def _run_choice(choice: ChoiceInteraction, initial: np.ndarray, until: int, seed: int = 0) -> TrajectoryResult:
     """Return the trajectory of a group of choosers bound to a choice."""
     group = ChooserElement('members', option=initial, size=len(initial))
     return System(elements=[group], interactions=[choice], random_state=seed).prepare().simulate(until)

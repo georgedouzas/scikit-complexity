@@ -7,7 +7,7 @@ import pytest
 
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.problems import RunState
-from skcomplex.core.engine.runtime import Trajectory
+from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.engine.solvers import SplitSolver
 from skcomplex.systems.biology.ecology import CometsSystem
 
@@ -16,7 +16,7 @@ INOCULUM_PER_LEVEL = 3.0
 FAR_DISTANCE = 15
 
 
-def _field(trajectory: Trajectory, name: str) -> np.ndarray:
+def _field(trajectory: TrajectoryResult, name: str) -> np.ndarray:
     """Return a state of a square lattice with one row per frame."""
     values = trajectory.get_values(name)
     side = round(np.sqrt(np.reshape(values, (trajectory.times.size, -1)).shape[1]))
@@ -40,21 +40,21 @@ def _asymmetry(biomass: np.ndarray) -> float:
     return float(max(np.abs(centred - mirror).max() for mirror in mirrors))
 
 
-def _taken_up(trajectory: Trajectory) -> float:
+def _taken_up(trajectory: TrajectoryResult) -> float:
     """Return the sum over the steps of the uptake flux times the biomass of every site, per step length."""
     biomass = _field(trajectory, 'biomass.x')
     exchange = _field(trajectory, 'cells.v_EX_glc__D_e')
     return float(-np.sum(exchange[:-1] * biomass[:-1] * np.diff(trajectory.times)[:, None, None]))
 
 
-def _run_small(shape: tuple[int, int], until: float, **parameters: float) -> Trajectory:
+def _run_small(shape: tuple[int, int], until: float, **parameters: float) -> TrajectoryResult:
     """Return a run of the published scheme and step on another lattice."""
     system = CometsSystem(shape=shape, **parameters).prepare().system_
     return system.set_params(solver=SplitSolver(dt=STEP)).prepare().simulate(dt=STEP, until=until)
 
 
 @pytest.fixture(scope='module')
-def published() -> Trajectory:
+def published() -> TrajectoryResult:
     """Return the default run of the system."""
     return CometsSystem().prepare().simulate()
 
@@ -158,14 +158,14 @@ def test_comets_program_solves_only_the_sites_with_biomass():
 
 
 @pytest.mark.slow
-def test_comets_default_run_balances_glucose(published: Trajectory):
+def test_comets_default_run_balances_glucose(published: TrajectoryResult):
     """Test the mass balance of the default run within 1%."""
     glucose = _field(published, 'glucose.c')
     assert glucose[0].sum() - glucose[-1].sum() == pytest.approx(_taken_up(published), rel=0.01)
 
 
 @pytest.mark.slow
-def test_comets_default_run_stays_finite_and_non_negative(published: Trajectory):
+def test_comets_default_run_stays_finite_and_non_negative(published: TrajectoryResult):
     """Test every frame of the default run."""
     for name in ('biomass.x', 'glucose.c'):
         values = _field(published, name)
@@ -174,7 +174,7 @@ def test_comets_default_run_stays_finite_and_non_negative(published: Trajectory)
 
 
 @pytest.mark.slow
-def test_comets_default_run_is_symmetric_and_its_radius_grows(published: Trajectory):
+def test_comets_default_run_is_symmetric_and_its_radius_grows(published: TrajectoryResult):
     """Test the symmetry about the centre at every frame and the growth of the radius over the run."""
     biomass = _field(published, 'biomass.x')
     radii = _radii(biomass)
@@ -184,7 +184,7 @@ def test_comets_default_run_is_symmetric_and_its_radius_grows(published: Traject
 
 
 @pytest.mark.slow
-def test_comets_default_run_holds_its_budget_and_its_caption(published: Trajectory):
+def test_comets_default_run_holds_its_budget_and_its_caption(published: TrajectoryResult):
     """Test the frames and every claim of the caption of the gallery example against the data."""
     times = published.times
     biomass = _field(published, 'biomass.x')

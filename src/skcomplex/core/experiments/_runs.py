@@ -15,7 +15,7 @@ import numpy as np
 import numpy.typing as npt
 
 from ..engine.problems import BaseProblem
-from ..engine.runtime import Trajectory
+from ..engine.runtime import TrajectoryResult
 from ..engine.solvers import BaseSolver
 from ..enums import ExecutorKind
 from ..errors import ExperimentError, ValidationError
@@ -103,7 +103,7 @@ class _Task:
     outputs: Sequence[Output] | None
     warmup: float
     observables: Sequence[Observable]
-    analyses: tuple[tuple[str, Callable[[Trajectory], object]], ...]
+    analyses: tuple[tuple[str, Callable[[TrajectoryResult], object]], ...]
 
 
 def _check_source(source: object) -> SystemSource:
@@ -198,8 +198,8 @@ def _map_calls[Argument, Value](
 
 
 def _name_analyses(
-    analyses: Sequence[Callable[[Trajectory], object]] | None,
-) -> tuple[tuple[str, Callable[[Trajectory], object]], ...]:
+    analyses: Sequence[Callable[[TrajectoryResult], object]] | None,
+) -> tuple[tuple[str, Callable[[TrajectoryResult], object]], ...]:
     """Return every analysis with its column prefix.
 
     The prefix is the name of its function, numbered when the function repeats.
@@ -342,7 +342,7 @@ def _schedule(
 
 
 def _read_outputs(
-    trajectory: Trajectory,
+    trajectory: TrajectoryResult,
     outputs: Sequence[Output] | None,
     keep: npt.NDArray[np.bool_],
 ) -> tuple[dict[str, npt.NDArray[np.generic]], dict[str, object]]:
@@ -416,7 +416,7 @@ def _simulate_prepared(
     paths: Mapping[str, object],
     store: Problems,
     key: Hashable,
-) -> Trajectory:
+) -> TrajectoryResult:
     """Return the trajectory of a task whose system has `prepare` and `simulate`.
 
     The copy of the system is prepared once per structure with the observables of the task, and every run of the
@@ -464,7 +464,7 @@ def _simulate_prepared(
     )
 
 
-def _simulate_task(task: _Task, problems: Problems | None) -> Trajectory:
+def _simulate_task(task: _Task, problems: Problems | None) -> TrajectoryResult:
     """Return the trajectory of one task.
 
     Names without a dot are parameters, set on a clone of the system with `set_params` or passed to the factory, such
@@ -554,7 +554,7 @@ def _run_experiment(
     scenarios: Sequence[_Scenario],
     replicates: int,
     *,
-    analyses: Sequence[Callable[[Trajectory], object]] | None,
+    analyses: Sequence[Callable[[TrajectoryResult], object]] | None,
     until: float | None,
     dt: float | None,
     solver: BaseSolver | None,

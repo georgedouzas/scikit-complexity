@@ -10,7 +10,7 @@ import numpy.typing as npt
 from scipy.spatial.transform import Rotation
 
 from .._tags import AnalysisTags, Tags, carry_tags
-from ..engine.runtime import Trajectory
+from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
 from ..types import Array
 from ._base import _check_choice, _read_snapshots, _validate_source
@@ -108,7 +108,7 @@ def chain_shape(
     if kind == 'rmsd' and reference is None:
         error_msg = "chain_shape(kind='rmsd') compares with a reference. Pass `reference`."
         raise AnalysisError(error_msg)
-    read = _read_positions(source, group) if isinstance(source, Trajectory) else source
+    read = _read_positions(source, group) if isinstance(source, TrajectoryResult) else source
     positions: Array = np.asarray(read, dtype=float)
     if positions.ndim != FRAME_DIMENSIONS:
         error_msg = f'chain_shape reads frames by points by dimensions, not the shape {positions.shape}.'
@@ -125,7 +125,7 @@ def chain_shape(
     return ChainShapeResult(positions, values)
 
 
-def _read_positions(source: Trajectory, group: str | None) -> npt.ArrayLike:
+def _read_positions(source: TrajectoryResult, group: str | None) -> npt.ArrayLike:
     """Return the positions of a lattice state or of a group of a trajectory."""
     if group is not None and source.problem.states.has(group):
         return source.get_lattice(group)

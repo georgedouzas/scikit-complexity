@@ -15,7 +15,7 @@ import numpy.typing as npt
 from scipy import stats
 
 from .._tags import AnalysisTags, Tags, carry_tags
-from ..engine.runtime import Trajectory
+from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError, UnobservedStatesWarning
 from ..types import AnyArray, Array, IntArray
 from ._base import _check_choice, _check_settings, _read_series, _validate_source
@@ -271,7 +271,7 @@ def emergence(
         if kind == 'criteria':
             return _criteria(series.values, series.labels, macro, lag=lag, estimator=estimator, k=k, base=base)
         return _closure(series.values, series.labels, macro, history, base)
-    if isinstance(source, Trajectory):
+    if isinstance(source, TrajectoryResult):
         error_msg = (
             f'emergence of kind {kind!r} reads a transition matrix. Pass the matrix or the transition counts as an '
             'array.'

@@ -10,7 +10,7 @@ import pytest
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, NetworkSpace
 from skcomplex.core.components.types import AgentViewProtocol, SystemViewProtocol
-from skcomplex.core.engine.runtime import Trajectory
+from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
@@ -52,12 +52,12 @@ def _budget_walkers(space: BaseSpace, places: Sequence[object], level: object = 
     return _walkers(space, places, level=np.broadcast_to(np.asarray(level, dtype=float), len(places)).copy())
 
 
-def _run(walkers: Element, walk: MovementInteraction, until: int) -> Trajectory:
+def _run(walkers: Element, walk: MovementInteraction, until: int) -> TrajectoryResult:
     """Return the trajectory of walkers under a movement run to a time."""
     return System(elements=[walkers], interactions=[walk], random_state=0).prepare().simulate(until)
 
 
-def _lattice_walk(until: int, walk: MovementInteraction, size: int = 4) -> Trajectory:
+def _lattice_walk(until: int, walk: MovementInteraction, size: int = 4) -> TrajectoryResult:
     """Return the trajectory of walkers that start at the middle of a 9 by 9 lattice."""
     walkers = _budget_walkers(LatticeSpace((9, 9), metric='manhattan'), [(4, 4)] * size)
     return _run(walkers, walk, until)

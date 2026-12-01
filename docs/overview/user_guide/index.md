@@ -22,7 +22,7 @@ to it is a function.
 | an estimator, such as `Ridge`, with `get_params`, `set_params`, and `clone` | a component of a system, an element, an interaction, a space, or a system, such as `SIRSystem` |
 | `Pipeline` | `System`, the composite of elements, interactions, and nested systems, with nested parameters such as `gravity__g` |
 | `fit` | `prepare`, which checks and compiles a system once |
-| `predict` | `simulate`, which returns a `Trajectory` |
+| `predict` | `simulate`, which returns a `TrajectoryResult` |
 | estimator tags | capability tags, from `get_tags()` |
 | `all_estimators()` | `all_systems()` |
 | `solver=` of `LogisticRegression` | `solver=` of a system, such as `GillespieSolver()` or `ScipyODESolver()` |

@@ -14,7 +14,7 @@ from scipy.sparse.csgraph import connected_components
 from scipy.sparse.linalg import expm_multiply
 
 from .._tags import AnalysisTags, Tags, carry_tags
-from ..engine.runtime import Trajectory
+from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
 from ..types import Array
 from ._base import _check_choice, _check_settings, _read_networks, _validate_source
@@ -180,7 +180,7 @@ def renormalization(
     if beta <= 0:
         error_msg = f'renormalization has beta={beta!r}. Use a positive value.'
         raise AnalysisError(error_msg)
-    graph = _read_frame(source) if isinstance(source, Trajectory) else _read_networks(source)[-1]
+    graph = _read_frame(source) if isinstance(source, TrajectoryResult) else _read_networks(source)[-1]
     graphs = [graph.to_undirected()]
     for _ in range(steps):
         if kind == 'geometric':
@@ -200,7 +200,7 @@ def renormalization(
     )
 
 
-def _read_frame(trajectory: Trajectory) -> nx.Graph:
+def _read_frame(trajectory: TrajectoryResult) -> nx.Graph:
     """Return the network of the last frame of a trajectory.
 
     The values of the group lie on its nodes.

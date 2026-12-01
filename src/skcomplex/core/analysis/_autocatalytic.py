@@ -11,7 +11,7 @@ import numpy.typing as npt
 
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.problems import NetworkSnapshotResult
-from ..engine.runtime import Trajectory
+from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
 from ..types import Array, Indices
 from ._base import _validate_source
@@ -116,7 +116,7 @@ def autocatalytic_sets(
     _validate_source(autocatalytic_sets, source)
     if isinstance(source, NetworkSnapshotResult):
         snapshots = [source]
-    elif isinstance(source, Trajectory):
+    elif isinstance(source, TrajectoryResult):
         chosen = range(len(source.times)) if frames is None else frames
         snapshots = [source.get_network(int(frame)) for frame in chosen]
     else:

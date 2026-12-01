@@ -7,7 +7,7 @@ from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import Executor
 from typing import Any
 
-from ..engine.runtime import Trajectory
+from ..engine.runtime import TrajectoryResult
 from ..engine.solvers import BaseSolver
 from ..errors import ValidationError
 from ..types import Observable
@@ -21,7 +21,7 @@ def compare_scenarios(
     scenarios: Mapping[str, Mapping[str, object]],
     *,
     replicates: int = 1,
-    analyses: Sequence[Callable[[Trajectory], object]] | None = None,
+    analyses: Sequence[Callable[[TrajectoryResult], object]] | None = None,
     until: float | None = None,
     dt: float | None = None,
     solver: BaseSolver | None = None,

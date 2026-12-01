@@ -1,6 +1,6 @@
 """Share the run helpers and solvers of the oncology system tests."""
 
-from skcomplex.core.engine.runtime import Trajectory
+from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.core.systems import BaseSystem
 
@@ -16,13 +16,13 @@ def _simulate(
     dt: float,
     solver: BaseSolver | None,
     random_state: int | None = None,
-) -> Trajectory:
+) -> TrajectoryResult:
     """Return the trajectory of a system, prepared and simulated with a solver if given."""
     system = system if solver is None else system.set_params(solver=solver)
     return _configured(system, random_state=random_state).prepare().simulate(until, dt=dt)
 
 
-def _run(system: BaseSystem, until: float, dt: float) -> Trajectory:
+def _run(system: BaseSystem, until: float, dt: float) -> TrajectoryResult:
     """Return the trajectory of a system integrated tightly."""
     return _simulate(system, until, dt, PRECISE)
 
@@ -32,6 +32,6 @@ def _run_optional_solver(
     until: float,
     dt: float,
     solver: BaseSolver | None = None,
-) -> Trajectory:
+) -> TrajectoryResult:
     """Return the trajectory of a system, with its tuned solver unless one is given."""
     return _simulate(system, until, dt, solver, random_state=0)

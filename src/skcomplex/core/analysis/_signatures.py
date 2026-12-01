@@ -11,7 +11,7 @@ import networkx as nx
 import numpy as np
 
 from .._tags import AnalysisTags, Tags, carry_tags
-from ..engine.runtime import Trajectory
+from ..engine.runtime import TrajectoryResult
 from ..enums import DataKind, FormKind
 from ..errors import AnalysisError
 from ..types import Array
@@ -199,7 +199,7 @@ def signatures(source: DataSource) -> SignaturesResult:
     """
     _validate_source(signatures, source)
     source = _composite(source)
-    if not isinstance(source, Trajectory):
+    if not isinstance(source, TrajectoryResult):
         error_msg = f'signatures reads a trajectory, not {type(source).__name__}.'
         raise AnalysisError(error_msg)
     kinds = _get_data_kinds(source)

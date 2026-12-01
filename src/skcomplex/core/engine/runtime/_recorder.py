@@ -11,7 +11,7 @@ import numpy.typing as npt
 from ...errors import SimulationError, ValidationError
 from ..problems import BaseProblem, Frame
 from ._base import BaseObserver
-from ._trajectories import Trajectory
+from ._trajectories import TrajectoryResult
 
 
 class RecorderObserver(BaseObserver):
@@ -35,7 +35,7 @@ class RecorderObserver(BaseObserver):
 
     See Also:
         BaseObserver: The base of every observer.
-        Trajectory: The record of a run that `simulate` returns.
+        TrajectoryResult: The record of a run that `simulate` returns.
 
     Examples:
         >>> from skcomplex.core.engine.runtime import RecorderObserver
@@ -95,7 +95,7 @@ class RecorderObserver(BaseObserver):
         return np.asarray([frame.parameters for frame in frames], dtype=float).reshape(shape)
 
     @property
-    def trajectory_(self) -> Trajectory:
+    def trajectory_(self) -> TrajectoryResult:
         """Trajectory of the frames received so far."""
         if not hasattr(self, 'problem_'):
             error_msg = 'The recorder has not received a problem. Run a simulation that observes it first.'
@@ -103,7 +103,7 @@ class RecorderObserver(BaseObserver):
         frames = [self._get_relaid(frame) for frame in self.frames_]
         problem = frames[-1].problem if frames else self.problem_
         n_frames = len(frames)
-        return Trajectory(
+        return TrajectoryResult(
             problem,
             np.asarray([frame.time for frame in frames], dtype=float),
             np.asarray([frame.state for frame in frames], dtype=float).reshape(n_frames, problem.states.size),

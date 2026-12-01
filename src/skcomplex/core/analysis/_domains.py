@@ -11,7 +11,7 @@ import numpy as np
 import numpy.typing as npt
 
 from .._tags import AnalysisTags, Tags, carry_tags
-from ..engine.runtime import Trajectory
+from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
 from ..types import Array
 from ._base import _check_choice, _check_settings, _read_fields, _read_networks, _validate_source
@@ -206,7 +206,7 @@ def _read_frames(
         return _read_networks(source), np.zeros(1)
     name = variables[0] if variables else None
     frames = _read_fields(source, name)
-    if isinstance(source, Trajectory):
+    if isinstance(source, TrajectoryResult):
         return frames, np.asarray(source.times, dtype=float)
     if times is None:
         return frames[None], np.zeros(1)

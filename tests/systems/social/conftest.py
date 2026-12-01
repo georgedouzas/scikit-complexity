@@ -3,18 +3,18 @@
 import numpy as np
 import numpy.typing as npt
 
-from skcomplex.core.engine.runtime import Trajectory
+from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.systems import BaseSystem
 
 from ..conftest import _configured
 
 
-def _run(system: BaseSystem, until: float, *, dt: float | None = None) -> Trajectory:
+def _run(system: BaseSystem, until: float, *, dt: float | None = None) -> TrajectoryResult:
     """Return the trajectory of a system prepared and run with a fixed random state and its tuned settings."""
     return _configured(system, random_state=0).prepare().simulate(until, dt=dt)
 
 
-def _values(trajectory: Trajectory, group: str, name: str, frame: int = -1) -> npt.NDArray[np.float64]:
+def _values(trajectory: TrajectoryResult, group: str, name: str, frame: int = -1) -> npt.NDArray[np.float64]:
     """Return the values of an agent state at a frame."""
     frame = len(trajectory.times) - 1 if frame == -1 else frame
     return np.asarray(trajectory.get_agents(group, frame).values[name], dtype=np.float64)

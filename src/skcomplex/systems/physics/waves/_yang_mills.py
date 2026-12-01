@@ -18,7 +18,7 @@ import numpy.typing as npt
 from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace, CellComplexSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
-from ....core.engine.runtime import Trajectory
+from ....core.engine.runtime import TrajectoryResult
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import AnalysisError, ValidationError
 from ....core.systems import BaseSystem, System
@@ -210,7 +210,7 @@ def gauge_observables(
         error_msg = f'The topological charge is defined on a two-dimensional lattice, not on {place!r}.'
         raise AnalysisError(error_msg)
     space.prepare()
-    if isinstance(source, Trajectory):
+    if isinstance(source, TrajectoryResult):
         values = np.asarray(source.get_values(str(variables)), dtype=float)
     else:
         values = np.asarray(source, dtype=float)

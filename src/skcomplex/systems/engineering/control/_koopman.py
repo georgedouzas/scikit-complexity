@@ -25,7 +25,7 @@ from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw, UpdateLaw
 from ....core.engine.backends import BaseBackend
-from ....core.engine.runtime import Trajectory
+from ....core.engine.runtime import TrajectoryResult
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
@@ -464,7 +464,7 @@ class KoopmanModelPredictiveControlSystem(BaseSystem):
         self.duration = duration
         self.random_state = random_state
 
-    def _run_training(self, case: _PlantCase, rng: np.random.Generator) -> Trajectory:
+    def _run_training(self, case: _PlantCase, rng: np.random.Generator) -> TrajectoryResult:
         """Return a run of the plant under a random binary input, drawn every sample."""
         system = System(
             elements=[

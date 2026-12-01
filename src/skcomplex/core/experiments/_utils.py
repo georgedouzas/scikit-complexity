@@ -10,7 +10,7 @@ from sklearn.base import clone
 
 from .._tags import ExperimentTags, SystemTags, Tags, check_compatible, get_tags
 from ..engine.problems import BaseProblem
-from ..engine.runtime import Trajectory
+from ..engine.runtime import TrajectoryResult
 from ..engine.solvers import BaseSolver
 from ..errors import ExperimentError, ValidationError
 from ..systems import BaseSystem
@@ -112,8 +112,8 @@ def simulate_system(
     *,
     dt: float | None = None,
     random_state: int | np.random.Generator | None = None,
-    replay: Trajectory | None = None,
-) -> Trajectory:
+    replay: TrajectoryResult | None = None,
+) -> TrajectoryResult:
     """Return one run of a system.
 
     It prepares the system the first time it runs and reuses it later, then simulates it to `until`, such as five units

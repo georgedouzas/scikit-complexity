@@ -5,6 +5,7 @@
 
 import numbers
 from collections.abc import Mapping, Sequence
+from dataclasses import KW_ONLY, dataclass
 
 import numpy as np
 import numpy.typing as npt
@@ -26,8 +27,9 @@ from ..problems._rule_kernel import RuleKernel
 from .types import SimulatorProtocol
 
 
-class Trajectory:
-    """A record of the values of a run over time, which `simulate` returns.
+@dataclass(frozen=True)
+class TrajectoryResult:
+    """A result of a run, the values over time, which `simulate` returns.
 
     It holds the time of every frame and the values of the states and parameters at each, read by name with
     `get_values`, such as `trajectory.get_values('population.x')` for the size of a population at every frame. It also
@@ -83,32 +85,18 @@ class Trajectory:
         ([0.0, 1.0, 2.0], [10.0, 23.2, 45.09])
     """
 
-    def __init__(
-        self,
-        problem: BaseProblem,
-        times: npt.NDArray[np.float64],
-        states: npt.NDArray[np.float64],
-        parameters: npt.NDArray[np.float64],
-        *,
-        agents: Sequence[Mapping[str, AgentSnapshotResult]] = (),
-        reporters: Sequence[Mapping[str, float]] = (),
-        observables: Sequence[Mapping[str, object]] = (),
-        events: Sequence[BaseRecord] = (),
-        structures: Sequence[Mapping[str, object]] = (),
-        draws: _DrawLog | None = None,
-        log_probability: float | None = None,
-    ) -> None:
-        self.problem = problem
-        self.times = times
-        self.states = states
-        self.parameters = parameters
-        self.agents = agents
-        self.reporters = reporters
-        self.observables = observables
-        self.events = events
-        self.structures = structures
-        self.draws = draws
-        self.log_probability = log_probability
+    problem: BaseProblem
+    times: npt.NDArray[np.float64]
+    states: npt.NDArray[np.float64]
+    parameters: npt.NDArray[np.float64]
+    _: KW_ONLY
+    agents: Sequence[Mapping[str, AgentSnapshotResult]] = ()
+    reporters: Sequence[Mapping[str, float]] = ()
+    observables: Sequence[Mapping[str, object]] = ()
+    events: Sequence[BaseRecord] = ()
+    structures: Sequence[Mapping[str, object]] = ()
+    draws: _DrawLog | None = None
+    log_probability: float | None = None
 
     def _get_present(self, name: str, values: AnyArray) -> AnyArray:
         """Return the values of a variable with NaN where a group holds no member.
@@ -192,7 +180,7 @@ class Trajectory:
         error_msg = f'No state or parameter named {name!r}. Available names are: {", ".join(names)}.'
         raise KeyError(error_msg)
 
-    def get_member(self, index: int, system: SimulatorProtocol) -> 'Trajectory':
+    def get_member(self, index: int, system: SimulatorProtocol) -> 'TrajectoryResult':
         """Return the trajectory of one member of a replicated system.
 
         It is a trajectory of the original system, whose layout a run of no length reads.
@@ -243,7 +231,7 @@ class Trajectory:
                     entry.size,
                 )
                 target[:, entry.start : entry.start + entry.size] = columns[:, index]
-        return Trajectory(problem, self.times, states, parameters)
+        return TrajectoryResult(problem, self.times, states, parameters)
 
     @property
     def names(self) -> list[str]:

@@ -14,7 +14,7 @@ from scipy import linalg, special
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.problems import Problem
 from ..engine.problems._composite_system import _CompositeSystem
-from ..engine.runtime import Trajectory
+from ..engine.runtime import TrajectoryResult
 from ..engine.runtime._simulations import Simulation
 from ..engine.runtime._utils import compile_problem
 from ..errors import AnalysisError
@@ -127,7 +127,7 @@ def large_deviations(
     values: npt.ArrayLike | None = None,
     block: int = 10,
     dt: float = 1.0,
-    observable: str | Callable[[Trajectory], float] | None = None,
+    observable: str | Callable[[TrajectoryResult], float] | None = None,
     population: int = 1000,
     interval: float = 1.0,
     until: float = 20.0,
@@ -347,7 +347,7 @@ def _clone(
     system: _CompositeSystem | Problem,
     tilt: float,
     *,
-    observable: str | Callable[[Trajectory], float] | None,
+    observable: str | Callable[[TrajectoryResult], float] | None,
     population: int,
     interval: float,
     until: float,
@@ -419,7 +419,7 @@ def _histogram(
     return (edges[1:] + edges[:-1]) / 2, rates - np.nanmin(rates)
 
 
-def _increment(observable: str | Callable[[Trajectory], float], trajectory: Trajectory) -> float:
+def _increment(observable: str | Callable[[TrajectoryResult], float], trajectory: TrajectoryResult) -> float:
     """Return the increment of a time-additive observable over one segment of a clone."""
     if callable(observable):
         return float(observable(trajectory))

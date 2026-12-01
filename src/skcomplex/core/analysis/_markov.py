@@ -13,7 +13,7 @@ from scipy import linalg
 from scipy.sparse import csgraph
 
 from .._tags import AnalysisTags, Tags, carry_tags
-from ..engine.runtime import Trajectory
+from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
 from ..types import Array
 from ._base import _check_choice, _check_settings, _read_path, _validate_source
@@ -205,7 +205,7 @@ def markov(
     _check(lag, lags, n_timescales, n_metastable, dt, reversible=reversible)
     if matrix is not None:
         return _of_matrix(np.asarray(source, dtype=float), kind, dt, rates=matrix == 'rate')
-    if isinstance(source, Trajectory):
+    if isinstance(source, TrajectoryResult):
         name = variables[0] if variables else None
         path = _paths(_read_path(source, name).states)
     else:

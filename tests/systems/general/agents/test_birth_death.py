@@ -11,7 +11,7 @@ from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, NetworkSpace
 from skcomplex.core.components.types import AgentViewProtocol, SystemViewProtocol
-from skcomplex.core.engine.runtime import Trajectory
+from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.engine.solvers import MesaSolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
@@ -135,7 +135,7 @@ def _forage(
     resource: float,
     reserve: float,
     size: int = 1,
-) -> Trajectory:
+) -> TrajectoryResult:
     """Return the trajectory of foragers in the one cell of a lattice that holds a resource."""
     space = LatticeSpace((1, 1))
     cells = _resources(space, (0, 0), resource)
@@ -144,7 +144,7 @@ def _forage(
     return system.prepare().simulate(until)
 
 
-def _reserves(trajectory: Trajectory, frame: int) -> list[float]:
+def _reserves(trajectory: TrajectoryResult, frame: int) -> list[float]:
     """Return the reserves of the foragers alive at a frame."""
     return trajectory.get_agents('foragers', frame).values['reserve'].tolist()
 
@@ -235,7 +235,7 @@ def test_live_inherits_and_mutates_the_states_of_offspring():
     assert values['reserve'].tolist() == [5.0, 0.0]
 
 
-def _cycle(life: BirthDeathInteraction, *groups: Element, until: int = 1) -> Trajectory:
+def _cycle(life: BirthDeathInteraction, *groups: Element, until: int = 1) -> TrajectoryResult:
     """Return the trajectory of groups of reserve members on a lattice under a life cycle."""
     return System(elements=list(groups), interactions=[life], random_state=0).prepare().simulate(until)
 
@@ -340,7 +340,7 @@ def test_live_brings_arrivals_at_placed_locations():
     assert set(snapshot.values['trait'].tolist()) <= {0.0, 1.0, 2.0, 3.0, 4.0}
 
 
-def _reserves_of(trajectory: Trajectory) -> list[float]:
+def _reserves_of(trajectory: TrajectoryResult) -> list[float]:
     """Return the sorted reserves of the parents at the first frame."""
     return sorted(trajectory.get_agents('parents', 1).values['reserve'].tolist())
 

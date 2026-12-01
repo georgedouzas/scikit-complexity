@@ -176,7 +176,7 @@ class BernoulliProcessSystem(BaseSystem):
 
     Their success counts are binomial.
 
-    The trials are agents whose values `outcome` and `successes` are read with `Trajectory.get_agents`, and the
+    The trials are agents whose values `outcome` and `successes` are read with `TrajectoryResult.get_agents`, and the
     trajectory records their number `trials.count`.
 
     Args:

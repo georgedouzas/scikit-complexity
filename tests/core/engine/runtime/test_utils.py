@@ -14,7 +14,7 @@ from skcomplex.core.components.laws import JumpLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import draw
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine.backends import JaxBackend
-from skcomplex.core.engine.runtime import RecorderObserver, Trajectory
+from skcomplex.core.engine.runtime import RecorderObserver, TrajectoryResult
 from skcomplex.core.engine.runtime._simulations import Simulation
 from skcomplex.core.engine.solvers import FractionalEulerMaruyamaSolver, GillespieSolver, LatticeSolver, RootSolver
 from skcomplex.core.errors import ConservationError, TagError, ValidationError
@@ -86,7 +86,7 @@ def test_simulate_returns_the_trajectory_until_a_time():
     """Test that simulating a system returns its trajectory until the end time."""
     system = System(elements=[Element('tank', values={'x': 1.0})], interactions=[_decay()]).prepare()
     trajectory = system.simulate(until=1.0)
-    assert isinstance(trajectory, Trajectory)
+    assert isinstance(trajectory, TrajectoryResult)
     assert trajectory.times[-1] == pytest.approx(1.0)
     assert trajectory.get_values('tank.x')[-1] == pytest.approx(np.exp(-1.0), rel=1e-3)
 

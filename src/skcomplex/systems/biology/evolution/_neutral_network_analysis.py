@@ -13,7 +13,7 @@ from dataclasses import dataclass
 import networkx as nx
 import numpy as np
 
-from ....core.engine.runtime import Trajectory
+from ....core.engine.runtime import TrajectoryResult
 from ....core.errors import AnalysisError
 
 KINDS = (
@@ -144,7 +144,7 @@ def _read_sequences(source: object, state: str | None) -> np.ndarray:
 
     The array holds strings, or letters on its last axis.
     """
-    if isinstance(source, Trajectory):
+    if isinstance(source, TrajectoryResult):
         name = state if state is not None else source.problem.states.names[0]
         source = source.get_lattice(name)
     array = np.asarray(source)
