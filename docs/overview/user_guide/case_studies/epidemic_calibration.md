@@ -99,8 +99,8 @@ Applied to the fitted run and to the data, it compares when the school had more 
 from skcomplex.core.analysis import events
 
 fitted_run = fit.system.prepare().simulate(until=13, dt=1.0)
-simulated = events(fitted_run, variables=['I.x'], threshold=100.0)
-observed = events(in_bed, threshold=100.0)
+simulated = events(fitted_run, kind_params={'threshold': 100.0}, variables=['I.x'])
+observed = events(in_bed, kind_params={'threshold': 100.0})
 (simulated.starts.tolist(), simulated.durations.tolist()), (observed.starts.tolist(), observed.durations.tolist())
 ```
 

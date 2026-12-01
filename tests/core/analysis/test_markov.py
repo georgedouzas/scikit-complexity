@@ -29,7 +29,7 @@ DOUBLE_WELL = np.asarray(
 
 def _markov(kind: str, source: object, **settings: object) -> MarkovResult:
     """Return the Markov analysis of a source for one kind, run."""
-    return markov(source, kind=kind, **settings)
+    return markov(source, kind=kind, kind_params=settings)
 
 
 def _chain(matrix: np.ndarray, steps: int, rng: np.random.Generator) -> np.ndarray:
@@ -229,7 +229,7 @@ def test_metastable_sets_of_every_number_of_sets():
 def test_metastable_sets_need_a_reversible_system():
     """Test that metastable sets of a system without detailed balance raise an error."""
     with pytest.raises(AnalysisError, match='reversible'):
-        markov([0, 1, 0, 1], kind='state-system', n_metastable=2, reversible=False)
+        markov([0, 1, 0, 1], kind='state-system', kind_params={'n_metastable': 2, 'reversible': False})
 
 
 def test_stationary_distribution_ehrenfest_urn_and_ring_walk():
@@ -283,10 +283,10 @@ def test_markov_analysis_rejects_bad_settings():
     """Test that an unknown kind, an ignored setting, a bad matrix, and a non-square matrix raise errors."""
     with pytest.raises(AnalysisError, match='kind'):
         markov([0, 1, 0, 1], kind='unknown')
-    with pytest.raises(AnalysisError, match='does not read n_metastable'):
-        markov([0, 1, 0, 1], kind='stationary', n_metastable=2)
+    with pytest.raises(AnalysisError, match="does not read 'n_metastable'"):
+        markov([0, 1, 0, 1], kind='stationary', kind_params={'n_metastable': 2})
     with pytest.raises(AnalysisError, match='matrix'):
-        markov([0, 1, 0, 1], kind='stationary', matrix='unknown')
+        markov([0, 1, 0, 1], kind='stationary', kind_params={'matrix': 'unknown'})
     with pytest.raises(AnalysisError, match='square'):
         _markov('stationary', [[1.0, 0.0]], matrix='transition')
 

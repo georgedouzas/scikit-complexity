@@ -39,7 +39,8 @@ for density in (0.2, 0.8):
     fluid = LennardJonesFluidSystem(density=density, temperature=1.0, random_state=1).prepare()
     run = fluid.simulate(until=20, dt=0.05)
     positions = np.mod(run.get_values('fluid.x')[100:], side)
-    pairs = neighbors(positions, kind='radial-distribution', box=[side, side], bins=120, r_max=5.0)
+    settings = {'box': [side, side], 'bins': 120, 'r_max': 5.0}
+    pairs = neighbors(positions, kind='radial-distribution', kind_params=settings)
     distances, g = pairs.radii, pairs.distribution
     ax.plot(distances, g, label=f'density {density}')
 ax.axvline(2 ** (1 / 6), color='gray', linestyle='--', label='potential minimum 2^(1/6)')

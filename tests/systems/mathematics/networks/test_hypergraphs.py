@@ -67,7 +67,7 @@ def test_growing_simplicial_complex_degrees_follow_preferential_attachment():
     graph, _ = _final_graph(GrowingSimplicialComplexSystem(), 2000)
     assert graph.number_of_edges() == 3 + 2 * 2000
     degrees = np.array([degree for _, degree in graph.degree])
-    fit = fit_law(degrees, minimum=8, discrete=True, bootstrap=0)
+    fit = fit_law(degrees, kind_params={'minimum': 8, 'discrete': True, 'n_resamples': 0})
     assert abs(fit.exponent - 3) < 0.4
 
 

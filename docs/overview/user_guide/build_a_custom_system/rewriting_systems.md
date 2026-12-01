@@ -148,7 +148,7 @@ of each size that the set touches, and its slope against the size on a log scale
 
 ```python continuation
 grid = trajectory.get_structure('cantor', 5).get_raster(729)
-round(scaling(grid, kind='box-counting', scales=[3, 9, 27]).exponent, 2)
+round(scaling(grid, kind='box-counting', kind_params={'scales': [3, 9, 27]}).exponent, 2)
 ```
 
 The estimate is 0.65, close to the dimension `log 2 / log 3`, about 0.63, of the Cantor set.

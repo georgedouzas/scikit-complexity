@@ -115,13 +115,18 @@ below `T_c`, `m ~ (T_c - T)^beta`.
 from skcomplex.core.analysis import data_collapse, scaling
 
 binder = 1 - m4.mean(axis=2) / (3 * m2.mean(axis=2) ** 2)
-crossings = data_collapse(dict(zip(sizes, binder)), kind='crossings', parameters=temperatures).crossings
-collapse = data_collapse(
-    dict(zip(sizes, chi)), parameters=temperatures, critical=tc, nu=1.0, exponent=1.75, fit=('nu', 'exponent')
+crossings = data_collapse(
+    dict(zip(sizes, binder)), kind='crossings', kind_params={'control_values': temperatures}
+).crossings
+settings = {'control_values': temperatures, 'critical': tc, 'nu': 1.0, 'exponent': 1.75, 'fit': ('nu', 'exponent')}
+collapse = data_collapse(dict(zip(sizes, chi)), kind_params=settings)
+growth = scaling(
+    dict(zip(sizes, chi_runs.max(axis=1))), kind='allometric', kind_params={'n_resamples': 200}, random_state=0
 )
-growth = scaling(dict(zip(sizes, chi_runs.max(axis=1))), kind='allometric', resamples=200)
 below = temperatures < tc
-decay = scaling(m[-1].mean(axis=1)[below], kind='power', parameters=temperatures[below], critical=tc)
+decay = scaling(
+    m[-1].mean(axis=1)[below], kind='power', kind_params={'control_values': temperatures[below], 'critical': tc}
+)
 (
     crossings.round(2).tolist(),
     round(collapse.nu, 2),

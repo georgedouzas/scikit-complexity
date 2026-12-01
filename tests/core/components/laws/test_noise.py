@@ -113,6 +113,6 @@ def test_conserved_noise_gives_flat_structure_factor():
     system = _density(LatticeSpace((16, 16)), _diffuse, values, solver=SDESolver(dt=0.01))
     trajectory = system.set_params(random_state=0).prepare().simulate(until=1000, dt=1.0)
     frames = trajectory.get_values('f.rho')[50:].reshape(-1, 16, 16)
-    factor = spectrum(frames, kind='structure-factor', frames=True)
+    factor = spectrum(frames, kind='structure-factor', kind_params={'per_frame': True})
     np.testing.assert_allclose(factor.power, 0.5, rtol=0.1)
     np.testing.assert_allclose(np.abs(np.fft.fftn(frames, axes=(1, 2))[:, 0, 0]) ** 2, 0.0, atol=1e-18)

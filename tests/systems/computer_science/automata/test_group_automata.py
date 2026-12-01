@@ -118,6 +118,7 @@ def test_subshifts_stay_admissible():
     """Test that the Markov chain on the golden mean shift never puts two ones side by side and fills about a fifth."""
     composite, trajectory = _run(SubshiftsSystem(100), 30)
     alive = trajectory.get_values('cells.alive')
-    analyses = (automaton(composite, kind='admissible', configuration=row.astype(int)) for row in alive)
+    configurations = ({'configuration': row.astype(int)} for row in alive)
+    analyses = (automaton(composite, kind='admissible', kind_params=params) for params in configurations)
     assert all(analysis.admissible for analysis in analyses)
     assert 0.1 < alive[-10:].mean() < 0.4

@@ -17,7 +17,7 @@ from skcomplex.systems.biology.systems_biology import ElementaryFluxModesSystem
 
 def _analysed(system):
     """Return the elementary modes of a system, normalised to the uptake."""
-    return elementary_modes(system, normalize='cell.v_b1')
+    return elementary_modes(system, scale_to='cell.v_b1')
 
 
 def _column(analysis, name):

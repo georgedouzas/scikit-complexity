@@ -44,8 +44,8 @@ spacing = LENGTH / hexagons.shape[0]
 
 fig, (spectrum_axes, histogram) = plt.subplots(1, 2, figsize=(10, 4))
 for field, label in [(hexagons, 'hexagons, g = 1'), (rolls, 'rolls, g = 0')]:
-    factor = spectrum(field, kind='structure-factor', spacing=spacing)
-    order = domains(field, kind='wavelength', spacing=spacing).orientation[0]
+    factor = spectrum(field, kind='structure-factor', kind_params={'spacing': spacing})
+    order = domains(field, kind='wavelength', kind_params={'spacing': spacing}).orientation[0]
     spectrum_axes.plot(factor.wavenumbers, factor.power, 'o-', markersize=3, label=f'{label}, orientation {order:.2f}')
     histogram.hist(
         field.ravel(),

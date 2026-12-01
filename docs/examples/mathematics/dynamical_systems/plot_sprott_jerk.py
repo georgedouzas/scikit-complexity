@@ -52,7 +52,7 @@ observer.recording_.flush()
 x = SprottJerkSystem().prepare().simulate(3000, dt=0.05).get_values('jerk.x')[2000:]
 maxima = x[find_peaks(x)[0]]
 # The symbolic Jacobian of `|x|` divides by `|x|`, so the tangent dynamics start off `x = 0` (see fix-core-defects).
-exponents = lyapunov(SprottJerkSystem(x=0.1), until=3000).exponents
+exponents = lyapunov(SprottJerkSystem(x=0.1), kind_params={'until': 3000}).exponents
 fig, ax = plt.subplots(figsize=(5.5, 5))
 ax.plot(maxima[:-1], maxima[1:], '.', markersize=4)
 ax.set_xlabel('maximum $x_n$')

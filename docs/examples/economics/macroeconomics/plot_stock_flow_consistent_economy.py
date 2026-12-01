@@ -51,7 +51,7 @@ money = (
     + trajectory.get_values('bank.deposits')
 )
 created = trajectory.get_values('firms.lending') - trajectory.get_values('firms.repayments')
-matrix = loops(trajectory, kind='flow-matrix', frame=10)
+matrix = loops(trajectory, kind='flow-matrix', kind_params={'frame': 10})
 fig, (totals, table) = plt.subplots(1, 2, figsize=(11, 4))
 totals.plot(times, money - money[0], label='change of total money')
 totals.plot(times[1:], np.cumsum(created[:-1]), '--', color='black', label='cumulative lending - repayment')

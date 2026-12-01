@@ -19,9 +19,6 @@ class EarlyWarningResult:
     """Rolling indicators of critical slowing down of every series, and their trends.
 
     Args:
-        values:
-            The series, one per column.
-
         labels:
             The label of every series.
 
@@ -56,7 +53,6 @@ class EarlyWarningResult:
             Kendall's tau of the reddening of every series against time.
     """
 
-    values: Array
     labels: list[str]
     statistic: Array
     trend: Array
@@ -122,7 +118,6 @@ def early_warning(
     skewness = rolling(source, kind='skewness', variables=variables, window=window, detrend=detrend)
     reddening = rolling(source, kind='reddening', variables=variables, window=window, detrend=detrend)
     return EarlyWarningResult(
-        values=autocorrelation.values,
         labels=autocorrelation.labels,
         statistic=autocorrelation.statistic,
         trend=autocorrelation.trend,

@@ -49,7 +49,7 @@ for rate in rates:
     )
     meetings = result['score_meetings']
     samples = dict(zip(sizes, meetings.reshape(len(sizes), len(seeds)), strict=True))
-    fit = scaling(samples, kind='allometric', resamples=500)
+    fit = scaling(samples, kind='allometric', kind_params={'n_resamples': 500}, random_state=0)
     label = f'internal {rate}: exponent {fit.exponent:.2f} [{fit.interval[0]:.2f}, {fit.interval[1]:.2f}]'
     ax.loglog(sizes, [np.mean(samples[size]) for size in sizes], 'o-', label=label)
 ax.set_xlabel('population N')

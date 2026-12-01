@@ -34,10 +34,10 @@ trajectory = (
 # should be over-represented with a large positive z-score.
 
 network = network_measures(trajectory, kind='degrees')
-graph, degrees = network.graphs[-1], network.degrees[-1]
+degrees = network.degrees[-1]
 ccdf = distribution(degrees, kind='ccdf')
 values, survival = ccdf.support, ccdf.survival
-scores = motifs(graph, kind='z-scores', samples=10, random_state=0).z_scores[0]
+scores = motifs(trajectory, kind='z-scores', kind_params={'n_samples': 10}, random_state=0).z_scores[-1]
 fig, (left, right) = plt.subplots(1, 2, figsize=(10, 4))
 left.plot(values, survival, 'o-', markersize=3)
 left.axvline(np.mean(degrees), color='black', linestyle=':', label='mean degree')

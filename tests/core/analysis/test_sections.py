@@ -19,9 +19,9 @@ from skcomplex.systems.physics.mechanics import HarmonicOscillatorSystem
 from skcomplex.systems.physics.nonlinear_oscillators import DuffingSystem
 
 
-def _section(kind, source, **settings):
-    """Return the section of a source for one kind."""
-    return section(source, kind=kind, **settings)
+def _section(kind, source, variables=None, **settings):
+    """Return the section of a source for one kind, with the settings of the kind."""
+    return section(source, kind=kind, kind_params=settings, variables=variables)
 
 
 @pytest.mark.slow
@@ -40,7 +40,7 @@ def test_periodic_duffing_section_is_finite():
         DuffingSystem(gamma=0.1).prepare().system_,
         period=2 * math.pi / 1.2,
         n_points=50,
-        transient=200,
+        n_transient=200,
     )
     points = np.column_stack([section.values['duffing.x'], section.values["duffing.x'"]])
     assert np.ptp(points, axis=0) == pytest.approx([0.0, 0.0], abs=1e-4)
@@ -97,8 +97,8 @@ def test_section_needs_its_settings():
     """Test that a stroboscopic section without a period, and a setting another kind reads, are rejected."""
     with pytest.raises(AnalysisError, match='needs period'):
         section(HarmonicOscillatorSystem().prepare().system_, kind='stroboscopic')
-    with pytest.raises(AnalysisError, match='does not read period'):
-        section(HarmonicOscillatorSystem().prepare().system_, kind='poincare', state='mass.x', period=3.0)
+    with pytest.raises(AnalysisError, match="does not read 'period'"):
+        section(HarmonicOscillatorSystem().prepare().system_, kind_params={'state': 'mass.x', 'period': 3.0})
 
 
 class _Spring(Interaction):
@@ -117,6 +117,10 @@ class _Spring(Interaction):
 def test_section_reads_derivatives_by_their_names_with_a_prime():
     """Test that a section of a spring crosses `x' = 0` where the position is at its largest, read as `mass.x'`."""
     spring = System(elements=[Element('mass', values={'x': 1.0})], interactions=[_Spring('spring')])
-    points = section(spring, state="mass.x'", value=0.0, until=20.0, variables=['mass.x', "mass.x'"])
+    points = section(
+        spring,
+        kind_params={'state': "mass.x'", 'value': 0.0, 'until': 20.0},
+        variables=['mass.x', "mass.x'"],
+    )
     assert np.abs(points.values['mass.x']) == pytest.approx(np.ones(len(points.times)), abs=1e-4)
     assert points.values["mass.x'"] == pytest.approx(np.zeros(len(points.times)), abs=1e-6)

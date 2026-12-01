@@ -37,7 +37,7 @@ trajectory = start(-0.1, 0.0).prepare().simulate(until=100, observers=[observer]
 
 fig, ax = plt.subplots(figsize=(6, 5))
 for y in np.linspace(-0.3, 0.45, 12):
-    points = section(start(y, 0.0), state='star.x', value=0.0, until=2000)
+    points = section(start(y, 0.0), kind_params={'state': 'star.x', 'value': 0.0, 'until': 2000})
     ax.plot(points.values['star.y'], points.values['star.py'], '.', markersize=1.5)
 ax.set_xlabel('y')
 ax.set_ylabel('p_y')

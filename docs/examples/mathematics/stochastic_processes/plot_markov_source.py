@@ -39,7 +39,7 @@ trajectory = MarkovSourceSystem(transition=TRANSITION, random_state=0).prepare()
 # symbol of the past holds all the memory of the source.
 
 symbols = MarkovSourceSystem(transition=TRANSITION, random_state=1).prepare().simulate(100000)
-blocks = entropy(symbols.get_values('source.symbol').astype(int), kind='block', dimension=8)
+blocks = entropy(symbols.get_values('source.symbol').astype(int), kind='block', kind_params={'dimension': 8})
 entropies = blocks.entropy[0]
 stationary = np.array([0.8, 0.2])
 rate = -np.sum(stationary[:, None] * TRANSITION * np.log2(TRANSITION))

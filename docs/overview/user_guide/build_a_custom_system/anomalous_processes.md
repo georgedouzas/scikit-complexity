@@ -177,7 +177,7 @@ relaxation = Interaction('relaxation', roles={'target': 'a'}, laws=relax)
 solver = FractionalSolver(method='l1', dt=0.01, method_params={'memory': 10.0})
 system = System(elements=[Element('a', values={'x': 1.0})], interactions=[relaxation], solver=solver)
 relaxing = system.prepare().simulate(until=20, dt=1.0)
-solution = symbolic(system, kind='solve', use_initial_state=True).solutions['a.x'].rhs()
+solution = symbolic(system, kind='solve', kind_params={'use_initial_state': True}).solutions['a.x'].rhs()
 exact = solution.subs({solution.variables()[0]: 20.0})
 system.form_, abs(float(relaxing.get_values('a.x')[-1]) - float(exact)) < 1e-3
 ```

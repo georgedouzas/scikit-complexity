@@ -11,12 +11,13 @@ from types import SimpleNamespace
 import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
+from sklearn.base import clone
 
 from .....core.analysis import InvariantsResult, express, invariants
 from .....core.analysis.types import DataSource
 from .....core.components.interactions import BaseInteraction
 from .....core.errors import AnalysisError
-from .....core.systems import System
+from .....core.systems import BaseSystem, System
 from .....core.types import Observable
 from ....general.mechanics import EulerLagrangeInteraction
 from ._hamiltonian import HamiltonianInteraction
@@ -82,7 +83,7 @@ def poisson_brackets(source: DataSource, expressions: Sequence[Observable]) -> d
         {('position', 'momentum'): 1}
     """
     base = invariants(source, expressions=expressions)
-    pairs = _get_pairs(base)
+    pairs = _get_pairs(base, _get_system(source))
     values = {expression.label: express(base.namespace, expression) for expression in expressions}
     return {
         (first, second): sum(_get_bracket_terms(values[first], values[second], pairs), SR(0)).simplify_full()
@@ -160,18 +161,29 @@ def noether(
         )
         raise AnalysisError(error_msg)
     base = invariants(source)
+    system = _get_system(source)
     variations = _get_variations(base.namespace, generator, label)
-    if _get_hamiltonians(base.system):
-        hamiltonian = _get_hamiltonian(base)
+    if _get_hamiltonians(system):
+        hamiltonian = _get_hamiltonian(base, system)
         terms = [hamiltonian.diff(item) * dq for item, dq in variations.items()]
-        charge = sum((p * variations[q] for q, p in _get_pairs(base) if q in variations), SR(0))
+        charge = sum((p * variations[q] for q, p in _get_pairs(base, system) if q in variations), SR(0))
     else:
-        terms, charge = _get_lagrangian_change(base, variations)
+        terms, charge = _get_lagrangian_change(base, system, variations)
     remainder = sum(terms, SR(0)).simplify_full()
     invariant = bool(remainder.is_zero()) or (
         not remainder.is_numeric() and _vanishes(base, terms, np.random.default_rng(random_state), samples)
     )
     return NoetherResult(invariant, SR(0) if invariant else remainder, SR(charge).simplify_full())
+
+
+def _get_system(source: DataSource) -> System:
+    """Return the `System` of a source, the one a ready-made system builds from a copy of it."""
+    if isinstance(source, System):
+        return source
+    if not isinstance(source, BaseSystem):
+        error_msg = f'Brackets and symmetries are derived from a system, not from {type(source).__name__}.'
+        raise AnalysisError(error_msg)
+    return clone(source).prepare().system_
 
 
 def _components(value: object) -> list[Expression]:
@@ -189,7 +201,7 @@ def _get_interaction_namespace(base: InvariantsResult, interaction: BaseInteract
         elif value:
             roles[name] = tuple(express(base.namespace, item) for item in value)
     own = getattr(base.namespace, interaction.label, SimpleNamespace())
-    return SimpleNamespace(**vars(own), **roles, t=base.dynamics.problem.time)
+    return SimpleNamespace(**vars(own), **roles, t=base.namespace.t)
 
 
 def _get_hamiltonians(system: System) -> list[HamiltonianInteraction]:
@@ -197,10 +209,10 @@ def _get_hamiltonians(system: System) -> list[HamiltonianInteraction]:
     return [item for item in system.interactions if isinstance(item, HamiltonianInteraction)]
 
 
-def _get_pairs(base: InvariantsResult) -> list[tuple[Expression, Expression]]:
+def _get_pairs(base: InvariantsResult, system: System) -> list[tuple[Expression, Expression]]:
     """Return the canonical pairs of the Hamiltonian interactions of the system, every pair once."""
     pairs: list[tuple[Expression, Expression]] = []
-    for interaction in _get_hamiltonians(base.system):
+    for interaction in _get_hamiltonians(system):
         for q, p in interaction._get_pairs(_get_interaction_namespace(base, interaction)):
             for pair in zip(_components(q), _components(p), strict=True):
                 if pair not in pairs:
@@ -214,12 +226,12 @@ def _get_pairs(base: InvariantsResult) -> list[tuple[Expression, Expression]]:
     return pairs
 
 
-def _get_hamiltonian(base: InvariantsResult) -> Expression:
+def _get_hamiltonian(base: InvariantsResult, system: System) -> Expression:
     """Return the Hamiltonian of the system, the sum of those of its Hamiltonian interactions."""
     return sum(
         (
             SR(interaction._get_hamiltonian(_get_interaction_namespace(base, interaction)))
-            for interaction in _get_hamiltonians(base.system)
+            for interaction in _get_hamiltonians(system)
         ),
         SR(0),
     )
@@ -253,14 +265,14 @@ def _get_variations(
     return variations
 
 
-def _get_lagrangian(base: InvariantsResult) -> tuple[Expression, dict[Expression, Expression]]:
+def _get_lagrangian(base: InvariantsResult, system: System) -> tuple[Expression, dict[Expression, Expression]]:
     """Return the Lagrangian of the system in the symbols of its states, and the velocity of every coordinate.
 
     The velocity of a coordinate is its rate in the first-order equations of the system.
     """
     lagrangian, velocities = SR(0), {}
-    first_order = dict(zip(base.dynamics.symbols, base.dynamics.rates, strict=True))
-    for interaction in base.system.interactions:
+    first_order = base.derivatives
+    for interaction in system.interactions:
         if not isinstance(interaction, EulerLagrangeInteraction):
             continue
         own = _get_interaction_namespace(base, interaction)
@@ -283,10 +295,11 @@ def _get_lagrangian(base: InvariantsResult) -> tuple[Expression, dict[Expression
 
 def _get_lagrangian_change(
     base: InvariantsResult,
+    system: System,
     variations: dict[Expression, Expression],
 ) -> tuple[list[Expression], Expression]:
     """Return the terms of the first-order change of the Lagrangian under variations, and the Noether charge."""
-    lagrangian, velocities = _get_lagrangian(base)
+    lagrangian, velocities = _get_lagrangian(base, system)
     terms, charge = [], SR(0)
     for item, dq in variations.items():
         terms.append(lagrangian.diff(item) * dq)
@@ -300,12 +313,11 @@ def _get_lagrangian_change(
 
 def _vanishes(base: InvariantsResult, terms: list[Expression], rng: np.random.Generator, samples: int) -> bool:
     """Return whether a sum of terms vanishes, relative to the size of its terms, at random states."""
-    dynamics = base.dynamics
     found = False
     for _ in range(samples):
-        draws = rng.uniform(-1, 1, len(dynamics.symbols))
-        point = {item: SR(float(value)) for item, value in zip(dynamics.symbols, draws, strict=True)}
-        point |= {**dynamics.parameters, SR(dynamics.problem.time): SR(float(rng.uniform()))}
+        draws = rng.uniform(-1, 1, len(base.derivatives))
+        point = {item: SR(float(value)) for item, value in zip(base.derivatives, draws, strict=True)}
+        point |= {**base.parameters, SR(base.namespace.t): SR(float(rng.uniform()))}
         values = np.array([complex(SR(term).subs(point)) for term in terms])
         if not np.isfinite(values).all():
             continue

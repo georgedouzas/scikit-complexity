@@ -16,7 +16,7 @@ def _recurrence(source: object, **settings: object) -> RecurrenceResult:
 
 def _embed(values: np.ndarray, dimension: int, delay: int) -> np.ndarray:
     """Return the delay vectors of a series."""
-    return embedding(values, delay=delay, dimension=dimension).points
+    return embedding(values, delay=delay, kind_params={'dimension': dimension}).points
 
 
 def _lorenz_states(rho: float, step: float, duration: float) -> np.ndarray:

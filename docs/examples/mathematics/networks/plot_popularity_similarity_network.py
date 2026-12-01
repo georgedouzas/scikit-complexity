@@ -65,7 +65,7 @@ plt.show()
 # degree distribution keeps its slope at every scale, and the clustering stays high.
 
 run = PopularitySimilarityNetworkSystem(random_state=0).prepare().simulate(until=1997, dt=1997.0)
-scales = renormalization(run, kind='geometric', steps=3, beta=5.0)
+scales = renormalization(run, kind='geometric', kind_params={'beta': 5.0}, n_steps=3)
 fig, axis = plt.subplots(figsize=(6, 4))
 for level, degrees in enumerate(scales.degrees):
     values = np.sort(degrees)[::-1]

@@ -66,7 +66,8 @@ def test_run_reports_the_energy_and_angular_momentum_of_kepler_conserved():
     """Test that the energy and angular momentum of the Kepler problem are conserved and a momentum is not."""
     system = TwoBodyOrbitSystem().prepare().system_
     analysis = invariants(system, expressions=_kepler_expressions())
-    assert analysis.system is system
+    planet = analysis.namespace.planet
+    assert analysis.derivatives[planet.x] == planet.px
     assert analysis.conserved == {'energy': True, 'angular_momentum': True, 'px': False}
     assert analysis.methods['energy'] == 'symbolic'
     namespace = analysis.namespace.planet

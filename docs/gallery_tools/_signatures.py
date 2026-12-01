@@ -40,7 +40,7 @@ def plot_signature(signature: SignatureResult, axes: Axes) -> Axes:
             The axes drawn on.
     """
     for label, (abscissas, ordinates) in signature.curves.items():
-        if signature.points:
+        if signature.scatter:
             axes.plot(abscissas, ordinates, '.', markersize=2, label=label)
         else:
             axes.plot(abscissas, ordinates, label=label)

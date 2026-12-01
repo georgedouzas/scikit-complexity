@@ -90,7 +90,7 @@ def test_preferential_attachment_gives_a_tail_exponent_near_three():
     snapshot = trajectory.get_network(-1)
     degrees = np.bincount(np.concatenate([snapshot.sources, snapshot.targets]))
     assert snapshot.nodes.size == 10_003
-    fit = fit_law(degrees[degrees > 0], minimum=10, discrete=True, bootstrap=0)
+    fit = fit_law(degrees[degrees > 0], kind_params={'minimum': 10, 'discrete': True, 'n_resamples': 0})
     assert abs(fit.exponent - 3) < 0.3
 
 

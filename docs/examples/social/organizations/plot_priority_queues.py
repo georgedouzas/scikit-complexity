@@ -35,7 +35,7 @@ trajectory = system.prepare().simulate(until=100_000, dt=1, observers=[observer]
 # before it bends down past the cutoff.
 
 waits = trajectory.get_values('execution.wait')[1:]
-fit = fit_law(waits, discrete=True, minimum=2, maximum=300, bootstrap=0)
+fit = fit_law(waits, kind_params={'discrete': True, 'minimum': 2, 'maximum': 300, 'n_resamples': 0})
 edges = np.unique(np.logspace(0, np.log10(waits.max() + 1), 20).astype(int))
 counts, _ = np.histogram(waits, edges)
 density = counts / np.diff(edges) / len(waits)

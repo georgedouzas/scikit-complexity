@@ -24,7 +24,7 @@ def test_barabasi_albert_grows_a_scale_free_network():
     assert graph.number_of_nodes() == 3003
     assert graph.number_of_edges() == 3 + 2 * 3000
     degrees = np.array([degree for _, degree in graph.degree])
-    fit = fit_law(degrees, minimum=8, discrete=True, bootstrap=0)
+    fit = fit_law(degrees, kind_params={'minimum': 8, 'discrete': True, 'n_resamples': 0})
     assert abs(fit.exponent - 3) < 0.4
     assert np.nanmax(trajectory.get_values('nodes.degree')[-1]) == pytest.approx(degrees.max(), abs=2)
 
@@ -123,8 +123,8 @@ def test_popularity_similarity_network_renormalizes_geometrically_with_its_expon
             renormalization(
                 _similarity_trajectory(2000, seed, exponent=2.5),
                 kind='geometric',
-                steps=3,
-                beta=5.0,
+                kind_params={'beta': 5.0},
+                n_steps=3,
             ).exponents
             for seed in range(4)
         ],

@@ -55,7 +55,7 @@ observer.recording_.flush()
 orbit = np.column_stack([trajectory.get_values('map.x'), trajectory.get_values('map.y')])[10:]
 long_orbit = HenonMapSystem().prepare().simulate(100_000)
 long_orbit = np.column_stack([long_orbit.get_values('map.x'), long_orbit.get_values('map.y')])[10:]
-dimension = scaling(long_orbit[:20000], kind='correlation-dimension').exponent
+dimension = scaling(long_orbit[:20000], kind='correlation-dimension', random_state=0).exponent
 fig, (whole, zoom) = plt.subplots(1, 2, figsize=(10, 4))
 whole.plot(orbit[:, 0], orbit[:, 1], ',', color='C0')
 whole.add_patch(plt.Rectangle((0.55, 0.15), 0.15, 0.05, fill=False, color='C3'))

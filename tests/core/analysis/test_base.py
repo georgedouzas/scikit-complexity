@@ -376,7 +376,7 @@ def test_network_analyses_of_a_system_without_a_network_name_the_space():
 def test_tags_are_not_checked_for_data_without_a_system():
     """Test that arrays and graphs carry no tags, so the analyses read them whatever they need."""
     assert _get_source_tags(np.zeros(4)) is None
-    assert network_measures(nx.cycle_graph(4)).mean_degree.tolist() == [2.0]
+    assert network_measures(nx.cycle_graph(4)).n_edges.tolist() == [4]
     assert lyapunov([0.5, -1.0]).exponents.tolist() == [0.5, -1.0]
 
 

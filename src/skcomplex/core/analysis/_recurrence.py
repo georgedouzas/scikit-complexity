@@ -24,16 +24,13 @@ PAIR_SAMPLE = 200_000
 class RecurrenceResult:
     """A result of `recurrence`, the recurrence matrix and its statistics.
 
-    It holds the points, the matrix that marks every pair of times whose points lie within the radius, and the
+    It holds the matrix that marks every pair of times whose points lie within the radius, and the
     statistics of its lines, such as a determinism near 1 for a sine wave. It tells regular rhythms of a heart, regime
     changes of the climate, and periodic orbits of an oscillator apart from noise.
 
     Read more in the user guide, under Analyse.
 
     Args:
-        values:
-            The points, one per row.
-
         labels:
             The label of every coordinate.
 
@@ -73,7 +70,6 @@ class RecurrenceResult:
         [[1, 1, 0, 0], [1, 1, 0, 0], [0, 0, 1, 1], [0, 0, 1, 1]]
     """
 
-    values: Array
     labels: list[str]
     radius: float
     matrix: sparse.csr_array
@@ -95,7 +91,7 @@ def recurrence(
     rate: float = 0.05,
     min_line: int = 2,
     theiler: int = 1,
-    random_state: int | None = 0,
+    random_state: int | None = None,
 ) -> RecurrenceResult:
     """Return which states of a run come close to each other, with statistics.
 
@@ -132,7 +128,7 @@ def recurrence(
 
     Returns:
         result:
-            The points, the recurrence matrix, and its quantification.
+            The recurrence matrix and its quantification.
 
     Raises:
         AnalysisError:
@@ -145,7 +141,7 @@ def recurrence(
     Examples:
         >>> import numpy as np
         >>> from skcomplex.core.analysis import embedding, recurrence
-        >>> sine = embedding(np.sin(np.arange(2000) * 0.1), delay=15, dimension=2)
+        >>> sine = embedding(np.sin(np.arange(2000) * 0.1), delay=15, kind_params={'dimension': 2})
         >>> bool(recurrence(sine.points).determinism > 0.95)
         True
     """
@@ -184,7 +180,6 @@ def recurrence(
     size = array.shape[0]
     allowed = size * size - size - 2 * sum(size - offset for offset in range(1, theiler))
     return RecurrenceResult(
-        values=array,
         labels=series.labels,
         radius=chosen,
         matrix=recurrences,

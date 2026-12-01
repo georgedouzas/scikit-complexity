@@ -19,7 +19,7 @@ def test_markov_source_has_the_entropy_rate_of_its_chain():
             'source.symbol',
         )
     )
-    rate = entropy(symbols.astype(int), kind='rate', dimension=8).entropy[0]
+    rate = entropy(symbols.astype(int), kind='rate', kind_params={'dimension': 8}).entropy[0]
     assert rate == pytest.approx(0.569, abs=0.01)
 
 

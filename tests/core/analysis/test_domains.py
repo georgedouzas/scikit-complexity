@@ -13,9 +13,9 @@ from skcomplex.systems.physics.pattern_formation import SwiftHohenbergSystem
 from skcomplex.systems.physics.statistical_mechanics import IsingSystem
 
 
-def _domains(kind: str, source: object, **settings: object) -> DomainsResult:
+def _domains(kind: str, source: object, times: object = None, **settings: object) -> DomainsResult:
     """Return the domain analysis of a source for one kind, run."""
-    return domains(source, kind=kind, **settings)
+    return domains(source, kind=kind, kind_params=settings, times=times)
 
 
 def _cahn_hilliard(rng: np.random.Generator, side: int, steps: int, every: int) -> tuple[list[float], list[np.ndarray]]:
@@ -101,7 +101,7 @@ def test_domain_size_of_stripes():
     assert _domains('size', stripes[:, 0], method='zero').size[0] == 4
     assert _domains('size', stripes).size[0] == pytest.approx(16, rel=0.5)
     with pytest.raises(AnalysisError, match='moment, zero'):
-        domains(np.zeros(10), method='peak')
+        domains(np.zeros(10), kind_params={'method': 'peak'})
 
 
 def test_interface_density_on_grids_and_networks():
@@ -118,7 +118,7 @@ def test_domain_analysis_checks_its_settings():
     """Test the errors of an unknown kind, an ignored setting, and a graph for a field kind."""
     with pytest.raises(AnalysisError, match='Use one of size'):
         domains(np.zeros(10), kind='texture')
-    with pytest.raises(AnalysisError, match='does not read fit_range'):
-        domains(np.zeros(10), kind='size', fit_range=(1, 2))
+    with pytest.raises(AnalysisError, match="does not read 'fit_range'"):
+        domains(np.zeros(10), kind='size', kind_params={'fit_range': (1, 2)})
     with pytest.raises(AnalysisError, match='reads a field'):
         _domains('size', nx.path_graph(3))

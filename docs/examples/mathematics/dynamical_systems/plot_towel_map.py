@@ -49,7 +49,7 @@ observer.recording_.flush()
 # The Lyapunov spectrum should have two positive exponents and one strongly negative one, about 0.4, 0.4, and
 # -3.3, and the Kaplan-Yorke dimension they give should lie between 2 and 3, a sheet folded on itself.
 
-found = lyapunov(TowelMapSystem(), until=20000)
+found = lyapunov(TowelMapSystem(), kind_params={'until': 20000})
 exponents = found.exponents
 fig, (sheet, spectrum) = plt.subplots(1, 2, figsize=(10, 4))
 sheet.scatter(points[:, 0], points[:, 2], s=0.3, c=colors)

@@ -64,7 +64,7 @@ def _column(analysis, name):
 
 def test_run_finds_the_two_modes_of_the_toy_network():
     """Test the 2 modes of the toy network, normalised to the uptake, each with its exact balances."""
-    analysis = elementary_modes(_toy(), normalize='net.b1')
+    analysis = elementary_modes(_toy(), scale_to='net.b1')
     assert analysis.modes.shape[0] == 2
     assert set(_column(analysis, 'vbio')) == {Fraction(1, 12)}
     assert set(_column(analysis, 'v6')) == {Fraction(5, 3)}
@@ -80,7 +80,7 @@ def test_run_finds_the_two_modes_of_the_toy_network():
 
 def test_run_decomposes_the_optimum_over_the_modes():
     """Test that the FBA optimum is a non-negative combination of the modes, with growth 1000 over their ratio 20."""
-    analysis = elementary_modes(_toy(), normalize='net.b1')
+    analysis = elementary_modes(_toy(), scale_to='net.b1')
     optimum = np.array([600, 0, 0, 550, 50, 1000, 100, 600, 1000, 50], dtype=float)
     modes = np.asarray(analysis.modes, dtype=float)
     _, residual = nnls(modes.T, optimum)
@@ -110,7 +110,7 @@ def test_run_finds_the_simple_cycles_of_a_circulation():
 
 def test_prepare_removes_a_variable_that_a_switch_fixes_at_zero():
     """Test that with the switch of `v1` off only the mode through `v2` and `v3` remains."""
-    analysis = elementary_modes(_toy(switch=0.0), normalize='net.b1')
+    analysis = elementary_modes(_toy(switch=0.0), scale_to='net.b1')
     assert analysis.modes.shape[0] == 1
     assert 'net.v1' not in analysis.labels
     assert _column(analysis, 'v2')[0] == Fraction(1)
@@ -125,8 +125,8 @@ def test_prepare_names_a_balance_with_a_right_side():
 
 def test_run_gives_the_same_vectors_as_pathways_and_modes():
     """Test that the pathways and the modes of the toy network hold the same 2 vectors."""
-    modes = elementary_modes(_toy(), kind='modes', normalize='net.b1').modes
-    pathways = elementary_modes(_toy(), kind='pathways', normalize='net.b1').modes
+    modes = elementary_modes(_toy(), kind='modes', scale_to='net.b1').modes
+    pathways = elementary_modes(_toy(), kind='pathways', scale_to='net.b1').modes
     assert {tuple(row) for row in modes} == {tuple(row) for row in pathways}
 
 
@@ -193,6 +193,6 @@ def test_run_finds_the_modes_and_pathways_of_figure_9_2_of_raman():
 def test_run_orders_the_rows_by_a_variable():
     """Test that the rows follow a variable, largest first."""
     matrix = np.array([[1.0, -1.0, -2.0, 0.0, 0.0], [0.0, 1.0, 0.0, -1.0, 0.0], [0.0, 0.0, 1.0, 0.0, -1.0]])
-    analysis = elementary_modes(matrix, normalize='v0', sort='v4')
+    analysis = elementary_modes(matrix, scale_to='v0', sort='v4')
     assert analysis.modes[:, 4].tolist() == sorted(analysis.modes[:, 4].tolist(), reverse=True)
     assert analysis.modes[0, 4] == Fraction(1, 2)

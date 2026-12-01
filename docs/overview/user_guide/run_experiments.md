@@ -147,7 +147,7 @@ from skcomplex.core.analysis import spectrum
 
 
 def period(trajectory):
-    power = spectrum(trajectory, variables=['prey.x'], dt=0.5)
+    power = spectrum(trajectory, variables=['prey.x'], kind_params={'dt': 0.5})
     return float(1 / power.frequencies[power.power[0].argmax()])
 
 

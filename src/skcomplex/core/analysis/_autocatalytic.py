@@ -29,9 +29,6 @@ class AutocatalyticSetsResult:
     Read more in the user guide, under Analyse.
 
     Args:
-        snapshots:
-            The network snapshot of every analysed frame.
-
         reactions:
             The rows, in the hyperedges of the snapshot, of the reactions of the largest RAF of every frame.
 
@@ -52,11 +49,10 @@ class AutocatalyticSetsResult:
 
     Examples:
         >>> from skcomplex.core.analysis import AutocatalyticSetsResult
-        >>> AutocatalyticSetsResult((), (), (), [], [], [False]).exists
+        >>> AutocatalyticSetsResult((), (), [], [], [False]).exists
         [False]
     """
 
-    snapshots: list[NetworkSnapshotResult]
     reactions: list[Indices]
     products: list[Indices]
     sizes: npt.NDArray[np.int_]
@@ -95,7 +91,7 @@ def autocatalytic_sets(
 
     Returns:
         result:
-            The snapshots, and the reactions, products, size, and share of the largest RAF of every frame.
+            The reactions, products, size, and share of the largest RAF of every frame.
 
     Raises:
         AnalysisError:
@@ -134,7 +130,6 @@ def autocatalytic_sets(
     totals = np.asarray([len(_reactions_of(snapshot)) for snapshot in snapshots])
     fractions = np.divide(sizes, totals, out=np.zeros(len(totals)), where=totals > 0)
     return AutocatalyticSetsResult(
-        snapshots,
         reactions,
         [products for _, products in found],
         sizes,

@@ -127,7 +127,7 @@ def test_solve_symbolically_constant_acceleration():
     problem = system.prepare()._problem
     F = problem.symbols['push.F']
     m = problem.symbols['p.m']
-    solution = symbolic(system, kind='solve', use_initial_state=True).solutions['p.x[0]']
+    solution = symbolic(system, kind='solve', kind_params={'use_initial_state': True}).solutions['p.x[0]']
     assert (solution.rhs() - F * problem.time**2 / (2 * m)).simplify_full() == 0
 
 
@@ -141,7 +141,8 @@ def test_solve_symbolically_harmonic_oscillator():
     problem = system.prepare()._problem
     k, m, t = problem.symbols['trap.k'], problem.symbols['p.m'], problem.time
     center = problem.symbols['trap.center']
-    solution = symbolic(system, kind='solve', use_initial_state=True).solutions['p.x[0]'].rhs().subs({center: 0})
+    solutions = symbolic(system, kind='solve', kind_params={'use_initial_state': True}).solutions
+    solution = solutions['p.x[0]'].rhs().subs({center: 0})
     expected = cos(sqrt(k / m) * t)
     values = {k: 2.0, m: 0.5}
     for time in np.linspace(0, 5, 6):
@@ -259,7 +260,7 @@ def test_small_angle_pendulum_solved_with_plain_numbers():
     solution = symbolic(
         _pendulum(_small_angle_rates),
         kind='solve',
-        use_initial_state=True,
+        kind_params={'use_initial_state': True},
     ).solutions['bob.theta']
     values = {SR.var('g_bob'): 9.81, SR.var('l_bob'): 2.0}
     for time in (0.3, 1.0, 2.5):
@@ -272,7 +273,7 @@ def test_third_order_equation_solved():
     solution = symbolic(
         _third_order(),
         kind='solve',
-        use_initial_state=True,
+        kind_params={'use_initial_state': True},
     ).solutions['a.x']
     t = SR.var('t')
     for time in (0.3, 1.0, 2.5):
@@ -287,7 +288,7 @@ def test_third_order_equation_solved():
 def test_nonlinear_pendulum_has_no_false_solution(system):
     """Test that the nonlinear pendulum raises the no-closed-form error instead of returning unevaluated transforms."""
     with pytest.raises(AnalysisError, match='No closed form was found'):
-        symbolic(system, kind='solve', use_initial_state=True)
+        symbolic(system, kind='solve', kind_params={'use_initial_state': True})
 
 
 def test_remaining_sign_question_names_parameter():
@@ -296,7 +297,7 @@ def test_remaining_sign_question_names_parameter():
     spring = Element('a', values={'x': 0.1, "x'": 0.0, 'k': 0.0})
     system = _system(spring, lambda s: [RateLaw(s.target.x.diff(s.t, 2), -s.target.k * s.target.x)])
     with pytest.raises(AnalysisError, match=r'sign of k_a.*Solve the equations numerically'):
-        symbolic(system, kind='solve', use_initial_state=True)
+        symbolic(system, kind='solve', kind_params={'use_initial_state': True})
 
 
 def test_symbolic_refuses_rewriting_systems_with_an_analysis_error():
@@ -318,8 +319,8 @@ def test_hamiltonian_prints_operators_and_equations_refuse():
 
 def test_settings_the_kind_ignores_are_rejected():
     """Test that the initial state, which only solving reads, is rejected for the equations."""
-    with pytest.raises(AnalysisError, match='does not read use_initial_state'):
-        symbolic(LogisticGrowthSystem().prepare().system_, use_initial_state=True)
+    with pytest.raises(AnalysisError, match="does not read 'use_initial_state'"):
+        symbolic(LogisticGrowthSystem().prepare().system_, kind_params={'use_initial_state': True})
 
 
 def test_mittag_leffler_exponential_case():
@@ -371,7 +372,7 @@ def test_mittag_leffler_rejects_nonpositive_alpha():
 def test_solve_symbolically_fractional_relaxation():
     """Test that linear fractional relaxation is solved by the Mittag-Leffler function of its order."""
     system = _relaxing()
-    solution = symbolic(system, kind='solve', use_initial_state=True).solutions['r.x']
+    solution = symbolic(system, kind='solve', kind_params={'use_initial_state': True}).solutions['r.x']
     assert str(solution) == 'x_r(t) == 2*mittag_leffler(3/5, 1, -lam_r*t^(3/5))'
     symbols = {str(item): item for item in solution.rhs().variables()}
     value = float(solution.rhs().subs({symbols['t']: 2.0, symbols['lam_r']: 0.5}))

@@ -5,7 +5,7 @@
 
 import functools
 import itertools
-from collections.abc import Callable, Hashable, Sequence
+from collections.abc import Callable, Hashable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from types import SimpleNamespace
 from typing import cast
@@ -28,7 +28,7 @@ from ..engine.problems import CompositeSystem, DeclaredElement, GroupElement
 from ..errors import AnalysisError
 from ..systems import System
 from ..types import Call, Indices, IntArray, Subshift
-from ._base import _check_choice, _check_settings, _composite, _get_system, _validate_source
+from ._base import _check_choice, _composite, _get_kind_params, _get_system, _validate_source
 from ._utils import load_module
 from .types import DataSource
 
@@ -41,39 +41,22 @@ INTEGER_KINDS = 'biu'
 SAT_SOLVER = 'cadical153'
 METHODS = ('auto', 'enumeration', 'sat')
 SYNCHRONOUS = 'synchronous'
-KINDS = (
-    'injective',
-    'surjective',
-    'pre-injective',
-    'garden-of-eden',
-    'inverse',
-    'compose',
-    'difference',
-    'entropy',
-    'matrix',
-    'polynomial',
-    'admissible',
-    'violations',
-    'count',
-    'sample',
-    'attractors',
-)
-SETTINGS = {
-    'injective': {'method', 'infinite'},
-    'surjective': {'method', 'infinite'},
-    'pre-injective': {'method', 'window', 'infinite'},
-    'garden-of-eden': {'window', 'tries', 'random_state'},
-    'inverse': {'max_radius'},
-    'compose': {'second'},
-    'difference': {'configuration', 'site', 'steps'},
-    'entropy': {'windows', 'base'},
-    'matrix': set(),
-    'polynomial': set(),
-    'admissible': {'configuration'},
-    'violations': {'configuration'},
-    'count': set(),
-    'sample': {'sweeps', 'configuration', 'random_state'},
-    'attractors': set(),
+KINDS: dict[str, dict[str, object]] = {
+    'injective': {'method': 'auto', 'infinite': False},
+    'surjective': {'method': 'auto', 'infinite': False},
+    'pre-injective': {'method': 'auto', 'window': None, 'infinite': False},
+    'garden-of-eden': {'window': None, 'n_tries': 200},
+    'inverse': {'max_radius': 2},
+    'compose': {'second': None},
+    'difference': {'configuration': None, 'site': 0, 'n_steps': 1},
+    'entropy': {'windows': None, 'base': 2.0},
+    'matrix': {},
+    'polynomial': {},
+    'admissible': {'configuration': None},
+    'violations': {'configuration': None},
+    'count': {},
+    'sample': {'n_sweeps': 100, 'configuration': None},
+    'attractors': {},
 }
 AUTOMATON = 'an automaton'
 LINEAR = 'a linear automaton'
@@ -144,9 +127,6 @@ class AutomatonResult:
     Read more in the user guide, under Analyse.
 
     Args:
-        automaton:
-            The `System` of the automaton or of the subshift, the one a ready-made system builds for it.
-
         injective:
             Whether the automaton is injective.
 
@@ -169,10 +149,8 @@ class AutomatonResult:
             and its neighbourhood.
 
         differences:
-            One row per step, the initial one first, true where the runs differ.
-
-        distances:
-            The Hamming distance between the runs at every step, the initial one first.
+            One row per step, the initial one first, true where the runs differ, so its row sums are the Hamming
+            distances between the runs.
 
         entropy:
             One entropy per window.
@@ -203,13 +181,7 @@ class AutomatonResult:
 
         cycles:
             The configurations of every cycle, one row per step around it from the one with the smallest code, ordered
-            by that code.
-
-        lengths:
-            The length of every cycle.
-
-        basins:
-            The number of configurations that fall on every cycle, the cycle included.
+            by that code, so the number of rows is the length of the cycle.
 
     See Also:
         automaton: Returns this result.
@@ -221,7 +193,6 @@ class AutomatonResult:
         True
     """
 
-    automaton: System
     injective: bool | None = None
     surjective: bool | None = None
     pre_injective: bool | None = None
@@ -239,9 +210,6 @@ class AutomatonResult:
     transients: IntArray | None = None
     attractors: IntArray | None = None
     cycles: tuple[IntArray, ...] | None = None
-    lengths: IntArray | None = None
-    basins: IntArray | None = None
-    distances: IntArray | None = None
 
 
 @dataclass(frozen=True)
@@ -333,19 +301,8 @@ def automaton(
     source: DataSource,
     *,
     kind: str = 'injective',
-    method: str = 'auto',
-    window: Sequence[int] | None = None,
-    infinite: bool = False,
-    tries: int = 200,
+    kind_params: Mapping[str, object] | None = None,
     random_state: int | np.random.Generator | None = None,
-    max_radius: int = 2,
-    second: DataSource | None = None,
-    configuration: npt.ArrayLike | None = None,
-    site: int | Sequence[int] = 0,
-    steps: int = 1,
-    windows: Sequence[BaseSpace] | None = None,
-    base: float = 2.0,
-    sweeps: int = 100,
 ) -> AutomatonResult:
     """Return a decision or a measure of a cellular automaton or subshift of a system.
 
@@ -370,57 +327,34 @@ def automaton(
             window never share their next grid. `'garden-of-eden'` finds a pattern no grid leads to. `'inverse'` finds
             the rule that undoes a reversible rule, trying radii up to `max_radius`. `'compose'` applies the rule and
             then `second`. `'difference'` shows where two runs of an automaton or a finite network differ when the
-            values of `configuration` at `site` change, and how many values differ. `'entropy'` is `log |X_F| / |F|`
-            of the allowed patterns of each window `F`. `'matrix'` and `'polynomial'` give a linear rule as a matrix or
-            a Laurent polynomial. `'admissible'` and `'violations'` check `configuration` against the forbidden
-            patterns. `'count'` counts the allowed grids of a subshift and `'sample'` draws one. `'attractors'` applies
-            the synchronous map of an automaton or a deterministic finite network to all its configurations at once,
-            up to `MAX_STATE_SPACE` of them, and gives the transient and the cycle of every configuration, and the
-            length and the basin of every cycle. A finite network sets its values by update laws of expressions or by
-            calls that take the values of a group with leading axes of configurations.
+            values of `configuration` at `site` change. `'entropy'` is `log |X_F| / |F|` of the allowed patterns of
+            each window `F`. `'matrix'` and `'polynomial'` give a linear rule as a matrix or a Laurent polynomial.
+            `'admissible'` and `'violations'` check `configuration` against the forbidden patterns. `'count'` counts
+            the allowed grids of a subshift and `'sample'` draws one. `'attractors'` applies the synchronous map of an
+            automaton or a deterministic finite network to all its configurations at once, up to `MAX_STATE_SPACE` of
+            them, and gives the transient and the cycle of every configuration. A finite network sets its values by
+            update laws of expressions or by calls that take the values of a group with leading axes of
+            configurations.
 
-        method:
-            `'enumeration'`, `'sat'`, or `'auto'` to enumerate up to `MAX_CONFIGURATIONS` configurations.
-
-        window:
-            The sites where configurations may differ, or of the Garden of Eden pattern, or `None` for every site.
-
-        infinite:
-            Whether to decide a linear automaton on `Z^d` from its Laurent polynomial instead of on its space.
-
-        tries:
-            The number of random patterns tried by SAT.
+        kind_params:
+            The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. `method` is
+            `'enumeration'`, `'sat'`, or `'auto'` to enumerate up to `MAX_CONFIGURATIONS` configurations. `window` is
+            the sites where configurations may differ, or of the Garden of Eden pattern, or `None` for every site.
+            `infinite` is whether to decide a linear automaton on `Z^d` from its Laurent polynomial instead of on its
+            space. `n_tries` is the number of random patterns tried by SAT. `max_radius` is the largest radius of the
+            memory of the inverse. `second` is the system of the automaton applied after the analysed one.
+            `configuration` is the values of the sites: the initial ones of the difference pattern or of a sample, or
+            the ones checked. `site` is the site of the changed cell, or the sites or values of a network that change.
+            `n_steps` is the number of steps of the difference pattern. `windows` is the windows of the entropy, such
+            as lattices with fixed edges of growing size, and `base` the base of its logarithm. `n_sweeps` is the
+            number of sweeps of a sample, each proposing a random value at every site in a random order.
 
         random_state:
             The seed or generator of the random patterns or of the moves of a sample.
 
-        max_radius:
-            The largest radius of the memory of the inverse.
-
-        second:
-            The system of the automaton applied after the analysed one.
-
-        configuration:
-            The values of the sites: the initial ones of the difference pattern or of a sample, or the ones checked.
-
-        site:
-            The site of the changed cell, or the sites or values of a network that change.
-
-        steps:
-            The number of steps of the difference pattern.
-
-        windows:
-            The windows of the entropy, such as lattices with fixed edges of growing size.
-
-        base:
-            The base of the logarithm.
-
-        sweeps:
-            The number of sweeps of a sample, each proposing a random value at every site in a random order.
-
     Returns:
         result:
-            The system and the decision or measure of the kind.
+            The decision or measure of the kind.
 
     Raises:
         AnalysisError:
@@ -442,31 +376,14 @@ def automaton(
     _validate_source(automaton, source)
     system = _get_system(source)
     source = _get_declared(system)
-    second_system = None if second is None else _get_system(second)
+    params = _get_kind_params('automaton', kind, kind_params, KINDS)
+    method = params.get('method', 'auto')
+    _check_choice('automaton', 'method', method, METHODS)
+    window, infinite, configuration = params.get('window'), params.get('infinite', False), params.get('configuration')
+    windows, base = params.get('windows'), params.get('base', 2.0)
+    site, steps = params.get('site', 0), params.get('n_steps', 1)
+    second_system = None if params.get('second') is None else _get_system(params['second'])
     second = None if second_system is None else _get_second(second_system)
-    _check_choice('automaton', 'kind', kind, KINDS)
-    _check_settings(
-        automaton,
-        'kind',
-        SETTINGS[kind],
-        kind=kind,
-        method=method,
-        window=window,
-        infinite=infinite,
-        tries=tries,
-        random_state=random_state,
-        max_radius=max_radius,
-        second=second,
-        configuration=configuration,
-        site=site,
-        steps=steps,
-        windows=windows,
-        base=base,
-        sweeps=sweeps,
-    )
-    if method not in METHODS:
-        error_msg = f'automaton has method={method!r}. Use one of {", ".join(METHODS)}.'
-        raise AnalysisError(error_msg)
     needed = {
         'compose': ('second', second),
         'difference': ('configuration', configuration),
@@ -475,7 +392,7 @@ def automaton(
         'violations': ('configuration', configuration),
     }.get(kind)
     if needed is not None and needed[1] is None:
-        error_msg = f'automaton of kind {kind!r} needs {needed[0]}. Give it.'
+        error_msg = f'automaton of kind {kind!r} needs {needed[0]}. Give it in kind_params.'
         raise AnalysisError(error_msg)
     sources = SOURCES[kind]
     error_msg = (
@@ -488,10 +405,9 @@ def automaton(
     rule = _find_rule(source)
     if rule is None and NETWORK in sources and found is None:
         network = _read_network(source)
-        result = _run_network(network, kind, configuration=configuration, site=site, steps=steps)
-        return replace(result, automaton=system)
+        return _run_network(network, kind, configuration=configuration, site=site, steps=steps)
     if found is not None and SUBSHIFT in sources:
-        result = _run_subshift(
+        return _run_subshift(
             source,
             kind,
             found[1],
@@ -499,16 +415,15 @@ def automaton(
             configuration=configuration,
             windows=windows,
             base=base,
-            sweeps=sweeps,
+            sweeps=params.get('n_sweeps', 100),
             random_state=random_state,
         )
-        return replace(result, automaton=system)
     if rule is None or _get_rule_source(rule) not in sources:
         raise AnalysisError(error_msg)
     read = _read_automaton(source, rule)
     if kind == 'attractors':
         step = functools.partial(_step, read)
-        result = _get_attractors(read.system, step, _get_states_count(read), read.size)
+        result = _get_attractors(step, _get_states_count(read), read.size)
     elif kind in {'injective', 'surjective', 'pre-injective'}:
         result = _decide(read, kind, method=method, window=window, infinite=infinite)
     elif kind in {'compose', 'difference'}:
@@ -519,13 +434,13 @@ def automaton(
             kind,
             system,
             window=window,
-            tries=tries,
+            tries=params.get('n_tries', 200),
             random_state=random_state,
-            max_radius=max_radius,
+            max_radius=params.get('max_radius', 2),
             windows=windows,
             base=base,
         )
-    return replace(result, automaton=system)
+    return result
 
 
 def _decide(
@@ -548,10 +463,10 @@ def _decide(
     else:
         decision = _is_injective(automaton, method=method)
     if kind == 'injective':
-        return AutomatonResult(automaton.system, injective=decision)
+        return AutomatonResult(injective=decision)
     if kind == 'surjective':
-        return AutomatonResult(automaton.system, surjective=decision)
-    return AutomatonResult(automaton.system, pre_injective=decision)
+        return AutomatonResult(surjective=decision)
+    return AutomatonResult(pre_injective=decision)
 
 
 def _run_pair(
@@ -572,13 +487,13 @@ def _run_pair(
         if second is None:
             error_msg = 'automaton of kind compose needs second. Give it.'
             raise AnalysisError(error_msg)
-        return AutomatonResult(automaton.system, composition=_compose(automaton, second, system))
+        return AutomatonResult(composition=_compose(automaton, second, system))
     if configuration is None:
         error_msg = 'automaton of kind difference needs configuration. Give it.'
         raise AnalysisError(error_msg)
     step = functools.partial(_step, automaton)
     differences = _difference_pattern(step, _get_states_count(automaton), configuration, site, steps)
-    return AutomatonResult(automaton.system, differences=differences, distances=differences.sum(axis=1))
+    return AutomatonResult(differences=differences)
 
 
 def _measure(
@@ -597,20 +512,18 @@ def _measure(
 
     They are those of the automaton, and the inverse holds the elements of the system.
     """
-    declared = automaton.system
     if kind == 'garden-of-eden':
         return AutomatonResult(
-            declared,
             pattern=_garden_of_eden(automaton, window, tries=tries, random_state=random_state),
         )
     if kind == 'inverse':
-        return AutomatonResult(declared, inverse=_inverse(automaton, system, max_radius))
+        return AutomatonResult(inverse=_inverse(automaton, system, max_radius))
     if kind == 'matrix':
-        return AutomatonResult(declared, matrix=_get_matrix(automaton))
+        return AutomatonResult(matrix=_get_matrix(automaton))
     if kind == 'polynomial':
-        return AutomatonResult(declared, polynomial=_get_polynomial(automaton))
+        return AutomatonResult(polynomial=_get_polynomial(automaton))
     entropies = [_get_window_entropy(automaton, item) for item in windows or ()]
-    return AutomatonResult(declared, entropy=np.asarray(entropies) / np.log(base))
+    return AutomatonResult(entropy=np.asarray(entropies) / np.log(base))
 
 
 def _run_subshift(
@@ -631,18 +544,18 @@ def _run_subshift(
     """
     if kind == 'entropy':
         entropies = [np.log(_count_configurations(subshift, window)) / _size_of(window) for window in windows or ()]
-        return AutomatonResult(system, entropy=np.asarray(entropies) / np.log(base))
+        return AutomatonResult(entropy=np.asarray(entropies) / np.log(base))
     if kind == 'count':
-        return AutomatonResult(system, count=_count_configurations(subshift, space))
+        return AutomatonResult(count=_count_configurations(subshift, space))
     if kind == 'sample':
-        return AutomatonResult(system, sample=_sample(subshift, space, configuration, sweeps, random_state))
+        return AutomatonResult(sample=_sample(subshift, space, configuration, sweeps, random_state))
     if configuration is None:
         error_msg = f'automaton of kind {kind!r} needs configuration. Give it.'
         raise AnalysisError(error_msg)
     violations = _get_violations(subshift, space, configuration)
     if kind == 'violations':
-        return AutomatonResult(system, violations=violations)
-    return AutomatonResult(system, admissible=not violations.any())
+        return AutomatonResult(violations=violations)
+    return AutomatonResult(admissible=not violations.any())
 
 
 def _get_space(system: CompositeSystem, element: GroupElement) -> BaseSpace:
@@ -1232,24 +1145,23 @@ def _run_network(
     """Return the attractors of a finite network, or the difference of two of its runs."""
     step = functools.partial(_get_network_images, network)
     if kind == 'attractors':
-        return _get_attractors(network.system, step, network.states, network.size)
+        return _get_attractors(step, network.states, network.size)
     if configuration is None:
         error_msg = 'automaton of kind difference needs configuration. Give it.'
         raise AnalysisError(error_msg)
     differences = _difference_pattern(step, network.states, configuration, site, steps)
-    return AutomatonResult(network.system, differences=differences, distances=differences.sum(axis=1))
+    return AutomatonResult(differences=differences)
 
 
 def _get_attractors(
-    system: CompositeSystem,
     step: Callable[[IntArray], IntArray],
     states: int,
     size: int,
 ) -> AutomatonResult:
     """Return the transient and the cycle of every configuration of a map.
 
-    The result also holds the length and the basin of every cycle. The map is applied to the configurations in
-    chunks, and the cycles are found on the graph from every code to the code of its image.
+    The map is applied to the configurations in chunks, and the cycles are found on the graph from every code to the
+    code of its image.
     """
     count = states**size
     if count > MAX_STATE_SPACE:
@@ -1269,7 +1181,7 @@ def _get_attractors(
     while following.size < current.size:
         current, following = following, np.unique(images[following])
     labels = _get_cycle_labels(current, images)
-    _, cycle_of, lengths = np.unique(labels, return_inverse=True, return_counts=True)
+    _, cycle_of = np.unique(labels, return_inverse=True)
     transients = np.full(count, -1, dtype=np.int64)
     attractors = np.full(count, -1, dtype=np.int64)
     transients[current] = 0
@@ -1283,12 +1195,9 @@ def _get_attractors(
         pending = pending[~ready]
     cycles = tuple(_get_digits(_get_cycle(int(start), images), states, size) for start in current[np.unique(labels)])
     return AutomatonResult(
-        system,
         transients=transients,
         attractors=attractors,
         cycles=cycles,
-        lengths=lengths.astype(np.int64),
-        basins=np.bincount(attractors, minlength=lengths.size).astype(np.int64),
     )
 
 

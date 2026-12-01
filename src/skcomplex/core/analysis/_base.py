@@ -4,9 +4,10 @@
 # License: MIT
 
 import inspect
-from collections.abc import Callable, Collection, Sequence, Set
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import partial
+from typing import Any
 
 import networkx as nx
 import numpy as np
@@ -211,53 +212,52 @@ def _check_choice(analysis: str, name: str, value: object, choices: Collection[o
         raise AnalysisError(error_msg)
 
 
-def _check_settings(analysis: Callable[..., object], name: str, read: Set[str], **settings: object) -> None:
-    """Raise an error for a changed setting that the choice of `name` ignores.
+def _get_kind_params(
+    analysis: str,
+    kind: str,
+    kind_params: Mapping[str, object] | None,
+    kinds: Mapping[str, Mapping[str, object]],
+) -> dict[str, Any]:
+    """Return the settings of a kind, from `kind_params` or else their defaults.
 
-    A changed setting differs from its default, and the choice of `name` does not read it.
+    The kinds map every kind to the defaults of the settings it reads, as `metric_params` holds the settings of a
+    metric in scikit-learn.
 
     Args:
         analysis:
-            The analysis function, whose signature gives the defaults.
+            The name of the analysis, such as `'entropy'`.
 
-        name:
-            The setting of the choice, such as `'kind'`.
+        kind:
+            The kind of the call.
 
-        read:
-            The settings the choice reads, besides `name`.
+        kind_params:
+            The settings of the kind given by the user, or `None` for the defaults.
 
-        **settings:
-            Every setting of the call by name, `name` included.
+        kinds:
+            The defaults of the settings of every kind.
+
+    Returns:
+        params:
+            Every setting of the kind, the given ones over the defaults.
 
     Raises:
         AnalysisError:
-            A setting differs from its default, and the choice does not read it.
+            The kind is unknown, `kind_params` is no mapping, or it holds a setting the kind does not read.
     """
-    defaults = inspect.signature(analysis).parameters
-    ignored = [
-        key
-        for key, value in settings.items()
-        if key != name and key not in read and _is_changed(value, defaults[key].default)
-    ]
-    if ignored:
+    _check_choice(analysis, 'kind', kind, kinds)
+    if kind_params is not None and not isinstance(kind_params, Mapping):
+        error_msg = f'{analysis} has kind_params={kind_params!r}. Give a dict of the settings of the kind or None.'
+        raise AnalysisError(error_msg)
+    given = dict(kind_params or {})
+    defaults = kinds[kind]
+    unknown = sorted(set(given) - set(defaults))
+    if unknown:
         error_msg = (
-            f'{analysis.__name__} of {name} {settings[name]!r} does not read {", ".join(ignored)}. It reads '
-            f'{", ".join(sorted(read)) or "no other setting"}.'
+            f'{analysis} of kind {kind!r} does not read {", ".join(map(repr, unknown))} in kind_params. It reads '
+            f'{", ".join(map(repr, defaults)) or "no setting"}.'
         )
         raise AnalysisError(error_msg)
-
-
-def _is_changed(value: object, default: object) -> bool:
-    """Return whether a setting differs from its default.
-
-    Arrays and sequences are compared by their items.
-    """
-    if value is None or default is None:
-        return value is not default
-    try:
-        return not np.array_equal(np.asarray(value, dtype=object), np.asarray(default, dtype=object))
-    except (TypeError, ValueError):
-        return value is not default
+    return {**defaults, **given}
 
 
 def _get_system(source: DataSource) -> DataSource:

@@ -45,7 +45,7 @@ reactions = {
 }
 jumps = ReactionNetworkSystem(species={'hares': 30, 'lynx': 4}, reactions=reactions, mode='jump')
 try:
-    lyapunov(jumps, until=20)
+    lyapunov(jumps, kind_params={'until': 20})
 except TagError as error:
     message = str(error)
 message
@@ -94,7 +94,7 @@ oscillator = System(
     space=ContinuousSpace(n_dim=1),
 )
 equation = symbolic(oscillator).equations['p.x[0]']
-equation, symbolic(oscillator, kind='solve', use_initial_state=True).solutions['p.x[0]']
+equation, symbolic(oscillator, kind='solve', kind_params={'use_initial_state': True}).solutions['p.x[0]']
 ```
 
 The equation is `diff(x_p_0(t), t, t) == -4.0*x_p_0(t)`, and its solution from the initial position 1 is
@@ -102,8 +102,9 @@ The equation is `diff(x_p_0(t), t, t) == -4.0*x_p_0(t)`, and its solution from t
 
 - `symbolic(x, kind='equations')`, the default kind, returns the equations of a system as Sage relations.
 - `symbolic(x, kind='solve')` solves an ODE system exactly where Maxima can. It uses `desolve` for one equation and
-  `desolve_system` for linear systems with constant coefficients. With `use_initial_state=True`, the initial state of
-  the system gives the initial conditions at `t = 0`. Without it, the solution keeps its integration constants.
+  `desolve_system` for linear systems with constant coefficients. With `kind_params={'use_initial_state': True}`, the
+  initial state of the system gives the initial conditions at `t = 0`. Without it, the solution keeps its integration
+  constants.
 
 ## Fixed points and stability
 
@@ -154,7 +155,7 @@ The Lyapunov exponents measure how fast two nearby paths separate. A positive ex
 contraction, and zero a direction along which paths neither separate nor approach.
 
 ```python continuation
-lyapunov(system, until=200).exponents.round(2).tolist()
+lyapunov(system, kind_params={'until': 200}).exponents.round(2).tolist()
 ```
 
 Both exponents of the pelt model are zero to two decimals, 0.0 and -0.0, as for every closed orbit: the cycles neither
@@ -166,7 +167,7 @@ from skcomplex.core.analysis import lyapunov
 from skcomplex.core.experiments import orbit_diagram
 from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem, LorenzSystem
 
-exponents = lyapunov(LorenzSystem(), until=200).exponents.round(2).tolist()
+exponents = lyapunov(LorenzSystem(), kind_params={'until': 200}).exponents.round(2).tolist()
 logistic_map = LogisticMapSystem()
 periods = orbit_diagram(logistic_map, 'map.r', [2.9, 3.2, 3.5], 'map.x', transient=500, keep=32, dt=1).periods
 exponents, periods.tolist()
@@ -185,7 +186,7 @@ state crosses a value in a direction, here the hares crossing the 33.33 thousand
 ```python continuation
 from skcomplex.core.analysis import section
 
-crossings = section(system, kind='poincare', state='prey.x', value=33.33, until=100)
+crossings = section(system, kind='poincare', kind_params={'state': 'prey.x', 'value': 33.33, 'until': 100})
 gaps = crossings.times[1:] - crossings.times[:-1]
 crossings.states.round(2)[0].tolist(), gaps.round(2)[:3].tolist()
 ```
@@ -203,7 +204,7 @@ import numpy as np
 from skcomplex.core.analysis import section
 from skcomplex.systems.physics.nonlinear_oscillators import DuffingSystem
 
-points = section(DuffingSystem(), kind='stroboscopic', period=2 * math.pi / 1.2, n_points=200)
+points = section(DuffingSystem(), kind='stroboscopic', kind_params={'period': 2 * math.pi / 1.2, 'n_points': 200})
 len(np.unique(np.round(points.states, 4), axis=0))
 ```
 
@@ -230,8 +231,8 @@ lynx = np.array(
     + [8.0, 12.3, 19.5, 45.7, 51.1, 29.7, 15.8, 9.7, 10.1, 8.6]
 )
 records = np.column_stack([hares, lynx])
-model = spectrum(system.prepare().simulate(until=200, dt=0.1), dt=0.1)
-data = spectrum(records, dt=1.0)
+model = spectrum(system.prepare().simulate(until=200, dt=0.1), kind_params={'dt': 0.1})
+data = spectrum(records, kind_params={'dt': 1.0})
 [round(float(1 / result.frequencies[result.power[0].argmax()]), 2) for result in (model, data)]
 ```
 
@@ -253,7 +254,7 @@ from skcomplex.core.analysis import embedding, entropy, recurrence
 
 prey = system.prepare().simulate(until=100, dt=0.1).get_values('prey.x')
 delayed = embedding(prey)
-order = entropy(prey, kind='permutation', dimension=4).entropy
+order = entropy(prey, kind='permutation', kind_params={'dimension': 4}).entropy
 delayed.delay, delayed.dimension, round(recurrence(delayed.points).determinism, 2), order.round(2).tolist()
 ```
 
@@ -407,7 +408,7 @@ import numpy as np
 from skcomplex.core.analysis import distribution, events, fit_law
 
 samples = (1 - np.random.default_rng(0).random(5000)) ** (-1 / 1.5)
-fit = fit_law(samples, law='power', bootstrap=20, random_state=0)
+fit = fit_law(samples, kind='power', kind_params={'n_resamples': 20}, random_state=0)
 gini = distribution(samples, kind='gini').gini
 round(fit.exponent, 2), fit.p_value, round(gini, 2), events([0, 2, 3, 0, 0, 1, 0]).sizes.tolist()
 ```
@@ -419,7 +420,7 @@ value holding everything. The series `0, 2, 3, 0, 0, 1, 0` holds two bursts, of 
 - `distribution` describes heavy tails by its `kind`: a `'histogram'` with logarithmic bins, the `'ccdf'`, the
   Hill `'tail-index'`, and the `'gini'` coefficient.
 - `events` turns series into avalanches or bursts, with sizes, durations, and waiting times.
-- `fit_law(x, law='power')` adapts the `powerlaw` library. It chooses the lower cutoff by the Kolmogorov-Smirnov
+- `fit_law(x, kind='power')` adapts the `powerlaw` library. It chooses the lower cutoff by the Kolmogorov-Smirnov
   criterion of Clauset, Shalizi, and Newman, and accepts an upper cutoff. It uses the exact discrete [likelihood](glossary.md#likelihood) for
   integers, and gives a bootstrap p-value. It compares the power law with the exponential, log-normal, stretched
   exponential, and truncated power-law tails of `compare_with`.
@@ -436,7 +437,9 @@ from skcomplex.core.analysis import entropy, information, scaling
 noise = np.random.default_rng(1).standard_normal(20_000)
 exponents = scaling(np.column_stack([noise, np.cumsum(noise)])).exponent.round(2).tolist()
 periodic = [0, 0, 1, 1] * 200
-rates = [entropy(periodic, kind=kind, dimension=4).entropy.round(3).tolist() for kind in ('rate', 'excess')]
+rates = [
+    entropy(periodic, kind=kind, kind_params={'dimension': 4}).entropy.round(3).tolist() for kind in ('rate', 'excess')
+]
 driver = np.random.default_rng(2).integers(0, 2, 5000)
 transfer = information(np.column_stack([driver, np.roll(driver, 1)]), kind='transfer')
 exponents, rates, round(transfer.information[0, 1], 2)
@@ -498,12 +501,12 @@ import numpy as np
 from skcomplex.core.analysis import complexity, entropy, information
 
 rng = np.random.default_rng(0)
-renyi = entropy(np.full(8, 1 / 8), kind='renyi', order=2, probabilities=True)
-sample = entropy(rng.standard_normal(2000), kind='sample', dimension=2)
+renyi = entropy(np.full(8, 1 / 8), kind='renyi', kind_params={'order': 2, 'probabilities': True})
+sample = entropy(rng.standard_normal(2000), kind='sample', kind_params={'dimension': 2})
 plane = complexity(rng.standard_normal(20_000), dimension=4)
 x = rng.standard_normal(5000)
 y = np.concatenate([[0.0], 0.8 * x[:-1]]) + 0.6 * rng.standard_normal(5000)
-transfer = information(np.column_stack([x, y]), kind='transfer', estimator='knn', base=math.e)
+transfer = information(np.column_stack([x, y]), kind='transfer', kind_params={'method': 'knn'}, base=math.e)
 (
     renyi.entropy.round(3).tolist(),
     sample.entropy.round(1).tolist(),
@@ -547,7 +550,9 @@ xor = np.column_stack([bits, bits[:, 0] ^ bits[:, 1]])
 gate = np.column_stack([bits, bits[:, 0] & bits[:, 1]])
 parts = partial_information(gate)
 measure = bind_analysis(information, kind='o-information')
-test = surrogate_test(xor, analysis=measure, attribute='information', n=19, alternative='less', random_state=0)
+test = surrogate_test(
+    xor, analysis=measure, attribute='information', n_surrogates=19, alternative='less', random_state=0
+)
 synergy = information(xor, kind='o-information').information
 round(synergy, 2), round(parts.redundancy, 2), round(parts.synergy, 2), test.p_value
 ```
@@ -583,8 +588,8 @@ from skcomplex.core.analysis import emergence, epsilon_machine
 
 parity = rng.integers(0, 2, (5000, 4))
 parity[:, -1] = (parity[:, :-1].sum(axis=1) + np.arange(5000) // 100) % 2
-criteria = emergence(parity, kind='criteria', partition=lambda micro: micro.sum(axis=1) % 2)
-closure = emergence(rng.integers(0, 4, 5000), kind='closure', partition=[0, 0, 1, 1])
+criteria = emergence(parity, kind='criteria', kind_params={'partition': lambda micro: micro.sum(axis=1) % 2})
+closure = emergence(rng.integers(0, 4, 5000), kind='closure', kind_params={'partition': [0, 0, 1, 1]})
 golden = [1]
 for _ in range(20_000):
     golden.append(1 if golden[-1] == 0 else int(rng.random() < 0.5))
@@ -621,10 +626,11 @@ import numpy as np
 from skcomplex.core.analysis import embedding, ergodicity, lyapunov, recurrence, scaling
 
 points = np.random.default_rng(1).random((3000, 2))
-dimension = round(scaling(points, kind='correlation-dimension').exponent, 1)
+dimension = round(scaling(points, kind='correlation-dimension', random_state=0).exponent, 1)
 kaplan_yorke = round(lyapunov([0.906, 0.0, -14.572]).kaplan_yorke_dimension, 2)
-chain = ergodicity(lambda x: 4 * x * (1 - x), kind='ulam', edges=np.linspace(0, 1, 21), samples=200)
-sine = embedding(np.sin(np.arange(1000) * 0.1), delay=15, dimension=2).points
+cells = {'bins': np.linspace(0, 1, 21), 'n_samples': 200}
+chain = ergodicity(lambda x: 4 * x * (1 - x), kind='ulam', kind_params=cells)
+sine = embedding(np.sin(np.arange(1000) * 0.1), delay=15, kind_params={'dimension': 2}).points
 dimension, kaplan_yorke, chain.density.round(1)[:3].tolist(), round(recurrence(sine).determinism, 2)
 ```
 
@@ -652,10 +658,12 @@ import numpy as np
 from skcomplex.core.analysis import irreversibility, large_deviations, markov
 
 ring = 2 * np.roll(np.eye(5), 1, axis=1) + np.roll(np.eye(5), -1, axis=1)
-stationary = markov(ring, kind='stationary', matrix='rate').stationary
+stationary = markov(ring, kind='stationary', kind_params={'matrix': 'rate'}).stationary
 production = irreversibility(ring).entropy_production
-gap = markov([[0.9, 0.1], [0.2, 0.8]], kind='spectral-gap', matrix='transition')
-tilted = large_deviations([[2.0]], weights=[[1.0]], tilts=np.linspace(-3, 3, 601), values=3.0)
+gap = markov([[0.9, 0.1], [0.2, 0.8]], kind='spectral-gap', kind_params={'matrix': 'transition'})
+tilted = large_deviations(
+    [[2.0]], kind_params={'weights': [[1.0]], 'tilts': np.linspace(-3, 3, 601), 'values': 3.0}
+)
 stationary.round(2).tolist(), round(production, 4), round(gap.spectral_gap, 2), round(float(tilted.rate_function[0]), 3)
 ```
 
@@ -700,11 +708,10 @@ from skcomplex.core.systems import System
 
 tick = Interaction('tick', roles={'target': 'counter'}, laws=lambda s: [JumpLaw(1.0, {s.target.n: 1})])
 counter = System(elements=[Element('counter', values={'n': 0.0})], interactions=[tick])
-cloning = large_deviations(
-    counter, kind='cloning', observable='counter.n', tilts=0.5, population=200, until=10.0, random_state=0
-)
+settings = {'observable': 'counter.n', 'tilts': 0.5, 'n_clones': 200, 'until': 10.0}
+cloning = large_deviations(counter, kind='cloning', kind_params=settings, random_state=0)
 currents = np.random.default_rng(0).normal(10.0, np.sqrt(30.0), 5000)
-holds = irreversibility(currents, kind='uncertainty-relation', entropy=10.0, random_state=0).holds
+holds = irreversibility(currents, kind='uncertainty-relation', kind_params={'entropy': 10.0}, random_state=0).holds
 cloning.scgf.round(2).tolist(), round(float(np.exp(0.5) - 1), 2), holds
 ```
 
@@ -808,7 +815,7 @@ in a disordered phase.
 - `clusters` with the kinds `'sizes'`, `'percolation'`, and `'spanning'` describes clusters of grids and
   components of graphs.
 - `distribution(x, kind='moment-ratio')`, with `data_collapse` of the kinds `'crossings'` and `'scaling'`, locates
-  transitions by finite-size scaling. The variance from `distribution(x, kind='moments', absolute=True)` of an order
+  transitions by finite-size scaling. The variance from `distribution(x, kind='moments', kind_params={'absolute': True})` of an order
   parameter, scaled by the system size, is the susceptibility. Its peak over a temperature [sweep](glossary.md#sweep) of a spin system
   locates the transition too.
 
@@ -829,7 +836,7 @@ from skcomplex.systems.biology.collective_behaviour import BoidsSystem
 
 flock = BoidsSystem().prepare().simulate(until=5)
 positions = np.random.default_rng(4).random((1000, 2))
-ratio = neighbors(positions, kind='clark-evans', box=[1.0, 1.0]).ratio
+ratio = neighbors(positions, kind='clark-evans', kind_params={'box': [1.0, 1.0]}).ratio
 field = coarse_grain(positions, shape=[8, 8], box=[1.0, 1.0]).field
 alignment(flock, kind='mean-vector').order.shape, ratio.round(1).tolist(), float(field.sum())
 ```
@@ -840,8 +847,8 @@ The flock has one polar order per frame, 6 frames in five time units. Uniform ra
 - `alignment` measures the alignment of every frame of agents, of a field of angles or vectors, or of series of
   phases. It uses the length of the mean vector, the mean rotation, the axial order, or the mean phase. The active
   matter systems name them the polar, milling, and nematic orders, and the synchronization systems the Kuramoto order.
-- `distribution` and `fit_law` read the speeds of moving agents. So `fit_law(x, law='maxwell')` in three
-  dimensions and `fit_law(x, law='rayleigh')` in two compare the speeds of a gas, such as the system `ideal_gas`, with
+- `distribution` and `fit_law` read the speeds of moving agents. So `fit_law(x, kind='maxwell')` in three
+  dimensions and `fit_law(x, kind='rayleigh')` in two compare the speeds of a gas, such as the system `ideal_gas`, with
   the Maxwell-Boltzmann law.
 - `neighbors` describes point patterns in open or periodic boxes by their nearest-neighbour `'distances'`, their
   `'clark-evans'` ratio, and their `'radial-distribution'`. Its kind `'radius'` gives the pairs within `r_max` and
@@ -874,7 +881,7 @@ The series holds two avalanches, of sizes 6 and 5 and durations 3 and 2. The act
 mean number of events each event causes, which the estimate recovers. A ratio of 1 is critical.
 
 - `events(x, kind='excursions')` extracts avalanches from activity series or relaxation records, and
-  `fit_law(x, law='power')` fits their size and duration laws.
+  `fit_law(x, kind='power')` fits their size and duration laws.
 - `events(x, kind='branching')` estimates the branching ratio by the multistep regression of `mrestimator`, which stays
   unbiased under subsampling.
 - The exponents `tau_S` of the sizes and `tau_T` of the durations predict the mean size against the duration,
@@ -906,25 +913,27 @@ triangles.
 - the `'degrees'`, with their moments and tail exponent, and the in and out degrees of a directed graph,
 - the `'assortativity'`, the `'centrality'`, Katz and edge betweenness among them, and the `'neighbor-degree'`,
 - the `'summary'`, of the `measures` chosen, with the transitivity and the reciprocity, and with the mean path length
-  estimated from `samples` seeded sources on a large graph,
-- the `'spectrum'`, the adjacency and Laplacian eigenvalues, the algebraic connectivity with its Fiedler vector, the
-  spectral radius, whose inverse is the epidemic threshold, and the modularity matrix,
+  estimated from `n_samples` seeded sources on a large graph,
+- the `'spectrum'`, the adjacency eigenvalues, whose largest modulus is the spectral radius and its inverse the
+  epidemic threshold, the Laplacian eigenvalues, whose second is the algebraic connectivity, the Fiedler vector, and
+  the modularity matrix,
 - the `'communities'`, by Louvain modularity maximization, label propagation, Girvan-Newman, or the leading eigenvector
   of the modularity matrix, with their agreement with a reference partition,
 - the `'modularity'` of a given `partition`.
 
-The communities, the modularity, and the spectrum read the edge attribute `weight`, and `weight=None` treats the graph
-as unweighted.
+The settings of a kind go in `kind_params`. The communities, the modularity, and the spectrum read the edge attribute
+`weight`, and `kind_params={'weight': None}` treats the graph as unweighted.
 
 ```python
 import networkx as nx
+import numpy as np
 
 from skcomplex.core.analysis import network_measures
 
 club = nx.karate_club_graph()
-factions = network_measures(club, kind='modularity', partition='club', weight=None)
-spectrum = network_measures(club, kind='spectrum', weight=None)
-factions.modularity.round(2).tolist(), round(1 / spectrum.spectral_radius[0], 2)
+factions = network_measures(club, kind='modularity', kind_params={'partition': 'club', 'weight': None})
+spectrum = network_measures(club, kind='spectrum', kind_params={'weight': None})
+factions.modularity.round(2).tolist(), round(1 / np.abs(spectrum.adjacency_spectrum[0]).max(), 2)
 ```
 
 The two factions that split the club have modularity 0.36, and an epidemic spreads on the unweighted club above the
@@ -932,9 +941,10 @@ threshold 0.15 of the ratio of the infection rate to the recovery rate.
 
 `correlation_network` builds a network from many series, one node per series and one link per significant
 correlation, as for stocks, brain regions, or climate grid points. Its `method` is `'pearson'`, `'spearman'`, or
-`'kendall'`, and its `correction` of the p-values of all pairs is `'benjamini-hochberg'`, `'bonferroni'`, or `None`.
-`backbone='spanning-tree'` keeps instead the maximum spanning tree of the correlations, and `backbone='disparity'` the
-pairs the disparity filter finds significant at `level`. Its `graph` carries the absolute correlation as `weight`.
+`'kendall'`, and the `correction` in `kind_params` of the p-values of all pairs is `'benjamini-hochberg'`,
+`'bonferroni'`, or `None`. `kind='spanning-tree'` keeps instead the maximum spanning tree of the correlations, and
+`kind='disparity'` the pairs the disparity filter finds significant at `alpha`. Its `graph` carries the absolute
+correlation as `weight`.
 
 ```python
 import numpy as np
@@ -963,7 +973,7 @@ from skcomplex.core.analysis import renormalization
 
 blocks = nx.disjoint_union(nx.complete_graph(20), nx.complete_graph(20))
 blocks.add_edge(0, 20)
-scale = renormalization(blocks, steps=1).graphs[1]
+scale = renormalization(blocks, n_steps=1).graphs[1]
 scale.number_of_nodes(), scale.number_of_edges()
 ```
 
@@ -1012,7 +1022,7 @@ from skcomplex.core.analysis import scaling
 
 rng = np.random.default_rng(0)
 samples = {size: size**1.15 * rng.lognormal(0.0, 0.3, 4) for size in np.geomspace(100, 1e5, 50)}
-fit = scaling(samples, kind='allometric')
+fit = scaling(samples, kind='allometric', random_state=0)
 round(fit.exponent, 1), bool(fit.interval[0] < 1.15 < fit.interval[1])
 ```
 

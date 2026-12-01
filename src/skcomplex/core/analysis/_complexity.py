@@ -29,9 +29,6 @@ class ComplexityResult:
     Read more in the user guide, under Analyse.
 
     Args:
-        values:
-            The series, one per column, or the frames of the field.
-
         labels:
             The label of every series, or of the field.
 
@@ -57,7 +54,6 @@ class ComplexityResult:
         [1.0]
     """
 
-    values: Array
     labels: list[str]
     entropy: Array
     complexity: Array
@@ -105,7 +101,7 @@ def complexity(
 
     Returns:
         result:
-            The values read, the place of every series or frame on the plane, and the bounds of the plane.
+            The place of every series or frame on the plane, and the bounds of the plane.
 
     Raises:
         AnalysisError:
@@ -133,20 +129,18 @@ def complexity(
     if isinstance(dimension, tuple):
         name = variables[0] if variables else None
         frames = _read_fields(source, name)
-        values = frames[None] if frames.ndim == SNAPSHOT_DIMENSIONS else frames
         labels = [name or 'field']
-        items = list(values)
+        items = list(frames[None] if frames.ndim == SNAPSHOT_DIMENSIONS else frames)
     else:
         series = _read_series(source, variables)
-        values, labels = series.values, series.labels
-        items = list(values.T)
+        labels = series.labels
+        items = list(series.values.T)
     dx, dy = (dimension, 1) if isinstance(dimension, int) else dimension
     places = [
         ordpy.complexity_entropy(_break_ties(item, ties, random_state), dx=dx, dy=dy, taux=delay, tauy=delay)
         for item in items
     ]
     return ComplexityResult(
-        values,
         labels,
         np.asarray([entropy for entropy, _ in places], dtype=float),
         np.asarray([measure for _, measure in places], dtype=float),

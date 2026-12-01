@@ -23,16 +23,13 @@ ZERO_MASS = 1e-10
 class KramersMoyalResult:
     """A result of `kramers_moyal`, the drift and diffusion of one series.
 
-    It holds the series, the centres of the bins of values, and the drift and the diffusion in every bin, such as a
+    It holds the centres of the bins of values, and the drift and the diffusion in every bin, such as a
     diffusion of 1 everywhere for a random walk whose steps have the variance `2 dt`. It reports the pull and the noise
     of wind speeds, heart rates, and exchange rates.
 
     Read more in the user guide, under Analyse.
 
     Args:
-        values:
-            The series.
-
         positions:
             The centres of the bins of values.
 
@@ -53,7 +50,6 @@ class KramersMoyalResult:
         21
     """
 
-    values: Array
     positions: Array
     drift: Array
     diffusion: Array
@@ -96,7 +92,7 @@ def kramers_moyal(
 
     Returns:
         result:
-            The series, the centres of the bins, and the drift and the diffusion in every bin.
+            The centres of the bins, and the drift and the diffusion in every bin.
 
     Raises:
         AnalysisError:
@@ -138,7 +134,6 @@ def kramers_moyal(
     mass, first, second = convolve(histograms, kernel[None, :], mode='same')
     counted = np.abs(mass) >= ZERO_MASS
     return KramersMoyalResult(
-        values,
         edges[:-1] + width / 2,
         np.divide(first, mass, out=np.zeros(bins), where=counted) / dt,
         np.divide(second, 2 * mass, out=np.zeros(bins), where=counted) / dt,

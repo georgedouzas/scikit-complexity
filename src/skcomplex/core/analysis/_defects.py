@@ -22,16 +22,13 @@ CHARGE_TOLERANCE = 1e-6
 class DefectsResult:
     """A result of `defects`, the points where a field of angles winds around.
 
-    It holds, for every frame, the angles, the positions of the defects, and their charges, the number of whole turns
-    the angle makes around each, such as one defect of charge 1 at the centre of a vortex. It reports the vortices of a
+    It holds, for every frame, the positions of the defects and their charges, the number of whole turns the angle
+    makes around each, such as one defect of charge 1 at the centre of a vortex. It reports the vortices of a
     superfluid, the defects of a liquid crystal, and the swirls of a swarm of bacteria.
 
     Read more in the user guide, under Analyse.
 
     Args:
-        angles:
-            The angles, with one frame per row of the first axis.
-
         positions:
             The centres of the plaquettes with a defect at every frame, each an array of defects by dimensions.
 
@@ -50,7 +47,6 @@ class DefectsResult:
         ([[3.5, 3.5]], [1.0])
     """
 
-    angles: Array
     positions: list[Array]
     charges: list[Array]
 
@@ -89,7 +85,7 @@ def defects(
 
     Returns:
         result:
-            The angles, and the positions and the charges of the defects of every frame.
+            The positions and the charges of the defects of every frame.
 
     Raises:
         AnalysisError:
@@ -122,7 +118,7 @@ def defects(
         found = np.argwhere(np.abs(windings) > CHARGE_TOLERANCE)
         positions.append(np.asarray(found + 0.5, dtype=float))
         charges.append(np.round(windings[tuple(found.T)], 6))
-    return DefectsResult(angles, positions, charges)
+    return DefectsResult(positions, charges)
 
 
 def _wrapped(differences: Array, period: float) -> Array:

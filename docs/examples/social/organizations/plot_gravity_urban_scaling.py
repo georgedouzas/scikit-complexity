@@ -34,7 +34,7 @@ bounds = {'population': populations, 'gamma': [1.0]}
 scoring = {'total': lambda trajectory: float(trajectory.get_values('total_contacts')[0])}
 result = sweep(GravityUrbanScalingSystem(), bounds, until=1.0, scoring=scoring)
 totals = result['score_total']
-fit = scaling(totals, kind='power', parameters=populations, critical=0.0, above=True)
+fit = scaling(totals, kind='power', kind_params={'control_values': populations, 'critical': 0.0, 'above': True})
 exponent = float(np.ravel(fit.exponent)[0])
 fig, ax = plt.subplots(figsize=(7, 4))
 ax.loglog(populations, totals, 'o', label=f'fitted exponent {exponent:.2f}')

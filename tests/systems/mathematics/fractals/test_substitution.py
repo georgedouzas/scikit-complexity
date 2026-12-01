@@ -26,7 +26,7 @@ def test_koch_curve():
     assert trajectory.get_values('koch.F')[-1] == 1024
     assert curve.get_length() == pytest.approx((4 / 3) ** 5, abs=1e-12)
     grid = curve.get_raster(2048)
-    dimension = scaling(grid, kind='box-counting', scales=[16, 32, 64, 128, 256]).exponent
+    dimension = scaling(grid, kind='box-counting', kind_params={'scales': [16, 32, 64, 128, 256]}).exponent
     assert dimension == pytest.approx(np.log(4) / np.log(3), abs=0.05)
     assert trajectory.problem.form == FormKind.REWRITING
 

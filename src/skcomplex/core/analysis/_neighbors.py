@@ -4,7 +4,7 @@
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 import networkx as nx
@@ -16,16 +16,22 @@ from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
 from ..types import Array, Indices
-from ._base import SNAPSHOT_DIMENSIONS, _check_settings, _read_fields, _read_networks, _read_snapshots, _validate_source
+from ._base import (
+    SNAPSHOT_DIMENSIONS,
+    _get_kind_params,
+    _read_fields,
+    _read_networks,
+    _read_snapshots,
+    _validate_source,
+)
 from .types import DataSource
 
-KINDS = ('distances', 'clark-evans', 'radial-distribution', 'radius', 'like-share')
-SETTINGS = {
-    'distances': {'group', 'box'},
-    'clark-evans': {'group', 'box'},
-    'radial-distribution': {'group', 'box', 'bins', 'r_max'},
-    'radius': {'group', 'box', 'r_max'},
-    'like-share': {'variables', 'attribute', 'empty', 'diagonal'},
+KINDS: dict[str, dict[str, object]] = {
+    'distances': {'box': None},
+    'clark-evans': {'box': None},
+    'radial-distribution': {'box': None, 'bins': 100, 'r_max': None},
+    'radius': {'box': None, 'r_max': None},
+    'like-share': {'empty': None, 'diagonal': True},
 }
 
 
@@ -33,22 +39,13 @@ SETTINGS = {
 class NeighborsResult:
     """A result of `neighbors`, the neighbours of agents, cells, or nodes.
 
-    It holds the positions or the states it read and the statistic of the kind for every frame, such as a distance of
-    1 between two points at 0.5 and 9.5 in a periodic box of side 10. It reports how close birds sit in a flock, how
-    cells pack in a tissue, and how far households live from others like them.
+    It holds the statistic of the kind for every frame, such as a distance of 1 between two points at 0.5 and 9.5 in a
+    periodic box of side 10. It reports how close birds sit in a flock, how cells pack in a tissue, and how far
+    households live from others like them. The fields the kind does not fill are `None`.
 
     Read more in the user guide, under Analyse.
 
     Args:
-        positions:
-            The positions, frames by agents by dimensions, for the agent kinds.
-
-        box:
-            The sides of the periodic box, or `None` for open space, for the agent kinds.
-
-        frames:
-            The grids of states, or the graphs, for `'like-share'`.
-
         distances:
             The nearest-neighbour distances, frames by agents, for `'distances'`.
 
@@ -76,13 +73,10 @@ class NeighborsResult:
 
     Examples:
         >>> from skcomplex.core.analysis import neighbors
-        >>> neighbors([[1, 1, 2, 2]] * 4, kind='like-share', diagonal=False).share.tolist()
+        >>> neighbors([[1, 1, 2, 2]] * 4, kind='like-share', kind_params={'diagonal': False}).share.tolist()
         [0.75]
     """
 
-    positions: Array | None = None
-    box: Array | None = None
-    frames: list[Array] | list[nx.Graph] | None = None
     distances: Array | None = None
     ratio: Array | None = None
     radii: Array | None = None
@@ -97,14 +91,10 @@ def neighbors(
     source: DataSource,
     *,
     kind: str = 'distances',
+    kind_params: Mapping[str, object] | None = None,
     group: str | None = None,
     variables: Sequence[str] | None = None,
-    box: Sequence[float] | None = None,
-    bins: int = 100,
-    r_max: float | None = None,
     attribute: str = 'state',
-    empty: float | None = None,
-    diagonal: bool = True,
 ) -> NeighborsResult:
     """Return the neighbours of agents in space, of grid cells, or of network nodes.
 
@@ -130,38 +120,30 @@ def neighbors(
             flock at every frame. `'like-share'` gives the mean share of the occupied neighbours of
             an agent that share its state, on a periodic grid or along the edges of a network, near 1 when segregated.
 
+        kind_params:
+            The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. `box` holds the
+            sides of a periodic box, or `None` for the periodic space of a trajectory or for open space. `bins` is the
+            number of distance bins of `g(r)`. `r_max` is the largest distance of `g(r)`, or `None` for half the
+            smallest side, or the radius of `'radius'`, which needs one. `empty` is the state of empty cells, left out
+            as agents and as neighbours, or `None` when every cell is occupied, and `diagonal` whether grid cells that
+            share only a corner are neighbours, as in Schelling's Moore neighbourhood.
+
         group:
             The path of the agent group of a trajectory, or `None` for the first one.
 
         variables:
             The lattice state of a trajectory whose frames `'like-share'` reads, or `None` for the first one.
 
-        box:
-            The sides of a periodic box, or `None` for the periodic space of a trajectory or for open space.
-
-        bins:
-            The number of distance bins of `g(r)`.
-
-        r_max:
-            The largest distance of `g(r)`, or `None` for half the smallest side, or the radius of `'radius'`, which
-            needs one.
-
         attribute:
-            The node attribute of the states of a graph.
-
-        empty:
-            The state of empty cells, left out as agents and as neighbours, or `None` when every cell is occupied.
-
-        diagonal:
-            Whether grid cells that share only a corner are neighbours, as in Schelling's Moore neighbourhood.
+            The node attribute of the states of a graph, read by `'like-share'`.
 
     Returns:
         result:
-            The data read and the neighbour statistic of every frame.
+            The neighbour statistic of every frame.
 
     Raises:
         AnalysisError:
-            The kind is unknown, a setting the kind does not read is changed, the number of bins is below 1, the agents
+            The kind is unknown, a setting the kind does not read is given, the number of bins is below 1, the agents
             have no positions, a kind that needs a periodic box has none, or `'radius'` has no positive `r_max`.
 
     See Also:
@@ -170,53 +152,39 @@ def neighbors(
 
     Examples:
         >>> from skcomplex.core.analysis import neighbors
-        >>> neighbors([[0.5, 0.0], [9.5, 0.0]], box=[10.0, 10.0]).distances.tolist()
+        >>> neighbors([[0.5, 0.0], [9.5, 0.0]], kind_params={'box': [10.0, 10.0]}).distances.tolist()
         [[1.0, 1.0]]
     """
     _validate_source(neighbors, source)
-    if kind not in KINDS:
-        error_msg = f'neighbors has kind={kind!r}. Use one of {", ".join(KINDS)}.'
-        raise AnalysisError(error_msg)
-    _check_settings(
-        neighbors,
-        'kind',
-        SETTINGS[kind],
-        kind=kind,
-        group=group,
-        variables=variables,
-        box=box,
-        bins=bins,
-        r_max=r_max,
-        attribute=attribute,
-        empty=empty,
-        diagonal=diagonal,
-    )
-    if bins < 1:
-        error_msg = f'neighbors has bins={bins!r}. Use 1 or more.'
+    params = _get_kind_params('neighbors', kind, kind_params, KINDS)
+    if params.get('bins', 1) < 1:
+        error_msg = f'neighbors has bins={params["bins"]!r}. Use 1 or more.'
         raise AnalysisError(error_msg)
     if kind == 'like-share':
         frames = _read_states(source, variables)
+        empty, diagonal = params['empty'], params['diagonal']
         shares = [_like_neighbor_share(frame, attribute=attribute, empty=empty, diagonal=diagonal) for frame in frames]
-        return NeighborsResult(frames=frames, share=np.asarray(shares))
-    positions, sides = _read_positions(source, group, box)
+        return NeighborsResult(share=np.asarray(shares))
+    positions, sides = _read_positions(source, group, params['box'])
+    r_max = params.get('r_max')
     if kind == 'distances':
         distances = np.asarray([_nearest_neighbor_distances(frame, sides) for frame in positions])
-        return NeighborsResult(positions=positions, box=sides, distances=distances)
+        return NeighborsResult(distances=distances)
     if kind == 'radius':
         if r_max is None or r_max <= 0:
             error_msg = f'neighbors of kind {kind!r} has r_max={r_max!r}. Use a positive radius.'
             raise AnalysisError(error_msg)
         pairs = [_radius_pairs(frame, sides, r_max) for frame in positions]
         degrees = np.asarray([_degrees(found, positions.shape[1]) for found in pairs])
-        return NeighborsResult(positions=positions, box=sides, pairs=pairs, degrees=degrees)
+        return NeighborsResult(pairs=pairs, degrees=degrees)
     if sides is None:
-        error_msg = f'neighbors of kind {kind!r} needs a periodic box. Set `box` to its sides.'
+        error_msg = f"neighbors of kind {kind!r} needs a periodic box. Set kind_params={{'box': ...}} to its sides."
         raise AnalysisError(error_msg)
     if kind == 'clark-evans':
         ratio = np.asarray([_clark_evans_ratio(frame, sides) for frame in positions])
-        return NeighborsResult(positions=positions, box=sides, ratio=ratio)
-    radii, distribution = _radial_distribution(positions, sides, bins, r_max)
-    return NeighborsResult(positions=positions, box=sides, radii=radii, distribution=distribution)
+        return NeighborsResult(ratio=ratio)
+    radii, distribution = _radial_distribution(positions, sides, params['bins'], r_max)
+    return NeighborsResult(radii=radii, distribution=distribution)
 
 
 def _read_states(source: DataSource, variables: Sequence[str] | None) -> list[Array] | list[nx.Graph]:

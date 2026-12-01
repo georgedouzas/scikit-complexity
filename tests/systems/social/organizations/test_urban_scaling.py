@@ -27,7 +27,7 @@ def _totals(alpha: float, gamma: float, seeds: list[int]) -> np.ndarray:
 
 def _exponent(totals: np.ndarray) -> float:
     """Return the exponent of the total interaction against the population."""
-    fit = scaling(totals, kind='power', parameters=POPULATIONS, critical=0.0, above=True)
+    fit = scaling(totals, kind='power', kind_params={'control_values': POPULATIONS, 'critical': 0.0, 'above': True})
     return float(np.ravel(fit.exponent)[0])
 
 

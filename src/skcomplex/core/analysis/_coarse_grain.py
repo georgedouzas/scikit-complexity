@@ -16,27 +16,20 @@ from ..types import Array
 from ._base import SNAPSHOT_DIMENSIONS, _read_fields, _read_snapshots, _validate_source
 from .types import DataSource
 
-RULES = ('majority', 'mean')
+METHODS = ('majority', 'mean')
 
 
 @dataclass(frozen=True)
 class CoarseGrainResult:
     """A result of `coarse_grain`, agents on a grid, members over values, or blocks.
 
-    It holds the counts of agents in every cell of a grid, one grid per frame, with the positions and the box, the
-    share of members at every value, which sums to 1, or the value of every block of a lattice. It reports the density
-    of a herd, the spread of wealth, the density of a fluid, and the block spins of a magnet.
+    It holds the counts of agents in every cell of a grid, one grid per frame, the share of members at every value,
+    which sums to 1, or the value of every block of a lattice. It reports the density of a herd, the spread of wealth,
+    the density of a fluid, and the block spins of a magnet.
 
     Read more in the user guide, under Analyse.
 
     Args:
-        positions:
-            The positions, one row per agent, with one leading axis of frames for a trajectory, the values of the
-            state of every member with `over`, or the lattice with `blocks`.
-
-        box:
-            The sides of the box, or `None` with `over` or `blocks`.
-
         field:
             The grid of counts, or of sums with the value components last, with one grid per frame for a trajectory,
             ready for field analyses, the fractions of members at every value of `over`, one row per frame, or the
@@ -51,8 +44,6 @@ class CoarseGrainResult:
         [0.4, 0.4, 0.2]
     """
 
-    positions: Array
-    box: Array | None
     field: Array
 
 
@@ -66,7 +57,7 @@ def coarse_grain(
     over: npt.ArrayLike | None = None,
     state: str | None = None,
     blocks: int | Sequence[int] | None = None,
-    rule: str = 'majority',
+    method: str = 'majority',
     tie: float | str = 'random',
     random_state: int | np.random.Generator | None = None,
 ) -> CoarseGrainResult:
@@ -107,7 +98,7 @@ def coarse_grain(
             The side of the blocks, one for every axis or one per axis, or `None` to coarse-grain agents or members.
             Every side of the lattice must be a multiple of it.
 
-        rule:
+        method:
             `'majority'` for the value most sites of a block hold, or `'mean'` for their mean, with `blocks`.
 
         tie:
@@ -118,7 +109,7 @@ def coarse_grain(
 
     Returns:
         result:
-            The positions or values, the box, and the field.
+            The field.
 
     Raises:
         AnalysisError:
@@ -139,7 +130,7 @@ def coarse_grain(
         return _coarse_grain_blocks(
             source,
             blocks,
-            rule=rule,
+            method=method,
             tie=tie,
             random_state=random_state,
             state=state,
@@ -152,7 +143,7 @@ def coarse_grain(
         grid = np.asarray(over, dtype=float)
         frames = positions if positions.ndim == SNAPSHOT_DIMENSIONS else positions[None]
         densities = np.asarray([_get_density(row, grid) for row in frames])
-        return CoarseGrainResult(positions, None, densities if positions.ndim == SNAPSHOT_DIMENSIONS else densities[0])
+        return CoarseGrainResult(densities if positions.ndim == SNAPSHOT_DIMENSIONS else densities[0])
     if isinstance(source, TrajectoryResult):
         snapshots = _read_snapshots(source)
         if snapshots.positions is None:
@@ -174,14 +165,14 @@ def coarse_grain(
         field = np.asarray([_get_field(frame, shape, read_box, values) for frame in positions])
     else:
         field = _get_field(positions, shape, read_box, values)
-    return CoarseGrainResult(positions, read_box, field)
+    return CoarseGrainResult(field)
 
 
 def _coarse_grain_blocks(
     source: DataSource,
     blocks: int | Sequence[int],
     *,
-    rule: str,
+    method: str,
     tie: float | str,
     random_state: int | np.random.Generator | None,
     state: str | None,
@@ -192,8 +183,8 @@ def _coarse_grain_blocks(
     if over is not None or values is not None:
         error_msg = 'coarse_grain over blocks reads the values of a lattice, so it takes no `over` or `values`.'
         raise AnalysisError(error_msg)
-    if rule not in RULES:
-        error_msg = f'coarse_grain has rule={rule!r}. Use one of {", ".join(RULES)}.'
+    if method not in METHODS:
+        error_msg = f'coarse_grain has method={method!r}. Use one of {", ".join(METHODS)}.'
         raise AnalysisError(error_msg)
     if isinstance(tie, str) and tie != 'random':
         error_msg = f"coarse_grain has tie={tie!r}. Use 'random' or a value."
@@ -211,11 +202,11 @@ def _coarse_grain_blocks(
     split = [length for side, size in zip(sides, sizes, strict=True) for length in (side // size, size)]
     grouped = frames.reshape(len(frames), *split)
     axes = tuple(range(2, grouped.ndim, 2))
-    if rule == 'mean':
+    if method == 'mean':
         field = grouped.mean(axis=axes)
     else:
         field = _get_majority(grouped, axes, tie, np.random.default_rng(random_state))
-    return CoarseGrainResult(lattice, None, field if isinstance(source, TrajectoryResult) else field[0])
+    return CoarseGrainResult(field if isinstance(source, TrajectoryResult) else field[0])
 
 
 def _get_majority(grouped: Array, axes: tuple[int, ...], tie: float | str, rng: np.random.Generator) -> Array:

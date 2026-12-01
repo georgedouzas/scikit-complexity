@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from math import gcd
@@ -20,10 +20,10 @@ from ..engine.problems import CompositeSystem, Problem, RunState
 from ..engine.problems._linear_program_kernel import LinearProgramKernel
 from ..errors import AnalysisError, EnumerationLimitError
 from ..types import Array
-from ._base import _composite, _validate_source
+from ._base import _composite, _get_kind_params, _validate_source
 from .types import DataSource
 
-KINDS = ('modes', 'pathways')
+KINDS: dict[str, dict[str, object]] = {'modes': {}, 'pathways': {}}
 MAXIMUM_DENOMINATOR = 10**6
 ROUNDING_LIMIT = 1e-9
 
@@ -58,7 +58,7 @@ class ElementaryModesResult:
             The name of every column of `modes`.
 
         modes:
-            One row per generator, scaled to `normalize` or to the smallest integer vector, as fractions.
+            One row per generator, scaled to one at `scale_to` or to the smallest integer vector, as fractions.
 
         lines:
             The generators that run in both directions, the lines of a cone that is not pointed, one row per line.
@@ -69,7 +69,7 @@ class ElementaryModesResult:
     Examples:
         >>> import numpy as np
         >>> from skcomplex.core.analysis import elementary_modes
-        >>> elementary_modes(np.array([[1.0, -1.0, 0.0], [0.0, 1.0, -1.0]]), normalize='v0').modes.tolist()
+        >>> elementary_modes(np.array([[1.0, -1.0, 0.0], [0.0, 1.0, -1.0]]), scale_to='v0').modes.tolist()
         [[Fraction(1, 1), Fraction(1, 1), Fraction(1, 1)]]
     """
 
@@ -83,7 +83,8 @@ def elementary_modes(
     source: DataSource,
     *,
     kind: str = 'modes',
-    normalize: str | None = None,
+    kind_params: Mapping[str, object] | None = None,
+    scale_to: str | None = None,
     exchanges: Sequence[str] | None = None,
     timeout: float = 60.0,
     labels: Sequence[str] | None = None,
@@ -111,7 +112,10 @@ def elementary_modes(
             and each exchange kept whole (Schilling et al. 2000), without any route that mixes others (Raman 2021).
             Routes that run both ways move to `lines`.
 
-        normalize:
+        kind_params:
+            The settings of the kind, `None` or an empty dict, as no kind reads a setting. `KINDS` lists them.
+
+        scale_to:
             The name of a variable to scale every row to one where it is not zero, or `None` for the smallest integer
             vector.
 
@@ -137,8 +141,8 @@ def elementary_modes(
 
     Raises:
         AnalysisError:
-            The kind is unknown, the right side of a balance is not zero, a coefficient is not close to a fraction, or
-            no system or matrix holds a program.
+            The kind is unknown, a setting the kind does not read is given, the right side of a balance is not zero,
+            a coefficient is not close to a fraction, or no system or matrix holds a program.
 
         EnumerationLimitError:
             The enumeration does not finish within the time limit.
@@ -150,14 +154,12 @@ def elementary_modes(
     Examples:
         >>> import numpy as np
         >>> from skcomplex.core.analysis import elementary_modes
-        >>> elementary_modes(np.array([[1.0, -1.0, 0.0], [0.0, 1.0, -1.0]]), normalize='v0').modes.tolist()
+        >>> elementary_modes(np.array([[1.0, -1.0, 0.0], [0.0, 1.0, -1.0]]), scale_to='v0').modes.tolist()
         [[Fraction(1, 1), Fraction(1, 1), Fraction(1, 1)]]
     """
     _validate_source(elementary_modes, source)
     source = _composite(source)
-    if kind not in KINDS:
-        error_msg = f'Unknown kind {kind!r}. Use one of {", ".join(KINDS)}.'
-        raise AnalysisError(error_msg)
+    _get_kind_params('elementary_modes', kind, kind_params, KINDS)
     if not timeout > 0:
         error_msg = f'The time limit must be positive, but it is {timeout!r}.'
         raise AnalysisError(error_msg)
@@ -170,7 +172,7 @@ def elementary_modes(
         raise AnalysisError(error_msg)
     fractions = _exact_matrix(cone)
     vectors = _mapped_rays(cone, fractions, _split_columns(cone, kind), kind, timeout)
-    rays = _unique(cone, vectors, normalize, sort)
+    rays = _unique(cone, vectors, scale_to, sort)
     if kind == 'pathways':
         rays = _independent(cone, rays, timeout)
     kept = {tuple(row) for row in rays}
@@ -380,14 +382,14 @@ def _mapped_rays(
     return found
 
 
-def _scaled(cone: _Cone, vector: Sequence[Fraction], normalize: str | None) -> list[Fraction]:
-    """Return a generator with `normalize` at one, or as the smallest integer vector.
+def _scaled(cone: _Cone, vector: Sequence[Fraction], scale_to: str | None) -> list[Fraction]:
+    """Return a generator with `scale_to` at one, or as the smallest integer vector.
 
     The generator is in declared directions.
     """
     directed = [-item if column in cone.reversed else item for column, item in enumerate(vector)]
-    if normalize is not None and normalize in cone.labels:
-        pivot = directed[cone.labels.index(normalize)]
+    if scale_to is not None and scale_to in cone.labels:
+        pivot = directed[cone.labels.index(scale_to)]
         if pivot != 0:
             return [item / abs(pivot) for item in directed]
     denominators = np.lcm.reduce([item.denominator for item in directed])
@@ -401,12 +403,12 @@ def _scaled(cone: _Cone, vector: Sequence[Fraction], normalize: str | None) -> l
 def _unique(
     cone: _Cone,
     vectors: Sequence[Sequence[Fraction]],
-    normalize: str | None,
+    scale_to: str | None,
     sort: str | None,
 ) -> np.ndarray:
     """Return the distinct generators as a matrix of fractions, in a fixed order."""
     size = len(cone.labels)
-    kept = sorted({tuple(_scaled(cone, vector, normalize)) for vector in vectors}, reverse=True)
+    kept = sorted({tuple(_scaled(cone, vector, scale_to)) for vector in vectors}, reverse=True)
     if sort is not None and sort in cone.labels:
         position = cone.labels.index(sort)
         kept.sort(key=lambda row: row[position], reverse=True)

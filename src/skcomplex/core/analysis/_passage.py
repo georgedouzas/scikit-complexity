@@ -3,8 +3,9 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from typing import Any
 
 import networkx as nx
 import numpy as np
@@ -15,28 +16,19 @@ from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
 from ..types import Array
-from ._base import _check_choice, _check_settings, _read_path, _read_series, _validate_source
+from ._base import _check_choice, _get_kind_params, _read_path, _read_series, _validate_source
 from ._markov import _stationary_distribution, _transition_matrix
 from .types import DataSource
 
-KINDS = (
-    'first-passage',
-    'hitting',
-    'return-times',
-    'committor',
-    'mean-first-passage',
-    'mean-first-passage-matrix',
-    'mean-return-times',
-)
 DIRECTIONS = ('up', 'down')
-SETTINGS = {
-    'first-passage': {'threshold', 'target', 'direction', 'dt'},
-    'hitting': {'target'},
-    'return-times': {'level', 'dt'},
-    'committor': {'origin', 'target', 'lag'},
-    'mean-first-passage': {'origin', 'target', 'lag', 'dt'},
-    'mean-first-passage-matrix': {'lag', 'dt'},
-    'mean-return-times': {'lag', 'dt'},
+KINDS: dict[str, dict[str, object]] = {
+    'first-passage': {'threshold': None, 'target': None, 'direction': 'up', 'dt': 1.0},
+    'hitting': {'target': None},
+    'return-times': {'threshold': 0.0, 'dt': 1.0},
+    'committor': {'origin': None, 'target': None, 'lag': 1},
+    'mean-first-passage': {'origin': None, 'target': None, 'lag': 1, 'dt': 1.0},
+    'mean-first-passage-matrix': {'lag': 1, 'dt': 1.0},
+    'mean-return-times': {'lag': 1, 'dt': 1.0},
 }
 MATRIX_KINDS = ('committor', 'mean-first-passage', 'mean-first-passage-matrix', 'mean-return-times')
 SET_KINDS = ('committor', 'mean-first-passage')
@@ -46,23 +38,14 @@ SET_KINDS = ('committor', 'mean-first-passage')
 class PassageResult:
     """A result of `passage`, the first passages of paths to a level or a set.
 
-    It holds the paths, the series, or the matrix it read and what the kind measures: when every path first reaches a
-    level or a set of states, where it ends, how long it takes to come back, or the chance of reaching one set before
-    another, such as the time 2 of a path that climbs one step at a time to the level 2. It reports the time until a
-    population dies out, a price hits a barrier, or a protein folds.
+    It holds what the kind measures: when every path first reaches a level or a set of states, where it ends, how long
+    it takes to come back, or the chance of reaching one set before another, such as the time 2 of a path that climbs
+    one step at a time to the level 2. It reports the time until a population dies out, a price hits a barrier, or a
+    protein folds.
 
     Read more in the user guide, under Analyse.
 
     Args:
-        values:
-            The paths, one row per path, or the series of `'return-times'`.
-
-        times:
-            The common times of the steps.
-
-        matrix:
-            The transition matrix of the matrix kinds.
-
         passage_times:
             The time from the start to the first passage of every path, `nan` for paths that never pass, of
             `'first-passage'`.
@@ -92,13 +75,10 @@ class PassageResult:
     Examples:
         >>> from skcomplex.core.analysis import passage
         >>> walk = [[0.5, 0.5, 0.0], [0.25, 0.5, 0.25], [0.0, 0.5, 0.5]]
-        >>> passage(walk, kind='committor', origin=[0], target=[2]).committor.tolist()
+        >>> passage(walk, kind='committor', kind_params={'origin': [0], 'target': [2]}).committor.tolist()
         [0.0, 0.5, 1.0]
     """
 
-    values: Array | None = None
-    times: Array | None = None
-    matrix: Array | None = None
     passage_times: Array | None = None
     hitting_probabilities: Array | None = None
     return_times: Array | None = None
@@ -113,14 +93,8 @@ def passage(
     source: DataSource,
     *,
     kind: str = 'first-passage',
+    kind_params: Mapping[str, object] | None = None,
     variables: Sequence[str] | None = None,
-    threshold: float | None = None,
-    target: Sequence[float] | None = None,
-    origin: Sequence[float] | None = None,
-    direction: str = 'up',
-    level: float = 0.0,
-    lag: int = 1,
-    dt: float = 1.0,
 ) -> PassageResult:
     """Return the passages of paths to a level or a set, or of a Markov chain.
 
@@ -138,48 +112,35 @@ def passage(
             in node order.
 
         kind:
-            What to return. `'first-passage'` gives the first time every path reaches `threshold`, from below for
-            `direction='up'` and from above for `'down'`, or enters the `target` states. `'hitting'` gives the share of
-            paths that reach each of the absorbing `target` states before the others. `'return-times'` gives the times
-            between successive returns of a series to `level`, by visit or by crossing. `'committor'` gives the forward
-            committor of a transition matrix, the probability that the chain reaches the `target` states before the
-            `origin` states. `'mean-first-passage'` gives the mean first passage time of a transition matrix at `lag`
-            from the `origin` states, started in their stationary weights, to the `target` states.
+            What to return. `'first-passage'` gives the first time every path reaches `threshold`, from below for the
+            `direction` `'up'` and from above for `'down'`, or enters the `target` states. `'hitting'` gives the share
+            of paths that reach each of the absorbing `target` states before the others. `'return-times'` gives the
+            times between successive returns of a series to `threshold`, by visit or by crossing. `'committor'` gives
+            the forward committor of a transition matrix, the probability that the chain reaches the `target` states
+            before the `origin` states. `'mean-first-passage'` gives the mean first passage time of a transition matrix
+            at `lag` from the `origin` states, started in their stationary weights, to the `target` states.
             `'mean-first-passage-matrix'` gives the mean first-passage time between every pair of states of an
             irreducible chain, with the mean return times on the diagonal, and `'mean-return-times'` the mean return
             time `1 / pi_i` of every state, which is `2 L / k_i` for the walk on a connected graph of `L` edges.
 
+        kind_params:
+            The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. `threshold` is
+            the level a first passage reaches or the series returns to. `target` holds the states that end a passage,
+            the absorbing states, or the target set of the chain, and `origin` the origin set of the chain.
+            `direction` is `'up'` to reach values at or above the threshold, `'down'` at or below it. `lag` is the lag
+            of the transition matrix in steps, and `dt` the time of one step of an array, while a trajectory gives its
+            own times.
+
         variables:
             The discrete state of a trajectory to read, or the series for `'return-times'`, or `None` for the first.
 
-        threshold:
-            The level a first passage reaches.
-
-        target:
-            The states that end a passage, the absorbing states, or the target set of the chain.
-
-        origin:
-            The origin set of the chain.
-
-        direction:
-            `'up'` to reach values at or above the threshold, `'down'` at or below it.
-
-        level:
-            The level of the returns.
-
-        lag:
-            The lag of the transition matrix in steps.
-
-        dt:
-            The time of one step of an array, while a trajectory gives its own times.
-
     Returns:
         result:
-            The paths, the series, or the matrix read, and the passages of the kind.
+            The passages of the kind.
 
     Raises:
         AnalysisError:
-            A choice is unknown, a setting the kind does not read is changed, the sets the kind needs are missing, a
+            A choice is unknown, a setting the kind does not read is given, the sets the kind needs are missing, a
             setting is not positive, or the matrix is reducible.
 
     See Also:
@@ -188,29 +149,15 @@ def passage(
 
     Examples:
         >>> from skcomplex.core.analysis import passage
-        >>> passage([[0, 1, 2, 3], [0, 0, 0, 0]], threshold=2).passage_times.tolist()
+        >>> passage([[0, 1, 2, 3], [0, 0, 0, 0]], kind_params={'threshold': 2}).passage_times.tolist()
         [2.0, nan]
         >>> passage([0, 1, 0, -1, -2, -1, 0], kind='return-times').return_times.tolist()
         [2.0, 4.0]
     """
     _validate_source(passage, source)
-    _check_choice('passage', 'kind', kind, KINDS)
-    _check_choice('passage', 'direction', direction, DIRECTIONS)
-    _check_settings(
-        passage,
-        'kind',
-        SETTINGS[kind] | {'variables'},
-        kind=kind,
-        variables=variables,
-        threshold=threshold,
-        target=target,
-        origin=origin,
-        direction=direction,
-        level=level,
-        lag=lag,
-        dt=dt,
-    )
-    _check(kind, threshold=threshold, target=target, origin=origin, lag=lag, dt=dt)
+    params = _get_kind_params('passage', kind, kind_params, KINDS)
+    _check(kind, params)
+    lag, dt, origin, target = params.get('lag', 1), params.get('dt', 1.0), params.get('origin'), params.get('target')
     name = variables[0] if variables else None
     if kind in MATRIX_KINDS:
         if isinstance(source, TrajectoryResult):
@@ -225,13 +172,13 @@ def passage(
         if kind == 'committor':
             chain = MarkovChain(matrix)
             committor = chain.committor_probabilities('forward', _get_indices(origin), _get_indices(target))
-            return PassageResult(matrix=matrix, committor=np.asarray(committor, dtype=float))
+            return PassageResult(committor=np.asarray(committor, dtype=float))
         time = _mean_first_passage(matrix, origin, target, lag, dt)
-        return PassageResult(matrix=matrix, mean_first_passage_time=time)
+        return PassageResult(mean_first_passage_time=time)
     if kind == 'return-times':
         series = _read_series(source, variables)
         times = series.times if isinstance(source, TrajectoryResult) else series.times * dt
-        return _returns(series.values[:, 0], times, level)
+        return _returns(series.values[:, 0], times, params['threshold'])
     if isinstance(source, TrajectoryResult):
         path = _read_path(source, name)
         values = _rows(path.states)
@@ -240,24 +187,19 @@ def passage(
         values = _rows(np.asarray(source))
         times = np.arange(values.shape[1], dtype=float) * dt
     if kind == 'first-passage':
-        return _first_passage(values, times, threshold, target, direction)
+        return _first_passage(values, times, params['threshold'], target, params['direction'])
     targets = _get_states(target)
     first = _first_hits(np.isin(values, np.asarray(targets, dtype=float)))
     reached = values[np.arange(values.shape[0]), np.maximum(first, 0)]
     probabilities = np.asarray([np.mean((first >= 0) & (reached == state)) for state in targets], dtype=float)
-    return PassageResult(values, times, hitting_probabilities=probabilities)
+    return PassageResult(hitting_probabilities=probabilities)
 
 
-def _check(
-    kind: str,
-    *,
-    threshold: float | None,
-    target: Sequence[float] | None,
-    origin: Sequence[float] | None,
-    lag: int,
-    dt: float,
-) -> None:
-    """Raise an error for a missing set of a kind, or a lag or step not positive."""
+def _check(kind: str, params: dict[str, Any]) -> None:
+    """Raise an error for a missing set, an unknown direction, or a bad lag or step."""
+    threshold, target, origin = params.get('threshold'), params.get('target'), params.get('origin')
+    lag, dt = params.get('lag', 1), params.get('dt', 1.0)
+    _check_choice('passage', 'direction', params.get('direction', 'up'), DIRECTIONS)
     if kind == 'first-passage' and threshold is None and target is None:
         error_msg = 'passage needs a threshold or the target states that end the passage.'
         raise AnalysisError(error_msg)
@@ -277,7 +219,7 @@ def _returns(values: Array, times: Array, level: float) -> PassageResult:
     signs = np.sign(values - level)
     crossing = np.concatenate([[False], signs[1:] * signs[:-1] < 0])
     returns = np.flatnonzero((signs == 0) | crossing)
-    return PassageResult(values, times, return_times=np.diff(times[returns]))
+    return PassageResult(return_times=np.diff(times[returns]))
 
 
 def _first_passage(
@@ -297,7 +239,7 @@ def _first_passage(
         hits = values <= level
     first = _first_hits(hits)
     passage_times = np.where(first >= 0, times[np.maximum(first, 0)] - times[0], np.nan)
-    return PassageResult(values, times, passage_times=passage_times)
+    return PassageResult(passage_times=passage_times)
 
 
 def _get_states(states: Sequence[float] | None) -> list[float]:
@@ -371,7 +313,7 @@ def _mean_passage_times(matrix: Array, kind: str, step: float) -> PassageResult:
 
     Returns:
         result:
-            The matrix and the mean times of the kind.
+            The mean times of the kind.
 
     Raises:
         AnalysisError:
@@ -383,11 +325,11 @@ def _mean_passage_times(matrix: Array, kind: str, step: float) -> PassageResult:
         raise AnalysisError(error_msg)
     returns = np.asarray(chain.recurrence_times('mean'), dtype=float) * step
     if kind == 'mean-return-times':
-        return PassageResult(matrix=matrix, mean_return_times=returns)
+        return PassageResult(mean_return_times=returns)
     columns = [np.asarray(chain.first_passage_times_to('mean', [state]), dtype=float) for state in range(len(matrix))]
     times = np.column_stack(columns) * step
     np.fill_diagonal(times, returns)
-    return PassageResult(matrix=matrix, mean_first_passage_matrix=times)
+    return PassageResult(mean_first_passage_matrix=times)
 
 
 def _rows(paths: npt.ArrayLike) -> Array:
