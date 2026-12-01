@@ -53,7 +53,7 @@ class CoalitionPatronElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.econophysics import CoalitionPatronElement
-        >>> CoalitionPatronElement('patrons', n_members=3).size
+        >>> CoalitionPatronElement('patrons', n_members=3).n_members
         3
     """
 

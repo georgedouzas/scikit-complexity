@@ -75,7 +75,7 @@ class Mark0FirmElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import Mark0FirmElement
-        >>> Mark0FirmElement('firms', n_members=3).size
+        >>> Mark0FirmElement('firms', n_members=3).n_members
         3
     """
 

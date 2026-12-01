@@ -79,7 +79,7 @@ class GuruTraderElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.finance import GuruTraderElement
-        >>> GuruTraderElement('traders', n_members=3).size
+        >>> GuruTraderElement('traders', n_members=3).n_members
         3
     """
 

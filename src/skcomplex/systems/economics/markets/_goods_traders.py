@@ -62,7 +62,7 @@ class GoodsTraderElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import GoodsTraderElement
-        >>> GoodsTraderElement('traders', sugar=5.0, n_members=4).size
+        >>> GoodsTraderElement('traders', sugar=5.0, n_members=4).n_members
         4
     """
 

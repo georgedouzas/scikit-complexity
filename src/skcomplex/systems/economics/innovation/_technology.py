@@ -61,7 +61,7 @@ class PartElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.innovation import PartElement
-        >>> PartElement('components', cost=0.5, n_members=5).size
+        >>> PartElement('components', cost=0.5, n_members=5).n_members
         5
     """
 
@@ -318,7 +318,7 @@ class TechnologyElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.innovation import TechnologyElement
-        >>> TechnologyElement('technologies', arity=[2, 0, 0], table=[7, 0, 1], n_members=3).size
+        >>> TechnologyElement('technologies', arity=[2, 0, 0], table=[7, 0, 1], n_members=3).n_members
         3
     """
 

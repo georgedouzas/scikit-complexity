@@ -103,7 +103,7 @@ class BoidElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import BoidElement
-        >>> BoidElement('flock', x=5.0, y=5.0, values={"x'": 1.0, "y'": 0.0}, n_members=10).size
+        >>> BoidElement('flock', x=5.0, y=5.0, values={"x'": 1.0, "y'": 0.0}, n_members=10).n_members
         10
     """
 
@@ -214,7 +214,7 @@ class SpatialBoidElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import SpatialBoidElement
-        >>> SpatialBoidElement('flock', n_members=10).size
+        >>> SpatialBoidElement('flock', n_members=10).n_members
         10
     """
 

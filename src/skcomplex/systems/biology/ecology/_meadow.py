@@ -57,7 +57,7 @@ class CowElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import CowElement
-        >>> CowElement('cows', n_members=10).size
+        >>> CowElement('cows', n_members=10).n_members
         10
     """
 
@@ -110,7 +110,7 @@ class PastureElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import PastureElement
-        >>> PastureElement('pasture', growth=0.1, n_members=4).size
+        >>> PastureElement('pasture', growth=0.1, n_members=4).n_members
         4
     """
 

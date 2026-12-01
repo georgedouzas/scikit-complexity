@@ -61,7 +61,7 @@ class ProgramMemberElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import ProgramMemberElement
-        >>> ProgramMemberElement('farms', acres=10.0, n_members=3).size
+        >>> ProgramMemberElement('farms', acres=10.0, n_members=3).n_members
         3
     """
 

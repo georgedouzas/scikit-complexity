@@ -15,7 +15,7 @@ def test_heterogeneous_mean_field_threshold():
     weights = degrees**-2.5 / np.sum(degrees**-2.5)
     threshold = (degrees @ weights) / (degrees**2 @ weights)
     classes = HeterogeneousMeanFieldSISSystem(lam=0.5 * threshold).prepare().system_.elements[0]
-    assert classes.size == degrees.size
+    assert classes.n_members == degrees.size
     np.testing.assert_allclose(classes.k, degrees)
     np.testing.assert_allclose(classes.P, weights)
     below = _run_until(HeterogeneousMeanFieldSISSystem(lam=0.5 * threshold), 100, dt=1.0)

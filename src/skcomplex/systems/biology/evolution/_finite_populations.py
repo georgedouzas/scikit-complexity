@@ -83,7 +83,7 @@ class ClimberElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import ClimberElement
-        >>> ClimberElement('climbers', n_members=10).size
+        >>> ClimberElement('climbers', n_members=10).n_members
         10
     """
 
@@ -167,7 +167,7 @@ class IndividualElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import IndividualElement
-        >>> IndividualElement('population', trait=0.0, n_members=10).size
+        >>> IndividualElement('population', trait=0.0, n_members=10).n_members
         10
     """
 

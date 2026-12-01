@@ -75,7 +75,7 @@ class CustomerElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import CustomerElement
-        >>> CustomerElement('customers', s1=0.5, s2=0.5, n_members=10).size
+        >>> CustomerElement('customers', s1=0.5, s2=0.5, n_members=10).n_members
         10
     """
 
@@ -210,7 +210,7 @@ class ProductElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import ProductElement
-        >>> ProductElement('products', values={'node': [0, 0, 1, 1]}, n_members=4).size
+        >>> ProductElement('products', values={'node': [0, 0, 1, 1]}, n_members=4).n_members
         4
     """
 

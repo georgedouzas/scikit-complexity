@@ -78,7 +78,7 @@ class MotoristElement(Element):
 
     Examples:
         >>> from skcomplex.systems.engineering.traffic import MotoristElement
-        >>> MotoristElement('cars', x=[0.0, 10.0, 20.0], n_members=3).size
+        >>> MotoristElement('cars', x=[0.0, 10.0, 20.0], n_members=3).n_members
         3
     """
 
@@ -219,7 +219,7 @@ class DriverElement(Element):
 
     Examples:
         >>> from skcomplex.systems.engineering.traffic import DriverElement
-        >>> DriverElement('drivers', values={'x': [0.0, 10.0], 'y': 0.5}, n_members=2).size
+        >>> DriverElement('drivers', values={'x': [0.0, 10.0], 'y': 0.5}, n_members=2).n_members
         2
     """
 

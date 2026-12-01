@@ -285,8 +285,8 @@ class SimplicialContagionSystem(BaseSystem):
         triples = math.comb(self.n_nodes - 1, TRIANGLE - 1)
         triangles = min(self.mean_triangles / triples, 1.0)
         links = min(max(self.mean_degree - 2 * self.mean_triangles, 0.0) / pairs, 1.0)
-        rng = check_random_state(self.random_state)
-        graph, hyperedges = self._get_simplicial_complex(self.n_nodes, links, triangles, rng)
+        structure, rng = check_random_state(self.random_state).spawn(2)
+        graph, hyperedges = self._get_simplicial_complex(self.n_nodes, links, triangles, structure)
         sizes = [len(members) for members in hyperedges]
         degree = max(PAIR * sizes.count(PAIR) / self.n_nodes, 1.0)
         shared = max(TRIANGLE * sizes.count(TRIANGLE) / self.n_nodes, 1.0)

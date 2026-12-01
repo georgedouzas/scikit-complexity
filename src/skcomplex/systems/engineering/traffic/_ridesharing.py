@@ -104,7 +104,7 @@ class CabElement(Element):
 
     Examples:
         >>> from skcomplex.systems.engineering.traffic import CabElement
-        >>> CabElement('cabs', n_members=3).size
+        >>> CabElement('cabs', n_members=3).n_members
         3
     """
 
@@ -287,7 +287,7 @@ class RiderElement(Element):
 
     Examples:
         >>> from skcomplex.systems.engineering.traffic import RiderElement
-        >>> RiderElement('riders', money=50.0, n_members=2).size
+        >>> RiderElement('riders', money=50.0, n_members=2).n_members
         2
     """
 

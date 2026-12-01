@@ -55,7 +55,7 @@ class AdaptiveTraderElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import AdaptiveTraderElement
-        >>> AdaptiveTraderElement('buyers', value=120.0, n_members=3).size
+        >>> AdaptiveTraderElement('buyers', value=120.0, n_members=3).n_members
         3
     """
 

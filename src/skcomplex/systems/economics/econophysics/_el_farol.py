@@ -128,7 +128,7 @@ class PredictorPoolElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.econophysics import PredictorPoolElement
-        >>> PredictorPoolElement('pool', n_members=1).size
+        >>> PredictorPoolElement('pool', n_members=1).n_members
         1
     """
 
@@ -261,7 +261,7 @@ class PatronElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.econophysics import PatronElement
-        >>> PatronElement('patrons', predictors=7, n_members=100).size
+        >>> PatronElement('patrons', predictors=7, n_members=100).n_members
         100
     """
 

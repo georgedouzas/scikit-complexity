@@ -94,7 +94,7 @@ class BartererElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import BartererElement
-        >>> BartererElement('barterers', chocolate=[8.0, 2.0], n_members=2).size
+        >>> BartererElement('barterers', chocolate=[8.0, 2.0], n_members=2).n_members
         2
     """
 

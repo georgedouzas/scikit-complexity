@@ -125,7 +125,7 @@ class FarmerElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.resources import FarmerElement
-        >>> FarmerElement('farmers', n_members=10).size
+        >>> FarmerElement('farmers', n_members=10).n_members
         10
     """
 

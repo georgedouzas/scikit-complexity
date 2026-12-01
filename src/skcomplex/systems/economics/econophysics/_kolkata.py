@@ -63,7 +63,7 @@ class DinerElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.econophysics import DinerElement
-        >>> DinerElement('diners', n_members=10).size
+        >>> DinerElement('diners', n_members=10).n_members
         10
     """
 

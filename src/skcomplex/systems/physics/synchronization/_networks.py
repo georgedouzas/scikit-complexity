@@ -318,8 +318,14 @@ class KuramotoOnNetworksSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = check_random_state(self.random_state)
-        space = KuramotoOnNetworksSystem._get_network(self.network, self.n_oscillators, self.degree, self.rewiring, rng)
+        structure, rng = check_random_state(self.random_state).spawn(2)
+        space = KuramotoOnNetworksSystem._get_network(
+            self.network,
+            self.n_oscillators,
+            self.degree,
+            self.rewiring,
+            structure,
+        )
         mean_degree = 2 * space.graph.number_of_edges() / self.n_oscillators
         oscillators = NodeOscillatorElement(
             'oscillators',
@@ -438,8 +444,8 @@ class CoupledMapLatticesOnNetworksSystem(BaseSystem):
                 The network is unknown.
         """
         super()._prepare(context)
-        rng = check_random_state(self.random_state)
-        space = KuramotoOnNetworksSystem._get_network(self.network, self.n_nodes, self.degree, self.rewiring, rng)
+        structure, rng = check_random_state(self.random_state).spawn(2)
+        space = KuramotoOnNetworksSystem._get_network(self.network, self.n_nodes, self.degree, self.rewiring, structure)
         maps = LogisticNodeElement(
             'maps',
             x=rng.uniform(0.0, 1.0, self.n_nodes),

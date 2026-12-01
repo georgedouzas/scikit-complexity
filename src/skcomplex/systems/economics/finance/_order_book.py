@@ -119,7 +119,7 @@ class StockTraderElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.finance import StockTraderElement
-        >>> StockTraderElement('traders', strategy=1.0, n_members=4).size
+        >>> StockTraderElement('traders', strategy=1.0, n_members=4).n_members
         4
     """
 

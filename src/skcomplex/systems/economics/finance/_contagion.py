@@ -59,7 +59,7 @@ class InterbankElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.finance import InterbankElement
-        >>> InterbankElement('banks', h=[1.0, 0.0, 0.0], n_members=3).size
+        >>> InterbankElement('banks', h=[1.0, 0.0, 0.0], n_members=3).n_members
         3
     """
 

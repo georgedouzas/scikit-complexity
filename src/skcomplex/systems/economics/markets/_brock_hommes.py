@@ -64,7 +64,7 @@ class HeuristicTraderElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import HeuristicTraderElement
-        >>> HeuristicTraderElement('traders', predictor=1.0, n_members=10).size
+        >>> HeuristicTraderElement('traders', predictor=1.0, n_members=10).n_members
         10
     """
 

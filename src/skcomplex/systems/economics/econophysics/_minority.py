@@ -93,7 +93,7 @@ class MinorityPlayerElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.econophysics import MinorityPlayerElement
-        >>> MinorityPlayerElement('players', first=3, second=5, n_members=11).size
+        >>> MinorityPlayerElement('players', first=3, second=5, n_members=11).n_members
         11
     """
 

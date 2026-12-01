@@ -107,7 +107,7 @@ class PersonElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import PersonElement
-        >>> PersonElement('people', n_members=100).size
+        >>> PersonElement('people', n_members=100).n_members
         100
     """
 
@@ -188,7 +188,7 @@ class TravellerElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import TravellerElement
-        >>> TravellerElement('travellers', n_members=10).size
+        >>> TravellerElement('travellers', n_members=10).n_members
         10
     """
 
@@ -255,7 +255,7 @@ class WalkerElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import WalkerElement
-        >>> WalkerElement('walkers', n_members=10).size
+        >>> WalkerElement('walkers', n_members=10).n_members
         10
     """
 

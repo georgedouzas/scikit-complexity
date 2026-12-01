@@ -58,7 +58,7 @@ class ComplexAgentElement(Element):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import ComplexAgentElement
-        >>> ComplexAgentElement('agents', configuration=5.0, spin=0.0, n_members=10).size
+        >>> ComplexAgentElement('agents', configuration=5.0, spin=0.0, n_members=10).n_members
         10
     """
 

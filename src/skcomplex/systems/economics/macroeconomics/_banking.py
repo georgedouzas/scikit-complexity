@@ -77,7 +77,7 @@ class DepositorElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import DepositorElement
-        >>> DepositorElement('customers', deposit=5.0, n_members=10).size
+        >>> DepositorElement('customers', deposit=5.0, n_members=10).n_members
         10
     """
 
@@ -137,7 +137,7 @@ class ReserveBankElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import ReserveBankElement
-        >>> ReserveBankElement('banks', reserves=10.0, n_members=3).size
+        >>> ReserveBankElement('banks', reserves=10.0, n_members=3).n_members
         3
     """
 

@@ -72,7 +72,7 @@ class EmployerElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import EmployerElement
-        >>> EmployerElement('firms', n_members=5).size
+        >>> EmployerElement('firms', n_members=5).n_members
         5
     """
 
@@ -164,7 +164,7 @@ class JobseekerElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import JobseekerElement
-        >>> JobseekerElement('workers', n_members=5).size
+        >>> JobseekerElement('workers', n_members=5).n_members
         5
     """
 

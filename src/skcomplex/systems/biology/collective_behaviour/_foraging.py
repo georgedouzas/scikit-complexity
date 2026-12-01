@@ -147,7 +147,7 @@ class AntElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import AntElement
-        >>> AntElement('ants', n_members=5).size
+        >>> AntElement('ants', n_members=5).n_members
         5
     """
 

@@ -92,7 +92,7 @@ class ToyTraderElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import ToyTraderElement
-        >>> ToyTraderElement('traders', n_members=3).size
+        >>> ToyTraderElement('traders', n_members=3).n_members
         3
     """
 

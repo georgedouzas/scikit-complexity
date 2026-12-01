@@ -41,7 +41,7 @@ class IntegrateAndFireOscillatorElement(Element):
 
     Examples:
         >>> from skcomplex.systems.physics.synchronization import IntegrateAndFireOscillatorElement
-        >>> IntegrateAndFireOscillatorElement('oscillators', x=[0.1, 0.5], n_members=2).size
+        >>> IntegrateAndFireOscillatorElement('oscillators', x=[0.1, 0.5], n_members=2).n_members
         2
     """
 

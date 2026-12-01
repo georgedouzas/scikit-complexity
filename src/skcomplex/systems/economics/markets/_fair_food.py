@@ -86,7 +86,7 @@ class ConsumerElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import ConsumerElement
-        >>> ConsumerElement('consumers', ethics=0.5, n_members=4).size
+        >>> ConsumerElement('consumers', ethics=0.5, n_members=4).n_members
         4
     """
 

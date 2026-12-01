@@ -158,7 +158,7 @@ class ResidentElement(Element):
 
     Examples:
         >>> from skcomplex.systems.social.organizations import ResidentElement
-        >>> ResidentElement('residents', n_members=10).size
+        >>> ResidentElement('residents', n_members=10).n_members
         10
     """
 

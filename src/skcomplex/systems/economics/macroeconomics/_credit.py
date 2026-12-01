@@ -104,7 +104,7 @@ class FirmElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import FirmElement
-        >>> FirmElement('firms', net_worth=5.0, n_members=10).size
+        >>> FirmElement('firms', net_worth=5.0, n_members=10).n_members
         10
     """
 
@@ -197,7 +197,7 @@ class LenderElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import LenderElement
-        >>> LenderElement('banks', equity=100.0, n_members=5).size
+        >>> LenderElement('banks', equity=100.0, n_members=5).n_members
         5
     """
 

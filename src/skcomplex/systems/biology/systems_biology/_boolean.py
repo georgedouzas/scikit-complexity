@@ -331,7 +331,7 @@ class RandomBooleanNetworkSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import RandomBooleanNetworkSystem
         >>> nodes = RandomBooleanNetworkSystem(10, 3).prepare().system_.elements[0]
-        >>> nodes.size, len(nodes.table[0])
+        >>> nodes.n_members, len(nodes.table[0])
         (10, 8)
     """
 

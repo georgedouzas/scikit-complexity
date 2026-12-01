@@ -47,7 +47,7 @@ class CombinatorialEntityElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.innovation import CombinatorialEntityElement
-        >>> CombinatorialEntityElement('entities', n_members=3).size
+        >>> CombinatorialEntityElement('entities', n_members=3).n_members
         3
     """
 

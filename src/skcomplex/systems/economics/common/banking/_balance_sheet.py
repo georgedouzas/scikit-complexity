@@ -56,7 +56,7 @@ class BalanceSheetElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.finance import BalanceSheetElement
-        >>> BalanceSheetElement('banks', equity=4.0, n_members=3).size
+        >>> BalanceSheetElement('banks', equity=4.0, n_members=3).n_members
         3
     """
 

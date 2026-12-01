@@ -52,7 +52,7 @@ class SecurityAgentsElement(ActivityDensityElement):
 
     Examples:
         >>> from skcomplex.systems.social.crowds import SecurityAgentsElement
-        >>> SecurityAgentsElement('security', share=[0.5, 0.3, 0.2], n_members=3).size
+        >>> SecurityAgentsElement('security', share=[0.5, 0.3, 0.2], n_members=3).n_members
         3
     """
 

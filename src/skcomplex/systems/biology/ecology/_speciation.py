@@ -44,7 +44,7 @@ class OrganismElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import OrganismElement
-        >>> OrganismElement('community', species=0.0, n_members=10).size
+        >>> OrganismElement('community', species=0.0, n_members=10).n_members
         10
     """
 

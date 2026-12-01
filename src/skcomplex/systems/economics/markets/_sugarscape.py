@@ -75,7 +75,7 @@ class ForagerElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import ForagerElement
-        >>> ForagerElement('foragers', vision=2.0, n_members=3).size
+        >>> ForagerElement('foragers', vision=2.0, n_members=3).n_members
         3
     """
 
@@ -136,7 +136,7 @@ class SugarPatchElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import SugarPatchElement
-        >>> SugarPatchElement('patches', capacity=2.0, n_members=4).size
+        >>> SugarPatchElement('patches', capacity=2.0, n_members=4).n_members
         4
     """
 

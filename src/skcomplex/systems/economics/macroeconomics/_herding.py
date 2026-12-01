@@ -47,7 +47,7 @@ class HerdingAgentElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import HerdingAgentElement
-        >>> HerdingAgentElement('agents', x=[1.0, 2.0, 3.0], n_members=3).size
+        >>> HerdingAgentElement('agents', x=[1.0, 2.0, 3.0], n_members=3).n_members
         3
     """
 

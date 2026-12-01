@@ -85,7 +85,7 @@ class ShopperElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import ShopperElement
-        >>> ShopperElement('shoppers', wanted=3, n_members=5).size
+        >>> ShopperElement('shoppers', wanted=3, n_members=5).n_members
         5
     """
 
@@ -202,7 +202,7 @@ class StallElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import StallElement
-        >>> StallElement('stalls', stall=[0, 1, 2], n_members=3).size
+        >>> StallElement('stalls', stall=[0, 1, 2], n_members=3).n_members
         3
     """
 

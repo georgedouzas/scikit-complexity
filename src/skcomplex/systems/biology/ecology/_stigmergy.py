@@ -172,7 +172,7 @@ class ForagerElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import StigmergicPreyElement
-        >>> StigmergicPreyElement('prey', n_members=10).size
+        >>> StigmergicPreyElement('prey', n_members=10).n_members
         10
     """
 
@@ -328,7 +328,7 @@ class StigmergicPreyElement(ForagerElement):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import StigmergicPreyElement
-        >>> StigmergicPreyElement('sheep', n_members=40).size
+        >>> StigmergicPreyElement('sheep', n_members=40).n_members
         40
     """
 
@@ -370,7 +370,7 @@ class PlantElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import PlantElement
-        >>> PlantElement('plants', n_members=100).size
+        >>> PlantElement('plants', n_members=100).n_members
         100
     """
 

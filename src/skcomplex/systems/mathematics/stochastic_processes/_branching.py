@@ -45,7 +45,7 @@ class IndividualElement(Element):
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import IndividualElement
-        >>> IndividualElement('population', n_members=10).size
+        >>> IndividualElement('population', n_members=10).n_members
         10
     """
 

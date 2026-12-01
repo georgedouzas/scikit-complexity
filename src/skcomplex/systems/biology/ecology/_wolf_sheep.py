@@ -66,7 +66,7 @@ class GrassElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import GrassElement
-        >>> GrassElement('grass', grown=1.0, n_members=4).size
+        >>> GrassElement('grass', grown=1.0, n_members=4).n_members
         4
     """
 
@@ -186,7 +186,7 @@ class SheepElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import SheepElement
-        >>> SheepElement('sheep', n_members=100).size
+        >>> SheepElement('sheep', n_members=100).n_members
         100
     """
 
@@ -252,7 +252,7 @@ class WolfElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import WolfElement
-        >>> WolfElement('wolves', n_members=25).size
+        >>> WolfElement('wolves', n_members=25).n_members
         25
     """
 

@@ -71,7 +71,7 @@ class IdealGasSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
         >>> gas = IdealGasSystem(1000, random_state=0).prepare().system_.elements[0]
-        >>> gas.label, type(gas).__name__, gas.size
+        >>> gas.label, type(gas).__name__, gas.n_members
         ('gas', 'GasMoleculeElement', 1000)
     """
 

@@ -45,4 +45,4 @@ def test_continuum_percolation_threshold() -> None:
 def test_continuum_percolation_number_of_disks() -> None:
     """Test that the number of disks gives the filling factor."""
     disks = ContinuumPercolationSystem(1.2, side=60.0, radius=1.0, random_state=0).prepare().system_.elements[0]
-    assert abs(disks.size * np.pi / 60.0**2 - 1.2) < 1e-3
+    assert abs(disks.n_members * np.pi / 60.0**2 - 1.2) < 1e-3

@@ -66,7 +66,7 @@ class ImmunizingDegreeClassElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import ImmunizingDegreeClassElement
-        >>> ImmunizingDegreeClassElement('network', k=[1.0, 2.0, 3.0], P=[0.5, 0.3, 0.2], n_members=3).size
+        >>> ImmunizingDegreeClassElement('network', k=[1.0, 2.0, 3.0], P=[0.5, 0.3, 0.2], n_members=3).n_members
         3
     """
 

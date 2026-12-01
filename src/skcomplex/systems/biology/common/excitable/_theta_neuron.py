@@ -40,7 +40,7 @@ class ThetaNeuronElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import ThetaNeuronElement
-        >>> ThetaNeuronElement('neurons', eta=0.5, n_members=10).size
+        >>> ThetaNeuronElement('neurons', eta=0.5, n_members=10).n_members
         10
     """
 

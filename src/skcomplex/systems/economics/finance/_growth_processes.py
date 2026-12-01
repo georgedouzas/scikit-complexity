@@ -60,7 +60,7 @@ class GibratFirmElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.finance import GibratFirmElement
-        >>> GibratFirmElement('firms', mu=1.0, n_members=10).size
+        >>> GibratFirmElement('firms', mu=1.0, n_members=10).n_members
         10
     """
 
@@ -125,7 +125,7 @@ class KestenFirmElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.finance import KestenFirmElement
-        >>> KestenFirmElement('firms', b_high=2.0, n_members=10).size
+        >>> KestenFirmElement('firms', b_high=2.0, n_members=10).n_members
         10
     """
 

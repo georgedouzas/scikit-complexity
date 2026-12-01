@@ -84,7 +84,7 @@ class HerderElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.resources import HerderElement
-        >>> HerderElement('herders', n_members=5).size
+        >>> HerderElement('herders', n_members=5).n_members
         5
     """
 
@@ -143,7 +143,7 @@ class CowElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.resources import CowElement
-        >>> CowElement('cows', energy=4.0, n_members=3).size
+        >>> CowElement('cows', energy=4.0, n_members=3).n_members
         3
     """
 
@@ -209,7 +209,7 @@ class PastureElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.resources import PastureElement
-        >>> PastureElement('meadow', capacity=2.0, n_members=4).size
+        >>> PastureElement('meadow', capacity=2.0, n_members=4).n_members
         4
     """
 

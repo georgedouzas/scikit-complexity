@@ -251,7 +251,7 @@ class SwarmRobotElement(Element):
 
     Examples:
         >>> from skcomplex.systems.engineering.robotics import SwarmRobotElement
-        >>> SwarmRobotElement('robots', values={'x': [1.0, 2.0], 'y': 1.0}, n_members=2).size
+        >>> SwarmRobotElement('robots', values={'x': [1.0, 2.0], 'y': 1.0}, n_members=2).n_members
         2
     """
 

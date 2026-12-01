@@ -82,7 +82,7 @@ class HouseholdElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.innovation import HouseholdElement
-        >>> HouseholdElement('households', threshold=1.5, n_members=4).size
+        >>> HouseholdElement('households', threshold=1.5, n_members=4).n_members
         4
     """
 

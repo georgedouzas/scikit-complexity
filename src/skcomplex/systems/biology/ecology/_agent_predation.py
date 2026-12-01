@@ -67,7 +67,7 @@ class PredatorElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import PredatorElement
-        >>> PredatorElement('foxes', n_members=50).size
+        >>> PredatorElement('foxes', n_members=50).n_members
         50
     """
 
@@ -124,7 +124,7 @@ class PreyElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import PreyElement
-        >>> PreyElement('rabbits', n_members=200).size
+        >>> PreyElement('rabbits', n_members=200).n_members
         200
     """
 

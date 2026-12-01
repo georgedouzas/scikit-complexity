@@ -53,7 +53,7 @@ class DuopolistElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import DuopolistElement
-        >>> DuopolistElement('firms', output=[100.0, 100.0], n_members=2).size
+        >>> DuopolistElement('firms', output=[100.0, 100.0], n_members=2).n_members
         2
     """
 

@@ -86,7 +86,7 @@ class InvestingFirmElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import InvestingFirmElement
-        >>> InvestingFirmElement('firms', gamma=1.2, n_members=10).size
+        >>> InvestingFirmElement('firms', gamma=1.2, n_members=10).n_members
         10
     """
 

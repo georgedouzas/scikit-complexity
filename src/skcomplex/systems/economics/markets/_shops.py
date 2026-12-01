@@ -298,7 +298,7 @@ class ResidentElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import ResidentElement
-        >>> ResidentElement('shoppers', online=1.0, n_members=3).size
+        >>> ResidentElement('shoppers', online=1.0, n_members=3).n_members
         3
     """
 
@@ -405,7 +405,7 @@ class StoreElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import StoreElement
-        >>> StoreElement('shops', price=10.0, n_members=4).size
+        >>> StoreElement('shops', price=10.0, n_members=4).n_members
         4
     """
 

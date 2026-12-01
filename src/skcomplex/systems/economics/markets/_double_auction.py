@@ -76,7 +76,7 @@ class ZeroIntelligenceBuyerElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import ZeroIntelligenceBuyerElement
-        >>> ZeroIntelligenceBuyerElement('buyers', value=100.0, n_members=5).size
+        >>> ZeroIntelligenceBuyerElement('buyers', value=100.0, n_members=5).n_members
         5
     """
 
@@ -149,7 +149,7 @@ class ZeroIntelligenceSellerElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import ZeroIntelligenceSellerElement
-        >>> ZeroIntelligenceSellerElement('sellers', value=50.0, n_members=5).size
+        >>> ZeroIntelligenceSellerElement('sellers', value=50.0, n_members=5).n_members
         5
     """
 

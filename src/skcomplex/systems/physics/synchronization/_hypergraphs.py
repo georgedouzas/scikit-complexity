@@ -191,8 +191,8 @@ class HypergraphKuramotoSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        rng = check_random_state(self.random_state)
-        hypergraph = self._get_simplices(self.n_oscillators, self.links, self.triangles, rng)
+        structure, rng = check_random_state(self.random_state).spawn(2)
+        hypergraph = self._get_simplices(self.n_oscillators, self.links, self.triangles, structure)
         space = NetworkSpace(nx.complete_graph(self.n_oscillators), hyperedges=hypergraph)
         sizes = [len(members) for members in hypergraph.edges.members(dtype=list)]
         mean_links = max(PAIR * sizes.count(PAIR) / self.n_oscillators, 1.0)

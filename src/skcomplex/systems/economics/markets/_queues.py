@@ -57,7 +57,7 @@ class CarElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import CarElement
-        >>> CarElement('cars', n_members=1).size
+        >>> CarElement('cars', n_members=1).n_members
         1
     """
 
@@ -88,7 +88,7 @@ class WasherElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import WasherElement
-        >>> WasherElement('workers', n_members=4).size
+        >>> WasherElement('workers', n_members=4).n_members
         4
     """
 
@@ -207,7 +207,7 @@ class TillElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import TillElement
-        >>> TillElement('till', n_members=1).size
+        >>> TillElement('till', n_members=1).n_members
         1
     """
 

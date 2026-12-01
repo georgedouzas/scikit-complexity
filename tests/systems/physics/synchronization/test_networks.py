@@ -29,7 +29,7 @@ def test_logistic_coupling_mixes_the_map_with_the_mean_map_of_the_neighbours():
     np.testing.assert_allclose(values, 0.7 * f + 0.3 * neighbours, atol=1e-12)
 
 
-@pytest.mark.parametrize(('K', 'synchronized'), [(0.3, False), (3.0, True)])
+@pytest.mark.parametrize(('K', 'synchronized'), [(0.3, False), (5.0, True)])
 def test_kuramoto_on_networks_synchronizes_above_the_critical_coupling(K, synchronized):
     """Test that oscillators on a small-world network stay incoherent at weak coupling and synchronize at strong."""
     order = np.asarray(

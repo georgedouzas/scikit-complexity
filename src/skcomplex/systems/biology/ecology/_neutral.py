@@ -35,7 +35,7 @@ class NeutralSpeciesElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import NeutralSpeciesElement
-        >>> NeutralSpeciesElement('trees', n_members=50).size
+        >>> NeutralSpeciesElement('trees', n_members=50).n_members
         50
     """
 

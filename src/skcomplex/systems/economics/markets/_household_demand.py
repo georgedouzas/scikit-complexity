@@ -69,7 +69,7 @@ class BudgetHouseholdElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import BudgetHouseholdElement
-        >>> BudgetHouseholdElement('households', budget=[50.0, 150.0], n_members=2).size
+        >>> BudgetHouseholdElement('households', budget=[50.0, 150.0], n_members=2).n_members
         2
     """
 

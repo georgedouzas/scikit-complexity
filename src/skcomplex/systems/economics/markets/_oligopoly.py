@@ -322,7 +322,7 @@ class PricingFirmElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import PricingFirmElement
-        >>> PricingFirmElement('firms', n_members=2).size
+        >>> PricingFirmElement('firms', n_members=2).n_members
         2
     """
 

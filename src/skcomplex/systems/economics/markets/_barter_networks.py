@@ -82,7 +82,7 @@ class BarterTraderElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import BarterTraderElement
-        >>> BarterTraderElement('traders', n_members=4).size
+        >>> BarterTraderElement('traders', n_members=4).n_members
         4
     """
 

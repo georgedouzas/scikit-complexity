@@ -141,7 +141,7 @@ class NetworkWalkerElement(Element):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import NetworkWalkerElement
-        >>> NetworkWalkerElement('walkers', n_members=5).size
+        >>> NetworkWalkerElement('walkers', n_members=5).n_members
         5
     """
 

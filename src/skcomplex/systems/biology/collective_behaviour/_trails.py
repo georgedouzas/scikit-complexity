@@ -156,7 +156,7 @@ class WalkerElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import WalkerElement
-        >>> WalkerElement('walkers', n_members=4).size
+        >>> WalkerElement('walkers', n_members=4).n_members
         4
     """
 

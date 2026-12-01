@@ -96,7 +96,7 @@ class CentralBankElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import CentralBankElement
-        >>> CentralBankElement('bank', n_members=1).size
+        >>> CentralBankElement('bank', n_members=1).n_members
         1
     """
 
@@ -311,7 +311,7 @@ class SettlerElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import SettlerElement
-        >>> SettlerElement('people', n_members=3).size
+        >>> SettlerElement('people', n_members=3).n_members
         3
     """
 
@@ -577,7 +577,7 @@ class BusinessElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import BusinessElement
-        >>> BusinessElement('businesses', n_members=2).size
+        >>> BusinessElement('businesses', n_members=2).n_members
         2
     """
 

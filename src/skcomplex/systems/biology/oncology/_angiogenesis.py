@@ -142,7 +142,7 @@ class SproutElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import SproutElement
-        >>> SproutElement('sprouts', n_members=2).size
+        >>> SproutElement('sprouts', n_members=2).n_members
         2
     """
 
@@ -225,7 +225,7 @@ class TumourCellElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import TumourCellElement
-        >>> TumourCellElement('tumour', n_members=3).size
+        >>> TumourCellElement('tumour', n_members=3).n_members
         3
     """
 
@@ -289,7 +289,7 @@ class VesselElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import VesselElement
-        >>> VesselElement('vessels', n_members=2).size
+        >>> VesselElement('vessels', n_members=2).n_members
         2
     """
 

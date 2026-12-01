@@ -55,7 +55,7 @@ class DegreeClassElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import DegreeClassElement
-        >>> DegreeClassElement('network', k=[1.0, 2.0], P=[0.5, 0.5], n_members=2).size
+        >>> DegreeClassElement('network', k=[1.0, 2.0], P=[0.5, 0.5], n_members=2).n_members
         2
     """
 

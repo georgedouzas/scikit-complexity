@@ -108,7 +108,7 @@ class ShoalMemberElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import ShoalMemberElement
-        >>> ShoalMemberElement('shoal', values={'x': 5.0, 'y': 5.0}, n_members=10).size
+        >>> ShoalMemberElement('shoal', values={'x': 5.0, 'y': 5.0}, n_members=10).n_members
         10
     """
 

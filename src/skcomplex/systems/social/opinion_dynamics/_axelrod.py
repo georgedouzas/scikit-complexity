@@ -65,7 +65,7 @@ class VillageElement(Element):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import VillageElement
-        >>> VillageElement('villages', culture=0, features=3, traits=5, n_members=4).size
+        >>> VillageElement('villages', culture=0, features=3, traits=5, n_members=4).n_members
         4
     """
 

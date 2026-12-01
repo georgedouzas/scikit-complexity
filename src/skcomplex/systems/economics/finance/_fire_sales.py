@@ -53,7 +53,7 @@ class MarketAssetElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.finance import MarketAssetElement
-        >>> MarketAssetElement('assets', n_members=4).size
+        >>> MarketAssetElement('assets', n_members=4).n_members
         4
     """
 

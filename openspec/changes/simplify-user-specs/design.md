@@ -1239,18 +1239,19 @@ future cases.
 - **Random state (7.3.3, second shared step).** `check_random_state` of `core/types.py`, the lowest module every layer
   reads, normalises every random state as scikit-learn does: a generator is returned as it is, and a seed or `None`
   starts `np.random.default_rng`. It replaced every `np.random.default_rng` of a `random_state` in the library, by
-  script, so the numbers of a seed did not change. `get_seeds` of the experiments and the run generator of the
-  solvers spawn their children from it, which gives the same seeds as the `np.random.SeedSequence` they used. Every
-  public `random_state` takes `int | np.random.Generator | None`, and its docstring says a seed or a generator.
-  NetworkX, SciPy, SALib and XGI take a generator too, so the library passes a random state to them as it is. The
-  private functions that take the integer seeds `get_seeds` gives, for Optuna, JAX and ReservoirPy, keep `int`. The
-  systems that seeded a second stream with `random_state + 1`, or read the seed as a number, now draw both from
-  one generator. The generator that rules read is `system.random_state` on `SystemView` and `SystemViewProtocol`, the
-  function of a `Call(random=True)` receives the keyword `random_state`, `RunState` holds `random_state`, solvers set
-  `random_state_`, and `pairs` takes `random_state`. Positional arguments of user functions, such as the generator a
-  waiting-time sampler or a matching rule receives, are named `random_state` in the docs, and local variables named
-  `rng` stay. The model seeds of fitness landscapes, such as `seed` of the NK climbers, are parameters of the model and
-  keep `np.random.default_rng`.
+  script, so the numbers of a seed did not change. `get_seeds` of the experiments and the run generator of the solvers
+  spawn their children from it, which gives the same seeds as the `np.random.SeedSequence` they used. Every public
+  `random_state` takes `int | np.random.Generator | None`, and its docstring says a seed or a generator. NetworkX,
+  SciPy, SALib and XGI take a generator too, so the library passes a random state to them as it is. The private
+  functions that take the integer seeds `get_seeds` gives, for Optuna, JAX and ReservoirPy, keep `int`. The systems that
+  seeded a second stream with `random_state + 1`, or read the seed as a number, now draw their structure and their
+  states from two generators spawned from one, and the strong coupling of the test of `KuramotoOnNetworksSystem` rose
+  from 3 to 5, since the synchrony at 3 hung on the seed. The generator that rules read is `system.random_state` on
+  `SystemView` and `SystemViewProtocol`, the function of a `Call(random=True)` receives the keyword `random_state`,
+  `RunState` holds `random_state`, solvers set `random_state_`, and `pairs` takes `random_state`. Positional arguments
+  of user functions, such as the generator a waiting-time sampler or a matching rule receives, are named `random_state`
+  in the docs, and local variables named `rng` stay. The model seeds of fitness landscapes, such as `seed` of the NK
+  climbers, are parameters of the model and keep `np.random.default_rng`.
 
 ## Audit for the scikit-learn way (task 7.1)
 
