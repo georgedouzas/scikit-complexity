@@ -9,8 +9,9 @@ import logging
 import logging.handlers
 import queue
 import warnings
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 
@@ -19,19 +20,18 @@ from ..engine.problems import CascadeRecord
 from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
 from ..types import Array
-from ._base import _check_choice, _check_settings, _read_path, _read_real, _read_series, _validate_source
+from ._base import _get_kind_params, _read_path, _read_real, _read_series, _validate_source
 from ._utils import load_module
 from .types import DataSource
 
-SETTINGS = {
-    'detect': {'threshold'},
-    'counts': {'window', 'start', 'end'},
-    'laminar-durations': {'threshold'},
-    'excursions': {'threshold'},
-    'branching': {'max_step', 'dt'},
-    'activity': set(),
+KINDS: dict[str, dict[str, object]] = {
+    'detect': {'threshold': 0.0},
+    'counts': {'window': None, 'start': 0.0, 'end': None},
+    'laminar-durations': {'threshold': 0.0},
+    'excursions': {'threshold': 0.0},
+    'branching': {'max_step': 40, 'dt': 1.0},
+    'activity': {},
 }
-KINDS = ('detect', 'counts', 'laminar-durations', 'excursions', 'branching', 'activity')
 RECORD_KINDS = ('excursions', 'activity')
 
 
@@ -39,22 +39,14 @@ RECORD_KINDS = ('excursions', 'activity')
 class EventsResult:
     """A result of `events`, the events of one series or of event times.
 
-    It holds the series it read and what the kind measures: the start, size, duration, and peak of every event, the
-    counts in windows, the laminar phases, the excursions, the activity of cascades in fast time, or the branching
-    ratio, such as the sizes 4 and 2 of the
-    two bursts of `[0, 3, 1, 0, 0, 2, 0]`. It reports the crashes of a market, the spikes of a neuron, and the floods
-    of a river.
+    It holds what the kind measures: the start, size, duration, and peak of every event, the counts in windows, the
+    laminar phases, the excursions, the activity of cascades in fast time, or the branching ratio, such as the sizes 4
+    and 2 of the two bursts of `[0, 3, 1, 0, 0, 2, 0]`. It reports the crashes of a market, the spikes of a neuron,
+    and the floods of a river.
 
     Read more in the user guide, under Analyse.
 
     Args:
-        times:
-            The time of every value, of every event for `'counts'`, or the index of every round for `'activity'`.
-
-        values:
-            The series, as one column, one column per trial for `'branching'`, the activity of every round for
-            `'activity'`, or `None` for excursions of records.
-
         labels:
             The label of the series or the state.
 
@@ -78,10 +70,13 @@ class EventsResult:
             The time between the end of every event and the start of the next.
 
         counts:
-            The number of events in every window.
+            The number of events in every window, for `'counts'`.
+
+        activity:
+            The activity of every round of every cascade in fast time, for `'activity'`.
 
         branching_ratio:
-            The branching ratio `m`, 1 at criticality.
+            The branching ratio `m`, 1 at criticality, for `'branching'`.
 
     See Also:
         events: Returns this result.
@@ -92,8 +87,6 @@ class EventsResult:
         [4.0, 2.0]
     """
 
-    times: Array | None
-    values: Array | None
     labels: list[str]
     starts: Array | None = None
     sizes: Array | None = None
@@ -102,6 +95,7 @@ class EventsResult:
     peaks: Array | None = None
     waiting_times: Array | None = None
     counts: Array | None = None
+    activity: Array | None = None
     branching_ratio: float | None = None
 
 
@@ -110,13 +104,8 @@ def events(
     source: DataSource,
     *,
     kind: str = 'detect',
+    kind_params: Mapping[str, object] | None = None,
     variables: Sequence[str] | None = None,
-    threshold: float = 0.0,
-    window: float | None = None,
-    start: float = 0.0,
-    end: float | None = None,
-    max_step: int = 40,
-    dt: float = 1.0,
 ) -> EventsResult:
     """Return the events of one series or of event times, of one kind.
 
@@ -151,34 +140,23 @@ def events(
             nothing, and raises the messages `mrestimator` logs, such as an autocorrelation time long against the
             trial, as a `RuntimeWarning`.
 
+        kind_params:
+            The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. `threshold` is
+            the value an event must exceed, or the largest absolute value of a laminar phase. `window` is the length of
+            every window of `'counts'`, `start` the start of the first window, and `end` the end of the last full
+            window, or `None` for the last event. `max_step` is the largest step `k` of the regression of the branching
+            ratio, and `dt` the duration of one of its steps.
+
         variables:
             The one variable of a trajectory to read, or `None` for the only scalar series or discrete state.
 
-        threshold:
-            The value an event must exceed, or the largest absolute value of a laminar phase.
-
-        window:
-            The length of every window of `'counts'`.
-
-        start:
-            The start of the first window.
-
-        end:
-            The end of the last full window, or `None` for the last event.
-
-        max_step:
-            The largest step `k` of the regression of the branching ratio.
-
-        dt:
-            The duration of a step of the branching ratio.
-
     Returns:
         result:
-            The values read and the events, counts, durations, excursions, or branching ratio of the kind.
+            The events, counts, durations, excursions, activity, or branching ratio of the kind.
 
     Raises:
         AnalysisError:
-            The kind is unknown, a setting the kind does not read is changed, a setting is out of range, or the source
+            The kind is unknown, a setting the kind does not read is given, a setting is out of range, or the source
             does not suit the kind.
 
     See Also:
@@ -192,21 +170,8 @@ def events(
         ([4.0, 2.0], [2.0, 1.0], [2.0])
     """
     _validate_source(events, source)
-    _check_choice('events', 'kind', kind, KINDS)
-    _check_settings(
-        events,
-        'kind',
-        SETTINGS[kind] | {'variables'},
-        kind=kind,
-        variables=variables,
-        threshold=threshold,
-        window=window,
-        start=start,
-        end=end,
-        max_step=max_step,
-        dt=dt,
-    )
-    _check(kind, window, max_step, dt)
+    params = _get_kind_params('events', kind, kind_params, KINDS)
+    _check(kind, params)
     records = _records(source)
     if records or kind == 'activity':
         return _record_events(records, kind)
@@ -217,8 +182,8 @@ def events(
             times, labels = path.times[1:], [path.label]
         else:
             times, labels = np.asarray(source, dtype=float), [name or 'events']
-        counts = _event_counts(times, float(window or 0), start, end)
-        return EventsResult(times, times[:, None], labels, counts=counts)
+        counts = _event_counts(times, float(params['window']), params['start'], params['end'])
+        return EventsResult(labels, counts=counts)
     series = _read_series(source, variables)
     if series.values.shape[1] != 1 and kind != 'branching':
         error_msg = (
@@ -228,25 +193,21 @@ def events(
         raise AnalysisError(error_msg)
     times, values, labels = np.asarray(series.times, dtype=float), series.values, series.labels
     if kind == 'excursions':
-        shapes = _excursions(np.asarray(values[:, 0], dtype=np.float64), threshold)
+        shapes = _excursions(np.asarray(values[:, 0], dtype=np.float64), params['threshold'])
         return EventsResult(
-            times,
-            values,
             labels,
             sizes=np.asarray([shape.sum() for shape in shapes], dtype=np.float64),
             durations=np.asarray([shape.size for shape in shapes], dtype=np.float64),
             shapes=shapes,
         )
     if kind == 'branching':
-        ratio = _branching_ratio(np.asarray(values, dtype=np.float64), max_step, dt)
-        return EventsResult(times, values, labels, branching_ratio=ratio)
+        ratio = _branching_ratio(np.asarray(values, dtype=np.float64), params['max_step'], params['dt'])
+        return EventsResult(labels, branching_ratio=ratio)
     array = _read_real(values[:, 0], 'values')
     if kind == 'laminar-durations':
-        return EventsResult(times, values, labels, durations=_laminar_durations(array, times, threshold))
-    starts, sizes, durations, peaks, waiting_times = _detect_events(array, times, threshold)
+        return EventsResult(labels, durations=_laminar_durations(array, times, params['threshold']))
+    starts, sizes, durations, peaks, waiting_times = _detect_events(array, times, params['threshold'])
     return EventsResult(
-        times,
-        values,
         labels,
         starts=starts,
         sizes=sizes,
@@ -322,10 +283,8 @@ def _record_events(records: Sequence[CascadeRecord], kind: str) -> EventsResult:
         raise AnalysisError(error_msg)
     if kind == 'activity':
         series = np.asarray([value for record in records for value in (0, *record.profile)], dtype=np.float64)
-        return EventsResult(np.arange(series.size, dtype=np.float64), series[:, None], ['activity'])
+        return EventsResult(['activity'], activity=series)
     return EventsResult(
-        None,
-        None,
         ['cascades'],
         sizes=np.asarray([record.size for record in records], dtype=np.float64),
         durations=np.asarray([record.duration for record in records], dtype=np.float64),
@@ -382,11 +341,11 @@ def _branching_ratio(values: Array, max_step: int, dt: float) -> float:
     return ratio
 
 
-def _check(kind: str, window: float | None, max_step: int, dt: float) -> None:
+def _check(kind: str, params: dict[str, Any]) -> None:
     """Raise an error for a window of counts or steps of branching out of range."""
-    if kind == 'counts' and (window is None or window <= 0):
-        error_msg = f'events of kind counts has window={window!r}. Give a positive window.'
+    if kind == 'counts' and (params['window'] is None or params['window'] <= 0):
+        error_msg = f"events of kind counts has window={params['window']!r}. Give a positive window in kind_params."
         raise AnalysisError(error_msg)
-    if kind == 'branching' and (max_step < 1 or dt <= 0):
-        error_msg = f'events has max_step={max_step!r} and dt={dt!r}. Use positive values.'
+    if kind == 'branching' and (params['max_step'] < 1 or params['dt'] <= 0):
+        error_msg = f"events has max_step={params['max_step']!r} and dt={params['dt']!r}. Use positive values."
         raise AnalysisError(error_msg)

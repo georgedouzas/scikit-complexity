@@ -13,16 +13,15 @@ from scipy import optimize
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..errors import AnalysisError
 from ..types import Array
-from ._base import _check_choice, _check_settings, _validate_source
+from ._base import _check_choice, _get_kind_params, _validate_source
 from .types import DataSource
 
-KINDS = ('scaling', 'aging', 'distribution', 'crossings')
 FITTED = ('critical', 'nu', 'exponent')
-SETTINGS = {
-    'scaling': {'parameters', 'critical', 'nu', 'exponent', 'fit'},
-    'aging': {'waiting', 'lags'},
-    'distribution': {'ratios'},
-    'crossings': {'parameters'},
+KINDS: dict[str, dict[str, object]] = {
+    'scaling': {'control_values': None, 'critical': None, 'nu': None, 'exponent': 0.0, 'fit': ()},
+    'aging': {'waiting': None, 'lags': None},
+    'distribution': {'bins': None},
+    'crossings': {'control_values': None},
 }
 MIN_SIZES = 2
 GRID = 50
@@ -32,16 +31,13 @@ GRID = 50
 class DataCollapseResult:
     """A result of `data_collapse`, curves of several sizes laid onto one.
 
-    It holds the rescaled curves, the fitted critical point and exponents with the quality of the collapse, the spreads
+    It holds the fitted critical point and exponents with the quality of the collapse, the spreads
     of aging curves, or the points where the curves of consecutive sizes cross, such as `[2.0]`. It reports the critical
     point of a magnet, the growth exponents of a rough surface, and the aging of a glass.
 
     Read more in the user guide, under Analyse.
 
     Args:
-        values:
-            The curve of every size, the curves of every waiting time, or the samples of every age.
-
         labels:
             The size, waiting time, or age of every curve.
 
@@ -82,11 +78,10 @@ class DataCollapseResult:
     Examples:
         >>> from skcomplex.core.analysis import data_collapse
         >>> curves = {8: [0.6, 0.5, 0.2], 16: [0.65, 0.5, 0.1]}
-        >>> data_collapse(curves, kind='crossings', parameters=[1.0, 2.0, 3.0]).crossings.tolist()
+        >>> data_collapse(curves, kind='crossings', kind_params={'control_values': [1.0, 2.0, 3.0]}).crossings.tolist()
         [2.0]
     """
 
-    values: dict[float, Array] | Array
     labels: list[float]
     critical: float | None = None
     nu: float | None = None
@@ -105,14 +100,7 @@ def data_collapse(
     source: DataSource,
     *,
     kind: str = 'scaling',
-    parameters: Sequence[float] | None = None,
-    critical: float | None = None,
-    nu: float | None = None,
-    exponent: float = 0.0,
-    fit: Sequence[str] = (),
-    waiting: Sequence[float] | None = None,
-    lags: Sequence[float] | None = None,
-    ratios: Sequence[float] | None = None,
+    kind_params: Mapping[str, object] | None = None,
 ) -> DataCollapseResult:
     """Return the collapse of curves or distributions of several sizes or ages.
 
@@ -129,44 +117,28 @@ def data_collapse(
             A mapping from size or age to its curve or samples, or an array with one curve per row.
 
         kind:
-            `'scaling'` fits the collapse of curves of every size against `parameters`. `'aging'` measures how far
+            `'scaling'` fits the collapse of curves of every size against `control_values`. `'aging'` measures how far
             correlation curves of several waiting times stay apart against the lag and against `tau / t_w`.
             `'distribution'` lays the densities `t P(tau, t)` of samples at several ages against `tau / t`.
-            `'crossings'` finds where the curves of consecutive sizes cross against `parameters`.
+            `'crossings'` finds where the curves of consecutive sizes cross against `control_values`.
 
-        parameters:
-            The control parameter values, shared by every curve of `'scaling'` and `'crossings'`.
-
-        critical:
-            The critical value, or the starting value of a fit.
-
-        nu:
-            The correlation length exponent, or the starting value of a fit.
-
-        exponent:
-            The exponent `a` of the scaled curves `y L^-a`, such as `gamma / nu` for a susceptibility, or the
-            starting value of a fit.
-
-        fit:
-            The names among `'critical'`, `'nu'`, and `'exponent'` to fit.
-
-        waiting:
-            The waiting times of the curves of `'aging'`.
-
-        lags:
-            The lags shared by every curve of `'aging'`.
-
-        ratios:
-            The edges of the bins of `tau / t`, or `None` for 20 logarithmic bins from 0.01 to 10.
+        kind_params:
+            The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind.
+            `control_values` holds the values of the control parameter, shared by every curve of `'scaling'` and
+            `'crossings'`. `critical` is the critical value, `nu` the correlation length exponent, and `exponent` the
+            exponent `a` of the scaled curves `y L^-a`, such as `gamma / nu` for a susceptibility, each the value used
+            or the start of a fit, and `fit` the names among `'critical'`, `'nu'`, and `'exponent'` to fit. `waiting`
+            holds the waiting times of the curves of `'aging'` and `lags` the lags they share. `bins` holds the edges
+            of the bins of `tau / t`, or `None` for 20 logarithmic bins from 0.01 to 10.
 
     Returns:
         result:
-            The curves, their labels, and the collapse of the kind.
+            The labels of the curves and the collapse of the kind.
 
     Raises:
         AnalysisError:
             The kind or a fitted name is unknown, a setting the kind needs is missing or one it does not read is
-            changed, or the source has too few sizes or is not a mapping where the kind needs one.
+            given, or the source has too few sizes or is not a mapping where the kind needs one.
 
     See Also:
         scaling: Fits power laws and exponents.
@@ -176,36 +148,26 @@ def data_collapse(
         >>> from skcomplex.core.analysis import data_collapse
         >>> grid = np.linspace(-1, 1, 401)
         >>> curves = {size: np.tanh(grid * size) for size in (8, 16, 32)}
-        >>> round(data_collapse(curves, parameters=grid, critical=0.2, nu=1.5, fit=('critical', 'nu')).nu, 1)
+        >>> settings = {'control_values': grid, 'critical': 0.2, 'nu': 1.5, 'fit': ('critical', 'nu')}
+        >>> round(data_collapse(curves, kind_params=settings).nu, 1)
         1.0
     """
     _validate_source(data_collapse, source)
-    _check_choice('data_collapse', 'kind', kind, KINDS)
-    for name in fit:
+    params = _get_kind_params('data_collapse', kind, kind_params, KINDS)
+    for name in params.get('fit', ()):
         _check_choice('data_collapse', 'fit', name, FITTED)
-    _check_settings(
-        data_collapse,
-        'kind',
-        SETTINGS[kind],
-        kind=kind,
-        parameters=parameters,
-        critical=critical,
-        nu=nu,
-        exponent=exponent,
-        fit=fit,
-        waiting=waiting,
-        lags=lags,
-        ratios=ratios,
-    )
-    if kind == 'scaling' and (parameters is None or critical is None or nu is None):
-        error_msg = 'data_collapse of kind scaling needs parameters, critical, and nu. Give all three.'
+    if kind == 'scaling' and any(params[name] is None for name in ('control_values', 'critical', 'nu')):
+        error_msg = (
+            'data_collapse of kind scaling needs control_values, critical, and nu. Give all three in kind_params.'
+        )
         raise AnalysisError(error_msg)
-    if kind == 'crossings' and parameters is None:
-        error_msg = 'data_collapse of kind crossings needs the control parameter values. Set `parameters`.'
+    if kind == 'crossings' and params['control_values'] is None:
+        error_msg = "data_collapse of kind crossings needs the control values. Set kind_params={'control_values': ...}."
         raise AnalysisError(error_msg)
-    if kind == 'aging' and (waiting is None or lags is None):
-        error_msg = 'data_collapse of kind aging needs waiting times and lags. Give both.'
+    if kind == 'aging' and (params['waiting'] is None or params['lags'] is None):
+        error_msg = 'data_collapse of kind aging needs waiting times and lags. Give both in kind_params.'
         raise AnalysisError(error_msg)
+    waiting = params.get('waiting')
     values: dict[float, Array] | Array
     if isinstance(source, Mapping):
         values = {key: np.asarray(value, dtype=np.float64) for key, value in source.items()}
@@ -216,34 +178,32 @@ def data_collapse(
     if kind in {'scaling', 'crossings'} and len(values) < MIN_SIZES:
         error_msg = f'data_collapse needs at least {MIN_SIZES} sizes, not {len(values)}. Give more sizes.'
         raise AnalysisError(error_msg)
-    if kind == 'scaling' and critical is not None and nu is not None:
-        start = {'critical': critical, 'nu': nu, 'exponent': exponent}
-        grid = np.asarray(parameters, dtype=np.float64)
-        fitted, quality = _scaling_collapse(grid, _curves_by_key(values, kind), start, fit)
+    if kind == 'scaling':
+        start = {'critical': params['critical'], 'nu': params['nu'], 'exponent': params['exponent']}
+        grid = np.asarray(params['control_values'], dtype=np.float64)
+        fitted, quality = _scaling_collapse(grid, _curves_by_key(values, kind), start, params['fit'])
         return DataCollapseResult(
-            values,
             labels,
             critical=fitted['critical'],
             nu=fitted['nu'],
             exponent=fitted['exponent'],
             quality=quality,
         )
-    if kind == 'aging' and waiting is not None:
-        grid = np.asarray(lags, dtype=np.float64)
+    if kind == 'aging':
+        grid = np.asarray(params['lags'], dtype=np.float64)
         curves = np.asarray(values, dtype=float)
         return DataCollapseResult(
-            values,
             labels,
             time_spread=_spread([(grid, row) for row in curves]),
-            ratio_spread=_spread([(grid / start, row) for start, row in zip(waiting, curves, strict=True)]),
+            ratio_spread=_spread([(grid / start, row) for start, row in zip(params['waiting'], curves, strict=True)]),
         )
     if kind == 'crossings':
         rows = np.asarray([values[size] for size in sorted(values)]) if isinstance(values, dict) else values
-        return DataCollapseResult(values, labels, crossings=_crossings(np.asarray(parameters, dtype=np.float64), rows))
-    edges = np.geomspace(0.01, 10, 21) if ratios is None else np.asarray(ratios, dtype=float)
+        grid = np.asarray(params['control_values'], dtype=np.float64)
+        return DataCollapseResult(labels, crossings=_crossings(grid, rows))
+    edges = np.geomspace(0.01, 10, 21) if params['bins'] is None else np.asarray(params['bins'], dtype=float)
     densities, spread = _scaled_densities(_curves_by_key(values, kind), edges)
     return DataCollapseResult(
-        values,
         labels,
         ratios=np.sqrt(edges[1:] * edges[:-1]),
         densities=densities,

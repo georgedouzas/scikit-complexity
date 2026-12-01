@@ -39,7 +39,7 @@ ensemble = ensemble.set_params(solver=SDESolver(dt=0.02)).set_params(random_stat
 values = ensemble.get_values('variables.x')
 step = float(np.median(np.diff(ensemble.times)))
 durations = step * np.concatenate(
-    [events(-values[:, index], threshold=-0.05).durations[1:-1] for index in range(values.shape[1])],
+    [events(-values[:, index], kind_params={'threshold': -0.05}).durations[1:-1] for index in range(values.shape[1])],
 )
 histogram = distribution(durations[durations >= 0.5], kind='histogram', kind_params={'bins': 12, 'log': True})
 edges, density = histogram.edges, histogram.density
