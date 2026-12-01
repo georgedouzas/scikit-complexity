@@ -249,7 +249,7 @@ def test_spatial_entropy_rate_does_not_increase():
     rows = [np.random.default_rng(0).integers(2, size=20000)]
     for _ in range(20):
         rows.append(_step(rule, rows[-1]))
-    rates = entropy(np.stack(rows).T, kind='rate', dimension=6).entropy
+    rates = entropy(np.stack(rows).T, kind='rate', kind_params={'dimension': 6}).entropy
     assert np.diff(rates).max() < 0.03
     assert rates[-1] < rates[0] - 0.2
 

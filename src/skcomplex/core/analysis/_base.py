@@ -4,9 +4,10 @@
 # License: MIT
 
 import inspect
-from collections.abc import Callable, Collection, Sequence, Set
+from collections.abc import Callable, Collection, Mapping, Sequence, Set
 from dataclasses import dataclass, field
 from functools import partial
+from typing import Any
 
 import networkx as nx
 import numpy as np
@@ -209,6 +210,54 @@ def _check_choice(analysis: str, name: str, value: object, choices: Collection[o
     if value not in choices:
         error_msg = f'{analysis} has {name}={value!r}. Use one of {", ".join(map(str, choices))}.'
         raise AnalysisError(error_msg)
+
+
+def _get_kind_params(
+    analysis: str,
+    kind: str,
+    kind_params: Mapping[str, object] | None,
+    kinds: Mapping[str, Mapping[str, object]],
+) -> dict[str, Any]:
+    """Return the settings of the kind of an analysis, from `kind_params` or else their defaults.
+
+    The kinds map every kind to the defaults of the settings it reads, as `metric_params` holds the settings of a
+    metric in scikit-learn.
+
+    Args:
+        analysis:
+            The name of the analysis, such as `'entropy'`.
+
+        kind:
+            The kind of the call.
+
+        kind_params:
+            The settings of the kind given by the user, or `None` for the defaults.
+
+        kinds:
+            The defaults of the settings of every kind.
+
+    Returns:
+        params:
+            Every setting of the kind, the given ones over the defaults.
+
+    Raises:
+        AnalysisError:
+            The kind is unknown, `kind_params` is no mapping, or it holds a setting the kind does not read.
+    """
+    _check_choice(analysis, 'kind', kind, kinds)
+    if kind_params is not None and not isinstance(kind_params, Mapping):
+        error_msg = f'{analysis} has kind_params={kind_params!r}. Give a dict of the settings of the kind or None.'
+        raise AnalysisError(error_msg)
+    given = dict(kind_params or {})
+    defaults = kinds[kind]
+    unknown = sorted(set(given) - set(defaults))
+    if unknown:
+        error_msg = (
+            f'{analysis} of kind {kind!r} does not read {", ".join(map(repr, unknown))} in kind_params. It reads '
+            f'{", ".join(map(repr, defaults)) or "no setting"}.'
+        )
+        raise AnalysisError(error_msg)
+    return {**defaults, **given}
 
 
 def _check_settings(analysis: Callable[..., object], name: str, read: Set[str], **settings: object) -> None:

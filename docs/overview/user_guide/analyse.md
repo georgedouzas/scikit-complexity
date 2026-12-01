@@ -253,7 +253,7 @@ from skcomplex.core.analysis import embedding, entropy, recurrence
 
 prey = system.prepare().simulate(until=100, dt=0.1).get_values('prey.x')
 delayed = embedding(prey)
-order = entropy(prey, kind='permutation', dimension=4).entropy
+order = entropy(prey, kind='permutation', kind_params={'dimension': 4}).entropy
 delayed.delay, delayed.dimension, round(recurrence(delayed.points).determinism, 2), order.round(2).tolist()
 ```
 
@@ -436,7 +436,9 @@ from skcomplex.core.analysis import entropy, information, scaling
 noise = np.random.default_rng(1).standard_normal(20_000)
 exponents = scaling(np.column_stack([noise, np.cumsum(noise)])).exponent.round(2).tolist()
 periodic = [0, 0, 1, 1] * 200
-rates = [entropy(periodic, kind=kind, dimension=4).entropy.round(3).tolist() for kind in ('rate', 'excess')]
+rates = [
+    entropy(periodic, kind=kind, kind_params={'dimension': 4}).entropy.round(3).tolist() for kind in ('rate', 'excess')
+]
 driver = np.random.default_rng(2).integers(0, 2, 5000)
 transfer = information(np.column_stack([driver, np.roll(driver, 1)]), kind='transfer')
 exponents, rates, round(transfer.information[0, 1], 2)
@@ -498,8 +500,8 @@ import numpy as np
 from skcomplex.core.analysis import complexity, entropy, information
 
 rng = np.random.default_rng(0)
-renyi = entropy(np.full(8, 1 / 8), kind='renyi', order=2, probabilities=True)
-sample = entropy(rng.standard_normal(2000), kind='sample', dimension=2)
+renyi = entropy(np.full(8, 1 / 8), kind='renyi', kind_params={'order': 2, 'probabilities': True})
+sample = entropy(rng.standard_normal(2000), kind='sample', kind_params={'dimension': 2})
 plane = complexity(rng.standard_normal(20_000), dimension=4)
 x = rng.standard_normal(5000)
 y = np.concatenate([[0.0], 0.8 * x[:-1]]) + 0.6 * rng.standard_normal(5000)

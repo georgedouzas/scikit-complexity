@@ -17,9 +17,9 @@ from skcomplex.systems.physics.statistical_mechanics import IsingSystem
 RUNS = 20_000
 
 
-def _entropy(kind: str, source: object, **settings: object) -> np.ndarray:
+def _entropy(kind: str, source: object, random_state: int | None = None, **settings: object) -> np.ndarray:
     """Return the entropies of a source for one kind."""
-    return entropy(source, kind=kind, **settings).entropy
+    return entropy(source, kind=kind, kind_params=settings, random_state=random_state).entropy
 
 
 def _logistic(r: float, size: int, start: float = 0.3) -> np.ndarray:
@@ -166,7 +166,7 @@ def test_spectral_entropy_of_a_tone_and_of_noise():
 def test_every_series_of_a_trajectory_gets_an_entropy():
     """Test that the named series of a trajectory each get an entropy, labelled by name."""
     trajectory = LotkaVolterraSystem().prepare().simulate(until=5.0)
-    analysis = entropy(trajectory, kind='sample', variables=['prey.x', 'predators.x'], dimension=2)
+    analysis = entropy(trajectory, kind='sample', kind_params={'dimension': 2}, variables=['prey.x', 'predators.x'])
     assert analysis.labels == ['prey.x', 'predators.x']
     assert analysis.entropy.shape == (2,)
 
@@ -178,24 +178,26 @@ def test_unknown_kind_lists_the_kinds():
 
 
 def test_setting_the_kind_ignores_is_rejected():
-    """Test that a changed setting the kind does not read raises an error naming it."""
-    with pytest.raises(AnalysisError, match='does not read tolerance'):
-        entropy([0, 1, 0, 1], kind='shannon', tolerance=0.5)
+    """Test that a setting the kind does not read raises an error naming it."""
+    with pytest.raises(AnalysisError, match="does not read 'tolerance'"):
+        entropy([0, 1, 0, 1], kind='shannon', kind_params={'tolerance': 0.5})
+    with pytest.raises(AnalysisError, match='kind_params='):
+        entropy([0, 1, 0, 1], kind_params=[('base', 2.0)])
 
 
 def test_invalid_settings_are_rejected():
     """Test that unknown ties, a negative dimension, and a window for another kind raise errors."""
     with pytest.raises(AnalysisError, match='ties'):
-        entropy([0, 1, 0, 1], kind='permutation', ties='last')
+        entropy([0, 1, 0, 1], kind='permutation', kind_params={'ties': 'last'})
     with pytest.raises(AnalysisError, match='dimension=-1'):
-        entropy([0, 1, 0, 1], kind='sample', dimension=-1)
+        entropy([0, 1, 0, 1], kind='sample', kind_params={'dimension': -1})
     with pytest.raises(AnalysisError, match='window'):
-        entropy([0, 1, 0, 1], kind='sample', dimension=(2, 2))
+        entropy([0, 1, 0, 1], kind='sample', kind_params={'dimension': (2, 2)})
 
 
 def test_result_is_frozen():
     """Test that the result of an entropy is a frozen value."""
-    result = entropy([0, 1, 1], kind='renyi', order=3.0)
+    result = entropy([0, 1, 1], kind='renyi', kind_params={'order': 3.0})
     with pytest.raises(FrozenInstanceError):
         result.entropy = np.zeros(1)
 
@@ -241,7 +243,7 @@ def test_ensemble_entropy_h_theorem_of_a_relaxing_ensemble():
     chain, matrix = _birth_death(rng, 600)
     stationary = markov(matrix, kind='stationary', matrix='transition').stationary
     for samples, law in ((urn, binomial), (chain, stationary)):
-        relaxation = entropy(samples, kind='ensemble', reference=law)
+        relaxation = entropy(samples, kind='ensemble', kind_params={'reference': law})
         noise = 5 * relaxation.error
         assert relaxation.entropy.shape == relaxation.divergence.shape == (samples.shape[1],)
         assert np.all(np.diff(relaxation.divergence) <= noise)
@@ -253,4 +255,4 @@ def test_ensemble_entropy_checks_the_reference_law():
     with pytest.raises(AnalysisError, match='needs the reference law'):
         entropy([0, 1, 0, 1], kind='ensemble')
     with pytest.raises(AnalysisError, match='Outcomes must lie'):
-        entropy([[0, 3]], kind='ensemble', reference=[0.5, 0.5])
+        entropy([[0, 3]], kind='ensemble', kind_params={'reference': [0.5, 0.5]})
