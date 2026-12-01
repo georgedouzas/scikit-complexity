@@ -31,7 +31,7 @@ blueprint = rrb.Blueprint(
     rrb.TopPanel(state='hidden'),
     collapse_panels=True,
 )
-system = KoopmanModelPredictiveControlSystem()
+system = KoopmanModelPredictiveControlSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
 trajectory = system.prepare().simulate(until=200.0, observers=[observer])
 time = [rr.TimeColumn('sim_time', duration=trajectory.times)]
@@ -55,7 +55,13 @@ observer.recording_.flush()
 def tracked(plant, *, controlled):
     """Return the times, the output, the reference, and the mean squared error of a run of a plant."""
     until = 300.0 if plant == 'motor' else 150.0
-    system = KoopmanModelPredictiveControlSystem(plant=plant, controlled=controlled, n_runs=20, duration=200)
+    system = KoopmanModelPredictiveControlSystem(
+        plant=plant,
+        controlled=controlled,
+        n_runs=20,
+        duration=200,
+        random_state=0,
+    )
     found = system.prepare().simulate(until=until)
     output, reference = found.get_values('plant/state.y'), found.get_values('reference')
     return found.times, output, reference, np.mean((output - reference) ** 2)

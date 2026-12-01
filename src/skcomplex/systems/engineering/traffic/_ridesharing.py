@@ -6,7 +6,7 @@ A stable matching sends the cabs.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast, runtime_checkable
 
@@ -451,11 +451,23 @@ class RidesharingSystem(BaseSystem):
         block_fare:
             The fare per block of a trip.
 
-        random_state:
-            The seed or generator of the cells of the cabs.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the agent solver with the phases of arrivals, dispatch, and
@@ -469,40 +481,50 @@ class RidesharingSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.engineering.traffic import RidesharingSystem
-        >>> [group.n_members for group in RidesharingSystem(5).prepare().system_.elements]
+        >>> [group.n_members for group in RidesharingSystem(n_cabs=5, random_state=0).prepare().system_.elements]
         [1, 5]
     """
 
     _topics = ('ridesharing', 'agents', 'matching', 'queues', 'grid')
-    until = 200
-    observables = (
-        Observable('queue', group='riders', variable='waited', kind='count'),
-        Observable('mean_wait', group='riders', variable='waited', kind='mean'),
-        Observable('utilisation', _get_busy, group='cabs', kind='mean'),
-    )
 
     def __init__(
         self,
-        n_cabs: int = 30,
         *,
+        n_cabs: int = 30,
         demand: float = 1.0,
         width: int = 30,
         height: int = 30,
         base_fare: float = 2.0,
         block_fare: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (
+            Observable('queue', group='riders', variable='waited', kind='count'),
+            Observable('mean_wait', group='riders', variable='waited', kind='mean'),
+            Observable('utilisation', _get_busy, group='cabs', kind='mean'),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_cabs = n_cabs
         self.demand = demand
         self.width = width
         self.height = height
         self.base_fare = base_fare
         self.block_fare = block_fare
-        self.random_state = random_state
 
     @staticmethod
     def _wait(agent: RiderView, system: SystemView) -> None:

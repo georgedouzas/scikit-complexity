@@ -8,7 +8,7 @@ The surrogates are fitted by mode decomposition with control.
 
 import functools
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import Annotated
@@ -415,11 +415,23 @@ class KoopmanModelPredictiveControlSystem(BaseSystem):
         duration:
             The number of samples of every training run.
 
-        random_state:
-            The seed or generator of the training runs.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -437,31 +449,42 @@ class KoopmanModelPredictiveControlSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.engineering.control import KoopmanModelPredictiveControlSystem
-        >>> system = KoopmanModelPredictiveControlSystem('motor', controlled=False).prepare()
+        >>> system = KoopmanModelPredictiveControlSystem(plant='motor', controlled=False, random_state=0).prepare()
         >>> [subsystem.label for subsystem in system.system_.systems], system.form_
         (['controller', 'plant'], 'co-simulation')
     """
 
     _topics = ('control', 'model predictive control', 'koopman', 'co-simulation', 'surrogate')
-    until = 100.0
-    dt = 1.0
 
     def __init__(
         self,
-        plant: str = 'duffing',
         *,
+        plant: str = 'duffing',
         controlled: bool = True,
         dictionary: TransformerMixin | None = None,
         x: float = 0.5,
         y: float = 0.0,
         n_runs: int = 100,
         duration: int = 1000,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.plant = plant
         self.controlled = controlled
         self.dictionary = dictionary
@@ -469,7 +492,6 @@ class KoopmanModelPredictiveControlSystem(BaseSystem):
         self.y = y
         self.n_runs = n_runs
         self.duration = duration
-        self.random_state = random_state
 
     def _run_training(self, case: _PlantCase, rng: np.random.Generator) -> TrajectoryResult:
         """Return a run of the plant under a random binary input, drawn every sample."""

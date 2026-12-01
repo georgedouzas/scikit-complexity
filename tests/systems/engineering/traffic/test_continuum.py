@@ -21,11 +21,11 @@ def test_lighthill_whitham_richards_shock_speed():
 
 def test_payne_conserves_cars_and_keeps_equilibrium():
     """Test that the Payne system conserves the cars and keeps uniform flow at the equilibrium speed."""
-    trajectory = PayneSystem(50).prepare().simulate(until=0.5, dt=0.1)
+    trajectory = PayneSystem(n=50).prepare().simulate(until=0.5, dt=0.1)
     assert trajectory.get_values('road.rho').sum(axis=1) == pytest.approx(
         np.full(6, trajectory.get_values('road.rho')[0].sum()),
     )
-    uniform = PayneSystem(50, bump=0.0).prepare().simulate(until=0.5, dt=0.1)
+    uniform = PayneSystem(n=50, bump=0.0).prepare().simulate(until=0.5, dt=0.1)
     assert np.ptp(uniform.get_values('road.q')[-1]) < 1e-12
 
 

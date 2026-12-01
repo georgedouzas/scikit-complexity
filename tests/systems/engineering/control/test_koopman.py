@@ -26,8 +26,11 @@ def _tracking_error(trajectory):
 @pytest.mark.parametrize(('plant', 'until'), [('duffing', 100.0), ('van_der_pol', 100.0), ('motor', 300.0)])
 def test_koopman_model_predictive_control_tracks_reference(plant, until):
     """Test that the controlled output tracks the reference with a smaller error than the uncontrolled plant."""
-    controlled = _simulate(KoopmanModelPredictiveControlSystem(plant=plant, n_runs=20, duration=200), until)
-    free = _simulate(KoopmanModelPredictiveControlSystem(plant=plant, controlled=False), until)
+    controlled = _simulate(
+        KoopmanModelPredictiveControlSystem(plant=plant, n_runs=20, duration=200, random_state=0),
+        until,
+    )
+    free = _simulate(KoopmanModelPredictiveControlSystem(plant=plant, controlled=False, random_state=0), until)
     assert _tracking_error(controlled) < _tracking_error(free)
 
 
@@ -46,7 +49,7 @@ def test_koopman_model_predictive_control_duffing_reads_the_input_through_its_ga
 
 def test_koopman_model_predictive_control_keeps_input_in_bounds():
     """Test that the controller sets the input inside its bounds and that it changes over the run."""
-    found = _simulate(KoopmanModelPredictiveControlSystem(n_runs=20, duration=200), 60.0)
+    found = _simulate(KoopmanModelPredictiveControlSystem(n_runs=20, duration=200, random_state=0), 60.0)
     inputs = found.get_values('controller/input.u')
     assert np.all(np.abs(inputs) <= 1.0)
     assert np.ptp(inputs) > 0.5
@@ -54,13 +57,13 @@ def test_koopman_model_predictive_control_keeps_input_in_bounds():
 
 def test_koopman_model_predictive_control_holds_input_at_zero_without_control():
     """Test that the uncontrolled system holds the input at 0 and needs no fit."""
-    trajectory = _simulate(KoopmanModelPredictiveControlSystem(plant='motor', controlled=False), 5.0)
+    trajectory = _simulate(KoopmanModelPredictiveControlSystem(plant='motor', controlled=False, random_state=0), 5.0)
     assert np.all(trajectory.get_values('controller/input.u') == 0.0)
 
 
 def test_koopman_model_predictive_control_is_a_co_simulation():
     """Test that the controller steps once per sample and the plant runs in continuous time, in two partitions."""
-    system = KoopmanModelPredictiveControlSystem(controlled=False).prepare()
+    system = KoopmanModelPredictiveControlSystem(controlled=False, random_state=0).prepare()
     assert system.form_ == 'co-simulation'
     problem = PassCompiler().prepare(system.system_).apply().problem_
     assert [(item.name, item.problem.form) for item in problem.partitions] == [
@@ -71,7 +74,7 @@ def test_koopman_model_predictive_control_is_a_co_simulation():
 
 def test_koopman_model_predictive_control_reads_reference_of_time():
     """Test that the reference observable follows the review's reference of the plant, in samples of the controller."""
-    trajectory = _simulate(KoopmanModelPredictiveControlSystem(plant='motor', controlled=False), 30.0)
+    trajectory = _simulate(KoopmanModelPredictiveControlSystem(plant='motor', controlled=False, random_state=0), 30.0)
     times = trajectory.times
     expected = 0.5 * np.cos(2 * np.pi * 0.01 * times / 3)
     assert np.allclose(trajectory.get_values('reference'), expected)
@@ -79,18 +82,24 @@ def test_koopman_model_predictive_control_reads_reference_of_time():
 
 def test_koopman_model_predictive_control_takes_a_dictionary():
     """Test that a dictionary that holds the variables replaces the monomials of degree 3."""
-    system = KoopmanModelPredictiveControlSystem(dictionary=PolynomialFeatures(2, include_bias=False), n_runs=4)
+    system = KoopmanModelPredictiveControlSystem(
+        dictionary=PolynomialFeatures(2, include_bias=False),
+        n_runs=4,
+        random_state=0,
+    )
     assert system.prepare().form_ == 'co-simulation'
 
 
 def test_koopman_model_predictive_control_rejects_unknown_plant():
     """Test that an unknown plant raises an error naming it."""
     with pytest.raises(ValidationError, match='boiler'):
-        KoopmanModelPredictiveControlSystem('boiler').prepare()
+        KoopmanModelPredictiveControlSystem(plant='boiler', random_state=0).prepare()
 
 
 def test_koopman_model_predictive_control_default_solver_is_co_simulation():
     """Test that a default run schedules the plant and the controller with the co-simulation solver."""
-    trajectory = KoopmanModelPredictiveControlSystem(controlled=False).prepare().simulate(until=2.0, dt=1.0)
+    trajectory = (
+        KoopmanModelPredictiveControlSystem(controlled=False, random_state=0).prepare().simulate(until=2.0, dt=1.0)
+    )
     assert trajectory.problem.form == FormKind.COUPLED
     assert KoopmanModelPredictiveControlSystem.get_field() == 'engineering/control'

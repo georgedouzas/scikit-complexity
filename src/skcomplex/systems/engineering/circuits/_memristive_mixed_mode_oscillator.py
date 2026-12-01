@@ -6,9 +6,11 @@ It is a slow-fast circuit with a cubic flux-controlled memristor.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, ClassVar
 
+import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
@@ -18,7 +20,7 @@ from ....core.components.laws import BaseLaw, RateLaw
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, ScipyODESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 
 class MemristiveCircuitElement(Element):
@@ -193,6 +195,21 @@ class MemristiveMixedModeOscillatorSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -209,16 +226,14 @@ class MemristiveMixedModeOscillatorSystem(BaseSystem):
     """
 
     _topics = ('circuit', 'memristor', 'mixed-mode oscillations', 'slow-fast', 'ode')
-    until = 150.0
-    dt = 0.02
 
     def __init__(
         self,
+        *,
         x: float = 0.0,
         y: float = 0.0,
         z: float = 0.0,
         w: float = 0.0,
-        *,
         epsilon: float = 0.01,
         R: float = 2.0,
         alpha: float = 1.55,
@@ -227,10 +242,24 @@ class MemristiveMixedModeOscillatorSystem(BaseSystem):
         a: float = -0.34,
         b: float = 0.05,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 150.0,
+        dt: float | None = 0.02,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.x = x
         self.y = y
         self.z = z

@@ -25,7 +25,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Period, Role, check_random_state
+from ....core.types import Observable, Period, Role, check_random_state
 
 EDGE_FRACTION = 1e-9
 BEACON_MARGIN = 5.0
@@ -463,7 +463,19 @@ class LightSeekingRobotsSystem(BaseSystem):
             The label of the system, which names it when it is nested in another one.
 
         random_state:
-            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -477,18 +489,16 @@ class LightSeekingRobotsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.engineering.robotics import LightSeekingRobotsSystem
-        >>> LightSeekingRobotsSystem(4).prepare().system_.elements[0].n_members
+        >>> LightSeekingRobotsSystem(n_robots=4).prepare().system_.elements[0].n_members
         4
     """
 
     _topics = ('robotics', 'active matter', 'delay', 'sde')
-    until = 100.0
-    dt = 0.5
 
     def __init__(
         self,
-        n_robots: int = 20,
         *,
+        n_robots: int = 20,
         delay: float = 5.0,
         V0: float = 1.0,
         V_inf: float = 0.1,
@@ -498,10 +508,23 @@ class LightSeekingRobotsSystem(BaseSystem):
         R: float = 2.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_robots = n_robots
         self.delay = delay
         self.V0 = V0
@@ -510,7 +533,6 @@ class LightSeekingRobotsSystem(BaseSystem):
         self.r0 = r0
         self.tau = tau
         self.R = R
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
@@ -569,11 +591,23 @@ class SwarmtaxisSystem(BaseSystem):
         avoid_shadowed:
             The avoidance radius of shadowed robots.
 
-        random_state:
-            The seed or generator of the initial positions and headings.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -587,29 +621,41 @@ class SwarmtaxisSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.engineering.robotics import SwarmtaxisSystem
-        >>> SwarmtaxisSystem(5).prepare().system_.elements[0].n_members
+        >>> SwarmtaxisSystem(n_robots=5, random_state=0).prepare().system_.elements[0].n_members
         5
     """
 
     _topics = ('robotics', 'swarms', 'agents', 'taxis')
-    until = 300
 
     def __init__(
         self,
-        n_robots: int = 20,
         *,
+        n_robots: int = 20,
         size: float = 100.0,
         spread: float = 3.0,
         speed: float = 0.2,
         radio_range: float = 4.0,
         avoid_illuminated: float = 1.5,
         avoid_shadowed: float = 1.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_robots = n_robots
         self.size = size
         self.spread = spread
@@ -617,7 +663,6 @@ class SwarmtaxisSystem(BaseSystem):
         self.radio_range = radio_range
         self.avoid_illuminated = avoid_illuminated
         self.avoid_shadowed = avoid_shadowed
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""

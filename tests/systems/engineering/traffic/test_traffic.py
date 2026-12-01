@@ -10,7 +10,7 @@ def test_traffic_jams_lower_flow_and_move_backward():
     flows, velocities = {}, {}
     for density in (0.15, 0.5):
         trajectory = (
-            NagelSchreckenbergSystem(1000, density=density)
+            NagelSchreckenbergSystem(length=1000, density=density, random_state=0)
             .prepare()
             .system_.set_params(random_state=0)
             .prepare()
@@ -30,14 +30,14 @@ def test_traffic_jams_lower_flow_and_move_backward():
 
 def test_traffic_conserves_cars():
     """Test that the number of cars on the ring never changes."""
-    trajectory = NagelSchreckenbergSystem(200, density=0.3, random_state=1).prepare().simulate(until=100, dt=1)
+    trajectory = NagelSchreckenbergSystem(length=200, density=0.3, random_state=1).prepare().simulate(until=100, dt=1)
     assert np.all((trajectory.get_values('road.velocity') >= 0).sum(axis=1) == 60)
 
 
 def test_driving_shows_its_rules_in_the_equations():
     """Test that the equations name the acceleration and the movement of the cars in the order they run."""
     reads = "neighbors(road.velocity, kind='each')"
-    equations = NagelSchreckenbergSystem(50).prepare().equations_
+    equations = NagelSchreckenbergSystem(length=50, random_state=0).prepare().equations_
     assert equations == {'road.velocity[i]': f'accelerate({reads}), then move({reads})'}
 
 
@@ -45,7 +45,7 @@ def _road(velocities: dict[int, float]):
     """Return the run of a ring of 100 cells with no random braking and cars of given velocities at given cells."""
     velocity = np.full(100, -1.0)
     velocity[list(velocities)] = list(velocities.values())
-    system = NagelSchreckenbergSystem(100, slowdown=0.0).prepare()
+    system = NagelSchreckenbergSystem(length=100, slowdown=0.0, random_state=0).prepare()
     return system.simulate(until=30, dt=1, initial_state={'road.velocity': velocity})
 
 
