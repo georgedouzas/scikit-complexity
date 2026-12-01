@@ -20,7 +20,7 @@ from ..backends import BaseBackend
 from ..compile._laws import _BilinearLaw
 from ..enums import ReadKind
 from ..problems._encounter_kernel import EncounterKernel, _TableValues
-from ..problems._field_element import _FieldElement
+from ..problems._field_element import FieldElement
 from ..problems._reference import Reference
 from ._base import BaseCompiler, BasePass
 from ._compilation import Compilation, Laws, _Declarations
@@ -76,7 +76,7 @@ class CompileEncountersPass(BasePass):
         phases = {
             entry.name: block.node.component.space
             for block in declarations.blocks.values()
-            if isinstance(block.node.component, _FieldElement) and isinstance(block.node.component.space, PhaseSpace)
+            if isinstance(block.node.component, FieldElement) and isinstance(block.node.component.space, PhaseSpace)
             for entry in block.entries.values()
         }
         return CompileEncountersPass._compile_encounters(components, declarations.time, fused=fused, phases=phases)

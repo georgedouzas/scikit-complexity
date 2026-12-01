@@ -16,8 +16,7 @@ from sklearn.base import clone
 from .._tags import Tags
 from ..components.base import BaseComponent
 from ..engine.backends import BaseBackend
-from ..engine.problems import BaseProblem
-from ..engine.problems._composite_system import _CompositeSystem
+from ..engine.problems import BaseProblem, CompositeSystem
 from ..engine.runtime import BaseClock, BaseObserver, TrajectoryResult
 from ..engine.runtime._utils import run_problem
 from ..engine.solvers import BaseSolver
@@ -83,7 +82,7 @@ class BaseSystem(BaseComponent[None]):
     form_: str
     solver_: BaseSolver
     backend_: BaseBackend
-    _composite: _CompositeSystem
+    _composite: CompositeSystem
     _problem: BaseProblem
     _tags: Tags
     _backend: BaseBackend | None
@@ -162,7 +161,7 @@ class BaseSystem(BaseComponent[None]):
             if isinstance(value, kind):
                 value._check()
 
-    def _get_composite(self) -> _CompositeSystem:
+    def _get_composite(self) -> CompositeSystem:
         """Return the composite of the components that the engine compiles.
 
         A copy of the system builds the components, so reading the tags before `prepare` changes nothing.

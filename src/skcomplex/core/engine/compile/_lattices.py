@@ -42,15 +42,15 @@ from ._compilation import Compilation, _Declarations, _NeighborReduction
 from ._issue import Issue
 from ._laws import (
     LATTICE_LAWS,
+    LinearRule,
+    LocalRuleLaw,
+    OuterTotalisticRule,
+    TableRule,
+    TotalisticRule,
     _ArrayUpdateLaw,
-    _LinearRule,
-    _LocalRuleLaw,
-    _OuterTotalisticRule,
     _RelaxationLaw,
     _SampleLaw,
     _SiteObjective,
-    _TableRule,
-    _TotalisticRule,
 )
 
 COLORING_STRATEGY = 'largest_first'
@@ -216,7 +216,7 @@ class LatticeProblemPass(BasePass):
     @staticmethod
     def _get_lattice_step(spec: KernelScope, law: BaseLaw, context: _LatticeContext) -> LatticeStep | None:
         """Return the step of a lattice law, or `None` for a law of another kind."""
-        if isinstance(law, _LocalRuleLaw):
+        if isinstance(law, LocalRuleLaw):
             return LatticeProblemPass._compile_rule(law, context)
         if isinstance(law, _ArrayUpdateLaw):
             return LatticeProblemPass._compile_drive(law, context)
@@ -413,7 +413,7 @@ class LatticeProblemPass(BasePass):
 
         It is `None` for a function rule.
         """
-        if isinstance(rule, _TableRule):
+        if isinstance(rule, TableRule):
             base = rule.n_states
             values = np.full(base**n_offsets, float(rule.default))
             for pattern, value in rule.mapping.items():
@@ -422,9 +422,9 @@ class LatticeProblemPass(BasePass):
                     raise ValidationError(error_msg)
                 values[int(np.ravel_multi_index(tuple(int(item) for item in pattern), (base,) * n_offsets))] = value
             return _Lookup('table', base, values)
-        if isinstance(rule, _TotalisticRule | _OuterTotalisticRule):
+        if isinstance(rule, TotalisticRule | OuterTotalisticRule):
             sums = np.arange(n_offsets * (rule.states - 1) + 1)
-            if isinstance(rule, _TotalisticRule):
+            if isinstance(rule, TotalisticRule):
                 if callable(rule.rule):
                     values = np.broadcast_to(np.asarray(rule.rule(sums), dtype=float), sums.shape).copy()
                 else:
@@ -587,7 +587,7 @@ class LatticeProblemPass(BasePass):
         ).prepare()
 
     @staticmethod
-    def _compile_rule(law: _LocalRuleLaw, context: _LatticeContext) -> RuleKernel:
+    def _compile_rule(law: LocalRuleLaw, context: _LatticeContext) -> RuleKernel:
         """Return a local rule compiled for its lattice.
 
         Args:
@@ -632,8 +632,8 @@ class LatticeProblemPass(BasePass):
             else translations.reshape(translations.shape[0], -1)
         )
         n_offsets = table.shape[1] if translations is None else translations.shape[2]
-        rule = law._get_linear_values if isinstance(law.rule, _LinearRule) else law._get_rule()
-        if isinstance(space, NetworkSpace) and isinstance(rule, _TableRule):
+        rule = law._get_linear_values if isinstance(law.rule, LinearRule) else law._get_rule()
+        if isinstance(space, NetworkSpace) and isinstance(rule, TableRule):
             error_msg = (
                 f'{owner} uses a table of ordered patterns on a network, whose sites have different degrees. Use a '
                 'totalistic or an outer totalistic rule, or a function rule.'
@@ -679,7 +679,7 @@ class LatticeProblemPass(BasePass):
         ).prepare()
 
     @staticmethod
-    def _get_rule_name(law: _LocalRuleLaw, owner: str) -> str:
+    def _get_rule_name(law: LocalRuleLaw, owner: str) -> str:
         """Return the name of a local rule that equations show.
 
         It is the name of a named function, else the label of the law, else the label of the component that owns it.
@@ -699,7 +699,7 @@ class LatticeProblemPass(BasePass):
 
     @staticmethod
     def _get_translations_of(
-        law: _LocalRuleLaw,
+        law: LocalRuleLaw,
         space: BaseSpace,
         reads: tuple[_LatticeState, ...],
         owner: str,
@@ -743,7 +743,7 @@ class LatticeProblemPass(BasePass):
     @staticmethod
     def _compile_part(law: object, context: _LatticeContext) -> RuleKernel | DriveKernel:
         """Return a law of a cascade compiled."""
-        if isinstance(law, _LocalRuleLaw):
+        if isinstance(law, LocalRuleLaw):
             return LatticeProblemPass._compile_rule(law, context)
         if isinstance(law, _ArrayUpdateLaw):
             return LatticeProblemPass._compile_drive(law, context)
@@ -1033,7 +1033,7 @@ class LatticeProblemPass(BasePass):
 
         Without one, it is that of the default sampler.
         """
-        if isinstance(law, _LocalRuleLaw):
+        if isinstance(law, LocalRuleLaw):
             return law.schedule
         if isinstance(law, _SampleLaw):
             return (law.sampler or _Sampler()).schedule

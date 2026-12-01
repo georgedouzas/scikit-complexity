@@ -14,8 +14,8 @@ from sage.all__sagemath_symbolics import NN, SR, Expression
 from ....core.components.elements import Element
 from ....core.components.interactions import BaseInteraction
 from ....core.components.spaces import BaseSpace
-from ....core.engine.compile import BaseCompiler, FlattenPass, Issue, _Composite
-from ....core.engine.problems import BaseProblem, CompiledElement, Entry, Layout
+from ....core.engine.compile import BaseCompiler, FlattenPass, Issue
+from ....core.engine.problems import BaseProblem, CompiledElement, CompositeSystem, Entry, Layout
 from ....core.enums import FormKind
 from ....core.errors import IncompatibleLawsError, RewritingError, SkcomplexError, ValidationError
 from ....core.types import Visual
@@ -54,7 +54,7 @@ class RewritingCompiler(BaseCompiler):
         False
     """
 
-    def _get_issues(self, system: _Composite) -> list[Issue]:
+    def _get_issues(self, system: CompositeSystem) -> list[Issue]:
         """Return the issue of a system the compiler cannot compile or flatten.
 
         The tree of the system cannot be flattened, or the compiler does not compile it.
@@ -107,7 +107,7 @@ class RewritingCompiler(BaseCompiler):
         return RewritingSolver()
 
     @staticmethod
-    def _is_rewriting(system: _Composite) -> bool:
+    def _is_rewriting(system: CompositeSystem) -> bool:
         """Check whether a system holds a word or a patch.
 
         Args:
@@ -298,7 +298,7 @@ class RewritingCompiler(BaseCompiler):
         return next((kind for base, kind in structures.items() if issubclass(element_type, base)), None)
 
     @staticmethod
-    def _compile_rewriting(system: _Composite) -> 'RewritingProblem':
+    def _compile_rewriting(system: CompositeSystem) -> 'RewritingProblem':
         """Compile a system of words or patches.
 
         Each is rewritten by the productions or substitutions of the interactions that bind it.

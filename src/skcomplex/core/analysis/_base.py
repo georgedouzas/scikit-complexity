@@ -16,8 +16,7 @@ from sklearn.base import clone
 from .. import systems
 from .._tags import Tags, check_compatible, get_tags
 from ..components.spaces import ContinuousSpace, LatticeSpace, NetworkSpace
-from ..engine.problems import BaseProblem, CompiledElement, NetworkSnapshotResult
-from ..engine.problems._composite_system import _CompositeSystem
+from ..engine.problems import BaseProblem, CompiledElement, CompositeSystem, NetworkSnapshotResult
 from ..engine.problems._layout import Layout
 from ..engine.runtime import TrajectoryResult
 from ..engine.runtime._utils import compile_problem
@@ -202,7 +201,7 @@ def _get_source_tags(source: object) -> Tags | None:
         source = source.problem
     if isinstance(source, BaseProblem):
         source = source.system
-    return source.get_tags() if isinstance(source, systems.BaseSystem | _CompositeSystem) else None
+    return source.get_tags() if isinstance(source, systems.BaseSystem | CompositeSystem) else None
 
 
 def _check_choice(analysis: str, name: str, value: object, choices: Collection[object]) -> None:
@@ -299,11 +298,11 @@ def _composite(source: DataSource) -> DataSource:
     return source
 
 
-def _get_problem(source: TrajectoryResult | _CompositeSystem | BaseProblem) -> BaseProblem:
+def _get_problem(source: TrajectoryResult | CompositeSystem | BaseProblem) -> BaseProblem:
     """Return the compiled problem of a trajectory or a system."""
     if isinstance(source, TrajectoryResult):
         return source.problem
-    if isinstance(source, _CompositeSystem):
+    if isinstance(source, CompositeSystem):
         return compile_problem(source)[0]
     return source
 
@@ -402,7 +401,7 @@ def _get_scalar_series(trajectory: TrajectoryResult) -> list[str]:
     return observed + reported or _get_series_states(trajectory.problem)
 
 
-def _has_series(source: TrajectoryResult | _CompositeSystem | BaseProblem, problem: BaseProblem) -> bool:
+def _has_series(source: TrajectoryResult | CompositeSystem | BaseProblem, problem: BaseProblem) -> bool:
     """Check whether a source records scalar series.
 
     The series are observables, reporters, or states that count as series.
@@ -428,7 +427,7 @@ def _get_data_kinds(source: DataSource | BaseProblem) -> list[DataKind]:
     source = _composite(source) if not isinstance(source, BaseProblem) else source
     if isinstance(source, nx.Graph | NetworkSnapshotResult):
         return [DataKind.NETWORK]
-    if not isinstance(source, TrajectoryResult | _CompositeSystem | BaseProblem):
+    if not isinstance(source, TrajectoryResult | CompositeSystem | BaseProblem):
         dimensions = np.ndim(source)
         return [DataKind.SERIES] if dimensions <= SERIES_DIMENSIONS else [DataKind.FIELD, DataKind.SERIES]
     problem = _get_problem(source)
@@ -865,7 +864,7 @@ def _read_networks(source: DataSource) -> list[nx.Graph]:
     return [space.graph] * len(trajectory.times)
 
 
-def _read_system(source: object) -> _CompositeSystem | BaseProblem:
+def _read_system(source: object) -> CompositeSystem | BaseProblem:
     """Return the system or the problem of a source.
 
     It is the problem of a trajectory, or a system or problem as it is.
@@ -886,7 +885,7 @@ def _read_system(source: object) -> _CompositeSystem | BaseProblem:
         return source.problem
     if isinstance(source, systems.BaseSystem):
         return source._get_composite()
-    if isinstance(source, _CompositeSystem | BaseProblem):
+    if isinstance(source, CompositeSystem | BaseProblem):
         return source
     error_msg = (
         f'The analysis reads a system, a problem, or a trajectory, not {type(source).__name__}. Pass one of them.'
@@ -944,7 +943,7 @@ def _runs_of(source: Runs) -> list[Run]:
     """
     if isinstance(source, TrajectoryResult):
         return [source]
-    if isinstance(source, _CompositeSystem | NetworkSnapshotResult | nx.Graph):
+    if isinstance(source, CompositeSystem | NetworkSnapshotResult | nx.Graph):
         error_msg = f'Runs are read from trajectories or arrays, not from {type(source).__name__}.'
         raise AnalysisError(error_msg)
     if isinstance(source, list):

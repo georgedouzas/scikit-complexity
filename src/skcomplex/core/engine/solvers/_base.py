@@ -6,7 +6,6 @@
 import bisect
 import math
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
 from typing import ClassVar
 
 import numpy as np
@@ -18,39 +17,11 @@ from ...errors import ContextError, SolverError, ValidationError
 from ...types import Array, Indices, Step
 from ..problems import BaseProblem, BaseRecord, Problem, RunState
 from ..problems._draw_recorder import DrawRecorder
-from ..problems._event_kernel import EventKernel
+from ..problems._event_kernel import EventKernel, EventRecord
 from ..types import BoundaryFunction, Interpolant, InterpolatingStepFunction
 
 RESTART = 1e-12
 SEPARATION = 1e-10
-
-
-@dataclass(frozen=True)
-class _EventRecord(BaseRecord):
-    """The record of an event that happened during a run.
-
-    Args:
-        label:
-            The name of the event.
-
-        time:
-            The time of the crossing.
-
-        before:
-            The state vector at the crossing, before the reset.
-
-        after:
-            The state vector after the reset.
-
-        member:
-            The member of the group whose event it is, or `None` for an event of single elements.
-    """
-
-    label: str
-    time: float
-    before: Array
-    after: Array
-    member: int | None = None
 
 
 class _EventLocator:
@@ -204,7 +175,7 @@ class _EventLocator:
         self._last[(event.label, member)] = time
         single = event if member is None else self._get_member_event(event, member)
         after = single.apply(RunState(time, state, p)).values_
-        self.records.append(_EventRecord(event.label, time, state.copy(), after.copy(), member))
+        self.records.append(EventRecord(event.label, time, state.copy(), after.copy(), member))
         if event.terminal:
             self.stopped_at = time
         return after

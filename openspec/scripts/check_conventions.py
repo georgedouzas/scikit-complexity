@@ -160,7 +160,7 @@ CONCEPT_ROOTS = {
 }
 CONCEPT_EXCEPTIONS = (Path('core') / 'components' / 'laws' / 'utils',)
 SOLVERS = Path('core') / 'engine' / 'solvers'
-GUARDED_PACKAGES = ('skcomplex.core.components', 'skcomplex.core.engine')
+GUARDED_PACKAGES = ('skcomplex.core', 'skcomplex.systems')
 CORE_DEPTH = 3
 SOLVER_ROOTS = ('BaseSolver', 'AgentView', 'SystemView')
 COMPONENTS_ROOT = Path('core') / 'components'
@@ -966,7 +966,8 @@ def _foreign_private_imports(source: Path, packages: tuple[str, ...]) -> list[tu
     """Return every private name a module of the packages imports from another package of the core.
 
     A package of the core is a subpackage of `skcomplex.core` with its own subpackages, such as the engine. The root
-    modules of the core, such as its types, are shared by every package.
+    modules of the core, such as its types, are shared by every package. A module of `skcomplex.systems` belongs to no
+    package of the core, so every private name it imports from one is foreign.
     """
     found = []
     for package in packages:
@@ -989,7 +990,7 @@ def _foreign_private_imports(source: Path, packages: tuple[str, ...]) -> list[tu
 
 
 def check_no_package_imports_a_private_name_of_another(root: Path) -> list[str]:
-    """Return every private name the components or the engine import from another package of the core."""
+    """Return every private name a module of the core or of the systems imports from another package of the core."""
     source = root / 'src'
     return [
         f'{path.relative_to(root)}:{line}: imports the private name {module}'

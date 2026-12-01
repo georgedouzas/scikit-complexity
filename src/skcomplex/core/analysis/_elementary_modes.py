@@ -16,8 +16,7 @@ from sage.rings.rational_field import QQ
 
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.compile._pass_compiler import PassCompiler
-from ..engine.problems import Problem, RunState
-from ..engine.problems._composite_system import _CompositeSystem
+from ..engine.problems import CompositeSystem, Problem, RunState
 from ..engine.problems._linear_program_kernel import LinearProgramKernel
 from ..errors import AnalysisError, EnumerationLimitError
 from ..types import Array
@@ -162,7 +161,7 @@ def elementary_modes(
     if not timeout > 0:
         error_msg = f'The time limit must be positive, but it is {timeout!r}.'
         raise AnalysisError(error_msg)
-    if isinstance(source, _CompositeSystem):
+    if isinstance(source, CompositeSystem):
         cone = _system_cone(source, exchanges)
     elif isinstance(source, np.ndarray):
         cone = _matrix_cone(np.asarray(source, dtype=float), exchanges, labels, irreversible)
@@ -194,7 +193,7 @@ def _kernel_of(problem: Problem) -> LinearProgramKernel:
     return problem.programs[0].prepare(state)
 
 
-def _system_cone(system: _CompositeSystem, exchanges: Sequence[str] | None) -> _Cone:
+def _system_cone(system: CompositeSystem, exchanges: Sequence[str] | None) -> _Cone:
     """Return the cone of the program of a system at its initial values."""
     problem = PassCompiler().prepare(system).apply().problem_
     if not isinstance(problem, Problem):

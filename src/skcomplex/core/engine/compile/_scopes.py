@@ -28,9 +28,9 @@ from ...types import Indices
 from .._utils import _WienerProcess, binding_of, bound_labels, declarations_of, domain_of, symbol, vector
 from ..enums import ReadKind
 from ..problems import Entry, Problem
-from ..problems._declared_element import _DeclaredElement
-from ..problems._field_element import _FieldElement
-from ..problems._group_element import _GroupElement
+from ..problems._declared_element import DeclaredElement
+from ..problems._field_element import FieldElement
+from ..problems._group_element import GroupElement
 from ..problems._kernel_scope import KernelScope, _SetSymbol
 from ..problems._neighbor_search import NeighborSearch
 from ..problems._reference import Reference, _NeighborRead
@@ -287,7 +287,7 @@ class ScopesPass(BasePass):
     @staticmethod
     def _get_type_name(component: object) -> str:
         """Return the name of the class of an element, or of its plain element."""
-        origin = component.origin if isinstance(component, _DeclaredElement) else None
+        origin = component.origin if isinstance(component, DeclaredElement) else None
         return (origin or type(component)).__name__
 
     @staticmethod
@@ -389,8 +389,8 @@ class ScopesPass(BasePass):
         if index is None and block.node.members is not None and isinstance(block.node.space, CellComplexSpace):
             return ScopesPass._get_namespace(block, ReadKind.MEMBER)
         place = block.node.component
-        targets = [item.node.component for item in bound.values() if isinstance(item.node.component, _FieldElement)]
-        if index is not None or not isinstance(place, _FieldElement) or not targets:
+        targets = [item.node.component for item in bound.values() if isinstance(item.node.component, FieldElement)]
+        if index is not None or not isinstance(place, FieldElement) or not targets:
             return ScopesPass._get_entry_namespace(block, index)
         space, target = place.space, targets[0].space
         if isinstance(space, PhaseSpace) and not isinstance(target, PhaseSpace):
@@ -643,7 +643,7 @@ class ScopesPass(BasePass):
             found = [
                 block
                 for block in elements.values()
-                if isinstance(block.node.component, _GroupElement)
+                if isinstance(block.node.component, GroupElement)
                 and block.node.component.on == part
                 and block.node.space is nodes[0].node.space
                 and block.node.component.layer == layer
@@ -855,7 +855,7 @@ class ScopesPass(BasePass):
         time: Expression,
         *,
         others: _Block | None = None,
-        place: _FieldElement | None = None,
+        place: FieldElement | None = None,
     ) -> KernelScope:
         """Return the spec of the laws of the members of a neighbour interaction.
 
@@ -952,7 +952,7 @@ class ScopesPass(BasePass):
             )
             raise LabelError(error_msg)
         component = nodes.node.component
-        place = component if isinstance(component, _FieldElement) and edges is None and others is None else None
+        place = component if isinstance(component, FieldElement) and edges is None and others is None else None
         spread = (
             place is not None
             and (

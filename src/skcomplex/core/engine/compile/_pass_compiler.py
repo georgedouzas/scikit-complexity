@@ -64,10 +64,10 @@ from .._utils import _WienerProcess, binding_of, bound_labels, declarations_of, 
 from ..backends import BaseBackend
 from ..compile._laws import _BilinearLaw
 from ..problems import BaseProblem, CompiledElement, Entry, Problem
-from ..problems._composite_system import _CompositeSystem
+from ..problems._composite_system import CompositeSystem
 from ..problems._draw_recorder import _Draw
-from ..problems._field_element import _FieldElement
-from ..problems._group_element import _GroupElement
+from ..problems._field_element import FieldElement
+from ..problems._group_element import GroupElement
 from ..problems._layout import Layout
 from ..problems._neighborhood_kernel import NeighborhoodKernel
 from ..problems._partition import Partition
@@ -225,7 +225,7 @@ class PassCompiler(BaseCompiler):
         self.partition = partition
         self.trained = trained
 
-    def _prepare(self, context: _CompositeSystem | None) -> None:
+    def _prepare(self, context: CompositeSystem | None) -> None:
         """Raise an error for passes that are not passes or an unknown partition.
 
         The partition must be one of the choices.
@@ -251,7 +251,7 @@ class PassCompiler(BaseCompiler):
         passes = self.passes if self.passes is not None else PASSES
         self.passes_ = tuple(clone(item) for item in passes)
 
-    def _get_census_of(self, system: _CompositeSystem, nodes: list[_Node] | None = None) -> Compilation:
+    def _get_census_of(self, system: CompositeSystem, nodes: list[_Node] | None = None) -> Compilation:
         """Return a compilation of a system run up to its census of laws and its layout.
 
         The system is flattened unless its nodes are given. An observable that a role binds and that is read only at
@@ -266,7 +266,7 @@ class PassCompiler(BaseCompiler):
         compilation = self._run_passes(compilation, until='census')
         return self._run_passes(compilation, until='layout')
 
-    def _get_declared_system(self, system: _CompositeSystem) -> _CompositeSystem:
+    def _get_declared_system(self, system: CompositeSystem) -> CompositeSystem:
         """Return the system with the declarations of its plain elements inferred.
 
         The tree is flattened once, and the elements that the probe and then the inference declare take the place of
@@ -276,7 +276,7 @@ class PassCompiler(BaseCompiler):
         """
         self.probed_ = {}
 
-        def census(tree: _CompositeSystem, declared: Mapping[str, list[BaseElement]]) -> Compilation:
+        def census(tree: CompositeSystem, declared: Mapping[str, list[BaseElement]]) -> Compilation:
             return self._get_census_of(tree, FlattenPass._get_declared_nodes(flat, tree, declared))
 
         inference = _StateInference(census)
@@ -317,7 +317,7 @@ class PassCompiler(BaseCompiler):
         return replaced
 
     @staticmethod
-    def _get_named_compiler(system: _CompositeSystem, *, nested: bool = True) -> BaseCompiler | None:
+    def _get_named_compiler(system: CompositeSystem, *, nested: bool = True) -> BaseCompiler | None:
         """Return the compiler an element of a system names, or `None` for this one.
 
         A word, for example, names the compiler of rewriting systems. With `nested`, the elements of its child systems
@@ -329,13 +329,13 @@ class PassCompiler(BaseCompiler):
             named = element._get_compiler()
             if isinstance(named, BaseCompiler) and not isinstance(named, PassCompiler):
                 return named
-        children = [child for child in system.systems if isinstance(child, _CompositeSystem)] if nested else []
+        children = [child for child in system.systems if isinstance(child, CompositeSystem)] if nested else []
         return next(
             (named for child in children if (named := PassCompiler._get_named_compiler(child)) is not None),
             None,
         )
 
-    def _get_nested_issues(self, system: _CompositeSystem) -> tuple[_CompositeSystem, list[Issue]]:
+    def _get_nested_issues(self, system: CompositeSystem) -> tuple[CompositeSystem, list[Issue]]:
         """Return the system without the children other compilers take, and their issues.
 
         Each such child is prepared on its compiler in `nested_`, and its issues are named by its path.
@@ -343,7 +343,7 @@ class PassCompiler(BaseCompiler):
         self.nested_ = {}
         kept = []
         for child in system.systems:
-            named = self._get_named_compiler(child) if isinstance(child, _CompositeSystem) else None
+            named = self._get_named_compiler(child) if isinstance(child, CompositeSystem) else None
             if named is None:
                 kept.append(child)
                 continue
@@ -357,7 +357,7 @@ class PassCompiler(BaseCompiler):
             return system, issues
         return copy.copy(system).set_params(systems=kept), issues
 
-    def _get_issues(self, system: _CompositeSystem) -> list[Issue]:
+    def _get_issues(self, system: CompositeSystem) -> list[Issue]:
         """Return every issue of a system, of its solver, and of its backend.
 
         A system whose own elements name a compiler, such as a system of words, is compiled by that compiler, and a
@@ -391,7 +391,7 @@ class PassCompiler(BaseCompiler):
             return nested
         return nested + self._get_own_issues(system)
 
-    def _get_own_issues(self, system: _CompositeSystem) -> list[Issue]:
+    def _get_own_issues(self, system: CompositeSystem) -> list[Issue]:
         """Return the issues of a system this compiler compiles, its solver, and backend.
 
         The compilation is planned along the way.
@@ -614,7 +614,7 @@ class PassCompiler(BaseCompiler):
 
     def _get_new_compilation(
         self,
-        system: _CompositeSystem,
+        system: CompositeSystem,
         held: tuple[str, ...] = (),
         nodes: list[_Node] | None = None,
     ) -> Compilation:
@@ -789,7 +789,7 @@ class PassCompiler(BaseCompiler):
         return self._get_partitioned(compilation, plan)
 
     @staticmethod
-    def _get_compiler_issue(system: _CompositeSystem, compiler: str) -> Issue:
+    def _get_compiler_issue(system: CompositeSystem, compiler: str) -> Issue:
         """Return the issue of a system that another compiler compiles.
 
         The issue names that compiler.
@@ -797,7 +797,7 @@ class PassCompiler(BaseCompiler):
         message = f'The system {system.label} is compiled by {compiler}, not by PassCompiler.'
         return Issue('compiler', system.label, message, f'Prepare the system, which compiles it with {compiler}.')
 
-    def _get_counted(self, system: _CompositeSystem) -> tuple[Compilation | None, list[Issue]]:
+    def _get_counted(self, system: CompositeSystem) -> tuple[Compilation | None, list[Issue]]:
         """Return the compilation of a system through the census of its laws.
 
         It returns the issues instead when they stop it before. The compilation stops after flattening for a system that
@@ -1308,7 +1308,7 @@ class PassCompiler(BaseCompiler):
         return issues
 
     @staticmethod
-    def _get_space_issues(system: _CompositeSystem, nodes: list[_Node]) -> list[Issue]:
+    def _get_space_issues(system: CompositeSystem, nodes: list[_Node]) -> list[Issue]:
         """Return the issues of the spaces that fail their own check."""
         issues = []
         spaces: dict[int, tuple[str, BaseSpace]] = {}
@@ -1331,7 +1331,7 @@ class PassCompiler(BaseCompiler):
         return issues
 
     @staticmethod
-    def _get_location_issue(path: str, group: _GroupElement, size: int, sides: int) -> Issue | None:
+    def _get_location_issue(path: str, group: GroupElement, size: int, sides: int) -> Issue | None:
         """Return the first initial location of a group with a wrong coordinate count.
 
         Its number of coordinates differs from that of its space.
@@ -1356,7 +1356,7 @@ class PassCompiler(BaseCompiler):
         issues = []
         for node in nodes:
             group, space = node.component, node.space
-            if not isinstance(group, _GroupElement) or group.location is None or not isinstance(space, ContinuousSpace):
+            if not isinstance(group, GroupElement) or group.location is None or not isinstance(space, ContinuousSpace):
                 continue
             sides = len(tuple(space.extent)) or space.n_dim
             issue = PassCompiler._get_location_issue(node.path, group, node.members or 1, sides) if sides else None
@@ -1626,20 +1626,20 @@ class PassCompiler(BaseCompiler):
         return issues
 
     @staticmethod
-    def _get_field_symbols(nodes: list[_Node]) -> tuple[dict[str, _FieldElement], dict[str, float]]:
+    def _get_field_symbols(nodes: list[_Node]) -> tuple[dict[str, FieldElement], dict[str, float]]:
         """Return the field of every state symbol of a field and the parameter numbers.
 
         Every parameter symbol that has a number is included.
         """
-        fields: dict[str, _FieldElement] = {}
+        fields: dict[str, FieldElement] = {}
         numbers: dict[str, float] = {}
         for node in nodes:
             component = node.component
             label = getattr(component, 'label', '')
-            if isinstance(component, _FieldElement):
+            if isinstance(component, FieldElement):
                 for name in declarations_of(node.component_type, VariableKind.STATE):
                     fields[f'{name}_{label}'] = component
-            values = component.values or {} if isinstance(component, _FieldElement) else {}
+            values = component.values or {} if isinstance(component, FieldElement) else {}
             for name in declarations_of(node.component_type, VariableKind.PARAMETER):
                 value = values.get(name, getattr(component, name, default_of(node.component_type, name)))
                 if isinstance(value, int | float) and not isinstance(value, bool):
@@ -1647,17 +1647,17 @@ class PassCompiler(BaseCompiler):
         return fields, numbers
 
     @staticmethod
-    def _get_field_parameters(nodes: list[_Node]) -> dict[str, _FieldElement]:
+    def _get_field_parameters(nodes: list[_Node]) -> dict[str, FieldElement]:
         """Return the field of every parameter symbol of a field, such as `u_b`."""
         return {
             f'{name}_{node.component.label}': node.component
             for node in nodes
-            if isinstance(node.component, _FieldElement)
+            if isinstance(node.component, FieldElement)
             for name in declarations_of(node.component_type, VariableKind.PARAMETER)
         }
 
     @staticmethod
-    def _is_negative(screening: Expression, fields: Mapping[str, _FieldElement], numbers: Mapping[str, float]) -> bool:
+    def _is_negative(screening: Expression, fields: Mapping[str, FieldElement], numbers: Mapping[str, float]) -> bool:
         """Check whether a screening reads a state or has a negative square.
 
         The square is taken at the numbers of its parameters.
@@ -1672,9 +1672,9 @@ class PassCompiler(BaseCompiler):
     def _get_operator_issue(
         record: _CensusRecord,
         call: Expression,
-        fields: Mapping[str, _FieldElement],
+        fields: Mapping[str, FieldElement],
         numbers: Mapping[str, float],
-        owners: Mapping[str, _FieldElement],
+        owners: Mapping[str, FieldElement],
     ) -> Issue | None:
         """Return the issue of one nonlocal operator call in a field law, or `None`.
 
@@ -1710,7 +1710,7 @@ class PassCompiler(BaseCompiler):
         return PassCompiler._place_issue(record, name, next(iter(places.values()))) if places else None
 
     @staticmethod
-    def _place_issue(record: _CensusRecord, name: str, place: _FieldElement) -> Issue | None:
+    def _place_issue(record: _CensusRecord, name: str, place: FieldElement) -> Issue | None:
         """Return the issue of a nonlocal operator that its field cannot run.
 
         The space or discretization of its field lacks it, and the issue is `None` otherwise.
@@ -2099,7 +2099,7 @@ class PassCompiler(BaseCompiler):
         return PassCompiler._get_matrix_problem(matrix)
 
     @staticmethod
-    def _get_wiener_issues(system: _CompositeSystem, nodes: list[_Node]) -> list[Issue]:
+    def _get_wiener_issues(system: CompositeSystem, nodes: list[_Node]) -> list[Issue]:
         """Return the Wiener processes outside continuous time or with a bad covariance.
 
         A bad covariance is an invalid one.
@@ -2460,9 +2460,9 @@ class PassCompiler(BaseCompiler):
             if not isinstance(space, NetworkSpace):
                 spaces = {id(node.space): node.space for node in nodes if isinstance(node.space, NetworkSpace)}
                 space = next(iter(spaces.values())) if len(spaces) == 1 else space
-            groups = [node for node in nodes if isinstance(node.component, _GroupElement) and node.space is space]
+            groups = [node for node in nodes if isinstance(node.component, GroupElement) and node.space is space]
             owner = by_path.get(record.owner)
-            owner = owner if owner is not None and isinstance(owner.component, _GroupElement) else None
+            owner = owner if owner is not None and isinstance(owner.component, GroupElement) else None
             fixed, missing = PassCompiler._get_fixed_groups(
                 request,
                 owner,

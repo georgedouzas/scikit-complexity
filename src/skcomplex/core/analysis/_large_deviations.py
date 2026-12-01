@@ -12,8 +12,7 @@ import numpy.typing as npt
 from scipy import linalg, special
 
 from .._tags import AnalysisTags, Tags, carry_tags
-from ..engine.problems import Problem
-from ..engine.problems._composite_system import _CompositeSystem
+from ..engine.problems import CompositeSystem, Problem
 from ..engine.runtime import TrajectoryResult
 from ..engine.runtime._simulations import Simulation
 from ..engine.runtime._utils import compile_problem
@@ -297,7 +296,7 @@ def large_deviations(
         increments = _read_series(source, variables).values[:, 0].astype(float)
         scgf = _block_scgf(increments, grid, block, dt)
     else:
-        if not isinstance(source, _CompositeSystem | Problem):
+        if not isinstance(source, CompositeSystem | Problem):
             error_msg = f'large_deviations of kind cloning reads a system or its problem, not {type(source).__name__}.'
             raise AnalysisError(error_msg)
         estimates = [
@@ -344,7 +343,7 @@ def _block_scgf(array: Array, tilts: Array, block: int, dt: float) -> Array:
 
 
 def _clone(
-    system: _CompositeSystem | Problem,
+    system: CompositeSystem | Problem,
     tilt: float,
     *,
     observable: str | Callable[[TrajectoryResult], float] | None,

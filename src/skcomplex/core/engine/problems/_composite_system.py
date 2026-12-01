@@ -21,26 +21,33 @@ from ...errors import RoleElementError, TagError, ValidationError
 from ...types import Declaration, Observable
 
 
-class _CompositeSystem(BaseComponent[BaseSpace]):
-    """A system that composes elements, interactions, and nested systems as data.
+class CompositeSystem(BaseComponent[BaseSpace]):
+    """A composite system, the elements, interactions, and nested systems as data.
 
-    The system lives on a space, in a time, and says nothing about how it runs. An interaction refers to an element by
-    its path relative to the system that holds the interaction, so `forest/foxes` names the element `foxes` of the
-    nested system `forest`. Groups and nested systems without a space of their own live on the space of the system.
+    The engine compiles it, and a `System` builds it from its components. It lives on a space, in a time, and says
+    nothing about how it runs. An interaction refers to an element by its path relative to the system that holds the
+    interaction, so `forest/foxes` names the element `foxes` of the nested system `forest`. Its tags come from its
+    components, and `prepare` rejects an element bound to a role that does not accept the domains of the states the role
+    reads. It holds an epidemic, a food web, and a market alike.
 
-    The tags of a system come from its components: its own time, or the time its components agree on, every space of its
-    components, the union of their domains, law kinds, and structures, and a stochastic randomness when any component is
-    stochastic. `prepare` rejects an element bound to a role that does not accept the domains of the states the role
-    reads.
+    Read more in the user guide, under Extend the library.
 
     Attributes:
         system_:
             The system itself, prepared.
+
+    See Also:
+        System: Builds it from its components.
+
+    Examples:
+        >>> from skcomplex.core.engine.problems import CompositeSystem
+        >>> CompositeSystem(time='discrete').prepare().time
+        'discrete'
     """
 
     observables: Sequence[Observable] = ()
 
-    system_: _CompositeSystem
+    system_: CompositeSystem
 
     def __init__(
         self,
@@ -48,7 +55,7 @@ class _CompositeSystem(BaseComponent[BaseSpace]):
         *,
         elements: Sequence[BaseElement] = (),
         interactions: Sequence[BaseInteraction] = (),
-        systems: Sequence[_CompositeSystem] = (),
+        systems: Sequence[CompositeSystem] = (),
         space: BaseSpace | None = None,
         time: str | None = None,
         solver: BaseConfig | None = None,
@@ -141,9 +148,9 @@ class _CompositeSystem(BaseComponent[BaseSpace]):
 
         The alternative is a composite.
         """
-        return any(not isinstance(system, _CompositeSystem) or system._nests_classes() for system in self.systems)
+        return any(not isinstance(system, CompositeSystem) or system._nests_classes() for system in self.systems)
 
-    def _get_composite(self) -> _CompositeSystem:
+    def _get_composite(self) -> CompositeSystem:
         """Return the system with the prepared composite of every nested system in place.
 
         A nested system class, such as a ready-made system of the catalog, is replaced by the composite it builds from
@@ -190,7 +197,7 @@ class _CompositeSystem(BaseComponent[BaseSpace]):
         searched as it is.
         """
         *scopes, label = path.split('/')
-        system: _CompositeSystem | None = self
+        system: CompositeSystem | None = self
         for scope in scopes:
             nested = next((item for item in system.systems if item.label == scope), None) if system else None
             system = nested.system_ if nested is not None and hasattr(nested, 'system_') else nested

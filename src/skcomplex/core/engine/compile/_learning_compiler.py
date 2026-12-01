@@ -25,7 +25,7 @@ from ...types import Observable
 from .._utils import symbol, symbols_of
 from ..backends import BaseBackend, JaxBackend
 from ..problems import BaseProblem, Entry, Layout, Problem
-from ..problems._composite_system import _CompositeSystem
+from ..problems._composite_system import CompositeSystem
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._learning_problem import OPTIMIZERS, SETTING_DOMAINS, SOLVER_PATH, LearningProblem
 from ..types import TracedArray, TracedFunction
@@ -143,15 +143,15 @@ class _LearningCompiler(BaseCompiler):
         )
 
     @staticmethod
-    def _find_system(system: _CompositeSystem, path: str) -> _CompositeSystem | None:
+    def _find_system(system: CompositeSystem, path: str) -> CompositeSystem | None:
         """Return the nested system at a path such as `net` or `forest/net`, or `None`."""
-        found: _CompositeSystem | None = system
+        found: CompositeSystem | None = system
         for label in path.split('/'):
             found = next((item for item in found.systems if item.label == label), None) if found is not None else None
         return found
 
     @staticmethod
-    def _get_time_issues(system: _CompositeSystem) -> list[Issue]:
+    def _get_time_issues(system: CompositeSystem) -> list[Issue]:
         """Return the issue of a system that trains in a time other than discrete."""
         if system.time is None or system.time == 'discrete':
             return []
@@ -159,7 +159,7 @@ class _LearningCompiler(BaseCompiler):
         fix = 'Train the system on laws that step, such as update laws.'
         return [Issue('law-time', SOLVER_PATH, message, fix)]
 
-    def _get_differentiable_issues(self, system: _CompositeSystem, training: _Training) -> list[Issue]:
+    def _get_differentiable_issues(self, system: CompositeSystem, training: _Training) -> list[Issue]:
         """Return the laws of the nested system that the JAX backend cannot differentiate."""
         compiler = clone(self.inner).set_params(trained=tuple(training.trained)).prepare(system)
         compilation = getattr(compiler, 'compilation_', None)
@@ -180,7 +180,7 @@ class _LearningCompiler(BaseCompiler):
             issues.append(Issue('learning-not-differentiable', SOLVER_PATH, message, fix))
         return issues
 
-    def _compile_inner(self, system: _CompositeSystem, training: _Training) -> list[Issue]:
+    def _compile_inner(self, system: CompositeSystem, training: _Training) -> list[Issue]:
         """Compile the nested system into `inner_`, and return the issues that stop it."""
         self.inner_, self.backend_ = None, JaxBackend()
         compiler = clone(self.inner).set_params(backend=self.backend_, trained=tuple(training.trained)).prepare(system)
@@ -426,7 +426,7 @@ class _LearningCompiler(BaseCompiler):
                 issues.append(Issue('learning-unknown-observable', SOLVER_PATH, str(error), fix))
         return issues
 
-    def _get_issues(self, system: _CompositeSystem) -> list[Issue]:
+    def _get_issues(self, system: CompositeSystem) -> list[Issue]:
         """Return the issues of a system that trains.
 
         It compiles the nested system as far as it can.

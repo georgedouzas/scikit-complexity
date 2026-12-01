@@ -23,8 +23,8 @@ from ...errors import ValidationError
 from ...types import Visual
 from ..problems import BaseProblem, CompiledElement, Frame
 from ..problems._base_problem import _CompiledAgents
-from ..problems._declared_element import _DeclaredElement
-from ..problems._group_element import _GroupElement
+from ..problems._declared_element import DeclaredElement
+from ..problems._group_element import GroupElement
 from ..problems._learning_problem import SOLVER_PATH, LearningProblem
 from ..problems._renewal_kernel import _RenewalRecord
 from ..runtime import BaseObserver
@@ -622,8 +622,8 @@ class RerunObserver(BaseObserver):
         An element declared from a plain element is named after the class of that element, such as `PopulationElement`.
         """
         component = element.element
-        member = component._get_member() if isinstance(component, _GroupElement) else component
-        origin = member.origin if isinstance(member, _DeclaredElement) else None
+        member = component._get_member() if isinstance(component, GroupElement) else component
+        origin = member.origin if isinstance(member, DeclaredElement) else None
         return (origin or type(member)).__name__
 
     @staticmethod

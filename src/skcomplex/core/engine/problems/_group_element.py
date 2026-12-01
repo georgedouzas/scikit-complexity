@@ -15,28 +15,23 @@ from ...components.laws import BaseLaw
 from ...components.spaces import BaseSpace, NetworkSpace
 from ...errors import SpaceError, ValidationError
 from ...types import Declaration
-from ._declared_element import _DeclaredElement
+from ._declared_element import DeclaredElement
 
 PARTS = ('sites', 'edges', 'hyperedges')
 MIN_RANK = 2
 SHARED_OPTIONS = ('states', 'low', 'high')
 
 
-class _GroupElement(BaseElement):
-    """An element that holds many members of one element class as arrays.
+class GroupElement(BaseElement):
+    """A group element, which holds many members of one element class as arrays.
 
-    Each state and parameter of the group is an array with one row per member, or one value that every member shares. A
-    variable without a value takes the default of the element class. The laws of the group are those of the class,
-    written for one member and run for every member at once. A group may sit on the sites, the edges, or the hyperedges
-    of a space, with one member on each. A hyperedge is a link that joins more than two nodes of a network. With
-    `variable=True`, laws add and remove members during a run, as births and deaths do.
+    Each state and parameter of the group is an array with one row per member, or one value that every member shares,
+    and a variable without a value takes the default of the element class. The laws of the class are written for one
+    member and run for every member at once. A group may sit on the sites, the edges, or the hyperedges of a space, and
+    with `variable=True` laws add and remove members during a run. The herds of a grazing ecosystem, the assets of a
+    portfolio, and the cells of a tissue are groups.
 
-    Unlike `Element`, which is one entity, it holds many entities of the same class and runs their laws as arrays.
-    Choose it when a model has many alike units, such as the cells of a lattice, the nodes of a network, or a population
-    of agents.
-
-    It appears in many fields. The herds of a grazing ecosystem, the assets of a portfolio, the cells of a tissue, and
-    the generators of a power grid are groups of one element class.
+    Read more in the user guide, under Extend the library.
 
     Args:
         label:
@@ -96,6 +91,15 @@ class _GroupElement(BaseElement):
 
         values_:
             The values with one row per member, or one value shared by every member.
+
+    See Also:
+        FieldElement: A group with one member at every site of a space.
+
+    Examples:
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.engine.problems import GroupElement
+        >>> GroupElement('herds', element=Element, size=3).prepare().size_
+        3
     """
 
     def __init__(
@@ -146,7 +150,7 @@ class _GroupElement(BaseElement):
         """
         member = self.element(self.label)
         values = self.values or {}
-        if isinstance(member, _DeclaredElement):
+        if isinstance(member, DeclaredElement):
             settings = member.get_params(deep=False)
             values = {name: value for name, value in values.items() if name in settings}
         return member.set_params(**values)
@@ -162,7 +166,7 @@ class _GroupElement(BaseElement):
 
         They are read from a member only when it declares variables from data.
         """
-        if issubclass(self.element, _DeclaredElement):
+        if issubclass(self.element, DeclaredElement):
             member = self._get_member()
             return member.get_declarations()
         return self.element._get_class_declarations()
@@ -176,7 +180,7 @@ class _GroupElement(BaseElement):
             element:
                 The element class, or a member with the values of the group.
         """
-        return self._get_member() if issubclass(self.element, _DeclaredElement) else self.element
+        return self._get_member() if issubclass(self.element, DeclaredElement) else self.element
 
     def get_states(self) -> dict[str, Declaration]:
         """Return the states of a member of the group with their specs.
@@ -235,7 +239,7 @@ class _GroupElement(BaseElement):
             return values
         if isinstance(space, NetworkSpace):
             nodes = list(space.graph.nodes)
-            declared = issubclass(self.element, _DeclaredElement)
+            declared = issubclass(self.element, DeclaredElement)
             values = {
                 name: (
                     np.asarray([value[node] for node in nodes])

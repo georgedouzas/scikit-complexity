@@ -14,7 +14,7 @@ from ...enums import FormKind
 from ...errors import PipelineError, ValidationError
 from ...types import Array, Observable
 from ..problems import Layout
-from ..problems._field_element import _FieldElement
+from ..problems._field_element import FieldElement
 from ..problems._kernel_scope import KernelScope
 from ..problems._law_kernel import LawKernel, _Output
 from ..problems._lowered_kernels import LoweredKernels
@@ -124,7 +124,7 @@ class ExtendProblemPass(BasePass):
         specs = {
             spec.owner: spec
             for spec, block in Compilation._get_required(compilation.specs, 'specs')
-            if spec.owner == block.node.path and isinstance(block.node.component, _FieldElement)
+            if spec.owner == block.node.path and isinstance(block.node.component, FieldElement)
         }
         kernels = {}
         for scope, observable in BaseCompiler._get_observables_of(compilation.system):

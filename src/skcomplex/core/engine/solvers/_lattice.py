@@ -8,7 +8,7 @@ import math
 from ..._tags import SolverTags, Tags
 from ...types import Array
 from ..problems import RunState
-from ..problems._cascade_kernel import _CascadeRecord
+from ..problems._cascade_kernel import CascadeRecord
 from ._solver import Solver
 
 
@@ -77,7 +77,7 @@ class LatticeSolver(Solver):
             current = RunState(float(step), state, p, self.rng_)
             for item in self.problem_.lattice:
                 result = item.apply(current).values_
-                if isinstance(result, _CascadeRecord):
+                if isinstance(result, CascadeRecord):
                     self.locator_.records.append(result)
             state = self._get_bounded(float(step + 1), state, p)
             self._record_activity(float(step + 1), state, p)

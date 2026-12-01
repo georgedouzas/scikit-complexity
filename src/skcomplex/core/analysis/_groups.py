@@ -13,7 +13,7 @@ from ..base import BaseConfig
 from ..components.laws.utils import where
 from ..engine._utils import components_of, domain_of, symbol
 from ..engine.problems import Entry, Problem
-from ..engine.problems._reduction_kernel import ReductionKernel, _Read
+from ..engine.problems._reduction_kernel import ReductionKernel
 from ..errors import ValidationError
 
 
@@ -155,12 +155,10 @@ class _Expansion(BaseConfig[Problem, tuple[set[str], int]]):
 
         They come from a matrix or a shaped parameter.
         """
-        weights, position = reduction.weights, reader if reader is not None else 0
-        if not isinstance(weights, _Read) or weights.entry is None:
-            return np.asarray(scipy.sparse.csr_array(weights).toarray()[position], dtype=np.float64)
+        position = reader if reader is not None else 0
         values = self.parameters_ if self.parameters_.size else self.problem_.initial_parameters
-        source = values if not weights.is_state else self.problem_.initial_state
-        return np.asarray(source[weights.index], dtype=np.float64).reshape(weights.entry.shape)[position]
+        matrix = reduction.get_weight_matrix(self.problem_.initial_state, values)
+        return np.asarray(scipy.sparse.csr_array(matrix).toarray()[position], dtype=np.float64)
 
     @staticmethod
     def _get_chosen(term: Expression, condition: Expression | None, otherwise: object) -> Expression:

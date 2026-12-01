@@ -22,11 +22,9 @@ from .._tags import AnalysisTags, Tags, carry_tags
 from ..components.interactions import BaseInteraction, Interaction
 from ..components.laws import BaseLaw, UpdateLaw
 from ..components.spaces import BaseNeighborhood, BaseSpace, LatticeSpace, Neighborhood
-from ..engine.compile._laws import _LinearRule, _LocalRuleLaw, _OuterTotalisticRule, _TableRule, _TotalisticRule
+from ..engine.compile import LinearRule, LocalRuleLaw, OuterTotalisticRule, TableRule, TotalisticRule
 from ..engine.compile._pass_compiler import PassCompiler
-from ..engine.problems._composite_system import _CompositeSystem
-from ..engine.problems._declared_element import _DeclaredElement
-from ..engine.problems._group_element import _GroupElement
+from ..engine.problems import CompositeSystem, DeclaredElement, GroupElement
 from ..errors import AnalysisError
 from ..systems import System
 from ..types import Call, Indices, IntArray, Subshift
@@ -258,7 +256,7 @@ class _LocalRule:
     target: str
     state: str | tuple[str, ...]
     reads: tuple[str, ...] | None
-    law: _LocalRuleLaw
+    law: LocalRuleLaw
 
 
 @dataclass(frozen=True)
@@ -268,9 +266,9 @@ class _Automaton:
     It holds its rule, law, state, space, number of sites and of values, and local map.
     """
 
-    system: _CompositeSystem
+    system: CompositeSystem
     rule: _LocalRule
-    law: _LocalRuleLaw
+    law: LocalRuleLaw
     state: str
     space: BaseSpace
     size: int
@@ -300,7 +298,7 @@ class _Network:
     laws.
     """
 
-    system: _CompositeSystem
+    system: CompositeSystem
     states: int
     size: int
     laws: tuple[_NetworkLaw, ...]
@@ -484,7 +482,7 @@ def automaton(
         f'automaton of kind {kind!r} reads a system with {" or ".join(sources)}, not {type(source).__name__}. Build '
         'one of them.'
     )
-    if not isinstance(system, System) or not isinstance(source, _CompositeSystem):
+    if not isinstance(system, System) or not isinstance(source, CompositeSystem):
         raise AnalysisError(error_msg)
     found = _find_subshift(source)
     rule = _find_rule(source)
@@ -539,7 +537,7 @@ def _decide(
     infinite: bool,
 ) -> AutomatonResult:
     """Return whether the automaton is injective, surjective, or pre-injective."""
-    if isinstance(automaton.law._get_rule(), _LinearRule):
+    if isinstance(automaton.law._get_rule(), LinearRule):
         decision = (
             _linear_injective(automaton, infinite=infinite)
             if kind == 'injective'
@@ -561,7 +559,7 @@ def _run_pair(
     kind: str,
     system: System,
     *,
-    second: _CompositeSystem | None,
+    second: CompositeSystem | None,
     configuration: npt.ArrayLike | None,
     site: int | Sequence[int],
     steps: int,
@@ -616,7 +614,7 @@ def _measure(
 
 
 def _run_subshift(
-    system: _CompositeSystem,
+    system: CompositeSystem,
     kind: str,
     subshift: Subshift,
     space: BaseSpace,
@@ -647,7 +645,7 @@ def _run_subshift(
     return AutomatonResult(system, admissible=not violations.any())
 
 
-def _get_space(system: _CompositeSystem, element: _GroupElement) -> BaseSpace:
+def _get_space(system: CompositeSystem, element: GroupElement) -> BaseSpace:
     """Return the prepared space of a group of a system.
 
     It is its own space or the space of the system.
@@ -665,10 +663,10 @@ def _get_declared(source: DataSource) -> DataSource:
     Any other source is returned as it is.
     """
     source = _composite(source)
-    return PassCompiler()._get_declared_system(source) if isinstance(source, _CompositeSystem) else source
+    return PassCompiler()._get_declared_system(source) if isinstance(source, CompositeSystem) else source
 
 
-def _get_second(source: DataSource) -> _CompositeSystem:
+def _get_second(source: DataSource) -> CompositeSystem:
     """Return the declared composite of the second automaton of a composition.
 
     Args:
@@ -684,13 +682,13 @@ def _get_second(source: DataSource) -> _CompositeSystem:
             The second automaton is not a system.
     """
     declared = _get_declared(source)
-    if not isinstance(declared, _CompositeSystem):
+    if not isinstance(declared, CompositeSystem):
         error_msg = f'automaton composes with a system, not {type(source).__name__}. Give a System.'
         raise AnalysisError(error_msg)
     return declared
 
 
-def _get_local_rule(interaction: BaseInteraction, system: _CompositeSystem) -> _LocalRule | None:
+def _get_local_rule(interaction: BaseInteraction, system: CompositeSystem) -> _LocalRule | None:
     """Return the local rule an interaction states, or `None` without one.
 
     An interaction that sets its laws in `_prepare`, such as one that sets
@@ -708,13 +706,13 @@ def _get_local_rule(interaction: BaseInteraction, system: _CompositeSystem) -> _
     namespace = SimpleNamespace(**{role: states for role, (_, states) in roles.items()}, t=SR.var('t'))
     laws = [
         (
-            _LocalRuleLaw._get_local_rule_of(item)
+            LocalRuleLaw._get_local_rule_of(item)
             if isinstance(item, UpdateLaw) and item.neighborhood is not None
             else item
         )
         for item in clone(interaction).prepare(namespace).laws_
     ]
-    law = next((item for item in laws if isinstance(item, _LocalRuleLaw)), None)
+    law = next((item for item in laws if isinstance(item, LocalRuleLaw)), None)
     if law is None:
         return None
     path = next(path for path, states in roles.values() if str(law._get_targets()[0]) in vars(states))
@@ -728,7 +726,7 @@ def _get_local_rule(interaction: BaseInteraction, system: _CompositeSystem) -> _
     )
 
 
-def _find_rule(system: _CompositeSystem) -> _LocalRule | None:
+def _find_rule(system: CompositeSystem) -> _LocalRule | None:
     """Return the local rule of a system.
 
     The result is `None` without one, and an error is raised for several.
@@ -742,14 +740,14 @@ def _find_rule(system: _CompositeSystem) -> _LocalRule | None:
     return rules[0] if rules else None
 
 
-def _find_subshift(system: _CompositeSystem) -> tuple[_GroupElement, Subshift] | None:
+def _find_subshift(system: CompositeSystem) -> tuple[GroupElement, Subshift] | None:
     """Return the first group of a system with a value whose domain is a subshift.
 
     It comes with its spec, or is `None`. The value is a state, or a parameter when no law changes it, as the cells
     of a window whose words are counted.
     """
     for element in system.elements:
-        if not isinstance(element, _GroupElement):
+        if not isinstance(element, GroupElement):
             continue
         for spec in element._get_member_specs().values():
             domain = spec.get('domain')
@@ -766,7 +764,7 @@ def _get_rule_source(rule: _LocalRule | None) -> str | None:
     """
     if rule is None:
         return None
-    return LINEAR if isinstance(rule.law.rule, _LinearRule) else AUTOMATON
+    return LINEAR if isinstance(rule.law.rule, LinearRule) else AUTOMATON
 
 
 def _get_states(domain: object, rule: object) -> int | None:
@@ -782,21 +780,21 @@ def _get_states(domain: object, rule: object) -> int | None:
             error_msg = f'An automaton has the cell values 0 to n - 1, but its state has the domain {domain}.'
             raise AnalysisError(error_msg)
         return len(values)
-    if isinstance(rule, _LinearRule):
+    if isinstance(rule, LinearRule):
         return rule.characteristic or None
-    if isinstance(rule, _TableRule):
+    if isinstance(rule, TableRule):
         return rule.n_states
-    return rule.states if isinstance(rule, _TotalisticRule | _OuterTotalisticRule) else None
+    return rule.states if isinstance(rule, TotalisticRule | OuterTotalisticRule) else None
 
 
-def _read_automaton(system: _CompositeSystem, rule: _LocalRule) -> _Automaton:
+def _read_automaton(system: CompositeSystem, rule: _LocalRule) -> _Automaton:
     """Return the law, space, size, number of states, and local map of an automaton.
 
     The automaton is that of a system.
     """
     target = rule.target
     element = next((item for item in system.elements if item.label == target), None)
-    if not isinstance(element, _GroupElement) or not isinstance(rule.state, str) or rule.reads is not None:
+    if not isinstance(element, GroupElement) or not isinstance(rule.state, str) or rule.reads is not None:
         error_msg = (
             f'The local rule {rule.label!r} of an automaton sets and reads one state of a group of the system, '
             f'but it binds {target!r} and the states {rule.state!r} and {rule.reads!r}.'
@@ -823,7 +821,7 @@ def _get_local_map(automaton: _Automaton) -> IntArray:
     The values are indexed by the code of the pattern.
     """
     law = automaton.law
-    if isinstance(law._get_rule(), _LinearRule):
+    if isinstance(law._get_rule(), LinearRule):
         return np.empty(0, dtype=np.int64)
     if automaton.states is None:
         error_msg = (
@@ -1163,13 +1161,13 @@ def _get_reach(automaton: _Automaton) -> BaseNeighborhood:
     return reach
 
 
-def _compose(automaton: _Automaton, second: _CompositeSystem, system: System) -> System:
+def _compose(automaton: _Automaton, second: CompositeSystem, system: System) -> System:
     """Return the `System` of the automaton that applies this one then a second one.
 
     It holds the elements of the system, and both automata act on the same space.
     """
     rule = _find_rule(second)
-    if rule is None or isinstance(rule.law.rule, _LinearRule):
+    if rule is None or isinstance(rule.law.rule, LinearRule):
         error_msg = 'Composed automata are systems with a local rule that is not linear.'
         raise AnalysisError(error_msg)
     other = _read_automaton(second, rule)
@@ -1243,7 +1241,7 @@ def _run_network(
 
 
 def _get_attractors(
-    system: _CompositeSystem,
+    system: CompositeSystem,
     step: Callable[[IntArray], IntArray],
     states: int,
     size: int,
@@ -1350,7 +1348,7 @@ def _get_network_images(network: _Network, values: IntArray) -> IntArray:
     return images
 
 
-def _read_network(system: _CompositeSystem) -> _Network:
+def _read_network(system: CompositeSystem) -> _Network:
     """Return the finite network of a system.
 
     It holds the number of values of a state, the number of values of a configuration, and the update laws. Every
@@ -1361,7 +1359,7 @@ def _read_network(system: _CompositeSystem) -> _Network:
     namespaces: dict[str, SimpleNamespace] = {}
     counts: set[int] = set()
     for element in system.elements:
-        size = element._get_size_of(system.space) if isinstance(element, _GroupElement) else 1
+        size = element._get_size_of(system.space) if isinstance(element, GroupElement) else 1
         symbols = {}
         for name, spec in element.get_states().items():
             symbol = SR.var(f'value_{len(columns)}')
@@ -1394,10 +1392,10 @@ def _get_parameters(element: object) -> dict[str, object]:
 
     A parameter of a group with a row per member gives one column per entry of the rows, as laws read it.
     """
-    if isinstance(element, _DeclaredElement):
+    if isinstance(element, DeclaredElement):
         declarations = element.get_declarations()
         return {name: element.get_value(name) for name, fields in declarations.items() if fields['kind'] == 'parameter'}
-    if not isinstance(element, _GroupElement):
+    if not isinstance(element, GroupElement):
         return {}
     values = element.values or {}
     parameters = {}
@@ -1517,10 +1515,10 @@ def _get_window_entropy(automaton: _Automaton, window: BaseSpace) -> float:
     return float(np.log(count) / max(interior.size, 1))
 
 
-def _get_linear_rule(automaton: _Automaton) -> _LinearRule:
+def _get_linear_rule(automaton: _Automaton) -> LinearRule:
     """Return the linear rule of the automaton, or raise an error for any other rule."""
     rule = automaton.law._get_rule()
-    if not isinstance(rule, _LinearRule):
+    if not isinstance(rule, LinearRule):
         error_msg = f'The kind reads a linear automaton, not {rule!r}.'
         raise AnalysisError(error_msg)
     return rule

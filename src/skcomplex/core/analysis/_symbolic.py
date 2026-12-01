@@ -30,14 +30,13 @@ from sage.rings.real_mpfr import RealNumber
 from sage.structure.element import Element
 from sage.structure.parent import Parent
 from sage.symbolic.assumptions import assume, forget
+from sage.symbolic.function import BuiltinFunction
 
 from .._tags import AnalysisTags, Tags, carry_tags
-from ..components.laws.utils._operators import _OperatorFunction
 from ..engine._utils import components_of, domain_of
 from ..engine.compile import BaseCompiler
 from ..engine.compile._pass_compiler import PassCompiler
-from ..engine.problems import BaseProblem, Problem
-from ..engine.problems._composite_system import _CompositeSystem
+from ..engine.problems import BaseProblem, CompositeSystem, Problem
 from ..engine.problems._operator_problem import OperatorProblem
 from ..engine.problems._transfer_network import TransferNetwork
 from ..engine.runtime._simulations import Simulation
@@ -63,7 +62,6 @@ PURPOSES = {
     'conservation': 'The conservation analysis',
 }
 UNEVALUATED = frozenset({'ilt', 'laplace', 'integrate', 'integral'})
-CAPUTO = _OperatorFunction('caputo', nargs=3)
 ASYMPTOTIC_SCALE = 50.0
 LARGEST_SCALE = 2000.0
 GUARD_BITS = 64
@@ -84,11 +82,28 @@ class _Unknown:
     indices: tuple[int, ...]
 
 
-class _MittagLefflerFunction(_OperatorFunction):
+class _CaputoFunction(BuiltinFunction):
+    """Symbolic Caputo derivative `caputo(x(t), t, alpha)`, kept unevaluated.
+
+    It takes no argument, so Sage rebuilds it when it unpickles an expression that holds it.
+    """
+
+    def __init__(self) -> None:
+        super().__init__('caputo', nargs=3)
+
+
+CAPUTO = _CaputoFunction()
+
+
+class _MittagLefflerFunction(BuiltinFunction):
     """Symbolic Mittag-Leffler function `mittag_leffler(alpha, beta, z)`.
 
-    It has a numeric value at numbers.
+    It has a numeric value at numbers, and it takes no argument, so Sage rebuilds it when it unpickles an expression
+    that holds it.
     """
+
+    def __init__(self) -> None:
+        super().__init__('mittag_leffler', nargs=3)
 
     @staticmethod
     def _get_reciprocal_gamma(argument: RealNumber) -> RealNumber:
@@ -244,7 +259,7 @@ class _MittagLefflerFunction(_OperatorFunction):
         return result if parent is None else parent(result)
 
 
-MITTAG_LEFFLER = _MittagLefflerFunction('mittag_leffler', nargs=3)
+MITTAG_LEFFLER = _MittagLefflerFunction()
 
 
 @dataclass(frozen=True)
@@ -381,7 +396,7 @@ def symbolic(source: DataSource, *, kind: str = 'equations', use_initial_state: 
     return SymbolicResult(problem, inflows=_conservation(problem))
 
 
-def _get_compiler_of(system: _CompositeSystem) -> BaseCompiler:
+def _get_compiler_of(system: CompositeSystem) -> BaseCompiler:
     """Return the compiler an element of a system names, or the general one."""
     named = Simulation._get_named_compiler(system)
     return named if isinstance(named, BaseCompiler) else PassCompiler()

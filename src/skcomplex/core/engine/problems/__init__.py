@@ -8,11 +8,17 @@ frames stay public for observers, analyses, and system packages that bring a for
 from ._agent_snapshot_result import AgentSnapshotResult
 from ._base import BaseKernel, BasePrinter, BaseRecord, BaseSearch
 from ._base_problem import BaseProblem
+from ._cascade_kernel import CascadeRecord
 from ._compiled_element import CompiledElement
+from ._composite_system import CompositeSystem
+from ._declared_element import DeclaredElement
 from ._diffusive_limit import DiffusiveLimit
 from ._entry import Entry
+from ._event_kernel import EventRecord
 from ._expression_printer import ExpressionPrinter
+from ._field_element import FieldElement
 from ._frame import Frame
+from ._group_element import GroupElement
 from ._kernel_scope import KernelScope
 from ._layout import Layout
 from ._learning_problem import LearningProblem
@@ -35,11 +41,17 @@ __all__: list[str] = [
     'BaseProblem',
     'BaseRecord',
     'BaseSearch',
+    'CascadeRecord',
     'CompiledElement',
+    'CompositeSystem',
+    'DeclaredElement',
     'DiffusiveLimit',
     'Entry',
+    'EventRecord',
     'ExpressionPrinter',
+    'FieldElement',
     'Frame',
+    'GroupElement',
     'KernelScope',
     'Layout',
     'LearningProblem',

@@ -21,7 +21,7 @@ from ..backends import BaseBackend, NumpyBackend
 from ..backends._base import _LoweredFunctions
 from ..enums import ReadKind
 from ..problems import Entry, Layout, Problem, RunState
-from ..problems._composite_system import _CompositeSystem
+from ..problems._composite_system import CompositeSystem
 from ..problems._draw_kernel import DrawKernel
 from ..problems._draw_recorder import DrawRecorder
 from ..problems._expression_printer import ExpressionPrinter
@@ -456,7 +456,7 @@ class FunctionsPass(BasePass):
         return [(phase, kernels[phase.name]) for phase in plan if phase.name in kernels]
 
     @staticmethod
-    def _get_declared_phases(system: _CompositeSystem, solver: object = None) -> list[_Phase]:
+    def _get_declared_phases(system: CompositeSystem, solver: object = None) -> list[_Phase]:
         """Return the phases of the solvers of a system and its subsystems.
 
         The phases of a solver, such as `MesaSolver(phases={'count': {}, 'copy': {}})`, come first, the solver of the

@@ -35,13 +35,13 @@ from ...types import Declaration, MatrixGroup, Member, Period, Quantity, Tensor
 from .._utils import binding_of, bound_labels, declarations_of
 from ..compile._laws import _BilinearLaw
 from ..problems import Entry, Problem
-from ..problems._composite_system import _CompositeSystem
-from ..problems._declared_element import _DeclaredElement
-from ..problems._field_element import _FieldElement
-from ..problems._group_element import _GroupElement
+from ..problems._composite_system import CompositeSystem
+from ..problems._declared_element import DeclaredElement
+from ..problems._field_element import FieldElement
+from ..problems._group_element import GroupElement
 from ..problems._topology_kernel import _TopologyRequest
 from ._compilation import Compilation
-from ._laws import _LinearProgramLaw, _LocalRuleLaw, _RuleLaw
+from ._laws import LocalRuleLaw, _LinearProgramLaw, _RuleLaw
 
 RESERVED = ('label', 'size', 'space', 'values', 'on')
 REGION = 'region'
@@ -76,7 +76,7 @@ class _StateInference:
     signed links of triadic percolation.
     """
 
-    def __init__(self, census: Callable[[_CompositeSystem, Mapping[str, list[BaseElement]]], Compilation]) -> None:
+    def __init__(self, census: Callable[[CompositeSystem, Mapping[str, list[BaseElement]]], Compilation]) -> None:
         self.census = census
 
     @staticmethod
@@ -360,7 +360,7 @@ class _StateInference:
         compiler of its own, through its class as a word that productions rewrite does, or through a value as the
         Hilbert space of a spin does, is read by that compiler as it is, so it is not plain.
         """
-        if not isinstance(component, Element) or isinstance(component, _DeclaredElement):
+        if not isinstance(component, Element) or isinstance(component, DeclaredElement):
             return False
         if component._get_compiler() is not None:
             return False
@@ -575,12 +575,12 @@ class _StateInference:
 
     def _replace(
         self,
-        system: _CompositeSystem,
+        system: CompositeSystem,
         declare: Callable[[Element, str, BaseSpace | None], list[BaseElement]],
         scope: str = '',
         space: BaseSpace | None = None,
         kinds: frozenset[str] = frozenset(),
-    ) -> tuple[_CompositeSystem, dict[str, list[BaseElement]]]:
+    ) -> tuple[CompositeSystem, dict[str, list[BaseElement]]]:
         """Return a copy of a system tree with its plain elements declared.
 
         Every element is declared in the space of its nearest system, which it takes as its own when `_get_placed` says
@@ -599,13 +599,13 @@ class _StateInference:
             elements += declared
         systems = []
         for nested in system.systems:
-            if not isinstance(nested, _CompositeSystem):
+            if not isinstance(nested, CompositeSystem):
                 systems.append(nested)
                 continue
             copy, found = self._replace(nested, declare, f'{scope}{nested.label}/', space, kinds)
             systems.append(copy)
             replaced.update(found)
-        copied = _CompositeSystem(
+        copied = CompositeSystem(
             system.label,
             elements=elements,
             interactions=list(system.interactions),
@@ -618,12 +618,12 @@ class _StateInference:
             copied.observables = list(system.observables)
         return copied, replaced
 
-    def _has_plain(self, system: _CompositeSystem, space: BaseSpace | None = None) -> bool:
+    def _has_plain(self, system: CompositeSystem, space: BaseSpace | None = None) -> bool:
         """Return whether a system tree holds a plain element."""
         space = system.space or space
         if any(self._is_plain(self._get_placed(element, space)) for element in system.elements):
             return True
-        return any(isinstance(nested, _CompositeSystem) and self._has_plain(nested, space) for nested in system.systems)
+        return any(isinstance(nested, CompositeSystem) and self._has_plain(nested, space) for nested in system.systems)
 
     @staticmethod
     def _get_lags(law: BaseLaw, named: Mapping[str, str]) -> dict[str, int]:
@@ -838,7 +838,7 @@ class _StateInference:
                     orders[name] = _StateInference._get_order(name, steps, orders.get(name))
         return orders, lags
 
-    def get_declared(self, system: _CompositeSystem) -> tuple[_CompositeSystem, dict[str, list[BaseElement]]]:
+    def get_declared(self, system: CompositeSystem) -> tuple[CompositeSystem, dict[str, list[BaseElement]]]:
         """Return a system tree whose plain elements declare what their laws show.
 
         A probe declares every value as a state and collects the laws, and `errors_` keeps the failures of its
@@ -967,8 +967,8 @@ class _StateInference:
         reads: set[str] = set()
         for record in census.records:
             law = record.law
-            local = isinstance(law, _LocalRuleLaw) or (isinstance(law, UpdateLaw) and law.neighborhood is not None)
-            if local and isinstance(law, _LocalRuleLaw | UpdateLaw) and law.reads is not None:
+            local = isinstance(law, LocalRuleLaw) or (isinstance(law, UpdateLaw) and law.neighborhood is not None)
+            if local and isinstance(law, LocalRuleLaw | UpdateLaw) and law.reads is not None:
                 reads.update(named[str(item)] for item in law.reads if str(item) in named)
         return reads
 
@@ -987,7 +987,7 @@ class _StateInference:
                 sizes.append(int(request.hyperedge))
         return frozenset(sizes)
 
-    def _get_edge_spaces(self, system: _CompositeSystem, space: BaseSpace | None = None) -> frozenset[int]:
+    def _get_edge_spaces(self, system: CompositeSystem, space: BaseSpace | None = None) -> frozenset[int]:
         """Return the identities of the networks whose edges a plain element holds.
 
         A network whose edges an element such as `Element('catalysis', space=network, on='edges')` holds takes no
@@ -1001,7 +1001,7 @@ class _StateInference:
             if self._is_plain(element) and element.on == 'edges' and isinstance(element.space, NetworkSpace)
         }
         for nested in system.systems:
-            if isinstance(nested, _CompositeSystem):
+            if isinstance(nested, CompositeSystem):
                 spaces |= self._get_edge_spaces(nested, space)
         return frozenset(spaces)
 
@@ -1063,7 +1063,7 @@ class _StateInference:
         return groups - flowing
 
     @staticmethod
-    def _get_field(label: str, space: LatticeSpace | NetworkSpace, values: Mapping[str, object]) -> _FieldElement:
+    def _get_field(label: str, space: LatticeSpace | NetworkSpace, values: Mapping[str, object]) -> FieldElement:
         """Return the field of declared members on a space, discretized as the space says.
 
         A lattice gives its discretization, the edge of each state, the symmetry, and the finite-volume scheme, such as
@@ -1071,9 +1071,9 @@ class _StateInference:
         it gives, and a network by finite differences.
         """
         if isinstance(space, LatticeSpace):
-            return _FieldElement(
+            return FieldElement(
                 label,
-                element=_DeclaredElement,
+                element=DeclaredElement,
                 space=space,
                 values=values,
                 discretization=space.discretization,
@@ -1085,9 +1085,9 @@ class _StateInference:
         mesh = isinstance(space, CellComplexSpace) and space._is_mesh()
         boundary = space.boundary if isinstance(space, CellComplexSpace) else None
         discretization = 'finite-element' if mesh else 'finite-difference'
-        return _FieldElement(
+        return FieldElement(
             label,
-            element=_DeclaredElement,
+            element=DeclaredElement,
             space=space,
             values=values,
             discretization=discretization,
@@ -1095,7 +1095,7 @@ class _StateInference:
         )
 
     @staticmethod
-    def _get_node_edges(element: Element, links: frozenset[int]) -> list[_GroupElement]:
+    def _get_node_edges(element: Element, links: frozenset[int]) -> list[GroupElement]:
         """Return the variable group on the changing edges of a network, after its nodes.
 
         A network whose edges an element holds, such as `Element('catalysis', space=network, on='edges')`, takes no
@@ -1104,7 +1104,7 @@ class _StateInference:
         if id(element.space) in links:
             return []
         return [
-            _GroupElement(f'{element.label}_edges', element=Element, space=element.space, on='edges', variable=True),
+            GroupElement(f'{element.label}_edges', element=Element, space=element.space, on='edges', variable=True),
         ]
 
     @staticmethod
@@ -1116,7 +1116,7 @@ class _StateInference:
         *,
         changing: bool,
         sizes: frozenset[int],
-    ) -> _GroupElement:
+    ) -> GroupElement:
         """Return the group with one member on every edge or hyperedge of a network.
 
         When the laws change the network, the group grows and shrinks with its edges or hyperedges. A group on
@@ -1134,9 +1134,9 @@ class _StateInference:
             starting = {len(item) for item in space.prepare().hyperedges_}
             every = starting | sizes
             rank = None if starting and len(every) == 1 else max(every, default=MIN_RANK)
-        return _GroupElement(
+        return GroupElement(
             element.label,
-            element=_DeclaredElement,
+            element=DeclaredElement,
             size=0 if empty else None,
             space=element.space,
             on=on,
@@ -1357,7 +1357,7 @@ class _StateInference:
         view = element._get_view()
         if count is None:
             return [
-                _DeclaredElement(element.label, variables=variables, drawing=drawing, view=view, origin=type(element)),
+                DeclaredElement(element.label, variables=variables, drawing=drawing, view=view, origin=type(element)),
             ]
         defaults = self._get_class_defaults(element, variables) if agents else None
         values = {
@@ -1369,9 +1369,9 @@ class _StateInference:
             **arrays,
         }
         if network:
-            nodes = _GroupElement(
+            nodes = GroupElement(
                 element.label,
-                element=_DeclaredElement,
+                element=DeclaredElement,
                 space=element.space,
                 on='sites',
                 variable=True,
@@ -1385,9 +1385,9 @@ class _StateInference:
             return [self._get_field(element.label, element.space, values)]
         place = self._get_group_on(element, count, agents)
         off_nodes = place is None and isinstance(element.space, NetworkSpace) and not agents
-        group = _GroupElement(
+        group = GroupElement(
             element.label,
-            element=_DeclaredElement,
+            element=DeclaredElement,
             size=count,
             space=None if off_nodes else element.space,
             on=place,

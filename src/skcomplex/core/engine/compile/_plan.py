@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from ...components.laws import BaseLaw
 from ...enums import FormKind
 from ...errors import IncompatibleLawsError, UnregisteredLawError
-from ..problems._composite_system import _CompositeSystem
+from ..problems._composite_system import CompositeSystem
 from ._base import BaseCompiler, BasePass
 from ._compilation import Compilation, _Census, _PlannedPartition
 from ._form import FormPass
@@ -194,7 +194,7 @@ class PlanPass(BasePass):
 
     @staticmethod
     def _get_planned(
-        system: _CompositeSystem,
+        system: CompositeSystem,
         owners: _Owners,
         scope: str = '',
     ) -> tuple[list[_PlannedPartition], list[Issue]]:

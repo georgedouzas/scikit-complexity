@@ -29,9 +29,9 @@ from ..compile._compilation import Compilation
 from ..compile._observables import ObservableEvaluator
 from ..compile._pass_compiler import PassCompiler
 from ..problems import BaseProblem, Entry, Frame, Layout, Problem
-from ..problems._composite_system import _CompositeSystem
+from ..problems._composite_system import CompositeSystem
 from ..problems._draw_recorder import DrawRecorder
-from ..problems._group_element import _GroupElement
+from ..problems._group_element import GroupElement
 from ..solvers import (
     BaseSolver,
     CoSimulationSolver,
@@ -183,7 +183,7 @@ class Simulation(BaseConfig[None, float]):
 
     def __init__(
         self,
-        system: _CompositeSystem | BaseProblem,
+        system: CompositeSystem | BaseProblem,
         *,
         compiler: BaseCompiler | None = None,
         solver: BaseSolver | None = None,
@@ -263,7 +263,7 @@ class Simulation(BaseConfig[None, float]):
                 The system is not a system or a compiled problem, such as a system name, or it cannot be compiled or
                 run, with every problem found.
         """
-        if not isinstance(self.system, _CompositeSystem | BaseProblem):
+        if not isinstance(self.system, CompositeSystem | BaseProblem):
             error_msg = (
                 f'A simulation takes a system or a compiled problem, not {self.system!r}. Create a system of the '
                 'library from its class, such as `SIRSystem()`.'
@@ -480,7 +480,7 @@ class Simulation(BaseConfig[None, float]):
         self.stepper_.rng_.bit_generator.state = stream
         self.stepper_.draw_recorder_ = self.draw_recorder_
 
-    def _get_grown(self, system: _CompositeSystem, error: CapacityError, scope: str = '') -> _CompositeSystem | None:
+    def _get_grown(self, system: CompositeSystem, error: CapacityError, scope: str = '') -> CompositeSystem | None:
         """Return a copy of a system tree whose full group has twice its rows, or `None`.
 
         A group the user gave a `capacity` keeps it, so the result is `None`, as it is for a group not in the tree.
@@ -489,7 +489,7 @@ class Simulation(BaseConfig[None, float]):
         for element in system.elements:
             if f'{scope}{element.label}' != error.path:
                 continue
-            if not isinstance(element, _GroupElement) or (element.capacity is not None and error.path not in grown):
+            if not isinstance(element, GroupElement) or (element.capacity is not None and error.path not in grown):
                 return None
             grown.add(error.path)
             larger = copy.copy(element).set_params(capacity=max(2 * error.rows, 1))
@@ -497,7 +497,7 @@ class Simulation(BaseConfig[None, float]):
             return copy.copy(system).set_params(elements=elements)
         for nested in system.systems:
             within = f'{scope}{nested.label}/'
-            if isinstance(nested, _CompositeSystem) and error.path.startswith(within):
+            if isinstance(nested, CompositeSystem) and error.path.startswith(within):
                 larger_system = self._get_grown(nested, error, within)
                 if larger_system is None:
                     return None
@@ -582,14 +582,14 @@ class Simulation(BaseConfig[None, float]):
         """
         if self.compiler is not None:
             compiler = clone(self.compiler)
-        elif isinstance(self.system, _CompositeSystem):
+        elif isinstance(self.system, CompositeSystem):
             compiler = self._get_default_compiler(self.system) or PassCompiler()
         else:
             compiler = PassCompiler()
         return compiler.set_params(backend=self.backend, solver=self.solver, observables=self.observables)
 
     @staticmethod
-    def _get_default_compiler(system: _CompositeSystem) -> BaseCompiler | None:
+    def _get_default_compiler(system: CompositeSystem) -> BaseCompiler | None:
         """Return the compiler of the library's form that a system holds.
 
         It returns `None` for the pass compiler.
@@ -615,7 +615,7 @@ class Simulation(BaseConfig[None, float]):
         return None
 
     @staticmethod
-    def _get_named_compiler(system: _CompositeSystem) -> object:
+    def _get_named_compiler(system: CompositeSystem) -> object:
         """Return the compiler the first element of a system tree names, or `None`.
 
         The children of a system with elements of its own are not searched, so a nested system of words beside them is
@@ -626,7 +626,7 @@ class Simulation(BaseConfig[None, float]):
             if named is not None:
                 return named
         for child in [] if system.elements else system.systems:
-            if isinstance(child, _CompositeSystem):
+            if isinstance(child, CompositeSystem):
                 named = Simulation._get_named_compiler(child)
                 if named is not None:
                     return named
@@ -640,7 +640,7 @@ class Simulation(BaseConfig[None, float]):
         of its laws, its noise, and its randomness, and the compiled problem adds its form.
         """
         source = self.system.system if isinstance(self.system, BaseProblem) else self.system
-        declared = source.get_tags().system_tags if isinstance(source, _CompositeSystem) else None
+        declared = source.get_tags().system_tags if isinstance(source, CompositeSystem) else None
         held = replace(declared or SystemTags(laws=None, randomness=None), law_forms=None)
         compilation = getattr(compiler, 'compilation_', None)
         if isinstance(compiler, PassCompiler) and isinstance(compilation, Compilation) and compilation.census:

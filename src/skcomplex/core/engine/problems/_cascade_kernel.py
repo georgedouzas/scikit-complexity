@@ -18,8 +18,14 @@ from ._run_state import RunState
 
 
 @dataclass(frozen=True)
-class _CascadeRecord(BaseRecord):
-    """The record of a cascade of a lattice within one step.
+class CascadeRecord(BaseRecord):
+    """A record of a cascade of a lattice within one step, with its size.
+
+    A run keeps one in `TrajectoryResult.events` for every cascade, with its size, its duration, its area, and the
+    activity of every iteration, such as the avalanches of a sandpile, the bursts of neurons, and the failures of a
+    power grid.
+
+    Read more in the user guide, under Analyse.
 
     Args:
         label:
@@ -40,6 +46,14 @@ class _CascadeRecord(BaseRecord):
         profile:
             The number of active sites of every iteration, or the activity of every step of an event of activity, in
             order, which sums to the size.
+
+    See Also:
+        BaseRecord: The base of the records of a run.
+
+    Examples:
+        >>> from skcomplex.core.engine.problems import CascadeRecord
+        >>> CascadeRecord('avalanche', 1.0, 5.0, 2, 4, (3.0, 2.0)).area
+        4
     """
 
     label: str
@@ -98,7 +112,7 @@ class CascadeKernel(BaseKernel):
         ('CascadeKernel', 'avalanche')
     """
 
-    values_: _CascadeRecord | None
+    values_: CascadeRecord | None
 
     def __init__(
         self,
@@ -139,7 +153,7 @@ class CascadeKernel(BaseKernel):
         """
         self.values_ = self._relax(self._get_state_of(inputs))
 
-    def _relax(self, state: RunState) -> _CascadeRecord | None:
+    def _relax(self, state: RunState) -> CascadeRecord | None:
         """Apply the drive, then relax until stable, and return the record of a cascade.
 
         A record is returned only for a cascade that changed the lattice.
@@ -186,4 +200,4 @@ class CascadeKernel(BaseKernel):
         if not profile:
             return None
         area = int(changed.sum()) if changed is not None else 0
-        return _CascadeRecord(self.label, time, sum(profile), len(profile), area, tuple(profile))
+        return CascadeRecord(self.label, time, sum(profile), len(profile), area, tuple(profile))

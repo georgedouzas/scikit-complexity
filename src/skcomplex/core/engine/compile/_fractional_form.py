@@ -11,7 +11,7 @@ from ...enums import FormKind, OrderKind, VariableKind
 from ...errors import BackendError, SolverError
 from .._utils import declarations_of
 from ..backends import BaseBackend
-from ..problems._composite_system import _CompositeSystem
+from ..problems._composite_system import CompositeSystem
 from ._base import BaseCompiler, BasePass
 from ._compilation import Compilation, _CensusRecord, _Node
 from ._forms import FORMS
@@ -74,7 +74,7 @@ class FractionalFormPass(BasePass):
 
     @staticmethod
     def _get_declared_times(
-        system: _CompositeSystem,
+        system: CompositeSystem,
         scope: str = '',
         inherited: str | None = None,
     ) -> dict[str, str | None]:

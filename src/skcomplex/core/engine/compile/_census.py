@@ -30,9 +30,9 @@ from .._utils import components_of, declarations_of, symbol, symbols_of, vector
 from ..compile._laws import _BilinearLaw
 from ..enums import ReadKind
 from ..problems import Entry, TensorEntries
-from ..problems._composite_system import _CompositeSystem
-from ..problems._field_element import _FieldElement
-from ..problems._group_element import _GroupElement
+from ..problems._composite_system import CompositeSystem
+from ..problems._field_element import FieldElement
+from ..problems._group_element import GroupElement
 from ..problems._kernel_scope import KernelScope
 from ..problems._lowered_kernels import _BoundaryLaw
 from ..problems._monte_carlo_kernel import _Move, _Sampler
@@ -55,11 +55,11 @@ from ._field_lowering import FieldLowering
 from ._hyperedges import HYPEREDGE_LAWS, HyperedgeTables
 from ._kernels import KernelsPass
 from ._laws import (
+    LocalRuleLaw,
     _ArrayUpdateLaw,
     _FlowTermLaw,
     _LinearObjective,
     _LinearProgramLaw,
-    _LocalRuleLaw,
     _OrderedRateLaw,
     _RelaxationLaw,
     _RenewalLaw,
@@ -178,9 +178,9 @@ class CensusPass(BasePass):
     @staticmethod
     def _get_component_kind(node: _Node) -> ElementKind:
         """Return the kind of the component of a node."""
-        if isinstance(node.component, _GroupElement) and node.component.variable:
+        if isinstance(node.component, GroupElement) and node.component.variable:
             return ElementKind.VARIABLE_GROUP
-        if isinstance(node.component, _GroupElement):
+        if isinstance(node.component, GroupElement):
             parts = {'sites': ElementKind.SITE_GROUP, 'edges': ElementKind.EDGE_GROUP}
             parts['hyperedges'] = ElementKind.HYPEREDGE_GROUP
             return parts.get(node.component.on or '', ElementKind.GROUP)
@@ -285,7 +285,7 @@ class CensusPass(BasePass):
 
     @staticmethod
     def _get_census_of(
-        system: _CompositeSystem,
+        system: CompositeSystem,
         nodes: list[_Node],
         trained: frozenset[str] = frozenset(),
         solver: object = None,
@@ -353,7 +353,7 @@ class CensusPass(BasePass):
 
     @staticmethod
     def _get_solvers(
-        system: _CompositeSystem,
+        system: CompositeSystem,
         held: tuple[object, str],
         scope: str = '',
     ) -> dict[str, tuple[object, str]]:
@@ -492,7 +492,7 @@ class CensusPass(BasePass):
             return owner
         if isinstance(law, ConstraintLaw | EventLaw) or (isinstance(law, _RelaxationLaw) and not law._get_targets()):
             return spec.owner
-        lattice = isinstance(law, _RelaxationLaw | _LocalRuleLaw | _SampleLaw)
+        lattice = isinstance(law, _RelaxationLaw | LocalRuleLaw | _SampleLaw)
         target = law._get_targets()[0] if lattice else CensusPass._get_changed_target(spec, law)
         return spec._get_target_references(target)[0].entry.name.rpartition('.')[0]
 
@@ -695,7 +695,7 @@ class CensusPass(BasePass):
         return coefficient, member
 
     @staticmethod
-    def _get_squared_spacing(place: _FieldElement) -> float | None:
+    def _get_squared_spacing(place: FieldElement) -> float | None:
         """Return the factor that turns a field Laplacian into a sum over neighbours.
 
         The sum is of the differences over its neighbours. It is the squared spacing of a lattice with one spacing,
@@ -928,7 +928,7 @@ class CensusPass(BasePass):
             return CensusPass._get_array_update(law)
         rules = tuple(
             (
-                _LocalRuleLaw._get_local_rule_of(rule)
+                LocalRuleLaw._get_local_rule_of(rule)
                 if isinstance(rule, UpdateLaw) and rule.neighborhood is not None
                 else CensusPass._get_array_update(rule)
             )
@@ -1310,7 +1310,7 @@ class CensusPass(BasePass):
     @staticmethod
     def _get_component_of(node: _Node) -> BaseComponent:
         """Return the component whose laws describe a node, a member for a group."""
-        if isinstance(node.component, _GroupElement):
+        if isinstance(node.component, GroupElement):
             group = node.component
             return group.element(group.label).set_params(**(group.values or {})).prepare()
         if not isinstance(node.component, BaseComponent):

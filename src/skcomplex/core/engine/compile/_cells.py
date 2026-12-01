@@ -10,8 +10,8 @@ from ...components.spaces import CellComplexSpace, LatticeSpace
 from ...errors import SpaceError
 from ...types import Array
 from .._utils import all_declarations_of
-from ..problems._declared_element import _DeclaredElement
-from ..problems._group_element import _GroupElement
+from ..problems._declared_element import DeclaredElement
+from ..problems._group_element import GroupElement
 from ._compilation import _Declarations
 
 DEGREES = {'sites': 0, 'edges': 1, 'hyperedges': 2}
@@ -53,7 +53,7 @@ class CellTables:
             component = block.node.component
             if (
                 block.node.space is not space
-                or not isinstance(component, _GroupElement)
+                or not isinstance(component, GroupElement)
                 or component.on != PARTS[degree]
             ):
                 continue
@@ -61,7 +61,7 @@ class CellTables:
             if STAR_PARAMETER in all_declarations_of(member):
                 weights = (
                     member.get_value(STAR_PARAMETER)
-                    if isinstance(member, _DeclaredElement)
+                    if isinstance(member, DeclaredElement)
                     else getattr(member, STAR_PARAMETER)
                 )
                 return np.broadcast_to(np.asarray(weights, dtype=float), (block.rows,))

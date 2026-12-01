@@ -13,7 +13,7 @@ from sage.structure.element import Matrix
 from ...components.elements import BaseElement
 from ...components.spaces import BaseSpace, CellComplexSpace, LatticeSpace, NetworkSpace
 from ...errors import ValidationError
-from ._group_element import _GroupElement
+from ._group_element import GroupElement
 from ._tensor_entries import TensorEntries
 
 FIELD_BOUNDARIES = ('periodic', 'zero-flux', 'fixed')
@@ -35,21 +35,16 @@ class _FiniteVolumeScheme:
     speed: Callable[..., object] | tuple[Callable[..., object], ...] | None = None
 
 
-class _FieldElement(_GroupElement):
-    """An element that holds a field, with one value per site of a space.
+class FieldElement(GroupElement):
+    """A field element, which holds one value per site of a space.
 
     A field is a quantity spread over space, such as the temperature of a plate. Its members sit on the sites of a
     lattice, the nodes of a network, or the nodes of a mesh, and the laws of the element class are written for one site.
-    The operators `laplacian`, `gradient`, `divergence`, and `advection` of `skcomplex.core.components.laws.utils` read
-    the neighbouring sites, and `discretization` says how they become numbers. Each state takes a boundary condition at
-    the edges of a lattice.
+    The operators of `skcomplex.core.components.laws.utils`, such as `laplacian`, read the neighbouring sites,
+    `discretization` says how they become numbers, and each state takes a boundary condition at the edges of a lattice.
+    Heat in a metal plate, chemicals that react and diffuse in a gel, and the vorticity of an ocean gyre are fields.
 
-    Unlike `_GroupElement`, it places one member at every site and gives its states spatial operators and boundary
-    conditions. Choose it when a model is a partial differential equation, a law for how a quantity changes in both time
-    and space, solved on a grid, a network, or a mesh.
-
-    It appears in many fields. Heat flowing through a metal plate, chemicals that react and diffuse in a gel, a
-    pollutant carried along a river, and the vorticity of an ocean gyre are fields.
+    Read more in the user guide, under Extend the library.
 
     Args:
         label:
@@ -107,6 +102,16 @@ class _FieldElement(_GroupElement):
 
         values_:
             The values with one row per site, or one value shared by every site.
+
+    See Also:
+        GroupElement: A group of members tied to no site.
+
+    Examples:
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.spaces import LatticeSpace
+        >>> from skcomplex.core.engine.problems import FieldElement
+        >>> FieldElement('plate', element=Element, space=LatticeSpace((4,))).prepare().size_
+        4
     """
 
     def __init__(

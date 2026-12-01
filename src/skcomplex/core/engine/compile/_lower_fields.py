@@ -14,7 +14,7 @@ from ...components.laws.utils._phase import COORDINATE_PREFIX
 from ...components.spaces import BaseNeighborhood, CellComplexSpace, LatticeSpace
 from ..enums import LinearOperatorKind, ReadKind
 from ..problems._diffusive_limit import DiffusiveLimit
-from ..problems._field_element import _FieldElement
+from ..problems._field_element import FieldElement
 from ..problems._kernel_scope import KernelScope
 from ..problems._linear_term import LinearTerm
 from ..problems._reference import Reference
@@ -83,7 +83,7 @@ class LowerFieldsPass(BasePass):
     def _get_linear_terms_of(
         spec: KernelScope,
         laws: list[BaseLaw],
-        places: dict[str, _FieldElement],
+        places: dict[str, FieldElement],
     ) -> list[LinearTerm]:
         """Return the linear terms with constant coefficients of the rates of field states."""
         terms = []
@@ -126,7 +126,7 @@ class LowerFieldsPass(BasePass):
         return result
 
     @staticmethod
-    def _get_with_laplacians(spec: KernelScope, law: BaseLaw, places: Mapping[str, _FieldElement]) -> BaseLaw:
+    def _get_with_laplacians(spec: KernelScope, law: BaseLaw, places: Mapping[str, FieldElement]) -> BaseLaw:
         """Return a rate whose diffusive neighbour sums are Laplacians.
 
         The sums are those on a spectral lattice or a mesh.
@@ -151,7 +151,7 @@ class LowerFieldsPass(BasePass):
     def _get_difference(
         spec: KernelScope,
         reduction: _NeighborReduction,
-        places: Mapping[str, _FieldElement],
+        places: Mapping[str, FieldElement],
     ) -> tuple[Expression, Expression, float] | None:
         """Return the coefficient, the state, and the scale of a diffusive neighbour sum.
 
@@ -192,7 +192,7 @@ class LowerFieldsPass(BasePass):
         return reference.source if reference is not None and reference.is_state else None
 
     @staticmethod
-    def _get_scale(place: _FieldElement, over: object) -> float | None:
+    def _get_scale(place: FieldElement, over: object) -> float | None:
         """Return the factor from the Laplacian of a field to its neighbour differences.
 
         The differences are summed over the neighbours.
@@ -289,7 +289,7 @@ class LowerFieldsPass(BasePass):
         value: object,
         target: Reference,
         references: Mapping[Expression, Reference],
-        fields: Mapping[str, _FieldElement],
+        fields: Mapping[str, FieldElement],
     ) -> list[LinearTerm]:
         """Return the linear terms with constant coefficients of the rate of a field state.
 

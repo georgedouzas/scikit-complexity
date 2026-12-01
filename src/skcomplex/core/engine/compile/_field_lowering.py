@@ -33,7 +33,7 @@ from ..problems import RunState
 from ..problems._collision_kernel import CollisionKernel
 from ..problems._diffusive_limit import DiffusiveLimit
 from ..problems._expression_printer import ExpressionPrinter
-from ..problems._field_element import _FieldElement
+from ..problems._field_element import FieldElement
 from ..problems._field_operator_kernel import FieldOperatorKernel
 from ..problems._kernel_scope import KernelScope
 from ..problems._law_kernel import LATTICE_BOUNDARIES, MODES
@@ -129,10 +129,10 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         ['plate.u', 'plate.D']
     """
 
-    fields_: Mapping[str, _FieldElement]
+    fields_: Mapping[str, FieldElement]
     initial_: Mapping[Expression, float]
     shifted_: dict[Expression, tuple[Expression, IntTuple | int]]
-    derived_: dict[Expression, tuple[_FieldElement, FieldOperatorKernel]]
+    derived_: dict[Expression, tuple[FieldElement, FieldOperatorKernel]]
     limits_: list[float]
     volume_limits_: list[DiffusiveLimit]
     written_: dict[tuple[str, int], list[tuple[Expression, Expression]]]
@@ -194,12 +194,12 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         self.lowered_ = result
 
     @staticmethod
-    def _get_field_entries(declarations: _Declarations) -> dict[str, _FieldElement]:
+    def _get_field_entries(declarations: _Declarations) -> dict[str, FieldElement]:
         """Return the fields by the name of each of their entries."""
         return {
             entry.name: block.node.component
             for block in declarations.blocks.values()
-            if isinstance(block.node.component, _FieldElement)
+            if isinstance(block.node.component, FieldElement)
             for entry in block.entries.values()
         }
 
@@ -240,7 +240,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
             raise ValidationError(error_msg)
         return reference
 
-    def _get_field_of(self, item: Expression) -> _FieldElement | None:
+    def _get_field_of(self, item: Expression) -> FieldElement | None:
         """Return the field whose member a symbol reads, or `None` for a single value."""
         reference = self._get_known_reference(item)
         if reference.source is not ReadKind.MEMBER:
@@ -257,7 +257,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
     def _get_table(
         self,
         item: Expression,
-        place: _FieldElement,
+        place: FieldElement,
         offset: IntTuple | int,
     ) -> tuple[Indices, float | None, int | None]:
         """Return the neighbour table, fixed value, and mode of a symbol at an offset."""
@@ -399,7 +399,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
                 found.append(place._get_boundary(reference.entry.name.rpartition('.')[2], reference.column))
         return found
 
-    def _get_boundary(self, expression: Expression, place: _FieldElement) -> tuple[str, object]:
+    def _get_boundary(self, expression: Expression, place: FieldElement) -> tuple[str, object]:
         """Return the one boundary condition of the field states an expression reads.
 
         Without one, it is the edges of the space.
@@ -414,7 +414,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
             raise ValidationError(error_msg)
         return found.pop() if found else place._get_boundary('')
 
-    def _get_neighbor_table(self, place: _FieldElement, kind: str, value: object, offset: IntTuple | int) -> Indices:
+    def _get_neighbor_table(self, place: FieldElement, kind: str, value: object, offset: IntTuple | int) -> Indices:
         """Return the neighbour of every site at an offset.
 
         Reads beyond fixed edges get the number of sites.
@@ -472,13 +472,13 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         self.shifted_[target] = (base, total)
         return self._get_derived(place, read, target)
 
-    def _get_places(self, expression: Expression) -> dict[int, _FieldElement]:
+    def _get_places(self, expression: Expression) -> dict[int, FieldElement]:
         """Return the fields an expression reads.
 
         The fields are read through member symbols, neighbour reads, and derived values.
         """
-        places: dict[int, _FieldElement] = {}
-        place: _FieldElement | None
+        places: dict[int, FieldElement] = {}
+        place: FieldElement | None
         for item in SR(expression).variables():
             if item in self.derived_:
                 place = self.derived_[item][0]
@@ -489,7 +489,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
                 places[id(place)] = place
         return places
 
-    def _place(self, expression: Expression) -> _FieldElement:
+    def _place(self, expression: Expression) -> FieldElement:
         """Return the one field an expression reads, or raise an error."""
         places = self._get_places(expression)
         discretizations = {place.discretization for place in places.values()}
@@ -589,7 +589,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
             return self._get_cumulative(SR(operands[0]), int(SR(operands[1])), bool(SR(operands[2])), place)
         return self._get_discretized(name, operands, place)
 
-    def _get_phase_operator(self, name: str, operands: list[Expression], place: _FieldElement) -> Expression:
+    def _get_phase_operator(self, name: str, operands: list[Expression], place: FieldElement) -> Expression:
         """Return the value of an operator over the class axes of a phase space."""
         if name == 'reduce_axes':
             return self._get_reduced(operands[0], operands[1:], place)
@@ -599,7 +599,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
             return self._get_transformed(operands[0], operands[1], operands[2:], place)
         return self._get_collision(operands[0], operands[1], place)
 
-    def _get_phase_space(self, operand: Expression, place: _FieldElement) -> PhaseSpace:
+    def _get_phase_space(self, operand: Expression, place: FieldElement) -> PhaseSpace:
         """Return the phase space of a field whose class axes an operator reads.
 
         Another space raises an error.
@@ -627,7 +627,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
             raise ValidationError(error_msg)
         return tuple(space.class_axes_[name] for name in names)
 
-    def _get_reduced(self, operand: Expression, coordinates: list[Expression], place: _FieldElement) -> Expression:
+    def _get_reduced(self, operand: Expression, coordinates: list[Expression], place: FieldElement) -> Expression:
         """Return the symbol of the integral of an expression over class axes.
 
         The integral is broadcast back along the axes.
@@ -653,7 +653,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         operand: Expression,
         kernel: Expression,
         coordinates: list[Expression],
-        place: _FieldElement,
+        place: FieldElement,
     ) -> Expression:
         """Return the symbol of the integral of an expression against a two-point kernel.
 
@@ -682,7 +682,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         read = FieldOperatorKernel(operand=operand, symbols=self._get_symbols(operand), operator=apply)
         return self._get_derived(place, read.prepare())
 
-    def _get_cumulative(self, operand: Expression, axis: int, reverse: bool, place: _FieldElement) -> Expression:
+    def _get_cumulative(self, operand: Expression, axis: int, reverse: bool, place: FieldElement) -> Expression:
         """Return the symbol of the integral of an expression along a lattice axis.
 
         The integral runs up to every site or beyond it.
@@ -712,7 +712,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         operand: Expression,
         order: int,
         coordinates: list[Expression],
-        place: _FieldElement,
+        place: FieldElement,
     ) -> Expression:
         """Return the symbol of the density with the largest entropy.
 
@@ -746,7 +746,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
             return lambda speed, cosine: np.full(np.shape(speed), value)
         return np.vectorize(fast_callable(kernel, vars=arguments, domain=float), otypes=[float])
 
-    def _get_collision(self, operand: Expression, kernel: Expression, place: _FieldElement) -> Expression:
+    def _get_collision(self, operand: Expression, kernel: Expression, place: FieldElement) -> Expression:
         """Return the symbol of the binary collision integral of a density with a kernel.
 
         The integral runs over the class axes of its phase space.
@@ -762,7 +762,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         read = FieldOperatorKernel(operand=operand, symbols=self._get_symbols(operand), operator=apply)
         return self._get_derived(place, read.prepare())
 
-    def _get_discretized(self, name: str, operands: list[object], place: _FieldElement) -> Expression:
+    def _get_discretized(self, name: str, operands: list[object], place: FieldElement) -> Expression:
         """Return a local operator or inversion lowered for its field's discretization."""
         if place.space is not None and not place.space._supports_operator(name):
             error_msg = (
@@ -796,7 +796,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
 
     def _get_derived(
         self,
-        place: _FieldElement,
+        place: FieldElement,
         read: FieldOperatorKernel,
         target: Expression | None = None,
     ) -> Expression:
@@ -815,7 +815,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         self.derived_[target] = (place, read)
         return target
 
-    def _get_spectral(self, name: str, operands: list[object], place: _FieldElement) -> Expression:
+    def _get_spectral(self, name: str, operands: list[object], place: FieldElement) -> Expression:
         """Return the symbol of a spectral operator applied to an expression.
 
         Chains of operators are composed.
@@ -858,7 +858,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         self,
         operand: Expression,
         multiplier: npt.NDArray[np.complex128],
-        place: _FieldElement,
+        place: FieldElement,
     ) -> Expression:
         """Return the symbol of a Fourier multiplier applied to an expression.
 
@@ -922,7 +922,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         self,
         operand: Expression,
         screening: float,
-        place: _FieldElement,
+        place: FieldElement,
         given: tuple[str, float] | None = None,
     ) -> Expression:
         """Return the symbol of the solution of a modified-Helmholtz equation.
@@ -1082,7 +1082,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         operand: Expression,
         kernel: Expression,
         radius: Expression,
-        place: _FieldElement,
+        place: FieldElement,
     ) -> Expression:
         """Return the symbol of the convolution of an expression with a lattice kernel.
 
@@ -1124,7 +1124,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
     def _get_window_matrix(
         self,
         window: npt.NDArray[np.float64],
-        place: _FieldElement,
+        place: FieldElement,
         kind: str,
         value: object,
     ) -> csr_matrix:
@@ -1197,7 +1197,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         )
         return self._get_derived(place, read.prepare())
 
-    def _get_finite_element(self, name: str, operand: Expression, place: _FieldElement) -> Expression:
+    def _get_finite_element(self, name: str, operand: Expression, place: FieldElement) -> Expression:
         """Return the symbol of the finite element Laplacian of an expression."""
         if name != 'laplacian':
             error_msg = (

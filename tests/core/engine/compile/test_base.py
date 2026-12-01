@@ -13,9 +13,8 @@ from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw, UpdateLaw
 from skcomplex.core.components.spaces import Neighborhood
 from skcomplex.core.engine import compile as package
-from skcomplex.core.engine.compile import BaseCompiler, BasePass, Issue, OperatorCompiler
+from skcomplex.core.engine.compile import BaseCompiler, BasePass, Issue, OperatorCompiler, TotalisticRule
 from skcomplex.core.engine.compile._base import _ValidationReport
-from skcomplex.core.engine.compile._laws import _TotalisticRule
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.enums import FormKind
 from skcomplex.core.errors import RoleElementError, ValidationError, ValidationWarning
@@ -178,7 +177,7 @@ def test_update_with_a_neighborhood_is_a_local_rule():
     alive = var('alive')
     laws = BasePass._get_laws_of(ParityInteraction('parity'), SimpleNamespace(target=SimpleNamespace(alive=alive)))
     assert [(law.targets, law.label) for law in laws] == [(alive, '')]
-    assert isinstance(laws[0].rule, _TotalisticRule)
+    assert isinstance(laws[0].rule, TotalisticRule)
 
 
 def test_local_rule_with_a_setting_of_one_member_raises():

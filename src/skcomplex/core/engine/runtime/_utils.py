@@ -16,7 +16,7 @@ from ...types import Observable
 from ..backends import BaseBackend, NumpyBackend
 from ..compile import BaseCompiler
 from ..problems import BaseProblem
-from ..problems._composite_system import _CompositeSystem
+from ..problems._composite_system import CompositeSystem
 from ..solvers import BaseSolver, MetropolisSolver
 from ._base import BaseClock, BaseObserver
 from ._simulations import Simulation
@@ -40,10 +40,10 @@ def _clone_setting[ConfigT: BaseConfig](setting: ConfigT | None) -> ConfigT | No
 
 
 def _prepare_runners(
-    system: _CompositeSystem,
+    system: CompositeSystem,
     solver: BaseSolver | None,
     backend: BaseBackend | None,
-) -> tuple[_CompositeSystem, BaseSolver | None, BaseBackend | None, BaseCompiler | None]:
+) -> tuple[CompositeSystem, BaseSolver | None, BaseBackend | None, BaseCompiler | None]:
     """Return the composite of a system with copies of its runners.
 
     The runners are the solver, the backend, and the compiler the system needs. A solver left out comes from the
@@ -84,7 +84,7 @@ def _prepare_runners(
 
 
 def compile_problem(
-    system: _CompositeSystem,
+    system: CompositeSystem,
     *,
     solver: BaseSolver | None = None,
     backend: BaseBackend | None = None,
@@ -136,7 +136,7 @@ def compile_problem(
 
 
 def run_problem(
-    system: _CompositeSystem,
+    system: CompositeSystem,
     compiled: tuple[BaseProblem, BaseSolver] | None,
     *,
     until: float | None,
@@ -228,7 +228,7 @@ def run_problem(
         >>> system.simulate(until=2, dt=1, initial_state={'population.x': 2.0}).times.tolist()
         [0.0, 1.0, 2.0]
     """
-    if not isinstance(system, _CompositeSystem):
+    if not isinstance(system, CompositeSystem):
         error_msg = f'simulate takes a system, not {system!r}.'
         raise ValidationError(error_msg)
     if until is None:
@@ -236,7 +236,7 @@ def run_problem(
         raise ValidationError(error_msg)
     if (record_draws or replay is not None) and backend is None:
         backend = NumpyBackend()
-    source: _CompositeSystem | BaseProblem
+    source: CompositeSystem | BaseProblem
     if compiled is None:
         source, stepper, runner, form = _prepare_runners(system, solver, backend)
     else:

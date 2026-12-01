@@ -10,11 +10,10 @@ from dataclasses import dataclass
 import numpy as np
 
 from .._tags import AnalysisTags, Tags, carry_tags
-from ..engine.problems import Layout, Problem
+from ..engine.problems import EventRecord, Layout, Problem
 from ..engine.problems._event_kernel import EventKernel
 from ..engine.runtime._simulations import Simulation
 from ..engine.solvers import Solver
-from ..engine.solvers._base import _EventRecord
 from ..enums import FormKind
 from ..errors import AnalysisError
 from ..types import Array
@@ -253,7 +252,7 @@ def _crossings(
     crossings = [
         record
         for record in trajectory.events
-        if isinstance(record, _EventRecord) and record.label == SECTION and record.time >= start
+        if isinstance(record, EventRecord) and record.label == SECTION and record.time >= start
     ]
     states = np.zeros((len(crossings), problem.states.size))
     for row, record in enumerate(crossings):

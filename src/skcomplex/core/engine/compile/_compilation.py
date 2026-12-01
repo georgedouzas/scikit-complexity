@@ -28,12 +28,12 @@ from .._utils import _WienerProcess, declarations_of
 from ..backends import BaseBackend
 from ..enums import ReadKind
 from ..problems import Entry, Problem
-from ..problems._composite_system import _CompositeSystem
+from ..problems._composite_system import CompositeSystem
 from ..problems._diffusive_limit import DiffusiveLimit
 from ..problems._draw_kernel import DrawKernel
 from ..problems._encounter_kernel import EncounterKernel
 from ..problems._finite_volume_kernel import FiniteVolumeKernel
-from ..problems._group_element import _GroupElement
+from ..problems._group_element import GroupElement
 from ..problems._jacobian_kernel import JacobianKernel, _Symmetry
 from ..problems._kernel_scope import KernelScope
 from ..problems._law_kernel import _JumpChannels, _Output, _WienerBlock
@@ -213,7 +213,7 @@ class _Node:
 
     path: str
     scope: str
-    component: Element | _GroupElement | BaseInteraction | _WienerProcess
+    component: Element | GroupElement | BaseInteraction | _WienerProcess
     space: BaseSpace | None
     component_type: type | BaseComponent
     members: int | None = None
@@ -222,27 +222,27 @@ class _Node:
     active: int | None = None
 
     @property
-    def as_element(self) -> Element | _GroupElement:
+    def as_element(self) -> Element | GroupElement:
         """The component of a node of an element or a group.
 
         Raises:
             TypeError:
                 The component is an interaction or a Wiener process.
         """
-        if not isinstance(self.component, Element | _GroupElement):
+        if not isinstance(self.component, Element | GroupElement):
             error_msg = f'The node {self.path} holds a {type(self.component).__name__}, not an element or a group.'
             raise TypeError(error_msg)
         return self.component
 
     @property
-    def as_group(self) -> _GroupElement:
+    def as_group(self) -> GroupElement:
         """The component of a node of a group.
 
         Raises:
             TypeError:
                 The component is not a group.
         """
-        if not isinstance(self.component, _GroupElement):
+        if not isinstance(self.component, GroupElement):
             error_msg = f'The node {self.path} holds a {type(self.component).__name__}, not a group.'
             raise TypeError(error_msg)
         return self.component
@@ -683,7 +683,7 @@ class _Census:
             the symbol of the members.
     """
 
-    system: _CompositeSystem
+    system: CompositeSystem
     records: list[_CensusRecord]
     errors: list[tuple[str, SkcomplexError]]
     agents: Mapping[Expression, tuple[str, str]] = field(default_factory=dict)
@@ -1066,7 +1066,7 @@ class Compilation:
 
     def __init__(
         self,
-        system: _CompositeSystem,
+        system: CompositeSystem,
         backend: BaseBackend | None = None,
         solver: object = None,
         owners: frozenset[str] | None = None,

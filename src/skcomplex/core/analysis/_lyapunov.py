@@ -16,8 +16,7 @@ from sage.all__sagemath_symbolics import SR, Expression, dirac_delta, sgn
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.backends import JaxBackend
 from ..engine.compile._pass_compiler import PassCompiler
-from ..engine.problems import BaseProblem, Problem
-from ..engine.problems._composite_system import _CompositeSystem
+from ..engine.problems import BaseProblem, CompositeSystem, Problem
 from ..engine.problems._expression_printer import ExpressionPrinter
 from ..engine.problems._source_loader import SourceLoader
 from ..engine.runtime import TrajectoryResult
@@ -301,7 +300,7 @@ def lyapunov(
         )
         return LyapunovResult(values=series.values, labels=series.labels, largest_exponent=largest)
     problem = None
-    if isinstance(source, _CompositeSystem | BaseProblem | TrajectoryResult):
+    if isinstance(source, CompositeSystem | BaseProblem | TrajectoryResult):
         problem, values = StabilityResult._get_problem_of(_read_system(source), parameters)
         settings = (n_exponents, until, dt, transient)
         if StabilityResult._is_expandable(problem):

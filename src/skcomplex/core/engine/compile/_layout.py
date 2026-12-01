@@ -37,8 +37,8 @@ from .._utils import (
 from ..enums import ReadKind
 from ..problems import Entry, TensorEntries
 from ..problems._compiled_element import _Variable
-from ..problems._field_element import _FieldElement
-from ..problems._group_element import _GroupElement
+from ..problems._field_element import FieldElement
+from ..problems._group_element import GroupElement
 from ..problems._reference import Reference
 from ._base import BasePass
 from ._compilation import ACTIVE, ENDS, MEMBERS, Compilation, _Block, _CensusRecord, _Declarations, _Node
@@ -234,7 +234,7 @@ class LayoutPass(BasePass):
         agents of a village.
         """
         group = node.component
-        on_nodes = isinstance(group, _GroupElement) and group.on not in {'edges', 'hyperedges'}
+        on_nodes = isinstance(group, GroupElement) and group.on not in {'edges', 'hyperedges'}
         return on_nodes and node.members is not None and not block.symbols
 
     @staticmethod
@@ -458,7 +458,7 @@ class LayoutPass(BasePass):
         There is a parameter of every class coordinate at every site.
         """
         component = block.node.component
-        space = component.space if isinstance(component, _FieldElement) else None
+        space = component.space if isinstance(component, FieldElement) else None
         if not isinstance(space, PhaseSpace):
             return declarations, block
         space.prepare()
@@ -544,7 +544,7 @@ class LayoutPass(BasePass):
         """
         node = block.node
         group = node.component
-        if not isinstance(group, _GroupElement):
+        if not isinstance(group, GroupElement):
             error_msg = f'{node.path} has a capacity, but it is not a group.'
             raise ValidationError(error_msg)
         rows, active = node.members or 0, node.active or 0
@@ -645,7 +645,7 @@ class LayoutPass(BasePass):
                 The value given by the user or the default.
         """
         component = node.component
-        if not isinstance(component, _GroupElement):
+        if not isinstance(component, GroupElement):
             return LayoutPass._get_plain_value_of(component, variable)
         values = component.values_
         default = default_of(node.component_type, variable)

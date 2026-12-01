@@ -7,8 +7,7 @@ from functools import cache
 from importlib import import_module
 from types import ModuleType
 
-from ..engine.problems import BaseProblem, Problem
-from ..engine.problems._composite_system import _CompositeSystem
+from ..engine.problems import BaseProblem, CompositeSystem, Problem
 from ..engine.runtime._utils import compile_problem
 from ..errors import AnalysisError
 
@@ -42,7 +41,7 @@ def load_module(name: str) -> ModuleType:
     return import_module(name)
 
 
-def get_general_problem(system: _CompositeSystem | BaseProblem, purpose: str) -> Problem:
+def get_general_problem(system: CompositeSystem | BaseProblem, purpose: str) -> Problem:
     """Return the problem of the general compiler of a system, or the problem itself.
 
     The analyses that read the states, the parameters, and the laws of a system, such as `stability` or `loops`, call

@@ -24,8 +24,8 @@ from ...types import AnyArray, Array, Declaration, Indices, Observable
 from .._utils import binding_of, bound_labels, declarations_of, symbol, symbols_of, vector
 from ..enums import ReadKind
 from ..problems import BaseProblem, Entry, Problem, RunState
-from ..problems._composite_system import _CompositeSystem
-from ..problems._declared_element import _DeclaredElement
+from ..problems._composite_system import CompositeSystem
+from ..problems._declared_element import DeclaredElement
 from ..problems._drive_kernel import DriveKernel
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._law_kernel import LawKernel
@@ -66,7 +66,7 @@ class _HeldReduction:
         return (self.group, str(self.reduce), str(self.argument), str(self.condition))
 
 
-class _HeldElement(_DeclaredElement):
+class _HeldElement(DeclaredElement):
     """Element that holds the value of a held reduction in its state `value`.
 
     The state starts at zero.
@@ -109,7 +109,7 @@ class ObservableEvaluator:
     """
 
     @staticmethod
-    def _get_role_paths(system: _CompositeSystem, scope: str = '') -> set[str]:
+    def _get_role_paths(system: CompositeSystem, scope: str = '') -> set[str]:
         """Return the paths from the root of everything roles of a system tree bind to."""
         paths = set()
         for interaction in system.interactions:
@@ -149,10 +149,10 @@ class ObservableEvaluator:
 
     @staticmethod
     def _copy_with_held_reductions(
-        system: _CompositeSystem,
+        system: CompositeSystem,
         reductions: Sequence[_HeldReduction],
         scope: str = '',
-    ) -> _CompositeSystem:
+    ) -> CompositeSystem:
         """Return a system tree that holds every reduction of agents in an element.
 
         The element is in the system of the group.
@@ -199,10 +199,10 @@ class ObservableEvaluator:
 
     @staticmethod
     def _copy_with_held_observables(
-        system: _CompositeSystem,
+        system: CompositeSystem,
         read: set[str],
         scope: str = '',
-    ) -> tuple[_CompositeSystem, list[str]]:
+    ) -> tuple[CompositeSystem, list[str]]:
         """Return a system tree that also holds every observable in `read` in an element.
 
         It also returns their paths.
@@ -245,7 +245,7 @@ class ObservableEvaluator:
         return copied, held
 
     @staticmethod
-    def _get_held_observables(system: _CompositeSystem, nodes: list[_Node]) -> set[str]:
+    def _get_held_observables(system: CompositeSystem, nodes: list[_Node]) -> set[str]:
         """Return the paths of the observables read only at synchronisation points.
 
         They are the observables that roles bind to and laws read only at those points.
@@ -1165,7 +1165,7 @@ class ObservableEvaluator:
         return node is not None and not node.is_agent and isinstance(observable.kind, str)
 
     @staticmethod
-    def _get_lowerable_observables(system: _CompositeSystem, nodes: list[_Node]) -> Declared:
+    def _get_lowerable_observables(system: CompositeSystem, nodes: list[_Node]) -> Declared:
         """Return every observable of a system tree that laws can read, by path.
 
         Laws read them at the current state. An expression of a system's symbols is lowerable when every observable

@@ -33,9 +33,9 @@ from ..backends import NumpyBackend
 from ..compile._pass_compiler import PassCompiler
 from ..problems import CompiledElement, Problem
 from ..problems._base_problem import _CompiledInteraction
-from ..problems._composite_system import _CompositeSystem
+from ..problems._composite_system import CompositeSystem
 from ..problems._expression_printer import ExpressionPrinter
-from ..problems._group_element import _GroupElement
+from ..problems._group_element import GroupElement
 from ..problems._steps import step_count
 from ..types import FixCommand, PairArguments
 from ._external import ExternalSolver
@@ -647,7 +647,7 @@ class LammpsSolver(ExternalSolver):
         The members are those of an element, and `None` is returned without such a state. A plain element has it when
         its laws give the second derivative of a state, so the state has the velocity `x'` and no `x''`.
         """
-        declared = element.element.element if isinstance(element.element, _GroupElement) else type(element.element)
+        declared = element.element.element if isinstance(element.element, GroupElement) else type(element.element)
         declarations = declarations_of(declared, VariableKind.STATE)
         found = next(
             (
@@ -690,7 +690,7 @@ class LammpsSolver(ExternalSolver):
 
     @staticmethod
     def _compile_external(
-        system: _CompositeSystem | None,
+        system: CompositeSystem | None,
         keep: set[str],
         backend: NumpyBackend | None = None,
     ) -> Problem:
@@ -726,7 +726,7 @@ class LammpsSolver(ExternalSolver):
         return problem
 
     @staticmethod
-    def _filter_system(system: _CompositeSystem, keep: set[str], scope: str = '') -> _CompositeSystem:
+    def _filter_system(system: CompositeSystem, keep: set[str], scope: str = '') -> CompositeSystem:
         """Return a copy of a system tree that keeps only some interactions.
 
         The interactions kept are those whose paths are in `keep`. A box of the system or of an element becomes an
@@ -741,7 +741,7 @@ class LammpsSolver(ExternalSolver):
             )
             for element in system.elements
         ]
-        return _CompositeSystem(
+        return CompositeSystem(
             system.label,
             elements=elements,
             interactions=[item for item in system.interactions if f'{scope}{item.label}' in keep],

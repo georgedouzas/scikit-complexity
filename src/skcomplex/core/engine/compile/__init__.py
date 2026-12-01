@@ -6,10 +6,10 @@ of its own writes its compiler on `BaseCompiler`, with passes on `BasePass` and 
 """
 
 from ._base import BaseCompiler, BaseLowering, BasePass
-from ._base import _Composite as _Composite
 from ._flatten import FlattenPass
 from ._hilbert_space_error import HilbertSpaceError
 from ._issue import Issue
+from ._laws import LinearRule, LocalRuleLaw, OuterTotalisticRule, TableRule, TotalisticRule
 from ._operator_compiler import OperatorCompiler
 
 __all__: list[str] = [
@@ -19,5 +19,10 @@ __all__: list[str] = [
     'FlattenPass',
     'HilbertSpaceError',
     'Issue',
+    'LinearRule',
+    'LocalRuleLaw',
     'OperatorCompiler',
+    'OuterTotalisticRule',
+    'TableRule',
+    'TotalisticRule',
 ]

@@ -22,9 +22,7 @@ from ..components.spaces import LatticeSpace
 from ..engine._utils import binding_of, bound_labels, components_of, declarations_of, default_of, symbol
 from ..engine.compile import BasePass
 from ..engine.compile._pass_compiler import PassCompiler
-from ..engine.problems import BaseProblem, Problem
-from ..engine.problems._composite_system import _CompositeSystem
-from ..engine.problems._field_element import _FieldElement
+from ..engine.problems import BaseProblem, CompositeSystem, FieldElement, Problem
 from ..enums import FormKind, VariableKind
 from ..errors import AnalysisError
 from ..systems import System
@@ -231,7 +229,7 @@ class StabilityResult:
 
     @staticmethod
     def _get_problem_of(
-        system: _CompositeSystem | BaseProblem,
+        system: CompositeSystem | BaseProblem,
         parameters: Mapping[str, float] | None = None,
     ) -> tuple[Problem, npt.NDArray[np.float64]]:
         """Return the compiled problem of an ODE system or a map, and its parameters.
@@ -284,7 +282,7 @@ class StabilityResult:
 
     @staticmethod
     def _get_dynamics_of(
-        system: _CompositeSystem | BaseProblem,
+        system: CompositeSystem | BaseProblem,
         parameters: Mapping[str, float] | None = None,
     ) -> _Dynamics:
         """Return the first-order equations of a system.
@@ -401,7 +399,7 @@ def stability(
     _check_choice('stability', 'kind', kind, KINDS)
     _check_settings(stability, 'kind', SETTINGS[kind], kind=kind, parameters=parameters, points=points, at=at)
     if kind == 'dispersion':
-        if not isinstance(system, System) or not isinstance(source, _CompositeSystem):
+        if not isinstance(system, System) or not isinstance(source, CompositeSystem):
             error_msg = f'A dispersion relation is computed from a system, not from {type(system).__name__}.'
             raise AnalysisError(error_msg)
         declared = PassCompiler()._get_declared_system(source)
@@ -583,7 +581,7 @@ def _with_eigenvalue(expression: Expression, eigenvalue: Expression) -> Expressi
     return operator(*[_with_eigenvalue(item, eigenvalue) for item in operands])
 
 
-def _laplacian_eigenvalues(field: _FieldElement, lattice: LatticeSpace, waves: Array) -> Array:
+def _laplacian_eigenvalues(field: FieldElement, lattice: LatticeSpace, waves: Array) -> Array:
     """Return the eigenvalue of the field's Laplacian at every wave vector.
 
     It is that of its discretization.
@@ -594,7 +592,7 @@ def _laplacian_eigenvalues(field: _FieldElement, lattice: LatticeSpace, waves: A
     return np.sum((2 * np.cos(waves * spacings) - 2) / spacings**2, axis=1)
 
 
-def _derivative_eigenvalues(field: _FieldElement, lattice: LatticeSpace, waves: Array) -> ComplexArray:
+def _derivative_eigenvalues(field: FieldElement, lattice: LatticeSpace, waves: Array) -> ComplexArray:
     """Return the eigenvalue of the field's derivative along every axis.
 
     It is `i k` for a spectral field and `i sin(k h) / h` for central differences, one row per wave vector and one
@@ -605,7 +603,7 @@ def _derivative_eigenvalues(field: _FieldElement, lattice: LatticeSpace, waves: 
     return np.asarray(1j * values, dtype=np.complex128)
 
 
-def _bound_interactions(system: _CompositeSystem, field: _FieldElement) -> list[BaseInteraction]:
+def _bound_interactions(system: CompositeSystem, field: FieldElement) -> list[BaseInteraction]:
     """Return the interactions of a system whose every role binds one field.
 
     An error is raised for another.
@@ -624,12 +622,12 @@ def _bound_interactions(system: _CompositeSystem, field: _FieldElement) -> list[
     return bound
 
 
-def _single_field(system: _CompositeSystem) -> tuple[_FieldElement, LatticeSpace, list[BaseInteraction]]:
+def _single_field(system: CompositeSystem) -> tuple[FieldElement, LatticeSpace, list[BaseInteraction]]:
     """Return the one field of a system, its periodic lattice, and its interactions.
 
     The interactions are those bound to the field. An error is raised when there is none.
     """
-    fields = [element for element in system.elements if isinstance(element, _FieldElement)]
+    fields = [element for element in system.elements if isinstance(element, FieldElement)]
     if len(fields) != 1 or len(system.elements) != 1 or system.systems:
         error_msg = 'The dispersion relation takes a system of one field on a lattice.'
         raise AnalysisError(error_msg)
@@ -655,7 +653,7 @@ def _add_rate(rates: dict[str, Expression], names: dict[str, Expression], law: o
 
 
 def _linearised_rates(
-    field: _FieldElement,
+    field: FieldElement,
     interactions: Sequence[BaseInteraction],
 ) -> tuple[dict[str, Expression], dict[str, Expression], dict[str, object]]:
     """Return the rate of each state, the state symbols, and the field values.
@@ -727,7 +725,7 @@ def _eigenvalue_terms(entry: Expression, name: str, variables: list[Expression])
 
 
 def _dispersion_relation(
-    system: _CompositeSystem,
+    system: CompositeSystem,
     at: Mapping[str, float] | None = None,
 ) -> tuple[Array, Array, Array, Array, dict[str, float]]:
     """Return the wave vectors, lengths, growth rates, frequencies, and uniform state.

@@ -12,8 +12,7 @@ from sage.all__sagemath_symbolics import SR, Expression
 
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.compile._observables import ObservableEvaluator
-from ..engine.problems import Problem
-from ..engine.problems._composite_system import _CompositeSystem
+from ..engine.problems import CompositeSystem, Problem
 from ..errors import AnalysisError
 from ..systems import System
 from ..types import Observable
@@ -137,7 +136,7 @@ def invariants(
     _check_inputs(expressions, samples)
     system = _get_system(source)
     declared = _read_system(system)
-    if not isinstance(system, System) or not isinstance(declared, _CompositeSystem):
+    if not isinstance(system, System) or not isinstance(declared, CompositeSystem):
         error_msg = (
             f'Invariants are derived from the interactions of a system, not from {type(declared).__name__}. Give the '
             'system.'

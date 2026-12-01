@@ -13,7 +13,7 @@ from scipy.sparse import csgraph
 
 from ...base import BaseConfig
 from ...types import Array, Indices
-from ._cascade_kernel import _CascadeRecord
+from ._cascade_kernel import CascadeRecord
 from ._run_state import RunState
 
 
@@ -55,7 +55,7 @@ class _ActivityRecorder(BaseConfig[None, RunState]):
             for members of no space, which connect only to themselves.
     """
 
-    values_: list[_CascadeRecord]
+    values_: list[CascadeRecord]
     steps_: int
 
     def __init__(
@@ -117,11 +117,11 @@ class _ActivityRecorder(BaseConfig[None, RunState]):
         graph = scipy.sparse.coo_array((np.ones(edges[0].size), edges), shape=(n_active + n_open,) * 2)
         return csgraph.connected_components(graph, directed=False)[1]
 
-    def _get_closed(self, event: _OpenEvent) -> _CascadeRecord:
+    def _get_closed(self, event: _OpenEvent) -> CascadeRecord:
         """Return the record of an event that no member continues."""
         profile = tuple(int(value) if float(value).is_integer() else float(value) for value in event.profile)
         area = int(np.unique(np.concatenate(event.members)).size)
-        return _CascadeRecord(self.label, event.time, sum(profile), len(profile), area, profile)
+        return CascadeRecord(self.label, event.time, sum(profile), len(profile), area, profile)
 
     @staticmethod
     def _merge(events: list[_OpenEvent], step: int, time: float) -> _OpenEvent:

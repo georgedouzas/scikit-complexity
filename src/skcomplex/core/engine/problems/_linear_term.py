@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from sage.all__sagemath_symbolics import Expression
 
 from ..types import Chain
-from ._field_element import _FieldElement
+from ._field_element import FieldElement
 from ._reference import Reference
 
 
@@ -57,7 +57,7 @@ class LinearTerm:
 
     target: Reference
     source: Reference
-    place: _FieldElement
+    place: FieldElement
     chain: Chain
     coefficient: Expression
     references: Mapping[Expression, Reference]

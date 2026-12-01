@@ -8,7 +8,7 @@ from sage.symbolic.operators import add_vararg, mul_vararg
 
 from ...components.laws import BaseLaw, RateLaw
 from ...errors import ValidationError
-from ..problems._field_element import _FieldElement
+from ..problems._field_element import FieldElement
 from ..problems._kernel_scope import KernelScope
 from ._base import BasePass
 from ._compilation import Compilation, _Declarations
@@ -54,7 +54,7 @@ class ConservationLawsPass(BasePass):
         ]
 
     @staticmethod
-    def _get_field(spec: KernelScope, law: RateLaw, declarations: _Declarations) -> _FieldElement | None:
+    def _get_field(spec: KernelScope, law: RateLaw, declarations: _Declarations) -> FieldElement | None:
         """Return the finite-volume field whose scalar state a rate law targets, or `None`."""
         scalar = isinstance(law.target, Expression) and isinstance(law.value, Expression)
         if law._get_order() not in (None, 1) or not scalar:
@@ -65,7 +65,7 @@ class ConservationLawsPass(BasePass):
         owner = references[0].entry.name.rpartition('.')[0]
         block = declarations.blocks.get(owner)
         place = None if block is None else block.node.component
-        if not isinstance(place, _FieldElement) or place.discretization != 'finite-volume':
+        if not isinstance(place, FieldElement) or place.discretization != 'finite-volume':
             return None
         return place
 

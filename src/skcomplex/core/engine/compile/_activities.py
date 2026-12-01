@@ -25,7 +25,7 @@ from ..problems._expression_printer import ExpressionPrinter
 from ..problems._kernel_scope import KernelScope
 from ._base import BasePass
 from ._compilation import Compilation, _Declarations
-from ._laws import _LocalRuleLaw
+from ._laws import LocalRuleLaw
 
 
 class ActivitiesPass(BasePass):
@@ -65,7 +65,7 @@ class ActivitiesPass(BasePass):
             self._get_recorder(spec, law, declarations)
             for spec, laws in Compilation._get_required(compilation.reduced, 'reduced')
             for law in laws
-            if isinstance(law, UpdateLaw | _LocalRuleLaw) and law.activity is not None
+            if isinstance(law, UpdateLaw | LocalRuleLaw) and law.activity is not None
         )
         if recorders:
             compilation.problem = replace(problem, activities=recorders)
@@ -98,7 +98,7 @@ class ActivitiesPass(BasePass):
     @staticmethod
     def _get_recorder(
         spec: KernelScope,
-        law: UpdateLaw | _LocalRuleLaw,
+        law: UpdateLaw | LocalRuleLaw,
         declarations: _Declarations,
     ) -> _ActivityRecorder:
         """Return the recorder of the events of the activity of an update law.

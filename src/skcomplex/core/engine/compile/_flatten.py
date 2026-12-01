@@ -15,9 +15,9 @@ from ...components.spaces import BaseSpace, LatticeSpace, NetworkSpace
 from ...enums import VariableKind
 from ...errors import LabelError, RoleError, SkcomplexError, ValidationError
 from .._utils import _WienerProcess, binding_of, declarations_of, own_declarations, probe_laws
-from ..problems._composite_system import _CompositeSystem
-from ..problems._declared_element import _DeclaredElement
-from ..problems._group_element import _GroupElement
+from ..problems._composite_system import CompositeSystem
+from ..problems._declared_element import DeclaredElement
+from ..problems._group_element import GroupElement
 from ._base import BasePass
 from ._compilation import _Node
 from ._laws import _RuleLaw
@@ -118,7 +118,7 @@ class FlattenPass(BasePass):
             raise ValidationError(error_msg)
 
     @staticmethod
-    def _check_group(group: _GroupElement, scope: str) -> None:
+    def _check_group(group: GroupElement, scope: str) -> None:
         """Raise an error for a group with an element type or size that is not valid."""
         where = f'Group {group.label!r} in {scope or "the root system"}'
         space = getattr(group, 'space', None)
@@ -138,7 +138,7 @@ class FlattenPass(BasePass):
 
     @staticmethod
     def _prepare_component(
-        component: Element | _GroupElement | BaseInteraction,
+        component: Element | GroupElement | BaseInteraction,
         place: BaseSpace | None,
         scope: str,
     ) -> None:
@@ -180,7 +180,7 @@ class FlattenPass(BasePass):
         return processes
 
     @staticmethod
-    def _check_processes(system: _CompositeSystem, scope: str, labels: set[str]) -> None:
+    def _check_processes(system: CompositeSystem, scope: str, labels: set[str]) -> None:
         """Raise an error for conflicting Wiener processes of one label.
 
         The processes differ, or another child of a system takes the label.
@@ -207,7 +207,7 @@ class FlattenPass(BasePass):
 
     @staticmethod
     def _check_child(
-        child: Element | _GroupElement | BaseInteraction | _CompositeSystem,
+        child: Element | GroupElement | BaseInteraction | CompositeSystem,
         expected_type: type | tuple[type, ...],
         scope: str,
         place: BaseSpace | None,
@@ -223,9 +223,9 @@ class FlattenPass(BasePass):
             error_msg = f'{child!r} in {scope or "the root system"} is not an instance of {names}.'
             raise ValidationError(error_msg)
         FlattenPass._check_label(child.label, scope)
-        if not isinstance(child, _CompositeSystem):
+        if not isinstance(child, CompositeSystem):
             FlattenPass._prepare_component(child, place, scope)
-        if isinstance(child, _GroupElement):
+        if isinstance(child, GroupElement):
             FlattenPass._check_group(child, scope)
 
     @staticmethod
@@ -237,15 +237,15 @@ class FlattenPass(BasePass):
         labels.add(label)
 
     @staticmethod
-    def _check_children(system: _CompositeSystem, scope: str, places: dict[int, BaseSpace | None]) -> None:
+    def _check_children(system: CompositeSystem, scope: str, places: dict[int, BaseSpace | None]) -> None:
         """Raise an error for a child of the wrong type or a duplicated label.
 
         Every element and interaction is prepared on its place, by the identity of the component, which checks it.
         """
-        children: list[tuple[Element | _GroupElement | BaseInteraction | _CompositeSystem, type | tuple[type, ...]]] = [
-            *((element, (Element, _GroupElement)) for element in system.elements),
+        children: list[tuple[Element | GroupElement | BaseInteraction | CompositeSystem, type | tuple[type, ...]]] = [
+            *((element, (Element, GroupElement)) for element in system.elements),
             *((interaction, BaseInteraction) for interaction in system.interactions),
-            *((child, _CompositeSystem) for child in system.systems),
+            *((child, CompositeSystem) for child in system.systems),
         ]
         labels: set[str] = set()
         for child, expected_type in children:
@@ -283,12 +283,12 @@ class FlattenPass(BasePass):
         return space
 
     @staticmethod
-    def _get_sized(element: Element | _GroupElement, space: BaseSpace | None) -> Element | _GroupElement:
+    def _get_sized(element: Element | GroupElement, space: BaseSpace | None) -> Element | GroupElement:
         """Return a group prepared with its size.
 
         It is a copy when the size counts the parts of the space it inherits.
         """
-        if not isinstance(element, _GroupElement):
+        if not isinstance(element, GroupElement):
             return element
         if element.size is None and element.space is None:
             return copy.copy(element).prepare(space)
@@ -313,7 +313,7 @@ class FlattenPass(BasePass):
             topology_group:
                 Whether the group runs with a capacity layout.
         """
-        if not (isinstance(component, _GroupElement) and component.variable and component.on in TOPOLOGY_PARTS):
+        if not (isinstance(component, GroupElement) and component.variable and component.on in TOPOLOGY_PARTS):
             return False
         if not isinstance(space, NetworkSpace):
             return False
@@ -321,14 +321,14 @@ class FlattenPass(BasePass):
 
     @staticmethod
     def _copy_with_capacity(
-        element: Element | _GroupElement,
+        element: Element | GroupElement,
         space: BaseSpace | None,
-    ) -> tuple[Element | _GroupElement, int | None]:
+    ) -> tuple[Element | GroupElement, int | None]:
         """Return a variable group on a network with its capacity as its size.
 
         It also returns its initial size, or the element otherwise.
         """
-        if not isinstance(element, _GroupElement) or not FlattenPass._is_topology_group(element, space):
+        if not isinstance(element, GroupElement) or not FlattenPass._is_topology_group(element, space):
             return element, None
         group = element
         initial = group.size_
@@ -345,22 +345,22 @@ class FlattenPass(BasePass):
 
     @staticmethod
     def _get_element_node(
-        element: Element | _GroupElement,
+        element: Element | GroupElement,
         scope: str,
         space: BaseSpace | None,
         place: BaseSpace | None,
     ) -> _Node:
         """Return the node of an element or a group of a system with a space, on its place."""
         sized, active = FlattenPass._copy_with_capacity(FlattenPass._get_sized(element, space), place)
-        if isinstance(sized, _GroupElement):
+        if isinstance(sized, GroupElement):
             path, members = f'{scope}{element.label}', sized.size_
             return _Node(path, scope, sized, place, sized.get_declaring_element(), members, active=active)
-        declaring = sized if isinstance(sized, _DeclaredElement) else type(sized)
+        declaring = sized if isinstance(sized, DeclaredElement) else type(sized)
         return _Node(f'{scope}{element.label}', scope, sized, place, declaring)
 
     @staticmethod
     def _get_scope_spaces(
-        system: _CompositeSystem,
+        system: CompositeSystem,
         scope: str = '',
         space: BaseSpace | None = None,
     ) -> dict[str, BaseSpace | None]:
@@ -377,7 +377,7 @@ class FlattenPass(BasePass):
     @staticmethod
     def _get_declared_nodes(
         nodes: list[_Node],
-        system: _CompositeSystem,
+        system: CompositeSystem,
         declared: Mapping[str, list[BaseElement]],
     ) -> list[_Node]:
         """Return the nodes of a flat tree with the declared elements in place.
@@ -418,7 +418,7 @@ class FlattenPass(BasePass):
             space = FlattenPass._get_canonical(spaces[node.scope], seen)
             for element in declared[node.path]:
                 place = FlattenPass._get_canonical(getattr(element, 'space', None) or space, seen)
-                FlattenPass._check_child(element, (Element, _GroupElement), node.scope, place)
+                FlattenPass._check_child(element, (Element, GroupElement), node.scope, place)
                 replaced.append(FlattenPass._get_element_node(element, node.scope, space, place))
         labels: dict[str, set[str]] = {scope: set() for scope in spaces}
         for node in replaced:
@@ -427,13 +427,13 @@ class FlattenPass(BasePass):
 
     @staticmethod
     def _flatten(
-        system: _CompositeSystem,
+        system: CompositeSystem,
         scope: str,
         space: BaseSpace | None,
         seen: list[BaseSpace] | None = None,
     ) -> list[_Node]:
         """Return the nodes of a system tree in tree order."""
-        if not isinstance(system, _CompositeSystem):
+        if not isinstance(system, CompositeSystem):
             error_msg = f'{system!r} is not a system.'
             raise ValidationError(error_msg)
         seen = [] if seen is None else seen
@@ -466,7 +466,7 @@ class FlattenPass(BasePass):
         return nodes
 
     @staticmethod
-    def _flatten_system(system: _CompositeSystem, scope: str = '', space: BaseSpace | None = None) -> list[_Node]:
+    def _flatten_system(system: CompositeSystem, scope: str = '', space: BaseSpace | None = None) -> list[_Node]:
         """Return the elements and interactions of a system tree with their paths.
 
         Args:

@@ -28,9 +28,9 @@ from .._utils import declarations_of, symbol, vector
 from ..backends import BaseBackend
 from ..problems import BaseProblem, CompiledElement, Entry, Layout
 from ..problems._base_problem import _CompiledInteraction
-from ..problems._composite_system import _CompositeSystem
-from ..problems._declared_element import _DeclaredElement
-from ..problems._group_element import _GroupElement
+from ..problems._composite_system import CompositeSystem
+from ..problems._declared_element import DeclaredElement
+from ..problems._group_element import GroupElement
 from ..problems._operator_kernel import OperatorKernel
 from ..problems._operator_lowering import OperatorLowering, _OperatorView, _Subsystem
 from ..problems._operator_problem import REAL_TOLERANCE, OperatorProblem
@@ -97,7 +97,7 @@ class OperatorCompiler(BaseCompiler):
         super().__init__(backend, solver, observables)
         self.max_dimension = max_dimension
 
-    def _prepare(self, context: _CompositeSystem | None) -> None:
+    def _prepare(self, context: CompositeSystem | None) -> None:
         """Raise an error for a largest dimension that is not a positive integer.
 
         Args:
@@ -113,7 +113,7 @@ class OperatorCompiler(BaseCompiler):
             raise ValidationError(error_msg)
         super()._prepare(context)
 
-    def _get_issues(self, system: _CompositeSystem) -> list[Issue]:
+    def _get_issues(self, system: CompositeSystem) -> list[Issue]:
         """Return the issue of a system the compiler cannot compile or flatten.
 
         The tree of the system cannot be flattened, or the compiler does not compile it.
@@ -307,7 +307,7 @@ class OperatorCompiler(BaseCompiler):
         for name, declaration in declarations_of(element_type, VariableKind.STATE).items():
             if OperatorCompiler._is_complex(declaration.domain):
                 return name
-        if not issubclass(element_type, Element) or issubclass(element_type, _DeclaredElement):
+        if not issubclass(element_type, Element) or issubclass(element_type, DeclaredElement):
             return None
         parameters = inspect.signature(element_type, eval_str=True).parameters
         return next(
@@ -349,7 +349,7 @@ class OperatorCompiler(BaseCompiler):
     @staticmethod
     def _is_plain(element: object) -> bool:
         """Return whether an element declares no states, so its values say what it holds."""
-        if not isinstance(element, Element) or isinstance(element, _DeclaredElement):
+        if not isinstance(element, Element) or isinstance(element, DeclaredElement):
             return False
         return not declarations_of(type(element), VariableKind.STATE)
 
@@ -405,7 +405,7 @@ class OperatorCompiler(BaseCompiler):
             return OperatorCompiler._get_plain_member(element, 0, count)
         if isinstance(element, Element):
             return element
-        if not isinstance(element, _GroupElement) or not isinstance(element.element, type):
+        if not isinstance(element, GroupElement) or not isinstance(element.element, type):
             return None
         values = {
             name: OperatorCompiler._get_member_value(value, 0, None) for name, value in (element.values or {}).items()
@@ -726,7 +726,7 @@ class OperatorCompiler(BaseCompiler):
 
     @staticmethod
     def _get_system_initial(
-        system: _CompositeSystem,
+        system: CompositeSystem,
         initial: object,
         product: npt.NDArray[np.complex128],
         ground: Callable[[], npt.NDArray[np.complex128]],
@@ -764,7 +764,7 @@ class OperatorCompiler(BaseCompiler):
 
     @staticmethod
     def _get_namespaces(
-        system: _CompositeSystem,
+        system: CompositeSystem,
         members: Mapping[str, tuple[SimpleNamespace, ...]],
         groups: set[str],
     ) -> dict[str, SimpleNamespace]:
@@ -774,7 +774,7 @@ class OperatorCompiler(BaseCompiler):
         """
         namespaces: dict[str, SimpleNamespace] = {}
 
-        def build(current: _CompositeSystem, scope: str) -> SimpleNamespace:
+        def build(current: CompositeSystem, scope: str) -> SimpleNamespace:
             names: dict[str, object] = {'t': symbol('t')}
             for element in current.elements:
                 path = f'{scope}{element.label}'
@@ -835,7 +835,7 @@ class OperatorCompiler(BaseCompiler):
 
     @staticmethod
     def _get_stored_state(
-        system: _CompositeSystem,
+        system: CompositeSystem,
         initial: object,
         *,
         subsystems: Mapping[str, _Subsystem],
@@ -887,7 +887,7 @@ class OperatorCompiler(BaseCompiler):
 
     def _compile_operator(
         self,
-        system: _CompositeSystem,
+        system: CompositeSystem,
         *,
         initial: object = None,
         max_dimension: int = DEFAULT_MAX_DIMENSION,
@@ -1036,7 +1036,7 @@ class OperatorCompiler(BaseCompiler):
         return entries, values, symbols
 
     @staticmethod
-    def _contains_operator(system: _CompositeSystem) -> bool:
+    def _contains_operator(system: CompositeSystem) -> bool:
         """Check whether a system tree holds an operator element or group.
 
         Args:

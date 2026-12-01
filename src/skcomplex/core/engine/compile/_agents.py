@@ -10,7 +10,7 @@ from ...components.elements import BaseElement
 from ...components.interactions import BaseInteraction
 from ...enums import VariableKind
 from .._utils import binding_of, bound_labels, declarations_of, probe_laws
-from ..problems._group_element import _GroupElement
+from ..problems._group_element import GroupElement
 from ._base import BasePass
 from ._compilation import Compilation, _Node
 from ._laws import _RuleLaw
@@ -59,7 +59,7 @@ class AgentsPass(BasePass):
 
         Its element type has no laws of its own.
         """
-        return isinstance(component, _GroupElement) and component.on is None and probe_laws(component) == []
+        return isinstance(component, GroupElement) and component.on is None and probe_laws(component) == []
 
     @staticmethod
     def _get_bound_paths(node: _Node) -> set[str]:
@@ -113,7 +113,7 @@ class AgentsPass(BasePass):
             runs_rules:
                 Whether the component is a variable group, or an element or group whose own laws include an agent rule.
         """
-        if isinstance(component, _GroupElement) and component.variable:
+        if isinstance(component, GroupElement) and component.variable:
             return True
         if not isinstance(component, BaseElement):
             return False

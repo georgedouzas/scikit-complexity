@@ -15,8 +15,7 @@ from ..components.elements import BaseElement
 from ..components.interactions import BaseInteraction
 from ..components.spaces import BaseSpace
 from ..engine.backends import BaseBackend, JaxBackend, NumbaBackend, NumpyBackend
-from ..engine.problems import BaseProblem, Entry, Layout, Problem
-from ..engine.problems._composite_system import _CompositeSystem
+from ..engine.problems import BaseProblem, CompositeSystem, Entry, Layout, Problem
 from ..engine.problems._neighborhood_kernel import NeighborhoodKernel
 from ..engine.problems._reduction_kernel import ReductionKernel
 from ..engine.problems._rule_kernel import RuleKernel
@@ -156,14 +155,14 @@ class System(BaseSystem):
         """Return the elements, interactions, and nested systems, addressed by label."""
         return [*self.elements, *self.interactions, *self.systems]
 
-    def _get_composite(self) -> _CompositeSystem:
+    def _get_composite(self) -> CompositeSystem:
         """Return the composite that the engine compiles.
 
         A nested system of this kind is replaced by its own composite, which keeps its solver, and any other nested
         system is kept as it is.
         """
         systems = [system._get_composite() if isinstance(system, BaseSystem) else system for system in self.systems]
-        return _CompositeSystem(
+        return CompositeSystem(
             self.label,
             elements=list(self.elements),
             interactions=list(self.interactions),

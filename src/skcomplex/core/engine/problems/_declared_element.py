@@ -13,20 +13,16 @@ from ...errors import ValidationError
 from ...types import Declaration, Visual
 
 
-class _DeclaredElement(Element):
-    """An element whose states and parameters are given as data.
+class DeclaredElement(Element):
+    """A declared element, whose states and parameters are given as data.
 
     The element takes a mapping from each name to its initial value and its declaration, so a system can build it
-    without a class of its own. A law reads a declared variable by name, as it reads a state that a subclass declares,
-    and `get_value` returns its value. A state of higher order or with lags also has companion states, such as `x_d1`
-    for its first derivative or `x_lag1` for its value one step back, which `get_value` reads and `set_params`
-    changes. A subclass that derives its variables from other arguments overrides `_declare_variables`.
+    without a class of its own, and `get_value` returns a value. A state of higher order or with lags also has companion
+    states, such as `x_d1` for its first derivative or `x_lag1` for its value one step back. The number of people
+    infected in an epidemic, the moles of a chemical species in a reactor, and the money in a bank account are declared
+    states.
 
-    Unlike `Element`, it needs no subclass, since it takes its states and parameters as data. Choose it when a system
-    learns its variables only when it builds them, or when a class for one model would only repeat its arguments.
-
-    It appears in many fields. The number of people infected in an epidemic, the moles of a chemical species in a
-    reactor, the money in a bank account, and the tokens in a place of a Petri net are all declared states.
+    Read more in the user guide, under Extend the library.
 
     Args:
         label:
@@ -61,6 +57,15 @@ class _DeclaredElement(Element):
     Raises:
         ValidationError:
             A name is not an identifier or is an argument of the constructor, raised by `prepare`.
+
+    See Also:
+        Element: Declares its states in a class.
+
+    Examples:
+        >>> from skcomplex.core.engine.problems import DeclaredElement
+        >>> element = DeclaredElement('account', variables={'x': (100.0, {'kind': 'state'})})
+        >>> element.prepare().get_value('x')
+        100.0
     """
 
     def __init__(

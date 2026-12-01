@@ -22,7 +22,7 @@ from .._utils import declarations_of
 from ..enums import ReadKind
 from ..problems import Layout, RunState
 from ..problems._expression_printer import ExpressionPrinter
-from ..problems._field_element import _FieldElement
+from ..problems._field_element import FieldElement
 from ..problems._finite_volume_kernel import TIME, FiniteVolumeKernel
 from ..problems._jacobian_kernel import _Symmetry
 from ..problems._kernel_scope import KernelScope
@@ -118,14 +118,14 @@ class FieldFunctionsPass(BasePass):
                     continue
                 reference = spec._get_target_references(law._get_targets()[0])[0]
                 owner = reference.entry.name.rpartition('.')[0]
-                if not isinstance(declarations.blocks[owner].node.component, _FieldElement):
+                if not isinstance(declarations.blocks[owner].node.component, FieldElement):
                     error_msg = f'{spec.owner} declares fluxes of {owner}, which is not a field.'
                     raise ValidationError(error_msg)
                 found.setdefault(owner, []).append((law, reference, spec.references))
         volumes = []
         for owner in sorted(found):
             place = declarations.blocks[owner].node.component
-            if not isinstance(place, _FieldElement):
+            if not isinstance(place, FieldElement):
                 error_msg = f'{owner} declares fluxes, but it is not a field.'
                 raise ValidationError(error_msg)
             volumes.append(FieldFunctionsPass._compile_volumes(found[owner], place, owner, declarations))
@@ -142,7 +142,7 @@ class FieldFunctionsPass(BasePass):
         for block in blocks:
             place = block.node.component
             if (
-                not isinstance(place, _FieldElement)
+                not isinstance(place, FieldElement)
                 or not isinstance(place.space, CellComplexSpace)
                 or not place.space._is_mesh()
             ):
@@ -188,7 +188,7 @@ class FieldFunctionsPass(BasePass):
         found = []
         for block in blocks:
             place = block.node.component
-            if not isinstance(place, _FieldElement) or not place.symmetry:
+            if not isinstance(place, FieldElement) or not place.symmetry:
                 continue
             space = place.space
             if not isinstance(space, LatticeSpace) or space._get_edges() != 'periodic':
@@ -601,7 +601,7 @@ class FieldFunctionsPass(BasePass):
     @staticmethod
     def _compile_volumes(
         laws: Sequence[tuple[_FluxLaw, Reference, Mapping[Expression, Reference]]],
-        place: _FieldElement,
+        place: FieldElement,
         owner: str,
         declarations: _Declarations,
     ) -> FiniteVolumeKernel:

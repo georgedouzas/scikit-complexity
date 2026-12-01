@@ -21,7 +21,7 @@ from ..enums import VariableKind
 from ..errors import SkcomplexError
 from ..types import Declaration
 from .problems._compiled_element import _Variable
-from .problems._declared_element import _DeclaredElement
+from .problems._declared_element import DeclaredElement
 from .problems._entry import Entry
 
 WIENER_SIZE = 3
@@ -368,7 +368,7 @@ def declared_value(component: BaseComponent, name: str, fields: Declaration) -> 
     """
     if fields['kind'] == 'role':
         return component._get_binding(name)
-    if isinstance(component, _DeclaredElement):
+    if isinstance(component, DeclaredElement):
         return component.get_value(name)
     tensor = fields.get('tensor')
     return component._get_matrix_entries(

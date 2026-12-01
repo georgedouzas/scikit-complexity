@@ -20,7 +20,7 @@ from .._utils import symbol
 from ..compile._field_lowering import FieldLowering
 from ..problems import Problem
 from ..problems._expression_printer import ExpressionPrinter
-from ..problems._field_element import _FieldElement
+from ..problems._field_element import FieldElement
 from ..problems._law_kernel import LATTICE_BOUNDARIES
 from ..problems._linear_term import LinearTerm
 from ..problems._reference import Reference
@@ -356,7 +356,7 @@ class SplitSolver(Solver):
         return state
 
     @staticmethod
-    def _get_lattice_operator(name: str, axis: int, place: _FieldElement, reference: Reference) -> csr_matrix:
+    def _get_lattice_operator(name: str, axis: int, place: FieldElement, reference: Reference) -> csr_matrix:
         """Return the stencil matrix of a finite-difference operator on a field state.
 
         Its boundary values are left out.

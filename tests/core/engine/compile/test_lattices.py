@@ -17,7 +17,7 @@ from skcomplex.core.components.laws import (
 from skcomplex.core.components.laws.utils import neighbors
 from skcomplex.core.components.spaces import LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.engine.compile._laws import _LocalRuleLaw
+from skcomplex.core.engine.compile import LocalRuleLaw
 from skcomplex.core.engine.problems import Frame
 from skcomplex.core.engine.solvers import MetropolisSolver
 from skcomplex.core.engine.viz import RerunObserver, SiteVisual
@@ -341,7 +341,7 @@ def test_life_simulation_agrees_with_the_run_of_its_law():
     system = _local('cells', 'alive', LIFE, moore, space, rule='outer-totalistic', alive=start)
     trajectory = system.prepare().simulate(until=1, dt=1)
     law = UpdateLaw(var('alive'), LIFE, neighborhood=moore, rule='outer-totalistic')
-    image = _LocalRuleLaw._get_local_rule_of(law)._get_value({'space': space, 'alive': start.astype(int)})
+    image = LocalRuleLaw._get_local_rule_of(law)._get_value({'space': space, 'alive': start.astype(int)})
     np.testing.assert_array_equal(trajectory.get_values('cells.alive')[-1].astype(int), image)
 
 

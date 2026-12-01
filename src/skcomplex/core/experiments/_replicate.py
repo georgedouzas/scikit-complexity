@@ -11,9 +11,7 @@ from sklearn.base import clone
 
 from ..components.elements import BaseElement, Element
 from ..engine._utils import declared_variables
-from ..engine.problems._compiled_element import _Variable
-from ..engine.problems._declared_element import _DeclaredElement
-from ..engine.problems._group_element import _GroupElement
+from ..engine.problems import DeclaredElement, GroupElement
 from ..engine.runtime import TrajectoryResult
 from ..enums import VariableKind
 from ..errors import ValidationError
@@ -28,9 +26,8 @@ def _get_data_names(element: Element) -> set[str]:
     return set(element.get_declarations()) - set(declared_variables(type(element)))
 
 
-def _is_declared_companion(element: Element, variable: _Variable) -> bool:
-    """Return whether a variable is a companion of a state declared from data."""
-    state = variable.derivative_of or variable.lag_of
+def _is_declared_companion(element: Element, state: str | None) -> bool:
+    """Return whether the state a companion follows is declared from data."""
     return state is not None and state in _get_data_names(element)
 
 
@@ -43,7 +40,11 @@ def _value_names(element: Element) -> list[str]:
         name
         for name, (variable, _) in declared_variables(element).items()
         if variable.kind != VariableKind.ROLE
-        and (hasattr(element, name) or name in _get_data_names(element) or _is_declared_companion(element, variable))
+        and (
+            hasattr(element, name)
+            or name in _get_data_names(element)
+            or _is_declared_companion(element, variable.derivative_of or variable.lag_of)
+        )
     ]
 
 
@@ -52,7 +53,7 @@ def _member_settings(element: Element) -> dict[str, object]:
 
     It takes its values, and the arguments that declare its variables.
     """
-    if isinstance(element, _DeclaredElement):
+    if isinstance(element, DeclaredElement):
         settings = element.get_params(deep=False)
         return {name: value for name, value in settings.items() if name != 'label'}
     return {name: getattr(element, name) for name in _value_names(element)}
@@ -61,7 +62,7 @@ def _member_settings(element: Element) -> dict[str, object]:
 def _declares(element: Element) -> bool:
     """Return whether an element declares its states and parameters."""
     kinds = [fields['kind'] for fields in element.get_declarations().values()]
-    return isinstance(element, _DeclaredElement) or any(kind in ('state', 'parameter') for kind in kinds)
+    return isinstance(element, DeclaredElement) or any(kind in ('state', 'parameter') for kind in kinds)
 
 
 def _get_value_names(element: Element) -> set[str]:
@@ -85,7 +86,7 @@ def _get_members(element: Element, size: int, values: Mapping[str, object]) -> B
     """
     if _declares(element):
         settings = {**_member_settings(element), **values}
-        return _GroupElement(element.label, element=type(element), size=size, values=settings)
+        return GroupElement(element.label, element=type(element), size=size, values=settings)
     arguments = {name: value for name, value in values.items() if name in element._get_hints()}
     entries = {name: value for name, value in values.items() if name not in arguments}
     members = clone(element).set_params(**arguments)

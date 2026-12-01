@@ -446,11 +446,32 @@ AGENT_LAWS = (_RuleLaw,)
 
 
 @dataclass(frozen=True)
-class _TableRule:
-    """The next value of a cell for every ordered pattern of its neighbours.
+class TableRule:
+    """A table rule, the next value of a cell for every pattern of its neighbours.
 
     Patterns the mapping leaves out take `default`, and `states` is the number of values of a cell, or `None` for one
-    more than the largest value in the patterns.
+    more than the largest value in the patterns. It gives elementary cellular automata, the rules of excitable tissue,
+    and the moves of traffic on a ring road.
+
+    Read more in the user guide, under Extend the library.
+
+    Args:
+        mapping:
+            The next value of a cell for each ordered pattern of the values of its neighbours.
+
+        default:
+            The next value of a cell whose pattern the mapping leaves out.
+
+        states:
+            The number of values of a cell, or `None` for one more than the largest value in the patterns.
+
+    See Also:
+        LocalRuleLaw: Reads its rule at every cell.
+
+    Examples:
+        >>> from skcomplex.core.engine.compile import TableRule
+        >>> TableRule({(0, 1, 0): 1.0}).n_states
+        2
     """
 
     mapping: Mapping[tuple[int, ...], float]
@@ -470,11 +491,32 @@ class _TableRule:
 
 
 @dataclass(frozen=True)
-class _TotalisticRule:
-    """The next value of a cell from the sum of the values of its neighbours.
+class TotalisticRule:
+    """A totalistic rule, the next value of a cell from the sum of its neighbours.
 
     The rule is a mapping from the sum to the next value, whose missing sums take `default`, or a function of the array
-    of sums, and the values run from `0` to `states - 1`.
+    of sums, and the values run from `0` to `states - 1`. It gives the majority votes of opinions, the growth of
+    crystals, and the spread of fires.
+
+    Read more in the user guide, under Extend the library.
+
+    Args:
+        rule:
+            The next value for each sum of the values of the neighbours, or a function of the array of sums.
+
+        default:
+            The next value of a cell whose sum the mapping leaves out.
+
+        states:
+            The number of values of a cell.
+
+    See Also:
+        OuterTotalisticRule: Also reads the value of the cell itself.
+
+    Examples:
+        >>> from skcomplex.core.engine.compile import TotalisticRule
+        >>> TotalisticRule({3: 1.0}).states
+        2
     """
 
     rule: Mapping[int, float] | Callable[[IntArray], npt.ArrayLike]
@@ -483,11 +525,33 @@ class _TotalisticRule:
 
 
 @dataclass(frozen=True)
-class _OuterTotalisticRule:
-    """The next value of a cell from its value and the sum of its neighbours.
+class OuterTotalisticRule:
+    """An outer totalistic rule, the next value from a cell and its neighbours.
 
-    The rule is a mapping from the pair `(value, sum)` to the next value, whose missing pairs take `default`, or a
-    function of the arrays of values and sums, and the values run from `0` to `states - 1`.
+    The rule is a mapping from the pair `(value, sum)` of the value of a cell and the sum of its neighbours to the next
+    value, whose missing pairs take `default`, or a function of the arrays of values and sums, and the values run from
+    `0` to `states - 1`. It gives the Game of Life, the waves of excitable media, and the patterns of growing colonies.
+
+    Read more in the user guide, under Extend the library.
+
+    Args:
+        rule:
+            The next value for each pair of the value of a cell and the sum of its neighbours, or a function of the
+            arrays of values and sums.
+
+        default:
+            The next value of a cell whose pair the mapping leaves out.
+
+        states:
+            The number of values of a cell.
+
+    See Also:
+        TotalisticRule: Reads the sum of the neighbours alone.
+
+    Examples:
+        >>> from skcomplex.core.engine.compile import OuterTotalisticRule
+        >>> OuterTotalisticRule({(0, 3): 1.0, (1, 2): 1.0, (1, 3): 1.0}).states
+        2
     """
 
     rule: Mapping[tuple[int, int], float] | Callable[[IntArray, IntArray], npt.ArrayLike]
@@ -496,10 +560,29 @@ class _OuterTotalisticRule:
 
 
 @dataclass(frozen=True)
-class _LinearRule:
-    """The next value of a cell as a weighted sum of its neighbours.
+class LinearRule:
+    """A linear rule, the next value of a cell as a weighted sum of its neighbours.
 
-    The sum is counted in the field `'GF(p)'` of a prime number `p` of elements or in the rationals `'QQ'`.
+    The sum is counted in the field `'GF(p)'` of a prime number `p` of elements or in the rationals `'QQ'`. It gives the
+    additive cellular automata of coding theory, the rule 90 of fractal patterns, and the linear feedback of shift
+    registers.
+
+    Read more in the user guide, under Extend the library.
+
+    Args:
+        coefficients:
+            The weight of each neighbour, in neighbourhood order.
+
+        field:
+            The field the sum is counted in, `'GF(p)'` for a prime `p` or `'QQ'`.
+
+    See Also:
+        TableRule: Gives the next value of every pattern.
+
+    Examples:
+        >>> from skcomplex.core.engine.compile import LinearRule
+        >>> LinearRule((1, 0, 1)).characteristic
+        2
     """
 
     coefficients: Sequence[float]
@@ -518,25 +601,18 @@ class _LinearRule:
 
 
 @dataclass(frozen=True)
-class _LocalRuleLaw(BaseLaw):
-    """A law that sets the next value of cells from their ordered neighbourhoods.
+class LocalRuleLaw(BaseLaw):
+    """A local rule law, which sets the next value of cells from their neighbours.
 
     A function rule receives one array per neighbour of every read state, in neighbourhood order, with one value per
-    site. It also receives the keywords of every rule of an `UpdateLaw`: the parameters of the element, `time`, the
-    time at the start of the step, `space`, `degree`, the number of neighbours of every site, and `random`, a uniform
-    number per site when the rule is stochastic and `None` otherwise. It takes `**kwargs` for those it ignores. It
-    returns the next values of the target, or one array per target. A table or a totalistic rule may stand in place of
-    the function.
+    site, and the keywords of every rule of an `UpdateLaw`: the parameters of the element, `time`, `space`, `degree`,
+    the number of neighbours of every site, and `random`, a uniform number per site when the rule is stochastic and
+    `None` otherwise. It returns the next values of the target, or one array per target, and a table, a totalistic, or a
+    linear rule may stand in its place. Sites outside a lattice with fixed edges read the fill value of the space.
+    Conway's Game of Life, elementary cellular automata, models of excitable tissue, and models of traffic on a ring
+    road follow local rules.
 
-    A run computes one synchronous step. Its input holds `space`, the space of the sites, the values of every read state
-    by the name of its symbol, and the keywords a function rule receives. Sites outside a lattice with fixed edges read
-    the fill value of the space.
-
-    Unlike `UpdateLaw`, which gives the next value by an expression of one member, it reads the ordered neighbourhood of
-    each cell. Choose it when the next value of a cell depends on the exact pattern around it.
-
-    It appears in many fields. Conway's Game of Life, elementary cellular automata, models of excitable tissue, and
-    models of traffic on a ring road follow local rules.
+    Read more in the user guide, under Extend the library.
 
     Args:
         targets:
@@ -573,6 +649,17 @@ class _LocalRuleLaw(BaseLaw):
     Raises:
         ValidationError:
             The schedule is invalid, or a run lacks the space or a read state.
+
+    See Also:
+        UpdateLaw: Gives the next value by an expression of one member.
+
+    Examples:
+        >>> from sage.all__sagemath_symbolics import SR
+        >>> from skcomplex.core.components.spaces import Neighborhood
+        >>> from skcomplex.core.engine.compile import LocalRuleLaw, TotalisticRule
+        >>> lattice = Neighborhood('lattice', {'offsets': ((-1,), (1,))})
+        >>> LocalRuleLaw(SR.var('alive'), lattice, TotalisticRule({1: 1.0})).schedule
+        'synchronous'
     """
 
     targets: Expression | tuple[Expression, ...]
@@ -591,13 +678,13 @@ class _LocalRuleLaw(BaseLaw):
         params: dict[str, Any] = dict(law.rule_params or {})
         value: Any = law.value
         if law.rule == 'table':
-            return _TableRule(value, **params)
+            return TableRule(value, **params)
         if law.rule == 'totalistic':
-            return _TotalisticRule(value, **params)
+            return TotalisticRule(value, **params)
         if law.rule == 'outer-totalistic':
-            return _OuterTotalisticRule(value, **params)
+            return OuterTotalisticRule(value, **params)
         if law.rule == 'linear':
-            return _LinearRule(value, **params)
+            return LinearRule(value, **params)
         return law.value
 
     @classmethod
@@ -680,7 +767,7 @@ class _LocalRuleLaw(BaseLaw):
         The mapping of the table comes from its `get_table()` method.
         """
         convert = getattr(self.rule, 'get_table', None)
-        return _TableRule(convert()) if not callable(self.rule) and callable(convert) else self.rule
+        return TableRule(convert()) if not callable(self.rule) and callable(convert) else self.rule
 
     def _get_neighborhood(self, space: BaseSpace) -> BaseNeighborhood:
         """Return the neighbourhood the rule reads on a prepared space.
@@ -688,7 +775,7 @@ class _LocalRuleLaw(BaseLaw):
         A neighbourhood with lattice offsets becomes the list of its offsets on the space. For an outer totalistic
         rule, the site itself comes first, where the neighbourhood puts it or else as the zero offset.
         """
-        outer = isinstance(self._get_rule(), _OuterTotalisticRule)
+        outer = isinstance(self._get_rule(), OuterTotalisticRule)
         centered = self.over._get_centered() if outer else None
         if centered is not None:
             return centered
@@ -735,7 +822,7 @@ class _LocalRuleLaw(BaseLaw):
         It is reduced modulo the field size.
         """
         rule = self._get_rule()
-        if not isinstance(rule, _LinearRule) or len(columns) != len(rule.coefficients):
+        if not isinstance(rule, LinearRule) or len(columns) != len(rule.coefficients):
             error_msg = f'The rule {rule!r} is not a linear rule of {len(columns)} neighbours.'
             raise ValidationError(error_msg)
         image = np.stack([np.asarray(column) for column in columns], axis=-1) @ np.asarray(rule.coefficients)
@@ -743,7 +830,7 @@ class _LocalRuleLaw(BaseLaw):
         return np.rint(image).astype(np.int64) % characteristic if characteristic else image
 
     @staticmethod
-    def _get_totalistic_values(rule: _TotalisticRule, patterns: IntArray) -> npt.NDArray[np.generic]:
+    def _get_totalistic_values(rule: TotalisticRule, patterns: IntArray) -> npt.NDArray[np.generic]:
         """Return the next value of every row of neighbourhood values from its sum."""
         sums = patterns.sum(axis=1)
         if callable(rule.rule):
@@ -751,7 +838,7 @@ class _LocalRuleLaw(BaseLaw):
         return np.asarray([rule.rule.get(total, rule.default) for total in sums.tolist()])
 
     @staticmethod
-    def _get_outer_values(rule: _OuterTotalisticRule, patterns: IntArray) -> npt.NDArray[np.generic]:
+    def _get_outer_values(rule: OuterTotalisticRule, patterns: IntArray) -> npt.NDArray[np.generic]:
         """Return the next value of every row of neighbourhood values.
 
         It comes from its first cell and the sum of the others.
@@ -768,13 +855,13 @@ class _LocalRuleLaw(BaseLaw):
         The cells are in the order the rule reads them.
         """
         rule = self._get_rule()
-        if isinstance(rule, _LinearRule):
+        if isinstance(rule, LinearRule):
             return self._get_linear_values(*patterns.T)
-        if isinstance(rule, _TableRule):
+        if isinstance(rule, TableRule):
             return np.asarray([rule.mapping.get(tuple(row), rule.default) for row in patterns.tolist()])
-        if isinstance(rule, _TotalisticRule):
+        if isinstance(rule, TotalisticRule):
             return self._get_totalistic_values(rule, patterns)
-        if isinstance(rule, _OuterTotalisticRule):
+        if isinstance(rule, OuterTotalisticRule):
             return self._get_outer_values(rule, patterns)
         if callable(rule):
             return rule(*patterns.T, **keywords)
@@ -1504,7 +1591,7 @@ class _RelaxationLaw(BaseLaw):
 
 KERNEL_FREE_LAWS = (
     _BilinearLaw,
-    _LocalRuleLaw,
+    LocalRuleLaw,
     _ArrayUpdateLaw,
     _RelaxationLaw,
     _SampleLaw,
@@ -1512,4 +1599,4 @@ KERNEL_FREE_LAWS = (
     _LinearProgramLaw,
     ObjectiveLaw,
 )
-LATTICE_LAWS = (_LocalRuleLaw, _ArrayUpdateLaw, _RelaxationLaw, _SampleLaw)
+LATTICE_LAWS = (LocalRuleLaw, _ArrayUpdateLaw, _RelaxationLaw, _SampleLaw)

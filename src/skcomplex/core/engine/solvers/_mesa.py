@@ -36,11 +36,11 @@ from ..compile._phase import ACTIVATIONS, DEFAULT_PHASE, _Phase
 from ..problems import AgentSnapshotResult, Problem
 from ..problems._base_problem import _CompiledAgents
 from ..problems._compiled_element import _Variable
-from ..problems._composite_system import _CompositeSystem
-from ..problems._declared_element import _DeclaredElement
+from ..problems._composite_system import CompositeSystem
+from ..problems._declared_element import DeclaredElement
 from ..problems._draw_kernel import DrawKernel
 from ..problems._draw_recorder import _Draw
-from ..problems._group_element import _GroupElement
+from ..problems._group_element import GroupElement
 from ..problems._layout import Layout
 from ..problems._neighbor_search import NeighborSearch
 from ..types import MesaSpace
@@ -1288,7 +1288,7 @@ class MesaSolver(ExternalSolver):
                 self._member_rules.setdefault(path, []).append((view, rule))
         self._phases = self._get_phase_plan(self._get_phases(problem), problem)
         owners = [(item.path, type(item.interaction)) for item in problem.interactions] + [
-            (spec.path, spec.element.element if isinstance(spec.element, _GroupElement) else type(spec.element))
+            (spec.path, spec.element.element if isinstance(spec.element, GroupElement) else type(spec.element))
             for spec in problem.agents
         ]
         for path, component in owners:
@@ -1608,7 +1608,7 @@ class MesaSolver(ExternalSolver):
         """
         space = self.problem_.agent_space
         network_nodes = list(space.graph.nodes) if isinstance(space, NetworkSpace) else []
-        group = spec.element if isinstance(spec.element, _GroupElement) and spec.element.location is not None else None
+        group = spec.element if isinstance(spec.element, GroupElement) and spec.element.location is not None else None
         for index in range(spec.size):
             values = {name: self._get_member_of(spec, name, value, index) for name, value in spec.values.items()}
             location = None if group is None else self._get_cell_key(group._get_member_location(index, spec.size))
@@ -1846,7 +1846,7 @@ class MesaSolver(ExternalSolver):
             return ()
         axes = space.prepare().axes_
         element = spec.element
-        declaring = element.get_declaring_element() if isinstance(element, _GroupElement) else element
+        declaring = element.get_declaring_element() if isinstance(element, GroupElement) else element
         states = declarations_of(declaring, VariableKind.STATE)
         placed = [
             name
@@ -2138,7 +2138,7 @@ class MesaSolver(ExternalSolver):
         return rule.phase or DEFAULT_PHASE
 
     @staticmethod
-    def _get_declared_phases(system: _CompositeSystem) -> list[_Phase]:
+    def _get_declared_phases(system: CompositeSystem) -> list[_Phase]:
         """Return the phases declared by a system and its nested systems.
 
         The first phase of every name is kept.
@@ -2215,10 +2215,10 @@ class MesaSolver(ExternalSolver):
         takes `energy=5.0`. A plain element has no class default, so such a value has none.
         """
         element_type = MesaSolver._get_agent_type(spec)
-        if not issubclass(element_type, _DeclaredElement):
+        if not issubclass(element_type, DeclaredElement):
             return {name: default_of(element_type, name) for name in spec.states}
-        element = spec.element.get_declaring_element() if isinstance(spec.element, _GroupElement) else spec.element
-        defaults = dict((element.defaults or {}) if isinstance(element, _DeclaredElement) else {})
+        element = spec.element.get_declaring_element() if isinstance(spec.element, GroupElement) else spec.element
+        defaults = dict((element.defaults or {}) if isinstance(element, DeclaredElement) else {})
         for name in spec.states:
             shared = spec.values.get(name)
             if shared is not None and (name in spec.objects or np.ndim(np.asarray(shared, dtype=object)) == 0):
@@ -2335,10 +2335,10 @@ class MesaSolver(ExternalSolver):
     def _get_declared_view(spec: _CompiledAgents) -> type | None:
         """Return the view class of a declared element, or `None`."""
         element = spec.element
-        if isinstance(element, _GroupElement):
+        if isinstance(element, GroupElement):
             view = (element.values or {}).get('view')
             return view if isinstance(view, type) else None
-        return element.view if isinstance(element, _DeclaredElement) else None
+        return element.view if isinstance(element, DeclaredElement) else None
 
     @staticmethod
     def _get_declarations(spec: _CompiledAgents) -> dict[str, _Variable]:
@@ -2347,7 +2347,7 @@ class MesaSolver(ExternalSolver):
         A group of plain elements declares them on its members as data, such as the firm a worker names.
         """
         element = spec.element
-        declaring = element.get_declaring_element() if isinstance(element, _GroupElement) else type(element)
+        declaring = element.get_declaring_element() if isinstance(element, GroupElement) else type(element)
         return declarations_of(declaring, VariableKind.STATE)
 
     @staticmethod
@@ -2357,12 +2357,12 @@ class MesaSolver(ExternalSolver):
         It is the element class, or for an element declared from a plain element, a member with its declarations, such
         as the quantity `money` of `Annotated[float, Quantity('money')]`.
         """
-        return spec.element.get_declaring_element() if isinstance(spec.element, _GroupElement) else spec.element
+        return spec.element.get_declaring_element() if isinstance(spec.element, GroupElement) else spec.element
 
     @staticmethod
     def _get_agent_type(spec: _CompiledAgents) -> type[BaseElement]:
         """Return the element type of a compiled agent element or group."""
-        return spec.element.element if isinstance(spec.element, _GroupElement) else type(spec.element)
+        return spec.element.element if isinstance(spec.element, GroupElement) else type(spec.element)
 
     @staticmethod
     def _get_cell_key(location: object) -> object:
@@ -2381,7 +2381,7 @@ class MesaSolver(ExternalSolver):
 
         Groups that are not variable have a fixed size.
         """
-        if isinstance(spec.element, _GroupElement) and spec.element.variable:
+        if isinstance(spec.element, GroupElement) and spec.element.variable:
             return
         error_msg = (
             f'A rule tries to {action} an agent of {spec.path}, whose size is fixed. Only an element whose rules '

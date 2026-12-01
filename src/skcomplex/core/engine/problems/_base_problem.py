@@ -20,8 +20,8 @@ from ...components.spaces import BaseSpace
 from ...enums import FormKind
 from ...types import Array, Observable, Visual
 from ._compiled_element import CompiledElement, _Variable
-from ._composite_system import _CompositeSystem
-from ._group_element import _GroupElement
+from ._composite_system import CompositeSystem
+from ._group_element import GroupElement
 from ._layout import Layout
 from ._renewal_kernel import RenewalKernel
 from ._topology_kernel import TopologyKernel
@@ -64,7 +64,7 @@ class _CompiledAgents:
     """
 
     path: str
-    element: Element | _GroupElement
+    element: Element | GroupElement
     size: int
     states: tuple[str, ...]
     values: Mapping[str, object]
@@ -195,7 +195,7 @@ class BaseProblem:
     symbols: Mapping[str, Expression | FreeModuleElement] = field(default_factory=dict, repr=False)
     elements: tuple[CompiledElement, ...] = ()
     interactions: tuple[_CompiledInteraction, ...] = ()
-    system: _CompositeSystem | None = field(default=None, repr=False)
+    system: CompositeSystem | None = field(default=None, repr=False)
     agents: tuple[_CompiledAgents, ...] = ()
     agent_space: BaseSpace | None = None
     companions: Mapping[str, tuple[str, str, int]] = field(default_factory=dict)

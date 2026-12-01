@@ -34,12 +34,12 @@ from ...types import Observable
 from ..backends import BaseBackend, NumbaBackend, NumpyBackend
 from ..backends._base import AUTO_MEMBERS
 from ..problems import BaseProblem
-from ..problems._composite_system import _CompositeSystem
+from ..problems._composite_system import CompositeSystem
 from ..problems._kernel_scope import KernelScope
 from ..problems._reference import Reference
 from ._compilation import Compilation
 from ._issue import Issue
-from ._laws import _FlowTermLaw, _LocalRuleLaw, _OrderedRateLaw, _RuleLaw
+from ._laws import LocalRuleLaw, _FlowTermLaw, _OrderedRateLaw, _RuleLaw
 
 FIXES: dict[type[SkcomplexError], tuple[str, str]] = {
     LabelError: ('label', 'Give every child of a system a unique label of letters, digits, and underscores.'),
@@ -58,8 +58,6 @@ FIXES: dict[type[SkcomplexError], tuple[str, str]] = {
     TensorShapeError: ('law-domain', 'Give the tensor operation a matrix or a vector of the shape it reads.'),
     TensorSymmetryError: ('tensor-symmetry', 'Give the state a rate of its declared symmetry.'),
 }
-
-type _Composite = _CompositeSystem
 
 
 @dataclasses.dataclass(frozen=True)
@@ -89,7 +87,7 @@ class _ValidationReport:
         return not self.errors
 
 
-class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
+class BaseCompiler(BaseConfig[CompositeSystem, Mapping[str, object]]):
     """An abstract compiler that turns a system into a problem that a solver runs.
 
     `prepare(system)` checks the settings and the system and lists what is wrong in `report_`, and
@@ -138,7 +136,7 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
         True
     """
 
-    system_: _Composite
+    system_: CompositeSystem
     report_: _ValidationReport
     problem_: BaseProblem
     solver_: object
@@ -153,7 +151,7 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
         self.solver = solver
         self.observables = observables
 
-    def _prepare(self, context: _Composite | None) -> None:
+    def _prepare(self, context: CompositeSystem | None) -> None:
         """Attach the observables to a system and set the issues it finds.
 
         It first raises an error for a wrong backend or observable. The backend must be a backend and every observable
@@ -176,9 +174,9 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
             error_msg = f'The observables hold a {type(wrong[0]).__name__}. Pass observable specs.'
             raise ValidationError(error_msg)
         get_composite = getattr(context, '_get_composite', None)
-        if not isinstance(context, _CompositeSystem) and callable(get_composite):
+        if not isinstance(context, CompositeSystem) and callable(get_composite):
             context = get_composite()
-        if not isinstance(context, _CompositeSystem):
+        if not isinstance(context, CompositeSystem):
             error_msg = f'A compiler prepares on a system, not on a {type(context).__name__}.'
             raise ValidationError(error_msg)
         system = context.prepare().system_ if context._nests_classes() else context
@@ -194,7 +192,7 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
         roles = self._get_domain_issues(self.system_)
         self.report_ = _ValidationReport(tuple(roles or self._get_issues(self.system_)))
 
-    def _get_domain_issues(self, system: _CompositeSystem, scope: str = '') -> list[Issue]:
+    def _get_domain_issues(self, system: CompositeSystem, scope: str = '') -> list[Issue]:
         """Return the issue of a role bound to a value of a domain it does not accept.
 
         The values of plain elements have their domains only once the laws show which are states, so a role such as
@@ -205,16 +203,16 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
         except RoleElementError as error:
             return [self._get_issue_of(error, scope or system.label, 'role', 'Bind the role to values of its domains.')]
         for item in system.systems:
-            found = self._get_domain_issues(item, f'{scope}{item.label}/') if isinstance(item, _CompositeSystem) else []
+            found = self._get_domain_issues(item, f'{scope}{item.label}/') if isinstance(item, CompositeSystem) else []
             if found:
                 return found
         return []
 
-    def _get_declared_system(self, system: _CompositeSystem) -> _CompositeSystem:
+    def _get_declared_system(self, system: CompositeSystem) -> CompositeSystem:
         """Return the system with declarations for its plain elements."""
         return system
 
-    def _get_issues(self, system: _Composite) -> list[Issue]:
+    def _get_issues(self, system: CompositeSystem) -> list[Issue]:
         """Return the issues of a system that the compiler finds before compiling it.
 
         Args:
@@ -400,7 +398,7 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
         )
 
     @staticmethod
-    def _get_observables_of(system: _CompositeSystem, scope: str = '') -> Iterator[tuple[str, Observable]]:
+    def _get_observables_of(system: CompositeSystem, scope: str = '') -> Iterator[tuple[str, Observable]]:
         """Yield every observable of a system tree.
 
         Each comes with the path of the system that declares it.
@@ -422,7 +420,7 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
             yield from BaseCompiler._get_observables_of(child, f'{scope}/{child.label}' if scope else child.label)
 
     @staticmethod
-    def _get_system_paths(system: _CompositeSystem, scope: str = '') -> Iterator[str]:
+    def _get_system_paths(system: CompositeSystem, scope: str = '') -> Iterator[str]:
         """Yield the path of every nested system."""
         for child in system.systems:
             path = f'{scope}/{child.label}' if scope else child.label
@@ -431,10 +429,10 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
 
     @staticmethod
     def _get_attached(
-        system: _CompositeSystem,
+        system: CompositeSystem,
         by_scope: dict[str, list[Observable]],
         scope: str,
-    ) -> _CompositeSystem:
+    ) -> CompositeSystem:
         """Return a copy of a system that holds the observables of its scope.
 
         The copy has its nested systems attached.
@@ -448,7 +446,7 @@ class BaseCompiler(BaseConfig[_Composite, Mapping[str, object]]):
         return copied
 
     @staticmethod
-    def _copy_with_observables(system: _CompositeSystem, observables: Sequence[Observable]) -> _CompositeSystem:
+    def _copy_with_observables(system: CompositeSystem, observables: Sequence[Observable]) -> CompositeSystem:
         """Return a copy of a system tree with observables in the systems they name.
 
         Every observable is declared in the system its label names.
@@ -632,7 +630,7 @@ class BasePass(BaseConfig[Compilation, None]):
                 laws.append(rule)
                 continue
             terms = _FlowTermLaw._get_terms(law, interaction.label) if isinstance(law, RateLaw | UpdateLaw) else [law]
-            laws.extend(_LocalRuleLaw._get_lowered(_OrderedRateLaw._get_normalized(term)) for term in terms)
+            laws.extend(LocalRuleLaw._get_lowered(_OrderedRateLaw._get_normalized(term)) for term in terms)
         return laws
 
     @staticmethod

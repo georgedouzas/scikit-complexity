@@ -34,7 +34,7 @@ from ...types import Call, Indices
 from .._utils import declarations_of, domain_of, symbol, symbols_of, vector
 from ..enums import ReadKind
 from ..problems import Entry
-from ..problems._field_element import _FieldElement
+from ..problems._field_element import FieldElement
 from ..problems._kernel_scope import KernelScope
 from ..problems._law_kernel import LATTICE_BOUNDARIES
 from ..problems._lowered_kernels import _BoundaryLaw
@@ -999,7 +999,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         """
         block = self.declarations_.blocks[group]
         place, space = block.node.component, block.node.space
-        if not isinstance(place, _FieldElement) or not isinstance(space, LatticeSpace):
+        if not isinstance(place, FieldElement) or not isinstance(space, LatticeSpace):
             return None, 0.0
         if not isinstance(space.boundary, Mapping) or not isinstance(over, BaseNeighborhood):
             return None, 0.0

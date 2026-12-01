@@ -13,7 +13,7 @@ from sage.all__sagemath_symbolics import RR
 from ...components.elements import Element
 from ...enums import VariableKind
 from ...types import MatrixGroup, Visual
-from ._group_element import _GroupElement
+from ._group_element import GroupElement
 
 
 @dataclass(frozen=True)
@@ -193,7 +193,7 @@ class CompiledElement:
     """
 
     path: str
-    element: Element | _GroupElement
+    element: Element | GroupElement
     states: Mapping[str, str]
     parameters: Mapping[str, str]
     visual: Visual

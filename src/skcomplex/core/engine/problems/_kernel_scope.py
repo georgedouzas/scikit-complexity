@@ -13,7 +13,7 @@ from sage.all__sagemath_symbolics import Expression
 
 from ...errors import ValidationError
 from ...types import Indices
-from ._field_element import _FieldElement
+from ._field_element import FieldElement
 from ._neighbor_search import NeighborSearch
 from ._problem import Problem
 from ._reference import Reference
@@ -138,7 +138,7 @@ class KernelScope:
     hyperedge: str | None = None
     reduce: str | None = None
     counts: Indices | None = field(default=None, compare=False, repr=False)
-    place: _FieldElement | None = field(default=None, compare=False, repr=False)
+    place: FieldElement | None = field(default=None, compare=False, repr=False)
 
     def _get_target_references(self, target: object) -> list[Reference]:
         """Return the references of the state components a law targets."""

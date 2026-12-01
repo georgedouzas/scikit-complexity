@@ -13,7 +13,7 @@ from ...components.spaces import LatticeSpace
 from ...errors import ValidationError
 from ...types import Indices
 from ..enums import ReadKind
-from ..problems._field_element import _FieldElement
+from ..problems._field_element import FieldElement
 from ..problems._law_kernel import _NoiseProcess, _Output
 from ..problems._reference import Reference
 from ._base import BasePass
@@ -100,13 +100,13 @@ class ConservedNoisePass(BasePass):
         return amplitude
 
     @staticmethod
-    def _check_place(owner: str, reference: Reference, place: object) -> tuple[_FieldElement, LatticeSpace]:
+    def _check_place(owner: str, reference: Reference, place: object) -> tuple[FieldElement, LatticeSpace]:
         """Return the field a conserved noise drives and its lattice.
 
         An error is raised when there is none.
         """
         if (
-            not isinstance(place, _FieldElement)
+            not isinstance(place, FieldElement)
             or not isinstance(place.space, LatticeSpace)
             or place.space.geometry != 'square'
             or place.discretization != 'finite-difference'
@@ -157,7 +157,7 @@ class ConservedNoisePass(BasePass):
         owner: str,
         law: NoiseLaw,
         targets: list[Reference],
-        places: Mapping[str, _FieldElement],
+        places: Mapping[str, FieldElement],
         references: Mapping[Expression, Reference],
     ) -> list[_Output]:
         """Return the outputs of a conserved noise law.
@@ -218,7 +218,7 @@ class ConservedNoisePass(BasePass):
     def _is_lattice_field(component: object) -> bool:
         """Check whether a component is a finite-difference field on a square lattice."""
         return (
-            isinstance(component, _FieldElement)
+            isinstance(component, FieldElement)
             and isinstance(component.space, LatticeSpace)
             and component.space.geometry == 'square'
             and component.discretization == 'finite-difference'
