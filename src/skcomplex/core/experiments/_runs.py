@@ -17,7 +17,7 @@ from ..engine.problems import BaseProblem
 from ..engine.runtime import TrajectoryResult
 from ..errors import ExperimentError, ValidationError
 from ..systems import BaseSystem
-from ._utils import _check_executor, _get_seeds, _map_calls, _takes_seed, build_system, get_problem, simulate_system
+from ._utils import build_system, check_executor, get_problem, get_seeds, map_calls, simulate_system, takes_seed
 from .types import Row, Scorer, Scoring, SystemSource
 
 TIME_TOLERANCE = 1e-12
@@ -386,7 +386,7 @@ def _simulate_task(task: _Task, prepared: Prepared) -> TrajectoryResult:
     seed = None if 'random_state' in arguments else task.random_state
     system = build_system(source, arguments, seed)
     with np.printoptions(threshold=sys.maxsize):
-        key = (id(source), repr(sorted(arguments.items())), seed if _takes_seed(system) else None)
+        key = (id(source), repr(sorted(arguments.items())), seed if takes_seed(system) else None)
     if key not in prepared:
         prepared[key] = system.prepare()
     system = prepared[key]
@@ -485,16 +485,16 @@ def _run_experiment(
     """
     system = _check_source(source)
     _check_count('replicates', replicates)
-    _check_executor(executor)
+    check_executor(executor)
     scorers = _check_scoring(scoring)
-    seeds = _get_seeds(random_state, replicates)
+    seeds = get_seeds(random_state, replicates)
     runs = [
         (row, scenario, replicate) for row in rows for scenario in scenarios for replicate in range(replicates)
     ]
     tasks = [
         _Task(system, dict(row), scenario, seeds[replicate], until, dt, scorers) for row, scenario, replicate in runs
     ]
-    scores = _map_calls(functools.partial(_run_task, prepared={}), tasks, executor)
+    scores = map_calls(functools.partial(_run_task, prepared={}), tasks, executor)
     result: dict[str, Any] = {'params': [task.row for task in tasks]}
     for name in dict.fromkeys(name for row in rows for name in row):
         result[f'param_{name}'] = _stack([task.row.get(name) for task in tasks])

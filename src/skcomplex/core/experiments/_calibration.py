@@ -44,13 +44,13 @@ from ..types import Array
 from ._designs import _check_bounds
 from ._runs import _check_count, _check_source
 from ._utils import (
-    _check_executor,
     _check_experiment,
-    _get_method_params,
-    _get_seeds,
     _get_system_tags,
-    _map_calls,
     build_system,
+    check_executor,
+    get_method_params,
+    get_seeds,
+    map_calls,
     simulate_system,
 )
 from .types import Bounds, SystemSource
@@ -253,7 +253,7 @@ class _CalibrationObjective:
         The candidate runs once per seed, by default the fixed seeds of the replicates, on the executor.
         """
         run = functools.partial(self._simulate_seeded, values)
-        runs = _map_calls(run, self.seeds if seeds is None else seeds, self.executor)
+        runs = map_calls(run, self.seeds if seeds is None else seeds, self.executor)
         return {path: np.mean([run[path] for run in runs], axis=0) for path in self.series}
 
     def _simulate_seeded(self, values: Sequence[float] | Array, seed: int) -> dict[str, Array]:
@@ -445,7 +445,7 @@ class _CalibrationObjective:
         chosen = rng.choice(len(samples), size=min(len(samples), PREDICTIVE_DRAWS), p=weights)
         observed = self.observed
         runs = []
-        for row, seed in zip(samples[chosen], _get_seeds(random_state, len(chosen)), strict=True):
+        for row, seed in zip(samples[chosen], get_seeds(random_state, len(chosen)), strict=True):
             simulated = self.simulate(row, [seed])
             values = np.concatenate([simulated[path] for path in self.series])
             if loss == 'likelihood':
@@ -1024,14 +1024,14 @@ def calibrate(
     """
     _check_experiment(calibrate, _check_source(system))
     _check_settings(method, loss, data, bounds, replicates)
-    settings = _get_method_params('calibrate', method, method_params, METHOD_PARAMS)
+    settings = get_method_params('calibrate', method, method_params, METHOD_PARAMS)
     for name in COUNTS:
         if name in settings:
             _check_count(name, settings[name])
     metrics = _check_scoring(scoring)
-    _check_executor(executor)
+    check_executor(executor)
     priors = _check_priors(bounds)
-    *seeds, method_seed, predictive_seed = _get_seeds(random_state, replicates + 2)
+    *seeds, method_seed, predictive_seed = get_seeds(random_state, replicates + 2)
     objective = _CalibrationObjective(
         system,
         _series_of(data),

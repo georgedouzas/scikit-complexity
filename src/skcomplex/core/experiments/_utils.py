@@ -82,13 +82,18 @@ def build_system(
         if not isinstance(system, BaseSystem):
             error_msg = f'The factory of an experiment returns a system, not {type(system).__name__}.'
             raise ExperimentError(error_msg)
-    if random_state is not None and 'random_state' not in arguments and _takes_seed(system):
+    if random_state is not None and 'random_state' not in arguments and takes_seed(system):
         system.set_params(random_state=random_state)
     return system
 
 
-def _takes_seed(system: BaseSystem) -> bool:
+def takes_seed(system: BaseSystem) -> bool:
     """Return whether a system takes the parameter `random_state`.
+
+    A system takes it when `set_params` names it, as an epidemic of random contacts does, so an experiment seeds its
+    build and its runs through it. A system without it, such as a deterministic population, gets the seed of a run.
+
+    Read more in the user guide, under Run experiments.
 
     Args:
         system:
@@ -98,21 +103,26 @@ def _takes_seed(system: BaseSystem) -> bool:
         takes:
             Whether `set_params` takes `random_state`.
 
+    See Also:
+        build_system: Sets the seed on a system that takes one.
+
     Examples:
-        >>> from skcomplex.core.experiments._utils import _takes_seed
+        >>> from skcomplex.core.experiments._utils import takes_seed
         >>> from skcomplex.systems.biology.epidemiology import SIRSystem
-        >>> _takes_seed(SIRSystem())
+        >>> takes_seed(SIRSystem())
         True
     """
     return 'random_state' in system.get_params(deep=False)
 
 
-def _get_seeds(random_state: int | None, n: int) -> list[int]:
+def get_seeds(random_state: int | None, n: int) -> list[int]:
     """Return the seeds of the runs of an experiment.
 
     They are spawned from `np.random.SeedSequence(random_state)` in a fixed order, so the runs are independent, a seed
     gives the same seeds every time, and they do not depend on the executor. Every experiment seeds its runs, its draws,
     and the libraries it calls with them, for an epidemic, a market, or a magnet alike.
+
+    Read more in the user guide, under Run experiments.
 
     Args:
         random_state:
@@ -125,15 +135,18 @@ def _get_seeds(random_state: int | None, n: int) -> list[int]:
         seeds:
             The seeds, one per run.
 
+    See Also:
+        build_system: Sets a seed on a system.
+
     Examples:
-        >>> from skcomplex.core.experiments._utils import _get_seeds
-        >>> _get_seeds(0, 2) == _get_seeds(0, 2)
+        >>> from skcomplex.core.experiments._utils import get_seeds
+        >>> get_seeds(0, 2) == get_seeds(0, 2)
         True
     """
     return [int(child.generate_state(1)[0]) for child in np.random.SeedSequence(random_state).spawn(n)]
 
 
-def _map_calls[Argument, Value](
+def map_calls[Argument, Value](
     function: Callable[[Argument], Value],
     arguments: Sequence[Argument],
     executor: str | Executor,
@@ -143,6 +156,8 @@ def _map_calls[Argument, Value](
     Every experiment runs its runs and fits through it, one after the other, on threads, or on processes, in the role
     of `n_jobs` of scikit-learn. The values keep the order of the arguments, such as the runs of an epidemic over its
     rates of infection.
+
+    Read more in the user guide, under Run experiments.
 
     Args:
         function:
@@ -165,12 +180,15 @@ def _map_calls[Argument, Value](
         ExperimentError:
             The worker processes stop before finishing their calls.
 
+    See Also:
+        check_executor: Checks the executor first.
+
     Examples:
-        >>> from skcomplex.core.experiments._utils import _map_calls
-        >>> _map_calls(abs, [-1, 2], 'thread')
+        >>> from skcomplex.core.experiments._utils import map_calls
+        >>> map_calls(abs, [-1, 2], 'thread')
         [1, 2]
     """
-    _check_executor(executor)
+    check_executor(executor)
     if executor == 'serial':
         return [function(argument) for argument in arguments]
     pool = executor if isinstance(executor, Executor) else None
@@ -190,8 +208,13 @@ def _map_calls[Argument, Value](
             pool.shutdown()
 
 
-def _check_executor(executor: object) -> None:
+def check_executor(executor: object) -> None:
     """Raise an error for an executor that is unknown.
+
+    An executor is `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor, such as a pool that runs
+    the runs of an epidemic on processes. Experiments check it before they build any run.
+
+    Read more in the user guide, under Run experiments.
 
     Args:
         executor:
@@ -201,16 +224,20 @@ def _check_executor(executor: object) -> None:
         ValidationError:
             The executor is unknown.
 
+    See Also:
+        map_calls: Runs calls on the executor.
+
     Examples:
-        >>> from skcomplex.core.experiments._utils import _check_executor
-        >>> _check_executor('thread')
+        >>> from skcomplex.core.experiments._utils import check_executor
+        >>> check_executor('thread') is None
+        True
     """
     if not isinstance(executor, Executor) and executor not in ExecutorKind:
         error_msg = f"executor = {executor!r} must be 'serial', 'thread', 'process', or an executor."
         raise ValidationError(error_msg)
 
 
-def _get_method_params(
+def get_method_params(
     experiment: str,
     method: str,
     method_params: Mapping[str, object] | None,
@@ -220,6 +247,8 @@ def _get_method_params(
 
     A method takes its settings in `method_params`, as a solver takes those of its method, such as the number of chains
     of MCMC in `calibrate`. Every experiment with methods reads them through it, for an epidemic or a market alike.
+
+    Read more in the user guide, under Run experiments.
 
     Args:
         experiment:
@@ -242,9 +271,12 @@ def _get_method_params(
         ValidationError:
             The method is unknown, or a setting is not one of the method.
 
+    See Also:
+        check_executor: Checks the executor of an experiment.
+
     Examples:
-        >>> from skcomplex.core.experiments._utils import _get_method_params
-        >>> _get_method_params('sensitivity', 'sobol', {'n_samples': 64}, {'sobol': {'n_samples': 1024}})
+        >>> from skcomplex.core.experiments._utils import get_method_params
+        >>> get_method_params('sensitivity', 'sobol', {'n_samples': 64}, {'sobol': {'n_samples': 1024}})
         {'n_samples': 64}
     """
     if method not in defaults:

@@ -494,7 +494,7 @@ class BaseSolver[P: BaseProblem](BaseConfig[P, Step]):
     draw_recorder_: DrawRecorder | None
     _methods: ClassVar[Mapping[str, Mapping[str, object]]] = {}
 
-    def _get_method_params(self) -> dict[str, object]:
+    def get_method_params(self) -> dict[str, object]:
         """Return the settings of the method, the defaults updated by `method_params`."""
         method = str(getattr(self, 'method', ''))
         return {**self._methods.get(method, {}), **(getattr(self, 'method_params', None) or {})}

@@ -111,7 +111,7 @@ class RungeKuttaSolver(Solver):
         if not self.dt > 0:
             error_msg = f'The dt of {name} is {self.dt!r}. Give a positive step.'
             raise ValidationError(error_msg)
-        params = self._get_method_params()
+        params = self.get_method_params()
         order, cfl = params.get('order', 3), params.get('cfl', 0.4)
         if order not in {2, 3}:
             error_msg = f'The order in the method_params of {name} is {order!r}. Give 2 or 3.'
@@ -236,13 +236,13 @@ class RungeKuttaSolver(Solver):
         speed = max((volume.get_max_speed(x, p) for volume in problem.volumes), default=None)
         if speed is None or self.spacing_ is None or speed <= 0:
             return step
-        cfl = self._get_method_params()['cfl']
+        cfl = self.get_method_params()['cfl']
         return min(step, float(cfl) * self.spacing_ / speed) if isinstance(cfl, int | float) else step
 
     def _advance_ssprk(self, t: float, x: Array, p: Array, until: float) -> Array:
         """Integrate with strong stability preserving steps of the CFL condition."""
         drift = self._get_drift()
-        order = self._get_method_params()['order']
+        order = self.get_method_params()['order']
         state, time = x.copy(), t
         while time < until - 1e-12 * max(1.0, abs(until)):
             h = min(self._get_ssprk_step_size(state, p), until - time)

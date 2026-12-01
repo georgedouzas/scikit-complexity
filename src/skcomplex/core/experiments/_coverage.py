@@ -17,7 +17,7 @@ from ..errors import ValidationError
 from ..types import Array
 from ._calibration import LOSSES, CalibrationResult, _check_priors, _series_of, calibrate
 from ._runs import _check_count, _check_source
-from ._utils import _check_executor, _check_experiment, _get_seeds, _map_calls, build_system, simulate_system
+from ._utils import _check_experiment, build_system, check_executor, get_seeds, map_calls, simulate_system
 from .types import Bounds, SystemSource
 
 POSTERIOR_METHODS = (CalibrationMethodKind.ABC_SMC, CalibrationMethodKind.MCMC, CalibrationMethodKind.VARIATIONAL)
@@ -96,7 +96,7 @@ def _calibrate_truth(
     spawns.
     """
     truth, seed = draw
-    run_seed, noise_seed, calibration_seed = _get_seeds(seed, 3)
+    run_seed, noise_seed, calibration_seed = get_seeds(seed, 3)
     system = build_system(source, truth, run_seed)
     trajectory = simulate_system(system, float(times.max()), dt=dt, random_state=run_seed)
     names = list(paths) if paths is not None else list(_series_of(trajectory))
@@ -222,7 +222,7 @@ def posterior_coverage(
     if not checked or any(not 0 < level < 1 for level in checked):
         error_msg = f'The levels of posterior coverage must lie between 0 and 1, not {tuple(levels)!r}.'
         raise ValidationError(error_msg)
-    _check_executor(executor)
+    check_executor(executor)
     if (executor == 'thread' or isinstance(executor, ThreadPoolExecutor)) and method != 'abc_smc':
         error_msg = (
             f'The method {method!r} runs numpyro, whose effect handlers are global, so it cannot run on threads. Use '
@@ -233,7 +233,7 @@ def posterior_coverage(
     rng = np.random.default_rng(random_state)
     draws = {name: np.asarray(prior.rvs(size=n, random_state=rng), dtype=float) for name, prior in priors.items()}
     truths = [{name: float(values[index]) for name, values in draws.items()} for index in range(n)]
-    seeds = _get_seeds(random_state, n)
+    seeds = get_seeds(random_state, n)
     task = functools.partial(
         _calibrate_truth,
         source=source,
@@ -246,7 +246,7 @@ def posterior_coverage(
         loss=loss,
         dt=dt,
     )
-    results = tuple(_map_calls(task, list(zip(truths, seeds, strict=True)), executor))
+    results = tuple(map_calls(task, list(zip(truths, seeds, strict=True)), executor))
     coverage: dict[float, dict[str, float]] = {level: {} for level in checked}
     ranks: dict[str, Array] = {}
     for name in priors:

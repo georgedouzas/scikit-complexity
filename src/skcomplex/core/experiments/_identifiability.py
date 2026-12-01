@@ -19,7 +19,7 @@ from ..errors import ValidationError
 from ..types import Array
 from ._calibration import _CalibrationObjective, _check_priors, _check_settings, _series_of, calibrate
 from ._runs import _check_count, _check_source
-from ._utils import _check_executor, _check_experiment, _get_method_params, _get_seeds, _map_calls
+from ._utils import _check_experiment, check_executor, get_method_params, get_seeds, map_calls
 from .types import Bounds, SystemSource
 
 METHOD_PARAMS: dict[str, dict[str, object]] = {
@@ -172,7 +172,7 @@ def _get_refits(
     It also returns the verdicts. Every copy adds Gaussian noise of a relative level to the values the best fit
     simulates at the data times, and is refitted from the best fit. A parameter takes its worst verdict over the levels.
     """
-    fit_seed, noise_seed = _get_seeds(random_state, 2)
+    fit_seed, noise_seed = get_seeds(random_state, 2)
     best = calibrate(source, data, bounds, dt=dt, random_state=fit_seed)
     series = _series_of(data)
     rng = np.random.default_rng(noise_seed)
@@ -194,7 +194,7 @@ def _get_refits(
             }
             for _ in range(n_copies)
         ]
-        fits = _map_calls(fit, copies, executor)
+        fits = map_calls(fit, copies, executor)
         for name, value in best.estimates.items():
             relative = [abs(result.estimates[name] - value) / abs(value) for result in fits]
             errors[name][level] = float(np.mean(relative))
@@ -287,10 +287,10 @@ def identifiability(
     """
     source = _check_source(system)
     _check_experiment(identifiability, source)
-    settings = _get_method_params('identifiability', method, method_params, METHOD_PARAMS)
-    _check_executor(executor)
+    settings = get_method_params('identifiability', method, method_params, METHOD_PARAMS)
+    check_executor(executor)
     _check_settings('local', 'likelihood', data, bounds, 1)
-    seed, run_seed = _get_seeds(random_state, 2)
+    seed, run_seed = get_seeds(random_state, 2)
     if method == 'refits':
         noise = settings['noise']
         if not noise or any(not float(item) > 0 for item in noise):

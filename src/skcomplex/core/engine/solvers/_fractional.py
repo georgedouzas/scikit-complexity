@@ -107,7 +107,7 @@ class FractionalSolver(Solver):
         if not self.dt > 0:
             error_msg = f'The dt of {name} is {self.dt!r}. Give a positive step.'
             raise ValidationError(error_msg)
-        memory = self._get_method_params().get('memory')
+        memory = self.get_method_params().get('memory')
         if memory is not None and not (isinstance(memory, int | float) and memory > 0):
             error_msg = f'The memory in the method_params of {name} is {memory!r}. Give a positive number or None.'
             raise ValidationError(error_msg)
@@ -232,7 +232,7 @@ class FractionalSolver(Solver):
 
     def _restart_explicit(self, x: Array) -> None:
         """Start the history of displacements, the weights, and the modes of the tail."""
-        memory = self._get_method_params().get('memory')
+        memory = self.get_method_params().get('memory')
         self._window = max(1, round(memory / self.dt)) if isinstance(memory, int | float) else None
         self._rows = _Rows(np.zeros(x.size), self._window)
         self._table = self._get_weights(self._unique, INITIAL_ROWS if self._window is None else self._window)

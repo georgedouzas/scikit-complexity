@@ -207,9 +207,9 @@ def test_solver_with_methods_rejects_method_params_that_are_no_dict():
 
 def test_solver_with_methods_fills_the_defaults_of_the_method():
     """Test that the settings of a method are its defaults updated by `method_params`."""
-    assert RungeKuttaSolver('ssprk', method_params={'order': 2})._get_method_params() == {'order': 2, 'cfl': 0.4}
-    assert RungeKuttaSolver('ssprk')._get_method_params() == {'order': 3, 'cfl': 0.4}
-    assert SDESolver('heun')._get_method_params() == {}
+    assert RungeKuttaSolver('ssprk', method_params={'order': 2}).get_method_params() == {'order': 2, 'cfl': 0.4}
+    assert RungeKuttaSolver('ssprk').get_method_params() == {'order': 3, 'cfl': 0.4}
+    assert SDESolver('heun').get_method_params() == {}
 
 
 def _system(label, laws, solver='auto', **values):

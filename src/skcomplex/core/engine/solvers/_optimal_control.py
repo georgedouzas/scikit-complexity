@@ -344,7 +344,7 @@ class OptimalControlSolver(Solver):
         if self.sense not in SENSES:
             error_msg = f'The sense of {name} is {self.sense!r}. Use one of {", ".join(SENSES)}.'
             raise ValidationError(error_msg)
-        params = self._get_method_params()
+        params = self.get_method_params()
         nodes = params['nodes']
         if not (isinstance(nodes, int) and nodes >= MIN_NODES):
             error_msg = (
@@ -756,7 +756,7 @@ class OptimalControlSolver(Solver):
                 The optimiser does not converge.
         """
         control_problem = self.control_problem_
-        params = self._get_method_params()
+        params = self.get_method_params()
         transcribe = self._get_trapezoidal if params['scheme'] == 'trapezoidal' else self._get_hermite_simpson
         points, states, rates, weights = transcribe(np.linspace(0.0, horizon, cast(int, params['nodes'])))
         lower, upper = control_problem.bounds
@@ -925,7 +925,7 @@ class OptimalControlSolver(Solver):
                 The sweep diverges or does not converge within the largest number of sweeps.
         """
         control_problem = self.control_problem_
-        params = self._get_method_params()
+        params = self.get_method_params()
         times = np.linspace(0.0, horizon, cast(int, params['nodes']))
         lower, upper = control_problem.bounds
         start = np.clip(x0[control_problem.control_indices], lower, upper)

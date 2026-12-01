@@ -18,7 +18,7 @@ from ..types import Array
 from ._calibration import _check_priors
 from ._runs import _check_count, _check_source
 from ._sweep import sweep
-from ._utils import _check_experiment, _get_seeds
+from ._utils import _check_experiment, get_seeds
 from .types import Bounds, Scoring, SystemSource
 
 DESIGNS = ('random', 'latin_hypercube')
@@ -244,6 +244,6 @@ def virtual_population(
         )
         raise ExperimentError(error_msg)
     inclusion = _get_inclusion(np.asarray(observed, dtype=float), plausible[name].to_numpy(dtype=float))
-    rng = np.random.default_rng(_get_seeds(random_state, 1)[0])
+    rng = np.random.default_rng(get_seeds(random_state, 1)[0])
     selected = plausible[rng.random(len(plausible)) < inclusion].reset_index(drop=True)
     return VirtualPopulationResult(plausible, acceptance, selected, inclusion)

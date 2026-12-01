@@ -17,7 +17,7 @@ from ..errors import ValidationError
 from ..systems import BaseSystem
 from ._calibration import CalibrationResult, calibrate
 from ._runs import _check_source
-from ._utils import _check_experiment, _get_seeds, _map_calls, build_system
+from ._utils import _check_experiment, build_system, get_seeds, map_calls
 from .types import Bounds, SystemSource
 
 type Data = Mapping[str, tuple[npt.ArrayLike, npt.ArrayLike]]
@@ -162,7 +162,7 @@ def calibrate_individuals(
             sources.append(build_system(source, values))
         else:
             sources.append(functools.partial(source, **values))
-    seeds = _get_seeds(random_state, len(data))
+    seeds = get_seeds(random_state, len(data))
     fits = [
         functools.partial(
             calibrate,
@@ -178,7 +178,7 @@ def calibrate_individuals(
         )
         for individual_source, individual_data, seed in zip(sources, data.values(), seeds, strict=True)
     ]
-    calibrations = dict(zip(data, _map_calls(operator.call, fits, executor), strict=True))
+    calibrations = dict(zip(data, map_calls(operator.call, fits, executor), strict=True))
     table = pd.DataFrame(
         [result.estimates for result in calibrations.values()],
         index=pd.Index(list(calibrations), name='individual'),

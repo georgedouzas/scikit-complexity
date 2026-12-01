@@ -16,7 +16,7 @@ from ..errors import ValidationError
 from ..types import Array
 from ._designs import _get_sensitivity_rows
 from ._runs import _check_count, _check_scorer, _check_source, _run_experiment, _Scenario
-from ._utils import _check_experiment, _get_method_params
+from ._utils import _check_experiment, get_method_params
 from .types import Bounds, Scorer, SystemSource
 
 METHOD_PARAMS: dict[str, dict[str, object]] = {
@@ -178,7 +178,7 @@ def sensitivity(
         'growth.K'
     """
     _check_experiment(sensitivity, _check_source(system))
-    settings = _get_method_params('sensitivity', method, method_params, METHOD_PARAMS)
+    settings = get_method_params('sensitivity', method, method_params, METHOD_PARAMS)
     for name, count in settings.items():
         _check_count(name, count)
     rows = _get_sensitivity_rows(bounds, method, next(iter(settings.values()), 0), random_state)
