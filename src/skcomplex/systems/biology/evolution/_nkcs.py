@@ -53,7 +53,7 @@ class CoevolvingSpeciesElement(Element):
         moves:
             Whether the species accepted a mutation in the last step.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
@@ -69,9 +69,9 @@ class CoevolvingSpeciesElement(Element):
         genome: Annotated[float | Array, NN] = 0.0,
         fitness: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.0,
         moves: Annotated[float | Array, NN] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.genome = genome
         self.fitness = fitness
         self.moves = moves
@@ -250,7 +250,7 @@ class NKCSSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import NKCSSystem
-        >>> NKCSSystem(5).prepare().system_.elements[0].size
+        >>> NKCSSystem(5).prepare().system_.elements[0].n_members
         5
     """
 
@@ -289,7 +289,7 @@ class NKCSSystem(BaseSystem):
         """
         super()._prepare(context)
         genomes = np.random.default_rng(self.random_state).integers(0, 2**self.n, size=self.n_species).astype(float)
-        species = CoevolvingSpeciesElement('species', genome=genomes, size=self.n_species)
+        species = CoevolvingSpeciesElement('species', genome=genomes, n_members=self.n_species)
         climbing = CoevolutionaryClimbingInteraction(
             'climbing',
             species='species',

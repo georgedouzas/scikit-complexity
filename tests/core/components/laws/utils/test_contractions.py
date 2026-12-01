@@ -44,7 +44,7 @@ def _cubic(tensor, x, target='species', backend='auto'):
     """Return a group whose rates contract a tensor with its states."""
     return System(
         'community',
-        elements=[Element('species', values={'x': x}, size=len(x)), Element('single', values={'x': 0.0})],
+        elements=[Element('species', values={'x': x}, n_members=len(x)), Element('single', values={'x': 0.0})],
         interactions=[CubicInteraction('cubic', target=target, T=tensor)],
         backend=backend,
     )

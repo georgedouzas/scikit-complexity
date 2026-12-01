@@ -39,14 +39,14 @@ class NamerElement(Element):
         words:
             The initial inventory, 1 for every known word and 0 otherwise.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> import numpy as np
         >>> from skcomplex.systems.social.opinion_dynamics import NamerElement
-        >>> group = NamerElement('namers', words=np.zeros((5, 5)), size=5)
-        >>> group.label, type(group).__name__, group.size
+        >>> group = NamerElement('namers', words=np.zeros((5, 5)), n_members=5)
+        >>> group.label, type(group).__name__, group.n_members
         ('namers', 'NamerElement', 5)
     """
 
@@ -55,9 +55,9 @@ class NamerElement(Element):
         label: str,
         *,
         words: npt.ArrayLike = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.words = words
 
 
@@ -148,7 +148,7 @@ class NamingGameSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import NamingGameSystem
-        >>> NamingGameSystem(10).prepare().system_.elements[0].size
+        >>> NamingGameSystem(10).prepare().system_.elements[0].n_members
         10
     """
 
@@ -171,7 +171,7 @@ class NamingGameSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        namers = NamerElement('namers', words=np.zeros((self.n_agents, self.n_agents)), size=self.n_agents)
+        namers = NamerElement('namers', words=np.zeros((self.n_agents, self.n_agents)), n_members=self.n_agents)
         self.system_ = System(
             self.label,
             elements=[namers],

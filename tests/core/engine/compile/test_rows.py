@@ -25,8 +25,8 @@ def _get_program(s, scale):
 )
 def test_linear_program_of_an_interaction_bound_to_two_groups_runs_per_member(scale, expected):
     """Test that a linear program bound to two groups sets every member, reading the other group row by row."""
-    cells = Element('cells', values={'v': np.zeros(3), 'cap': np.array([1.0, 2.0, 3.0])}, size=3)
-    mass = Element('mass', values={'x': np.array([2.0, 0.5, 2.0])}, size=3)
+    cells = Element('cells', values={'v': np.zeros(3), 'cap': np.array([1.0, 2.0, 3.0])}, n_members=3)
+    mass = Element('mass', values={'x': np.array([2.0, 0.5, 2.0])}, n_members=3)
     weight = Element('weight', values={'w': 3.0})
     program = Interaction(
         'program',

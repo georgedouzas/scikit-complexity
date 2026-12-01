@@ -143,7 +143,7 @@ class OscillatorDeathSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.synchronization import OscillatorDeathSystem
-        >>> OscillatorDeathSystem(4, distribution='quartic').prepare().system_.elements[0].size
+        >>> OscillatorDeathSystem(4, distribution='quartic').prepare().system_.elements[0].n_members
         4
     """
 
@@ -226,7 +226,7 @@ class OscillatorDeathSystem(BaseSystem):
         values = {'x': x, 'y': y, 'mu': 1.0, 'omega': omegas, 'beta': 0.0, 'kappa': 1.0, 'tau': 1.0}
         self.system_ = System(
             self.label,
-            elements=[Element('oscillators', values=values, size=self.n_oscillators)],
+            elements=[Element('oscillators', values=values, n_members=self.n_oscillators)],
             interactions=[
                 StuartLandauInteraction('flow', target='oscillators'),
                 *[
@@ -353,7 +353,7 @@ class HeterogeneousGlobalCouplingSystem(BaseSystem):
         }
         self.system_ = System(
             self.label,
-            elements=[Element('systems', values=values, size=self.n_systems)],
+            elements=[Element('systems', values=values, n_members=self.n_systems)],
             interactions=[
                 StuartLandauInteraction('flow', target='systems'),
                 *[

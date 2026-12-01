@@ -41,7 +41,7 @@ class _CompiledAgents:
         element:
             The agent element or the agent group.
 
-        size:
+        n_members:
             The initial number of agents.
 
         states:
@@ -65,7 +65,7 @@ class _CompiledAgents:
 
     path: str
     element: Element | GroupElement
-    size: int
+    n_members: int
     states: tuple[str, ...]
     values: Mapping[str, object]
     parameters: Mapping[str, str]

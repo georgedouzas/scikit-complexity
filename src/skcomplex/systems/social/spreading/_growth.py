@@ -45,13 +45,13 @@ class GrowingWordElement(Element):
         innovation:
             The probability that the next word of the text is new.
 
-        size:
+        n_members:
             The number of words, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.social.spreading import GrowingWordElement
-        >>> group = GrowingWordElement('words', count=1.0, size=1)
-        >>> group.label, group.count, group.size
+        >>> group = GrowingWordElement('words', count=1.0, n_members=1)
+        >>> group.label, group.count, group.n_members
         ('words', 1.0, 1)
     """
 
@@ -61,9 +61,9 @@ class GrowingWordElement(Element):
         *,
         count: Annotated[object, NN] = 1.0,
         innovation: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.count = count
         self.innovation = innovation
 
@@ -174,7 +174,7 @@ class SimonYuleSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.spreading import SimonYuleSystem
-        >>> SimonYuleSystem().prepare().system_.elements[0].size
+        >>> SimonYuleSystem().prepare().system_.elements[0].n_members
         1
     """
 
@@ -199,7 +199,7 @@ class SimonYuleSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        words = GrowingWordElement('words', count=1.0, innovation=self.innovation, size=1)
+        words = GrowingWordElement('words', count=1.0, innovation=self.innovation, n_members=1)
         self.system_ = System(
             self.label,
             elements=[words],

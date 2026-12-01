@@ -46,8 +46,8 @@ def _auction(size, rng):
     """Return the values, the costs, and a uniform price matching of requesters with budgets and providers."""
     values = rng.uniform(50, 200, size)
     costs = rng.uniform(0, 150, size)
-    requesters = ParticipantElement('buyers', value=values, money=values, size=size)
-    providers = ParticipantElement('sellers', value=costs, size=size)
+    requesters = ParticipantElement('buyers', value=values, money=values, n_members=size)
+    providers = ParticipantElement('sellers', value=costs, n_members=size)
     matching = MatchingInteraction(
         'auction',
         requesters='buyers',
@@ -88,8 +88,8 @@ def test_match_reads_the_states_named_by_a_pair():
     """Test that a pair of names reads the requesters' reserve from its first state, the providers' from its second."""
     system = System(
         elements=[
-            ParticipantElement('providers', reserve=5.0, size=1),
-            ParticipantElement('requesters', reserve=1.0, value=9.0, size=1),
+            ParticipantElement('providers', reserve=5.0, n_members=1),
+            ParticipantElement('requesters', reserve=1.0, value=9.0, n_members=1),
         ],
         interactions=[
             MatchingInteraction(
@@ -291,11 +291,11 @@ def test_match_partners_considers_local_cells_and_distances_only():
     """Test that requesters match only with providers in their cell or around it, or within a distance."""
     for candidates, expected in (('local', 1.0), (1.5, 1.0), ('all', 2.0)):
         space = LatticeSpace((5, 5), metric='chebyshev', boundary='fixed')
-        requesters = Element('requesters', values={'reserve': 10.0, 'x': [0, 4], 'y': [0, 4]}, size=2, space=space)
+        requesters = Element('requesters', values={'reserve': 10.0, 'x': [0, 4], 'y': [0, 4]}, n_members=2, space=space)
         providers = Element(
             'providers',
             values={'reserve': 1.0, 'quantity': 2.0, 'x': [1], 'y': [1]},
-            size=1,
+            n_members=1,
             space=space,
         )
         matching = MatchingInteraction(
@@ -377,8 +377,8 @@ def test_on_match_receives_every_match_as_keyword_arguments():
     )
     system = System(
         elements=[
-            ParticipantElement('providers', reserve=2.0, size=1),
-            ParticipantElement('requesters', reserve=10.0, size=1),
+            ParticipantElement('providers', reserve=2.0, n_members=1),
+            ParticipantElement('requesters', reserve=10.0, n_members=1),
         ],
         interactions=[matching],
         random_state=0,

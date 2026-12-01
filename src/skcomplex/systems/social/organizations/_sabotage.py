@@ -145,13 +145,13 @@ class EmployeeElement(Element):
         skill_variance:
             The variance of the daily growth of skill.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.social.organizations import EmployeeElement
-        >>> group = EmployeeElement('employees', affect=0.5, size=10)
-        >>> group.label, group.size
+        >>> group = EmployeeElement('employees', affect=0.5, n_members=10)
+        >>> group.label, group.n_members
         ('employees', 10)
     """
 
@@ -185,9 +185,9 @@ class EmployeeElement(Element):
         lambda_unseen: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         skill_growth: object = 0.001,
         skill_variance: Annotated[object, RealSet.closed_open(0, oo)] = 0.0005,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.predisposed = predisposed
         self.disgruntlement = disgruntlement
         self.stress = stress
@@ -250,7 +250,8 @@ class InsiderSabotageSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.organizations import InsiderSabotageSystem
-        >>> [group.size for group in InsiderSabotageSystem(n_employees=20, n_supervisors=2).prepare().system_.elements]
+        >>> system = InsiderSabotageSystem(n_employees=20, n_supervisors=2).prepare().system_
+        >>> [group.n_members for group in system.elements]
         [20, 2]
     """
 
@@ -397,9 +398,9 @@ class InsiderSabotageSystem(BaseSystem):
             affect=affect,
             risk=predisposed + affect,
             turnover=self.turnover,
-            size=self.n_employees,
+            n_members=self.n_employees,
         )
-        supervisors = Element('supervisors', size=self.n_supervisors)
+        supervisors = Element('supervisors', n_members=self.n_supervisors)
         wandering = MovementInteraction('wandering', target='supervisors', schedule='member')
         work = [
             MovementInteraction('working', target='employees', schedule='member'),

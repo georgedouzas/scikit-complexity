@@ -49,7 +49,7 @@ class LightSensitiveRobotElement(Element):
         phi:
             The initial direction of motion.
 
-        size:
+        n_members:
             The number of robots, or `None` for one.
 
         space:
@@ -68,10 +68,10 @@ class LightSensitiveRobotElement(Element):
         x: object = 0.0,
         y: object = 0.0,
         phi: Annotated[object, Period(2 * math.pi)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.y = y
         self.phi = phi
@@ -243,7 +243,7 @@ class SwarmRobotElement(Element):
         values:
             Further values by name, such as the position `x` and `y` of every robot.
 
-        size:
+        n_members:
             The number of robots, or `None` for one.
 
         space:
@@ -251,7 +251,7 @@ class SwarmRobotElement(Element):
 
     Examples:
         >>> from skcomplex.systems.engineering.robotics import SwarmRobotElement
-        >>> SwarmRobotElement('robots', values={'x': [1.0, 2.0], 'y': 1.0}, size=2).size
+        >>> SwarmRobotElement('robots', values={'x': [1.0, 2.0], 'y': 1.0}, n_members=2).size
         2
     """
 
@@ -274,10 +274,10 @@ class SwarmRobotElement(Element):
         beacon_y: float = 50.0,
         arena: Annotated[float, RealSet.open(0, oo)] = 100.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.heading = heading
         self.connections = connections
         self.illuminated = illuminated
@@ -477,7 +477,7 @@ class LightSeekingRobotsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.engineering.robotics import LightSeekingRobotsSystem
-        >>> LightSeekingRobotsSystem(4).prepare().system_.elements[0].size
+        >>> LightSeekingRobotsSystem(4).prepare().system_.elements[0].n_members
         4
     """
 
@@ -521,7 +521,7 @@ class LightSeekingRobotsSystem(BaseSystem):
             x=np.zeros(self.n_robots),
             y=np.zeros(self.n_robots),
             phi=headings,
-            size=self.n_robots,
+            n_members=self.n_robots,
             space=ContinuousSpace(n_dim=2),
         )
         light = LightSensitivityInteraction(
@@ -587,7 +587,7 @@ class SwarmtaxisSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.engineering.robotics import SwarmtaxisSystem
-        >>> SwarmtaxisSystem(5).prepare().system_.elements[0].size
+        >>> SwarmtaxisSystem(5).prepare().system_.elements[0].n_members
         5
     """
 
@@ -638,7 +638,7 @@ class SwarmtaxisSystem(BaseSystem):
             beacon_y=self.size / 2,
             arena=self.size,
             values={'x': points[:, 0], 'y': points[:, 1]},
-            size=self.n_robots,
+            n_members=self.n_robots,
             space=arena,
         )
         self.system_ = System(

@@ -63,10 +63,10 @@ system.states_, system.parameters_
 ```
 
 The states are the populations `prey.x` and `predators.x`, and the parameters are the rates of the three
-interactions. A value of one member is one number, and an element with `size=` holds one value per member.
+interactions. A value of one member is one number, and an element with `n_members=` holds one value per member.
 
-- An `Element` without `size` or `space` is one [member](glossary.md#member) with its values.
-- An `Element` with `size=` is a [group](glossary.md#group) of many identical members.
+- An `Element` without `n_members` or `space` is one [member](glossary.md#member) with its values.
+- An `Element` with `n_members=` is a [group](glossary.md#group) of many identical members.
 - An `Element` with `space=` holds one member per site of the [space](glossary.md#space), and with `on='edges'` or
   `on='hyperedges'` one member per link or hyperedge of a network.
 

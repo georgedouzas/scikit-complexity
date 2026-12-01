@@ -116,7 +116,7 @@ class IdealGasSystem(BaseSystem):
             x=rng.uniform(0.0, self.size, size=(self.n_molecules, self.n_dim)),
             m=self.mass,
             values={"x'": velocities},
-            size=self.n_molecules,
+            n_members=self.n_molecules,
             space=box,
         )
         self.system_ = System(self.label, elements=[molecules], space=box)
@@ -161,7 +161,7 @@ class LennardJonesFluidSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import LennardJonesFluidSystem
-        >>> LennardJonesFluidSystem(100).prepare().system_.elements[0].size
+        >>> LennardJonesFluidSystem(100).prepare().system_.elements[0].n_members
         100
     """
 
@@ -212,6 +212,6 @@ class LennardJonesFluidSystem(BaseSystem):
                 LangevinThermostatInteraction('thermostat', target='fluid', temperature=self.temperature),
             )
         box = ContinuousSpace(extent=(size, size), boundary='periodic')
-        fluid = MassPointElement('fluid', x=positions, values={"x'": velocities}, size=self.n_particles, space=box)
+        fluid = MassPointElement('fluid', x=positions, values={"x'": velocities}, n_members=self.n_particles, space=box)
         solver = SymplecticSolver() if self.temperature is None else 'auto'
         self.system_ = System(self.label, elements=[fluid], interactions=interactions, space=box, solver=solver)

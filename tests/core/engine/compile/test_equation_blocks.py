@@ -415,7 +415,7 @@ def test_coupled_problem_records_the_algebraic_states_of_its_partition():
         roles={'target': 'farmers'},
         laws=lambda s: [UpdateLaw(s.target, lambda agent, system: None)],
     )
-    agents = System('village', elements=[Element('farmers', values={'x': 0.0}, size=2)], interactions=[waiting])
+    agents = System('village', elements=[Element('farmers', values={'x': 0.0}, n_members=2)], interactions=[waiting])
     trajectory = _run(System(systems=[circuit, agents]), until=2, dt=1)
     assert trajectory.problem.form == FormKind.COUPLED
     assert np.allclose(trajectory.get_values('circuit/top.v').ravel(), trajectory.get_values('circuit/tank.u').ravel())
@@ -469,7 +469,7 @@ class ShiftInteraction(Interaction):
 )
 def test_constraint_of_a_group_holds_for_every_member(rate, expected):
     """Test that a constraint of an interaction on a group holds for every point, in a map and in a DAE."""
-    points = Element('points', values={'x': np.array([1.0, 2.0, 3.0]), 'y': 0.0}, size=3)
+    points = Element('points', values={'x': np.array([1.0, 2.0, 3.0]), 'y': 0.0}, n_members=3)
     system = System(elements=[points], interactions=[SquareInteraction('square'), ShiftInteraction('shift', rate=rate)])
     trajectory = system.prepare().simulate(until=2.0)
     np.testing.assert_allclose(trajectory.get_values('points.y')[-1], expected, rtol=1e-5)
@@ -477,7 +477,7 @@ def test_constraint_of_a_group_holds_for_every_member(rate, expected):
 
 def test_constraint_of_a_group_holds_for_every_member_of_a_static_system():
     """Test that a static system solves the constraint of every point."""
-    points = Element('points', values={'x': np.array([1.0, 2.0, 3.0]), 'y': 0.0}, size=3)
+    points = Element('points', values={'x': np.array([1.0, 2.0, 3.0]), 'y': 0.0}, n_members=3)
     system = System(elements=[points], interactions=[SquareInteraction('square')]).prepare()
     assert system.form_ == 'static solution'
     np.testing.assert_allclose(system.simulate(until=1.0).get_values('points.y')[-1], [2.0, 8.0, 18.0])

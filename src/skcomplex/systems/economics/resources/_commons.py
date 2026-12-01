@@ -76,7 +76,7 @@ class HerderElement(Element):
         values:
             Further values by name, such as the cells `x` and `y` of the members on the meadow.
 
-        size:
+        n_members:
             The number of herders, or `None` for one.
 
         space:
@@ -84,7 +84,7 @@ class HerderElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.resources import HerderElement
-        >>> HerderElement('herders', size=5).size
+        >>> HerderElement('herders', n_members=5).size
         5
     """
 
@@ -98,10 +98,10 @@ class HerderElement(Element):
         newborn: Annotated[object, RealSet.open(0, oo)] = 4.0,
         quota: Annotated[object, RealSet.open(0, oo)] = UNLIMITED,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.income = income
         self.herd = herd
         self.upkeep = upkeep
@@ -135,7 +135,7 @@ class CowElement(Element):
         values:
             Further values by name, such as the cells `x` and `y` of the members on the meadow.
 
-        size:
+        n_members:
             The number of cows, or `None` for one.
 
         space:
@@ -143,7 +143,7 @@ class CowElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.resources import CowElement
-        >>> CowElement('cows', energy=4.0, size=3).size
+        >>> CowElement('cows', energy=4.0, n_members=3).size
         3
     """
 
@@ -156,10 +156,10 @@ class CowElement(Element):
         owner: Annotated[object, Member('herders')] = -1.0,
         energy: object = 4.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.owner = owner
         self.energy = energy
 
@@ -201,7 +201,7 @@ class PastureElement(Element):
         values:
             Further values by name, such as the cells `x` and `y` of the members on the meadow.
 
-        size:
+        n_members:
             The number of pastures, or `None` for one.
 
         space:
@@ -209,7 +209,7 @@ class PastureElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.resources import PastureElement
-        >>> PastureElement('meadow', capacity=2.0, size=4).size
+        >>> PastureElement('meadow', capacity=2.0, n_members=4).size
         4
     """
 
@@ -224,10 +224,10 @@ class PastureElement(Element):
         regrowth: Annotated[object, RealSet.closed_open(0, oo)] = 0.2,
         seed: Annotated[object, RealSet.closed_open(0, oo)] = 0.05,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.grass = grass
         self.capacity = capacity
         self.regrowth = regrowth
@@ -550,7 +550,7 @@ class TragedyOfTheCommonsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.resources import TragedyOfTheCommonsSystem
-        >>> [group.size for group in TragedyOfTheCommonsSystem(4, width=5, height=5).prepare().system_.elements]
+        >>> [group.n_members for group in TragedyOfTheCommonsSystem(4, width=5, height=5).prepare().system_.elements]
         [25, 4, 4]
     """
 
@@ -678,7 +678,7 @@ class TragedyOfTheCommonsSystem(BaseSystem):
             capacity=self.capacity,
             regrowth=self.regrowth,
             values={'x': xs, 'y': ys},
-            size=len(cells),
+            n_members=len(cells),
             space=space,
         )
         herders = HerderElement(
@@ -686,7 +686,7 @@ class TragedyOfTheCommonsSystem(BaseSystem):
             upkeep=self.upkeep,
             quota=UNLIMITED if self.quota is None else self.quota,
             values={'x': 0, 'y': 0},
-            size=self.n_herders,
+            n_members=self.n_herders,
             space=space,
         )
         n_cows = self.n_herders * self.cows
@@ -695,7 +695,7 @@ class TragedyOfTheCommonsSystem(BaseSystem):
             'cows',
             owner=np.repeat(np.arange(self.n_herders), self.cows),
             values={'x': xs[places], 'y': ys[places]},
-            size=n_cows,
+            n_members=n_cows,
             space=space,
         )
         regulator = QuotaRegulatorInteraction('regulator', phase='herding', regulated=float(self.quota is not None))

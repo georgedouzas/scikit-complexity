@@ -35,7 +35,7 @@ class PolyaUrnElement(Element):
         balls:
             The initial number of balls of every colour, one row per urn for a group of urns.
 
-        size:
+        n_members:
             The number of urns, or `None` for one.
 
     Examples:
@@ -49,9 +49,9 @@ class PolyaUrnElement(Element):
         label: str,
         *,
         balls: Annotated[object, NN] = (1.0, 1.0),
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.balls = balls
 
 
@@ -190,7 +190,7 @@ class PolyaUrnSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import PolyaUrnSystem
-        >>> PolyaUrnSystem(3).prepare().system_.elements[0].size
+        >>> PolyaUrnSystem(3).prepare().system_.elements[0].n_members
         3
         >>> trajectory = PolyaUrnSystem(3, balls=(1, 1, 2), time='discrete', random_state=0).prepare().simulate(2)
         >>> trajectory.get_values('urns.balls')[-1].sum(axis=1).tolist()
@@ -235,6 +235,6 @@ class PolyaUrnSystem(BaseSystem):
         draws = PolyaDrawInteraction if self.time == 'continuous' else PolyaStepInteraction
         self.system_ = System(
             self.label,
-            elements=[PolyaUrnElement('urns', balls=np.tile(balls, (self.n_urns, 1)), size=self.n_urns)],
+            elements=[PolyaUrnElement('urns', balls=np.tile(balls, (self.n_urns, 1)), n_members=self.n_urns)],
             interactions=[draws('draws', target='urns', added=self.added)],
         )

@@ -57,8 +57,8 @@ class BoundaryLawsPass(BasePass):
         """Return the laws by which a continuous space boundary acts on a component.
 
         It acts on the position states of the component: a vector position, or a scalar value named after an axis of
-        the space, such as `x` and `y` of `Element('walkers', values={'x': [1.0, 9.0], 'y': [5.0, 5.0]}, size=2)`. A
-        periodic boundary wraps every position component into the box. A reflecting boundary mirrors a position that
+        the space, such as `x` and `y` of `Element('walkers', values={'x': [1.0, 9.0], 'y': [5.0, 5.0]}, n_members=2)`.
+        A periodic boundary wraps every position component into the box. A reflecting boundary mirrors a position that
         crossed a wall back into the box and reverses the velocity component across the wall, where the velocity is
         the first derivative of a position of order 2. Agents keep their own positions in the space, which wraps or
         bounds them, so they take no law.

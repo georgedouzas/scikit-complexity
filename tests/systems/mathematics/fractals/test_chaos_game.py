@@ -40,7 +40,7 @@ def test_chaos_game_rejects_unknown_presets():
 
 def test_random_affine_map_with_one_map_applies_it():
     """Test that a single contraction toward the origin halves every position at every step."""
-    points = ChaosPointElement('points', p=np.ones((3, 2)), size=3)
+    points = ChaosPointElement('points', p=np.ones((3, 2)), n_members=3)
     game = RandomAffineMapInteraction('game', target='points', maps=[(0.5, 0.0, 0.0, 0.5, 0.0, 0.0)], weights=[1.0])
     system = System(elements=[points], interactions=[game], space=ContinuousSpace(n_dim=2), random_state=0).prepare()
     trajectory = system.simulate(2, dt=1)

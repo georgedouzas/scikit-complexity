@@ -83,7 +83,7 @@ class CellSiteElement(Element):
         open_5:
             1 when the neighbour at the sixth offset lies inside the lattice.
 
-        size:
+        n_members:
             The number of sites, or `None` for one.
 
     Examples:
@@ -111,9 +111,9 @@ class CellSiteElement(Element):
         open_3: Annotated[float | Array, BINARY] = 1,
         open_4: Annotated[float | Array, BINARY] = 1,
         open_5: Annotated[float | Array, BINARY] = 1,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.g1 = g1
         self.es = es
         self.sg2m = sg2m
@@ -254,7 +254,7 @@ class CellCycleInvasionSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import CellCycleInvasionSystem
-        >>> CellCycleInvasionSystem(8, 4).prepare().system_.elements[0].size
+        >>> CellCycleInvasionSystem(8, 4).prepare().system_.elements[0].n_members
         32
     """
 
@@ -330,7 +330,7 @@ class CellCycleInvasionSystem(BaseSystem):
             Mr=self.Mr,
             My=self.My,
             Mg=self.Mg,
-            size=width * height,
+            n_members=width * height,
         )
         cycle = CellCycleInvasionInteraction('cycle', target='cells', offsets=offsets)
         self.system_ = System(self.label, elements=[cells], interactions=[cycle])

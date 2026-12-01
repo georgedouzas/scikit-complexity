@@ -47,7 +47,7 @@ class RadicalElement(Element):
         activity:
             The probability `a` that the agent contacts others in an integration step.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
@@ -64,9 +64,9 @@ class RadicalElement(Element):
         *,
         opinion: object = 0.0,
         activity: Annotated[object, RealSet.closed(0, 1)] = 0.1,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.opinion = opinion
         self.activity = activity
 
@@ -249,7 +249,7 @@ class EchoChamberRadicalizationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import EchoChamberRadicalizationSystem
-        >>> EchoChamberRadicalizationSystem(50).prepare().system_.elements[0].size
+        >>> EchoChamberRadicalizationSystem(50).prepare().system_.elements[0].n_members
         50
     """
 
@@ -293,7 +293,7 @@ class EchoChamberRadicalizationSystem(BaseSystem):
             'agents',
             opinion=np.linspace(-1.0, 1.0, self.n_agents),
             activity=activities,
-            size=self.n_agents,
+            n_members=self.n_agents,
         )
         influence = RadicalizationInteraction(
             'influence',

@@ -28,9 +28,9 @@ class SpinsElement(SubsystemElement):
         operators: Mapping[str, tuple[npt.ArrayLike, bool]] | None = SPIN_HALF['operators'],
         basis: Mapping[str, int] | None = SPIN_HALF['basis'],
         display: str | None = SPIN_HALF['display'],
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.psi = psi
         self.dimension = dimension
         self.operators = operators
@@ -100,7 +100,7 @@ def test_ground_state_is_stationary():
 def test_entanglement_entropy_of_a_singlet_is_log_two():
     """Test that one spin of the singlet has the entropy ln 2, and the pair has none."""
     singlet = np.array([0, 1, -1, 0]) / np.sqrt(2)
-    system = System(elements=[SpinsElement('pair', size=2)]).prepare()
+    system = System(elements=[SpinsElement('pair', n_members=2)]).prepare()
     trajectory = system.simulate(until=1.0, dt=1.0, initial_state={'system.state': singlet})
     assert np.allclose(_operator('entanglement', trajectory, subsystems=['pair[0]']).entropy, np.log(2), atol=1e-12)
     assert np.allclose(_operator('entanglement', trajectory, subsystems=['pair']).entropy, 0, atol=1e-10)

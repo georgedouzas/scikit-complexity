@@ -26,7 +26,7 @@ class CountingPairsInteraction(RandomPairsInteraction):
 
 def test_random_pairs_draw_one_pair_per_agent():
     """Test that a step draws as many pairs of distinct agents as there are agents."""
-    people = DiscussantElement('people', opinion=0.0, size=10)
+    people = DiscussantElement('people', opinion=0.0, n_members=10)
     system = System(
         elements=[people],
         interactions=[CountingPairsInteraction('meetings', target='people')],
@@ -46,7 +46,7 @@ class CountingNeighborsInteraction(NeighborhoodsInteraction):
 
 def test_neighborhoods_group_every_agent_with_its_neighbours():
     """Test that every agent of a path meets the agents on the nodes next to it."""
-    people = DiscussantElement('people', opinion=0.0, size=4)
+    people = DiscussantElement('people', opinion=0.0, n_members=4)
     system = System(
         elements=[people],
         interactions=[CountingNeighborsInteraction('meetings', target='people')],
@@ -59,7 +59,7 @@ def test_neighborhoods_group_every_agent_with_its_neighbours():
 
 def test_meetings_need_an_action():
     """Test that meetings without their own `act_on` name the missing action."""
-    people = DiscussantElement('people', opinion=0.0, size=2)
+    people = DiscussantElement('people', opinion=0.0, n_members=2)
     system = System(
         elements=[people],
         interactions=[MeetingsInteraction('meetings', target='people')],

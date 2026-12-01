@@ -107,10 +107,10 @@ class PhasedElement(Element):
         y: float = 0.0,
         phase: float = 3.0,
         bearing: Annotated[float, Period(2 * pi)] = 0.5,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.y = y
         self.phase = phase
@@ -374,7 +374,7 @@ def _stay(agent, system):
 
 def test_snapshots_read_headings_from_roles_alone():
     """Test that a state named `phase` stays a state, and the state with the role is the heading."""
-    walkers = PhasedElement('walkers', size=3, space=ContinuousSpace(extent=(1.0, 1.0)))
+    walkers = PhasedElement('walkers', n_members=3, space=ContinuousSpace(extent=(1.0, 1.0)))
     still = Interaction('still', roles={'target': 'walkers'}, laws=lambda s: [UpdateLaw(s.target, _stay)])
     trajectory = System(elements=[walkers], interactions=[still], random_state=0).prepare().simulate(until=2)
     snapshots = _read_snapshots(trajectory, 'walkers')

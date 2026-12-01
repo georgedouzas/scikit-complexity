@@ -60,7 +60,7 @@ class FlockerElement(Element):
         theta:
             The initial heading, one per particle or shared.
 
-        size:
+        n_members:
             The number of particles, or `None` for one.
 
         space:
@@ -81,10 +81,10 @@ class FlockerElement(Element):
         x: object = 0.0,
         y: object = 0.0,
         theta: Annotated[object, Period(2 * math.pi)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.y = y
         self.theta = theta
@@ -326,7 +326,7 @@ class BinaryCollisionFlockingSystem(BaseSystem):
             x=positions[:, 0],
             y=positions[:, 1],
             theta=headings,
-            size=self.n_particles,
+            n_members=self.n_particles,
             space=ContinuousSpace(extent=(self.size, self.size), boundary='periodic'),
         )
         collisions = BinaryCollisionsInteraction(

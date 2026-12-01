@@ -53,13 +53,13 @@ class TaskElement(Element):
         greed:
             The probability that the highest priority task is executed rather than a random one.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.social.organizations import TaskElement
-        >>> group = TaskElement('tasks', priority=[0.2, 0.7], size=2)
-        >>> group.label, type(group).__name__, group.size
+        >>> group = TaskElement('tasks', priority=[0.2, 0.7], n_members=2)
+        >>> group.label, type(group).__name__, group.n_members
         ('tasks', 'TaskElement', 2)
     """
 
@@ -73,9 +73,9 @@ class TaskElement(Element):
         age: Annotated[object, NN] = 0.0,
         wait: Annotated[object, NN] = 0.0,
         greed: Annotated[object, RealSet.closed_open(0, oo)] = 0.99999,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.priority = priority
         self.age = age
         self.wait = wait
@@ -178,7 +178,7 @@ class PriorityQueuesSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.organizations import PriorityQueuesSystem
-        >>> PriorityQueuesSystem(3, random_state=0).prepare().system_.elements[0].size
+        >>> PriorityQueuesSystem(3, random_state=0).prepare().system_.elements[0].n_members
         3
     """
 
@@ -204,7 +204,7 @@ class PriorityQueuesSystem(BaseSystem):
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         priorities = np.random.default_rng(self.random_state).random(self.n_tasks)
-        tasks = TaskElement('tasks', priority=priorities, greed=self.greed, size=self.n_tasks)
+        tasks = TaskElement('tasks', priority=priorities, greed=self.greed, n_members=self.n_tasks)
         self.system_ = System(
             self.label,
             elements=[tasks],

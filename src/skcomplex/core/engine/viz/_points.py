@@ -294,7 +294,7 @@ class PointsVisual(BaseVisual):
             >>> from skcomplex.core.components.spaces import ContinuousSpace
             >>> from skcomplex.core.systems import System
             >>> from skcomplex.core.engine.viz import PointsVisual
-            >>> gas = Element('gas', values={'x': [[0.0, 0.0, 0.0]] * 10}, size=10, space=ContinuousSpace(n_dim=3))
+            >>> gas = Element('gas', values={'x': [[0.0, 0.0, 0.0]] * 10}, n_members=10, space=ContinuousSpace(n_dim=3))
             >>> problem = System(elements=[gas]).prepare().simulate(until=0).problem
             >>> visual = PointsVisual(position='x', states=(), path=problem.elements[0].path)
             >>> views = visual.prepare(problem).views_

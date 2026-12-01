@@ -330,7 +330,7 @@ The code is `parameter-shape`. The message names `coupling.a` and its shape `(4,
 member per row and column, so the group of four nodes shapes the matrix.
 
 ```python continuation
-nodes = Element('nodes', values={'x': [1.0, 2.0, 3.0, 4.0]}, size=4)
+nodes = Element('nodes', values={'x': [1.0, 2.0, 3.0, 4.0]}, n_members=4)
 System(elements=[nodes], interactions=[coupling]).prepare().form_
 ```
 
@@ -466,7 +466,7 @@ def age(agent, system):
 
 def run(extent):
     space = ContinuousSpace(extent=extent, regions={'park': box(0, 0, 2, 2)})
-    agents = Element('agents', values={'region': 'park', 'age': 0}, size=10, space=space)
+    agents = Element('agents', values={'region': 'park', 'age': 0}, n_members=10, space=space)
     aging = Interaction('aging', roles={'target': 'agents'}, laws=lambda s: [UpdateLaw(s.target, age)])
     return System(elements=[agents], interactions=[aging], random_state=0).prepare().simulate(until=1)
 

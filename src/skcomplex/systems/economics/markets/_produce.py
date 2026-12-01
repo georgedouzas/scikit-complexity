@@ -77,7 +77,7 @@ class ShopperElement(Element):
         values:
             Further values by name, or `None` for none.
 
-        size:
+        n_members:
             The number of shoppers, or `None` for one.
 
         space:
@@ -85,7 +85,7 @@ class ShopperElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import ShopperElement
-        >>> ShopperElement('shoppers', wanted=3, size=5).size
+        >>> ShopperElement('shoppers', wanted=3, n_members=5).size
         5
     """
 
@@ -98,10 +98,10 @@ class ShopperElement(Element):
         missed: Annotated[object, NN] = 0,
         spent: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.wanted = wanted
         self.visited = visited
         self.missed = missed
@@ -194,7 +194,7 @@ class StallElement(Element):
         values:
             Further values by name, or `None` for none.
 
-        size:
+        n_members:
             The number of stalls, or `None` for one.
 
         space:
@@ -202,7 +202,7 @@ class StallElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import StallElement
-        >>> StallElement('stalls', stall=[0, 1, 2], size=3).size
+        >>> StallElement('stalls', stall=[0, 1, 2], n_members=3).size
         3
     """
 
@@ -214,10 +214,10 @@ class StallElement(Element):
         stock: Annotated[object, NN] = 0,
         markup: Annotated[object, RealSet.closed_open(0, oo)] = 0.1,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.stall = stall
         self.stock = stock
         self.markup = markup
@@ -263,7 +263,7 @@ class ProduceMarketSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import ProduceMarketSystem
-        >>> [group.size for group in ProduceMarketSystem(10, 3).prepare().system_.elements]
+        >>> [group.n_members for group in ProduceMarketSystem(10, 3).prepare().system_.elements]
         [3, 10]
     """
 
@@ -313,9 +313,9 @@ class ProduceMarketSystem(BaseSystem):
             stall=np.arange(self.n_stalls, dtype=float),
             stock=stocks,
             markup=markups,
-            size=self.n_stalls,
+            n_members=self.n_stalls,
         )
-        shoppers = ShopperElement('shoppers', wanted=lists, size=self.n_shoppers)
+        shoppers = ShopperElement('shoppers', wanted=lists, n_members=self.n_shoppers)
         self.system_ = System(
             self.label,
             elements=[stalls, shoppers],

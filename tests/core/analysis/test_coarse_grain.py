@@ -108,7 +108,7 @@ def test_density_over_a_state_starts_a_distribution():
 def test_density_over_a_state_of_a_trajectory():
     """Test that the members of a group of a trajectory give one density per frame over the values of a state."""
     wealth = np.random.default_rng(1).integers(0, 9, size=50).astype(float)
-    traders = Element('traders', values={'wealth': wealth}, size=50)
+    traders = Element('traders', values={'wealth': wealth}, n_members=50)
     hold = Interaction('hold', roles={'target': 'traders'}, laws=lambda s: [RateLaw(s.target.wealth.diff(s.t), 0)])
     trajectory = System(elements=[traders], interactions=[hold]).prepare().simulate(until=2, dt=1.0)
     analysis = coarse_grain(trajectory, over=CLASSES, state='traders.wealth')

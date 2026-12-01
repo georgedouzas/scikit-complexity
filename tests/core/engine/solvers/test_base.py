@@ -598,7 +598,7 @@ def test_apply_runs_tied_crossings_in_declaration_order(solver):
 
 def test_apply_fires_every_member_of_a_group_that_crosses_at_one_time():
     """Test that identical members whose guards cross at one time each fire their reset."""
-    group = Element('counter', values={'tally': np.zeros(3)}, size=3)
+    group = Element('counter', values={'tally': np.zeros(3)}, n_members=3)
     crossing = _crossing('tick', lambda n: n.t - 0.5 - n.target.tally, lambda n: n.target.tally + 1)
     trajectory = System(elements=[group], interactions=[crossing]).prepare().simulate(until=1.0)
     assert np.allclose(trajectory.get_values('counter.tally')[-1], 1.0)

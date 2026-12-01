@@ -45,7 +45,7 @@ class DilutedNeuronElement(Element):
         beta:
             The inverse temperature `β`.
 
-        size:
+        n_members:
             The number of neurons, or `None` for one.
 
     Examples:
@@ -61,9 +61,9 @@ class DilutedNeuronElement(Element):
         spin: Annotated[object, ZZ] = 1.0,
         pattern: object = 1.0,
         beta: Annotated[float, RealSet.closed_open(0, oo)] = 0.06,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.spin = spin
         self.pattern = pattern
         self.beta = beta
@@ -118,7 +118,7 @@ class DilutedHopfieldSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.neural_networks import DilutedHopfieldSystem
-        >>> DilutedHopfieldSystem(200, connectivity=10).prepare().system_.elements[0].size
+        >>> DilutedHopfieldSystem(200, connectivity=10).prepare().system_.elements[0].n_members
         200
     """
 
@@ -181,7 +181,7 @@ class DilutedHopfieldSystem(BaseSystem):
             spin=spins,
             pattern=patterns[0],
             beta=self.temperature_scale / self.connectivity,
-            size=self.n_neurons,
+            n_members=self.n_neurons,
         )
         glauber = ChoiceInteraction(
             'glauber',

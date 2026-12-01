@@ -49,7 +49,7 @@ class FateLandscapeElement(Element):
         v2:
             The rate of change of the second signal.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
@@ -69,9 +69,9 @@ class FateLandscapeElement(Element):
         theta2: float | Array = 0.0,
         v1: float | Array = 0.0,
         v2: float | Array = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
         self.y = y
         self.a = a
@@ -142,7 +142,7 @@ class ProneuralCellElement(Element):
         width:
             The width of the sigmoids.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
@@ -157,9 +157,9 @@ class ProneuralCellElement(Element):
         *,
         a: Annotated[float | Array, RealSet.closed(0, 1)] = 0.0,
         width: Annotated[float | Array, RealSet.open(0, oo)] = 0.127,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.a = a
         self.width = width
 
@@ -273,7 +273,7 @@ class ThreeWayFateDecisionSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import ThreeWayFateDecisionSystem
-        >>> ThreeWayFateDecisionSystem(5).prepare().system_.elements[0].size
+        >>> ThreeWayFateDecisionSystem(5).prepare().system_.elements[0].n_members
         5
     """
 
@@ -328,7 +328,7 @@ class ThreeWayFateDecisionSystem(BaseSystem):
                     theta2=self.theta2,
                     v1=self.v1,
                     v2=self.v2,
-                    size=self.cells,
+                    n_members=self.cells,
                 ),
             ],
             interactions=[EllipticUmbilicInteraction('descent', target='cells')],
@@ -380,7 +380,7 @@ class BristleLateralInhibitionSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import BristleLateralInhibitionSystem
-        >>> BristleLateralInhibitionSystem(10).prepare().system_.elements[0].size
+        >>> BristleLateralInhibitionSystem(10).prepare().system_.elements[0].n_members
         10
     """
 
@@ -423,7 +423,7 @@ class BristleLateralInhibitionSystem(BaseSystem):
         kernel = self.strength * np.exp(-(distance**2) / (2 * self.length**2))
         np.fill_diagonal(kernel, 0.0)
         states = np.random.default_rng(self.random_state).uniform(0, self.noise, self.cells)
-        group = ProneuralCellElement('cells', a=states, width=self.width, size=self.cells)
+        group = ProneuralCellElement('cells', a=states, width=self.width, n_members=self.cells)
         inhibition = LateralInhibitionInteraction(
             'inhibition',
             cells='cells',

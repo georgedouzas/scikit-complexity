@@ -96,7 +96,7 @@ class CabElement(Element):
         values:
             Further values by name, such as the cell `x` and `y` of every member.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -104,7 +104,7 @@ class CabElement(Element):
 
     Examples:
         >>> from skcomplex.systems.engineering.traffic import CabElement
-        >>> CabElement('cabs', size=3).size
+        >>> CabElement('cabs', n_members=3).size
         3
     """
 
@@ -123,10 +123,10 @@ class CabElement(Element):
         seats: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         money: float = 0.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.task = task
         self.target_x = target_x
         self.target_y = target_y
@@ -279,7 +279,7 @@ class RiderElement(Element):
         values:
             Further values by name, such as the cell `x` and `y` of every member.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -287,7 +287,7 @@ class RiderElement(Element):
 
     Examples:
         >>> from skcomplex.systems.engineering.traffic import RiderElement
-        >>> RiderElement('riders', money=50.0, size=2).size
+        >>> RiderElement('riders', money=50.0, n_members=2).size
         2
     """
 
@@ -303,10 +303,10 @@ class RiderElement(Element):
         seats: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         money: float = 100.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.destination_x = destination_x
         self.destination_y = destination_y
         self.waited = waited
@@ -469,7 +469,7 @@ class RidesharingSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.engineering.traffic import RidesharingSystem
-        >>> [group.size for group in RidesharingSystem(5).prepare().system_.elements]
+        >>> [group.n_members for group in RidesharingSystem(5).prepare().system_.elements]
         [1, 5]
     """
 
@@ -557,13 +557,13 @@ class RidesharingSystem(BaseSystem):
             destination_x=float(rng.integers(self.width)),
             destination_y=float(rng.integers(self.height)),
             values={'x': [int(cells[0, 0])], 'y': [int(cells[0, 1])]},
-            size=1,
+            n_members=1,
             space=grid,
         )
         cabs = CabElement(
             'cabs',
             values={'x': cells[1:, 0].astype(int), 'y': cells[1:, 1].astype(int)},
-            size=self.n_cabs,
+            n_members=self.n_cabs,
             space=grid,
         )
         self.system_ = System(

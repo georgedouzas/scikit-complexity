@@ -84,7 +84,7 @@ def test_crossing_with_a_function_reads_every_member_of_a_group():
         guard = Call(lambda t, values: values['target.y'], relative=True)
         return [RateLaw(s.target.y, -1.0), EventLaw(guard, {s.target.y: lambda t, values: 5.0}, -1)]
 
-    herd = Element('herd', values={'y': [1.0, 2.0]}, size=2)
+    herd = Element('herd', values={'y': [1.0, 2.0]}, n_members=2)
     system = System(elements=[herd], interactions=[Interaction('fall', roles={'target': 'herd'}, laws=laws)])
     trajectory = system.prepare().simulate(until=1.5, dt=0.01)
     assert np.asarray(trajectory.get_values('herd.y'))[-1] == pytest.approx([4.5, 0.5], abs=1e-6)

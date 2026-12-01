@@ -27,7 +27,7 @@ class NeutralSpeciesElement(Element):
         x:
             The initial number of individuals.
 
-        size:
+        n_members:
             The number of species, or `None` for one.
 
         space:
@@ -35,7 +35,7 @@ class NeutralSpeciesElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import NeutralSpeciesElement
-        >>> NeutralSpeciesElement('trees', size=50).size
+        >>> NeutralSpeciesElement('trees', n_members=50).size
         50
     """
 
@@ -44,10 +44,10 @@ class NeutralSpeciesElement(Element):
         label: str,
         *,
         x: Annotated[float | npt.ArrayLike, NN] = 10.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
 
 
@@ -98,7 +98,7 @@ class NeutralMacroecologySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import NeutralMacroecologySystem
-        >>> NeutralMacroecologySystem(20).prepare().system_.elements[0].size
+        >>> NeutralMacroecologySystem(20).prepare().system_.elements[0].n_members
         20
     """
 
@@ -139,7 +139,7 @@ class NeutralMacroecologySystem(BaseSystem):
         super()._prepare(context)
         self.system_ = System(
             self.label,
-            elements=[NeutralSpeciesElement('species', x=self.n, size=self.species)],
+            elements=[NeutralSpeciesElement('species', x=self.n, n_members=self.species)],
             interactions=[
                 NeutralBirthInteraction('birth', target='species', b0=self.b0, b1=self.b1),
                 NeutralDeathInteraction('death', target='species', d0=self.d0, d1=self.d1),

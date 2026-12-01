@@ -39,7 +39,7 @@ class WealthDensityElement(NonnegativeElement):
         x:
             The initial density, a nonnegative number.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -58,10 +58,10 @@ class WealthDensityElement(NonnegativeElement):
         label: str,
         *,
         x: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, x=x, size=size, space=space)
+        super().__init__(label, x=x, n_members=n_members, space=space)
 
 
 def exchange_table(classes: int, cooperation: object, competition: object) -> npt.NDArray[np.object_]:
@@ -453,7 +453,7 @@ class KineticWealthWelfareSystem(BaseSystem):
             ),
         ]
         if self.tax > 0:
-            components.append(WealthDensityElement('state', x=[1.0], size=1))
+            components.append(WealthDensityElement('state', x=[1.0], n_members=1))
             interactions.append(
                 WelfarePolicyInteraction(
                     'welfare',

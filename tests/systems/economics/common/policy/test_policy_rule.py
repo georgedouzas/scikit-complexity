@@ -63,7 +63,7 @@ def _report_total(system):
 def test_act_changes_a_parameter_only_above_the_target():
     """Test that the rate changes only at the rounds where the observable exceeds the target."""
     system = System(
-        elements=[Element('counters', values={'level': 0.0}, size=1)],
+        elements=[Element('counters', values={'level': 0.0}, n_members=1)],
         interactions=[CountInteraction('count'), ControllerInteraction('controller')],
     )
     observables = [Observable('total', group='counters', variable='level', kind='sum')]
@@ -76,7 +76,7 @@ def test_act_changes_a_parameter_only_above_the_target():
 def test_act_raises_for_an_undeclared_report():
     """Test that reporting a name the feedback does not declare raises an error."""
     system = System(
-        elements=[Element('participants', values={'level': 0.0}, size=1)],
+        elements=[Element('participants', values={'level': 0.0}, n_members=1)],
         interactions=[
             CountInteraction('count', target='participants'),
             PolicyRuleInteraction('reader', rule=_report_total),
@@ -89,7 +89,7 @@ def test_act_raises_for_an_undeclared_report():
 def test_act_raises_without_a_rule():
     """Test that a feedback with neither a rule nor its own `_act` raises an error."""
     system = System(
-        elements=[Element('participants', values={'level': 0.0}, size=1)],
+        elements=[Element('participants', values={'level': 0.0}, n_members=1)],
         interactions=[CountInteraction('count', target='participants'), PolicyRuleInteraction('reader')],
     )
     with pytest.raises(ValidationError, match='no rule'):

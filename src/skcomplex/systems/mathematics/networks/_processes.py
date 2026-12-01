@@ -132,7 +132,7 @@ class NetworkWalkerElement(Element):
         values:
             Further values by name, such as the node `node` of every walker, or `None` for none.
 
-        size:
+        n_members:
             The number of walkers, or `None` for one.
 
         space:
@@ -141,7 +141,7 @@ class NetworkWalkerElement(Element):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import NetworkWalkerElement
-        >>> NetworkWalkerElement('walkers', size=5).size
+        >>> NetworkWalkerElement('walkers', n_members=5).size
         5
     """
 
@@ -153,10 +153,10 @@ class NetworkWalkerElement(Element):
         *,
         steps: Annotated[object, NN] = 0.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.steps = steps
 
 
@@ -254,7 +254,7 @@ class NetworkRandomWalkSystem(BaseSystem):
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.mathematics.networks import NetworkRandomWalkSystem
-        >>> NetworkRandomWalkSystem(nx.cycle_graph(6), n_walkers=3).prepare().system_.elements[0].size
+        >>> NetworkRandomWalkSystem(nx.cycle_graph(6), n_walkers=3).prepare().system_.elements[0].n_members
         3
         >>> trajectory = NetworkRandomWalkSystem(nx.cycle_graph(6), n_walkers=2, start=0).prepare().simulate(until=1)
         >>> trajectory.get_values('walkers.node')[0].tolist()
@@ -383,7 +383,7 @@ class NetworkRandomWalkSystem(BaseSystem):
         walkers = NetworkWalkerElement(
             'walkers',
             values={'node': self._get_start_nodes(graph)},
-            size=self.n_walkers,
+            n_members=self.n_walkers,
             space=space,
         )
         self.system_ = System(

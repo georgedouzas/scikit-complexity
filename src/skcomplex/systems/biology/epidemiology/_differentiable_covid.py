@@ -61,7 +61,7 @@ class CovidAgentElement(Element):
         gamma:
             The probability per day that an infected agent recovers.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
@@ -83,9 +83,9 @@ class CovidAgentElement(Element):
         beta_company: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.3,
         psi: Annotated[float | Array, RealSet.closed_open(0, oo)] = 1.0,
         gamma: Annotated[float | Array, RealSet.closed(0, 1)] = 0.2,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.s = s
         self.i = i
         self.r = r
@@ -398,7 +398,7 @@ class DifferentiableCovidAbmSystem(BaseSystem):
             beta_school=self.beta_school,
             beta_company=self.beta_company,
             gamma=self.gamma,
-            size=n_agents,
+            n_members=n_agents,
         )
         contacts = tuple(self._get_contacts(places) for places in (households, schools, companies))
         spread = CovidTransmissionInteraction(

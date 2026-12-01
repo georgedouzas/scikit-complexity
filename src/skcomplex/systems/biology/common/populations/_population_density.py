@@ -25,7 +25,7 @@ class PopulationDensityElement(NonnegativeElement):
         x:
             The initial density, a nonnegative number.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -44,7 +44,7 @@ class PopulationDensityElement(NonnegativeElement):
         label: str,
         *,
         x: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, x=x, size=size, space=space)
+        super().__init__(label, x=x, n_members=n_members, space=space)

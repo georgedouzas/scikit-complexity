@@ -32,7 +32,7 @@ class IntermittentVariableElement(Element):
         x:
             The initial value, positive, one per realization or shared.
 
-        size:
+        n_members:
             The number of realizations, or `None` for one.
 
     Examples:
@@ -46,9 +46,9 @@ class IntermittentVariableElement(Element):
         label: str,
         *,
         x: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
 
 
@@ -142,7 +142,7 @@ class OnOffIntermittencySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import OnOffIntermittencySystem
-        >>> OnOffIntermittencySystem(5).prepare().system_.elements[0].size
+        >>> OnOffIntermittencySystem(5).prepare().system_.elements[0].n_members
         5
     """
 
@@ -174,7 +174,7 @@ class OnOffIntermittencySystem(BaseSystem):
         super()._prepare(context)
         self.system_ = System(
             self.label,
-            elements=[IntermittentVariableElement('variables', x=self.x, size=self.n_realizations)],
+            elements=[IntermittentVariableElement('variables', x=self.x, n_members=self.n_realizations)],
             interactions=[IntermittencyInteraction('drift', target='variables', epsilon=self.epsilon, D=self.D)],
             solver=SDESolver(method='heun', dt=0.01),
         )

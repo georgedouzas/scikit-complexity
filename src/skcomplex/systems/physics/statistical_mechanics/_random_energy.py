@@ -65,7 +65,7 @@ class EnergyLevelElement(Element):
         energy:
             The energy of the level.
 
-        size:
+        n_members:
             The number of levels, or `None` for one.
 
     Examples:
@@ -76,8 +76,8 @@ class EnergyLevelElement(Element):
 
     _visual = ('histograms', {'color_by': 'energy'})
 
-    def __init__(self, label: str, energy: object = 0.0, *, size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, energy: object = 0.0, *, n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.energy = energy
 
 
@@ -216,7 +216,7 @@ class RandomEnergySystem(BaseSystem):
         super()._prepare(context)
         size = 2**self.n_spins
         energies = np.random.default_rng(self.random_state).normal(0.0, np.sqrt(self.n_spins / 2), size)
-        levels = EnergyLevelElement('levels', energy=energies, size=size)
+        levels = EnergyLevelElement('levels', energy=energies, n_members=size)
         sums = BoltzmannSumInteraction(
             'sums',
             target='ensemble',

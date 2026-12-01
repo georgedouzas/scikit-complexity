@@ -77,7 +77,7 @@ class PremisesElement(Element):
         values:
             Further values by name, such as the cell `x` and `y` of every member.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -85,8 +85,8 @@ class PremisesElement(Element):
 
     Examples:
         >>> from skcomplex.systems.social.organizations import PremisesElement
-        >>> group = PremisesElement('premises', brothel=1.0, size=3)
-        >>> group.label, group.size
+        >>> group = PremisesElement('premises', brothel=1.0, n_members=3)
+        >>> group.label, group.n_members
         ('premises', 3)
     """
 
@@ -102,10 +102,10 @@ class PremisesElement(Element):
         efficiency: object = 1.0,
         day: Annotated[object, NN] = 0.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.brothel = brothel
         self.bills = bills
         self.last_bills = last_bills
@@ -141,7 +141,7 @@ class TravellerElement(Element):
         values:
             Further values by name, such as the cell `x` and `y` of every member.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -149,8 +149,8 @@ class TravellerElement(Element):
 
     Examples:
         >>> from skcomplex.systems.social.organizations import TravellerElement
-        >>> group = TravellerElement('women', victim=1.0, size=4)
-        >>> group.label, group.size
+        >>> group = TravellerElement('women', victim=1.0, n_members=4)
+        >>> group.label, group.n_members
         ('women', 4)
     """
 
@@ -163,10 +163,10 @@ class TravellerElement(Element):
         victim: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
         trips: Annotated[object, NN] = 0.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.victim = victim
         self.trips = trips
 
@@ -348,7 +348,7 @@ class TraffickingSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.social.organizations import TraffickingSystem
         >>> system = TraffickingSystem(n_houses=5, n_brothels=2, n_victims=4, n_free=3).prepare().system_
-        >>> [group.size for group in system.elements]
+        >>> [group.n_members for group in system.elements]
         [7, 7]
     """
 
@@ -415,7 +415,7 @@ class TraffickingSystem(BaseSystem):
             brothel=brothel,
             efficiency=rng.uniform(0, 3, n_places),
             values={'x': x, 'y': y},
-            size=n_places,
+            n_members=n_places,
             space=space,
         )
         homes = [places[self.n_houses + index % self.n_brothels] for index in range(self.n_victims)]
@@ -426,7 +426,7 @@ class TraffickingSystem(BaseSystem):
             'women',
             victim=victim,
             values={'x': x, 'y': y},
-            size=self.n_victims + self.n_free,
+            n_members=self.n_victims + self.n_free,
             space=space,
         )
         day = DailyMovementsInteraction(

@@ -38,7 +38,7 @@ def test_winfree_oscillators_die_under_strong_coupling(K, dead):
 def test_mirollo_strogatz_oscillators_fire_in_unison():
     """Test that the integrate-and-fire oscillators, members of one group, end up firing in unison."""
     system = MirolloStrogatzSystem(6).prepare().system_
-    assert system.elements[0].size == 6
+    assert system.elements[0].n_members == 6
     trajectory = _run(system, 30.0, 0.1, solver=ScipyODESolver())
     charges = _series(trajectory, 'oscillators.x')[0]
     assert np.ptp(charges[-1]) < 1e-9

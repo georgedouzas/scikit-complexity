@@ -156,7 +156,12 @@ def _system(positions, side, boundary, backend='auto', tags=None):
     """Return members at positions in a square, tagged by ones or by given tags, that count their neighbours."""
     size = len(positions)
     values = {'out': np.zeros(size), 'tag': np.ones(size) if tags is None else tags, 'x': positions}
-    cells = Element('cells', values=values, size=size, space=ContinuousSpace(extent=(side, side), boundary=boundary))
+    cells = Element(
+        'cells',
+        values=values,
+        n_members=size,
+        space=ContinuousSpace(extent=(side, side), boundary=boundary),
+    )
     counting = Interaction('counting', roles={'target': 'cells'}, laws=_count)
     return System(elements=[cells], interactions=[counting], backend=backend)
 

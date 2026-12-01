@@ -141,7 +141,7 @@ def _get_aliased(interaction):
 def _run_agents(interaction):
     """Return the final values of the state `s` of four agents on a lattice driven by an agent form."""
     values = {'s': np.array([0.0, 1.0, 0.0, 1.0]), 'x': [0, 0, 1, 1], 'y': [0, 1, 0, 1]}
-    agents = Element('nodes', values=values, size=4, space=LatticeSpace((2, 2)))
+    agents = Element('nodes', values=values, n_members=4, space=LatticeSpace((2, 2)))
     system = System(elements=[agents], interactions=[interaction], random_state=0).prepare()
     return system.simulate(until=5).get_agents('nodes', 5).values['s']
 
@@ -300,7 +300,7 @@ class FixedChoiceInteraction(ChoiceInteraction):
 
 def test_dispatch_method_of_a_subclass_runs_its_spec_variant():
     """Test that a choice subclass whose dispatch method handles a spec rule sets every agent to its value."""
-    group = Element('members', values={'s': np.zeros(3)}, size=3)
+    group = Element('members', values={'s': np.zeros(3)}, n_members=3)
     choice = FixedChoiceInteraction(
         'choice',
         target='members',
@@ -316,7 +316,7 @@ def test_dispatch_method_of_a_subclass_runs_its_spec_variant():
 
 def _run_variant(*interactions):
     """Run three members under interactions, on a lattice of three sites."""
-    group = Element('nodes', values={'s': np.zeros(3)}, size=3)
+    group = Element('nodes', values={'s': np.zeros(3)}, n_members=3)
     system = System(elements=[group], interactions=list(interactions), space=LatticeSpace((3,)), random_state=0)
     system.prepare().simulate(until=2)
 
@@ -498,7 +498,7 @@ def test_prepare_keeps_parameters_symbolic_in_a_system():
 def test_prepare_leaves_the_user_interaction_unchanged():
     """The engine prepares a clone of an interaction for every binding, so the object the user gave has no laws."""
     pull = PullInteraction('pull', target='bodies')
-    bodies = Element('bodies', values={'x': [1.0, 2.0]}, size=2)
+    bodies = Element('bodies', values={'x': [1.0, 2.0]}, n_members=2)
     System(elements=[bodies], interactions=[pull]).prepare().simulate(until=1.0, dt=0.5)
     assert not hasattr(pull, 'laws_')
 
@@ -827,7 +827,7 @@ def _lennard_jones_gas(laws, backend, masses=None):
     grid = np.stack(np.meshgrid(np.arange(4), np.arange(4)), axis=-1).reshape(-1, 2) * 1.2
     space = ContinuousSpace(n_dim=2)
     values = {'x': grid + rng.normal(0, 0.05, (16, 2)), "x'": rng.normal(0, 0.5, (16, 2))} | (masses or {})
-    gas = Element('gas', values=values, size=16, space=space)
+    gas = Element('gas', values=values, n_members=16, space=space)
     pairs = Interaction(
         'lj',
         roles={'first': 'gas', 'second': 'gas'},
@@ -858,7 +858,7 @@ def test_pair_energy_divides_the_forces_by_the_mass():
 def test_pair_energy_with_targets_is_rejected():
     """Test that a pair energy naming targets raises an error, since it acts on the positions of both members."""
     space = ContinuousSpace(n_dim=1)
-    gas = Element('gas', values={'x': np.array([[0.0], [1.0]])}, size=2, space=space)
+    gas = Element('gas', values={'x': np.array([[0.0], [1.0]])}, n_members=2, space=space)
     pairs = Interaction(
         'soft',
         roles={'first': 'gas', 'second': 'gas'},

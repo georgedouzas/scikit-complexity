@@ -47,7 +47,7 @@ class LearningAgentElement(Element):
         temperature:
             The exploration temperature `T` of the softmax policy.
 
-        size:
+        n_members:
             The number of agents, or `None` for one agent.
 
     Examples:
@@ -64,9 +64,9 @@ class LearningAgentElement(Element):
         Q: object = 0.0,
         alpha: Annotated[float, RealSet.open(0, oo)] = 0.5,
         temperature: Annotated[float, RealSet.open(0, oo)] = 0.5,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.sigma = sigma
         self.Q = Q
         self.alpha = alpha
@@ -214,7 +214,7 @@ class SKGameSystem(BaseSystem):
             Q=0.0,
             alpha=self.alpha,
             temperature=self.temperature,
-            size=self.n_agents,
+            n_members=self.n_agents,
         )
         learning = SKReinforcementInteraction('learning', target='agents', couplings=couplings)
         self.system_ = System(self.label, elements=[agents], interactions=[learning])

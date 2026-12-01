@@ -40,12 +40,12 @@ class IndividualElement(Element):
         generation:
             The initial generation, one per individual or shared.
 
-        size:
+        n_members:
             The number of individuals, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import IndividualElement
-        >>> IndividualElement('population', size=10).size
+        >>> IndividualElement('population', n_members=10).size
         10
     """
 
@@ -56,9 +56,9 @@ class IndividualElement(Element):
         label: str,
         *,
         generation: Annotated[object, NN] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.generation = generation
 
 
@@ -312,7 +312,7 @@ class GaltonWatsonSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import GaltonWatsonSystem
-        >>> GaltonWatsonSystem(5, m=1.2).prepare().system_.elements[0].size
+        >>> GaltonWatsonSystem(5, m=1.2).prepare().system_.elements[0].n_members
         5
         >>> system = GaltonWatsonSystem(5, offspring=[0.0, 0.0, 1.0], individuals=False, random_state=0).prepare()
         >>> system.simulate(3).get_values('population.count')[-1]
@@ -347,7 +347,7 @@ class GaltonWatsonSystem(BaseSystem):
         """Set the first generation and its reproduction, by individual or by count."""
         super()._prepare(context)
         if self.individuals:
-            element: Element = IndividualElement('population', size=self.n_individuals)
+            element: Element = IndividualElement('population', n_members=self.n_individuals)
             reproduction: Interaction = BranchingInteraction(
                 'reproduction',
                 target='population',

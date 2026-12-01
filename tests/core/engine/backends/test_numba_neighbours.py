@@ -53,7 +53,7 @@ class SoftSphereInteraction(Interaction):
 
 def _gas(positions, space, **settings):
     """Return a gas at positions in a space whose members repel within the cutoff."""
-    gas = Element('gas', values={'x': positions, "x'": np.zeros_like(positions)}, size=len(positions))
+    gas = Element('gas', values={'x': positions, "x'": np.zeros_like(positions)}, n_members=len(positions))
     soft = SoftSphereInteraction('soft', target='gas', cutoff=CUTOFF, **settings)
     return System(elements=[gas], interactions=[soft], space=space)
 

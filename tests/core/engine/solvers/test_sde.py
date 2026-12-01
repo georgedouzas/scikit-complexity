@@ -133,7 +133,7 @@ def test_shared_stratonovich_process_has_exact_mean():
         ]
 
     system = System(
-        elements=[Element('crosses', values={'x': np.ones(4000), 'y': np.full(4000, 0.5)}, size=4000)],
+        elements=[Element('crosses', values={'x': np.ones(4000), 'y': np.full(4000, 0.5)}, n_members=4000)],
         interactions=[Interaction('noise', roles={'target': 'crosses'}, laws=cross_noise)],
         solver=SDESolver(dt=0.01),
         random_state=0,

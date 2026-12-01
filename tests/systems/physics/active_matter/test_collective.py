@@ -20,7 +20,7 @@ from skcomplex.systems.physics.common.particles import LAMMPS_FIXES, LAMMPS_PAIR
 def _pair(interaction, distance, solver):
     """Return a system of two particles at a distance with one pair interaction."""
     return System(
-        elements=[PointElement('pair', x=np.array([[0.0, 0.0], [distance, 0.0]]), size=2)],
+        elements=[PointElement('pair', x=np.array([[0.0, 0.0], [distance, 0.0]]), n_members=2)],
         interactions=[interaction],
         space=ContinuousSpace(n_dim=2),
         solver=solver,
@@ -45,7 +45,7 @@ def test_soft_spheres_with_inertia_divide_the_push_by_the_mass():
     """Test that spheres of mass 2 separate as spheres of no mass under half the stiffness."""
 
     def separation(k, values):
-        pair = PointElement('pair', x=np.array([[0.0, 0.0], [0.8, 0.0]]), values=values, size=2)
+        pair = PointElement('pair', x=np.array([[0.0, 0.0], [0.8, 0.0]]), values=values, n_members=2)
         soft = SoftSphereInteraction('soft', target='pair', cutoff=1.0, k=k, inertia=True)
         system = System(elements=[pair], interactions=[soft], space=ContinuousSpace(n_dim=2))
         x = system.set_params(solver=SymplecticSolver(dt=0.001)).prepare().simulate(until=0.5).get_values('pair.x')

@@ -126,7 +126,7 @@ such as `optimizer='adam'`, the default.
 
 This section gives an interaction a weight matrix whose shape follows the groups it binds. A parameter of an
 interaction given as an array keeps its shape, here one row per target member and one column per source member. Three
-cells, the members of an [`Element`](../core_components/elements.md#element) with `size=3`, relax towards the weighted
+cells, the members of an [`Element`](../core_components/elements.md#element) with `n_members=3`, relax towards the weighted
 sum of two inputs through an [`Interaction`](../core_components/interactions.md#interaction) subclass with a
 [`RateLaw`](../core_components/laws.md#ratelaw). A schedule doubles the weights at time 20.
 
@@ -155,7 +155,7 @@ class Drive(Interaction):
 
 W = np.array([[1.0, 0.0], [0.5, 0.5], [0.0, 2.0]])
 system = System(
-    elements=[Element('cells', values={'x': 0.0}, size=3), Element('inputs', values={'x': [1.0, 2.0]}, size=2)],
+    elements=[Element('cells', values={'x': 0.0}, n_members=3), Element('inputs', values={'x': [1.0, 2.0]}, n_members=2)],
     interactions=[Drive('drive', target='cells', source='inputs', W=W)],
 ).prepare()
 schedule = {'drive.W': lambda t: W if t < 20 else 2 * W}
@@ -193,7 +193,7 @@ class Triplets(Interaction):
         self.laws_ = [RateLaw(x, x * (1 - x) + x * contraction(s.T, x, x) / reduction(1, kind='count', over=s.target))]
 
 
-species = Element('species', values={'x': 0.1}, size=4)
+species = Element('species', values={'x': 0.1}, n_members=4)
 triplets = Triplets('triplets', target='species', T=-np.ones((4, 4, 4)))
 community = System(elements=[species], interactions=[triplets]).prepare()
 trajectory = community.simulate(until=50, dt=0.1)

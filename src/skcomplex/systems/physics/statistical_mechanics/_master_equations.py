@@ -149,7 +149,7 @@ class ZoneElement(Element):
         N:
             The initial number of particles in the zone, or one number per zone.
 
-        size:
+        n_members:
             The number of zones, or `None` for one.
 
     Examples:
@@ -158,8 +158,8 @@ class ZoneElement(Element):
         0.0
     """
 
-    def __init__(self, label: str, *, N: object = 0.0, size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, *, N: object = 0.0, n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.N = N
 
 
@@ -411,7 +411,7 @@ class TwoPhaseZoneExchangeSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import TwoPhaseZoneExchangeSystem
-        >>> TwoPhaseZoneExchangeSystem(5).prepare().system_.elements[0].size
+        >>> TwoPhaseZoneExchangeSystem(5).prepare().system_.elements[0].n_members
         5
     """
 
@@ -448,7 +448,7 @@ class TwoPhaseZoneExchangeSystem(BaseSystem):
         super()._prepare(context)
         self.system_ = System(
             self.label,
-            elements=[ZoneElement('zones', size=self.n_zones)],
+            elements=[ZoneElement('zones', n_members=self.n_zones)],
             interactions=[ZoneExchangeInteraction('exchange', target='zones', Na=self.Na, p=self.p, k=self.k)],
         )
 

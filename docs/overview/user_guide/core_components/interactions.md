@@ -191,7 +191,7 @@ talks = Interaction(
     along_params={'size': 3},
     laws=lambda s: [UpdateLaw(s.member.opinion, where(reduction(s.members.opinion, kind='mean', over=s.members) > 0.5, 1, 0))],
 )
-citizens = Element('citizens', values={'opinion': [1.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0]}, size=9)
+citizens = Element('citizens', values={'opinion': [1.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0]}, n_members=9)
 debate = System(elements=[citizens], interactions=[talks], random_state=0).prepare()
 debate.simulate(until=4).get_values('citizens.opinion').sum(axis=1).tolist()
 ```

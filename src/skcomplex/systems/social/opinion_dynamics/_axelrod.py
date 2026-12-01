@@ -57,7 +57,7 @@ class VillageElement(Element):
         y:
             The row of the cell of the village on a lattice, one per village or shared.
 
-        size:
+        n_members:
             The number of villages, or `None` for one.
 
         space:
@@ -65,7 +65,7 @@ class VillageElement(Element):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import VillageElement
-        >>> VillageElement('villages', culture=0, features=3, traits=5, size=4).size
+        >>> VillageElement('villages', culture=0, features=3, traits=5, n_members=4).size
         4
     """
 
@@ -80,10 +80,10 @@ class VillageElement(Element):
         traits: Annotated[float, RealSet.open(0, oo)] = 10.0,
         x: object = 0,
         y: object = 0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.culture = culture
         self.features = features
         self.traits = traits
@@ -283,7 +283,7 @@ class AxelrodSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import AxelrodSystem
-        >>> AxelrodSystem(5, 4).prepare().system_.elements[0].size
+        >>> AxelrodSystem(5, 4).prepare().system_.elements[0].n_members
         20
     """
 
@@ -324,7 +324,7 @@ class AxelrodSystem(BaseSystem):
             traits=self.traits,
             x=columns,
             y=rows,
-            size=size,
+            n_members=size,
             space=LatticeSpace((self.width, self.height), boundary='fixed', metric='manhattan', capacity=1),
         )
         self.system_ = System(

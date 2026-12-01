@@ -42,11 +42,11 @@ class ReserveElement(Element):
         *,
         reserve: object = 0.0,
         trait: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
         values: dict[str, object] | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.reserve = reserve
         self.trait = trait
 
@@ -75,13 +75,13 @@ def _members(
     """Return members with a reserve and a trait of their own, zero by default, at places of a space if given."""
     own = {name: np.broadcast_to(np.asarray(value, dtype=float), size).copy() for name, value in values.items()}
     located = None if space is None or places is None else _places(space, places)
-    return ReserveElement(label, **own, size=size, space=space, values=located)
+    return ReserveElement(label, **own, n_members=size, space=space, values=located)
 
 
 def _resources(space: BaseSpace, places: object, resource: object) -> Element:
     """Return cells that hold a resource at places of a space, one cell for a single place."""
     size = len(places) if isinstance(places, list) else 1
-    return Element('cells', values={'resource': resource, **_places(space, places)}, size=size, space=space)
+    return Element('cells', values={'resource': resource, **_places(space, places)}, n_members=size, space=space)
 
 
 def _feeding(uptake: float, gain: float, regrowth: float = 0.0) -> Interaction:

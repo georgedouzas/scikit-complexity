@@ -73,7 +73,7 @@ def _pair(first, second, **parameters):
         home=np.full((2, 2), np.nan),
         **parameters,
         values={'x': [500.0, 500.0], 'y': [500.0, 500.0]},
-        size=2,
+        n_members=2,
         space=space,
     )
     return System(elements=[residents], interactions=[SentimentInteraction('sentiment', target='residents')])
@@ -88,7 +88,7 @@ def test_kauai_event_follows_equation_five_of_the_chapter():
         event_rate=0.05,
         home=np.full((1, 2), np.nan),
         values={'x': [500.0], 'y': [500.0]},
-        size=1,
+        n_members=1,
         space=ContinuousSpace(extent=(1000.0, 1000.0)),
     )
     event = [(1, 0, 0.8), (1, 1, -0.1), (1, 2, 0.4), (1, 3, 0.1)]
@@ -130,7 +130,7 @@ def test_kauai_interaction_stops_at_the_grid_cell():
         weights=np.zeros((2, 1)),
         home=np.full((2, 2), np.nan),
         values={'x': [990.0, 1010.0], 'y': [500.0, 500.0]},
-        size=2,
+        n_members=2,
         space=ContinuousSpace(extent=(2000.0, 1000.0)),
     )
     system = System(elements=[residents], interactions=[SentimentInteraction('sentiment', target='residents')])

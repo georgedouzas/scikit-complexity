@@ -67,7 +67,7 @@ def test_interacting_gas_of_100000_runs_in_real_time():
     n = 100_000
     size = float(np.sqrt(n))
     rng = np.random.default_rng(0)
-    gas = Element('gas', values={'x': rng.uniform(0, size, (n, 2)), "x'": rng.normal(0, 1, (n, 2))}, size=n)
+    gas = Element('gas', values={'x': rng.uniform(0, size, (n, 2)), "x'": rng.normal(0, 1, (n, 2))}, n_members=n)
     system = System(
         elements=[gas],
         interactions=[SoftSphereInteraction('soft', target='gas', cutoff=1.0)],

@@ -32,10 +32,10 @@ class AmountElement(Element):
         label: str,
         *,
         x: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: LatticeSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
 
 
@@ -296,7 +296,7 @@ def test_rk4_runs_encounters():
 def test_encounter_without_a_lattice_is_reported():
     """Test that an encounter of groups outside a lattice space is reported with the fix of declaring one."""
     system = System(
-        elements=[AmountElement('wealth', x=_profile(), size=CLASSES)],
+        elements=[AmountElement('wealth', x=_profile(), n_members=CLASSES)],
         interactions=[ExchangeInteraction('exchange', population='wealth', table=_exchange_table(CLASSES))],
     )
     issue = next(item for item in PassCompiler().prepare(system).report_.errors if item.code == 'law-space')

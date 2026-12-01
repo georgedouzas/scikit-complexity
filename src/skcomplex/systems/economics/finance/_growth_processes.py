@@ -55,12 +55,12 @@ class GibratFirmElement(Element):
         sigma:
             The standard deviation of the growth factor.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.finance import GibratFirmElement
-        >>> GibratFirmElement('firms', mu=1.0, size=10).size
+        >>> GibratFirmElement('firms', mu=1.0, n_members=10).size
         10
     """
 
@@ -74,9 +74,9 @@ class GibratFirmElement(Element):
         previous: object = 100.0,
         mu: object = 1.02,
         sigma: Annotated[object, RealSet.closed_open(0, oo)] = 0.05,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
         self.previous = previous
         self.mu = mu
@@ -120,12 +120,12 @@ class KestenFirmElement(Element):
         b_high:
             The upper bound of the additive term.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.finance import KestenFirmElement
-        >>> KestenFirmElement('firms', b_high=2.0, size=10).size
+        >>> KestenFirmElement('firms', b_high=2.0, n_members=10).size
         10
     """
 
@@ -140,9 +140,9 @@ class KestenFirmElement(Element):
         lambda_high: Annotated[object, RealSet.closed_open(0, oo)] = 1.48,
         b_low: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         b_high: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
         self.lambda_low = lambda_low
         self.lambda_high = lambda_high
@@ -404,7 +404,7 @@ class GibratProcessSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.finance import GibratProcessSystem
-        >>> GibratProcessSystem(10).prepare().system_.elements[0].size
+        >>> GibratProcessSystem(10).prepare().system_.elements[0].n_members
         10
         >>> gamble = GibratProcessSystem(3, x=1.0, factors=(1.5, 0.6), random_state=0).prepare()
         >>> sorted(set(gamble.simulate(1).get_values('firms.x')[-1].tolist()))
@@ -441,7 +441,14 @@ class GibratProcessSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        firms = GibratFirmElement('firms', x=self.x, previous=self.x, mu=self.mu, sigma=self.sigma, size=self.n_firms)
+        firms = GibratFirmElement(
+            'firms',
+            x=self.x,
+            previous=self.x,
+            mu=self.mu,
+            sigma=self.sigma,
+            n_members=self.n_firms,
+        )
         growth = GibratGrowthInteraction(
             'growth',
             target='firms',
@@ -525,7 +532,14 @@ class MultiplicativeProcessSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        firms = GibratFirmElement('firms', x=self.x, previous=self.x, mu=self.mu, sigma=self.sigma, size=self.n_firms)
+        firms = GibratFirmElement(
+            'firms',
+            x=self.x,
+            previous=self.x,
+            mu=self.mu,
+            sigma=self.sigma,
+            n_members=self.n_firms,
+        )
         self.system_ = System(
             self.label,
             elements=[firms],
@@ -581,7 +595,7 @@ class KestenProcessSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.finance import KestenProcessSystem
-        >>> KestenProcessSystem(10).prepare().system_.elements[0].size
+        >>> KestenProcessSystem(10).prepare().system_.elements[0].n_members
         10
     """
 
@@ -622,7 +636,7 @@ class KestenProcessSystem(BaseSystem):
             lambda_high=self.lambda_high,
             b_low=self.b_low,
             b_high=self.b_high,
-            size=self.n_firms,
+            n_members=self.n_firms,
         )
         growth = KestenGrowthInteraction('growth', target='firms')
         self.system_ = System(self.label, elements=[firms], interactions=[growth])

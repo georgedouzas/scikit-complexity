@@ -34,7 +34,7 @@ def _step(x, gain, function, reduce):
             ),
         ]
 
-    members = Element('members', values={'x': x, 'gain': gain}, size=len(x))
+    members = Element('members', values={'x': x, 'gain': gain}, n_members=len(x))
     coupling = Interaction('coupling', roles={'target': 'members'}, laws=laws)
     return System(elements=[members], interactions=[coupling]).prepare().simulate(until=1).get_values('members.x')[-1]
 

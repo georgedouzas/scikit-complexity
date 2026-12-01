@@ -233,7 +233,7 @@ class BinaryWeightElement(Element):
         active:
             Whether the weight is `+1`.
 
-        size:
+        n_members:
             The number of weights, or `None` for one.
 
     Examples:
@@ -246,9 +246,9 @@ class BinaryWeightElement(Element):
         self,
         label: str,
         active: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.active = active
 
 
@@ -328,6 +328,6 @@ class PerceptronSatisfiabilitySystem(BaseSystem):
         cardinalities = [
             (tuple((indices * pattern).tolist()), (self.n_weights + 1) // 2, 'at-least') for pattern in patterns
         ]
-        weights = BinaryWeightElement('weights', size=self.n_weights)
+        weights = BinaryWeightElement('weights', n_members=self.n_weights)
         decide = SatisfiabilityInteraction('decide', target='weights', state='active', cardinalities=cardinalities)
         self.system_ = System(self.label, elements=[weights], interactions=[decide])

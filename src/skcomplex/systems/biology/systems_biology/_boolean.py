@@ -126,12 +126,12 @@ class RandomBooleanNodeElement(Element):
             The next value of every node for each of the `2^k` patterns of its inputs, read as the bits of a binary
             number from the most significant, one row per node, or 0 for a network that draws them anew at every step.
 
-        size:
+        n_members:
             The number of nodes, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import RandomBooleanNodeElement
-        >>> nodes = RandomBooleanNodeElement('nodes', x=[0, 1], inputs=[[1], [0]], table=[[1, 0], [1, 0]], size=2)
+        >>> nodes = RandomBooleanNodeElement('nodes', x=[0, 1], inputs=[[1], [0]], table=[[1, 0], [1, 0]], n_members=2)
         >>> nodes.table
         [[1, 0], [1, 0]]
     """
@@ -143,9 +143,9 @@ class RandomBooleanNodeElement(Element):
         x: Annotated[object, BOOLEAN] = 0,
         inputs: Annotated[object, ZZ] = 0,
         table: Annotated[object, BOOLEAN] = 0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
         self.inputs = inputs
         self.table = table
@@ -380,11 +380,11 @@ class RandomBooleanNetworkSystem(BaseSystem):
         rng = np.random.default_rng(self.random_state)
         x = rng.integers(2, size=self.n_nodes)
         if self.annealed:
-            nodes = RandomBooleanNodeElement('nodes', x=x, size=self.n_nodes)
+            nodes = RandomBooleanNodeElement('nodes', x=x, n_members=self.n_nodes)
         else:
             inputs = np.stack([rng.choice(self.n_nodes, size=self.k, replace=False) for _ in range(self.n_nodes)])
             table = (rng.random((self.n_nodes, 2**self.k)) < self.bias).astype(np.int64)
-            nodes = RandomBooleanNodeElement('nodes', x=x, inputs=inputs, table=table, size=self.n_nodes)
+            nodes = RandomBooleanNodeElement('nodes', x=x, inputs=inputs, table=table, n_members=self.n_nodes)
         functions = TruthTablesInteraction(
             'functions',
             target='nodes',

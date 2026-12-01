@@ -61,7 +61,7 @@ class ContenderElement(Element):
         y:
             The row of the cell of the contender on a lattice, one per contender or shared.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -69,8 +69,8 @@ class ContenderElement(Element):
 
     Examples:
         >>> from skcomplex.systems.social.organizations import ContenderElement
-        >>> group = ContenderElement('contenders', size=10)
-        >>> group.label, type(group).__name__, group.size
+        >>> group = ContenderElement('contenders', n_members=10)
+        >>> group.label, type(group).__name__, group.n_members
         ('contenders', 'ContenderElement', 10)
     """
 
@@ -85,10 +85,10 @@ class ContenderElement(Element):
         relaxation: Annotated[object, RealSet.closed_open(0, oo)] = 0.1,
         x: object = 0,
         y: object = 0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.strength = strength
         self.eta = eta
         self.relaxation = relaxation
@@ -210,7 +210,7 @@ class BonabeauHierarchiesSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.organizations import BonabeauHierarchiesSystem
-        >>> BonabeauHierarchiesSystem(10, 10, density=0.2).prepare().system_.elements[0].size
+        >>> BonabeauHierarchiesSystem(10, 10, density=0.2).prepare().system_.elements[0].n_members
         20
     """
 
@@ -249,7 +249,7 @@ class BonabeauHierarchiesSystem(BaseSystem):
             relaxation=self.relaxation,
             x=np.asarray(cells) % self.width,
             y=np.asarray(cells) // self.width,
-            size=size,
+            n_members=size,
             space=LatticeSpace((self.width, self.height), boundary='periodic', capacity=1),
         )
         self.system_ = System(

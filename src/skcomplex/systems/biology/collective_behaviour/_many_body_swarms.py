@@ -377,7 +377,7 @@ class ManyBodyAlignmentSwarmSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import ManyBodyAlignmentSwarmSystem
         >>> system = ManyBodyAlignmentSwarmSystem(12).prepare().system_
-        >>> system.elements[0].size, [component.label for component in system.interactions]
+        >>> system.elements[0].n_members, [component.label for component in system.interactions]
         (12, ['propulsion', 'pairs', 'flanking', 'encirclement'])
     """
 
@@ -442,7 +442,7 @@ class ManyBodyAlignmentSwarmSystem(BaseSystem):
         speed = np.sqrt(self.alpha / self.beta)
         velocities = speed * headings / np.linalg.norm(headings, axis=1, keepdims=True)
         space = ContinuousSpace(extent=(spacing * sides,) * self.dimension, boundary='periodic')
-        agents = PointElement('agents', x=positions, values={"x'": velocities}, size=self.size, space=space)
+        agents = PointElement('agents', x=positions, values={"x'": velocities}, n_members=self.size, space=space)
         propulsion = RayleighPropulsionInteraction('propulsion', target='agents', alpha=self.alpha, beta=self.beta)
         pairs = MorseAlignmentInteraction(
             'pairs',

@@ -96,7 +96,7 @@ def _cournot(s):
 def _static(laws, values=None, size=None, interactions=()):
     """Return the element `a`, or a group `g` of a size, whose interaction `laws` sets laws of the namespace."""
     label = 'a' if size is None else 'g'
-    element = Element(label, values=values or VALUES, size=size)
+    element = Element(label, values=values or VALUES, n_members=size)
     own = Interaction('laws', roles={'target': label}, laws=laws)
     return System(elements=[element], interactions=[own, *interactions])
 
@@ -142,7 +142,7 @@ def test_run_survival_at_dose() -> None:
 
 def test_run_without_equations() -> None:
     """Test that a static system without laws runs its observables in one frame on its initial states."""
-    group = Element('g', values={'x': np.arange(1.0, 5.0), 'b': np.ones(4)}, size=4)
+    group = Element('g', values={'x': np.arange(1.0, 5.0), 'b': np.ones(4)}, n_members=4)
     trajectory = _simulated(
         System(elements=[group], observables=[Observable('all', group='g', variable='x', kind='sum')]),
     )

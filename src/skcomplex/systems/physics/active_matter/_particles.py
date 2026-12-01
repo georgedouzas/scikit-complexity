@@ -43,7 +43,7 @@ class DepotParticleElement(Element):
         e:
             The initial energy of the depots.
 
-        size:
+        n_members:
             The number of particles, or `None` for one.
 
         space:
@@ -64,10 +64,10 @@ class DepotParticleElement(Element):
         x: object = (0.0, 0.0),
         v: object = (0.0, 0.0),
         e: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.v = v
         self.e = e
@@ -163,7 +163,7 @@ class InertialActiveParticleElement(Element):
         theta:
             The initial orientations, one per particle or shared.
 
-        size:
+        n_members:
             The number of particles, or `None` for one.
 
         space:
@@ -186,11 +186,11 @@ class InertialActiveParticleElement(Element):
         *,
         x: object = (0.0, 0.0),
         theta: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
         values: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.x = x
         self.theta = theta
 
@@ -286,7 +286,7 @@ class OrnsteinUhlenbeckParticleElement(Element):
         u:
             The initial propulsion velocities, one row per particle or shared.
 
-        size:
+        n_members:
             The number of particles, or `None` for one.
 
         space:
@@ -306,10 +306,10 @@ class OrnsteinUhlenbeckParticleElement(Element):
         *,
         x: object = (0.0, 0.0),
         u: object = (0.0, 0.0),
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.u = u
 
@@ -427,7 +427,7 @@ class TumblerElement(Element):
         width:
             The side of the periodic square.
 
-        size:
+        n_members:
             The number of agents, or `None` for one.
 
         space:
@@ -451,10 +451,10 @@ class TumblerElement(Element):
         speed: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         tumble_rate: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         width: Annotated[float, RealSet.open(0, oo)] = 10.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.y = y
         self.theta = theta
@@ -559,7 +559,7 @@ class ActiveBrownianParticlesSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import ActiveBrownianParticlesSystem
-        >>> ActiveBrownianParticlesSystem(10).prepare().system_.elements[0].size
+        >>> ActiveBrownianParticlesSystem(10).prepare().system_.elements[0].n_members
         10
     """
 
@@ -611,7 +611,7 @@ class ActiveBrownianParticlesSystem(BaseSystem):
             'swimmers',
             x=positions,
             theta=angles,
-            size=self.n_particles,
+            n_members=self.n_particles,
             space=ContinuousSpace(n_dim=2),
         )
         self.system_ = System(
@@ -714,7 +714,7 @@ class ChiralActiveParticlesSystem(BaseSystem):
             'swimmers',
             x=positions,
             theta=angles,
-            size=self.n_particles,
+            n_members=self.n_particles,
             space=ContinuousSpace(n_dim=2),
         )
         diffusion = ActiveDiffusionInteraction(
@@ -818,7 +818,7 @@ class ActiveOrnsteinUhlenbeckParticlesSystem(BaseSystem):
             'swimmers',
             x=positions,
             u=propulsion,
-            size=self.n_particles,
+            n_members=self.n_particles,
             space=ContinuousSpace(n_dim=2),
         )
         self.system_ = System(
@@ -876,7 +876,7 @@ class RunAndTumbleSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import RunAndTumbleSystem
-        >>> RunAndTumbleSystem(10).prepare().system_.elements[0].size
+        >>> RunAndTumbleSystem(10).prepare().system_.elements[0].n_members
         10
     """
 
@@ -920,7 +920,7 @@ class RunAndTumbleSystem(BaseSystem):
             speed=self.speed,
             tumble_rate=self.tumble_rate,
             width=self.size,
-            size=self.n_agents,
+            n_members=self.n_agents,
             space=ContinuousSpace(extent=(self.size, self.size), boundary='periodic'),
         )
         run = RunAndTumbleInteraction('run', target='bacteria')
@@ -1015,7 +1015,7 @@ class DepotBrownianParticlesSystem(BaseSystem):
             'walkers',
             x=np.zeros((self.n_particles, 2)),
             v=velocities,
-            size=self.n_particles,
+            n_members=self.n_particles,
             space=ContinuousSpace(n_dim=2),
         )
         pumping = DepotPumpingInteraction(
@@ -1090,7 +1090,7 @@ class InertialActiveBrownianParticlesSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import InertialActiveBrownianParticlesSystem
-        >>> InertialActiveBrownianParticlesSystem(10).prepare().system_.elements[0].size
+        >>> InertialActiveBrownianParticlesSystem(10).prepare().system_.elements[0].n_members
         10
     """
 
@@ -1136,7 +1136,7 @@ class InertialActiveBrownianParticlesSystem(BaseSystem):
             'swimmers',
             x=positions,
             theta=angles,
-            size=self.n_particles,
+            n_members=self.n_particles,
             space=ContinuousSpace(n_dim=2),
         )
         propulsion = InertialPropulsionInteraction(

@@ -240,7 +240,7 @@ class SocialForceSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.crowds import SocialForceSystem
-        >>> [group.size for group in SocialForceSystem(5).prepare().system_.elements]
+        >>> [group.n_members for group in SocialForceSystem(5).prepare().system_.elements]
         [5, 5]
     """
 
@@ -275,7 +275,7 @@ class SocialForceSystem(BaseSystem):
             PointElement(
                 label,
                 x=rng.uniform([0.0, 0.5], [self.length, self.length - 0.5], (self.n_walkers, 2)),
-                size=self.n_walkers,
+                n_members=self.n_walkers,
                 space=corridor,
             )
             for label in ('rightward', 'leftward')

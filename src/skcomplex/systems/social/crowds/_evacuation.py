@@ -530,7 +530,7 @@ class EvacuationSystem(BaseSystem):
             self.label,
             elements=[
                 ActivityDensityElement('crowd', x=initial.ravel(), space=crowd_space),
-                ActivityDensityElement('signs', x=[1.0], size=1),
+                ActivityDensityElement('signs', x=[1.0], n_members=1),
             ],
             interactions=[
                 WalkingInteraction(

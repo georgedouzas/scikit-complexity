@@ -43,7 +43,7 @@ class HiddenUnitElement(Element):
         b:
             The bias.
 
-        size:
+        n_members:
             The number of units, or `None` for one.
 
     Examples:
@@ -59,9 +59,9 @@ class HiddenUnitElement(Element):
         s: float = 0.5,
         u: float = 0.0,
         b: float = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.s = s
         self.u = u
         self.b = b
@@ -79,7 +79,7 @@ class InputUnitElement(Element):
         x:
             The input.
 
-        size:
+        n_members:
             The number of units, or `None` for one.
 
     Examples:
@@ -88,8 +88,8 @@ class InputUnitElement(Element):
         0.0
     """
 
-    def __init__(self, label: str, *, x: float = 0.0, size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, *, x: float = 0.0, n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.x = x
 
 
@@ -111,7 +111,7 @@ class OutputUnitElement(Element):
         target:
             The value the prediction is compared with.
 
-        size:
+        n_members:
             The number of units, or `None` for one.
 
     Examples:
@@ -127,9 +127,9 @@ class OutputUnitElement(Element):
         y: float = 0.5,
         c: float = 0.0,
         target: float = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.y = y
         self.c = c
         self.target = target
@@ -389,9 +389,9 @@ class ElmanNetworkSystem(BaseSystem):
         net = System(
             'net',
             elements=[
-                InputUnitElement('inputs', size=1),
-                HiddenUnitElement('hidden', size=self.n_hidden),
-                OutputUnitElement('outputs', size=1),
+                InputUnitElement('inputs', n_members=1),
+                HiddenUnitElement('hidden', n_members=self.n_hidden),
+                OutputUnitElement('outputs', n_members=1),
             ],
             interactions=[
                 InputCouplingInteraction(

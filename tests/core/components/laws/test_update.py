@@ -28,7 +28,7 @@ AROUND = Neighborhood('radius', {'radius': 1, 'center': True})
 def _run(label, values, laws, until, *, size=None):
     """Return the run of one element, or group, under the laws of one interaction, a function of the namespace."""
     rule = Interaction('laws', roles={'target': label}, laws=laws)
-    system = System(elements=[Element(label, values=values, size=size)], interactions=[rule])
+    system = System(elements=[Element(label, values=values, n_members=size)], interactions=[rule])
     return system.prepare().simulate(until=until)
 
 

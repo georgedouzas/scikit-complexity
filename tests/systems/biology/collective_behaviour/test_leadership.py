@@ -43,7 +43,7 @@ def test_swimming_interaction_turns_by_deviation_and_swims():
         deviation=0.5,
         speed=2.0,
         values={'x': [99.0], 'y': [1.0]},
-        size=1,
+        n_members=1,
         space=ContinuousSpace(extent=(100.0, 100.0), boundary='periodic'),
     )
     system = System(
@@ -64,7 +64,7 @@ def _headings(locations):
         'shoal',
         max_turn=0.4,
         values={'x': points[:, 0], 'y': points[:, 1]},
-        size=len(locations),
+        n_members=len(locations),
         space=ContinuousSpace(extent=(100.0, 100.0), boundary='periodic'),
     )
     system = System(

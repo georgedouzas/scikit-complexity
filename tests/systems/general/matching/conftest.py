@@ -40,9 +40,9 @@ class ParticipantElement(Element):
         money: object = 0.0,
         goods: object = 0.0,
         value: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.reserve = reserve
         self.quantity = quantity
         self.cap = cap
@@ -84,8 +84,8 @@ def _clear(
     sizes = [len(np.atleast_1d(np.asarray(values['reserve']))) for values in (providers, requesters)]
     system = System(
         elements=[
-            ParticipantElement('providers', size=sizes[0], **providers),
-            ParticipantElement('requesters', size=sizes[1], **requesters),
+            ParticipantElement('providers', n_members=sizes[0], **providers),
+            ParticipantElement('requesters', n_members=sizes[1], **requesters),
         ],
         interactions=[
             MatchingInteraction(

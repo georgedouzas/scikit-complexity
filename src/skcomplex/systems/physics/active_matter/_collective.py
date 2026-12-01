@@ -435,7 +435,7 @@ class MotilityInducedPhaseSeparationSystem(BaseSystem):
             'swimmers',
             x=positions,
             theta=angles,
-            size=n_particles,
+            n_members=n_particles,
             space=ContinuousSpace(extent=(size, size), boundary='periodic'),
         )
         interactions: list[BaseInteraction] = [
@@ -696,7 +696,7 @@ class CuckerSmaleFlockingSystem(BaseSystem):
             'birds',
             x=rng.uniform(0.0, self.size, (self.n_agents, 2)),
             values={"x'": rng.normal(0.0, 1.0, (self.n_agents, 2))},
-            size=self.n_agents,
+            n_members=self.n_agents,
             space=plane,
         )
         alignment = CuckerSmaleAlignmentInteraction(

@@ -258,7 +258,7 @@ def test_rerun_observer_waits_for_a_file_without_limit(monkeypatch, tmp_path):
 
 def _gas():
     """Return a compiled gas of two particles."""
-    gas = BodyElement('gas', x=np.zeros((2, 2)), size=2)
+    gas = BodyElement('gas', x=np.zeros((2, 2)), n_members=2)
     return System(elements=[gas], space=ContinuousSpace(n_dim=2)).prepare().simulate(until=0).problem
 
 
@@ -319,7 +319,7 @@ def test_group_is_logged_as_one_batch(monkeypatch, tmp_path):
 
 def test_points_colored_by_speed_follow_the_color_scale():
     """Test that faster members get colors further along the color scale."""
-    gas = BodyElement('gas', x=np.zeros((3, 2)), values={"x'": [[0.1, 0.0], [1.0, 0.0], [2.0, 0.0]]}, size=3)
+    gas = BodyElement('gas', x=np.zeros((3, 2)), values={"x'": [[0.1, 0.0], [1.0, 0.0], [2.0, 0.0]]}, n_members=3)
     inertia = Interaction('inertia', roles={'target': 'gas'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), 0)])
     system = System(elements=[gas], interactions=[inertia], space=ContinuousSpace(n_dim=2))
     trajectory = system.prepare().simulate(until=0.0)
@@ -389,7 +389,7 @@ def test_removed_agents_disappear_from_logs(monkeypatch, tmp_path):
         monkeypatch,
         tmp_path,
         System(
-            elements=[Element('mortals', size=3)],
+            elements=[Element('mortals', n_members=3)],
             interactions=[Interaction('death', roles={'target': 'mortals'}, laws=lambda s: [UpdateLaw(s.target, die)])],
             space=LatticeSpace((5, 5), boundary='fixed'),
         ),
@@ -544,8 +544,8 @@ def test_default_blueprint_shows_other_states_of_points_over_whole_run():
 
         _visual = ('points', {'position': 'x'})
 
-        def __init__(self, label: str, *, x: object = 0.0, energy: object = 0.0, size: int | None = None) -> None:
-            super().__init__(label, size=size)
+        def __init__(self, label: str, *, x: object = 0.0, energy: object = 0.0, n_members: int | None = None) -> None:
+            super().__init__(label, n_members=n_members)
             self.x = x
             self.energy = energy
 
@@ -556,7 +556,7 @@ def test_default_blueprint_shows_other_states_of_points_over_whole_run():
     )
     blueprint = default_blueprint(
         System(
-            elements=[WalkerElement('walkers', x=np.zeros((3, 2)), size=3)],
+            elements=[WalkerElement('walkers', x=np.zeros((3, 2)), n_members=3)],
             interactions=[rest],
             space=ContinuousSpace(n_dim=2),
         ),
@@ -705,12 +705,12 @@ def test_rerun_observer_reads_a_radius_from_the_parameters_of_an_element():
 
         _visual = ('points', {'position': 'x', 'radius': 'R_0 / 2'})
 
-        def __init__(self, label: str, x: object = 0.0, R_0: float = 1.0, size: int | None = None) -> None:
-            super().__init__(label, size=size)
+        def __init__(self, label: str, x: object = 0.0, R_0: float = 1.0, n_members: int | None = None) -> None:
+            super().__init__(label, n_members=n_members)
             self.x = x
             self.R_0 = R_0
 
-    cells = CellElement('cells', x=np.zeros((2, 2)), R_0=3.0, size=2)
+    cells = CellElement('cells', x=np.zeros((2, 2)), R_0=3.0, n_members=2)
     problem = System(elements=[cells], space=ContinuousSpace(n_dim=2)).prepare().simulate(until=0).problem
     visual = RerunObserver().prepare(problem).visuals_[0]
     assert visual.radius == pytest.approx(1.5)
@@ -731,12 +731,12 @@ def test_rerun_observer_evaluates_an_expression_only_for_a_numeric_option():
 
         _visual = (LabelledPointsVisual, {'position': 'x', 'radius': 'R_0 / 2', 'title': 'R_0 / 2'})
 
-        def __init__(self, label: str, x: object = 0.0, R_0: float = 1.0, size: int | None = None) -> None:
-            super().__init__(label, size=size)
+        def __init__(self, label: str, x: object = 0.0, R_0: float = 1.0, n_members: int | None = None) -> None:
+            super().__init__(label, n_members=n_members)
             self.x = x
             self.R_0 = R_0
 
-    cells = CellElement('cells', x=np.zeros((2, 2)), R_0=3.0, size=2)
+    cells = CellElement('cells', x=np.zeros((2, 2)), R_0=3.0, n_members=2)
     problem = System(elements=[cells], space=ContinuousSpace(n_dim=2)).prepare().simulate(until=0).problem
     visual = RerunObserver().prepare(problem).visuals_[0]
     assert (visual.radius, visual.title) == (pytest.approx(1.5), 'R_0 / 2')

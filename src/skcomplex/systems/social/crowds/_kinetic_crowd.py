@@ -61,7 +61,7 @@ class KineticWalkerElement(Element):
         target:
             The direction of the target, 0 for the exit at the right end and 1 for the exit at the left end.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
@@ -81,9 +81,9 @@ class KineticWalkerElement(Element):
         speed: Annotated[object, RealSet.closed(0, 1)] = 0.5,
         direction: object = 0.0,
         target: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
         self.y = y
         self.speed = speed
@@ -430,7 +430,7 @@ class KineticCrowdSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.crowds import KineticCrowdSystem
-        >>> KineticCrowdSystem(10).prepare().system_.elements[0].size
+        >>> KineticCrowdSystem(10).prepare().system_.elements[0].n_members
         10
     """
 
@@ -484,7 +484,7 @@ class KineticCrowdSystem(BaseSystem):
             speed=0.5 * rng.random(self.n_walkers),
             direction=np.pi * target,
             target=target,
-            size=self.n_walkers,
+            n_members=self.n_walkers,
         )
         decisions = KineticCrowdInteraction(
             'decisions',

@@ -79,7 +79,7 @@ def test_agents_visual_has_a_three_dimensional_view():
     """Test that the view of agents in a three-dimensional space is a 3D spatial view with their path as origin."""
     resting = Interaction('resting', roles={'target': 'flock'}, laws=lambda s: [UpdateLaw(s.target, _rest)])
     system = System(
-        elements=[Element('flock', size=2)],
+        elements=[Element('flock', n_members=2)],
         interactions=[resting],
         space=ContinuousSpace(extent=(5.0, 5.0, 5.0)),
     )

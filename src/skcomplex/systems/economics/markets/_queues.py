@@ -52,12 +52,12 @@ class CarElement(Element):
         crew:
             The number of workers on the car in the current second.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.markets import CarElement
-        >>> CarElement('cars', size=1).size
+        >>> CarElement('cars', n_members=1).size
         1
     """
 
@@ -68,9 +68,9 @@ class CarElement(Element):
         stage: Annotated[object, NN] = WASH,
         work: object = 525.0,
         crew: Annotated[object, NN] = 0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.stage = stage
         self.work = work
         self.crew = crew
@@ -83,17 +83,17 @@ class WasherElement(Element):
         label:
             The label of the agent or group.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.markets import WasherElement
-        >>> WasherElement('workers', size=4).size
+        >>> WasherElement('workers', n_members=4).size
         4
     """
 
-    def __init__(self, label: str, *, size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, *, n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
 
 
 class WashingInteraction(Interaction):
@@ -202,12 +202,12 @@ class TillElement(Element):
         turned_away:
             The number of drivers who did not turn in because of the queue.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.markets import TillElement
-        >>> TillElement('till', size=1).size
+        >>> TillElement('till', n_members=1).size
         1
     """
 
@@ -219,9 +219,9 @@ class TillElement(Element):
         washes: Annotated[object, NN] = 0,
         valets: Annotated[object, NN] = 0,
         turned_away: Annotated[object, NN] = 0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.revenue = revenue
         self.washes = washes
         self.valets = valets
@@ -408,7 +408,7 @@ class CarWashSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import CarWashSystem
-        >>> CarWashSystem(5).prepare().system_.elements[0].size
+        >>> CarWashSystem(5).prepare().system_.elements[0].n_members
         5
     """
 
@@ -465,9 +465,9 @@ class CarWashSystem(BaseSystem):
         self.system_ = System(
             self.label,
             elements=[
-                WasherElement('workers', size=self.n_workers),
-                CarElement('cars', work=self.wash_work, size=self.n_cars),
-                TillElement('till', size=1),
+                WasherElement('workers', n_members=self.n_workers),
+                CarElement('cars', work=self.wash_work, n_members=self.n_cars),
+                TillElement('till', n_members=1),
             ],
             interactions=[WashingInteraction('washing', target='workers', cars='cars'), operation],
         )

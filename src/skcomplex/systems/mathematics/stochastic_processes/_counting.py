@@ -31,7 +31,7 @@ class PoissonCounterElement(Element):
         count:
             The initial number of events, one per counter or shared.
 
-        size:
+        n_members:
             The number of counters, or `None` for one.
 
     Examples:
@@ -40,8 +40,8 @@ class PoissonCounterElement(Element):
         2.0
     """
 
-    def __init__(self, label: str, *, count: Annotated[float, NN] = 0.0, size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, *, count: Annotated[float, NN] = 0.0, n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.count = count
 
 
@@ -102,12 +102,12 @@ class BernoulliTrialElement(Element):
         successes:
             The initial number of successes, one per sequence or shared.
 
-        size:
+        n_members:
             The number of sequences, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import BernoulliTrialElement
-        >>> BernoulliTrialElement('trials', successes=2.0, size=4).successes
+        >>> BernoulliTrialElement('trials', successes=2.0, n_members=4).successes
         2.0
     """
 
@@ -119,9 +119,9 @@ class BernoulliTrialElement(Element):
         *,
         outcome: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
         successes: Annotated[object, NN] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.outcome = outcome
         self.successes = successes
 
@@ -206,7 +206,7 @@ class BernoulliProcessSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import BernoulliProcessSystem
-        >>> BernoulliProcessSystem(3).prepare().system_.elements[0].size
+        >>> BernoulliProcessSystem(3).prepare().system_.elements[0].n_members
         3
     """
 
@@ -235,7 +235,7 @@ class BernoulliProcessSystem(BaseSystem):
         super()._prepare(context)
         self.system_ = System(
             self.label,
-            elements=[BernoulliTrialElement('trials', size=self.n_sequences)],
+            elements=[BernoulliTrialElement('trials', n_members=self.n_sequences)],
             interactions=[BernoulliTrialInteraction('trial', target='trials', p=self.p)],
         )
 
@@ -271,7 +271,7 @@ class PoissonProcessSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import PoissonProcessSystem
-        >>> PoissonProcessSystem(5).prepare().system_.elements[0].size
+        >>> PoissonProcessSystem(5).prepare().system_.elements[0].n_members
         5
     """
 
@@ -299,6 +299,6 @@ class PoissonProcessSystem(BaseSystem):
         super()._prepare(context)
         self.system_ = System(
             self.label,
-            elements=[PoissonCounterElement('counters', size=self.n_processes)],
+            elements=[PoissonCounterElement('counters', n_members=self.n_processes)],
             interactions=[PoissonEventsInteraction('events', target='counters', rate=self.rate)],
         )

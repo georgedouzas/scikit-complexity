@@ -75,7 +75,7 @@ def _relaxed_run(size, temperature=None, hard=False, kind='bernoulli', key=KEY):
             return [UpdateLaw(b, draw('b', 'bernoulli', p=p, temperature=temperature, hard=hard))]
         return [UpdateLaw(b, draw('b', 'categorical', weights=[1 - p, p], temperature=temperature, hard=hard))]
 
-    drawn = Element('g', values={'b': np.zeros(size), 'p': np.full(size, 0.3)}, size=size)
+    drawn = Element('g', values={'b': np.zeros(size), 'p': np.full(size, 0.3)}, n_members=size)
     system = System(elements=[drawn], interactions=[Interaction('draw', roles={'target': 'g'}, laws=laws)])
     backend = JaxBackend()
     problem = PassCompiler(backend=backend).prepare(system).apply().problem_

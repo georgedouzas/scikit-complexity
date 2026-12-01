@@ -51,12 +51,12 @@ class BalanceSheetElement(Element):
         status:
             0 for solvent, 1 for defaulting in this step, and 2 for defaulted.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.finance import BalanceSheetElement
-        >>> BalanceSheetElement('banks', equity=4.0, size=3).size
+        >>> BalanceSheetElement('banks', equity=4.0, n_members=3).size
         3
     """
 
@@ -70,9 +70,9 @@ class BalanceSheetElement(Element):
         equity: object = 0.0,
         payment: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         status: Annotated[object, NN] = SOLVENT,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.external = external
         self.equity = equity
         self.payment = payment

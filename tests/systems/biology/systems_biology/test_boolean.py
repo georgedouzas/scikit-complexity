@@ -120,7 +120,7 @@ def test_asynchronous_update_sets_one_random_node_at_a_time():
         x=0,
         inputs=np.arange(size)[:, None],
         table=np.tile([1, 0], (size, 1)),
-        size=size,
+        n_members=size,
     )
     interaction = TruthTablesInteraction('functions', target='nodes', k=1, update='asynchronous')
     system = System('negations', elements=[nodes], interactions=[interaction], backend=NumpyBackend(), random_state=0)

@@ -123,12 +123,12 @@ class PredictorPoolElement(Element):
         errors:
             The discounted mean absolute error of every predictor of the pool.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.econophysics import PredictorPoolElement
-        >>> PredictorPoolElement('pool', size=1).size
+        >>> PredictorPoolElement('pool', n_members=1).size
         1
     """
 
@@ -138,9 +138,9 @@ class PredictorPoolElement(Element):
         *,
         forecasts: npt.ArrayLike = 0.0,
         errors: npt.ArrayLike = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.forecasts = forecasts
         self.errors = errors
 
@@ -256,12 +256,12 @@ class PatronElement(Element):
         capacity:
             The attendance above which the bar is too crowded to enjoy.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.econophysics import PatronElement
-        >>> PatronElement('patrons', predictors=7, size=100).size
+        >>> PatronElement('patrons', predictors=7, n_members=100).size
         100
     """
 
@@ -273,9 +273,9 @@ class PatronElement(Element):
         forecast: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         attends: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
         capacity: Annotated[object, RealSet.closed_open(0, oo)] = 60.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.predictors = predictors
         self.forecast = forecast
         self.attends = attends
@@ -386,7 +386,7 @@ class ElFarolSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.econophysics import ElFarolSystem
-        >>> ElFarolSystem(10).prepare().system_.elements[0].size
+        >>> ElFarolSystem(10).prepare().system_.elements[0].n_members
         10
     """
 
@@ -421,12 +421,12 @@ class ElFarolSystem(BaseSystem):
             float(sum(1 << int(index) for index in rng.choice(len(PREDICTORS), self.n_predictors, replace=False)))
             for _ in range(self.n_agents)
         ]
-        patrons = PatronElement('patrons', predictors=masks, capacity=self.capacity, size=self.n_agents)
+        patrons = PatronElement('patrons', predictors=masks, capacity=self.capacity, n_members=self.n_agents)
         pool = PredictorPoolElement(
             'pool',
             forecasts=np.zeros((1, len(PREDICTORS))),
             errors=np.zeros((1, len(PREDICTORS))),
-            size=1,
+            n_members=1,
         )
         scoring = PayoffLearningInteraction(
             'scoring',

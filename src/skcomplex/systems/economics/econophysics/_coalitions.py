@@ -48,12 +48,12 @@ class CoalitionPatronElement(Element):
             The exponentially smoothed share of good nights, a night at the bar that was not overcrowded or a night
             away from an overcrowded bar.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.econophysics import CoalitionPatronElement
-        >>> CoalitionPatronElement('patrons', size=3).size
+        >>> CoalitionPatronElement('patrons', n_members=3).size
         3
     """
 
@@ -66,9 +66,9 @@ class CoalitionPatronElement(Element):
         coalition: Annotated[object, NN] = 0.0,
         attends: Annotated[object, RealSet.closed(0, 1)] = 0.0,
         score: Annotated[object, RealSet.closed(0, 1)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.coalition = coalition
         self.attends = attends
         self.score = score
@@ -313,7 +313,7 @@ class ElFarolCoalitionsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.econophysics import ElFarolCoalitionsSystem
-        >>> ElFarolCoalitionsSystem(10).prepare().system_.elements[0].size
+        >>> ElFarolCoalitionsSystem(10).prepare().system_.elements[0].n_members
         10
     """
 
@@ -348,7 +348,11 @@ class ElFarolCoalitionsSystem(BaseSystem):
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)
         strategies = rng.uniform(-1.0, 1.0, (self.n_agents, self.n_strategies, self.memory + 1))
-        patrons = CoalitionPatronElement('patrons', coalition=np.arange(self.n_agents, dtype=float), size=self.n_agents)
+        patrons = CoalitionPatronElement(
+            'patrons',
+            coalition=np.arange(self.n_agents, dtype=float),
+            n_members=self.n_agents,
+        )
         bar = CoalitionBarInteraction(
             'bar',
             patrons='patrons',

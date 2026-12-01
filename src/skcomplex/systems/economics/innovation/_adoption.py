@@ -71,7 +71,7 @@ class HouseholdElement(Element):
         threshold:
             The income from which a household can afford a phone.
 
-        size:
+        n_members:
             The number of households, or `None` for one.
 
         space:
@@ -82,7 +82,7 @@ class HouseholdElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.innovation import HouseholdElement
-        >>> HouseholdElement('households', threshold=1.5, size=4).size
+        >>> HouseholdElement('households', threshold=1.5, n_members=4).size
         4
     """
 
@@ -97,11 +97,11 @@ class HouseholdElement(Element):
         social_class: Annotated[object, NN] = float(MIDDLE),
         growth: object = 0.02,
         threshold: Annotated[object, RealSet.closed_open(0, oo)] = 1.2,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
         values: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.income = income
         self.phone = phone
         self.social_class = social_class
@@ -209,7 +209,7 @@ class PhoneAdoptionSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.innovation import PhoneAdoptionSystem
-        >>> PhoneAdoptionSystem((10, 10)).prepare().system_.elements[0].size
+        >>> PhoneAdoptionSystem((10, 10)).prepare().system_.elements[0].n_members
         100
     """
 
@@ -285,7 +285,7 @@ class PhoneAdoptionSystem(BaseSystem):
             social_class=classes,
             growth=self.growth,
             threshold=self.threshold,
-            size=width * height,
+            n_members=width * height,
             space=LatticeSpace((width, height), boundary='periodic'),
             values={'x': columns, 'y': rows},
         )

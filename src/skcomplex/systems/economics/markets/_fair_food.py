@@ -78,7 +78,7 @@ class ConsumerElement(Element):
         values:
             Further values by name, such as the cell `x` and `y` of every member.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -86,7 +86,7 @@ class ConsumerElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import ConsumerElement
-        >>> ConsumerElement('consumers', ethics=0.5, size=4).size
+        >>> ConsumerElement('consumers', ethics=0.5, n_members=4).size
         4
     """
 
@@ -104,10 +104,10 @@ class ConsumerElement(Element):
         price_weight: Annotated[object, RealSet.closed_open(0, oo)] = 5.0,
         social_weight: Annotated[object, RealSet.closed_open(0, oo)] = 2.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.fair = fair
         self.ethics = ethics
         self.budget = budget
@@ -174,7 +174,7 @@ class FairFoodSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import FairFoodSystem
-        >>> FairFoodSystem(5, 4).prepare().system_.elements[0].size
+        >>> FairFoodSystem(5, 4).prepare().system_.elements[0].n_members
         20
     """
 
@@ -245,7 +245,7 @@ class FairFoodSystem(BaseSystem):
             price_weight=self.price_weight,
             social_weight=self.social_weight,
             values={'x': x, 'y': y},
-            size=size,
+            n_members=size,
             space=space,
         )
         choice = ChoiceInteraction(

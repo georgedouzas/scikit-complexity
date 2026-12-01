@@ -294,7 +294,7 @@ def test_reduction_within_a_radius_matches_a_direct_search(boundary, center, bac
     side, radius = 4.0, 0.9
     positions, values, _ = _scattered(80, side, 3)
     space = ContinuousSpace(extent=(side, side), boundary=boundary)
-    group = Element('g', values={'out': 0.0, 'w': values, 'x': positions}, size=80, space=space)
+    group = Element('g', values={'out': 0.0, 'w': values, 'x': positions}, n_members=80, space=space)
     system = _reducing(group, over=Neighborhood('radius', {'radius': radius, 'center': center}))
     difference = positions[:, None, :] - positions[None, :, :]
     if boundary == 'periodic':
@@ -311,7 +311,7 @@ def test_reduction_over_the_nearest_members_matches_a_direct_search(boundary, ba
     side, k = 5.0, 6
     positions, values, _ = _scattered(70, side, 4)
     space = ContinuousSpace(extent=(side, side), boundary=boundary)
-    group = Element('g', values={'out': 0.0, 'w': values, 'x': positions}, size=70, space=space)
+    group = Element('g', values={'out': 0.0, 'w': values, 'x': positions}, n_members=70, space=space)
     system = _reducing(group, over=Neighborhood('nearest', {'k': k}), reduce='mean')
     difference = positions[:, None, :] - positions[None, :, :]
     if boundary == 'periodic':
@@ -330,7 +330,7 @@ def test_reduction_inside_a_cone_keeps_the_members_ahead(backend):
     over = Neighborhood('radius', {'radius': radius, 'angle': angle, 'direction': 'phi'})
     space = ContinuousSpace(extent=(side, side), boundary='periodic')
     given = {'out': 0.0, 'w': values, 'x': positions, 'phi': headings}
-    system = _reducing(Element('g', values=given, size=90, space=space), over=over, reduce='count')
+    system = _reducing(Element('g', values=given, n_members=90, space=space), over=over, reduce='count')
     direction = -_minimum_image(positions[:, None, :] - positions[None, :, :], side)
     distances = np.linalg.norm(direction, axis=2)
     heading = np.stack([np.cos(headings), np.sin(headings)], axis=1)
@@ -356,14 +356,14 @@ def test_neighbour_positions_are_read_by_minimum_image(backend):
 
     positions = np.array([[0.2, 0.5], [9.9, 0.5]])
     space = ContinuousSpace(extent=(10.0, 10.0), boundary='periodic')
-    group = Element('g', values={'out': 0.0, 'x': positions}, size=2, space=space)
+    group = Element('g', values={'out': 0.0, 'x': positions}, n_members=2, space=space)
     assert np.allclose(_outputs(_one_off(group, reading), backend), [-0.3, 0.3], atol=1e-12)
 
 
 def test_neighbourhood_reads_a_place_from_a_value_named_after_an_axis():
     """Test that a vector value not named after an axis gives a neighbourhood no position to measure from."""
     given = {'out': 0.0, 'w': 0.0, 'r': np.zeros((2, 2))}
-    group = Element('g', values=given, size=2, space=ContinuousSpace(extent=(10.0, 10.0)))
+    group = Element('g', values=given, n_members=2, space=ContinuousSpace(extent=(10.0, 10.0)))
     with pytest.raises(ValidationError, match='position'):
         PassCompiler().prepare(_reducing(group, over=Neighborhood('radius', {'radius': 1.0}))).apply()
 
@@ -411,14 +411,14 @@ def test_validate_reports_a_metric_neighbourhood_on_a_network():
 def test_validate_reports_a_network_neighbourhood_in_a_continuous_space():
     """Test that a reduction over the neighbours of the space in a continuous space has a law-space issue."""
     given = {'out': 0.0, 'w': 0.0, 'x': np.zeros((5, 2))}
-    system = _reducing(Element('g', values=given, size=5, space=ContinuousSpace(extent=(2.0, 2.0))))
+    system = _reducing(Element('g', values=given, n_members=5, space=ContinuousSpace(extent=(2.0, 2.0))))
     assert [issue.code for issue in PassCompiler().prepare(system).report_.issues] == ['law-space']
 
 
 def test_validate_reports_a_cone_without_a_heading():
     """Test that a cone over members without a velocity or heading state has a law-domain issue."""
     given = {'out': 0.0, 'w': 0.0, 'x': np.zeros((5, 2))}
-    group = Element('g', values=given, size=5, space=ContinuousSpace(extent=(2.0, 2.0)))
+    group = Element('g', values=given, n_members=5, space=ContinuousSpace(extent=(2.0, 2.0)))
     issues = (
         PassCompiler()
         .prepare(_reducing(group, over=Neighborhood('radius', {'radius': 1.0, 'angle': 1.0})))
@@ -431,7 +431,7 @@ def test_validate_reports_a_cone_without_a_heading():
 def test_validate_accepts_a_cone_along_the_velocity():
     """Test that a cone reads the velocity `x'` of a moving position as the heading of every member."""
     given = {'out': 0.0, 'w': 0.0, 'x': np.zeros((5, 2)), "x'": np.zeros((5, 2))}
-    group = Element('g', values=given, size=5, space=ContinuousSpace(extent=(2.0, 2.0)))
+    group = Element('g', values=given, n_members=5, space=ContinuousSpace(extent=(2.0, 2.0)))
     over = Neighborhood('radius', {'radius': 1.0, 'angle': 1.0})
     system = _one_off(group, lambda s: [RateLaw(s.target.out, neighbors(s.target.other.w, neighborhood=over))])
     assert PassCompiler().prepare(system).report_.ok
@@ -494,10 +494,10 @@ class MoverElement(Element):
         theta: Annotated[object, Period(2 * pi)] = 0.0,
         v0: object = 0.03,
         eta: object = 0.1,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.theta = theta
         self.v0 = v0
@@ -531,7 +531,7 @@ def _vicsek(backend, size=400, side=5.0):
     rng = np.random.default_rng(3)
     space = ContinuousSpace(extent=(side, side), boundary='periodic')
     x, theta = rng.uniform(0, side, (size, 2)), rng.uniform(-math.pi, math.pi, size)
-    movers = MoverElement('movers', x=x, theta=theta, size=size, space=space)
+    movers = MoverElement('movers', x=x, theta=theta, n_members=size, space=space)
     return _one_off(movers, _move, backend=backend)
 
 
@@ -584,7 +584,7 @@ def _pairwise_expected(name, values):
 def _pairwise_drift(values, reduction, backend):
     """Return the rate of every member of a group whose rate is a reduction over the group."""
     system = System(
-        elements=[Element('g', values={'x': np.asarray(values, dtype=float)}, size=len(values))],
+        elements=[Element('g', values={'x': np.asarray(values, dtype=float)}, n_members=len(values))],
         interactions=[PairwiseInteraction('pairs', group='g', reduction=reduction)],
     )
     problem = PassCompiler(backend=backend).prepare(system).apply().problem_
@@ -656,7 +656,7 @@ def test_argmax_returns_the_strategy_of_the_neighbour_with_the_largest_payoff(sp
 
 def _keyed_drift(values, keys, reduction, backend):
     """Return the rate of every member of a group of keyed members whose rate is a reduction over the group."""
-    group = Element('g', values={'x': np.asarray(values), 'k': np.asarray(keys)}, size=len(values))
+    group = Element('g', values={'x': np.asarray(values), 'k': np.asarray(keys)}, n_members=len(values))
     system = System(elements=[group], interactions=[PairwiseInteraction('pairs', group='g', reduction=reduction)])
     problem = PassCompiler(backend=backend).prepare(system).apply().problem_
     return problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_parameters), 'g.x')
@@ -893,7 +893,7 @@ class NeighbourSetInteraction(Interaction):
 
 def _neighbour_sets(positions, term, space, radius=1.5, backend=None):
     """Return the system of members at positions whose rate of `w` is a reduction over neighbour hyperedges."""
-    group = Element('g', values={'x': positions, 'w': 0.0}, size=len(positions), space=space)
+    group = Element('g', values={'x': positions, 'w': 0.0}, n_members=len(positions), space=space)
     interaction = NeighbourSetInteraction('sets', target='g', term=term, radius=radius)
     return System(elements=[group], interactions=[interaction], backend=backend or 'auto')
 
@@ -953,7 +953,7 @@ def _drift_and_count(s):
 def test_neighbour_hyperedges_follow_a_neighbour_that_leaves(backend):
     """Test that the three-body term of a member is 0 from the step after one of its two neighbours left."""
     values = {'x': np.array([[5.0, 5.0], [5.4, 5.0], [4.5, 5.0]]), 'w': 0.0, 'speed': [0.0, 0.0, -0.2]}
-    group = Element('g', values=values, size=3, space=ContinuousSpace(extent=(10.0, 10.0)))
+    group = Element('g', values=values, n_members=3, space=ContinuousSpace(extent=(10.0, 10.0)))
     trajectory = _one_off(group, _drift_and_count, backend=backend).prepare().simulate(until=6, dt=1.0)
     distance = 5.0 - trajectory.get_values('g.x')[:, 2, 0]
     left = int(np.argmax(distance > 1.0))
@@ -1002,7 +1002,7 @@ class LogPartitionInteraction(Interaction):
 def test_log_sum_exp_large_values(backend: type) -> None:
     """Test that values of order 10^4 over 1000 members give the largest value plus at most `ln 1000`."""
     values = np.random.default_rng(0).uniform(1e4, 2e4, 1000)
-    group = Element('energies', values={'energy': values}, size=1000)
+    group = Element('energies', values={'energy': values}, n_members=1000)
     reader = LogPartitionInteraction('reader', target='reduced', energies='energies')
     reduced = Element('reduced', values={'value': 0.0})
     system = System(elements=[group, reduced], interactions=[reader], backend=backend())
@@ -1050,7 +1050,7 @@ def _random_levels(temperature: float = 1.0, random_state: int = 0) -> System:
     """Return 2^20 quenched Gaussian energies of variance N/2 and their Boltzmann sums at a temperature."""
     n_spins = 20
     energies = np.random.default_rng(random_state).normal(0.0, np.sqrt(n_spins / 2), 2**n_spins)
-    levels = Element('levels', values={'energy': energies}, size=2**n_spins)
+    levels = Element('levels', values={'energy': energies}, n_members=2**n_spins)
     sums = Element('sums', values={'log_partition': 0.0, 'energy': 0.0, 'entropy': 0.0})
     reader = BoltzmannInteraction('reader', target='sums', levels='levels', n_spins=n_spins, temperature=temperature)
     return System(elements=[levels, sums], interactions=[reader])

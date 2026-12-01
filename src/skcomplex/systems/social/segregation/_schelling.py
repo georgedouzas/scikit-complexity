@@ -45,13 +45,13 @@ class ResidentElement(Element):
         threshold:
             The smallest share of neighbours of the same kind that keeps a resident in place.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.social.segregation import ResidentElement
-        >>> group = ResidentElement('residents', kind=1.0, size=10)
-        >>> group.label, group.size
+        >>> group = ResidentElement('residents', kind=1.0, n_members=10)
+        >>> group.label, group.n_members
         ('residents', 10)
     """
 
@@ -63,9 +63,9 @@ class ResidentElement(Element):
         *,
         kind: Annotated[object, NN] = 0.0,
         threshold: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.kind = kind
         self.threshold = threshold
 
@@ -214,7 +214,7 @@ class SchellingSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.segregation import SchellingSystem
-        >>> SchellingSystem(10, 10, density=0.5).prepare().system_.elements[0].size
+        >>> SchellingSystem(10, 10, density=0.5).prepare().system_.elements[0].n_members
         50
     """
 
@@ -252,7 +252,7 @@ class SchellingSystem(BaseSystem):
         rng = np.random.default_rng(self.random_state)
         size = int(self.width * self.height * self.density)
         kinds = (rng.random(size) < self.minority).astype(float)
-        residents = ResidentElement('residents', kind=kinds, threshold=self.threshold, size=size)
+        residents = ResidentElement('residents', kind=kinds, threshold=self.threshold, n_members=size)
         self.system_ = System(
             self.label,
             elements=[residents],

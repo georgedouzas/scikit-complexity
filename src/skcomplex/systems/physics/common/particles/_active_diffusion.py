@@ -47,7 +47,7 @@ class ActiveDiffusionInteraction(Interaction):
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.common.particles import ActiveDiffusionInteraction, ActiveParticleElement
         >>> plane = ContinuousSpace(n_dim=2)
-        >>> swimmers = ActiveParticleElement('swimmers', x=np.zeros((4000, 2)), size=4000, space=plane)
+        >>> swimmers = ActiveParticleElement('swimmers', x=np.zeros((4000, 2)), n_members=4000, space=plane)
         >>> diffusion = ActiveDiffusionInteraction('diffusion', target='swimmers', D_r=0.5)
         >>> solver = SDESolver(dt=0.1)
         >>> system = System(elements=[swimmers], interactions=[diffusion], solver=solver, random_state=0)

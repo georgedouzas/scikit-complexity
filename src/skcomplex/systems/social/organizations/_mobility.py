@@ -55,7 +55,7 @@ class ExplorerElement(Element):
         level:
             The level-distance of the last displacement in a hierarchy of containers, 0 without one.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
@@ -72,9 +72,9 @@ class ExplorerElement(Element):
         y: object = 0.0,
         distinct: Annotated[object, NN] = 1.0,
         level: Annotated[object, NN] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
         self.y = y
         self.distinct = distinct
@@ -380,7 +380,7 @@ class ExplorationPreferentialReturnSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.organizations import ExplorationPreferentialReturnSystem
-        >>> ExplorationPreferentialReturnSystem(3).prepare().system_.elements[0].size
+        >>> ExplorationPreferentialReturnSystem(3).prepare().system_.elements[0].n_members
         3
     """
 
@@ -411,7 +411,7 @@ class ExplorationPreferentialReturnSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        individuals = ExplorerElement('individuals', size=self.n_individuals)
+        individuals = ExplorerElement('individuals', n_members=self.n_individuals)
         displacement = ExplorationInteraction(
             'displacement',
             target='individuals',
@@ -470,7 +470,7 @@ class ContainerMobilitySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.organizations import ContainerMobilitySystem
-        >>> ContainerMobilitySystem(3).prepare().system_.elements[0].size
+        >>> ContainerMobilitySystem(3).prepare().system_.elements[0].n_members
         3
     """
 
@@ -501,7 +501,7 @@ class ContainerMobilitySystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        individuals = ExplorerElement('individuals', size=self.n_individuals)
+        individuals = ExplorerElement('individuals', n_members=self.n_individuals)
         displacement = ContainerMobilityInteraction(
             'displacement',
             target='individuals',

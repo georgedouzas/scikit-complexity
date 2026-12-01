@@ -71,12 +71,12 @@ class ZeroIntelligenceBuyerElement(Element):
         constrained:
             One when the buyer never bids above its value, zero otherwise.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.markets import ZeroIntelligenceBuyerElement
-        >>> ZeroIntelligenceBuyerElement('buyers', value=100.0, size=5).size
+        >>> ZeroIntelligenceBuyerElement('buyers', value=100.0, n_members=5).size
         5
     """
 
@@ -90,9 +90,9 @@ class ZeroIntelligenceBuyerElement(Element):
         profit: object = 0.0,
         ceiling: Annotated[object, RealSet.open(0, oo)] = 200.0,
         constrained: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.value = value
         self.bid = bid
         self.demand = demand
@@ -144,12 +144,12 @@ class ZeroIntelligenceSellerElement(Element):
         constrained:
             One when the seller never asks below its cost, zero otherwise.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.markets import ZeroIntelligenceSellerElement
-        >>> ZeroIntelligenceSellerElement('sellers', value=50.0, size=5).size
+        >>> ZeroIntelligenceSellerElement('sellers', value=50.0, n_members=5).size
         5
     """
 
@@ -163,9 +163,9 @@ class ZeroIntelligenceSellerElement(Element):
         profit: object = 0.0,
         ceiling: Annotated[object, RealSet.open(0, oo)] = 200.0,
         constrained: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.value = value
         self.ask = ask
         self.supply = supply
@@ -357,7 +357,7 @@ class DoubleAuctionSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import DoubleAuctionSystem
-        >>> [group.size for group in DoubleAuctionSystem(10, 8).prepare().system_.elements]
+        >>> [group.n_members for group in DoubleAuctionSystem(10, 8).prepare().system_.elements]
         [10, 8]
     """
 
@@ -412,14 +412,14 @@ class DoubleAuctionSystem(BaseSystem):
             value=values,
             ceiling=self.ceiling,
             constrained=limit,
-            size=self.n_buyers,
+            n_members=self.n_buyers,
         )
         sellers = ZeroIntelligenceSellerElement(
             'sellers',
             value=costs,
             ceiling=self.ceiling,
             constrained=limit,
-            size=self.n_sellers,
+            n_members=self.n_sellers,
         )
         market = MatchingInteraction[SystemView](
             'auction',

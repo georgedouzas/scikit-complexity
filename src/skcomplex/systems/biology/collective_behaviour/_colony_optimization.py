@@ -53,7 +53,7 @@ class TrailSegmentElement(Element):
         passable:
             1 while the segment can be walked and 0 once it is cut.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
@@ -68,9 +68,9 @@ class TrailSegmentElement(Element):
         *,
         tau: Annotated[float | Array, RealSet.closed_open(0, oo)] = 1.0,
         passable: Annotated[float | Array, FiniteEnumeratedSet([0, 1])] = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.tau = tau
         self.passable = passable
 
@@ -388,7 +388,7 @@ class AntColonyOptimizationSystem(BaseSystem):
         lengths = [float(np.linalg.norm(points[a] - points[b])) for a, b in edges]
         start = int(np.argmin(np.linalg.norm(points, axis=1)))
         target = int(np.argmin(np.linalg.norm(points - 1.0, axis=1)))
-        roads = TrailSegmentElement('roads', size=len(edges))
+        roads = TrailSegmentElement('roads', n_members=len(edges))
         search = ColonySearchInteraction(
             'search',
             segments='roads',

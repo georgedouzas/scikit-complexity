@@ -52,7 +52,7 @@ class TypedWordElement(Element):
         code:
             The word as a number, its letters `k_1, ..., k_L` from 0 read as the digits `k_i + 1` of base `letters`.
 
-        size:
+        n_members:
             The number of words, or `None` for one.
 
     Examples:
@@ -68,9 +68,9 @@ class TypedWordElement(Element):
         count: Annotated[object, NN] = 1.0,
         length: Annotated[object, NN] = 1.0,
         code: Annotated[object, NN] = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.count = count
         self.length = length
         self.code = code
@@ -207,7 +207,7 @@ class RandomTypewritingSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.language import RandomTypewritingSystem
-        >>> RandomTypewritingSystem().prepare().system_.elements[0].size
+        >>> RandomTypewritingSystem().prepare().system_.elements[0].n_members
         1
     """
 
@@ -238,7 +238,7 @@ class RandomTypewritingSystem(BaseSystem):
         code, length = 0, 0
         while length == 0 or rng.random() >= self.space:
             code, length = code * self.letters + int(rng.integers(self.letters)) + 1, length + 1
-        words = TypedWordElement('words', count=1.0, length=float(length), code=float(code), size=1)
+        words = TypedWordElement('words', count=1.0, length=float(length), code=float(code), n_members=1)
         typing = TypingInteraction(
             'typing',
             target='words',

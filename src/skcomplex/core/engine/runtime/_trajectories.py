@@ -204,7 +204,7 @@ class TrajectoryResult:
             >>> from skcomplex.systems.mathematics.dynamical_systems import LogisticMapInteraction
             >>> logistic = LogisticMapInteraction('logistic', target='map')
             >>> single = System(elements=[Element('map', values={'x': 0.2, 'r': 3.7})], interactions=[logistic])
-            >>> maps = Element('map', values={'x': [0.1, 0.2, 0.3], 'r': 3.7}, size=3)
+            >>> maps = Element('map', values={'x': [0.1, 0.2, 0.3], 'r': 3.7}, n_members=3)
             >>> trajectory = System(elements=[maps], interactions=[logistic]).prepare().simulate(2, dt=1)
             >>> trajectory.get_member(1, single.prepare()).get_values('map.x').round(3).tolist()
             [0.2, 0.592, 0.894]

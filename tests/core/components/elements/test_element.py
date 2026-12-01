@@ -164,7 +164,7 @@ def test_agent_state_named_like_view_raises_error():
         """Set the value the rule changes, so that it is a state."""
         agent.alive = agent.alive
 
-    settlers = Element('settlers', values={'alive': 0.0}, size=2)
+    settlers = Element('settlers', values={'alive': 0.0}, n_members=2)
     with pytest.raises(LabelError, match=r'settlers declare the variables alive,.*reserved'):
         _system(settlers, lambda s: [UpdateLaw(s.target, stay)]).prepare()
 
@@ -207,32 +207,32 @@ def test_jump_increment_symbol_is_rejected():
 
 
 class _TableElement(Element):
-    """Billiard table that wrongly stores its half side under the reserved name `size`."""
+    """Billiard table that wrongly stores its half side under the reserved name `n_members`."""
 
-    def __init__(self, label: str, size: float = 1.5) -> None:
+    def __init__(self, label: str, n_members: float = 1.5) -> None:
         super().__init__(label)
-        self.size = size
+        self.n_members = n_members
 
 
 @pytest.mark.parametrize(
     ('element', 'name'),
     [
-        (_TableElement('table'), 'size'),
-        (Element('gas', values={'x': 1.0}, size=0), 'size'),
+        (_TableElement('table'), 'n_members'),
+        (Element('gas', values={'x': 1.0}, n_members=0), 'n_members'),
         (Element('ball', values=[('x', 1.0)]), 'values'),
         (Element('plate', values={'u': 0.0}, space='lattice'), 'space'),
     ],
 )
 def test_prepare_rejects_a_reserved_name_used_for_a_value(element, name):
     """Test that a reserved name holding something else than its setting raises an error naming the reserved names."""
-    with pytest.raises(ValidationError, match=rf"has {name} = .*label, size, space, values, on are reserved"):
+    with pytest.raises(ValidationError, match=rf"has {name} = .*label, n_members, space, values, on are reserved"):
         element.prepare()
 
 
-def test_prepare_accepts_a_size_counted_by_numpy():
-    """Test that a number of members computed with NumPy, such as the side of a grid squared, is a size."""
+def test_prepare_accepts_a_number_of_members_counted_by_numpy():
+    """Test that a number of members computed with NumPy, such as the side of a grid squared, is a number of members."""
     side = np.int64(5)
-    assert Element('namers', values={'words': 0.0}, size=side**2).prepare().size == 25
+    assert Element('namers', values={'words': 0.0}, n_members=side**2).prepare().n_members == 25
 
 
 @pytest.mark.parametrize(
@@ -266,7 +266,7 @@ def test_prepare_rejects_a_value_of_its_own_named_on():
             super().__init__(label)
             self.on = on
 
-    with pytest.raises(ValidationError, match=r'label, size, space, values, on are reserved, so rename a value'):
+    with pytest.raises(ValidationError, match=r'label, n_members, space, values, on are reserved, so rename a value'):
         SwitchElement('switch', on=0.0).prepare()
 
 

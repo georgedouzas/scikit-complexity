@@ -41,9 +41,9 @@ class UnitElement(Element):
         label: str,
         *,
         x: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
 
 
@@ -56,9 +56,9 @@ class PhaseElement(Element):
         *,
         theta: Annotated[object, Period(2 * math.pi)] = 0.0,
         omega: object = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.theta = theta
         self.omega = omega
 
@@ -184,7 +184,7 @@ def _group_of(laws, size=10, values=None):
     """Return a system of one group of units whose laws, a function of the namespace of the group, read reductions."""
     values = RNG.normal(size=size) if values is None else np.asarray(values, dtype=float)
     interaction = Interaction('laws', roles={'target': 'units'}, laws=lambda s: laws(s.target))
-    return System(elements=[UnitElement('units', x=values, size=size)], interactions=[interaction]), values
+    return System(elements=[UnitElement('units', x=values, n_members=size)], interactions=[interaction]), values
 
 
 def _rates(system, backend=NumpyBackend):
@@ -226,7 +226,7 @@ class MeanFieldInteraction(Interaction):
 def _kuramoto(size, *, observables=False):
     """Return a mean-field Kuramoto group, coupled through reductions or through observables."""
     theta, omega = RNG.uniform(0, 2 * math.pi, size), RNG.normal(size=size)
-    oscillators = PhaseElement('oscillators', theta=theta, omega=omega, size=size)
+    oscillators = PhaseElement('oscillators', theta=theta, omega=omega, n_members=size)
     coupling = (
         MeanCouplingInteraction('coupling', target='oscillators', X='X', Y='Y', K=2.0)
         if observables
@@ -254,12 +254,12 @@ def test_instantaneous_mean_in_interaction():
     class NeuronElement(Element):
         """Neuron element."""
 
-        def __init__(self, label: str, *, theta: Annotated[object, Period(2 * math.pi)] = 0.0, size=None) -> None:
-            super().__init__(label, size=size)
+        def __init__(self, label: str, *, theta: Annotated[object, Period(2 * math.pi)] = 0.0, n_members=None) -> None:
+            super().__init__(label, n_members=n_members)
             self.theta = theta
 
     system = System(
-        elements=[NeuronElement('neurons', theta=theta, size=40)],
+        elements=[NeuronElement('neurons', theta=theta, n_members=40)],
         interactions=[MeanPulseInteraction('pulses', neurons='neurons')],
     )
     problem = system.prepare()._problem
@@ -278,7 +278,7 @@ def test_maximum_drives_single_element(largest, drive):
     values = np.linspace(-1.0, largest, 8)
     system = System(
         elements=[
-            UnitElement('oscillators', x=values, size=8),
+            UnitElement('oscillators', x=values, n_members=8),
             InhibitorElement('inhibitor'),
         ],
         interactions=[DriveInteraction('drive', inhibitor='inhibitor', oscillators='oscillators')],
@@ -385,8 +385,8 @@ def test_two_groups_in_one_reduction():
 
     system = System(
         elements=[
-            UnitElement('prey', size=3),
-            UnitElement('predators', size=3),
+            UnitElement('prey', n_members=3),
+            UnitElement('predators', n_members=3),
             UnitElement('target'),
         ],
         interactions=[PredationInteraction('predation', prey='prey', predators='predators', target='target')],
@@ -421,8 +421,8 @@ def test_interaction_reads_second_group_through_reductions():
     first, second = RNG.normal(size=4), RNG.normal(size=6)
     system = System(
         elements=[
-            UnitElement('first', x=first, size=4),
-            UnitElement('second', x=second, size=6),
+            UnitElement('first', x=first, n_members=4),
+            UnitElement('second', x=second, n_members=6),
         ],
         interactions=[
             SourceMeanInteraction('coupling', target='first', source='second'),
@@ -450,7 +450,7 @@ def test_kuramoto_through_observables(backend):
 def test_callable_observable_in_same_partition():
     """Test that a law reading a callable observable of its own partition is rejected."""
     system = System(
-        elements=[UnitElement('herd', size=3), UnitElement('soil')],
+        elements=[UnitElement('herd', n_members=3), UnitElement('soil')],
         interactions=[ReaderInteraction('reader', target='soil', source='spread')],
     )
     with pytest.raises(ValidationError, match=r'spread.*symbolically.*another'):
@@ -460,7 +460,7 @@ def test_callable_observable_in_same_partition():
 def test_observable_read_in_its_own_partition():
     """Test that the value a law reads equals the recorded observable at every frame."""
 
-    savers = Element('savers', values={'W': RNG.uniform(1, 2, 5), 'r': RNG.uniform(0, 0.2, 5)}, size=5)
+    savers = Element('savers', values={'W': RNG.uniform(1, 2, 5), 'r': RNG.uniform(0, 0.2, 5)}, n_members=5)
     saving = Interaction(
         'saving',
         roles={'target': 'savers'},
@@ -598,7 +598,7 @@ def _shared(share, values):
             self.laws_ = [RateLaw(s.cells.x, share(s))]
 
     return System(
-        elements=[UnitElement('units', x=values, size=len(values))],
+        elements=[UnitElement('units', x=values, n_members=len(values))],
         interactions=[ShareInteraction('share', cells='units')],
     )
 

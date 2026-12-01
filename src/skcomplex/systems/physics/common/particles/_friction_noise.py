@@ -39,7 +39,7 @@ class FrictionNoiseInteraction(Interaction):
         >>> from skcomplex.core.engine.solvers import SDESolver
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.common.particles import FrictionNoiseInteraction
-        >>> beads = Element('beads', values={'x': 0.0, 'gamma': 2.0}, size=4000)
+        >>> beads = Element('beads', values={'x': 0.0, 'gamma': 2.0}, n_members=4000)
         >>> bath = FrictionNoiseInteraction('bath', target='beads', temperature=1.0)
         >>> solver = SDESolver(dt=0.1)
         >>> system = System(elements=[beads], interactions=[bath], solver=solver, random_state=0).prepare()

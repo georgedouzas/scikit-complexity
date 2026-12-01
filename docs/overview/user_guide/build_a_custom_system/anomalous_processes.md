@@ -11,7 +11,7 @@ This section draws from any distribution of `scipy.stats`, such as a Lévy stabl
 `draw(name, distribution, **parameters)` takes the name of the distribution, such as `'pareto'`, `'lomax'`,
 `'expon'`, `'beta'`, or `'levy_stable'`, with its shape parameters, `loc`, and `scale` as keywords.
 
-Here 100 fliers, an [`Element`](../core_components/elements.md#element) with `size=100`, each take a step drawn
+Here 100 fliers, an [`Element`](../core_components/elements.md#element) with `n_members=100`, each take a step drawn
 from a symmetric stable law of index 1.5 on every step, through an
 [`UpdateLaw`](../core_components/laws.md#updatelaw) of a one-off interaction.
 
@@ -28,7 +28,7 @@ def fly(s):
     return [UpdateLaw(x, x + draw('jump', 'levy_stable', alpha=1.5, beta=0.0))]
 
 
-fliers = Element('fliers', values={'x': 0.0}, size=100)
+fliers = Element('fliers', values={'x': 0.0}, n_members=100)
 system = System(elements=[fliers], interactions=[Interaction('flight', roles={'target': 'fliers'}, laws=fly)], random_state=0)
 flight = system.prepare().simulate(until=20, dt=1.0)
 flight.get_values('fliers.x').shape
@@ -84,7 +84,7 @@ class Trapping(Interaction):
         self.laws_ = [JumpLaw(waiting=waiting, reset={x: x + draw('jump', 'norm', loc=0, scale=1)}, label='jumps')]
 
 
-walkers = Element('walkers', values={'x': 0.0}, size=1000)
+walkers = Element('walkers', values={'x': 0.0}, n_members=1000)
 system = System(elements=[walkers], interactions=[Trapping('trapping', target='walkers')], random_state=0).prepare()
 walk = system.simulate(until=1000, dt=100.0)
 system.form_, bool(walk.get_values('jumps.renewals')[-1] > 1000)
@@ -126,7 +126,7 @@ from skcomplex.core.components.laws import NoiseLaw
 from skcomplex.core.engine.solvers import FractionalEulerMaruyamaSolver
 from skcomplex.core.systems import System
 
-walkers = Element('walkers', values={'x': 0.0}, size=500)
+walkers = Element('walkers', values={'x': 0.0}, n_members=500)
 roughness = Interaction('roughness', roles={'target': 'walkers'}, laws=lambda s: [NoiseLaw(s.target.x, 1, hurst=0.3)])
 system = System(elements=[walkers], interactions=[roughness], solver=FractionalEulerMaruyamaSolver(dt=0.01), random_state=0)
 rough = system.prepare().simulate(until=1, dt=0.1)

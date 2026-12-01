@@ -164,7 +164,7 @@ class ForagerElement(Element):
         values:
             Further values by name, such as the cells `x` and `y` of the animals.
 
-        size:
+        n_members:
             The number of animals, or `None` for one.
 
         space:
@@ -172,7 +172,7 @@ class ForagerElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import StigmergicPreyElement
-        >>> StigmergicPreyElement('prey', size=10).size
+        >>> StigmergicPreyElement('prey', n_members=10).size
         10
     """
 
@@ -194,10 +194,10 @@ class ForagerElement(Element):
         communication: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         emotions: Annotated[float, FiniteEnumeratedSet([0, 1])] = 1.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.age = age
         self.hunger = hunger
         self.happiness = happiness
@@ -328,7 +328,7 @@ class StigmergicPreyElement(ForagerElement):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import StigmergicPreyElement
-        >>> StigmergicPreyElement('sheep', size=40).size
+        >>> StigmergicPreyElement('sheep', n_members=40).size
         40
     """
 
@@ -362,7 +362,7 @@ class PlantElement(Element):
         values:
             Further values by name, such as the cells `x` and `y` of the plants.
 
-        size:
+        n_members:
             The number of plants, or `None` for one.
 
         space:
@@ -370,7 +370,7 @@ class PlantElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import PlantElement
-        >>> PlantElement('plants', size=100).size
+        >>> PlantElement('plants', n_members=100).size
         100
     """
 
@@ -383,10 +383,10 @@ class PlantElement(Element):
         age: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.0,
         maturity: Annotated[float, RealSet.open(0, oo)] = 4.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.age = age
         self.maturity = maturity
 
@@ -816,7 +816,7 @@ class StigmergicPredatorPreySystem(BaseSystem):
                 PLANTS,
                 age=rng.integers(0, 4, self.plants).astype(float),
                 values=self._get_cells(plant_cells),
-                size=self.plants,
+                n_members=self.plants,
                 space=grid,
             ),
             StigmergicPreyElement(
@@ -824,7 +824,7 @@ class StigmergicPredatorPreySystem(BaseSystem):
                 emotions=flag,
                 **PREY_TRAITS,
                 values=self._get_cells(prey_cells),
-                size=self.prey,
+                n_members=self.prey,
                 space=grid,
             ),
             StigmergicPredatorElement(
@@ -832,7 +832,7 @@ class StigmergicPredatorPreySystem(BaseSystem):
                 emotions=flag,
                 **PREDATOR_TRAITS,
                 values=self._get_cells(predator_cells),
-                size=self.predators,
+                n_members=self.predators,
                 space=grid,
             ),
         ]

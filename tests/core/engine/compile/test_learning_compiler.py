@@ -93,7 +93,7 @@ def test_not_differentiable():
     """Test that a nested system holding a law given as a Python callable cannot be differentiated."""
     net = System(
         'net',
-        elements=[HoldingElement('cells', size=2)],
+        elements=[HoldingElement('cells', n_members=2)],
         interactions=[CallableGrowthInteraction('growth', target='cells')],
     )
     data = {'values': {'growth.r': np.zeros((2, 3))}}

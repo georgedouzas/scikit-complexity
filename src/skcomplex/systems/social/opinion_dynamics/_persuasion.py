@@ -51,13 +51,13 @@ class PersuaderElement(Element):
         opinion:
             The initial opinion, 0 or 1.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import PersuaderElement
-        >>> group = PersuaderElement('people', opinion=1.0, size=10)
-        >>> group.label, type(group).__name__, group.size
+        >>> group = PersuaderElement('people', opinion=1.0, n_members=10)
+        >>> group.label, type(group).__name__, group.n_members
         ('people', 'PersuaderElement', 10)
     """
 
@@ -68,9 +68,9 @@ class PersuaderElement(Element):
         label: str,
         *,
         opinion: Annotated[object, NN] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.opinion = opinion
 
 
@@ -93,13 +93,13 @@ class CitizenElement(Element):
         opinion:
             The initial opinion, 0 or 1.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import CitizenElement
-        >>> group = CitizenElement('citizens', opinion=1.0, size=10)
-        >>> group.label, type(group).__name__, group.size
+        >>> group = CitizenElement('citizens', opinion=1.0, n_members=10)
+        >>> group.label, type(group).__name__, group.n_members
         ('citizens', 'CitizenElement', 10)
     """
 
@@ -108,9 +108,9 @@ class CitizenElement(Element):
         label: str,
         *,
         opinion: Annotated[object, NN] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.opinion = opinion
 
 
@@ -158,7 +158,7 @@ class InfluenceeElement(Element):
         y:
             The row of the cell of the agent on a lattice, one per agent or shared.
 
-        size:
+        n_members:
             The number of agents, or `None` for one.
 
         space:
@@ -166,8 +166,8 @@ class InfluenceeElement(Element):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import InfluenceeElement
-        >>> group = InfluenceeElement('people', opinion=-1.0, size=4)
-        >>> group.label, type(group).__name__, group.size
+        >>> group = InfluenceeElement('people', opinion=-1.0, n_members=4)
+        >>> group.label, type(group).__name__, group.n_members
         ('people', 'InfluenceeElement', 4)
     """
 
@@ -184,10 +184,10 @@ class InfluenceeElement(Element):
         noise: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         x: object = 0,
         y: object = 0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.opinion = opinion
         self.persuasiveness = persuasiveness
         self.supportiveness = supportiveness
@@ -435,7 +435,7 @@ class SznajdSystem(BaseSystem):
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.social.opinion_dynamics import SznajdSystem
-        >>> SznajdSystem(nx.cycle_graph(8), random_state=0).prepare().system_.elements[0].size
+        >>> SznajdSystem(nx.cycle_graph(8), random_state=0).prepare().system_.elements[0].n_members
         8
     """
 
@@ -471,7 +471,7 @@ class SznajdSystem(BaseSystem):
         people = PersuaderElement(
             'people',
             opinion=SznajdSystem._get_shares(size, self.share, self.random_state),
-            size=size,
+            n_members=size,
         )
         self.system_ = System(
             self.label,
@@ -521,7 +521,7 @@ class GalamMajoritySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import GalamMajoritySystem
-        >>> GalamMajoritySystem(30, random_state=0).prepare().system_.elements[0].size
+        >>> GalamMajoritySystem(30, random_state=0).prepare().system_.elements[0].n_members
         30
     """
 
@@ -553,7 +553,7 @@ class GalamMajoritySystem(BaseSystem):
         citizens = CitizenElement(
             'citizens',
             opinion=SznajdSystem._get_shares(self.n_agents, self.share, self.random_state),
-            size=self.n_agents,
+            n_members=self.n_agents,
         )
         self.system_ = System(self.label, elements=[citizens], interactions=[self._get_discussions()])
 
@@ -615,7 +615,7 @@ class SocialImpactSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import SocialImpactSystem
-        >>> SocialImpactSystem(4, 5, random_state=0).prepare().system_.elements[0].size
+        >>> SocialImpactSystem(4, 5, random_state=0).prepare().system_.elements[0].n_members
         20
     """
 
@@ -657,7 +657,7 @@ class SocialImpactSystem(BaseSystem):
             noise=self.noise,
             x=np.arange(size) // self.height,
             y=np.arange(size) % self.height,
-            size=size,
+            n_members=size,
             space=LatticeSpace((self.width, self.height), boundary='fixed', capacity=1),
         )
         self.system_ = System(

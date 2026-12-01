@@ -53,7 +53,7 @@ class CohesiveParticleElement(Element):
         theta:
             The initial headings, one per particle or shared.
 
-        size:
+        n_members:
             The number of particles, or `None` for one.
 
         space:
@@ -73,10 +73,10 @@ class CohesiveParticleElement(Element):
         *,
         x: object = (0.0, 0.0),
         theta: Annotated[object, Period(2 * math.pi)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.theta = theta
 
@@ -193,7 +193,7 @@ class NematicParticleElement(Element):
         eta:
             The amplitude of the noise, as a fraction of `pi`.
 
-        size:
+        n_members:
             The number of particles, or `None` for one.
 
         space:
@@ -214,10 +214,10 @@ class NematicParticleElement(Element):
         x: object = (0.0, 0.0),
         theta: Annotated[object, Period(2 * math.pi)] = 0.0,
         eta: object = 0.1,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.theta = theta
         self.eta = eta
@@ -244,7 +244,7 @@ class VicsekParticleElement(Element):
         eta:
             The amplitude of the noise, as a fraction of `pi`.
 
-        size:
+        n_members:
             The number of particles, or `None` for one.
 
         space:
@@ -265,10 +265,10 @@ class VicsekParticleElement(Element):
         x: object = (0.0, 0.0),
         theta: Annotated[object, Period(2 * math.pi)] = 0.0,
         eta: Annotated[object, RealSet.closed_open(0, oo)] = 0.1,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.theta = theta
         self.eta = eta
@@ -490,7 +490,7 @@ class VicsekSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import VicsekSystem
-        >>> VicsekSystem(10).prepare().system_.elements[0].size
+        >>> VicsekSystem(10).prepare().system_.elements[0].n_members
         10
         >>> VicsekSystem(10, neighbors=4).prepare().system_.interactions[1].neighborhood.kind
         'nearest'
@@ -572,7 +572,7 @@ class VicsekSystem(BaseSystem):
             x=rng.uniform(0.0, self.size, (self.n_particles, 2)),
             theta=rng.uniform(-math.pi, math.pi, self.n_particles),
             eta=self.eta,
-            size=self.n_particles,
+            n_members=self.n_particles,
             space=ContinuousSpace(extent=(self.size, self.size), boundary='periodic'),
         )
         alignment = HeadingAlignmentInteraction(
@@ -686,7 +686,7 @@ class GregoireChateSystem(BaseSystem):
             'flock',
             x=x,
             theta=theta,
-            size=self.n_particles,
+            n_members=self.n_particles,
             space=ContinuousSpace(extent=(self.size, self.size), boundary='periodic'),
         )
         cohesion = CohesiveAlignmentInteraction(
@@ -796,7 +796,7 @@ class GinelliNematicsSystem(BaseSystem):
             x=x,
             theta=theta,
             eta=self.eta,
-            size=self.n_particles,
+            n_members=self.n_particles,
             space=ContinuousSpace(extent=(self.size, self.size), boundary='periodic'),
         )
         self.system_ = System(

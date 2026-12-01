@@ -232,7 +232,7 @@ class SwarmalatorsSystem(BaseSystem):
             x=rng.uniform(-1.0, 1.0, (self.n_units, 2)),
             theta=rng.uniform(-np.pi, np.pi, self.n_units),
             omega=0.0,
-            size=self.n_units,
+            n_members=self.n_units,
             space=ContinuousSpace(n_dim=2),
         )
         coupling = SwarmalatorCouplingInteraction(

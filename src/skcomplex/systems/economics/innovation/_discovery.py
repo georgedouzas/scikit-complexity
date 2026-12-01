@@ -65,7 +65,7 @@ class BallElement(Element):
         values:
             Further values by name, such as the node `node` of each member on the network.
 
-        size:
+        n_members:
             The number of balls, or `None` for one.
 
         space:
@@ -85,10 +85,10 @@ class BallElement(Element):
         count: Annotated[object, NN] = 1,
         drawn: Annotated[object, NN] = 0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.color = color
         self.count = count
         self.drawn = drawn
@@ -135,7 +135,7 @@ class UrnElement(Element):
         values:
             Further values by name, such as the node `node` of each member on the network.
 
-        size:
+        n_members:
             The number of urns, or `None` for one.
 
         space:
@@ -157,10 +157,10 @@ class UrnElement(Element):
         rho: Annotated[object, NN] = 4,
         nu: Annotated[object, NN] = 1,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.novelties = novelties
         self.color = color
         self.novel = novel
@@ -321,7 +321,7 @@ class InteractingUrnsNetworkSystem(BaseSystem):
         >>> import networkx as nx
         >>> from skcomplex.systems.economics.innovation import InteractingUrnsNetworkSystem
         >>> system = InteractingUrnsNetworkSystem(nx.path_graph(3), rho=2, nu=1).prepare().system_
-        >>> [element.size for element in system.elements]
+        >>> [element.n_members for element in system.elements]
         [3, 6]
     """
 
@@ -365,10 +365,10 @@ class InteractingUrnsNetworkSystem(BaseSystem):
                     rho=self.rho,
                     nu=self.nu,
                     values={'node': nodes},
-                    size=len(nodes),
+                    n_members=len(nodes),
                     space=space,
                 ),
-                BallElement(BALLS, color=colors, values={'node': places}, size=len(places), space=space),
+                BallElement(BALLS, color=colors, values={'node': places}, n_members=len(places), space=space),
             ],
             interactions=[TriggeringInteraction('triggering')],
             space=space,

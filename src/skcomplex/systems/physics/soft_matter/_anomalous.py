@@ -34,17 +34,17 @@ class ContinuousTimeWalkerElement(Element):
         x:
             The initial position, one row per walker or shared.
 
-        size:
+        n_members:
             The number of walkers, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import ContinuousTimeWalkerElement
-        >>> ContinuousTimeWalkerElement('walkers', x=(1.0, 0.0), size=10).x
+        >>> ContinuousTimeWalkerElement('walkers', x=(1.0, 0.0), n_members=10).x
         (1.0, 0.0)
     """
 
-    def __init__(self, label: str, *, x: object = (0.0, 0.0), size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, *, x: object = (0.0, 0.0), n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.x = x
 
 
@@ -120,17 +120,17 @@ class FractionalWalkerElement(Element):
         x:
             The initial position, one row per walker or shared.
 
-        size:
+        n_members:
             The number of walkers, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import FractionalWalkerElement
-        >>> FractionalWalkerElement('walkers', x=(1.0, 0.0), size=10).x
+        >>> FractionalWalkerElement('walkers', x=(1.0, 0.0), n_members=10).x
         (1.0, 0.0)
     """
 
-    def __init__(self, label: str, *, x: object = (0.0, 0.0), size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, *, x: object = (0.0, 0.0), n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.x = x
 
 
@@ -195,17 +195,17 @@ class LevyFlierElement(Element):
         x:
             The initial position, one row per walker or shared.
 
-        size:
+        n_members:
             The number of walkers, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import LevyFlierElement
-        >>> LevyFlierElement('walkers', x=(1.0, 0.0), size=10).x
+        >>> LevyFlierElement('walkers', x=(1.0, 0.0), n_members=10).x
         (1.0, 0.0)
     """
 
-    def __init__(self, label: str, *, x: object = (0.0, 0.0), size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, *, x: object = (0.0, 0.0), n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.x = x
 
 
@@ -283,17 +283,24 @@ class LevyWalkerElement(Element):
         v:
             The initial velocity, one row per walker or shared.
 
-        size:
+        n_members:
             The number of walkers, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import LevyWalkerElement
-        >>> LevyWalkerElement('walkers', v=(1.0, 0.0), size=10).v
+        >>> LevyWalkerElement('walkers', v=(1.0, 0.0), n_members=10).v
         (1.0, 0.0)
     """
 
-    def __init__(self, label: str, *, x: object = (0.0, 0.0), v: object = (0.0, 0.0), size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(
+        self,
+        label: str,
+        *,
+        x: object = (0.0, 0.0),
+        v: object = (0.0, 0.0),
+        n_members: int | None = None,
+    ) -> None:
+        super().__init__(label, n_members=n_members)
         self.x = x
         self.v = v
 
@@ -379,17 +386,17 @@ class TransientWalkerElement(Element):
         D:
             The initial diffusion coefficient, one per walker or shared.
 
-        size:
+        n_members:
             The number of walkers, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import TransientWalkerElement
-        >>> TransientWalkerElement('walkers', D=0.2, size=10).D
+        >>> TransientWalkerElement('walkers', D=0.2, n_members=10).D
         0.2
     """
 
-    def __init__(self, label: str, *, x: object = (0.0, 0.0), D: object = 0.5, size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, *, x: object = (0.0, 0.0), D: object = 0.5, n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.x = x
         self.D = D
 
@@ -533,7 +540,11 @@ class ContinuousTimeRandomWalkSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        walkers = ContinuousTimeWalkerElement('walkers', x=np.zeros((self.n_walkers, self.n_dim)), size=self.n_walkers)
+        walkers = ContinuousTimeWalkerElement(
+            'walkers',
+            x=np.zeros((self.n_walkers, self.n_dim)),
+            n_members=self.n_walkers,
+        )
         jumps = WaitingJumpInteraction('jumps', target='walkers', alpha=self.alpha, tau0=self.tau0, sigma=self.sigma)
         self.system_ = System(
             self.label,
@@ -630,7 +641,7 @@ class LevyWalkSystem(BaseSystem):
             'walkers',
             x=np.zeros((self.n_walkers, self.n_dim)),
             v=velocities,
-            size=self.n_walkers,
+            n_members=self.n_walkers,
         )
         turns = LevyFlightTimeInteraction(
             'turns',
@@ -729,7 +740,7 @@ class AnnealedTransientTimeMotionSystem(BaseSystem):
             'walkers',
             x=np.zeros((self.n_walkers, self.n_dim)),
             D=coefficients,
-            size=self.n_walkers,
+            n_members=self.n_walkers,
         )
         changes = TransientDiffusionInteraction('changes', target='walkers', sigma=self.sigma, gamma=self.gamma)
         self.system_ = System(
@@ -816,7 +827,7 @@ class FractionalBrownianMotionSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        walkers = FractionalWalkerElement('walkers', x=np.zeros((self.n_walkers, self.n_dim)), size=self.n_walkers)
+        walkers = FractionalWalkerElement('walkers', x=np.zeros((self.n_walkers, self.n_dim)), n_members=self.n_walkers)
         self.system_ = System(
             self.label,
             elements=[walkers],
@@ -903,7 +914,7 @@ class LevyFlightSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        walkers = LevyFlierElement('walkers', x=np.zeros((self.n_walkers, self.n_dim)), size=self.n_walkers)
+        walkers = LevyFlierElement('walkers', x=np.zeros((self.n_walkers, self.n_dim)), n_members=self.n_walkers)
         self.system_ = System(
             self.label,
             elements=[walkers],

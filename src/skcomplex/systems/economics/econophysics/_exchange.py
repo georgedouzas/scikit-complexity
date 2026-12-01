@@ -38,13 +38,13 @@ class TraderElement(Element):
         wealth:
             The initial wealth.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.econophysics import TraderElement
-        >>> group = TraderElement('traders', size=100)
-        >>> group.label, group.size
+        >>> group = TraderElement('traders', n_members=100)
+        >>> group.label, group.n_members
         ('traders', 100)
     """
 
@@ -53,9 +53,9 @@ class TraderElement(Element):
         label: str,
         *,
         wealth: Annotated[object, NN] = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.wealth = wealth
 
 
@@ -89,7 +89,7 @@ class BoltzmannWealthSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.econophysics import BoltzmannWealthSystem
-        >>> BoltzmannWealthSystem(10).prepare().system_.elements[0].size
+        >>> BoltzmannWealthSystem(10).prepare().system_.elements[0].n_members
         10
     """
 
@@ -117,7 +117,7 @@ class BoltzmannWealthSystem(BaseSystem):
         gifts = Interaction('gifts', roles={'target': 'traders'}, laws=lambda s: [UpdateLaw(s, self._give)])
         self.system_ = System(
             self.label,
-            elements=[TraderElement('traders', size=self.n_agents)],
+            elements=[TraderElement('traders', n_members=self.n_agents)],
             interactions=[gifts],
         )
 

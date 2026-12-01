@@ -124,7 +124,7 @@ total rate and picks the event in proportion to its rate. See [Simulate](simulat
 
 ## Group
 
-A group holds many members of one element class, such as `Element('walkers', values={'x': 0.0}, size=1000)`, or one
+A group holds many members of one element class, such as `Element('walkers', values={'x': 0.0}, n_members=1000)`, or one
 per site of a lattice or node of a network with `space=`. Rules may add and remove members as the run goes. See
 [Element](core_components/elements.md#element).
 

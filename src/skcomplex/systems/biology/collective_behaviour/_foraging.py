@@ -139,7 +139,7 @@ class AntElement(Element):
         values:
             Further values by name, such as the cells `x` and `y` of the ants, or `None`.
 
-        size:
+        n_members:
             The number of ants, or `None` for one.
 
         space:
@@ -147,7 +147,7 @@ class AntElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import AntElement
-        >>> AntElement('ants', size=5).size
+        >>> AntElement('ants', n_members=5).size
         5
     """
 
@@ -168,10 +168,10 @@ class AntElement(Element):
         outward: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         deposit: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.carrying = carrying
         self.arrived = arrived
         self.nest_x = nest_x
@@ -390,7 +390,7 @@ class PheromoneForagingSystem(BaseSystem):
             food_y=float(food[1]),
             attraction=self.attraction,
             values={'x': np.full(self.n_ants, nest[0]), 'y': np.full(self.n_ants, nest[1])},
-            size=self.n_ants,
+            n_members=self.n_ants,
             space=grid,
         )
         pheromone = PheromoneElement(

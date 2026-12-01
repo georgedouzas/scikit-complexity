@@ -76,7 +76,7 @@ def _velocities(values, locations, interactions, until=1):
         z=points[:, 2],
         **values,
         values={"x'": velocity[:, 0], "y'": velocity[:, 1], "z'": velocity[:, 2]},
-        size=len(locations),
+        n_members=len(locations),
         space=space,
     )
     trajectory = (
@@ -141,7 +141,7 @@ def test_flocking_interaction_steers_by_cohesion_and_separation_with_bounded_spe
         separation=0.5,
         alignment=0.0,
         values={"x'": [0.5, 0.0], "y'": [0.0, 0.5]},
-        size=2,
+        n_members=2,
         space=space,
     )
     system = System(
@@ -162,7 +162,7 @@ def test_flight_interaction_moves_boids_by_velocity_on_torus():
     """Test that every boid moves by its velocity in one step, wrapping around the torus."""
     space = ContinuousSpace(extent=(30.0, 30.0), boundary='periodic')
     velocity = {"x'": [1.0, -2.0], "y'": [0.5, 0.0]}
-    flock = BoidElement('flock', x=[29.5, 1.0], y=[1.0, 2.0], values=velocity, size=2, space=space)
+    flock = BoidElement('flock', x=[29.5, 1.0], y=[1.0, 2.0], values=velocity, n_members=2, space=space)
     system = System(
         elements=[flock],
         interactions=[FlightInteraction('flight', target='flock')],

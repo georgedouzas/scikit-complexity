@@ -231,7 +231,7 @@ class DefaultCascadeSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.finance import DefaultCascadeSystem
-        >>> DefaultCascadeSystem([[0.0, 5.0], [0.0, 0.0]], [1.0, 2.0]).prepare().system_.elements[0].size
+        >>> DefaultCascadeSystem([[0.0, 5.0], [0.0, 0.0]], [1.0, 2.0]).prepare().system_.elements[0].n_members
         2
     """
 
@@ -313,7 +313,7 @@ class DefaultCascadeSystem(BaseSystem):
         losses = np.where(hit, self.shock * external, 0.0)
         after = capital - losses
         status = np.where(after < self.threshold, DEFAULTING, SOLVENT).astype(float)
-        banks = BalanceSheetElement('banks', external=external - losses, equity=after, status=status, size=size)
+        banks = BalanceSheetElement('banks', external=external - losses, equity=after, status=status, n_members=size)
         cascade = DefaultCascadeInteraction(
             'cascade',
             banks='banks',
@@ -370,7 +370,7 @@ class EisenbergNoeClearingSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.economics.finance import EisenbergNoeClearingSystem
         >>> system = EisenbergNoeClearingSystem([[0.0, 2.0], [1.0, 0.0]], [0.5, 1.0]).prepare().system_
-        >>> system.elements[0].size
+        >>> system.elements[0].n_members
         2
     """
 
@@ -407,6 +407,6 @@ class EisenbergNoeClearingSystem(BaseSystem):
             assets = rng.exponential(5.0, self.n_banks)
         else:
             matrix, assets = np.asarray(self.liabilities, dtype=float), np.asarray(self.external, dtype=float)
-        banks = BalanceSheetElement('banks', external=assets, payment=matrix.sum(axis=1), size=len(matrix))
+        banks = BalanceSheetElement('banks', external=assets, payment=matrix.sum(axis=1), n_members=len(matrix))
         clearing = PaymentClearingInteraction('clearing', banks='banks', liabilities=matrix.tolist())
         self.system_ = System(self.label, elements=[banks], interactions=[clearing])

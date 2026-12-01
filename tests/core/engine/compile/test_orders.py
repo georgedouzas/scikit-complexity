@@ -62,7 +62,7 @@ def test_hyperedges_read_the_derivatives_of_their_other_members():
     birds = Element(
         'birds',
         values={'x': np.array([[0.0, 0.0], [1.0, 0.0]]), "x'": np.array([[1.0, 0.0], [-1.0, 0.0]])},
-        size=2,
+        n_members=2,
         space=ContinuousSpace(n_dim=2),
     )
     align = Interaction('align', roles={'target': 'birds'}, laws=_velocity_alignment)

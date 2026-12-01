@@ -59,12 +59,12 @@ class HeuristicTraderElement(Element):
         trend_fitness:
             The last realised fitness of the trend heuristic.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.markets import HeuristicTraderElement
-        >>> HeuristicTraderElement('traders', predictor=1.0, size=10).size
+        >>> HeuristicTraderElement('traders', predictor=1.0, n_members=10).size
         10
     """
 
@@ -75,9 +75,9 @@ class HeuristicTraderElement(Element):
         predictor: Annotated[object, NN] = 0.0,
         fundamentalist_fitness: object = 0.0,
         trend_fitness: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.predictor = predictor
         self.fundamentalist_fitness = fundamentalist_fitness
         self.trend_fitness = trend_fitness
@@ -287,7 +287,7 @@ class BrockHommesSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import BrockHommesSystem
-        >>> BrockHommesSystem(100).prepare().system_.elements[0].size
+        >>> BrockHommesSystem(100).prepare().system_.elements[0].n_members
         100
     """
 
@@ -324,7 +324,7 @@ class BrockHommesSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        traders = HeuristicTraderElement('traders', size=self.n_traders)
+        traders = HeuristicTraderElement('traders', n_members=self.n_traders)
         learning = PayoffLearningInteraction(
             'learning',
             target='traders',

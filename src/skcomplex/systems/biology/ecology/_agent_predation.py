@@ -59,7 +59,7 @@ class PredatorElement(Element):
         values:
             Further values by name, such as the cells `x` and `y` of the predators, or `None`.
 
-        size:
+        n_members:
             The number of predators, or `None` for one.
 
         space:
@@ -67,7 +67,7 @@ class PredatorElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import PredatorElement
-        >>> PredatorElement('foxes', size=50).size
+        >>> PredatorElement('foxes', n_members=50).size
         50
     """
 
@@ -81,10 +81,10 @@ class PredatorElement(Element):
         conversion: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.5,
         death: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.1,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.meals = meals
         self.conversion = conversion
         self.death = death
@@ -116,7 +116,7 @@ class PreyElement(Element):
         values:
             Further values by name, such as the cells `x` and `y` of the prey, or `None`.
 
-        size:
+        n_members:
             The number of prey, or `None` for one.
 
         space:
@@ -124,7 +124,7 @@ class PreyElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import PreyElement
-        >>> PreyElement('rabbits', size=200).size
+        >>> PreyElement('rabbits', n_members=200).size
         200
     """
 
@@ -136,10 +136,10 @@ class PreyElement(Element):
         *,
         birth: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.2,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.birth = birth
 
 
@@ -194,7 +194,7 @@ class AgentBasedLotkaVolterraSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.biology.ecology import AgentBasedLotkaVolterraSystem
         >>> system = AgentBasedLotkaVolterraSystem(10, 10, prey=50, predators=5).prepare().system_
-        >>> [group.size for group in system.elements]
+        >>> [group.n_members for group in system.elements]
         [50, 5]
     """
 
@@ -323,7 +323,7 @@ class AgentBasedLotkaVolterraSystem(BaseSystem):
                     'prey',
                     birth=self.birth,
                     values={'x': prey[:, 0], 'y': prey[:, 1]},
-                    size=self.prey,
+                    n_members=self.prey,
                     space=space,
                 ),
                 PredatorElement(
@@ -331,7 +331,7 @@ class AgentBasedLotkaVolterraSystem(BaseSystem):
                     conversion=self.conversion,
                     death=self.death,
                     values={'x': predators[:, 0], 'y': predators[:, 1]},
-                    size=self.predators,
+                    n_members=self.predators,
                     space=space,
                 ),
             ],

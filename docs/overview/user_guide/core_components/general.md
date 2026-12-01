@@ -23,7 +23,7 @@ The package has one subpackage per concept, and every recipe is imported from it
 
 A `NonnegativeElement` holds one number `x` that stays at zero or above, such as a count of people or the moles of a
 chemical species. It is an [`Element`](elements.md#element) whose value `x` carries the allowed values `[0, +oo)`, and
-it takes `size` for many members and `space` for one member per site. Here 100 infected people recover at a rate of
+it takes `n_members` for many members and `space` for one member per site. Here 100 infected people recover at a rate of
 0.1 a day through a [`ReactionInteraction`](#reactioninteraction) with no products.
 
 ```python
@@ -84,8 +84,8 @@ from sage.all__sagemath_symbolics import RealSet
 
 
 class CompartmentElement(NonnegativeElement):
-    def __init__(self, label, *, x: Annotated[float, RealSet.closed_open(0, oo)] = 0.0, size=None, space=None):
-        super().__init__(label, x=x, size=size, space=space)
+    def __init__(self, label, *, x: Annotated[float, RealSet.closed_open(0, oo)] = 0.0, n_members=None, space=None):
+        super().__init__(label, x=x, n_members=n_members, space=space)
 
 
 CompartmentElement('susceptible', x=990.0).get_params()
@@ -353,7 +353,7 @@ levels = LatticeSpace(3, boundary='fixed')
 system = System(
     elements=[
         NonnegativeElement('candidates', x=[0.2, 0.3, 0.5], space=levels),
-        NonnegativeElement('field', x=[1.0], size=1),
+        NonnegativeElement('field', x=[1.0], n_members=1),
     ],
     interactions=[gather],
 ).prepare()
@@ -370,7 +370,7 @@ killing = EncounterInteraction('killing', candidate='tumour', field='immune', ra
 cells = System(
     elements=[
         NonnegativeElement('tumour', x=[1.0], space=LatticeSpace(1, boundary='fixed')),
-        NonnegativeElement('immune', x=[0.4], size=1),
+        NonnegativeElement('immune', x=[0.4], n_members=1),
     ],
     interactions=[killing],
 ).prepare()
@@ -1016,7 +1016,7 @@ from skcomplex.core.systems import System
 from skcomplex.systems.general.agents import MovementInteraction
 
 pasture = LatticeSpace((5, 5), metric='manhattan')
-sheep = Element('sheep', values={'x': [2, 2], 'y': [2, 2]}, size=2, space=pasture)
+sheep = Element('sheep', values={'x': [2, 2], 'y': [2, 2]}, n_members=2, space=pasture)
 walk = MovementInteraction('walk', target='sheep', step='neighbor')
 trajectory = System(elements=[sheep], interactions=[walk], space=pasture, random_state=0).prepare().simulate(until=1)
 [int(abs(cell - 2).sum()) for cell in trajectory.get_agents('sheep', 1).locations]
@@ -1032,7 +1032,7 @@ from skcomplex.core.components.spaces import ContinuousSpace
 from skcomplex.core.systems import System
 from skcomplex.systems.general.agents import MovementInteraction
 
-divers = Element('divers', values={}, size=4)
+divers = Element('divers', values={}, n_members=4)
 swim = MovementInteraction('swim', target='divers', step='gaussian', scale=0.1)
 space = ContinuousSpace(extent=(10.0, 5.0, 2.0), boundary='periodic')
 trajectory = System(elements=[divers], interactions=[swim], space=space, random_state=0).prepare().simulate(until=5)
@@ -1107,7 +1107,7 @@ from skcomplex.systems.general.agents import MovementInteraction
 
 homes = {'home_0': box(0.0, 0.0, 4.0, 4.0), 'home_1': box(5.0, 0.0, 9.0, 4.0)}
 places = [box(1.0, 6.0, 3.0, 8.0)]
-people = Element('people', values={'region': ['home_0', 'home_0', 'home_1']}, size=3)
+people = Element('people', values={'region': ['home_0', 'home_0', 'home_1']}, n_members=3)
 outing = MovementInteraction('outing', target='people', step=lambda agent, system: system.get_region('places', 0))
 space = ContinuousSpace(extent=(10.0, 10.0), regions={**homes, 'places': places})
 trajectory = System(elements=[people], interactions=[outing], space=space, random_state=0).prepare().simulate(until=1)
@@ -1169,7 +1169,7 @@ from skcomplex.systems.biology.collective_behaviour import Boids3dSystem
 from skcomplex.systems.social.organizations import KauaiPopulationSystem
 
 system = KauaiPopulationSystem(populations=(10, 5, 0)).prepare().system_
-system.elements[0].size, list(system.space.regions), Boids3dSystem(n_boids=10).prepare().system_.space.extent
+system.elements[0].n_members, list(system.space.regions), Boids3dSystem(n_boids=10).prepare().system_.space.extent
 ```
 
 The island holds 15 agents, its space has the layers `boundary`, `places`, and `facilities` and one region per census
@@ -1193,7 +1193,7 @@ from skcomplex.systems.general.agents import ChoiceInteraction
 utility = lambda s, option: 2.0 * option * reduction(s.target.option, kind='mean')
 choice = ChoiceInteraction('choice', target='members', state='option', options=(-1, 1), utility=utility)
 initial = np.where(np.random.default_rng(0).random(500) < 0.6, 1.0, -1.0)
-members = Element('members', values={'option': initial}, size=500)
+members = Element('members', values={'option': initial}, n_members=500)
 system = System(elements=[members], interactions=[choice], random_state=0).prepare()
 values = system.simulate(until=10).get_values('members.option')
 round(float(initial.mean()), 2), round(float(values[-1].mean()), 2)
@@ -1208,7 +1208,7 @@ higher. The logit rule gives the car the share `e / (1 + e)`, about 0.73.
 ```python continuation
 modes = (0, 1)
 commute = ChoiceInteraction('commute', target='commuters', state='mode', options=modes, utility=lambda s, k: k)
-commuters = Element('commuters', values={'mode': 0.0}, size=1000)
+commuters = Element('commuters', values={'mode': 0.0}, n_members=1000)
 city = System(elements=[commuters], interactions=[commute], random_state=0).prepare()
 float(city.simulate(until=1).get_values('commuters.mode')[-1].mean())
 ```
@@ -1364,7 +1364,7 @@ def score(agent, system):
 
 
 initial = np.random.default_rng(0).integers(0, 2, size=(40, 20)).astype(float)
-agents = Element('agents', values={'strategy': initial, 'fitness': 0.0}, size=40)
+agents = Element('agents', values={'strategy': initial, 'fitness': 0.0}, n_members=40)
 scoring = Interaction(
     'scoring', roles={'target': 'agents'}, laws=lambda s: [UpdateLaw(s.target, score, phase='scoring')]
 )
@@ -1384,7 +1384,7 @@ price, highest at 3.
 
 ```python continuation
 prices = np.random.default_rng(0).uniform(0, 6, size=(30, 1))
-firms = Element('firms', values={'strategy': prices}, size=30)
+firms = Element('firms', values={'strategy': prices}, n_members=30)
 learning = EvolutionInteraction(
     'learning',
     target='firms',
@@ -1452,7 +1452,7 @@ from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.systems import System
 from skcomplex.systems.general.agents import BirthDeathInteraction
 
-cells = Element('cells', values={'mass': 8.0}, size=1)
+cells = Element('cells', values={'mass': 8.0}, n_members=1)
 division = BirthDeathInteraction('division', target='cells', birth=1.0, split=('mass',))
 system = System(elements=[cells], interactions=[division], space=LatticeSpace((3, 3)), random_state=0).prepare()
 system.simulate(until=2).get_agents('cells', 2).values['mass'].tolist()
@@ -1471,7 +1471,7 @@ Rabbits in a warren breed with the probability 0.3 and die with the probability 
 the births and deaths of every step.
 
 ```python continuation
-rabbits = Element('rabbits', values={'mass': 0.0}, size=10)
+rabbits = Element('rabbits', values={'mass': 0.0}, n_members=10)
 breeding = BirthDeathInteraction('breeding', target='rabbits', birth=0.3, death=0.1)
 field = System(elements=[rabbits], interactions=[breeding], space=LatticeSpace((10, 10)), random_state=0).prepare()
 warren = field.simulate(until=5)
@@ -1534,8 +1534,8 @@ from skcomplex.systems.general.matching import MatchingInteraction
 def trade(rule, rule_params=None, on_match=None):
     bids = {'reserve': [10.0, 8.0, 6.0, 4.0], 'quantity': 1.0, 'money': 20.0, 'goods': 0.0, 'partner': -1.0}
     asks = {'reserve': [3.0, 5.0, 7.0, 9.0], 'quantity': 1.0, 'money': 0.0, 'goods': 1.0, 'partner': -1.0}
-    buyers = Element('buyers', values=bids, size=4)
-    sellers = Element('sellers', values=asks, size=4)
+    buyers = Element('buyers', values=bids, n_members=4)
+    sellers = Element('sellers', values=asks, n_members=4)
     transfers = (('money', -1), ('goods', 1))
     market = MatchingInteraction(
         'market',
@@ -1779,7 +1779,7 @@ quotes = {'bid': 0.0, 'ask': 0.0, 'demand': 0.0, 'supply': 0.0, 'money': 0.0, 'g
 buyers = {**quotes, 'value': rng.uniform(0.5, 2, 20), 'demand': 1.0, 'money': 2.0}
 sellers = {**quotes, 'value': rng.uniform(0, 1.5, 20), 'supply': 1.0}
 auction = System(
-    elements=[Element('buyers', values=buyers, size=20), Element('sellers', values=sellers, size=20)],
+    elements=[Element('buyers', values=buyers, n_members=20), Element('sellers', values=sellers, n_members=20)],
     interactions=[
         QuoteInteraction('buyer_quotes', target='buyers'),
         QuoteInteraction('seller_quotes', target='sellers'),
@@ -2179,7 +2179,7 @@ class BitRuleInteraction(Interaction):
 
 rule = BitRuleInteraction('sat', target='bits')
 try:
-    System(elements=[Element('bits', values={'bit': 0.0}, size=2)], interactions=[rule]).prepare()
+    System(elements=[Element('bits', values={'bit': 0.0}, n_members=2)], interactions=[rule]).prepare()
 except RoleElementError as error:
     message = str(error)
 message

@@ -88,12 +88,12 @@ class MinorityPlayerElement(Element):
         wealth:
             The net number of times the agent was in the minority.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.econophysics import MinorityPlayerElement
-        >>> MinorityPlayerElement('players', first=3, second=5, size=11).size
+        >>> MinorityPlayerElement('players', first=3, second=5, n_members=11).size
         11
     """
 
@@ -108,9 +108,9 @@ class MinorityPlayerElement(Element):
         strategy: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
         action: Annotated[object, ZZ] = 0.0,
         wealth: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.first = first
         self.second = second
         self.first_score = first_score
@@ -349,7 +349,7 @@ class MinorityGameSystem(BaseSystem):
             error_msg = f'The minority game needs an odd number of agents, got {self.n_agents}.'
             raise ValueError(error_msg)
         codes = np.random.default_rng(self.random_state).integers(MAX_SEED, size=(2, self.n_agents)).astype(float)
-        players = MinorityPlayerElement('players', first=codes[0], second=codes[1], size=self.n_agents)
+        players = MinorityPlayerElement('players', first=codes[0], second=codes[1], n_members=self.n_agents)
         choice = ChoiceInteraction(
             'choice',
             target='players',

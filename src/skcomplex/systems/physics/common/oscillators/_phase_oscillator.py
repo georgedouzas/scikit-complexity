@@ -28,7 +28,7 @@ class PhaseOscillatorElement(Element):
         omega:
             The natural frequency, or one frequency per member.
 
-        size:
+        n_members:
             The number of oscillators, or `None` for one or one per site of the space.
 
         space:
@@ -55,11 +55,11 @@ class PhaseOscillatorElement(Element):
         *,
         theta: Annotated[object, Period(2 * math.pi)] = 0.0,
         omega: object = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
         on: str | None = None,
         values: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space, on=on)
+        super().__init__(label, values=values, n_members=n_members, space=space, on=on)
         self.theta = theta
         self.omega = omega

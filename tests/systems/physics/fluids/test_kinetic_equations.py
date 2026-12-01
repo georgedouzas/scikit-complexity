@@ -126,7 +126,7 @@ def test_run_reaches_the_ornstein_uhlenbeck_variance():
     theta, sigma = 2.0, 0.6
     process = RelaxationTimeInteraction('ou', target='walkers', state='n', goal=0.0, time=1 / theta, noise=sigma)
     system = System(
-        elements=[Element('walkers', values={'n': np.zeros(20_000)}, size=20_000)],
+        elements=[Element('walkers', values={'n': np.zeros(20_000)}, n_members=20_000)],
         interactions=[process],
         solver=SDESolver(dt=0.005),
         random_state=0,

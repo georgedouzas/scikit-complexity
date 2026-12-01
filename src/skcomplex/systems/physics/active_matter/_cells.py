@@ -41,7 +41,7 @@ class MotileCellElement(Element):
         theta:
             The initial headings, one per cell or shared.
 
-        size:
+        n_members:
             The number of cells, or `None` for one.
 
         space:
@@ -61,10 +61,10 @@ class MotileCellElement(Element):
         *,
         x: object = (0.0, 0.0),
         theta: Annotated[object, Period(2 * math.pi)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.theta = theta
 
@@ -305,7 +305,7 @@ class SzaboCellsSystem(BaseSystem):
             'cells',
             x=rng.uniform(0.0, size, (self.n_cells, 2)),
             theta=rng.uniform(0.0, 2 * math.pi, self.n_cells),
-            size=self.n_cells,
+            n_members=self.n_cells,
             space=ContinuousSpace(extent=(size, size), boundary='periodic'),
         )
         motility = CellMotilityInteraction(

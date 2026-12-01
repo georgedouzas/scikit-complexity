@@ -13,7 +13,7 @@ from skcomplex.systems.biology.common.populations import (
 def test_neutral_births_and_deaths_change_counts_by_one():
     """Test that births and deaths keep integer counts that stay at zero or above."""
     system = System(
-        elements=[Element('species', values={'x': 5.0}, size=10)],
+        elements=[Element('species', values={'x': 5.0}, n_members=10)],
         interactions=[
             NeutralBirthInteraction('birth', target='species', b0=0.5, b1=0.9),
             NeutralDeathInteraction('death', target='species', d0=0.1, d1=1.0),

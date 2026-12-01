@@ -357,7 +357,7 @@ def test_run_random_functions_become_draws_that_rate_laws_reject(tmp_path, monke
 def test_run_regional_populations(fixtures_folder, translate):
     """Test that the trajectory holds one row per region for each stock, equal to PySD's run within the tolerance."""
     module = translate('regions.mdl')
-    assert _composite_of(module).elements[0].get_params()['size'] == 3
+    assert _composite_of(module).elements[0].get_params()['n_members'] == 3
     reference = _load_reference(fixtures_folder, 'regions.mdl')
     trajectory = _simulate(module)
     values = _at_saved_times(trajectory, trajectory.get_values('regions.population'), module, reference)

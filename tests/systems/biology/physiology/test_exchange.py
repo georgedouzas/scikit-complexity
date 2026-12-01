@@ -93,7 +93,7 @@ def test_nanotube_gap_junction_exchange_keeps_the_trajectory_of_the_coupling_in_
 def test_contour_uptake_interaction_mixes_logistic_map_and_next_cell():
     """Test that every cell mixes its logistic map with the power of the next cell, the last with the first."""
     x, r, c, p = np.array([0.2, 0.5, 0.7]), 3.0, np.array([0.1, 0.2, 0.3]), np.array([0.5, 1.0, 2.0])
-    cells = ContourCellElement('cells', x=x, r=r, c=c, p=p, size=3)
+    cells = ContourCellElement('cells', x=x, r=r, c=c, p=p, n_members=3)
     uptake = ContourUptakeInteraction('uptake', target='cells')
     system = System(elements=[cells], interactions=[uptake])
     found = system.prepare().simulate(until=1).get_values('cells.x')[-1]

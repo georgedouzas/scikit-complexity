@@ -30,10 +30,10 @@ class SphereElement(Element):
         p: npt.ArrayLike = 0.0,
         f: npt.ArrayLike = 0.0,
         c: npt.ArrayLike = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.p = p
         self.f = f
@@ -51,7 +51,7 @@ def _system(interaction, positions, *, orientations=None, forces=None, centers=N
         p=np.zeros_like(positions) if orientations is None else orientations,
         f=np.zeros_like(positions) if forces is None else forces,
         c=positions if centers is None else centers,
-        size=size,
+        n_members=size,
         space=space,
     )
     return System(elements=[spheres], interactions=[interaction], space=space)

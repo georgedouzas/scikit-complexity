@@ -75,7 +75,7 @@ class ClimberElement(Element):
         values:
             Further values by name, or `None` for none.
 
-        size:
+        n_members:
             The number of climbers, or `None` for one.
 
         space:
@@ -83,7 +83,7 @@ class ClimberElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import ClimberElement
-        >>> ClimberElement('climbers', size=10).size
+        >>> ClimberElement('climbers', n_members=10).size
         10
     """
 
@@ -99,10 +99,10 @@ class ClimberElement(Element):
         k: Annotated[float, NN] = 2.0,
         seed: Annotated[float, NN] = 0.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.genome = genome
         self.fitness = fitness
         self.n = n
@@ -159,7 +159,7 @@ class IndividualElement(Element):
         values:
             Further values by name, or `None` for none.
 
-        size:
+        n_members:
             The number of individuals, or `None` for one.
 
         space:
@@ -167,7 +167,7 @@ class IndividualElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import IndividualElement
-        >>> IndividualElement('population', trait=0.0, size=10).size
+        >>> IndividualElement('population', trait=0.0, n_members=10).size
         10
     """
 
@@ -180,10 +180,10 @@ class IndividualElement(Element):
         trait: Annotated[float | npt.ArrayLike, ZZ] = 0.0,
         fitness: Annotated[float | npt.ArrayLike, RealSet.closed_open(0, oo)] = 1.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.trait = trait
         self.fitness = fitness
 
@@ -654,7 +654,12 @@ class MoranProcessSystem(BaseSystem):
         self.system_ = System(
             self.label,
             elements=[
-                IndividualElement('population', trait=traits, fitness=(1 + self.selection) ** traits, size=self.size),
+                IndividualElement(
+                    'population',
+                    trait=traits,
+                    fitness=(1 + self.selection) ** traits,
+                    n_members=self.size,
+                ),
             ],
             interactions=[
                 MoranStepInteraction('moran', target='population', advantage=self.selection, mutation=self.mutation),
@@ -712,7 +717,7 @@ class TangledNatureSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import TangledNatureSystem
-        >>> TangledNatureSystem(20).prepare().system_.elements[0].size
+        >>> TangledNatureSystem(20).prepare().system_.elements[0].n_members
         20
     """
 
@@ -765,7 +770,7 @@ class TangledNatureSystem(BaseSystem):
         )
         self.system_ = System(
             self.label,
-            elements=[TangledOrganismElement(ORGANISMS, trait=genome, size=self.organisms)],
+            elements=[TangledOrganismElement(ORGANISMS, trait=genome, n_members=self.organisms)],
             interactions=[life_cycle],
             solver=MesaSolver(phases={'generation': {'activation': 'visits', 'visits': 1 / self.p_kill}}),
         )
@@ -810,7 +815,7 @@ class AdaptiveClimbingSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import AdaptiveClimbingSystem
-        >>> AdaptiveClimbingSystem(5).prepare().system_.elements[0].size
+        >>> AdaptiveClimbingSystem(5).prepare().system_.elements[0].n_members
         5
     """
 
@@ -847,7 +852,7 @@ class AdaptiveClimbingSystem(BaseSystem):
         fitness = AdaptiveClimbingInteraction._get_random_fitness(0, self.landscape_seed)
         self.system_ = System(
             self.label,
-            elements=[ClimbingIndividualElement('population', trait=0.0, fitness=fitness, size=self.size)],
+            elements=[ClimbingIndividualElement('population', trait=0.0, fitness=fitness, n_members=self.size)],
             interactions=[
                 AdaptiveClimbingInteraction(
                     'climbing',
@@ -900,7 +905,7 @@ class NKLandscapeSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import NKLandscapeSystem
-        >>> NKLandscapeSystem(5).prepare().system_.elements[0].size
+        >>> NKLandscapeSystem(5).prepare().system_.elements[0].n_members
         5
     """
 
@@ -945,7 +950,7 @@ class NKLandscapeSystem(BaseSystem):
             n=float(self.n),
             k=float(self.k),
             seed=float(self.landscape_seed),
-            size=self.climbers,
+            n_members=self.climbers,
         )
         self.system_ = System(
             self.label,

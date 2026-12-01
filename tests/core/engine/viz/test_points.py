@@ -25,7 +25,7 @@ def _bodies(label, size, n_dim, values=None):
         roles={'target': label},
         laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), 0 * s.target.x)],
     )
-    element = Element(label, values=values, size=size)
+    element = Element(label, values=values, n_members=size)
     return System(elements=[element], interactions=[inertia], space=ContinuousSpace(n_dim=n_dim))
 
 
@@ -170,7 +170,7 @@ def test_points_visual_logs_no_strip_by_default():
 
 def test_points_visual_draws_positions_and_colors_that_no_law_changes():
     """Test that points sit at fixed positions and take colors from a value that are both parameters."""
-    sites = Element('sites', values={'x': [[0.0, 0.0], [1.0, 0.0]], 'n': [1.0, 2.0]}, size=2)
+    sites = Element('sites', values={'x': [[0.0, 0.0], [1.0, 0.0]], 'n': [1.0, 2.0]}, n_members=2)
     trajectory = System(elements=[sites]).prepare().simulate(until=0.0)
     problem = trajectory.problem
     frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem)

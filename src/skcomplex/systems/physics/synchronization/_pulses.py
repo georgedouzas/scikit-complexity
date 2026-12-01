@@ -25,7 +25,7 @@ from ..common.oscillators import order_parameter
 
 
 class IntegrateAndFireOscillatorElement(Element):
-    """Integrate-and-fire oscillator with the charge `x`, alone or in a group of `size` members.
+    """Integrate-and-fire oscillator with the charge `x`, alone or in a group of `n_members` members.
 
     `ChargingInteraction` charges the oscillator and `PulseFiringInteraction` fires it at 1.
 
@@ -36,17 +36,17 @@ class IntegrateAndFireOscillatorElement(Element):
         x:
             The initial charge, or one charge per member.
 
-        size:
+        n_members:
             The number of members of the group, or `None` for one oscillator.
 
     Examples:
         >>> from skcomplex.systems.physics.synchronization import IntegrateAndFireOscillatorElement
-        >>> IntegrateAndFireOscillatorElement('oscillators', x=[0.1, 0.5], size=2).size
+        >>> IntegrateAndFireOscillatorElement('oscillators', x=[0.1, 0.5], n_members=2).size
         2
     """
 
-    def __init__(self, label: str, *, x: object = 0.0, size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, *, x: object = 0.0, n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.x = x
 
 
@@ -276,7 +276,7 @@ class WinfreeSystem(BaseSystem):
         }
         self.system_ = System(
             self.label,
-            elements=[Element('oscillators', values=values, size=self.n_oscillators)],
+            elements=[Element('oscillators', values=values, n_members=self.n_oscillators)],
             interactions=[WinfreeMeanFieldInteraction('coupling', target='oscillators', K=self.K)],
         )
 
@@ -323,7 +323,7 @@ class MirolloStrogatzSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.synchronization import MirolloStrogatzSystem
-        >>> MirolloStrogatzSystem(3).prepare().system_.elements[0].size
+        >>> MirolloStrogatzSystem(3).prepare().system_.elements[0].n_members
         3
     """
 
@@ -361,7 +361,7 @@ class MirolloStrogatzSystem(BaseSystem):
         charges = np.random.default_rng(self.random_state).uniform(0.0, 1.0, self.n_oscillators)
         self.system_ = System(
             self.label,
-            elements=[IntegrateAndFireOscillatorElement('oscillators', x=charges, size=self.n_oscillators)],
+            elements=[IntegrateAndFireOscillatorElement('oscillators', x=charges, n_members=self.n_oscillators)],
             interactions=[
                 ChargingInteraction('charging', target='oscillators', S=self.S, gamma=self.gamma),
                 PulseFiringInteraction('fire', target='oscillators', epsilon=self.epsilon),

@@ -112,7 +112,7 @@ def _rate(element, coupling):
 @pytest.mark.parametrize('reduce', ['sum', 'mean'])
 def test_group_coupling_is_the_lagged_sine_sum(include_self, reduce):
     """Test that the group coupling, read from the group sums, is the sum of `K sin(theta_j - theta_i - alpha)`."""
-    phases = PhaseOscillatorElement('phases', theta=THETA, omega=0.0, size=5)
+    phases = PhaseOscillatorElement('phases', theta=THETA, omega=0.0, n_members=5)
     coupling = KuramotoCouplingInteraction(
         'coupling',
         target='phases',
@@ -135,7 +135,7 @@ def test_coupling_within_a_radius_on_a_periodic_ring():
         theta=THETA,
         omega=0.0,
         x=np.arange(5, dtype=float).reshape(-1, 1),
-        size=5,
+        n_members=5,
         space=ContinuousSpace((5.0,), boundary='periodic'),
     )
     coupling = KuramotoCouplingInteraction(
@@ -152,7 +152,7 @@ def test_coupling_within_a_radius_on_a_periodic_ring():
 
 def test_coupling_rejects_an_unknown_reduction():
     """Test that a reduction other than a sum or a mean is named in the error."""
-    phases = PhaseOscillatorElement('phases', theta=THETA, size=5)
+    phases = PhaseOscillatorElement('phases', theta=THETA, n_members=5)
     coupling = KuramotoCouplingInteraction('coupling', target='phases', reduce='max')
     with pytest.raises(ValidationError, match="'max'"):
         System(elements=[phases], interactions=[coupling]).prepare()

@@ -147,7 +147,7 @@ class ReactionInteraction(Interaction):
 
         Every agent of a group decays on its own states, by `k n` in a step of the rate equation:
 
-        >>> cells = Element('cells', values={'n': 3.0}, size=2)
+        >>> cells = Element('cells', values={'n': 3.0}, n_members=2)
         >>> decay = ReactionInteraction('decay', target='cells', reactants={'n': 1}, k=0.1, schedule='synchronous')
         >>> trajectory = System(elements=[cells], interactions=[decay]).prepare().simulate(until=2)
         >>> np.round(trajectory.get_agents('cells', 2).values['n'], 6).tolist()

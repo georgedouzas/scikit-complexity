@@ -32,7 +32,7 @@ class ThetaNeuronElement(Element):
         eta:
             The excitability, one per neuron or shared.
 
-        size:
+        n_members:
             The number of neurons, or `None` for one.
 
         space:
@@ -40,7 +40,7 @@ class ThetaNeuronElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import ThetaNeuronElement
-        >>> ThetaNeuronElement('neurons', eta=0.5, size=10).size
+        >>> ThetaNeuronElement('neurons', eta=0.5, n_members=10).size
         10
     """
 
@@ -50,10 +50,10 @@ class ThetaNeuronElement(Element):
         *,
         theta: Annotated[float | Array, Period(2 * math.pi)] = 0.0,
         eta: float | Array = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.theta = theta
         self.eta = eta
 

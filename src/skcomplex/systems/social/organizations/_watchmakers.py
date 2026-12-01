@@ -59,7 +59,7 @@ class WatchmakerElement(Element):
         tasks:
             The number of tasks of a watch.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
@@ -77,9 +77,9 @@ class WatchmakerElement(Element):
         watches: Annotated[object, NN] = 0.0,
         task_size: Annotated[object, NN] = 10.0,
         tasks: Annotated[object, NN] = 111.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.progress = progress
         self.done = done
         self.watches = watches
@@ -195,7 +195,7 @@ class WatchmakersSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.organizations import WatchmakersSystem
-        >>> WatchmakersSystem().prepare().system_.elements[0].size
+        >>> WatchmakersSystem().prepare().system_.elements[0].n_members
         2
     """
 
@@ -225,7 +225,7 @@ class WatchmakersSystem(BaseSystem):
             'watchmakers',
             task_size=[float(self.subassembly), float(self.parts)],
             tasks=[float(hora_tasks), 1.0],
-            size=2,
+            n_members=2,
         )
         self.system_ = System(
             self.label,

@@ -38,7 +38,7 @@ class CityResidentElement(Element):
         contacts:
             The initial guess of the sum of the interactions with the others, which the equation replaces.
 
-        size:
+        n_members:
             The number of residents, or `None` for one.
 
         space:
@@ -57,10 +57,10 @@ class CityResidentElement(Element):
         x: npt.ArrayLike = 0.0,
         y: npt.ArrayLike = 0.0,
         contacts: npt.ArrayLike = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.y = y
         self.contacts = contacts
@@ -159,7 +159,7 @@ class GravityUrbanScalingSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.organizations import GravityUrbanScalingSystem
-        >>> GravityUrbanScalingSystem(100).prepare().system_.elements[0].size
+        >>> GravityUrbanScalingSystem(100).prepare().system_.elements[0].n_members
         100
     """
 
@@ -196,7 +196,7 @@ class GravityUrbanScalingSystem(BaseSystem):
             'residents',
             x=positions[:, 0],
             y=positions[:, 1],
-            size=self.population,
+            n_members=self.population,
             space=space,
         )
         contact = GravityContactInteraction('contact', target='residents', reach=2.0 * radius, gamma=self.gamma)

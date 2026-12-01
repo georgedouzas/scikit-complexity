@@ -155,7 +155,7 @@ class AgentsProblemPass(BasePass):
                 _CompiledAgents(
                     path=node.path,
                     element=node.as_element,
-                    size=node.members or 1,
+                    n_members=node.members or 1,
                     states=states,
                     values={name: LayoutPass._get_value_of(node, name) for name in states},
                     parameters={name: entry.name for name, entry in block.entries.items()},

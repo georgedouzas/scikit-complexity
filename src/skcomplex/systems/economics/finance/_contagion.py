@@ -54,12 +54,12 @@ class InterbankElement(Element):
         value:
             The economic value, the bank's share of all interbank lending.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.finance import InterbankElement
-        >>> InterbankElement('banks', h=[1.0, 0.0, 0.0], size=3).size
+        >>> InterbankElement('banks', h=[1.0, 0.0, 0.0], n_members=3).size
         3
     """
 
@@ -70,9 +70,9 @@ class InterbankElement(Element):
         h: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         status: Annotated[object, NN] = float(UNDISTRESSED),
         value: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.h = h
         self.status = status
         self.value = value
@@ -198,7 +198,7 @@ class DebtrankSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.finance import DebtrankSystem
-        >>> DebtrankSystem([[0.0, 5.0], [0.0, 0.0]], [10.0, 10.0]).prepare().system_.elements[0].size
+        >>> DebtrankSystem([[0.0, 5.0], [0.0, 0.0]], [10.0, 10.0]).prepare().system_.elements[0].n_members
         2
         >>> DebtrankSystem(random_state=1).prepare().liabilities_.shape
         (10, 10)
@@ -267,7 +267,7 @@ class DebtrankSystem(BaseSystem):
         h = np.zeros(size)
         h[list(self.distressed)] = self.psi
         status = np.where(h > 0, DISTRESSED, UNDISTRESSED).astype(float)
-        banks = InterbankElement('banks', h=h, status=status, value=self._get_economic_values(matrix), size=size)
+        banks = InterbankElement('banks', h=h, status=status, value=self._get_economic_values(matrix), n_members=size)
         self.system_ = System(
             self.label,
             elements=[banks],

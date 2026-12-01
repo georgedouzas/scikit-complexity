@@ -81,12 +81,12 @@ class InvestingFirmElement(Element):
         pbar:
             The constant part of the price.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import InvestingFirmElement
-        >>> InvestingFirmElement('firms', gamma=1.2, size=10).size
+        >>> InvestingFirmElement('firms', gamma=1.2, n_members=10).size
         10
     """
 
@@ -104,9 +104,9 @@ class InvestingFirmElement(Element):
         phi: Annotated[object, RealSet.open(0, oo)] = 0.1,
         r: Annotated[object, RealSet.open(0, oo)] = 0.1,
         pbar: Annotated[object, RealSet.closed_open(0, oo)] = 0.01,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.A = A
         self.K = K
         self.Z = Z
@@ -223,7 +223,7 @@ class ToyFirmInvestmentSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import ToyFirmInvestmentSystem
-        >>> ToyFirmInvestmentSystem(20).prepare().system_.elements[0].size
+        >>> ToyFirmInvestmentSystem(20).prepare().system_.elements[0].n_members
         20
     """
 
@@ -265,7 +265,7 @@ class ToyFirmInvestmentSystem(BaseSystem):
             phi=self.phi,
             r=self.r,
             pbar=self.pbar,
-            size=self.n_firms,
+            n_members=self.n_firms,
         )
         self.system_ = System(
             self.label,

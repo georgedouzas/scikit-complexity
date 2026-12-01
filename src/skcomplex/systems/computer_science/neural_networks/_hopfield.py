@@ -50,7 +50,7 @@ class NeuronElement(Element):
         values:
             Further values by name, such as the node `node` of every neuron.
 
-        size:
+        n_members:
             The number of neurons, or `None` for one.
 
         space:
@@ -58,8 +58,8 @@ class NeuronElement(Element):
 
     Examples:
         >>> from skcomplex.systems.computer_science.neural_networks import NeuronElement
-        >>> group = NeuronElement('neurons', spin=1.0, size=4)
-        >>> group.label, group.size
+        >>> group = NeuronElement('neurons', spin=1.0, n_members=4)
+        >>> group.label, group.n_members
         ('neurons', 4)
     """
 
@@ -72,10 +72,10 @@ class NeuronElement(Element):
         spin: Annotated[object, ZZ] = 1.0,
         weights: object = 0.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.spin = spin
         self.weights = weights
 
@@ -172,7 +172,7 @@ class HopfieldSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.neural_networks import HopfieldSystem
-        >>> HopfieldSystem(n_neurons=16, n_patterns=2).prepare().system_.elements[0].size
+        >>> HopfieldSystem(n_neurons=16, n_patterns=2).prepare().system_.elements[0].n_members
         16
     """
 
@@ -224,7 +224,7 @@ class HopfieldSystem(BaseSystem):
             spin=spins,
             weights=self._get_hebbian_weights(stored),
             values={'node': np.arange(size)},
-            size=size,
+            n_members=size,
             space=graph,
         )
         self.system_ = System(

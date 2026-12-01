@@ -14,7 +14,7 @@ from skcomplex.core.systems import System
 def _system(label, laws, size=None, **values):
     """Return one element, or a group of a size, whose laws are a function of its namespace."""
     renew = Interaction('renew', roles={'target': label}, laws=lambda s: laws(s.target))
-    return System(label, elements=[Element(label, values=values, size=size)], interactions=[renew])
+    return System(label, elements=[Element(label, values=values, n_members=size)], interactions=[renew])
 
 
 def _counter(label='c', size=None):

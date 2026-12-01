@@ -32,7 +32,7 @@ class QueueElement(Element):
         n:
             The initial number of customers, one per queue or shared.
 
-        size:
+        n_members:
             The number of queues, or `None` for one.
 
     Examples:
@@ -41,8 +41,8 @@ class QueueElement(Element):
         3.0
     """
 
-    def __init__(self, label: str, *, n: Annotated[float, NN] = 0.0, size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, *, n: Annotated[float, NN] = 0.0, n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.n = n
 
 
@@ -142,7 +142,7 @@ class BirthDeathQueueSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import BirthDeathQueueSystem
-        >>> BirthDeathQueueSystem(5).prepare().system_.elements[0].size
+        >>> BirthDeathQueueSystem(5).prepare().system_.elements[0].n_members
         5
     """
 
@@ -180,6 +180,6 @@ class BirthDeathQueueSystem(BaseSystem):
         )
         self.system_ = System(
             self.label,
-            elements=[QueueElement('queues', n=self.n, size=self.n_queues)],
+            elements=[QueueElement('queues', n=self.n, n_members=self.n_queues)],
             interactions=[service],
         )

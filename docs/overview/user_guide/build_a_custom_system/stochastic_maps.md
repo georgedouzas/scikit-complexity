@@ -16,7 +16,7 @@ distribution of `scipy.stats` by its name and its parameters, such as `draw('ste
 Here each walker of a persistent random walk keeps its direction with probability `q` and turns back otherwise, with a
 small normal jitter on every step. The interaction `Persistence` sets two
 [`UpdateLaw`](../core_components/laws.md#updatelaw) instances, one for the direction `d` and one for the position `x`,
-and an [`Element`](../core_components/elements.md#element) with `size=500` holds 500 walkers.
+and an [`Element`](../core_components/elements.md#element) with `n_members=500` holds 500 walkers.
 
 ```python
 from skcomplex.core.components.elements import Element
@@ -40,7 +40,7 @@ class Persistence(Interaction):
         self.laws_ = [UpdateLaw(d, turn), UpdateLaw(x, x + turn + draw('jitter', 'norm', loc=0, scale=0.1))]
 
 
-walkers = Element('walkers', values={'d': 1.0, 'x': 0.0}, size=500)
+walkers = Element('walkers', values={'d': 1.0, 'x': 0.0}, n_members=500)
 system = System(elements=[walkers], interactions=[Persistence('persistence', target='walkers')], random_state=0)
 final = system.prepare().simulate(until=200, dt=1.0).get_values('walkers.x')[-1]
 round(float(final.var() / 200), 1)

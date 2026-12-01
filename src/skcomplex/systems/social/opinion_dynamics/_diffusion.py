@@ -71,7 +71,7 @@ class BelieverElement(Element):
         values:
             Further values by name, such as the cell `x` and `y` of every member.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -79,8 +79,8 @@ class BelieverElement(Element):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import BelieverElement
-        >>> group = BelieverElement('people', belief=[1.0, 0.0, 0.0, 0.0], size=4)
-        >>> group.label, type(group).__name__, group.size
+        >>> group = BelieverElement('people', belief=[1.0, 0.0, 0.0, 0.0], n_members=4)
+        >>> group.label, type(group).__name__, group.n_members
         ('people', 'BelieverElement', 4)
     """
 
@@ -95,10 +95,10 @@ class BelieverElement(Element):
         influence: Annotated[object, RealSet.open(0, oo)] = 1.0,
         learning: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.belief = belief
         self.caring = caring
         self.influence = influence
@@ -136,7 +136,7 @@ class AdopterElement(Element):
         values:
             Further values by name, such as the position `x` and `y` of every member.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -144,8 +144,8 @@ class AdopterElement(Element):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import AdopterElement
-        >>> group = AdopterElement('people', threshold=50.0, size=10)
-        >>> group.label, type(group).__name__, group.size
+        >>> group = AdopterElement('people', threshold=50.0, n_members=10)
+        >>> group.label, type(group).__name__, group.n_members
         ('people', 'AdopterElement', 10)
     """
 
@@ -159,10 +159,10 @@ class AdopterElement(Element):
         threshold: Annotated[object, RealSet.closed_open(0, oo)] = 50.0,
         reach: Annotated[object, RealSet.open(0, oo)] = 15.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.adopted = adopted
         self.threshold = threshold
         self.reach = reach
@@ -295,7 +295,7 @@ class InfluentialsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import InfluentialsSystem
-        >>> InfluentialsSystem(5, 4, n_influentials=2, random_state=0).prepare().system_.elements[0].size
+        >>> InfluentialsSystem(5, 4, n_influentials=2, random_state=0).prepare().system_.elements[0].n_members
         20
     """
 
@@ -366,7 +366,7 @@ class InfluentialsSystem(BaseSystem):
             caring=belief.argmax(axis=1).astype(float),
             influence=weights,
             values={'x': x, 'y': y},
-            size=size,
+            n_members=size,
             space=space,
         )
         learning = Interaction(
@@ -425,7 +425,7 @@ class ThresholdAdoptionSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import ThresholdAdoptionSystem
-        >>> ThresholdAdoptionSystem(40, size=60.0, random_state=0).prepare().system_.elements[0].size
+        >>> ThresholdAdoptionSystem(40, size=60.0, random_state=0).prepare().system_.elements[0].n_members
         40
     """
 
@@ -485,7 +485,7 @@ class ThresholdAdoptionSystem(BaseSystem):
             threshold=drawn,
             reach=self.reach,
             values={'x': x, 'y': y},
-            size=self.n_agents,
+            n_members=self.n_agents,
             space=space,
         )
         self.system_ = System(

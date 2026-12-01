@@ -48,12 +48,12 @@ class DuopolistElement(Element):
         cost:
             The marginal cost.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.markets import DuopolistElement
-        >>> DuopolistElement('firms', output=[100.0, 100.0], size=2).size
+        >>> DuopolistElement('firms', output=[100.0, 100.0], n_members=2).size
         2
     """
 
@@ -63,9 +63,9 @@ class DuopolistElement(Element):
         *,
         output: Annotated[object, RealSet.closed_open(0, oo)] = 50.0,
         cost: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.output = output
         self.cost = cost
 
@@ -232,7 +232,7 @@ class CournotDuopolySystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        firms = DuopolistElement('firms', output=list(self.outputs), cost=list(self.costs), size=N_FIRMS)
+        firms = DuopolistElement('firms', output=list(self.outputs), cost=list(self.costs), n_members=N_FIRMS)
         self.system_ = System(
             self.label,
             elements=[firms],

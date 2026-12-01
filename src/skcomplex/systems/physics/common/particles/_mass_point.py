@@ -33,7 +33,7 @@ class MassPointElement(PointElement):
         values:
             Further values by name, such as the starting velocity `"x'"`.
 
-        size:
+        n_members:
             The number of points, or `None` for one.
 
         space:
@@ -52,8 +52,8 @@ class MassPointElement(PointElement):
         *,
         m: Annotated[float, RealSet.open(0, oo)] = 1.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, x=x, values=values, size=size, space=space)
+        super().__init__(label, x=x, values=values, n_members=n_members, space=space)
         self.m = m

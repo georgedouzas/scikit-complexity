@@ -4,7 +4,7 @@ This page builds systems of many identical elements, such as the molecules of a 
 neurons of a network. A group writes the laws once for one member and runs them over all members with array
 operations.
 
-Here one [`Element`](../core_components/elements.md#element) with `size=1000` holds 1000 atoms, each with a position
+Here one [`Element`](../core_components/elements.md#element) with `n_members=1000` holds 1000 atoms, each with a position
 `x` in the plane. The law `x.diff(t, 2) = 0` lets every atom coast, so the position has a velocity `"x'"`, given with
 the starting values. The atoms start at random places with random velocities inside a unit box, a
 [`ContinuousSpace`](../core_components/spaces.md#continuousspace) with reflecting walls, and a
@@ -23,7 +23,7 @@ rng = np.random.default_rng(0)
 values = {'x': rng.uniform(0, 1, (1_000, 2)), "x'": rng.normal(0, 1, (1_000, 2))}
 box = ContinuousSpace(extent=(1.0, 1.0), boundary='reflecting')
 coast = Interaction('coast', roles={'target': 'gas'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), 0.0)])
-gas = System(elements=[Element('gas', values=values, size=1_000, space=box)], interactions=[coast]).prepare()
+gas = System(elements=[Element('gas', values=values, n_members=1_000, space=box)], interactions=[coast]).prepare()
 trajectory = gas.simulate(until=0.5, dt=0.01)
 trajectory.get_values('gas.x').shape
 ```
@@ -32,8 +32,8 @@ The positions hold 51 frames of 1000 atoms in two dimensions. A group holds N me
 one row per member. It compiles once, whatever its size, and every law written for one member runs over all members
 with array operations. A group follows these rules.
 
-- A group is `Element(label, values={...}, size=...)`, with per-member values by name, or an element class of your own
-  given `size=`. The values of agents cannot take the names of the agent view, such as `location` or `alive`.
+- A group is `Element(label, values={...}, n_members=...)`, with per-member values by name, or an element class of your own
+  given `n_members=`. The values of agents cannot take the names of the agent view, such as `location` or `alive`.
 - A value is an array whose first dimension is the size of the group, or one value shared by every member.
 - An interaction whose [role](../glossary.md#role) binds to a group applies to every member. A single element bound
   next to the group receives the sum over the members, unless its law reads the group only through reductions.
@@ -46,7 +46,7 @@ parameters `n_molecules`, `kT`, and `size`. `prepare` builds its components in `
 ```python
 from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
 
-IdealGasSystem(n_molecules=200, kT=2.0, size=1.0).prepare().system_.elements[0].size
+IdealGasSystem(n_molecules=200, kT=2.0, size=1.0).prepare().system_.elements[0].n_members
 ```
 
 The first element of the built system is a group of 200 molecules.
@@ -73,7 +73,7 @@ def relax(s):
     return [RateLaw(x.diff(s.t), -x + tanh(reduction(x)))]
 
 
-units = Element('units', values={'x': np.linspace(-1, 1, 50)}, size=50)
+units = Element('units', values={'x': np.linspace(-1, 1, 50)}, n_members=50)
 system = System(elements=[units], interactions=[Interaction('relax', roles={'target': 'units'}, laws=relax)]).prepare()
 system.simulate(until=2, dt=0.5).get_values('units.x')[-1, :3].round(3).tolist()
 ```
@@ -112,7 +112,7 @@ class Replication(Interaction):
         self.laws_ = [RateLaw(x.diff(s.t), x * (reduction(x, weights=payoff) - reduction(x * reduction(x, weights=payoff))))]
 
 
-population = Element('population', values={'x': [0.1, 0.9]}, size=2)
+population = Element('population', values={'x': [0.1, 0.9]}, n_members=2)
 game = System(elements=[population], interactions=[Replication('replication')]).prepare()
 game.simulate(until=40, dt=1.0).get_values('population.x')[-1].round(3).tolist()
 ```
@@ -209,7 +209,7 @@ summed = System(
         Element('a', values={'x': 1.0}),
         Element('b', values={'x': 2.0}),
         Element('out', values={'x': 0.0}),
-        Element('nodes', values={'x': [0.0, 1.0, 2.0, 3.0, 4.0]}, size=5),
+        Element('nodes', values={'x': [0.0, 1.0, 2.0, 3.0, 4.0]}, n_members=5),
     ],
     interactions=[WeightedSum('sum', target='out', inputs=('a', 'b', 'nodes[3]'), weights=[1.0, 1.0, 10.0])],
 ).prepare()
@@ -266,7 +266,7 @@ class Following(Interaction):
 
 
 positions = np.arange(20) * 2.0 + np.eye(20)[0] * 0.1
-cars = Element('cars', values={'x': positions, 'v': 1.0}, size=20)
+cars = Element('cars', values={'x': positions, 'v': 1.0}, n_members=20)
 ring = System(elements=[cars], interactions=[Following('following', length=40.0)]).prepare()
 bool(ring.simulate(until=50, dt=1.0).get_values('cars.v')[-1].std() > 0.1)
 ```
@@ -312,7 +312,7 @@ def relax(s):
     return [RateLaw(x.diff(s.t), -x + tanh(reduction(x)))]
 
 
-units = Element('units', values={'x': np.linspace(-1, 1, 50)}, size=50)
+units = Element('units', values={'x': np.linspace(-1, 1, 50)}, n_members=50)
 system = System(elements=[units], interactions=[Interaction('relax', roles={'target': 'units'}, laws=relax)]).prepare()
 problem = system.simulate(until=1).problem
 state = RunState(0.0, problem.initial_state, problem.initial_parameters)
@@ -368,7 +368,7 @@ def lennard_jones(s):
 side = np.arange(10) * 1.2
 positions = np.stack(np.meshgrid(side, side), axis=-1).reshape(-1, 2)
 plane = ContinuousSpace(n_dim=2)
-atoms = Element('atoms', values={'x': positions}, size=100, space=plane)
+atoms = Element('atoms', values={'x': positions}, n_members=100, space=plane)
 pairs = Interaction(
     'lj',
     roles={'first': 'atoms', 'second': 'atoms'},
@@ -403,7 +403,7 @@ def reflected(s):
     return [RateLaw(x.diff(s.t), -0.5), NoiseLaw(x, 1.0), UpdateLaw(x, abs(x))]
 
 
-walkers = Element('walkers', values={'x': 0.1}, size=1000)
+walkers = Element('walkers', values={'x': 0.1}, n_members=1000)
 wall = Interaction('wall', roles={'target': 'walkers'}, laws=reflected)
 trajectory = System(elements=[walkers], interactions=[wall], random_state=0).prepare().simulate(until=10, dt=0.01)
 x = trajectory.get_values('walkers.x')

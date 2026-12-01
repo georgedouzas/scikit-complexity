@@ -30,7 +30,7 @@ class DiskElement(Element):
         radius:
             The radius of the disk, which it is drawn with.
 
-        size:
+        n_members:
             The number of disks, or `None` for one.
 
         space:
@@ -50,10 +50,10 @@ class DiskElement(Element):
         x: npt.ArrayLike = 0.0,
         radius: Annotated[float, RealSet.open(0, oo)] = 1.0,
         *,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.radius = radius
 
@@ -95,7 +95,7 @@ class ContinuumPercolationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import ContinuumPercolationSystem
-        >>> ContinuumPercolationSystem(1.0, side=10.0).prepare().system_.elements[0].size
+        >>> ContinuumPercolationSystem(1.0, side=10.0).prepare().system_.elements[0].n_members
         32
     """
 
@@ -129,5 +129,5 @@ class ContinuumPercolationSystem(BaseSystem):
         size = round(self.filling * self.side**2 / (np.pi * self.radius**2))
         positions = np.random.default_rng(self.random_state).uniform(0.0, self.side, (size, 2))
         square = ContinuousSpace(extent=[self.side, self.side])
-        disks = DiskElement('disks', x=positions, radius=self.radius, size=size, space=square)
+        disks = DiskElement('disks', x=positions, radius=self.radius, n_members=size, space=square)
         self.system_ = System(self.label, elements=[disks], space=square)

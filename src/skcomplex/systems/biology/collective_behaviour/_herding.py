@@ -49,7 +49,7 @@ class HerdedSheepElement(Element):
         values:
             Further values by name, such as the coordinates `x` and `y` of the sheep, or `None`.
 
-        size:
+        n_members:
             The number of sheep, or `None` for one.
 
         space:
@@ -70,10 +70,10 @@ class HerdedSheepElement(Element):
         hx: float | Array = 0.0,
         hy: float | Array = 0.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.hx = hx
         self.hy = hy
 
@@ -102,7 +102,7 @@ class ShepherdElement(Element):
         values:
             Further values by name, such as the coordinates `x` and `y` of the shepherd, or `None`.
 
-        size:
+        n_members:
             The number of shepherds, or `None` for one.
 
         space:
@@ -122,10 +122,10 @@ class ShepherdElement(Element):
         *,
         driving: Annotated[float | Array, FiniteEnumeratedSet([0, 1])] = 0.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.driving = driving
 
 
@@ -378,13 +378,13 @@ class ShepherdingSystem(BaseSystem):
         sheep = HerdedSheepElement(
             'sheep',
             values={'x': positions[:, 0], 'y': positions[:, 1]},
-            size=self.n_sheep,
+            n_members=self.n_sheep,
             space=space,
         )
         dogs = ShepherdElement(
             'shepherds',
             values={'x': [0.9 * self.size], 'y': [0.9 * self.size]},
-            size=1,
+            n_members=1,
             space=space,
         )
         herding = ShepherdingInteraction(

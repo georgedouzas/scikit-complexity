@@ -51,7 +51,7 @@ class ContourCellElement(Element):
         p:
             The affinity of the cell for the uptake of signalling molecules.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
@@ -68,9 +68,9 @@ class ContourCellElement(Element):
         r: Annotated[float | Array, RealSet.closed_open(0, oo)] = 2.5,
         c: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.1,
         p: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.5,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
         self.r = r
         self.c = c
@@ -185,7 +185,7 @@ class ContourUptakeInteraction(Interaction):
         >>> import numpy as np
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.biology.physiology import ContourCellElement, ContourUptakeInteraction
-        >>> cells = ContourCellElement('cells', x=np.array([0.25, 1.0]), c=0.5, size=2)
+        >>> cells = ContourCellElement('cells', x=np.array([0.25, 1.0]), c=0.5, n_members=2)
         >>> uptake = ContourUptakeInteraction('uptake', target='cells')
         >>> system = System(elements=[cells], interactions=[uptake]).prepare()
         >>> system.simulate(until=1).get_values('cells.x')[-1].round(4).tolist()
@@ -254,7 +254,7 @@ class ClosedContourCellExchangeSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import ClosedContourCellExchangeSystem
-        >>> ClosedContourCellExchangeSystem(5).prepare().system_.elements[0].size
+        >>> ClosedContourCellExchangeSystem(5).prepare().system_.elements[0].n_members
         5
     """
 
@@ -296,7 +296,7 @@ class ClosedContourCellExchangeSystem(BaseSystem):
             r=self.r,
             c=np.broadcast_to(np.asarray(self.c, dtype=float), self.n_cells).copy(),
             p=np.broadcast_to(np.asarray(self.p, dtype=float), self.n_cells).copy(),
-            size=self.n_cells,
+            n_members=self.n_cells,
         )
         uptake = ContourUptakeInteraction('uptake', target='cells')
         self.system_ = System(self.label, elements=[cells], interactions=[uptake])

@@ -118,7 +118,7 @@ def test_complex_functions_split_into_parts():
     updated = problem.update(0.0, problem.initial_state, problem.initial_parameters)
     assert np.isclose(problem.states.read(updated, 'a.w'), 3 - 4j + np.angle(3 + 4j))
     values = np.array([0.0, 1.0, 2.0])
-    group = Element('g', values={'z': values + 0j, 'm': np.zeros(3, dtype=complex)}, size=3)
+    group = Element('g', values={'z': values + 0j, 'm': np.zeros(3, dtype=complex)}, n_members=3)
     problem = (
         _system(group, lambda g, t: [UpdateLaw(g.z, g.z), UpdateLaw(g.m, reduction(exp(I * g.z)))]).prepare()._problem
     )
@@ -131,7 +131,7 @@ def test_backends_agree_on_complex_map():
     rng = np.random.default_rng(0)
     z = rng.uniform(-1, 1, 10_000) + 1j * rng.uniform(-1, 1, 10_000)
     c = rng.uniform(-1, 1, 10_000) + 1j * rng.uniform(-1, 1, 10_000)
-    points = QuadraticElement('points', z=z, c=c, size=10_000)
+    points = QuadraticElement('points', z=z, c=c, n_members=10_000)
     reference, compiled = (
         quadratic_system(points, backend=NumpyBackend()).prepare()._problem,
         quadratic_system(points, backend=NumbaBackend()).prepare()._problem,

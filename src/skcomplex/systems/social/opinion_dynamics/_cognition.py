@@ -59,13 +59,13 @@ class ThinkerElement(Element):
         decay:
             The fraction of every valence lost per update of the belief network.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import ThinkerElement
-        >>> group = ThinkerElement('thinkers', valences=[1.0, 1.0, -1.0], size=5)
-        >>> group.label, type(group).__name__, group.size
+        >>> group = ThinkerElement('thinkers', valences=[1.0, 1.0, -1.0], n_members=5)
+        >>> group.label, type(group).__name__, group.n_members
         ('thinkers', 'ThinkerElement', 5)
     """
 
@@ -78,9 +78,9 @@ class ThinkerElement(Element):
         valences: npt.ArrayLike = 0.0,
         attitude: object = 0.0,
         decay: Annotated[object, RealSet.closed_open(0, oo)] = 0.05,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.valences = valences
         self.attitude = attitude
         self.decay = decay
@@ -220,7 +220,7 @@ class CognitiveConsistencySystem(BaseSystem):
         >>> import networkx as nx
         >>> from skcomplex.systems.social.opinion_dynamics import CognitiveConsistencySystem
         >>> system = CognitiveConsistencySystem(nx.complete_graph(6), random_state=0).prepare().system_
-        >>> system.elements[0].size
+        >>> system.elements[0].n_members
         6
     """
 
@@ -252,7 +252,13 @@ class CognitiveConsistencySystem(BaseSystem):
         size = nx.number_of_nodes(graph)
         signs = np.where(np.random.default_rng(self.random_state).random(size) < self.positive, 1.0, -1.0)
         valences = signs[:, None] * np.array(POSITIVE)
-        thinkers = ThinkerElement('thinkers', valences=valences, attitude=valences[:, 1], decay=self.decay, size=size)
+        thinkers = ThinkerElement(
+            'thinkers',
+            valences=valences,
+            attitude=valences[:, 1],
+            decay=self.decay,
+            n_members=size,
+        )
         self.system_ = System(
             self.label,
             elements=[thinkers],

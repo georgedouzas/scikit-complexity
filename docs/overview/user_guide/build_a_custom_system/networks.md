@@ -204,7 +204,7 @@ def majority(s):
 
 
 opinions = (np.random.default_rng(0).random(30) < 0.7).astype(float)
-voters = Element('voters', values={'s': opinions}, size=30)
+voters = Element('voters', values={'s': opinions}, n_members=30)
 galam = Interaction('galam', among='voters', along='partition', along_params={'size': 3}, laws=majority)
 run = System(elements=[voters], interactions=[galam], random_state=0).prepare().simulate(until=5)
 run.get_values('voters.s').mean(axis=1).round(2).tolist()
@@ -358,7 +358,7 @@ def glide(s):
 plane = ContinuousSpace(extent=(10.0, 10.0))
 x = np.array([[5.0, 5.0], [4.5, 5.0], [5.5, 5.0], [8.0, 8.0]])
 u = np.array([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 0.0]])
-gliders = Element('gliders', values={'x': x, 'u': u}, size=4, space=plane)
+gliders = Element('gliders', values={'x': x, 'u': u}, n_members=4, space=plane)
 system = System(elements=[gliders], interactions=[Interaction('glide', roles={'target': 'gliders'}, laws=glide)])
 problem = system.prepare().simulate(until=0.0).problem
 drift = problem.drift(0.0, problem.initial_state, problem.initial_parameters)

@@ -50,12 +50,12 @@ class DegreeClassElement(Element):
         P:
             The probability `P(k)` of the degree.
 
-        size:
+        n_members:
             The number of degree classes, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import DegreeClassElement
-        >>> DegreeClassElement('network', k=[1.0, 2.0], P=[0.5, 0.5], size=2).size
+        >>> DegreeClassElement('network', k=[1.0, 2.0], P=[0.5, 0.5], n_members=2).size
         2
     """
 
@@ -67,9 +67,9 @@ class DegreeClassElement(Element):
         lam: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.2,
         k: Annotated[float | Array, RealSet.open(0, oo)] = 1.0,
         P: Annotated[float | Array, RealSet.closed_open(0, oo)] = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.rho = rho
         self.lam = lam
         self.k = k
@@ -115,7 +115,7 @@ class HeterogeneousMeanFieldSISSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import HeterogeneousMeanFieldSISSystem
-        >>> HeterogeneousMeanFieldSISSystem(k_min=2, k_max=5).prepare().system_.elements[0].size
+        >>> HeterogeneousMeanFieldSISSystem(k_min=2, k_max=5).prepare().system_.elements[0].n_members
         4
     """
 
@@ -180,7 +180,14 @@ class HeterogeneousMeanFieldSISSystem(BaseSystem):
         super()._prepare(context)
         degrees = np.arange(self.k_min, self.k_max + 1, dtype=float)
         weights = degrees**-self.exponent / np.sum(degrees**-self.exponent)
-        classes = DegreeClassElement('network', rho=self.rho, lam=self.lam, k=degrees, P=weights, size=len(degrees))
+        classes = DegreeClassElement(
+            'network',
+            rho=self.rho,
+            lam=self.lam,
+            k=degrees,
+            P=weights,
+            n_members=len(degrees),
+        )
         interactions = [
             Interaction(
                 'recovery',

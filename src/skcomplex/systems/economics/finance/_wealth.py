@@ -48,7 +48,7 @@ class NetworkSaverElement(Element):
             The mean number of exchange partners `c`, which divides the exchange rate, `N - 1` for exchange with every
             other saver.
 
-        size:
+        n_members:
             The number of savers, or `None` for one or one per node of the space.
 
         space:
@@ -68,10 +68,10 @@ class NetworkSaverElement(Element):
         J: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         sigma: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
         degree: Annotated[object, RealSet.open(0, oo)] = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.W = W
         self.J = J
         self.sigma = sigma
@@ -192,7 +192,7 @@ class BouchaudMezardWealthSystem(BaseSystem):
                 J=self.J,
                 sigma=self.sigma,
                 degree=self.n_agents - 1,
-                size=self.n_agents,
+                n_members=self.n_agents,
             )
             exchange = Interaction('exchange', roles={'target': 'agents'}, laws=self._get_exchange)
         else:

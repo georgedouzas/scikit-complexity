@@ -44,17 +44,17 @@ class ModulatedParticleElement(Element):
         x:
             The initial position, one per particle or shared.
 
-        size:
+        n_members:
             The number of particles, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import ModulatedParticleElement
-        >>> ModulatedParticleElement('beads', x=5.0, size=10).x
+        >>> ModulatedParticleElement('beads', x=5.0, n_members=10).x
         5.0
     """
 
-    def __init__(self, label: str, *, x: object = 50.0, size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, *, x: object = 50.0, n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.x = x
 
 
@@ -135,17 +135,17 @@ class ScaledWalkerElement(Element):
         x:
             The initial position, one per walker or shared.
 
-        size:
+        n_members:
             The number of walkers, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import ScaledWalkerElement
-        >>> ScaledWalkerElement('walkers', x=1.0, size=10).x
+        >>> ScaledWalkerElement('walkers', x=1.0, n_members=10).x
         1.0
     """
 
-    def __init__(self, label: str, *, x: object = 0.0, size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, *, x: object = 0.0, n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.x = x
 
 
@@ -383,7 +383,7 @@ class BrownianParticleElement(Element):
         temperature:
             The thermal energy.
 
-        size:
+        n_members:
             The number of particles, or `None` for one.
 
         space:
@@ -404,10 +404,10 @@ class BrownianParticleElement(Element):
         x: object = 0.0,
         gamma: Annotated[float, RealSet.open(0, oo)] = 1.0,
         temperature: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.gamma = gamma
         self.temperature = temperature
@@ -551,7 +551,7 @@ class BrownianMotionSystem(BaseSystem):
                 x=start,
                 gamma=self.gamma,
                 temperature=self.kT,
-                size=self.n_particles,
+                n_members=self.n_particles,
                 space=space,
             )
             bath = ThermalNoiseInteraction('bath', target='beads')
@@ -562,7 +562,14 @@ class BrownianMotionSystem(BaseSystem):
             math.sqrt(self.kT / self.m),
             (self.n_particles, self.n_dim),
         )
-        beads = BeadElement('beads', x=start, m=self.m, values={"x'": velocities}, size=self.n_particles, space=space)
+        beads = BeadElement(
+            'beads',
+            x=start,
+            m=self.m,
+            values={"x'": velocities},
+            n_members=self.n_particles,
+            space=space,
+        )
         bath = LangevinThermostatInteraction('bath', target='beads', temperature=self.kT, gamma=self.gamma)
         self.system_ = System(self.label, elements=[beads], interactions=[bath], space=space, solver=solver)
 
@@ -666,7 +673,7 @@ class OpticalTrapSystem(BaseSystem):
         beads = Element(
             'beads',
             values={'x': np.zeros((self.n_particles, n_dim)), 'gamma': self.gamma},
-            size=self.n_particles,
+            n_members=self.n_particles,
         )
         trap = OpticalTrapInteraction(
             'tweezers',
@@ -755,7 +762,7 @@ class KramersEscapeSystem(BaseSystem):
         positions = -1.0 + np.random.default_rng(self.random_state).normal(0.0, 0.1, self.n_particles)
         self.system_ = System(
             self.label,
-            elements=[DoubleWellElement('particles', x=positions, size=self.n_particles)],
+            elements=[DoubleWellElement('particles', x=positions, n_members=self.n_particles)],
             interactions=[DoubleWellInteraction('well', target='particles', amplitude=0.0, D=self.D)],
             solver=SDESolver(dt=0.01),
         )
@@ -850,7 +857,7 @@ class MultiplicativeNoiseSystem(BaseSystem):
         )
         self.system_ = System(
             self.label,
-            elements=[ModulatedParticleElement('particles', x=self.L / 2, size=self.n_particles)],
+            elements=[ModulatedParticleElement('particles', x=self.L / 2, n_members=self.n_particles)],
             interactions=[noise],
             solver=SDESolver(dt=0.01),
         )
@@ -934,7 +941,7 @@ class ScaledBrownianMotionSystem(BaseSystem):
         super()._prepare(context)
         self.system_ = System(
             self.label,
-            elements=[ScaledWalkerElement('walkers', size=self.n_particles)],
+            elements=[ScaledWalkerElement('walkers', n_members=self.n_particles)],
             interactions=[ScaledNoiseInteraction('noise', target='walkers', K=self.K, alpha=self.alpha, t0=self.t0)],
             solver=SDESolver(dt=0.01),
         )
@@ -1042,7 +1049,7 @@ class DiffusionInASpeckleFieldSystem(BaseSystem):
             lengths=tuple(float(item) for item in lengths),
         )
         positions = rng.uniform(self.size / 4, 3 * self.size / 4, (self.n_particles, 2))
-        beads = Element('beads', values={'x': positions, 'gamma': 1.0}, size=self.n_particles)
+        beads = Element('beads', values={'x': positions, 'gamma': 1.0}, n_members=self.n_particles)
         self.system_ = System(
             self.label,
             elements=[beads],

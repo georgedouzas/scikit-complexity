@@ -35,7 +35,7 @@ PAYOFF = RNG.normal(size=(20, 20))
 
 def _system(label, laws, values, size=None, space=None, **settings):
     """Return one element of values, of a size or on a space, whose interaction `laws` sets its laws."""
-    element = Element(label, values=values, size=size, space=space)
+    element = Element(label, values=values, n_members=size, space=space)
     return System(
         elements=[element],
         interactions=[Interaction('laws', roles={'target': label}, laws=laws)],
@@ -92,7 +92,7 @@ def test_jacobian_against_finite_differences(laws):
 def _pair_ring(size):
     """Return phase oscillators on a periodic ring, coupled by the sine of their phase differences within two sites."""
     values = {'theta': RNG.uniform(0, 2 * np.pi, size), 'x': np.arange(size, dtype=float)}
-    ring = Element('ring', values=values, size=size)
+    ring = Element('ring', values=values, n_members=size)
     coupling = Interaction(
         'coupling',
         roles={'target': 'ring'},

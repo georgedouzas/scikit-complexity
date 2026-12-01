@@ -107,7 +107,7 @@ def test_neighborhood_kernel_get_default_neighborhood():
 def test_neighborhood_kernel_get_cone_direction():
     """Test `NeighborhoodKernel._get_cone_direction` on the states compiled for walkers that turn in the plane."""
     space = ContinuousSpace(n_dim=2)
-    walkers = Element('walkers', values={'x': np.zeros((2, 2)), 'theta': [0.0, 1.0]}, size=2, space=space)
+    walkers = Element('walkers', values={'x': np.zeros((2, 2)), 'theta': [0.0, 1.0]}, n_members=2, space=space)
     turn = Interaction('turn', roles={'target': 'walkers'}, laws=lambda s: [RateLaw(s.target.theta, 1.0)])
     system = System(elements=[walkers], interactions=[turn], space=space)
     (node,) = [node for node in PassCompiler().prepare(system).compilation_.nodes if node.path == 'walkers']
@@ -142,7 +142,7 @@ def test_radius_reductions_read_the_values_on_the_axes_as_positions(backend, bou
     walkers = Element(
         'walkers',
         values={'x': [0.5, 1.5, 9.5], 'y': [0.5, 0.5, 0.5], 'count': 0.0, 'shift': 0.0},
-        size=3,
+        n_members=3,
         space=space,
     )
     near = Neighborhood('radius', {'radius': 1.5})

@@ -110,7 +110,7 @@ class MoleculeElement(Element):
         growth:
             The rate of replication without catalysis.
 
-        size:
+        n_members:
             The number of molecules, or `None` for one.
 
     Examples:
@@ -125,9 +125,9 @@ class MoleculeElement(Element):
         *,
         x: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
         growth: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
         self.growth = growth
 
@@ -400,7 +400,7 @@ class HypercyclesSystem(BaseSystem):
             'soup',
             x=[1 / self.molecules] * self.molecules,
             growth=[float(self.alpha * index) for index in range(1, self.molecules + 1)],
-            size=self.molecules,
+            n_members=self.molecules,
         )
         catalysis = CatalysisInteraction(
             'catalysis',

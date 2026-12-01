@@ -41,12 +41,12 @@ class BallElement(Element):
         level:
             The initial state, one per ball or shared.
 
-        size:
+        n_members:
             The number of balls, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import BallElement
-        >>> BallElement('balls', level=10.0, size=3).level
+        >>> BallElement('balls', level=10.0, n_members=3).level
         10.0
     """
 
@@ -57,9 +57,9 @@ class BallElement(Element):
         label: str,
         *,
         level: Annotated[object, NN] = 10.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.level = level
 
 
@@ -128,7 +128,7 @@ class FragmentElement(Element):
         length:
             The initial size, one per fragment or shared.
 
-        size:
+        n_members:
             The number of fragments, or `None` for one.
 
     Examples:
@@ -144,9 +144,9 @@ class FragmentElement(Element):
         label: str,
         *,
         length: Annotated[object, RealSet.open(0, oo)] = 1000.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.length = length
 
 
@@ -292,7 +292,7 @@ class SampleSpaceReducingSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import SampleSpaceReducingSystem
-        >>> SampleSpaceReducingSystem(4).prepare().system_.elements[0].size
+        >>> SampleSpaceReducingSystem(4).prepare().system_.elements[0].n_members
         4
     """
 
@@ -324,7 +324,7 @@ class SampleSpaceReducingSystem(BaseSystem):
         jump = ReducingJumpInteraction('jump', target='balls', n_states=self.n_states, lam=self.lam)
         self.system_ = System(
             self.label,
-            elements=[BallElement('balls', level=float(self.n_states), size=self.n_balls)],
+            elements=[BallElement('balls', level=float(self.n_states), n_members=self.n_balls)],
             interactions=[jump],
         )
 
@@ -364,7 +364,7 @@ class FragmentationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import FragmentationSystem
-        >>> FragmentationSystem(50).prepare().system_.elements[0].size
+        >>> FragmentationSystem(50).prepare().system_.elements[0].n_members
         1
     """
 
@@ -393,7 +393,7 @@ class FragmentationSystem(BaseSystem):
         super()._prepare(context)
         self.system_ = System(
             self.label,
-            elements=[FragmentElement('fragments', length=float(self.size), size=1)],
+            elements=[FragmentElement('fragments', length=float(self.size), n_members=1)],
             interactions=[BreakingInteraction('breaking', target='fragments', rate=self.rate)],
         )
 
@@ -442,7 +442,7 @@ class CascadingSampleSpaceReducingSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import CascadingSampleSpaceReducingSystem
-        >>> CascadingSampleSpaceReducingSystem(4).prepare().system_.elements[0].size
+        >>> CascadingSampleSpaceReducingSystem(4).prepare().system_.elements[0].n_members
         4
     """
 
@@ -473,6 +473,6 @@ class CascadingSampleSpaceReducingSystem(BaseSystem):
         super()._prepare(context)
         self.system_ = System(
             self.label,
-            elements=[BallElement('balls', level=float(self.n_states), size=self.n_cascades)],
+            elements=[BallElement('balls', level=float(self.n_states), n_members=self.n_cascades)],
             interactions=[CascadeInteraction('cascade', target='balls', mu=self.mu)],
         )

@@ -122,9 +122,9 @@ class AmountElement(Element):
         label: str,
         *,
         x: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
 
 
@@ -322,7 +322,7 @@ def _consensus() -> Interaction:
 
 def _bindings(interaction, space):
     """Return the binding issues of a group of four nodes on a space, coupled by an interaction."""
-    nodes = NodeElement('nodes', x=np.zeros(4), size=4, space=space)
+    nodes = NodeElement('nodes', x=np.zeros(4), n_members=4, space=space)
     system = System(elements=[nodes], interactions=[interaction], space=space)
     report = PassCompiler().prepare(system).report_
     issues = report.issues
@@ -359,7 +359,7 @@ def test_compiler_prepares_its_report_and_runs_to_the_problem():
 
 def _traders():
     """Return a group of three traders whose rule spends one unit of wealth per step."""
-    traders = Element('traders', values={'wealth': 1.0}, size=3)
+    traders = Element('traders', values={'wealth': 1.0}, n_members=3)
     spend = Interaction(
         'spend',
         roles={'target': 'traders'},
@@ -454,7 +454,7 @@ def test_census_of_plain_elements_holds_an_observable_a_role_binds():
     )
     herds = System(
         'herds',
-        elements=[Element('herd', values={'x': [1.0, 2.0, 3.0]}, size=3)],
+        elements=[Element('herd', values={'x': [1.0, 2.0, 3.0]}, n_members=3)],
         interactions=[Interaction('growth', roles={'target': 'herd'}, laws=lambda s: [RateLaw(s.target.x, 0.0)])],
     )
     ledger = System('ledger', elements=[Element('tally', values={'k': 0.0})])
@@ -752,7 +752,7 @@ def _ecology(growth):
 def _hub_and_sites(interaction):
     """Return a hub and a group of five sites with values 0 to 4, coupled by an interaction."""
     return System(
-        elements=[NodeElement('sites', x=np.arange(5.0), size=5), Element('hub', values={'y': 0.0})],
+        elements=[NodeElement('sites', x=np.arange(5.0), n_members=5), Element('hub', values={'y': 0.0})],
         interactions=[interaction],
     )
 
@@ -832,7 +832,7 @@ def _lennard_jones_gas(n, seed=0):
     space = ContinuousSpace(n_dim=2)
     values = {'x': grid + rng.normal(0, 0.05, (n, 2)), "x'": rng.normal(0, 0.5, (n, 2))}
     return System(
-        elements=[BodyElement('gas', values=values, size=n, space=space)],
+        elements=[BodyElement('gas', values=values, n_members=n, space=space)],
         interactions=[LennardJonesInteraction('lj', first='gas', second='gas', cutoff=CUTOFF)],
         space=space,
     )
@@ -1115,7 +1115,7 @@ def test_compiler_time_grows_linearly_with_interactions():
 def _gas(n, values=None, boundary='reflecting'):
     """Return a gas of `n` bodies at rest in a unit box with a boundary, whose positions move at their velocity."""
     space = ContinuousSpace(extent=(1.0, 1.0), boundary=boundary)
-    gas = BodyElement('gas', values=values or {'x': np.full((n, 2), 0.5)}, size=n, space=space)
+    gas = BodyElement('gas', values=values or {'x': np.full((n, 2), 0.5)}, n_members=n, space=space)
     rest = _rule('rest', 'gas', lambda s: [RateLaw(s.target.x.diff(s.t, 2), 0 * s.target.x)])
     return System(elements=[gas], interactions=[rest], space=space)
 
@@ -1136,7 +1136,7 @@ def test_compile_group_time_does_not_grow_with_size():
 def test_compile_group_names_states_by_group_path():
     """Test that a group state is named by its group path with the group shape."""
     space = ContinuousSpace(n_dim=2)
-    gas = BodyElement('gas', values={'x': np.zeros((500, 2))}, size=500, space=space)
+    gas = BodyElement('gas', values={'x': np.zeros((500, 2))}, n_members=500, space=space)
     rest = _rule('rest', 'gas', lambda s: [RateLaw(s.target.x.diff(s.t, 2), 0 * s.target.x)])
     problem = PassCompiler().prepare(System(elements=[gas], interactions=[rest], space=space)).apply().problem_
     assert problem.states.get_entry('gas.x').shape == (500, 2)
@@ -1164,8 +1164,8 @@ def test_compile_pair_forces_between_two_groups():
     space = ContinuousSpace(n_dim=2)
     system = System(
         elements=[
-            BodyElement('a', values={'x': [[0.0, 0.0]]}, size=1, space=space),
-            BodyElement('b', values={'x': [[1.5, 0.0]]}, size=1, space=space),
+            BodyElement('a', values={'x': [[0.0, 0.0]]}, n_members=1, space=space),
+            BodyElement('b', values={'x': [[1.5, 0.0]]}, n_members=1, space=space),
         ],
         interactions=[LennardJonesInteraction('lj', first='a', second='b', cutoff=CUTOFF)],
         space=space,
@@ -1181,7 +1181,7 @@ def test_compile_pair_forces_use_minimum_image():
     """Test that periodic pair interactions use minimum image distances."""
     space = ContinuousSpace(extent=(10.0, 10.0), boundary='periodic')
     system = System(
-        elements=[BodyElement('gas', values={'x': [[0.1, 0.5], [9.6, 0.5]]}, size=2, space=space)],
+        elements=[BodyElement('gas', values={'x': [[0.1, 0.5], [9.6, 0.5]]}, n_members=2, space=space)],
         interactions=[LennardJonesInteraction('lj', first='gas', second='gas', cutoff=CUTOFF)],
         space=space,
     )
@@ -1205,7 +1205,7 @@ def test_compile_reflecting_box_keeps_ode_form():
 def test_compile_periodic_box_wraps_places_named_after_its_axes(name, wrapped):
     """Test that a periodic box wraps a vector value named after its axes, a position, and no other."""
     space = ContinuousSpace(extent=(1.0, 1.0), boundary='periodic')
-    gas = Element('gas', values={name: [[1.25, 0.5]]}, size=1, space=space)
+    gas = Element('gas', values={name: [[1.25, 0.5]]}, n_members=1, space=space)
     rest = _rule('rest', 'gas', lambda s: [RateLaw(getattr(s.target, name), 0.0 * getattr(s.target, name))])
     problem = PassCompiler().prepare(System(elements=[gas], interactions=[rest], space=space)).apply().problem_
     state = problem.initial_state
@@ -1224,7 +1224,7 @@ def test_compile_periodic_box_wraps_positions():
 
 def _herds(make, x=(1.0, 2.0, 3.0)):
     """Return a group of herds whose amounts take the laws `make` returns from the namespace."""
-    herds = AmountElement('herds', x=np.asarray(x), size=len(x))
+    herds = AmountElement('herds', x=np.asarray(x), n_members=len(x))
     return System(elements=[herds], interactions=[_rule('law', 'herds', make)])
 
 
@@ -1266,7 +1266,7 @@ def test_compile_update_of_single_element_from_group_raises_error():
         laws=lambda s: [UpdateLaw(s.total.x, s.target.x)],
     )
     system = System(
-        elements=[AmountElement('herds', x=np.zeros(2), size=2), AmountElement('total')],
+        elements=[AmountElement('herds', x=np.zeros(2), n_members=2), AmountElement('total')],
         interactions=[update],
     )
     with pytest.raises(ValidationError, match='single element from a group'):
@@ -1277,7 +1277,7 @@ def test_compile_correction_twice_raises_error():
     """Test that a value takes one correction after each step."""
     wrap = _rule('wrap', 'gas', lambda s: [UpdateLaw(s.target.x[0], mod(s.target.x[0], 1))])
     space = ContinuousSpace(extent=(1.0,), boundary='reflecting')
-    gas = BodyElement('gas', values={'x': np.full((2, 1), 0.5)}, size=2, space=space)
+    gas = BodyElement('gas', values={'x': np.full((2, 1), 0.5)}, n_members=2, space=space)
     rest = _rule('rest', 'gas', lambda s: [RateLaw(s.target.x.diff(s.t, 2), 0 * s.target.x)])
     system = System(elements=[gas], interactions=[rest, wrap], space=space)
     with pytest.raises(ValidationError, match='second time'):
@@ -1286,7 +1286,7 @@ def test_compile_correction_twice_raises_error():
 
 def test_compiler_without_processes_keeps_identity_columns():
     """Test that noise laws that name no process get one process per amplitude and no correlated block."""
-    walkers = Element('walkers', values={'x': np.zeros(3)}, size=3)
+    walkers = Element('walkers', values={'x': np.zeros(3)}, n_members=3)
     walk = _rule('walk', 'walkers', lambda s: [NoiseLaw(s.target.x, 1.0), NoiseLaw(s.target.x, 2.0)])
     problem = PassCompiler().prepare(System(elements=[walkers], interactions=[walk])).apply().problem_
     np.testing.assert_array_equal(problem.noise_columns, np.arange(6))
@@ -1518,7 +1518,7 @@ def _count_steps(agent, system):
 
 def test_unsupported_solver_lists_capable_solvers():
     """Test that agents validated with RK4 report the unsupported components and capable solvers."""
-    ants = Element('ants', values={'steps': np.zeros(3)}, size=3)
+    ants = Element('ants', values={'steps': np.zeros(3)}, n_members=3)
     walk = _rule('walk', 'ants', lambda s: [UpdateLaw(s.target, _count_steps)])
     report = PassCompiler(solver=RungeKuttaSolver()).prepare(System(elements=[ants], interactions=[walk])).report_
     issue = next(issue for issue in report.errors if issue.code == 'solver-unsupported')
@@ -1776,7 +1776,7 @@ def test_observable_among_the_laws_is_rejected():
 def test_neighbor_interaction_without_neighbours_takes_no_laws_per_edge():
     """Test that an interaction over neighbours of members on no lattice or network binds but has no laws per edge."""
     assert _bindings(_spread(), None) == []
-    nodes = NodeElement('nodes', x=np.zeros(4), size=4)
+    nodes = NodeElement('nodes', x=np.zeros(4), n_members=4)
     system = System(elements=[nodes], interactions=[_spread()])
     with pytest.raises(ValidationError, match='laws per edge'):
         PassCompiler().prepare(system).apply()

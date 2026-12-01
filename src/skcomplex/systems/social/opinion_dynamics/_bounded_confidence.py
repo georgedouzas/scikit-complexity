@@ -99,13 +99,13 @@ class DiscussantElement(Element):
         convergence:
             The fraction of the opinion difference by which each agent of a compromising pair moves.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import DiscussantElement
-        >>> group = DiscussantElement('people', opinion=0.5, size=10)
-        >>> group.label, type(group).__name__, group.size
+        >>> group = DiscussantElement('people', opinion=0.5, n_members=10)
+        >>> group.label, type(group).__name__, group.n_members
         ('people', 'DiscussantElement', 10)
     """
 
@@ -118,9 +118,9 @@ class DiscussantElement(Element):
         opinion: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
         confidence: Annotated[object, RealSet.closed_open(0, oo)] = 0.2,
         convergence: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.opinion = opinion
         self.confidence = confidence
         self.convergence = convergence
@@ -285,7 +285,7 @@ class DeffuantSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import DeffuantSystem
-        >>> DeffuantSystem(20, random_state=0).prepare().system_.elements[0].size
+        >>> DeffuantSystem(20, random_state=0).prepare().system_.elements[0].n_members
         20
     """
 
@@ -322,7 +322,7 @@ class DeffuantSystem(BaseSystem):
             opinion=opinions,
             confidence=self.confidence,
             convergence=self.convergence,
-            size=self.n_agents,
+            n_members=self.n_agents,
         )
         encounters = EncountersInteraction('meetings', target='people', steepness=self.steepness)
         self.system_ = System(self.label, elements=[people], interactions=[encounters])

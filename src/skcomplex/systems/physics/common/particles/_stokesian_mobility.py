@@ -298,7 +298,7 @@ class StokesianMobilityInteraction(Interaction):
         >>> from skcomplex.systems.physics.common.particles import StokesianMobilityInteraction
         >>> pull = StokesianMobilityInteraction('stokes', target='spheres', force=lambda s: vector([1.0, 0.0, 0.0]))
         >>> space = ContinuousSpace(n_dim=3)
-        >>> spheres = Element('spheres', values={'x': [[0, 0, 0], [0, 4, 0]]}, size=2, space=space)
+        >>> spheres = Element('spheres', values={'x': [[0, 0, 0], [0, 4, 0]]}, n_members=2, space=space)
         >>> trajectory = System(elements=[spheres], interactions=[pull]).prepare().simulate(until=1.0, dt=1.0)
         >>> (trajectory.get_values('spheres.x')[-1, :, 0] * 6 * math.pi).round(4).tolist()
         [1.1953, 1.1953]

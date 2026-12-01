@@ -87,12 +87,12 @@ class ToyTraderElement(Element):
         price_down:
             The factor that lowers the toy price when the toys pile up.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.markets import ToyTraderElement
-        >>> ToyTraderElement('traders', size=3).size
+        >>> ToyTraderElement('traders', n_members=3).size
         3
     """
 
@@ -113,9 +113,9 @@ class ToyTraderElement(Element):
         blackboard_price: Annotated[object, RealSet.open(0, oo)] = 10.0,
         price_up: Annotated[object, RealSet.closed_open(1, oo)] = PRICE_UP,
         price_down: Annotated[object, RealSet.closed(0, 1)] = PRICE_DOWN,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
         self.y = y
         self.money = money
@@ -401,7 +401,7 @@ class ToyTraderSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import ToyTraderSystem
-        >>> ToyTraderSystem(10).prepare().system_.elements[0].size
+        >>> ToyTraderSystem(10).prepare().system_.elements[0].n_members
         10
     """
 
@@ -439,7 +439,7 @@ class ToyTraderSystem(BaseSystem):
         rng = np.random.default_rng(self.random_state)
         places = rng.uniform(0, self.size, (self.n_traders, 2))
         stocks = dict(zip(GOODS, STOCKS[: self.n_goods] + (0.0,) * (len(GOODS) - self.n_goods), strict=True))
-        traders = ToyTraderElement('traders', x=places[:, 0], y=places[:, 1], **stocks, size=self.n_traders)
+        traders = ToyTraderElement('traders', x=places[:, 0], y=places[:, 1], **stocks, n_members=self.n_traders)
         market = ToyMarketInteraction(
             'market',
             traders='traders',

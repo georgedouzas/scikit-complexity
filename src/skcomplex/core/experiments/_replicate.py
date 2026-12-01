@@ -80,17 +80,17 @@ def _get_members(element: Element, size: int, values: Mapping[str, object]) -> B
 
     The given values hold one value per member. A plain element becomes an element of many members of its class,
     with the per-member values as its arguments or entries of `values`, so the allowed values and periods of its
-    class still hold. A class that does not take `size`, such as a population of one value, keeps the number of
-    members in the `size` that every element holds. An element that declares its states becomes a group of members
+    class still hold. A class that does not take `n_members`, such as a population of one value, keeps the number of
+    members in the `n_members` that every element holds. An element that declares its states becomes a group of members
     of its class.
     """
     if _declares(element):
         settings = {**_member_settings(element), **values}
-        return GroupElement(element.label, element=type(element), size=size, values=settings)
+        return GroupElement(element.label, element=type(element), n_members=size, values=settings)
     arguments = {name: value for name, value in values.items() if name in element._get_hints()}
     entries = {name: value for name, value in values.items() if name not in arguments}
     members = clone(element).set_params(**arguments)
-    members.size = size
+    members.n_members = size
     members.values = {**(element.values or {}), **entries}
     return members
 
@@ -122,13 +122,13 @@ def _replicate_prepared(system: System, size: int, values: Mapping[str, npt.Arra
             values do not have one row per member.
     """
     plain = all(
-        isinstance(element, Element) and element.size is None and element.space is None and element.on is None
+        isinstance(element, Element) and element.n_members is None and element.space is None and element.on is None
         for element in system.elements
     )
     if system.systems or not plain:
         error_msg = (
             f'Only systems of single elements and their interactions replicate, but {system.label!r} has nested '
-            'systems or elements of many members. Build the ensemble as an element with `size=` instead.'
+            'systems or elements of many members. Build the ensemble as an element with `n_members=` instead.'
         )
         raise ValidationError(error_msg)
     names = {element.label: _get_value_names(element) for element in system.elements}

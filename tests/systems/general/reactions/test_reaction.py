@@ -30,10 +30,10 @@ class ConcentrationElement(Element):
         *,
         x: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         y: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: LatticeSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.y = y
 
@@ -261,7 +261,7 @@ def test_reaction_runs_at_every_site_of_a_field():
 def test_reaction_jumps_in_every_member_of_a_group():
     """Test that jumps on a group target move whole units in every member on its own and keep each member's total."""
     values = {'x': np.array([50.0, 100.0])}
-    group = ConcentrationElement('cells', x=values['x'], size=2)
+    group = ConcentrationElement('cells', x=values['x'], n_members=2)
     conversion = ReactionInteraction('conversion', target='cells', reactants={'x': 1}, products={'y': 1}, mode='jump')
     system = System(elements=[group], interactions=[conversion], random_state=0)
     states = system.prepare().simulate(until=1, dt=0.5).states
@@ -321,7 +321,7 @@ def test_reaction_scales_changes_by_parametric_coefficients(epsilon, delta):
 
 def _agent_decay(mode, size=2000):
     """Return cells of three units each that decay on their own by a rule of a schedule."""
-    cells = NonnegativeElement('cells', x=np.full(size, 3.0), size=size)
+    cells = NonnegativeElement('cells', x=np.full(size, 3.0), n_members=size)
     decay = ReactionInteraction('decay', target='cells', reactants={'x': 1}, k=0.1, schedule='synchronous', mode=mode)
     return System(elements=[cells], interactions=[decay])
 

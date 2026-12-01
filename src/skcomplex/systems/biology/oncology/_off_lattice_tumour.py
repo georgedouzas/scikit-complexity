@@ -91,7 +91,7 @@ class SpringCellElement(Element):
         values:
             Further values by name, such as the coordinates `x` and `y` of the cells, or `None`.
 
-        size:
+        n_members:
             The number of cells, or `None` for one.
 
         space:
@@ -118,10 +118,10 @@ class SpringCellElement(Element):
         lam: Annotated[float, RealSet.closed(0, 1)] = 0.2,
         s: Annotated[float | Array, RealSet.open(0, oo)] = 1.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.cancer = cancer
         self.age = age
         self.p0 = p0
@@ -377,7 +377,7 @@ class OffLatticeTumourGrowthSystem(BaseSystem):
             cancer=cancer,
             **parameters,
             values={'x': positions[:, 0], 'y': positions[:, 1]},
-            size=len(positions),
+            n_members=len(positions),
             space=space,
         )
         self.system_ = System(

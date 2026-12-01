@@ -118,7 +118,7 @@ def order_parameter(s):
 
 values = {'theta': np.linspace(0, 1, 100), 'omega': np.linspace(0.9, 1.1, 100)}
 oscillators = System(
-    elements=[Element('phases', values=values, size=100)],
+    elements=[Element('phases', values=values, n_members=100)],
     interactions=[Interaction('turn', roles={'target': 'phases'}, laws=turn)],
 ).prepare()
 observables = [Observable('z', phase_vector, group='phases'), Observable('order', order_parameter)]
@@ -166,7 +166,7 @@ def sine(member):
 
 values = {'theta': np.linspace(0, 6, 100), 'omega': np.linspace(0.9, 1.1, 100)}
 coupled = System(
-    elements=[Element('phases', values=values, size=100)],
+    elements=[Element('phases', values=values, n_members=100)],
     interactions=[
         Interaction('turn', roles={'target': 'phases'}, laws=turn),
         MeanField('coupling', target='phases', X='X', Y='Y', K=2.0),

@@ -34,7 +34,7 @@ class NetworkNodeElement(Element):
         community:
             The index of the community of every node, one per node or shared.
 
-        size:
+        n_members:
             The number of nodes, or `None` for one.
 
         space:
@@ -42,7 +42,7 @@ class NetworkNodeElement(Element):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import NetworkNodeElement
-        >>> NetworkNodeElement('nodes', degree=[1.0, 2.0, 1.0], size=3).degree
+        >>> NetworkNodeElement('nodes', degree=[1.0, 2.0, 1.0], n_members=3).degree
         [1.0, 2.0, 1.0]
     """
 
@@ -56,10 +56,10 @@ class NetworkNodeElement(Element):
         clustering: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         betweenness: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         community: Annotated[object, NN] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.degree = degree
         self.clustering = clustering
         self.betweenness = betweenness

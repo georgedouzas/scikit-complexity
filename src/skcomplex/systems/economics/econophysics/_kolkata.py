@@ -58,12 +58,12 @@ class DinerElement(Element):
         served:
             Whether the diner got a meal, 1 or 0.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.econophysics import DinerElement
-        >>> DinerElement('diners', size=10).size
+        >>> DinerElement('diners', n_members=10).size
         10
     """
 
@@ -74,9 +74,9 @@ class DinerElement(Element):
         restaurant: Annotated[object, NN] = 0.0,
         crowd: Annotated[object, NN] = 0.0,
         served: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.restaurant = restaurant
         self.crowd = crowd
         self.served = served
@@ -337,7 +337,7 @@ class KolkataRestaurantSystem(BaseSystem):
         n_restaurants = self.n_agents if n_restaurants is None else n_restaurants
         options = [float(restaurant) for restaurant in range(n_restaurants)]
         choices = np.random.default_rng(self.random_state).integers(n_restaurants, size=self.n_agents).astype(float)
-        diners = DinerElement('diners', restaurant=choices, size=self.n_agents)
+        diners = DinerElement('diners', restaurant=choices, n_members=self.n_agents)
         choice = (
             CrowdAvoidanceInteraction('choice', target='diners', options=options)
             if self.strategy == 'crowd_avoiding'

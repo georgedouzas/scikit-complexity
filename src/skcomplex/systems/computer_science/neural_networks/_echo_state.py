@@ -51,7 +51,7 @@ class ReservoirUnitElement(Element):
         frequency:
             The angular frequency `f` of the input, per step.
 
-        size:
+        n_members:
             The number of units, or `None` for one.
 
     Examples:
@@ -69,9 +69,9 @@ class ReservoirUnitElement(Element):
         leak: Annotated[float, RealSet.open(0, oo)] = 0.3,
         amplitude: float = 1.0,
         frequency: float = 0.2,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.r = r
         self.w_in = w_in
         self.leak = leak
@@ -127,7 +127,7 @@ class EchoStateNetworkSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.neural_networks import EchoStateNetworkSystem
-        >>> EchoStateNetworkSystem(50).prepare().system_.elements[0].size
+        >>> EchoStateNetworkSystem(50).prepare().system_.elements[0].n_members
         50
     """
 
@@ -193,7 +193,7 @@ class EchoStateNetworkSystem(BaseSystem):
             leak=self.leak,
             amplitude=self.amplitude,
             frequency=self.frequency,
-            size=self.n_units,
+            n_members=self.n_units,
         )
         reservoir = Interaction(
             'reservoir',

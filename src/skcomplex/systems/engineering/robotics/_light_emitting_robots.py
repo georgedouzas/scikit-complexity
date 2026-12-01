@@ -55,7 +55,7 @@ class LightEmittingRobotElement(Element):
         values:
             Further values by name, such as the position `x` and `y` of every robot.
 
-        size:
+        n_members:
             The number of robots, or `None` for one.
 
         space:
@@ -77,10 +77,10 @@ class LightEmittingRobotElement(Element):
         light: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         speed: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.phi = phi
         self.light = light
         self.speed = speed
@@ -279,7 +279,7 @@ class LightEmittingRobotsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.engineering.robotics import LightEmittingRobotsSystem
-        >>> LightEmittingRobotsSystem(5).prepare().system_.elements[0].size
+        >>> LightEmittingRobotsSystem(5).prepare().system_.elements[0].n_members
         5
     """
 
@@ -326,7 +326,7 @@ class LightEmittingRobotsSystem(BaseSystem):
             phi=rng.uniform(0.0, 2 * np.pi, self.n_robots),
             speed=self.V0,
             values={'x': positions[:, 0], 'y': positions[:, 1]},
-            size=self.n_robots,
+            n_members=self.n_robots,
             space=arena,
         )
         motion = SensoryDelayInteraction(

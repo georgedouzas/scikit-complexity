@@ -1271,7 +1271,7 @@ class MesaSolver(ExternalSolver):
         self.space_ = self._build_space(
             problem.agent_space,
             self.system_,
-            sum(spec.size for spec in problem.agents),
+            sum(spec.n_members for spec in problem.agents),
         )
         roles = {item.path: item.roles for item in problem.interactions}
         self._views = {spec.path: SystemView(self, spec.path) for spec in problem.agents}
@@ -1609,10 +1609,10 @@ class MesaSolver(ExternalSolver):
         space = self.problem_.agent_space
         network_nodes = list(space.graph.nodes) if isinstance(space, NetworkSpace) else []
         group = spec.element if isinstance(spec.element, GroupElement) and spec.element.location is not None else None
-        for index in range(spec.size):
+        for index in range(spec.n_members):
             values = {name: self._get_member_of(spec, name, value, index) for name, value in spec.values.items()}
-            location = None if group is None else self._get_cell_key(group._get_member_location(index, spec.size))
-            if location is None and not self._positions[spec.path] and spec.size <= len(network_nodes):
+            location = None if group is None else self._get_cell_key(group._get_member_location(index, spec.n_members))
+            if location is None and not self._positions[spec.path] and spec.n_members <= len(network_nodes):
                 location = network_nodes[index]
             self._create_agent(spec.path, location, values)
 
@@ -2210,9 +2210,9 @@ class MesaSolver(ExternalSolver):
         """Return the state values a new agent takes when none is given, by name.
 
         An agent takes the value its group shares, such as the `innovation` of
-        `Element('words', values={'count': 1.0, 'innovation': 0.1}, size=1)`. For a value its group gives per member, it
-        takes the default of that argument of its element class, such as the `energy` of a subclass of `Element` that
-        takes `energy=5.0`. A plain element has no class default, so such a value has none.
+        `Element('words', values={'count': 1.0, 'innovation': 0.1}, n_members=1)`. For a value its group gives per
+        member, it takes the default of that argument of its element class, such as the `energy` of a subclass of
+        `Element` that takes `energy=5.0`. A plain element has no class default, so such a value has none.
         """
         element_type = MesaSolver._get_agent_type(spec)
         if not issubclass(element_type, DeclaredElement):
@@ -2319,8 +2319,8 @@ class MesaSolver(ExternalSolver):
         It comes from a list of one object per agent, or from one shared value.
         """
         if name not in spec.objects:
-            return MesaSolver._get_member_value(value, index, spec.size)
-        return value[index] if isinstance(value, list | np.ndarray) and len(value) == spec.size else value
+            return MesaSolver._get_member_value(value, index, spec.n_members)
+        return value[index] if isinstance(value, list | np.ndarray) and len(value) == spec.n_members else value
 
     @staticmethod
     def _get_member_value(value: object, index: int, size: int) -> object:

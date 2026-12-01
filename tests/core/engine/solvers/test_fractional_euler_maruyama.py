@@ -37,7 +37,7 @@ class TaggedNoiseInteraction(NoiseInteraction):
 
 def _walkers(hurst, members=1000, fractional=True, solver='auto', noise=NoiseInteraction):
     """Return a system of walkers driven by fractional noise of a Hurst index, or by ordinary noise."""
-    walkers = Element('w', values={'x': np.zeros(members)}, size=members)
+    walkers = Element('w', values={'x': np.zeros(members)}, n_members=members)
     interaction = noise('noise', hurst=hurst if fractional else None)
     return System(elements=[walkers], interactions=[interaction], solver=solver)
 

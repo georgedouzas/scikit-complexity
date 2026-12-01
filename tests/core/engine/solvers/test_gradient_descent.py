@@ -377,7 +377,7 @@ def test_tensor_trains():
     tensor = rng.normal(0.0, 0.3, (4, 4, 4))
     inner = System(
         'community',
-        elements=[Element('species', values={'x': np.full(4, 0.5), 'target': np.zeros(4)}, size=4)],
+        elements=[Element('species', values={'x': np.full(4, 0.5), 'target': np.zeros(4)}, n_members=4)],
         interactions=[CubicInteraction('cubic', target='species', T=tensor)],
     )
     data = {'values': {'species.target': rng.uniform(0.4, 0.8, (1, 5, 4))}, 'times': np.linspace(0.2, 1.0, 5)}

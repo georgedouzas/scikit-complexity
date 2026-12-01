@@ -46,7 +46,7 @@ class ConsumerElement(Element):
         m:
             The maintenance energy, the intake at which the population neither grows nor declines.
 
-        size:
+        n_members:
             The number of species, or `None` for one.
 
     Examples:
@@ -62,9 +62,9 @@ class ConsumerElement(Element):
         N: Annotated[float | npt.ArrayLike, RealSet.closed_open(0, oo)] = 0.1,
         e: Annotated[float | npt.ArrayLike, RealSet.open(0, oo)] = 1.0,
         m: Annotated[float | npt.ArrayLike, RealSet.closed_open(0, oo)] = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.N = N
         self.e = e
         self.m = m
@@ -100,7 +100,7 @@ class ResourceElement(Element):
         omega:
             The dilution rate of a supplied resource.
 
-        size:
+        n_members:
             The number of resources, or `None` for one.
 
     Examples:
@@ -119,9 +119,9 @@ class ResourceElement(Element):
         K: Annotated[float | npt.ArrayLike, RealSet.open(0, oo)] = 1.0,
         kappa: Annotated[float | npt.ArrayLike, RealSet.closed_open(0, oo)] = 1.0,
         omega: Annotated[float | npt.ArrayLike, RealSet.closed_open(0, oo)] = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.R = R
         self.w = w
         self.r = r
@@ -441,7 +441,7 @@ class ConsumerResourceSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import ConsumerResourceSystem
-        >>> [group.size for group in ConsumerResourceSystem().prepare().system_.elements]
+        >>> [group.n_members for group in ConsumerResourceSystem().prepare().system_.elements]
         [2, 2]
     """
 
@@ -510,7 +510,7 @@ class ConsumerResourceSystem(BaseSystem):
                 'initial resources.'
             )
             raise ValidationError(error_msg)
-        consumer_group = ConsumerElement('consumers', N=sizes, m=self.m, e=self.e, size=n_consumers)
+        consumer_group = ConsumerElement('consumers', N=sizes, m=self.m, e=self.e, n_members=n_consumers)
         resource_group = ResourceElement(
             'resources',
             R=np.array(abundances, dtype=float),
@@ -519,7 +519,7 @@ class ConsumerResourceSystem(BaseSystem):
             K=self.K,
             kappa=self.kappa,
             omega=self.omega,
-            size=n_resources,
+            n_members=n_resources,
         )
         uptake_rates = tuple(map(tuple, uptake.tolist()))
         growth = ConsumerGrowthInteraction(

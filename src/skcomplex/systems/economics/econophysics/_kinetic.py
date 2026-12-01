@@ -48,18 +48,18 @@ class SavingTraderElement(Element):
         wealth:
             The initial wealth, negative down to the debt limit.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.econophysics import SavingTraderElement
-        >>> group = SavingTraderElement('traders', wealth=2.0, size=10)
-        >>> group.label, group.size
+        >>> group = SavingTraderElement('traders', wealth=2.0, n_members=10)
+        >>> group.label, group.n_members
         ('traders', 10)
     """
 
-    def __init__(self, label: str, *, wealth: float = 1.0, size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, *, wealth: float = 1.0, n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.wealth = wealth
 
 
@@ -301,6 +301,6 @@ class KineticWealthExchangeSystem(BaseSystem):
         )
         self.system_ = System(
             self.label,
-            elements=[SavingTraderElement('traders', wealth=self.wealth, size=self.n_agents)],
+            elements=[SavingTraderElement('traders', wealth=self.wealth, n_members=self.n_agents)],
             interactions=[trades],
         )

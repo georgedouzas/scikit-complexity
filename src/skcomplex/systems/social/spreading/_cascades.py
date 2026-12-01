@@ -127,13 +127,13 @@ class ThresholdNodeElement(Element):
         threshold:
             The share of active neighbours at which the node becomes active, one per node or shared.
 
-        size:
+        n_members:
             The number of nodes, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.social.spreading import ThresholdNodeElement
-        >>> group = ThresholdNodeElement('nodes', threshold=0.18, size=10)
-        >>> group.label, group.threshold, group.size
+        >>> group = ThresholdNodeElement('nodes', threshold=0.18, n_members=10)
+        >>> group.label, group.threshold, group.n_members
         ('nodes', 0.18, 10)
     """
 
@@ -145,9 +145,9 @@ class ThresholdNodeElement(Element):
         *,
         active: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
         threshold: Annotated[object, RealSet.closed_open(0, oo)] = 0.18,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.active = active
         self.threshold = threshold
 
@@ -195,7 +195,7 @@ class WattsCascadesSystem(BaseSystem):
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.social.spreading import WattsCascadesSystem
-        >>> WattsCascadesSystem(nx.cycle_graph(10), random_state=0).prepare().system_.elements[0].size
+        >>> WattsCascadesSystem(nx.cycle_graph(10), random_state=0).prepare().system_.elements[0].n_members
         10
     """
 
@@ -230,7 +230,7 @@ class WattsCascadesSystem(BaseSystem):
         size = nx.number_of_nodes(graph)
         active = np.zeros(size)
         active[rng.choice(size, self.seeds, replace=False)] = 1.0
-        nodes = ThresholdNodeElement('nodes', active=active, threshold=self.threshold, size=size)
+        nodes = ThresholdNodeElement('nodes', active=active, threshold=self.threshold, n_members=size)
         self.system_ = System(
             self.label,
             elements=[nodes],

@@ -31,7 +31,7 @@ class SitedOscillatorElement(PhaseOscillatorElement):
         x:
             The initial place, one row per member or shared.
 
-        size:
+        n_members:
             The number of oscillators, or `None` for one.
 
         space:
@@ -53,9 +53,9 @@ class SitedOscillatorElement(PhaseOscillatorElement):
         theta: Annotated[object, Period(2 * math.pi)] = 0.0,
         omega: object = 1.0,
         x: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
         values: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, theta=theta, omega=omega, size=size, space=space, values=values)
+        super().__init__(label, theta=theta, omega=omega, n_members=n_members, space=space, values=values)
         self.x = x

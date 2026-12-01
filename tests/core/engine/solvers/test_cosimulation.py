@@ -69,7 +69,7 @@ def _farmers(size, label='farmers'):
     """Return a village of idle farmers who record the soil they see."""
     return System(
         'village',
-        elements=[Element(label, values={'wealth': 1.0, 'seen': 0.0}, size=size)],
+        elements=[Element(label, values={'wealth': 1.0, 'seen': 0.0}, n_members=size)],
         interactions=[_rule('observe', label, observe)],
     )
 
@@ -99,7 +99,7 @@ def _counting_system(agents=3, solver='auto', village_first=False):
     land = System('land', elements=[PopulationElement('soil', x=0.0)])
     village = System(
         'village',
-        elements=[Element('farmers', size=agents)],
+        elements=[Element('farmers', n_members=agents)],
         interactions=[_rule('breed', 'farmers', breed)],
     )
     return System(
@@ -116,7 +116,7 @@ def _ledger(interaction):
             System('ledger', elements=[Element('tally', values={'k': 0.0})]),
             System(
                 'herds',
-                elements=[Element('herd', values={'x': [1.0, 2.0, 3.0]}, size=3)],
+                elements=[Element('herd', values={'x': [1.0, 2.0, 3.0]}, n_members=3)],
                 interactions=[ExponentialGrowthInteraction('growth', target='herd')],
             ),
         ],
@@ -144,7 +144,7 @@ def test_laws_join_the_partition_of_their_target():
     system = System(
         systems=[
             System('land', elements=[PopulationElement('soil', x=0.0)]),
-            System('village', elements=[Element('farmers', values={'wealth': 1.0}, size=2)]),
+            System('village', elements=[Element('farmers', values={'wealth': 1.0}, n_members=2)]),
         ],
         interactions=[tending],
     ).prepare()

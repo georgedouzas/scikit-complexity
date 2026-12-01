@@ -74,7 +74,7 @@ class BarterTraderElement(Element):
         values:
             Further values by name, such as the `node` of every member.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -82,7 +82,7 @@ class BarterTraderElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import BarterTraderElement
-        >>> BarterTraderElement('traders', size=4).size
+        >>> BarterTraderElement('traders', n_members=4).size
         4
     """
 
@@ -96,10 +96,10 @@ class BarterTraderElement(Element):
         links: Annotated[object, NN] = 0.0,
         partners: object = math.inf,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.good1 = good1
         self.good2 = good2
         self.mrs = mrs
@@ -358,7 +358,7 @@ class WilhiteTradeNetworksSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.economics.markets import WilhiteTradeNetworksSystem
         >>> system = WilhiteTradeNetworksSystem(40, topology='isolated', n_groups=4).prepare().system_
-        >>> system.elements[0].size
+        >>> system.elements[0].n_members
         40
     """
 
@@ -446,7 +446,7 @@ class WilhiteTradeNetworksSystem(BaseSystem):
             mrs=goods[1] / goods[0],
             links=np.array([graph.degree(node) for node in range(self.n_agents)], dtype=float),
             values={'node': np.arange(self.n_agents)},
-            size=self.n_agents,
+            n_members=self.n_agents,
             space=space,
         )
         self.system_ = System(

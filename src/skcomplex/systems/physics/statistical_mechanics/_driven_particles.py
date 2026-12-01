@@ -67,7 +67,7 @@ class TreeNodeElement(Element):
         x:
             The position of the node in the drawing of the tree, or one position per node.
 
-        size:
+        n_members:
             The number of nodes, or `None` for one.
 
     Examples:
@@ -81,8 +81,8 @@ class TreeNodeElement(Element):
         {'position': 'x', 'radius': 0.04, 'color_by': 'n', 'color_range': (0.0, 2.0), 'states': (), 'trail': 0},
     )
 
-    def __init__(self, label: str, *, n: object = 0.0, x: object = 0.0, size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, *, n: object = 0.0, x: object = 0.0, n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.n = n
         self.x = x
 
@@ -494,7 +494,7 @@ class DissipativeZeroRangeSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import DissipativeZeroRangeSystem
         >>> system = DissipativeZeroRangeSystem(3, branches=3).prepare().system_
-        >>> system.elements[0].size, len(system.interactions)
+        >>> system.elements[0].n_members, len(system.interactions)
         (13, 14)
     """
 
@@ -558,7 +558,7 @@ class DissipativeZeroRangeSystem(BaseSystem):
         """
         super()._prepare(context)
         n_nodes = self._get_level_start(self.n_levels + 1, self.branches)
-        nodes = TreeNodeElement('nodes', x=self._get_tree_layout(self.n_levels, self.branches), size=n_nodes)
+        nodes = TreeNodeElement('nodes', x=self._get_tree_layout(self.n_levels, self.branches), n_members=n_nodes)
         interactions: list[BaseInteraction] = []
         for level in range(1, self.n_levels):
             rate = self.nu * float(self.branches ** (level - 1)) ** self.alpha

@@ -234,7 +234,7 @@ def _lennard_jones_gas(n=400, boundary='reflecting'):
     side = int(np.ceil(np.sqrt(n)))
     grid = np.stack(np.meshgrid(np.arange(side), np.arange(side)), axis=-1).reshape(-1, 2)[:n] * 1.2 + 0.5
     size = side * 1.2 + 1.0
-    gas = BodyElement('gas', x=grid + rng.normal(0, 0.05, (n, 2)), values={"x'": rng.normal(0, 1, (n, 2))}, size=n)
+    gas = BodyElement('gas', x=grid + rng.normal(0, 0.05, (n, 2)), values={"x'": rng.normal(0, 1, (n, 2))}, n_members=n)
     return System(
         elements=[gas],
         interactions=[LennardJonesInteraction('lj', first='gas', second='gas', cutoff=CUTOFF)],
@@ -245,7 +245,7 @@ def _lennard_jones_gas(n=400, boundary='reflecting'):
 def _herds(interaction, n=5):
     """Return a group of populations with one interaction."""
     return System(
-        elements=[Element('herds', values={'x': np.linspace(1.0, 50.0, n)}, size=n)],
+        elements=[Element('herds', values={'x': np.linspace(1.0, 50.0, n)}, n_members=n)],
         interactions=[interaction],
     )
 
@@ -273,7 +273,7 @@ def test_backend_runs_the_kernels_of_a_form(backend):
 def test_compile_auto_backend_depends_on_group_size():
     """Test that `auto` picks Numba for 1000 members and NumPy for two single elements."""
     large = System(
-        elements=[BodyElement('gas', x=np.zeros((1000, 2)), size=1000)],
+        elements=[BodyElement('gas', x=np.zeros((1000, 2)), n_members=1000)],
         interactions=[_inertia('gas')],
         space=ContinuousSpace(n_dim=2),
     )
@@ -308,8 +308,8 @@ def test_backends_agree_on_two_groups(numba_backend):
     rng = np.random.default_rng(1)
     system = System(
         elements=[
-            BodyElement('a', x=rng.uniform(0, 12, (150, 2)), values={"x'": np.zeros((150, 2))}, size=150),
-            BodyElement('b', x=rng.uniform(3, 15, (100, 2)), values={"x'": np.zeros((100, 2))}, size=100),
+            BodyElement('a', x=rng.uniform(0, 12, (150, 2)), values={"x'": np.zeros((150, 2))}, n_members=150),
+            BodyElement('b', x=rng.uniform(3, 15, (100, 2)), values={"x'": np.zeros((100, 2))}, n_members=100),
         ],
         interactions=[LennardJonesInteraction('lj', first='a', second='b', cutoff=CUTOFF)],
         space=ContinuousSpace(n_dim=2),
@@ -432,7 +432,7 @@ def test_rk4_matches_exponential(backend, numba_backend):
             self.laws_ = [RateLaw(s.target.x, s.target.x)]
 
     system = System(
-        elements=[Element('a', values={'x': np.ones(2)}, size=2)],
+        elements=[Element('a', values={'x': np.ones(2)}, n_members=2)],
         interactions=[GrowthInteraction('g', target='a')],
     )
     problem = _problem(system, numba_backend if backend == 'numba' else NumpyBackend())
@@ -486,7 +486,7 @@ def test_compiled_iteration_matches_numpy(numba_backend):
 def test_velocity_verlet_conserves_energy(backend, numba_backend):
     """Test that velocity Verlet keeps the energy of an oscillator within 1e-3 over 1000 time units."""
     system = System(
-        elements=[BodyElement('p', x=[[1.0]], values={"x'": [[0.0]]}, size=1)],
+        elements=[BodyElement('p', x=[[1.0]], values={"x'": [[0.0]]}, n_members=1)],
         interactions=[HarmonicPotentialInteraction('trap', target='p')],
         space=ContinuousSpace(n_dim=1),
     )

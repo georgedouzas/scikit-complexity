@@ -114,7 +114,7 @@ class FlattenPass(BasePass):
             )
             raise ValidationError(error_msg)
         if size is not None and space.graph.number_of_nodes() != size:
-            error_msg = f'{where} has size {size}, but its network has {space.graph.number_of_nodes()} nodes.'
+            error_msg = f'{where} has n_members = {size}, but its network has {space.graph.number_of_nodes()} nodes.'
             raise ValidationError(error_msg)
 
     @staticmethod
@@ -123,8 +123,8 @@ class FlattenPass(BasePass):
         where = f'Group {group.label!r} in {scope or "the root system"}'
         space = getattr(group, 'space', None)
         if isinstance(space, NetworkSpace) and not group.variable and group.on in {None, 'sites'}:
-            FlattenPass._check_network_lattice(space, group.size, where)
-        if group.size is None:
+            FlattenPass._check_network_lattice(space, group.n_members, where)
+        if group.n_members is None:
             return
         if isinstance(space, LatticeSpace) and group.on is not None:
             try:
@@ -132,8 +132,8 @@ class FlattenPass(BasePass):
             except ValidationError as error:
                 error_msg = f'{where} has a lattice that is not valid. {error}'
                 raise ValidationError(error_msg) from error
-            if space.size_ != group.size:
-                error_msg = f'{where} has size {group.size}, but its lattice has {space.size_} sites.'
+            if space.size_ != group.n_members:
+                error_msg = f'{where} has n_members = {group.n_members}, but its lattice has {space.size_} sites.'
                 raise ValidationError(error_msg)
 
     @staticmethod
@@ -290,7 +290,7 @@ class FlattenPass(BasePass):
         """
         if not isinstance(element, GroupElement):
             return element
-        if element.size is None and element.space is None:
+        if element.n_members is None and element.space is None:
             return copy.copy(element).prepare(space)
         return element.prepare(space)
 
@@ -331,7 +331,7 @@ class FlattenPass(BasePass):
         if not isinstance(element, GroupElement) or not FlattenPass._is_topology_group(element, space):
             return element, None
         group = element
-        initial = group.size_
+        initial = group.n_members_
         capacity = group.capacity if group.capacity is not None else max(2 * initial, 1)
         if capacity < initial:
             error_msg = (
@@ -340,7 +340,7 @@ class FlattenPass(BasePass):
             )
             raise ValidationError(error_msg)
         sized = copy.copy(group)
-        sized.size_ = capacity
+        sized.n_members_ = capacity
         return sized, initial
 
     @staticmethod
@@ -353,7 +353,7 @@ class FlattenPass(BasePass):
         """Return the node of an element or a group of a system with a space, on its place."""
         sized, active = FlattenPass._copy_with_capacity(FlattenPass._get_sized(element, space), place)
         if isinstance(sized, GroupElement):
-            path, members = f'{scope}{element.label}', sized.size_
+            path, members = f'{scope}{element.label}', sized.n_members_
             return _Node(path, scope, sized, place, sized.get_declaring_element(), members, active=active)
         declaring = sized if isinstance(sized, DeclaredElement) else type(sized)
         return _Node(f'{scope}{element.label}', scope, sized, place, declaring)

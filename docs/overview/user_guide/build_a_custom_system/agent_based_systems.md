@@ -8,7 +8,7 @@ them give birth and die, and let them read each other on a grid, a network, or a
 ## Agents with rules
 
 This section lets a thousand walkers take random steps along a line. The walkers are one
-[`Element`](../core_components/elements.md#element) with `size=1000`, each with its own position `x`. The interaction
+[`Element`](../core_components/elements.md#element) with `n_members=1000`, each with its own position `x`. The interaction
 `Walk` binds the walkers through its role `target`, and its `_prepare` sets the law
 [`UpdateLaw`](../core_components/laws.md#updatelaw)`(s.target, self.move)`. An update law whose target is a group and
 whose value is a function is a rule: every walker runs `move(agent, system)` once per step.
@@ -35,7 +35,7 @@ class Walk(Interaction):
         agent.x += self.step * system.rng.normal()
 
 
-walkers = Element('walkers', values={'x': 0.0}, size=1000)
+walkers = Element('walkers', values={'x': 0.0}, n_members=1000)
 system = System(elements=[walkers], interactions=[Walk('walk')], random_state=0).prepare()
 x = system.simulate(until=100).get_agents('walkers', 100).values['x']
 system.states_, system.form_, round(float(x.var()))
@@ -53,7 +53,7 @@ is 98, close to the number of steps, as a random walk spreads.
   the steps, one per unit of time.
 - `trajectory.get_agents(group, frame)` returns the ids and values of the agents of a group at a frame, and the
   trajectory records the number of members of every group as `<group>.count`.
-- An element without `size` whose interaction gives it a rule is a group of one agent.
+- An element without `n_members` whose interaction gives it a rule is a group of one agent.
 
 ## Births and deaths
 
@@ -85,7 +85,7 @@ class Branching(Interaction):
         agent.remove()
 
 
-population = Element('population', values={'generation': 0}, size=20)
+population = Element('population', values={'generation': 0}, n_members=20)
 system = System(elements=[population], interactions=[Branching('branching', m=1.5)], random_state=0).prepare()
 system.simulate(until=4).get_values('population.count').tolist()
 ```
@@ -141,7 +141,7 @@ class Forage(Interaction):
 
 
 system = System(
-    elements=[Element('foragers', values={'food': 5.0}, size=50)],
+    elements=[Element('foragers', values={'food': 5.0}, n_members=50)],
     interactions=[Forage('forage')],
     space=LatticeSpace((30, 30), boundary='periodic'),
     random_state=0,
@@ -193,7 +193,7 @@ class Drift(Interaction):
 
 
 plane = ContinuousSpace(extent=[50.0, 50.0])
-walkers = Element('walkers', values={'x': [22.7, 5.0], 'y': [1.5, 30.0]}, size=2, space=plane)
+walkers = Element('walkers', values={'x': [22.7, 5.0], 'y': [1.5, 30.0]}, n_members=2, space=plane)
 trajectory = System(elements=[walkers], interactions=[Drift('drift')], random_state=0).prepare().simulate(until=3)
 [trajectory.get_agents('walkers', step).locations.round(1).tolist() for step in (0, 3)]
 ```
@@ -254,7 +254,7 @@ class Braking(Interaction):
                 car.v = 0
 
 
-cars = Element('cars', values={'x': [0, 10, 20], 'v': 0}, size=3, space=LatticeSpace(30))
+cars = Element('cars', values={'x': [0, 10, 20], 'v': 0}, n_members=3, space=LatticeSpace(30))
 road = System(elements=[cars], interactions=[Drive('drive'), Braking('braking')], random_state=0).prepare()
 trajectory = road.simulate(until=6)
 [trajectory.get_agents('cars', step).values['x'].tolist() for step in range(7)]
@@ -318,7 +318,7 @@ class Settle(Interaction):
         clerk.fee = 0.01 * clerk.best
 
 
-traders = Element('traders', values={'value': np.random.default_rng(0).uniform(0.5, 2, 20), 'bid': 0.0}, size=20)
+traders = Element('traders', values={'value': np.random.default_rng(0).uniform(0.5, 2, 20), 'bid': 0.0}, n_members=20)
 clerk = Element('clerk', values={'best': 0.0, 'fee': 0.0})
 market = System(
     elements=[traders, clerk],
@@ -367,7 +367,7 @@ class Flip(Interaction):
         coin.heads += int(system.rng.random() < self.bias)
 
 
-coins = System(elements=[Element('coins', values={'heads': 0}, size=10)], interactions=[Flip('flip')], random_state=0).prepare()
+coins = System(elements=[Element('coins', values={'heads': 0}, n_members=10)], interactions=[Flip('flip')], random_state=0).prepare()
 int(coins.simulate(until=10).get_agents('coins', 10).values['heads'].sum())
 ```
 

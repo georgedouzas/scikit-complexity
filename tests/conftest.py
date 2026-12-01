@@ -68,10 +68,10 @@ class BodyElement(Element):
         *,
         m: Annotated[float, RealSet.open(0, oo)] = 1.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.x = x
         self.m = m
 
@@ -85,10 +85,10 @@ class NodeElement(Element):
         *,
         x: object = 0.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.x = x
 
 
@@ -101,10 +101,10 @@ class HoldingElement(Element):
         *,
         n: object = 0.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.n = n
 
 
@@ -116,7 +116,7 @@ def _summed(inputs: tuple[Role, ...], weights: float | Sequence[float] = 1.0) ->
         NodeElement('c', x=4.0),
         NodeElement('hub', x=8.0),
         NodeElement('target'),
-        NodeElement('nodes', x=np.arange(10.0), size=10),
+        NodeElement('nodes', x=np.arange(10.0), n_members=10),
     ]
     return System(
         elements=elements,
@@ -234,8 +234,8 @@ def _weighted(
     return System(
         'net',
         elements=[
-            NodeElement('hidden', size=matrix.shape[0]),
-            NodeElement('inputs', x=values, size=len(values)),
+            NodeElement('hidden', n_members=matrix.shape[0]),
+            NodeElement('inputs', x=values, n_members=len(values)),
             NodeElement('single'),
         ],
         interactions=[WeightedInputInteraction('input', target='hidden', source=source, W=matrix, reduce=reduce)],
@@ -294,6 +294,6 @@ def _queue_run(until: int = 3) -> TrajectoryResult:
     """Return the trajectory of two queues."""
     orders = np.empty(2, dtype=object)
     orders[:] = [(), (7,)]
-    queues = Element('queues', values={'orders': orders}, size=2)
+    queues = Element('queues', values={'orders': orders}, n_members=2)
     system = System(elements=[queues], interactions=[QueueInteraction('queue', target='queues')], random_state=0)
     return system.prepare().simulate(until=until)

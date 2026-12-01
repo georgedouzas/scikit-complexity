@@ -46,7 +46,7 @@ class PunisherGroupElement(Element):
         punishers:
             The number of altruistic punishers of the group.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
@@ -60,9 +60,9 @@ class PunisherGroupElement(Element):
         label: str,
         *,
         punishers: Annotated[object, NN] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.punishers = punishers
 
 
@@ -264,7 +264,7 @@ class TwoLevelBirthDeathSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.cooperation import TwoLevelBirthDeathSystem
-        >>> TwoLevelBirthDeathSystem(10).prepare().system_.elements[0].size
+        >>> TwoLevelBirthDeathSystem(10).prepare().system_.elements[0].n_members
         10
     """
 
@@ -307,7 +307,7 @@ class TwoLevelBirthDeathSystem(BaseSystem):
         population = PunisherGroupElement(
             'groups',
             punishers=rng.integers(self.members + 1, size=self.groups).astype(float),
-            size=self.groups,
+            n_members=self.groups,
         )
         competition = TwoLevelBirthDeathInteraction(
             'competition',

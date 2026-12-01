@@ -44,7 +44,7 @@ class SecurityAgentsElement(ActivityDensityElement):
         share:
             The share of new recruits that join the efficacy class.
 
-        size:
+        n_members:
             The number of classes, or `None` for one or one per site of the space.
 
         space:
@@ -52,7 +52,7 @@ class SecurityAgentsElement(ActivityDensityElement):
 
     Examples:
         >>> from skcomplex.systems.social.crowds import SecurityAgentsElement
-        >>> SecurityAgentsElement('security', share=[0.5, 0.3, 0.2], size=3).size
+        >>> SecurityAgentsElement('security', share=[0.5, 0.3, 0.2], n_members=3).size
         3
     """
 
@@ -62,10 +62,10 @@ class SecurityAgentsElement(ActivityDensityElement):
         *,
         x: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         share: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, x=x, size=size, space=space)
+        super().__init__(label, x=x, n_members=n_members, space=space)
         self.share = share
 
 
@@ -496,7 +496,7 @@ class CriminalitySystem(BaseSystem):
     @staticmethod
     def _get_sizes_of(system: System) -> tuple[int, int]:
         """Return the number of criminality classes and of efficacy classes of a system."""
-        sizes = {item.label: int(item.size or np.size(getattr(item, 'x', ()))) for item in system.elements}
+        sizes = {item.label: int(item.n_members or np.size(getattr(item, 'x', ()))) for item in system.elements}
         return sizes['citizens'], sizes['security']
 
     def __init__(

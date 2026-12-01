@@ -54,7 +54,7 @@ class GoodsTraderElement(Element):
         values:
             Further values by name, such as the cell `x` and `y` of every member.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -62,7 +62,7 @@ class GoodsTraderElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import GoodsTraderElement
-        >>> GoodsTraderElement('traders', sugar=5.0, size=4).size
+        >>> GoodsTraderElement('traders', sugar=5.0, n_members=4).size
         4
     """
 
@@ -79,10 +79,10 @@ class GoodsTraderElement(Element):
         spice_weight: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
         salt_weight: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.sugar = sugar
         self.spice = spice
         self.salt = salt
@@ -156,7 +156,7 @@ class GoodsTradersSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import GoodsTradersSystem
-        >>> GoodsTradersSystem(20, goods=2).prepare().system_.elements[0].size
+        >>> GoodsTradersSystem(20, goods=2).prepare().system_.elements[0].n_members
         20
     """
 
@@ -210,7 +210,12 @@ class GoodsTradersSystem(BaseSystem):
         values |= {WEIGHTS[index]: weights[:, index] for index in range(self.goods)}
         space = LatticeSpace((self.width, self.height), boundary='periodic', metric='chebyshev')
         x, y = np.array(locations).T
-        traders = GoodsTraderElement('traders', values={**values, 'x': x, 'y': y}, size=self.n_traders, space=space)
+        traders = GoodsTraderElement(
+            'traders',
+            values={**values, 'x': x, 'y': y},
+            n_members=self.n_traders,
+            space=space,
+        )
         self.system_ = System(
             self.label,
             elements=[traders],

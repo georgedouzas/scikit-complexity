@@ -72,10 +72,10 @@ class WalkerElement(Element):
         label: str,
         *,
         steps: Annotated[float, NN] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.steps = steps
 
 
@@ -96,7 +96,7 @@ def _gaussian_step(agent: AgentView, system: SystemView) -> None:
 def _walkers(label: str, space: BaseSpace, step: Callable[[AgentView, SystemView], None]) -> System:
     """Return 300 walkers on a space that take a step at every step."""
     walking = Interaction('walking', roles={'target': label}, laws=lambda s: [UpdateLaw(s.target, step)])
-    return System(elements=[WalkerElement(label, size=300, space=space)], interactions=[walking])
+    return System(elements=[WalkerElement(label, n_members=300, space=space)], interactions=[walking])
 
 
 def _active_brownian(rng: np.random.Generator, particles: int, speed: float, rotation: float) -> np.ndarray:

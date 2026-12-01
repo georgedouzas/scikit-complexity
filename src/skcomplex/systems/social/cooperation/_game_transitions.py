@@ -52,7 +52,7 @@ class DonorElement(Element):
         payoff:
             The payoff accumulated over the games with every neighbour in the last time step.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
@@ -69,9 +69,9 @@ class DonorElement(Element):
         *,
         strategy: Annotated[object, FiniteEnumeratedSet([0, 1])] = 1.0,
         payoff: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.strategy = strategy
         self.payoff = payoff
 
@@ -332,7 +332,7 @@ class GameTransitionsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.cooperation import GameTransitionsSystem
-        >>> GameTransitionsSystem(20).prepare().system_.elements[0].size
+        >>> GameTransitionsSystem(20).prepare().system_.elements[0].n_members
         20
     """
 
@@ -380,7 +380,7 @@ class GameTransitionsSystem(BaseSystem):
         players = DonorElement(
             'players',
             strategy=(rng.random(self.n_players) < self.share).astype(float),
-            size=self.n_players,
+            n_members=self.n_players,
         )
         evolution = GameTransitionsInteraction(
             'evolution',

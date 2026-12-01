@@ -108,7 +108,7 @@ def test_triplet_interaction_sums_over_the_pairs_of_other_species():
         for j, k in combinations(set(range(size)) - {i}, 2):
             tensor[i, j, k] = tensor[i, k, j] = rng.normal()
     x = rng.random(size)
-    species = Element('species', values={'x': x}, size=size)
+    species = Element('species', values={'x': x}, n_members=size)
     triplets = TripletInteraction('triplets', target='species', a=tensor, state='x')
     problem = (
         PassCompiler(backend=NumpyBackend())

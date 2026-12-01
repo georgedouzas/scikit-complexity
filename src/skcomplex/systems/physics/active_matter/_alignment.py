@@ -209,7 +209,7 @@ class AligningActiveBrownianParticlesSystem(BaseSystem):
             'swimmers',
             x=rng.uniform(0.0, self.size, (self.n_particles, 2)),
             theta=rng.uniform(0.0, 2 * math.pi, self.n_particles),
-            size=self.n_particles,
+            n_members=self.n_particles,
             space=ContinuousSpace(extent=(self.size, self.size), boundary='periodic'),
         )
         self.system_ = System(

@@ -29,7 +29,7 @@ flowchart TD
     B -->|no, the numbers are data| C["Element(label, values=...)"]
     B -->|yes| D[a subclass of Element]
     A -->|a vector, such as a position| E[a value given as a list]
-    A -->|many alike members| F["Element(..., size=n)"]
+    A -->|many alike members| F["Element(..., n_members=n)"]
     A -->|a value at every site of a space| G["Element(..., space=...)"]
     A -->|a word or a pattern of tiles| H[WordElement or PatchElement]
 ```
@@ -39,7 +39,7 @@ flowchart TD
 | the numbers are data | [`Element`](elements.md#element) with `values={'x': 1.0}` |
 | the model is a class of its own | a subclass of [`Element`](elements.md#element) whose arguments are its values |
 | a vector, such as a position | a value given as a list, such as `values={'x': [0.0, 1.0]}`, or the recipe [`PointElement`](general.md#pointelement) |
-| many alike members | [`Element`](elements.md#element) with `size=n` and one value per member |
+| many alike members | [`Element`](elements.md#element) with `n_members=n` and one value per member |
 | a value at every site of a space | [`Element`](elements.md#element) with `space=`, or `on='edges'` for the links of a network |
 | a word or a pattern of tiles | the recipe [`WordElement`](general.md#wordelement) or [`PatchElement`](general.md#patchelement) |
 

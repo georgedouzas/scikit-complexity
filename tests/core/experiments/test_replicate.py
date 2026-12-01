@@ -37,7 +37,7 @@ def test_replicate_runs_systems_with_interactions():
 def test_replicate_rejects_systems_with_groups():
     """Test that a system with a group does not replicate and the error says why."""
     with pytest.raises(ValidationError, match='Only systems of single elements and their interactions'):
-        _replicate_prepared(System(elements=[WeakeningParticleElement('particles', size=4)]), 3)
+        _replicate_prepared(System(elements=[WeakeningParticleElement('particles', n_members=4)]), 3)
 
 
 def test_replicate_checks_paths_and_rows():
@@ -50,7 +50,7 @@ def test_replicate_checks_paths_and_rows():
 
 def test_replicate_prepared_rejects_elements_of_many_members():
     """Test that a system whose element has many members does not replicate and the error says why."""
-    system = System(elements=[Element('map', values={'x': [0.1, 0.2], 'r': 3.7}, size=2)])
+    system = System(elements=[Element('map', values={'x': [0.1, 0.2], 'r': 3.7}, n_members=2)])
     with pytest.raises(ValidationError, match='Only systems of single elements and their interactions'):
         _replicate_prepared(system, 3)
 
@@ -66,7 +66,7 @@ def test_replicate_prepared_gives_every_member_its_own_parameter():
 
 
 def test_replicate_prepared_runs_elements_whose_class_takes_no_size():
-    """Test that populations whose class takes no `size` replicate, member i starting from the i-th prey."""
+    """Test that populations whose class takes no `n_members` replicate, member i starting from the i-th prey."""
     system = LotkaVolterraSystem().prepare().system_
     replicated = _replicate_prepared(system, 2, {'prey.x': [20.0, 40.0]}).prepare()
     values = np.asarray(replicated.simulate(1.0, dt=0.5).get_values('prey.x'))

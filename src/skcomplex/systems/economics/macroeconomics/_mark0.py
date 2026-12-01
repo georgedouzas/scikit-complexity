@@ -70,12 +70,12 @@ class Mark0FirmElement(Element):
         active:
             1 for a firm in business, 0 for a bankrupt firm waiting to be revived.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import Mark0FirmElement
-        >>> Mark0FirmElement('firms', size=3).size
+        >>> Mark0FirmElement('firms', n_members=3).size
         3
     """
 
@@ -90,9 +90,9 @@ class Mark0FirmElement(Element):
         cash: object = 0.0,
         profit: object = 0.0,
         active: Annotated[object, RealSet.closed(0, 1)] = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.workforce = workforce
         self.demand = demand
         self.price = price
@@ -521,7 +521,7 @@ class Mark0System(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import Mark0System
-        >>> Mark0System(10).prepare().system_.elements[0].size
+        >>> Mark0System(10).prepare().system_.elements[0].n_members
         10
     """
 
@@ -587,7 +587,7 @@ class Mark0System(BaseSystem):
             workforce=rng.uniform(0.9, 1.0, self.n_firms),
             price=1 + 0.1 * (rng.random(self.n_firms) - 0.5),
             wage=1.0,
-            size=self.n_firms,
+            n_members=self.n_firms,
         )
         economy = Mark0EconomyInteraction(
             'economy',

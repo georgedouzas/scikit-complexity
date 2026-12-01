@@ -64,12 +64,12 @@ class BudgetHouseholdElement(Element):
         initial_price:
             The price at the start.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.markets import BudgetHouseholdElement
-        >>> BudgetHouseholdElement('households', budget=[50.0, 150.0], size=2).size
+        >>> BudgetHouseholdElement('households', budget=[50.0, 150.0], n_members=2).size
         2
     """
 
@@ -86,9 +86,9 @@ class BudgetHouseholdElement(Element):
         elasticity: object = -1.0,
         change: Annotated[object, RealSet.open(-1, oo)] = 0.1,
         initial_price: Annotated[object, RealSet.open(0, oo)] = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.demand = demand
         self.expenditure = expenditure
         self.utility = utility
@@ -245,7 +245,7 @@ class HouseholdDemandSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import HouseholdDemandSystem
-        >>> HouseholdDemandSystem(10).prepare().system_.elements[0].size
+        >>> HouseholdDemandSystem(10).prepare().system_.elements[0].n_members
         10
     """
 
@@ -320,7 +320,7 @@ class HouseholdDemandSystem(BaseSystem):
             expenditure=quantities,
             utility=quantities**alphas * (budgets - quantities) ** (1 - alphas),
             change=self.change,
-            size=self.n_households,
+            n_members=self.n_households,
         )
         demand = HouseholdDemandInteraction('demand', target='households', kind=self.demand)
         self.system_ = System(self.label, elements=[households], interactions=[demand])

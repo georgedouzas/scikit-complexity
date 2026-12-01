@@ -305,7 +305,7 @@ class LangevinTrafficSystem(BaseSystem):
             'cars',
             positions,
             values={"x'": np.full(self.n_cars, self.u0 * (1 - density / self.rho_max))},
-            size=self.n_cars,
+            n_members=self.n_cars,
             space=ContinuousSpace(extent=(self.length,)),
         )
         driving = LangevinDrivingInteraction(

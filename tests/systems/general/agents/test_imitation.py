@@ -31,10 +31,10 @@ class PlayerElement(Element):
         *,
         state: object = 0.0,
         payoff: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.state = state
         self.payoff = payoff
 
@@ -67,7 +67,7 @@ class PeerImitationInteraction(ImitationInteraction):
 def _agents(space: BaseSpace, places: dict[str, list[object]], **values: object) -> Element:
     """Return player agents placed by their values named after the axes of their space, with no payoff by default."""
     size = len(next(iter(places.values())))
-    return Element('players', values={'payoff': np.zeros(size), **values, **places}, size=size, space=space)
+    return Element('players', values={'payoff': np.zeros(size), **values, **places}, n_members=size, space=space)
 
 
 def _cells(cells: Sequence[tuple[int, ...]]) -> dict[str, list[object]]:
@@ -86,7 +86,7 @@ def _final(space, values, rule, until, seed=0, **arguments):
     """Return the strategies after imitation by a rule for some time, in continuous or in discrete time."""
     discrete = arguments.get('probability') is not None
     system = System(
-        elements=[PlayerElement('players', size=len(values['state']), space=space, **values)],
+        elements=[PlayerElement('players', n_members=len(values['state']), space=space, **values)],
         interactions=[ImitationInteraction('imitation', target='players', rule=rule, **arguments)],
         random_state=seed,
     )
@@ -174,7 +174,7 @@ def test_fermi_copies_a_random_neighbour_with_the_fermi_probability_from_either_
         elements=[
             PlayerElement(
                 'players',
-                size=strategies.size,
+                n_members=strategies.size,
                 space=LatticeSpace((150, 150), metric='manhattan'),
                 state=strategies.ravel(),
                 payoff=strategies.ravel(),
@@ -271,7 +271,7 @@ def test_get_laws_reads_a_renamed_target_and_probability(rule, probability):
         PeerImitationInteraction('imitation', peers='players', rule=rule, openness=probability),
     ):
         system = System(
-            elements=[PlayerElement('players', size=10, space=LatticeSpace(10), **_alternating(10))],
+            elements=[PlayerElement('players', n_members=10, space=LatticeSpace(10), **_alternating(10))],
             interactions=[imitation],
             random_state=SEED,
         )

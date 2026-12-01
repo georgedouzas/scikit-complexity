@@ -50,7 +50,7 @@ class AssemblyLevelElement(Element):
         alpha:
             The selectivity of reuse.
 
-        size:
+        n_members:
             The number of levels, or `None` for one.
 
     Examples:
@@ -66,9 +66,9 @@ class AssemblyLevelElement(Element):
         N: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.0,
         k: Annotated[float | Array, RealSet.closed_open(0, oo)] = 1.0,
         alpha: Annotated[float | Array, RealSet.closed(0, 1)] = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.N = N
         self.k = k
         self.alpha = alpha
@@ -139,7 +139,7 @@ class PolymerElement(Element):
         born:
             The step at which the polymer was made.
 
-        size:
+        n_members:
             The number of polymers, or `None` for one.
 
     Examples:
@@ -154,9 +154,9 @@ class PolymerElement(Element):
         *,
         length: Annotated[float | Array, NN] = 1.0,
         born: Annotated[float | Array, NN] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.length = length
         self.born = born
 
@@ -273,7 +273,7 @@ class AssemblyGrowthSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import AssemblyGrowthSystem
-        >>> AssemblyGrowthSystem(5).prepare().system_.elements[0].size
+        >>> AssemblyGrowthSystem(5).prepare().system_.elements[0].n_members
         5
     """
 
@@ -304,7 +304,7 @@ class AssemblyGrowthSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        group = AssemblyLevelElement('levels', k=self.k, alpha=self.alpha, size=self.levels)
+        group = AssemblyLevelElement('levels', k=self.k, alpha=self.alpha, n_members=self.levels)
         discovery = AssemblyDiscoveryInteraction('discovery', target='levels')
         self.system_ = System(self.label, elements=[group], interactions=[discovery])
 
@@ -368,7 +368,7 @@ class PolymerAssemblyPoolSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        pool = PolymerElement('pool', size=1)
+        pool = PolymerElement('pool', n_members=1)
         self.system_ = System(
             self.label,
             elements=[pool],

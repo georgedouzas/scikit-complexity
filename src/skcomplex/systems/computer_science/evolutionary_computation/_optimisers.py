@@ -388,7 +388,7 @@ class SearchCandidateElement(Element):
         x:
             The vector of the candidate, one row per candidate.
 
-        size:
+        n_members:
             The number of candidates, or `None` for one.
 
     Examples:
@@ -397,8 +397,8 @@ class SearchCandidateElement(Element):
         (0.0, 1.0)
     """
 
-    def __init__(self, label: str, x: npt.ArrayLike = (0.0, 0.0), size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, x: npt.ArrayLike = (0.0, 0.0), n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.x = x
 
 
@@ -646,7 +646,7 @@ class EvolutionaryOptimisersSystem(BaseSystem):
             self.observables_ = (Observable('search/lowest', member, group='candidates', kind='min'),)
             self.system_ = self._get_annealing(start, energy)
             return
-        candidates = SearchCandidateElement('candidates', x=start, size=self.n_candidates)
+        candidates = SearchCandidateElement('candidates', x=start, n_members=self.n_candidates)
         search = OptimizationInteraction(
             'search',
             target='candidates',

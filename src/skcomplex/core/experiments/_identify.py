@@ -52,7 +52,7 @@ STEP_TOLERANCE = 1e-6
 DIFFERENCE_POINTS = 3
 ECHO_STATE_WARMUP = 100
 SMALL_EXPONENT = 1e-12
-RESERVED_NAMES = frozenset({'label', 'values', 'size', 'space', 'on', 'bounds'})
+RESERVED_NAMES = frozenset({'label', 'values', 'n_members', 'space', 'on', 'bounds'})
 
 
 class _SurrogateElement(Element):

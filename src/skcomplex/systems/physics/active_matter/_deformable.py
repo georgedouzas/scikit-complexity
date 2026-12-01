@@ -43,7 +43,7 @@ class DeformableParticleElement(Element):
         S:
             The initial deformations, given by their two independent components, one row per particle or shared.
 
-        size:
+        n_members:
             The number of particles, or `None` for one.
 
         space:
@@ -64,10 +64,10 @@ class DeformableParticleElement(Element):
         x: object = (0.0, 0.0),
         v: object = (0.0, 0.0),
         S: object = (0.0, 0.0),
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.v = v
         self.S = S
@@ -204,7 +204,7 @@ class DeformableActiveParticlesSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import DeformableActiveParticlesSystem
-        >>> DeformableActiveParticlesSystem(5).prepare().system_.elements[0].size
+        >>> DeformableActiveParticlesSystem(5).prepare().system_.elements[0].n_members
         5
     """
 
@@ -249,7 +249,7 @@ class DeformableActiveParticlesSystem(BaseSystem):
             x=rng.uniform(0.0, 20.0, (self.n_particles, 2)),
             v=rng.normal(0.0, 0.1, (self.n_particles, 2)),
             S=np.zeros((self.n_particles, 2)),
-            size=self.n_particles,
+            n_members=self.n_particles,
             space=ContinuousSpace(n_dim=2),
         )
         coupling = ShapeVelocityCouplingInteraction(

@@ -48,12 +48,12 @@ class MarketAssetElement(Element):
         liquidated:
             The share of the asset sold so far.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.finance import MarketAssetElement
-        >>> MarketAssetElement('assets', size=4).size
+        >>> MarketAssetElement('assets', n_members=4).size
         4
     """
 
@@ -63,9 +63,9 @@ class MarketAssetElement(Element):
         *,
         price: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         liquidated: Annotated[object, RealSet.closed(0, 1)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.price = price
         self.liquidated = liquidated
 
@@ -266,7 +266,7 @@ class OverlappingPortfolioFireSalesSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.economics.finance import OverlappingPortfolioFireSalesSystem
         >>> system = OverlappingPortfolioFireSalesSystem(10, 5, diversification=2).prepare().system_
-        >>> [group.size for group in system.elements]
+        >>> [group.n_members for group in system.elements]
         [10, 5]
     """
 
@@ -312,8 +312,8 @@ class OverlappingPortfolioFireSalesSystem(BaseSystem):
         prices = np.ones(self.n_assets)
         prices[self.shocked] = 1 - self.shock
         equity = holdings @ prices - liabilities
-        banks = BalanceSheetElement('banks', equity=equity, size=self.n_banks)
-        assets = MarketAssetElement('assets', price=prices, size=self.n_assets)
+        banks = BalanceSheetElement('banks', equity=equity, n_members=self.n_banks)
+        assets = MarketAssetElement('assets', price=prices, n_members=self.n_assets)
         sales = FireSaleInteraction(
             'sales',
             banks='banks',

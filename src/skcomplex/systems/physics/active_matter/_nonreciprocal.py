@@ -44,7 +44,7 @@ class NonreciprocalMoverElement(Element):
         species:
             The species, 0 for A or 1 for B, one per mover or shared.
 
-        size:
+        n_members:
             The number of movers, or `None` for one.
 
         space:
@@ -65,10 +65,10 @@ class NonreciprocalMoverElement(Element):
         x: object = (0.0, 0.0),
         theta: object = 0.0,
         species: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.theta = theta
         self.species = species
@@ -223,7 +223,7 @@ class NonreciprocalVicsekSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import NonreciprocalVicsekSystem
-        >>> NonreciprocalVicsekSystem(20).prepare().system_.elements[0].size
+        >>> NonreciprocalVicsekSystem(20).prepare().system_.elements[0].n_members
         20
     """
 
@@ -270,7 +270,7 @@ class NonreciprocalVicsekSystem(BaseSystem):
             x=rng.uniform(0, self.size, (self.n_movers, 2)),
             theta=rng.uniform(-math.pi, math.pi, self.n_movers),
             species=(np.arange(self.n_movers) % 2).astype(float),
-            size=self.n_movers,
+            n_members=self.n_movers,
             space=ContinuousSpace(extent=(self.size, self.size), boundary='periodic'),
         )
         alignment = NonreciprocalAlignmentInteraction(

@@ -150,7 +150,7 @@ class ResidentElement(Element):
             Further values by name, such as the region `region` a resident starts in or its position `x` and `y`, or
             `None`.
 
-        size:
+        n_members:
             The number of residents, or `None` for one.
 
         space:
@@ -158,7 +158,7 @@ class ResidentElement(Element):
 
     Examples:
         >>> from skcomplex.systems.social.organizations import ResidentElement
-        >>> ResidentElement('residents', size=10).size
+        >>> ResidentElement('residents', n_members=10).size
         10
     """
 
@@ -184,10 +184,10 @@ class ResidentElement(Element):
         cell_size: Annotated[object, RealSet.open(0, oo)] = 1000.0,
         partners: Annotated[object, RealSet.closed_open(0, oo)] = 15.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.sentiment = sentiment
         self.weights = weights
         self.home = home
@@ -511,7 +511,7 @@ class KauaiPopulationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.organizations import KauaiPopulationSystem
-        >>> KauaiPopulationSystem((3, 2, 0)).prepare().system_.elements[0].size
+        >>> KauaiPopulationSystem((3, 2, 0)).prepare().system_.elements[0].n_members
         5
     """
 
@@ -596,7 +596,7 @@ class KauaiPopulationSystem(BaseSystem):
             cell_size=self.cell_size,
             partners=float(self.partners),
             values={'region': [f'census_{region}' for region in census.tolist()]},
-            size=size,
+            n_members=size,
             space=space,
         )
         interactions = [

@@ -77,7 +77,7 @@ def _age_and_breed(agent, system):
 def _herd(rule) -> TrajectoryResult:
     """Return the trajectory of two agents that follow a rule for two steps."""
     rules = Interaction('rules', roles={'target': 'herd'}, laws=lambda s: [UpdateLaw(s.target, rule)])
-    system = System(elements=[Element('herd', values={'age': 0.0}, size=2)], interactions=[rules])
+    system = System(elements=[Element('herd', values={'age': 0.0}, n_members=2)], interactions=[rules])
     return system.prepare().simulate(until=2)
 
 

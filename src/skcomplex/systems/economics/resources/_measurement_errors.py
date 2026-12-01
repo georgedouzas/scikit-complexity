@@ -60,7 +60,7 @@ class MeasuredFisheryElement(Element):
         restocking:
             1 to let a negative quota release fish into the stock, 0 to floor the quota at zero.
 
-        size:
+        n_members:
             The number of fisheries, or `None` for one.
 
     Examples:
@@ -81,9 +81,9 @@ class MeasuredFisheryElement(Element):
         error: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         step: Annotated[object, RealSet.open(0, oo)] = 0.01,
         restocking: Annotated[object, RealSet.closed(0, 1)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
         self.catch = catch
         self.r0 = r0
@@ -216,7 +216,7 @@ class FisheryMeasurementErrorsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.resources import FisheryMeasurementErrorsSystem
-        >>> FisheryMeasurementErrorsSystem(10).prepare().system_.elements[0].size
+        >>> FisheryMeasurementErrorsSystem(10).prepare().system_.elements[0].n_members
         10
     """
 
@@ -267,7 +267,7 @@ class FisheryMeasurementErrorsSystem(BaseSystem):
             error=self.error,
             step=self.step,
             restocking=float(self.restocking),
-            size=self.n_fisheries,
+            n_members=self.n_fisheries,
         )
         harvest = QuotaHarvestInteraction('harvest', target='fisheries')
         self.system_ = System(self.label, elements=[fisheries], interactions=[harvest])

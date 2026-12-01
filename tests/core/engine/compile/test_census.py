@@ -38,7 +38,7 @@ def _rate(field, function=None, *, reduce='sum', backend=NumpyBackend, D=0.0, si
             )
         return [RateLaw(u, rate)]
 
-    element = Element('m', values={'u': field, 'D': D}, size=size, space=space)
+    element = Element('m', values={'u': field, 'D': D}, n_members=size, space=space)
     rule = Interaction('c', roles={'target': 'm'}, laws=laws)
     problem = System(elements=[element], interactions=[rule], backend=backend()).prepare()._problem
     drift = problem.drift(0.0, problem.initial_state, problem.initial_parameters)

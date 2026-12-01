@@ -53,12 +53,12 @@ class ComplexAgentElement(Element):
         spin:
             The spin of the configuration.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import ComplexAgentElement
-        >>> ComplexAgentElement('agents', configuration=5.0, spin=0.0, size=10).size
+        >>> ComplexAgentElement('agents', configuration=5.0, spin=0.0, n_members=10).size
         10
     """
 
@@ -68,9 +68,9 @@ class ComplexAgentElement(Element):
         *,
         configuration: Annotated[object, NN] = 2.0,
         spin: Annotated[object, ZZ] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.configuration = configuration
         self.spin = spin
 
@@ -282,7 +282,7 @@ class StandardizedAgentsSystem(BaseSystem):
                     'agents',
                     configuration=configurations,
                     spin=StandardizationInteraction._get_spins(configurations),
-                    size=self.agents,
+                    n_members=self.agents,
                 ),
             ],
             interactions=[

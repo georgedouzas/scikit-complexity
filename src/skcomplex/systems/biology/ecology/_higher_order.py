@@ -191,7 +191,7 @@ class HigherOrderRandomLotkaVolterraSystem(BaseSystem):
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)
         tensor = self._draw_tensor(self.size, self.mu, self.sigma, self.gamma, rng)
-        species = Element('species', values={'x': rng.random(self.size)}, size=self.size)
+        species = Element('species', values={'x': rng.random(self.size)}, n_members=self.size)
         self.system_ = System(
             self.label,
             elements=[species],

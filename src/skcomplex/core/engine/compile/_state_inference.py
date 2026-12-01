@@ -43,7 +43,7 @@ from ..problems._topology_kernel import _TopologyRequest
 from ._compilation import Compilation
 from ._laws import LocalRuleLaw, _LinearProgramLaw, _RuleLaw
 
-RESERVED = ('label', 'size', 'space', 'values', 'on')
+RESERVED = ('label', 'n_members', 'space', 'values', 'on')
 REGION = 'region'
 LINKS = ('edges', 'hyperedges')
 MIN_RANK = 2
@@ -69,7 +69,7 @@ class _StateInference:
     and any other value is a parameter. The kind of a value comes from its Python type hint or its value, and a
     constraint from the allowed values in `Annotated`. A value named after an axis of a continuous space, such as `x`,
     is the position of its member, and a value of a group whose members the laws add or remove is a state, even when no
-    law changes it. An element with `size` or `space` is a group of members, and a value given as an
+    law changes it. An element with `n_members` or `space` is a group of members, and a value given as an
     array holds one value per member, such as the heights of `1000` molecules, while a single value is shared. On a
     lattice, a network, or a mesh, the members are the sites of a field, so laws can read `laplacian(u)` or a sum over
     neighbours. With `on='edges'` or `on='hyperedges'` the members sit on the links of a network instead, such as the
@@ -235,11 +235,12 @@ class _StateInference:
     def _get_count(element: Element) -> int | None:
         """Return the number of members of an element, or `None` for one element.
 
-        An element in a space without sites, such as a continuous one, is one member unless its size says otherwise,
-        and an element on the hyperedges of a network without any has no members until the laws add hyperedges.
+        An element in a space without sites, such as a continuous one, is one member unless its `n_members` says
+        otherwise, and an element on the hyperedges of a network without any has no members until the laws add
+        hyperedges.
         """
-        if element.size is not None:
-            return int(element.size)
+        if element.n_members is not None:
+            return int(element.n_members)
         if isinstance(element.space, NetworkSpace) and element.on == 'hyperedges':
             return len(element.space.prepare().hyperedges_)
         link = _StateInference._get_link(element)
@@ -267,12 +268,12 @@ class _StateInference:
     def _is_single(element: Element) -> bool:
         """Return whether an element is one member whose values, even arrays, are its own.
 
-        Such an element has no size and lies in no space or in a space without sites, such as a ball in the plane or
-        a walker on a line, whose position `[0.25]` is a vector of one component and not one value per member.
+        Such an element has no `n_members` and lies in no space or in a space without sites, such as a ball in the plane
+        or a walker on a line, whose position `[0.25]` is a vector of one component and not one value per member.
         """
         space = element.space
         no_sites = space is None or not space._has_sites()
-        return element.size is None and no_sites and _StateInference._get_link(element) is None
+        return element.n_members is None and no_sites and _StateInference._get_link(element) is None
 
     @staticmethod
     def _get_rows(element: Element, value: object) -> object:
@@ -303,11 +304,11 @@ class _StateInference:
         if count is None or array.ndim == 0 or _StateInference._is_single(element):
             return value
         space = element.space
-        if isinstance(space, LatticeSpace) and element.size is None and len(space.prepare().shape_) > 1:
+        if isinstance(space, LatticeSpace) and element.n_members is None and len(space.prepare().shape_) > 1:
             shape = tuple(space.shape_)
             if array.shape[: len(shape)] == shape:
                 array = array.reshape(count, *array.shape[len(shape) :])
-        if array.shape[0] != count and count == 1 and element.size is None:
+        if array.shape[0] != count and count == 1 and element.n_members is None:
             return value
         if array.shape[0] != count:
             error_msg = (
@@ -364,7 +365,7 @@ class _StateInference:
             return False
         if component._get_compiler() is not None:
             return False
-        valueless = not _StateInference._get_values(component) and component.size is None
+        valueless = not _StateInference._get_values(component) and component.n_members is None
         if valueless and not isinstance(component.space, NetworkSpace):
             return False
         declarations = component.get_declarations()
@@ -924,7 +925,7 @@ class _StateInference:
             return False
         if _StateInference._get_link(element) is not None:
             return True
-        return isinstance(space, LatticeSpace | NetworkSpace) and element.size is None
+        return isinstance(space, LatticeSpace | NetworkSpace) and element.n_members is None
 
     @staticmethod
     def _get_steps(compilation: Compilation) -> dict[str, str]:
@@ -1022,7 +1023,7 @@ class _StateInference:
         """
         if not isinstance(element, Element) or element.space is not None or space is None:
             return element
-        grows = bool(kinds) and isinstance(space, NetworkSpace) and element.size is None
+        grows = bool(kinds) and isinstance(space, NetworkSpace) and element.n_members is None
         if (element.on is None and not grows) or 'space' not in element.get_params(deep=False):
             return element
         return clone(element).set_params(space=space)
@@ -1137,7 +1138,7 @@ class _StateInference:
         return GroupElement(
             element.label,
             element=DeclaredElement,
-            size=0 if empty else None,
+            n_members=0 if empty else None,
             space=element.space,
             on=on,
             layer=layer,
@@ -1169,9 +1170,9 @@ class _StateInference:
         """Return the region of its continuous space that every member starts in.
 
         The value `region` names one region of the space for every member, or one region for all of them, such as
-        `Element('residents', values={'region': 'tract_1'}, size=100, space=space)`. The run draws the starting point
-        of every member inside its region. On any other space `region` is an ordinary value, such as the region labels
-        of the cells of a lattice.
+        `Element('residents', values={'region': 'tract_1'}, n_members=100, space=space)`. The run draws the starting
+        point of every member inside its region. On any other space `region` is an ordinary value, such as the region
+        labels of the cells of a lattice.
 
         Args:
             element:
@@ -1202,7 +1203,7 @@ class _StateInference:
         if not agents:
             error_msg = (
                 f'Element {element.label!r} starts in a region, which members that run agent rules on a continuous '
-                "space do, such as Element('residents', values={'region': 'tract_1'}, size=100, space=space)."
+                "space do, such as Element('residents', values={'region': 'tract_1'}, n_members=100, space=space)."
             )
             raise ValidationError(error_msg)
         named = dict(space.regions or {})
@@ -1381,14 +1382,14 @@ class _StateInference:
             return [nodes, *self._get_node_edges(element, links)]
         if link is not None:
             return [self._get_link_group(element, link, count, values, changing=bool(kinds), sizes=sizes)]
-        if isinstance(element.space, LatticeSpace | NetworkSpace) and element.size is None:
+        if isinstance(element.space, LatticeSpace | NetworkSpace) and element.n_members is None:
             return [self._get_field(element.label, element.space, values)]
         place = self._get_group_on(element, count, agents)
         off_nodes = place is None and isinstance(element.space, NetworkSpace) and not agents
         group = GroupElement(
             element.label,
             element=DeclaredElement,
-            size=count,
+            n_members=count,
             space=None if off_nodes else element.space,
             on=place,
             values=values,

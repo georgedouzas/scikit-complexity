@@ -42,12 +42,12 @@ class CombinatorialEntityElement(Element):
         fitness:
             The active productive minus the active destructive sets of the entity at its last update.
 
-        size:
+        n_members:
             The number of entities, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.innovation import CombinatorialEntityElement
-        >>> CombinatorialEntityElement('entities', size=3).size
+        >>> CombinatorialEntityElement('entities', n_members=3).size
         3
     """
 
@@ -59,9 +59,9 @@ class CombinatorialEntityElement(Element):
         *,
         exists: Annotated[object, RealSet.closed(0, 1)] = 0.0,
         fitness: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.exists = exists
         self.fitness = fitness
 
@@ -211,7 +211,7 @@ class CccModelSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.innovation import CccModelSystem
-        >>> CccModelSystem(10).prepare().system_.elements[0].size
+        >>> CccModelSystem(10).prepare().system_.elements[0].n_members
         10
     """
 
@@ -256,7 +256,7 @@ class CccModelSystem(BaseSystem):
         entities = CombinatorialEntityElement(
             'entities',
             exists=(rng.random(self.n_entities) < self.initial).astype(float),
-            size=self.n_entities,
+            n_members=self.n_entities,
         )
         update = CombinatorialUpdateInteraction(
             'update',

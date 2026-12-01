@@ -30,7 +30,7 @@ class RandomBranchMapElement(Element):
         x:
             The initial value, between 0 and 1, one per orbit or shared.
 
-        size:
+        n_members:
             The number of orbits, or `None` for one.
 
     Examples:
@@ -44,9 +44,9 @@ class RandomBranchMapElement(Element):
         label: str,
         *,
         x: Annotated[object, RealSet.closed(0, 1)] = 0.5,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
 
 
@@ -138,7 +138,7 @@ class RandomBranchMapSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import RandomBranchMapSystem
-        >>> RandomBranchMapSystem(10, p1=0.3).prepare().system_.elements[0].size
+        >>> RandomBranchMapSystem(10, p1=0.3).prepare().system_.elements[0].n_members
         10
     """
 
@@ -171,6 +171,6 @@ class RandomBranchMapSystem(BaseSystem):
         start = np.random.default_rng(self.random_state).uniform(0.0, 1.0, self.n_orbits)
         self.system_ = System(
             self.label,
-            elements=[RandomBranchMapElement('orbits', x=start, size=self.n_orbits)],
+            elements=[RandomBranchMapElement('orbits', x=start, n_members=self.n_orbits)],
             interactions=[RandomBranchMapInteraction('map', target='orbits', p1=self.p1, mu=self.mu)],
         )

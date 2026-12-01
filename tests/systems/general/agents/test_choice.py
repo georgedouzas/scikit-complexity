@@ -33,9 +33,9 @@ class ChooserElement(Element):
         label: str,
         *,
         option: Annotated[object, ZZ] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.option = option
 
     @classmethod
@@ -66,7 +66,7 @@ class PayoffFeedback(Interaction):
 
 def _run_choice(choice: ChoiceInteraction, initial: np.ndarray, until: int, seed: int = 0) -> TrajectoryResult:
     """Return the trajectory of a group of choosers bound to a choice."""
-    group = ChooserElement('members', option=initial, size=len(initial))
+    group = ChooserElement('members', option=initial, n_members=len(initial))
     return System(elements=[group], interactions=[choice], random_state=seed).prepare().simulate(until)
 
 
@@ -304,7 +304,7 @@ def test_choice_interaction_random_sequential_sees_earlier_choices():
 
 def test_choice_interaction_agent_utility_reads_the_history_of_the_system():
     """Test that an agent choice whose utility reads the payoffs reported in earlier steps takes the better option."""
-    group = ChooserElement('members', size=30)
+    group = ChooserElement('members', n_members=30)
     choice = ChoiceInteraction(
         'choice',
         target='members',

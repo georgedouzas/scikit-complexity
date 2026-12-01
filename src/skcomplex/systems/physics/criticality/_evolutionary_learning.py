@@ -49,7 +49,7 @@ class LearnerElement(Element):
         reward:
             The initial reward `s h`, or one per agent.
 
-        size:
+        n_members:
             The number of agents, or `None` for one.
 
     Examples:
@@ -69,9 +69,9 @@ class LearnerElement(Element):
         temperature: object = 1.0,
         fitness: object = 0.0,
         reward: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.incentive = incentive
         self.spin = spin
         self.temperature = temperature
@@ -221,7 +221,7 @@ class EvolutionarySKGameSystem(BaseSystem):
         >>> from skcomplex.systems.physics.criticality import EvolutionarySKGameSystem
         >>> system = EvolutionarySKGameSystem(16).prepare().system_
         >>> couplings = system.interactions[0].couplings
-        >>> system.elements[0].size, bool((couplings == couplings.T).all()), float(couplings.trace())
+        >>> system.elements[0].n_members, bool((couplings == couplings.T).all()), float(couplings.trace())
         (16, True, 0.0)
     """
 
@@ -281,7 +281,7 @@ class EvolutionarySKGameSystem(BaseSystem):
             temperatures = rng.uniform(0.0, self.max_temperature, self.n_agents)
         else:
             temperatures = np.broadcast_to(np.asarray(self.temperature, dtype=float), (self.n_agents,)).copy()
-        agents = LearnerElement('agents', spin=spins, temperature=temperatures, size=self.n_agents)
+        agents = LearnerElement('agents', spin=spins, temperature=temperatures, n_members=self.n_agents)
         learning = SKLearningInteraction(
             'learning',
             target='agents',

@@ -88,7 +88,7 @@ class CentralBankElement(Element):
         values:
             Further values by name, such as the cells `x` and `y` of the members on the land.
 
-        size:
+        n_members:
             The number of banks, or `None` for one.
 
         space:
@@ -96,7 +96,7 @@ class CentralBankElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import CentralBankElement
-        >>> CentralBankElement('bank', size=1).size
+        >>> CentralBankElement('bank', n_members=1).size
         1
     """
 
@@ -107,10 +107,10 @@ class CentralBankElement(Element):
         money: Annotated[object, Quantity('money')] = 0.0,
         loans: Annotated[object, Quantity('credit')] = 0.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.money = money
         self.loans = loans
 
@@ -153,7 +153,7 @@ class PlotElement(Element):
         values:
             Further values by name, such as the cells `x` and `y` of the members on the land.
 
-        size:
+        n_members:
             The number of patches, or `None` for one.
 
         space:
@@ -174,10 +174,10 @@ class PlotElement(Element):
         resistance: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         regrowth: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.food = food
         self.capacity = capacity
         self.resistance = resistance
@@ -303,7 +303,7 @@ class SettlerElement(Element):
         values:
             Further values by name, such as the cells `x` and `y` of the members on the land.
 
-        size:
+        n_members:
             The number of people, or `None` for one.
 
         space:
@@ -311,7 +311,7 @@ class SettlerElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import SettlerElement
-        >>> SettlerElement('people', size=3).size
+        >>> SettlerElement('people', n_members=3).size
         3
     """
 
@@ -343,10 +343,10 @@ class SettlerElement(Element):
         reserve: Annotated[object, RealSet.closed_open(0, oo)] = 5.0,
         monetary: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.food = food
         self.money = money
         self.loans = loans
@@ -569,7 +569,7 @@ class BusinessElement(Element):
         values:
             Further values by name, such as the cells `x` and `y` of the members on the land.
 
-        size:
+        n_members:
             The number of firms, or `None` for one.
 
         space:
@@ -577,7 +577,7 @@ class BusinessElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import BusinessElement
-        >>> BusinessElement('businesses', size=2).size
+        >>> BusinessElement('businesses', n_members=2).size
         2
     """
 
@@ -599,10 +599,10 @@ class BusinessElement(Element):
         adjustment: Annotated[object, RealSet.closed_open(0, oo)] = 0.05,
         stock_limit: Annotated[object, RealSet.closed_open(0, oo)] = 30.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.money = money
         self.loans = loans
         self.stock = stock
@@ -1235,7 +1235,7 @@ class MetaphoriaSystem(BaseSystem):
             resistance=rng.uniform(0.0, self.max_resistance, len(sites)),
             regrowth=self.regrowth,
             values=dict(zip(axes, np.array(sites).T, strict=True)),
-            size=len(sites),
+            n_members=len(sites),
             space=space,
         )
         cells = rng.integers(0, shape, size=(self.n_people, len(shape)))
@@ -1251,7 +1251,7 @@ class MetaphoriaSystem(BaseSystem):
             sight=SIGHT,
             **traits,
             values=dict(zip(axes, cells.T, strict=True)),
-            size=self.n_people,
+            n_members=self.n_people,
             space=space,
         )
         firms = rng.integers(0, shape, size=(self.n_firms, len(shape)))
@@ -1260,10 +1260,10 @@ class MetaphoriaSystem(BaseSystem):
             interest=self.interest,
             repayment=self.repayment,
             values=dict(zip(axes, firms.T, strict=True)),
-            size=self.n_firms,
+            n_members=self.n_firms,
             space=space,
         )
-        bank = CentralBankElement('bank', values=dict.fromkeys(axes, 0), size=1, space=space)
+        bank = CentralBankElement('bank', values=dict.fromkeys(axes, 0), n_members=1, space=space)
         economy = [businesses, bank] if self.mode == 'monetary' else []
         jobs = LabourMarketInteraction(
             'jobs',

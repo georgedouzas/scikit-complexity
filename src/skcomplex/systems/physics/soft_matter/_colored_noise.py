@@ -36,7 +36,7 @@ class ColoredNoiseParticleElement(Element):
         xi:
             The initial noise, one per particle or shared.
 
-        size:
+        n_members:
             The number of particles, or `None` for one.
 
     Examples:
@@ -45,8 +45,8 @@ class ColoredNoiseParticleElement(Element):
         0.5
     """
 
-    def __init__(self, label: str, *, v: object = 0.0, xi: object = 0.0, size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, *, v: object = 0.0, xi: object = 0.0, n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.v = v
         self.xi = xi
 
@@ -193,7 +193,7 @@ class ColoredNoiseLangevinSystem(BaseSystem):
         noise = np.random.default_rng(self.random_state).normal(0.0, math.sqrt(self.D / self.tau), self.n_particles)
         self.system_ = System(
             self.label,
-            elements=[ColoredNoiseParticleElement('particles', xi=noise, size=self.n_particles)],
+            elements=[ColoredNoiseParticleElement('particles', xi=noise, n_members=self.n_particles)],
             interactions=[
                 ColoredNoiseInteraction('langevin', target='particles', gamma=self.gamma, D=self.D, tau=self.tau),
             ],

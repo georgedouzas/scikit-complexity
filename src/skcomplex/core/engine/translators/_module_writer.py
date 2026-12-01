@@ -46,7 +46,7 @@ ELEMENT_CLASS = '''class {name}(Element):
 {declarations}
     ) -> None:
         """Store the label, the stocks, and the constants."""
-        super().__init__(label{size})
+        super().__init__(label{n_members})
 {assignments}'''
 FLOW = """                FlowInteraction(
                     {name!r},
@@ -63,7 +63,7 @@ RATE = """                Interaction(
 GROUP = """                {name}(
                     {label!r},
 {values}
-                    size={size},
+                    n_members={n_members},
                 ),"""
 SYSTEM_CLASS = '''class {name}(BaseSystem):
     """Run the stock-and-flow system translated from the file `{stem}`.
@@ -306,13 +306,15 @@ class _ModuleWriter:
             declarations.append(f'{INDENT * 2}member: {annotation} = 0.0,')
             assignments.append(f'{INDENT * 2}self.member = member')
             documented.append(f'{INDENT * 2}member:\n{INDENT * 3}The position of the member in the range of the file.')
-            declarations.append(f'{INDENT * 2}size: int | None = None,')
-            documented.append(f'{INDENT * 2}size:\n{INDENT * 3}The number of members, one per subscript, or `None`.')
+            declarations.append(f'{INDENT * 2}n_members: int | None = None,')
+            documented.append(
+                f'{INDENT * 2}n_members:\n{INDENT * 3}The number of members, one per subscript, or `None`.',
+            )
         return ELEMENT_CLASS.format(
             name=self._get_class_name(),
             arguments='\n\n'.join(documented),
             declarations='\n'.join(declarations),
-            size=', size=size' if variables.members else '',
+            n_members=', n_members=n_members' if variables.members else '',
             assignments='\n'.join(assignments),
         )
 
@@ -455,7 +457,7 @@ class _ModuleWriter:
                 values[key] = f'list(self.{key})' if len(value) > 1 else f'self.{key}'
             values['member'] = repr([float(index) for index in range(len(variables.members))])
             listed = '\n'.join(f'{INDENT * 5}{key}={value},' for key, value in values.items())
-            return GROUP.format(label=self.label, name=name, size=len(variables.members), values=listed)
+            return GROUP.format(label=self.label, name=name, n_members=len(variables.members), values=listed)
         if not variables.constants:
             return f'{INDENT * 4}{name}({self.label!r}),'
         arguments = '\n'.join(f'{INDENT * 5}{key}=self.{key},' for key in sorted(variables.constants))

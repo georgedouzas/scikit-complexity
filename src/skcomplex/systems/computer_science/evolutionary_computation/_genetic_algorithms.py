@@ -55,12 +55,12 @@ class StrategyElement(Element):
         score:
             The initial score.
 
-        size:
+        n_members:
             The number of strategies, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.computer_science.evolutionary_computation import StrategyElement
-        >>> StrategyElement('strategies', size=3).get_params()['size']
+        >>> StrategyElement('strategies', n_members=3).get_params()['n_members']
         3
     """
 
@@ -72,9 +72,9 @@ class StrategyElement(Element):
         *,
         actions: object = 0.0,
         score: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.actions = actions
         self.score = score
 
@@ -251,7 +251,7 @@ class AgedStrategyElement(StrategyElement):
         age:
             The initial age in generations.
 
-        size:
+        n_members:
             The number of strategies, or `None` for one.
 
     Examples:
@@ -269,9 +269,9 @@ class AgedStrategyElement(StrategyElement):
         actions: object = 0.0,
         score: object = 0.0,
         age: Annotated[object, NN] = 0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, actions=actions, score=score, size=size)
+        super().__init__(label, actions=actions, score=score, n_members=n_members)
         self.age = age
 
 
@@ -519,12 +519,12 @@ class RobbyGASystem(BaseSystem):
                 actions=actions,
                 score=scores,
                 age=ages,
-                size=self.n_strategies,
+                n_members=self.n_strategies,
             )
             self.system_ = System(self.label, elements=[strategies], interactions=[circumstance, scoring])
             return
         self.system_ = System(
             self.label,
-            elements=[StrategyElement('strategies', actions=actions, score=scores, size=self.n_strategies)],
+            elements=[StrategyElement('strategies', actions=actions, score=scores, n_members=self.n_strategies)],
             interactions=[evolution, scoring],
         )

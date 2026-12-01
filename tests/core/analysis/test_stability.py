@@ -120,7 +120,7 @@ def _hawks_and_doves(V=2.0, C=3.0, size=2):
         return [RateLaw(x.diff(s.t), x * (reduction(x, weights=payoff) - reduction(x * reduction(x, weights=payoff))))]
 
     return System(
-        elements=[Element('population', values={'x': [1 / size] * size}, size=size)],
+        elements=[Element('population', values={'x': [1 / size] * size}, n_members=size)],
         interactions=[Interaction('replication', roles={'target': 'population'}, laws=replication)],
     )
 
@@ -138,7 +138,7 @@ def test_hawks_and_doves_as_group():
 def test_group_above_limit():
     """Test that the Jacobian of a group of 1000 members that reads reductions states the limit of 64 members."""
 
-    group = Element('group', values={'x': 0.0}, size=1000)
+    group = Element('group', values={'x': 0.0}, n_members=1000)
     system = System(
         elements=[group],
         interactions=[_rate('pull', 'x', lambda s: reduction(s.target.x) - s.target.x, 'group')],

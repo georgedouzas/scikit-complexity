@@ -48,15 +48,15 @@ class WeightElement(Element):
         self,
         label: str,
         active: Annotated[float, FiniteEnumeratedSet([0, 1])] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.active = active
 
 
 def test_prepare_compiler_real_state() -> None:
     """Test that a state that is not Boolean is reported by the role domain check with the role and the state."""
-    group = Element('weights', values={'active': np.zeros(3)}, size=3)
+    group = Element('weights', values={'active': np.zeros(3)}, n_members=3)
     decide = SatisfiabilityInteraction('decide', target='weights', state='active', clauses=[(1,)])
     system = System(elements=[group], interactions=[decide])
     with pytest.raises(RoleElementError, match='active'):
@@ -75,7 +75,7 @@ def _perceptron(size: int, count: int, seed: int) -> tuple[System, np.ndarray, n
     patterns = rng.choice([-1, 1], (count, size))
     outputs = rng.choice([-1, 1], count)
     constraints = [_pattern_constraint(pattern, int(output)) for pattern, output in zip(patterns, outputs, strict=True)]
-    group = WeightElement('weights', size=size)
+    group = WeightElement('weights', n_members=size)
     decide = SatisfiabilityInteraction('decide', target='weights', state='active', cardinalities=constraints)
     return System(elements=[group], interactions=[decide]), patterns, outputs
 
@@ -152,7 +152,7 @@ def test_check_refuses_bad_constraints(constraints: dict[str, object], match: st
 
 def test_run_clauses_before_cardinalities() -> None:
     """Test that the clauses are revealed before the cardinality constraints, which make the problem unsatisfiable."""
-    group = WeightElement('weights', size=3)
+    group = WeightElement('weights', n_members=3)
     decide = _decide(clauses=[(1,), (2,)], cardinalities=[((1, 2, 3), 1, 'at-most')])
     trajectory = System(elements=[group], interactions=[decide], random_state=0).prepare().simulate(until=3)
     assert trajectory.get_values('decide.satisfiable')[1:].tolist() == [1.0, 1.0, 0.0]

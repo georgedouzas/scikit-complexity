@@ -232,7 +232,7 @@ class CompetingSpeciesElement(Element):
         links:
             The effects of every species on this one, one row of the interaction matrix per member.
 
-        size:
+        n_members:
             The number of species, or `None` for one.
 
     Examples:
@@ -247,9 +247,9 @@ class CompetingSpeciesElement(Element):
         *,
         x: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.0,
         links: float | Array = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
         self.links = links
 
@@ -643,7 +643,7 @@ class CompetitiveJainKrishnaSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import CompetitiveJainKrishnaSystem
-        >>> CompetitiveJainKrishnaSystem(10).prepare().system_.elements[0].size
+        >>> CompetitiveJainKrishnaSystem(10).prepare().system_.elements[0].n_members
         10
     """
 
@@ -678,6 +678,6 @@ class CompetitiveJainKrishnaSystem(BaseSystem):
         rng = np.random.default_rng(self.random_state)
         matrix = rng.uniform(-1, 1, (self.n, self.n)) * (rng.random((self.n, self.n)) < self.p)
         np.fill_diagonal(matrix, -rng.random(self.n))
-        species = CompetingSpeciesElement('species', x=np.full(self.n, 1 / self.n), links=matrix, size=self.n)
+        species = CompetingSpeciesElement('species', x=np.full(self.n, 1 / self.n), links=matrix, n_members=self.n)
         selection = CompetitiveSelectionInteraction('selection', species='species', p=self.p, duration=self.duration)
         self.system_ = System(self.label, elements=[species], interactions=[selection])

@@ -51,7 +51,7 @@ def _system(label, laws, size=None, space=None, interactions=(), **settings):
     The values are the settings that are not `solver` or `backend`.
     """
     runners = {name: settings.pop(name) for name in ('solver', 'backend') if name in settings}
-    element = Element(label, values=settings, size=size, space=space)
+    element = Element(label, values=settings, n_members=size, space=space)
     own = Interaction('laws', roles={'target': label}, laws=laws)
     return System(elements=[element], interactions=[own, *interactions], **runners)
 

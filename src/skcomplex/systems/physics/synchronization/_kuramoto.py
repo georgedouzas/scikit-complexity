@@ -75,7 +75,7 @@ class KuramotoCouplingInteraction(Interaction):
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.common.oscillators import PhaseOscillatorElement
         >>> from skcomplex.systems.physics.synchronization import KuramotoCouplingInteraction
-        >>> phases = PhaseOscillatorElement('phases', theta=[0.0, 1.0, 2.0, 3.0], size=4)
+        >>> phases = PhaseOscillatorElement('phases', theta=[0.0, 1.0, 2.0, 3.0], n_members=4)
         >>> coupling = KuramotoCouplingInteraction('coupling', target='phases', K=2.0, reduce='mean')
         >>> system = System(elements=[phases], interactions=[coupling]).prepare()
         >>> theta = system.simulate(until=20.0, dt=1.0).get_values('phases.theta')
@@ -358,7 +358,7 @@ class KuramotoSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.physics.synchronization import KuramotoSystem
         >>> system = KuramotoSystem(10).prepare().system_
-        >>> system.elements[0].size, system.space
+        >>> system.elements[0].n_members, system.space
         (10, None)
     """
 
@@ -404,7 +404,7 @@ class KuramotoSystem(BaseSystem):
             'oscillators',
             theta=KuramotoSystem._spread_phases(self.n_oscillators, self.random_state),
             omega=rng.normal(0.0, self.sigma, self.n_oscillators),
-            size=self.n_oscillators,
+            n_members=self.n_oscillators,
         )
         interactions = [
             PhaseRotationInteraction('rotation', target='oscillators'),
@@ -557,8 +557,8 @@ class KuramotoSakaguchiChimeraSystem(BaseSystem):
         first = rng.normal(0.0, self.spread, self.n_oscillators)
         second = KuramotoSystem._spread_phases(self.n_oscillators, self.random_state + 1)
         populations = [
-            Element('first', values={'theta': first}, size=self.n_oscillators),
-            Element('second', values={'theta': second}, size=self.n_oscillators),
+            Element('first', values={'theta': first}, n_members=self.n_oscillators),
+            Element('second', values={'theta': second}, n_members=self.n_oscillators),
         ]
         interactions = [
             PopulationCouplingInteraction(
@@ -664,7 +664,7 @@ class NonlocalRingChimeraSystem(BaseSystem):
             theta=KuramotoSystem._spread_phases(self.n_oscillators, self.random_state),
             omega=self.omega,
             x=np.arange(self.n_oscillators, dtype=float).reshape(-1, 1),
-            size=self.n_oscillators,
+            n_members=self.n_oscillators,
             space=ContinuousSpace((float(self.n_oscillators),), boundary='periodic'),
         )
         interactions = [

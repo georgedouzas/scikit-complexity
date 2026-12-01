@@ -1226,6 +1226,16 @@ future cases.
   generators and hooks under `docs`, the README, or the pages of the user guide, whose words on `until` and `dt` as
   class attributes change with the fallback. Only the fourth agent edits `src/skcomplex/systems/general`, and each agent edits only the tables
   of its fields in `docs/overview/inventory.toml`. A change one of these files needs is reported, not made.
+- **Number of members (7.3.3, second shared step).** `Element(size=)` became `n_members`, with its attribute, the
+  reserved names of `Element`, of the state inference and of `identify`, and the convention check of reserved names. A
+  script renamed the keyword in every call of an element class and in `super().__init__` of element classes, the
+  argument of every element class that takes it, its use in their `__init__`, `self.size` in their methods, and the
+  `size:` entry of their docstrings, in Python files, doctests and the code blocks of the guide and the specs. The
+  engine group `GroupElement` and `FieldElement` take `n_members` and set `n_members_`, the record of compiled agents
+  holds `n_members`, and the stock-and-flow translator writes `n_members`. The `size` of a system, such as the side of
+  the lattice of `IsingSystem` or of the box of `VicsekSystem`, the `size` of hyperedges and of interactions, the
+  `size_` of spaces and array sizes keep their name, and the private test helpers that pass a number of members keep
+  their argument `size`.
 
 ## Audit for the scikit-learn way (task 7.1)
 

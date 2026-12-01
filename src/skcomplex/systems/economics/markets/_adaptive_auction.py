@@ -50,12 +50,12 @@ class AdaptiveTraderElement(Element):
         units:
             The units a buyer still wants or a seller still holds.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.markets import AdaptiveTraderElement
-        >>> AdaptiveTraderElement('buyers', value=120.0, size=3).size
+        >>> AdaptiveTraderElement('buyers', value=120.0, n_members=3).size
         3
     """
 
@@ -68,9 +68,9 @@ class AdaptiveTraderElement(Element):
         value: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         quote: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         units: Annotated[object, RealSet.closed_open(0, oo)] = 5.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.value = value
         self.quote = quote
         self.units = units
@@ -227,7 +227,7 @@ class GoodingDoubleAuctionSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import GoodingDoubleAuctionSystem
-        >>> [group.size for group in GoodingDoubleAuctionSystem(4, 3).prepare().system_.elements]
+        >>> [group.n_members for group in GoodingDoubleAuctionSystem(4, 3).prepare().system_.elements]
         [4, 3]
     """
 
@@ -272,14 +272,14 @@ class GoodingDoubleAuctionSystem(BaseSystem):
             value=values,
             quote=self.cost * (1 + self.spread * rng.uniform(-1, 1, self.n_buyers)),
             units=self.units,
-            size=self.n_buyers,
+            n_members=self.n_buyers,
         )
         sellers = AdaptiveTraderElement(
             'sellers',
             value=costs,
             quote=self.value * (1 + self.spread * rng.uniform(-1, 1, self.n_sellers)),
             units=self.units,
-            size=self.n_sellers,
+            n_members=self.n_sellers,
         )
         auction = AdaptiveAuctionInteraction(
             'auction',

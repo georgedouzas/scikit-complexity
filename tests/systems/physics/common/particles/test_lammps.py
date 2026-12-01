@@ -23,7 +23,7 @@ from skcomplex.systems.physics.common.particles import (
 def test_lammps_fixes_match_the_force_and_damping(solver):
     """Test that a constant force and a damping give the velocity `F / gamma (1 - exp(-gamma t))`."""
     system = System(
-        elements=[MassPointElement('gas', x=np.array([[0.0, 0.0], [5.0, 0.0]]), size=2)],
+        elements=[MassPointElement('gas', x=np.array([[0.0, 0.0], [5.0, 0.0]]), n_members=2)],
         interactions=[
             ConstantForceInteraction('push', target='gas', F=[0.5, -0.2]),
             DampingInteraction('air', target='gas', gamma=0.3),

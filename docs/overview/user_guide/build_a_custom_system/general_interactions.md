@@ -126,7 +126,7 @@ The stock falls from 5 to 1.839, which is `5 exp(-1)`.
 
 - A subclass of `Element` lists its values as the arguments of its `__init__`, with their allowed values in
   `Annotated`, as [Defining elements](defining_elements.md) shows.
-- `Element(label, values=..., size=n)` holds `n` members, and `space=` places one member at every site of a space, as
+- `Element(label, values=..., n_members=n)` holds `n` members, and `space=` places one member at every site of a space, as
   [Groups of many elements](groups_of_many_elements.md) and [Fields](fields.md) show.
 - A value whose laws give its second derivative, such as `x.diff(t, 2)`, is the position of a point, and its velocity
   `x'` is a state too. The general realization [`PointElement`](../core_components/general.md#pointelement) is such an
@@ -471,7 +471,7 @@ def kuramoto(s):
 
 rng = np.random.default_rng(0)
 values = {'theta': rng.uniform(-np.pi, np.pi, 50), 'omega': rng.normal(0.0, 0.5, 50)}
-oscillators = Element('oscillators', values=values, size=50)
+oscillators = Element('oscillators', values=values, n_members=50)
 coupling = Interaction('kuramoto', roles={'target': 'oscillators'}, laws=kuramoto)
 system = System(elements=[oscillators], interactions=[coupling]).prepare()
 phases = system.simulate(until=10, dt=1.0).get_values('oscillators.theta')[-1]
@@ -512,7 +512,7 @@ def morse(s):
 
 
 plane = ContinuousSpace(n_dim=2)
-pair = Element('pair', values={'x': np.array([[0.0, 0.0], [1.5, 0.0]])}, size=2, space=plane)
+pair = Element('pair', values={'x': np.array([[0.0, 0.0], [1.5, 0.0]])}, n_members=2, space=plane)
 bond = Interaction(
     'morse', roles={'first': 'pair', 'second': 'pair'}, within=Neighborhood('radius', {'radius': 3.0}), laws=morse
 )
@@ -603,7 +603,7 @@ def leave(s):
     return [UpdateLaw(state, where(state == 1, 1 + draw('leave', 'bernoulli', p=0.2), state))]
 
 
-holders = Element('holders', values={'state': 1}, size=1000)
+holders = Element('holders', values={'state': 1}, n_members=1000)
 system = System(elements=[holders], interactions=[Interaction('move', roles={'target': 'holders'}, laws=leave)], random_state=0)
 values = system.prepare().simulate(until=3).get_values('holders.state')
 round(float((values[-1] == 1).mean()), 1)
@@ -763,7 +763,7 @@ class Step(Interaction):
 
 
 symbolic = EquationInteraction('step', target='walkers', state='x', equation=lambda s: s.target.x + 1, time='discrete')
-walkers = Element('walkers', values={'x': 0.0, 'steps': 0.0}, size=3)
+walkers = Element('walkers', values={'x': 0.0, 'steps': 0.0}, n_members=3)
 mapped = System(elements=[walkers], interactions=[symbolic]).prepare()
 ruled = System(elements=[walkers], interactions=[Step('step')], random_state=0).prepare()
 mapped.simulate(until=4).get_values('walkers.x')[-1].tolist(), mapped.form_, ruled.form_
@@ -799,7 +799,7 @@ learning = [
     EquationInteraction('first', target='learners', state='first', equation=first, time='discrete'),
     EquationInteraction('second', target='learners', state='second', equation=second, time='discrete'),
 ]
-learners = Element('learners', values={'first': 0.0, 'second': 0.0}, size=2)
+learners = Element('learners', values={'first': 0.0, 'second': 0.0}, n_members=2)
 trajectory = System(elements=[learners], interactions=learning).prepare().simulate(until=10)
 first, second = trajectory.get_values('learners.first')[-1][0], trajectory.get_values('learners.second')[-1][0]
 round(float(first), 2), round(float(second), 2)
@@ -888,7 +888,7 @@ class Hops(Interaction):
         self.laws_ = [UpdateLaw(n, n - hop + shift_member(hop, -1))]
 
 
-lane = Element('lane', values={'occupied': np.tile([1.0, 0.0], 10)}, size=20)
+lane = Element('lane', values={'occupied': np.tile([1.0, 0.0], 10)}, n_members=20)
 trajectory = System(elements=[lane], interactions=[Hops('hops')], random_state=0).prepare().simulate(until=10, dt=1)
 set(trajectory.get_values('lane.occupied').sum(axis=1).tolist())
 ```
@@ -917,7 +917,7 @@ def majority(s):
     return [UpdateLaw(s.member.s, where(reduction(s.members.s, kind='mean', over=s.members) > 1 / 2, 1, 0))]
 
 
-voters = Element('voters', values={'s': [1.0, 1.0, 0.0]}, size=3)
+voters = Element('voters', values={'s': [1.0, 1.0, 0.0]}, n_members=3)
 galam = Interaction('galam', among='voters', along='partition', along_params={'size': 3}, laws=majority)
 trajectory = System(elements=[voters], interactions=[galam], random_state=0).prepare().simulate(until=1)
 trajectory.get_values('voters.s')[-1].tolist()

@@ -22,11 +22,11 @@ from ..base import _Parameter, _State
 from ..spaces import BaseSpace, NetworkSpace
 from ._base import BaseElement
 
-RESERVED = ('label', 'size', 'space', 'values', 'on')
+RESERVED = ('label', 'n_members', 'space', 'values', 'on')
 BOOLEAN = FiniteEnumeratedSet([0, 1])
 LINKS = ('edges', 'hyperedges')
 RESERVED_MEANINGS = {
-    'size': 'number of members',
+    'n_members': 'number of members',
     'space': 'space of the members',
     'values': 'mapping of values by name',
     'on': 'part of a network space that holds one member each',
@@ -38,11 +38,11 @@ class Element(BaseElement):
 
     It holds its values by name, such as the height and mass of a ball in
     `Element('ball', values={'x': 10.0, 'm': 1.0})`, and the laws of the interactions decide which values change. With
-    `size` it holds a group of members with values of their own, such as 1000 molecules of a gas, and with `space` one
-    member per site, such as the cells of a grid. A subclass may take its values as arguments of `__init__` instead,
-    such as a population class with a growth rate. Members whose values change by agent rules, Python functions run for
-    each member at each step, act as agents, and their values may be any Python object. It holds a prey population, a
-    firm of an economy, and the charge of a capacitor.
+    `n_members` it holds a group of members with values of their own, such as 1000 molecules of a gas, and with `space`
+    one member per site, such as the cells of a grid. A subclass may take its values as arguments of `__init__`
+    instead, such as a population class with a growth rate. Members whose values change by agent rules, Python
+    functions run for each member at each step, act as agents, and their values may be any Python object. It holds a
+    prey population, a firm of an economy, and the charge of a capacitor.
 
     Read more in the user guide, under Elements.
 
@@ -55,7 +55,7 @@ class Element(BaseElement):
             the value named with primes or a past index, such as `{'x': 10.0, "x'": 3.0}` for a ball thrown upwards or
             `{'y': 1.0, 'y[-1]': 0.5}` for an economy. A group of members takes one value per member as an array.
 
-        size:
+        n_members:
             The number of members, each with its own values, such as `1000` molecules of a gas, or `None` for one.
 
         space:
@@ -87,13 +87,13 @@ class Element(BaseElement):
         label: str,
         *,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
         on: str | None = None,
     ) -> None:
         super().__init__(label)
         self.values = values
-        self.size = size
+        self.n_members = n_members
         self.space = space
         self.on: object = on
 
@@ -167,13 +167,14 @@ class Element(BaseElement):
 
         Raises:
             ValidationError:
-                `size` is not a number of members, `space` is not a space, or `values` is not a mapping, as when a
+                `n_members` is not a number of members, `space` is not a space, or `values` is not a mapping, as when a
                 subclass stores a quantity of its own under a reserved name.
         """
         super()._check()
-        size = self.size
+        n_members = self.n_members
         checks = {
-            'size': size is None or (isinstance(size, numbers.Integral) and not isinstance(size, bool) and size >= 1),
+            'n_members': n_members is None
+            or (isinstance(n_members, numbers.Integral) and not isinstance(n_members, bool) and n_members >= 1),
             'space': self.space is None or isinstance(self.space, BaseSpace),
             'values': self.values is None or isinstance(self.values, Mapping),
         }

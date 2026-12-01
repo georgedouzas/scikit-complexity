@@ -47,7 +47,7 @@ def _densities(encounter, until, initial=(0.2, 0.3, 0.5)):
     system = System(
         elements=[
             NonnegativeElement('candidates', x=list(initial), space=LatticeSpace(CLASSES, boundary='fixed')),
-            NonnegativeElement('field', x=[1.0], size=1),
+            NonnegativeElement('field', x=[1.0], n_members=1),
         ],
         interactions=[encounter],
         space=LatticeSpace(CLASSES, boundary='fixed'),

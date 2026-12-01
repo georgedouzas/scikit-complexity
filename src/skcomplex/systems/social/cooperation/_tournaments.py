@@ -55,13 +55,13 @@ class StrategistElement(Element):
         fitness:
             The mean score per round of the last tournament.
 
-        size:
+        n_members:
             The number of agents, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.social.cooperation import StrategistElement
-        >>> group = StrategistElement('agents', genome=[1.0] * 7, size=10)
-        >>> group.label, group.size
+        >>> group = StrategistElement('agents', genome=[1.0] * 7, n_members=10)
+        >>> group.label, group.n_members
         ('agents', 10)
     """
 
@@ -73,9 +73,9 @@ class StrategistElement(Element):
         *,
         genome: npt.ArrayLike = 1.0,
         fitness: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.genome = genome
         self.fitness = fitness
 
@@ -241,7 +241,7 @@ class PrisonersDilemmaTournamentSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.cooperation import PrisonersDilemmaTournamentSystem
-        >>> PrisonersDilemmaTournamentSystem(10, random_state=0).prepare().system_.elements[0].size
+        >>> PrisonersDilemmaTournamentSystem(10, random_state=0).prepare().system_.elements[0].n_members
         10
     """
 
@@ -271,7 +271,7 @@ class PrisonersDilemmaTournamentSystem(BaseSystem):
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         genomes = np.random.default_rng(self.random_state).integers(0, 2, (self.n_agents, GENES)).astype(float)
-        agents = StrategistElement('agents', genome=genomes, size=self.n_agents)
+        agents = StrategistElement('agents', genome=genomes, n_members=self.n_agents)
         self.system_ = System(
             self.label,
             elements=[agents],

@@ -89,12 +89,12 @@ class BartererElement(Element):
         cigarettes_weight:
             The Cobb-Douglas weight of cigarettes.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.markets import BartererElement
-        >>> BartererElement('barterers', chocolate=[8.0, 2.0], size=2).size
+        >>> BartererElement('barterers', chocolate=[8.0, 2.0], n_members=2).size
         2
     """
 
@@ -108,9 +108,9 @@ class BartererElement(Element):
         cigarettes: Annotated[object, RealSet.closed_open(0, oo)] = 5.0,
         chocolate_weight: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
         cigarettes_weight: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.chocolate = chocolate
         self.cigarettes = cigarettes
         self.chocolate_weight = chocolate_weight
@@ -176,7 +176,7 @@ class BarterSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import BarterSystem
-        >>> BarterSystem().prepare().system_.elements[0].size
+        >>> BarterSystem().prepare().system_.elements[0].n_members
         2
     """
 
@@ -232,7 +232,7 @@ class BarterSystem(BaseSystem):
             chocolate_weight=shares,
             cigarettes_weight=1 - shares,
             **holdings,
-            size=self.n_barterers,
+            n_members=self.n_barterers,
         )
         self.system_ = System(
             self.label,

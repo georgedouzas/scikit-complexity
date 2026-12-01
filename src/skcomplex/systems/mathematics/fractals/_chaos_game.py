@@ -55,7 +55,7 @@ class ChaosPointElement(Element):
         p:
             The initial position, one row per point or shared.
 
-        size:
+        n_members:
             The number of points, or `None` for one.
 
     Examples:
@@ -66,8 +66,8 @@ class ChaosPointElement(Element):
 
     _visual = ('points', {'position': 'p', 'radius': 0.004, 'states': ()})
 
-    def __init__(self, label: str, *, p: object = (0.0, 0.0), size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, *, p: object = (0.0, 0.0), n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.p = p
 
 
@@ -267,7 +267,7 @@ class ChaosGameSystem(BaseSystem):
         )
         self.system_ = System(
             self.label,
-            elements=[ChaosPointElement('points', p=starts, size=self.n_points)],
+            elements=[ChaosPointElement('points', p=starts, n_members=self.n_points)],
             interactions=[game],
             space=ContinuousSpace(n_dim=2),
         )

@@ -194,7 +194,7 @@ class _Consensus(Interaction):
 def test_prepare_writes_reductions_readably():
     """Test that sums over neighbours and means over a group appear in the equations by the states they read."""
     nodes = Element('nodes', values={'x': [1.0, 0.0, 0.0]}, space=NetworkSpace(nx.path_graph(3)))
-    crowd = Element('crowd', values={'x': [1.0, 2.0, 6.0]}, size=3)
+    crowd = Element('crowd', values={'x': [1.0, 2.0, 6.0]}, n_members=3)
     system = System(
         elements=[nodes, crowd],
         interactions=[_Consensus('consensus'), _Consensus('pull', target='crowd', over='group')],
@@ -442,7 +442,7 @@ class _Majority(Interaction):
 
 def test_prepare_names_the_other_members_a_law_reads():
     """Test that equations name the other member of a group as `[j]` and those of a hyperedge as `[j0]`, `[j1]`."""
-    crowd = Element('crowd', values={'x': [1.0, 2.0, 6.0]}, size=3)
+    crowd = Element('crowd', values={'x': [1.0, 2.0, 6.0]}, n_members=3)
     space = NetworkSpace(nx.empty_graph(4), hyperedges=[(0, 1, 2)])
     nodes = Element('nodes', values={'x': np.array([3.0, 0.0, 0.0, 5.0])}, space=space)
     system = System(elements=[crowd, nodes], interactions=[_Attraction('attraction'), _Majority('majority')]).prepare()
@@ -524,7 +524,7 @@ def test_periodic_space_wraps_positions_and_keeps_velocities():
     point = Element('p', values={'x': 0.9, 'y': 0.5, "x'": 1.0, "y'": 0.0})
     trajectory = System(elements=[point], space=space).prepare().simulate(until=0.2, dt=0.2)
     assert trajectory.get_values('p.x')[-1] == pytest.approx(0.1)
-    gas = Element('gas', values={'x': [0.95], 'y': [0.5], "x'": [1.0], "y'": [0.0]}, size=1)
+    gas = Element('gas', values={'x': [0.95], 'y': [0.5], "x'": [1.0], "y'": [0.0]}, n_members=1)
     trajectory = System(elements=[gas], space=space).prepare().simulate(until=0.2, dt=0.1)
     assert trajectory.get_values('gas.x')[-1] == pytest.approx([0.15])
     assert trajectory.get_values("gas.x'")[-1] == pytest.approx([1.0])

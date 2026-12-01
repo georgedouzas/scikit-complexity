@@ -17,7 +17,7 @@ CRITICAL = 1.65
 
 def _states(space, spreading, initial, until, seed=0):
     """Return the states of the sites at every unit of time."""
-    sites = Element('sites', values={'state': np.asarray(initial, dtype=float)}, size=len(initial), space=space)
+    sites = Element('sites', values={'state': np.asarray(initial, dtype=float)}, n_members=len(initial), space=space)
     system = System(elements=[sites], interactions=[spreading], random_state=seed)
     trajectory = system.prepare().simulate(until=until, dt=1.0)
     return trajectory.get_values('sites.state')

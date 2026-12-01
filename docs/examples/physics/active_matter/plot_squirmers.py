@@ -38,7 +38,7 @@ simulation = SquirmersSystem().prepare().simulate(observers=[observer])
 fig, ax = plt.subplots(figsize=(7, 4))
 for beta, color in ((-3.0, 'tab:blue'), (0.0, 'tab:gray'), (3.0, 'tab:orange')):
     x, p = [[0.0, 0.0, 0.0], [0.0, 4.0, 0.0]], [[1.0, 0.0, 0.0], [1.0, 0.0, 0.0]]
-    pair = SquirmerElement('squirmers', x=x, p=p, size=2)
+    pair = SquirmerElement('squirmers', x=x, p=p, n_members=2)
     slip = SquirmerSlipInteraction('slip', target='squirmers', B1=1.5, B2=1.5 * beta)
     system = System(elements=[pair], interactions=[slip], space=ContinuousSpace(n_dim=3))
     trajectory = system.prepare().simulate(until=12, dt=0.25)

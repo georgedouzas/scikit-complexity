@@ -227,7 +227,7 @@ from skcomplex.core.systems import System
 moving = {'x': [[0.9, 0.5], [0.2, 0.5]], "x'": [[1.0, 0.0], [0.0, 1.0]]}
 coast = Interaction('coast', roles={'target': 'atoms'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), 0.0)])
 box = ContinuousSpace(extent=(1.0, 1.0), boundary='periodic')
-atoms = Element('atoms', values=moving, size=2, space=box)
+atoms = Element('atoms', values=moving, n_members=2, space=box)
 gas = System(elements=[atoms], interactions=[coast]).prepare()
 gas.simulate(until=0.2, dt=0.2).get_values('atoms.x')[-1].round(2).tolist()
 ```
@@ -266,7 +266,7 @@ def settle(agent, system):
 
 
 town = ContinuousSpace(extent=(4.0, 2.0), regions={'west': districts[0], 'east': districts[1]})
-residents = Element('residents', values={'steps': 0.0, 'region': ['west'] * 10 + ['east'] * 20}, size=30, space=town)
+residents = Element('residents', values={'steps': 0.0, 'region': ['west'] * 10 + ['east'] * 20}, n_members=30, space=town)
 living = Interaction('living', roles={'target': 'residents'}, laws=lambda s: [UpdateLaw(s.target, settle)])
 start = System(elements=[residents], interactions=[living], random_state=0).prepare().simulate(until=1)
 x = start.get_agents('residents', 0).locations[:, 0]
@@ -281,7 +281,7 @@ Pair distances in a periodic box use the nearest periodic image.
 
 ```python continuation
 walls = ContinuousSpace(extent=(1.0, 1.0), boundary='reflecting')
-atoms = Element('atoms', values=moving, size=2, space=walls)
+atoms = Element('atoms', values=moving, n_members=2, space=walls)
 trajectory = System(elements=[atoms], interactions=[coast]).prepare().simulate(until=0.2, dt=0.2)
 trajectory.get_values('atoms.x')[-1].round(2).tolist(), trajectory.get_values("atoms.x'")[-1].round(2).tolist()
 ```
@@ -813,7 +813,7 @@ def counting(neighborhood):
 
 birds = {'x': [1.0, 1.5, 2.0, 6.0, 9.8], 'y': [1.0, 1.0, 1.2, 6.0, 1.0], 'seen': 0.0}
 sky = ContinuousSpace(extent=(10.0, 10.0))
-flock = Element('flock', values=birds, size=5, space=sky)
+flock = Element('flock', values=birds, n_members=5, space=sky)
 sight = Interaction('sight', roles={'target': 'flock'}, laws=counting(Neighborhood('radius', {'radius': 1.0})))
 system = System(elements=[flock], interactions=[sight]).prepare()
 system.simulate(until=1).get_values('flock.seen')[-1].tolist()
@@ -827,7 +827,7 @@ periodic image. With a cutoff of 1.5 the atom at `x = 9.8` reaches the atom at `
 
 ```python continuation
 crystal = ContinuousSpace(extent=(10.0, 10.0), boundary='periodic')
-atoms = Element('flock', values=birds, size=5, space=crystal)
+atoms = Element('flock', values=birds, n_members=5, space=crystal)
 cutoff = Interaction('cutoff', roles={'target': 'flock'}, laws=counting(Neighborhood('radius', {'radius': 1.5})))
 system = System(elements=[atoms], interactions=[cutoff]).prepare()
 system.simulate(until=1).get_values('flock.seen')[-1].tolist()
@@ -945,7 +945,7 @@ def following(k):
 
 starlings = {'x': [1.0, 1.5, 2.0, 6.0, 9.8], 'y': [1.0, 1.0, 1.2, 6.0, 1.0], 'heading': [0.0, 0.5, 1.0, 2.0, 3.0]}
 sky = ContinuousSpace(extent=(10.0, 10.0))
-flock = Element('flock', values=starlings, size=5, space=sky)
+flock = Element('flock', values=starlings, n_members=5, space=sky)
 follow = Interaction('follow', roles={'target': 'flock'}, laws=following(1))
 system = System(elements=[flock], interactions=[follow]).prepare()
 system.simulate(until=1).get_values('flock.heading')[-1].tolist()
@@ -1009,7 +1009,7 @@ def touching(neighborhood):
 
 cells = {'x': [0.5, 1.5, 1.5, 0.5, 1.0], 'y': [0.5, 0.5, 1.5, 1.5, 1.0], 'touching': 0.0}
 dish = ContinuousSpace(extent=(2.0, 2.0))
-tissue = Element('tissue', values=cells, size=5, space=dish)
+tissue = Element('tissue', values=cells, n_members=5, space=dish)
 touch = Interaction('touch', roles={'target': 'tissue'}, laws=touching(Neighborhood('delaunay')))
 system = System(elements=[tissue], interactions=[touch]).prepare()
 system.simulate(until=1).get_values('tissue.touching')[-1].tolist()

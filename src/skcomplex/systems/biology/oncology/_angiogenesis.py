@@ -133,7 +133,7 @@ class SproutElement(Element):
         values:
             Further values by name, such as the cells `x` and `y` of the members.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -141,7 +141,7 @@ class SproutElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import SproutElement
-        >>> SproutElement('sprouts', size=2).size
+        >>> SproutElement('sprouts', n_members=2).size
         2
     """
 
@@ -153,10 +153,10 @@ class SproutElement(Element):
         branching: Annotated[float, RealSet.closed_open(0, oo)] = 0.02,
         activation: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.chemotaxis = chemotaxis
         self.branching = branching
         self.activation = activation
@@ -216,7 +216,7 @@ class TumourCellElement(Element):
         values:
             Further values by name, such as the cells `x` and `y` of the members.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -224,7 +224,7 @@ class TumourCellElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import TumourCellElement
-        >>> TumourCellElement('tumour', size=3).size
+        >>> TumourCellElement('tumour', n_members=3).size
         3
     """
 
@@ -242,10 +242,10 @@ class TumourCellElement(Element):
         secretion: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         necrosis: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.hypoxic = hypoxic
         self.consumption = consumption
         self.proliferation = proliferation
@@ -280,7 +280,7 @@ class VesselElement(Element):
         values:
             Further values by name, such as the cells `x` and `y` of the members.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -288,7 +288,7 @@ class VesselElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import VesselElement
-        >>> VesselElement('vessels', size=2).size
+        >>> VesselElement('vessels', n_members=2).size
         2
     """
 
@@ -298,10 +298,10 @@ class VesselElement(Element):
         *,
         supply: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.supply = supply
 
 
@@ -603,18 +603,18 @@ class TumourAngiogenesisSystem(BaseSystem):
         tips = sorted(int(row) for row in rng.choice(self.height, size=self.n_sprouts, replace=False))
         grid = LatticeSpace((self.width, self.height), boundary='fixed')
         groups = [
-            TumourCellElement('tumour', values=self._get_places(tumour), size=len(tumour), space=grid),
+            TumourCellElement('tumour', values=self._get_places(tumour), n_members=len(tumour), space=grid),
             VesselElement(
                 'vessels',
                 values=self._get_places([(0, row) for row in range(self.height)]),
-                size=self.height,
+                n_members=self.height,
                 space=grid,
             ),
             SproutElement(
                 'sprouts',
                 chemotaxis=self.chemotaxis,
                 values=self._get_places([(0, row) for row in tips]),
-                size=self.n_sprouts,
+                n_members=self.n_sprouts,
                 space=grid,
             ),
         ]

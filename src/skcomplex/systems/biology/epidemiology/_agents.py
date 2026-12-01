@@ -99,7 +99,7 @@ class PersonElement(Element):
         values:
             Further values by name, such as the cells `x` and `y` or the node `node` of the members.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -107,7 +107,7 @@ class PersonElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import PersonElement
-        >>> PersonElement('people', size=100).size
+        >>> PersonElement('people', n_members=100).size
         100
     """
 
@@ -127,10 +127,10 @@ class PersonElement(Element):
         lockdown_length: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         lockdown_d: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.health = health
         self.d = d
         self.beta = beta
@@ -180,7 +180,7 @@ class TravellerElement(Element):
         values:
             Further values by name, such as the cells `x` and `y` or the node `node` of the members.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -188,7 +188,7 @@ class TravellerElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import TravellerElement
-        >>> TravellerElement('travellers', size=10).size
+        >>> TravellerElement('travellers', n_members=10).size
         10
     """
 
@@ -202,10 +202,10 @@ class TravellerElement(Element):
         tau: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
         m: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.health = health
         self.tau = tau
         self.m = m
@@ -247,7 +247,7 @@ class WalkerElement(Element):
         values:
             Further values by name, such as the cells `x` and `y` or the node `node` of the members.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -255,7 +255,7 @@ class WalkerElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import WalkerElement
-        >>> WalkerElement('walkers', size=10).size
+        >>> WalkerElement('walkers', n_members=10).size
         10
     """
 
@@ -269,10 +269,10 @@ class WalkerElement(Element):
         infection: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         travel: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.health = health
         self.infection = infection
         self.travel = travel
@@ -547,7 +547,7 @@ class AgentBasedSIRSystem(BaseSystem):
             lockdown_length=self.lockdown_length,
             lockdown_d=self.lockdown_d,
             values={'x': cells[:, 0], 'y': cells[:, 1]},
-            size=self.people,
+            n_members=self.people,
             space=space,
         )
         walk = MovementInteraction(
@@ -748,7 +748,7 @@ class RandomWalkerEpidemicsSystem(BaseSystem):
             infection=self.infection,
             travel=self.travel,
             values=places,
-            size=self.walkers,
+            n_members=self.walkers,
             space=space,
         )
         interactions = [
@@ -808,7 +808,7 @@ class NetworkSIRSystem(BaseSystem):
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.biology.epidemiology import NetworkSIRSystem
-        >>> NetworkSIRSystem(nx.cycle_graph(5), residents=3).prepare().system_.elements[0].size
+        >>> NetworkSIRSystem(nx.cycle_graph(5), residents=3).prepare().system_.elements[0].n_members
         15
     """
 
@@ -891,7 +891,7 @@ class NetworkSIRSystem(BaseSystem):
             tau=self.tau,
             m=self.m,
             values={'node': np.array([node for node in nodes for _ in range(self.residents)])},
-            size=size,
+            n_members=size,
             space=space,
         )
         infection = RandomWalkerEpidemicsSystem._get_rule('infection', 'travellers', self._infect)

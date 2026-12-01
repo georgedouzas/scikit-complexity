@@ -21,7 +21,7 @@ def test_quasispecies_error_threshold(u, master):
 def test_hypercycle_keeps_all_and_network_selects():
     """Test that a hypercycle of 4 molecules keeps the simplex and every molecule, and a complete network selects."""
     system = HypercyclesSystem(4).prepare().system_
-    assert system.elements[0].size == 4
+    assert system.elements[0].n_members == 4
     cycle = _run_until(system, 1500, dt=10.0, solver=PRECISE)
     concentrations = cycle.get_values('soup.x')
     assert np.abs(concentrations.sum(axis=1) - 1).max() < 1e-10

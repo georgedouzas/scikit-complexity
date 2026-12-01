@@ -46,7 +46,7 @@ class TrapWalkerElement(Element):
         tau0:
             The escape time from a trap of zero depth.
 
-        size:
+        n_members:
             The number of walkers, or `None` for one.
 
         space:
@@ -68,10 +68,10 @@ class TrapWalkerElement(Element):
         E: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         T: Annotated[float, RealSet.open(0, oo)] = 0.5,
         tau0: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.E = E
         self.T = T
@@ -198,7 +198,7 @@ class TrapSystem(BaseSystem):
             E=rng.exponential(1.0, self.n_walkers),
             T=self.T,
             tau0=self.tau0,
-            size=self.n_walkers,
+            n_members=self.n_walkers,
             space=square,
         )
         escapes = TrapEscapeInteraction('escapes', target='walkers')

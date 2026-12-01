@@ -108,7 +108,7 @@ def _lennard_jones_gas(n=100, interactions=(), space=None):
     """Return a Lennard-Jones gas on a lattice with random velocities, in an open plane or a given space."""
     velocities = np.random.default_rng(0).normal(0, 0.5, (n, 2))
     return System(
-        elements=[BodyElement('gas', x=_lattice(n), size=n, values={"x'": velocities})],
+        elements=[BodyElement('gas', x=_lattice(n), n_members=n, values={"x'": velocities})],
         interactions=[LennardJonesInteraction('lj', first='gas', second='gas', cutoff=CUTOFF), *interactions],
         space=space or ContinuousSpace(n_dim=2),
     )
@@ -158,7 +158,7 @@ def test_lammps_rejects_population_system():
 def test_lammps_rejects_pair_energy_without_lepton_form():
     """Test that a pair energy with a function Lepton does not know is reported as unsupported."""
     system = System(
-        elements=[BodyElement('gas', x=_lattice(4), size=4)],
+        elements=[BodyElement('gas', x=_lattice(4), n_members=4)],
         interactions=[
             Interaction('hyperbolic', among='gas', within=Neighborhood('radius', {'radius': 1.0}), laws=_hyperbolic),
         ],
@@ -171,7 +171,7 @@ def test_lammps_rejects_pair_energy_without_lepton_form():
 def test_lammps_rejects_groups_with_different_masses():
     """Test that a group whose members have different masses is reported as unsupported."""
     system = System(
-        elements=[BodyElement('gas', x=_lattice(2), m=[1.0, 2.0], size=2)],
+        elements=[BodyElement('gas', x=_lattice(2), m=[1.0, 2.0], n_members=2)],
         interactions=[LennardJonesInteraction('lj', first='gas', second='gas', cutoff=CUTOFF)],
         space=ContinuousSpace(n_dim=2),
     )
@@ -186,7 +186,7 @@ def test_lammps_custom_pair_energy_matches_native_forces():
             BodyElement(
                 'gas',
                 x=_lattice(100) + np.random.default_rng(1).normal(0, 0.05, (100, 2)),
-                size=100,
+                n_members=100,
             ),
         ],
         interactions=[
@@ -211,7 +211,7 @@ def test_lammps_conditional_pair_energy_matches_native_forces():
             BodyElement(
                 'gas',
                 x=_lattice(100) + np.random.default_rng(1).normal(0, 0.1, (100, 2)),
-                size=100,
+                n_members=100,
             ),
         ],
         interactions=[
@@ -326,7 +326,7 @@ def test_lammps_runs_10000_atoms_in_real_time():
             BodyElement(
                 'gas',
                 x=_lattice(n),
-                size=n,
+                n_members=n,
                 values={"x'": np.random.default_rng(0).normal(0, 1, (n, 2))},
             ),
         ],
@@ -401,8 +401,13 @@ def _lennard_jones_coefficients(value):
 def _crowds(solver):
     """Return the positions of two crowds of four atoms that a Lennard-Jones force within the cutoff couples."""
     space = ContinuousSpace(n_dim=2)
-    left = Element('left', values={'x': _lattice(4, spacing=2.4), "x'": np.zeros((4, 2))}, size=4, space=space)
-    right = Element('right', values={'x': _lattice(4, spacing=2.4) + 1.2, "x'": np.zeros((4, 2))}, size=4, space=space)
+    left = Element('left', values={'x': _lattice(4, spacing=2.4), "x'": np.zeros((4, 2))}, n_members=4, space=space)
+    right = Element(
+        'right',
+        values={'x': _lattice(4, spacing=2.4) + 1.2, "x'": np.zeros((4, 2))},
+        n_members=4,
+        space=space,
+    )
     forces = CrowdsLennardJonesInteraction('lj', first='left', second='right')
     system = System(elements=[left, right], interactions=[forces], space=space, solver=solver)
     return system.prepare().simulate(until=0.1, dt=0.05).get_values('right.x')

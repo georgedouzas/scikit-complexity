@@ -67,7 +67,7 @@ class ForagerElement(Element):
         values:
             Further values by name, such as the cell `x` and `y` of every member.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -75,7 +75,7 @@ class ForagerElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import ForagerElement
-        >>> ForagerElement('foragers', vision=2.0, size=3).size
+        >>> ForagerElement('foragers', vision=2.0, n_members=3).size
         3
     """
 
@@ -89,10 +89,10 @@ class ForagerElement(Element):
         vision: Annotated[object, NN] = 1.0,
         metabolism: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.sugar = sugar
         self.vision = vision
         self.metabolism = metabolism
@@ -128,7 +128,7 @@ class SugarPatchElement(Element):
         values:
             Further values by name, such as the cell `x` and `y` of every member.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -136,7 +136,7 @@ class SugarPatchElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import SugarPatchElement
-        >>> SugarPatchElement('patches', capacity=2.0, size=4).size
+        >>> SugarPatchElement('patches', capacity=2.0, n_members=4).size
         4
     """
 
@@ -150,10 +150,10 @@ class SugarPatchElement(Element):
         capacity: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         growback: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.sugar = sugar
         self.capacity = capacity
         self.growback = growback
@@ -218,7 +218,7 @@ class SugarscapeSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import SugarscapeSystem
-        >>> [group.size for group in SugarscapeSystem(10, 10, n_foragers=20).prepare().system_.elements]
+        >>> [group.n_members for group in SugarscapeSystem(10, 10, n_foragers=20).prepare().system_.elements]
         [100, 20]
     """
 
@@ -370,7 +370,7 @@ class SugarscapeSystem(BaseSystem):
             capacity=capacity,
             growback=self.growback,
             values={'x': xs, 'y': ys},
-            size=len(cells),
+            n_members=len(cells),
             space=space,
         )
         occupied = rng.choice(len(cells), size=min(self.n_foragers, len(cells)), replace=False)
@@ -380,7 +380,7 @@ class SugarscapeSystem(BaseSystem):
             vision=rng.integers(1, self.max_vision + 1, len(occupied)).astype(float),
             metabolism=rng.uniform(1.0, self.max_metabolism, len(occupied)),
             values={'x': xs[occupied], 'y': ys[occupied]},
-            size=len(occupied),
+            n_members=len(occupied),
             space=space,
         )
         self.system_ = System(

@@ -386,7 +386,7 @@ class Saturation(Interaction):
         self.laws_ = [RateLaw(s.target.n, Call(saturating, (s.target.n, s.r)))]
 
 
-herds = Element('herds', values={'n': 1.0}, size=2000)
+herds = Element('herds', values={'n': 1.0}, n_members=2000)
 system = System(elements=[herds], interactions=[Saturation('growth', target='herds')])
 round(float(system.prepare().simulate(until=1, dt=0.1).get_values('herds.n')[-1, 0]), 4)
 ```
@@ -460,7 +460,7 @@ grid = np.stack(np.meshgrid(side, side), axis=-1).reshape(-1, 2)
 pairs = {LennardJones: ('lj/cut', get_pair_coefficients)}
 fixes = {Drag: get_drag_fix}
 atoms = System(
-    elements=[Element('atoms', values={'x': grid}, size=100)],
+    elements=[Element('atoms', values={'x': grid}, n_members=100)],
     interactions=[LennardJones('lj', target='atoms'), Drag('air', target='atoms', gamma=1.0)],
     space=ContinuousSpace(n_dim=2),
     solver=LammpsSolver(dt=0.005, pairs=pairs, fixes=fixes),

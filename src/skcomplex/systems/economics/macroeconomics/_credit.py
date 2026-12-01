@@ -99,12 +99,12 @@ class FirmElement(Element):
         entry:
             The net worth of an entrant.
 
-        size:
+        n_members:
             The number of firms, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import FirmElement
-        >>> FirmElement('firms', net_worth=5.0, size=10).size
+        >>> FirmElement('firms', net_worth=5.0, n_members=10).size
         10
     """
 
@@ -125,9 +125,9 @@ class FirmElement(Element):
         mean_return: object = 0.03,
         volatility: Annotated[object, RealSet.closed_open(0, oo)] = 0.3,
         entry: Annotated[object, RealSet.open(0, oo)] = 10.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.net_worth = net_worth
         self.demand = demand
         self.bid = bid
@@ -192,12 +192,12 @@ class LenderElement(Element):
         capital_ratio:
             The smallest ratio of equity to loans.
 
-        size:
+        n_members:
             The number of banks, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import LenderElement
-        >>> LenderElement('banks', equity=100.0, size=5).size
+        >>> LenderElement('banks', equity=100.0, n_members=5).size
         5
     """
 
@@ -212,9 +212,9 @@ class LenderElement(Element):
         losses: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         alpha: Annotated[object, RealSet.open(0, oo)] = 0.1,
         capital_ratio: Annotated[object, RealSet.open(0, oo)] = 0.1,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.equity = equity
         self.ask = ask
         self.supply = supply
@@ -548,7 +548,7 @@ class CreditNetworksSystem(BaseSystem):
             equity=self.equity * rng.uniform(0.5, 1.5, self.banks),
             alpha=self.alpha,
             capital_ratio=self.capital_ratio,
-            size=self.banks,
+            n_members=self.banks,
         )
         borrowers = FirmElement(
             'firms',
@@ -557,7 +557,7 @@ class CreditNetworksSystem(BaseSystem):
             mean_return=self.mean_return,
             volatility=self.volatility,
             entry=self.net_worth,
-            size=self.firms,
+            n_members=self.firms,
         )
         market = CreditMarketInteraction(
             'credit',

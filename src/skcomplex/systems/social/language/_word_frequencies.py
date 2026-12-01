@@ -52,7 +52,7 @@ class WordElement(Element):
         probability:
             The initial guess of the probability, which the equation replaces.
 
-        size:
+        n_members:
             The number of words, or `None` for one.
 
     Examples:
@@ -68,9 +68,9 @@ class WordElement(Element):
         label: str,
         cost: object = 1.0,
         probability: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.cost = cost
         self.probability = probability
 
@@ -175,7 +175,7 @@ class MandelbrotLeastEffortSystem(BaseSystem):
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         costs = np.log(np.arange(1, self.n_words + 1) + 1.0)
-        words = WordElement('words', cost=costs, size=self.n_words)
+        words = WordElement('words', cost=costs, n_members=self.n_words)
         effort = LeastEffortInteraction('effort', target='language', words='words')
         self.system_ = System(
             self.label,

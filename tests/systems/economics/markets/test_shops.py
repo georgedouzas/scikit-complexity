@@ -21,8 +21,8 @@ from skcomplex.systems.economics.markets import PriceAdjustmentInteraction, Shop
 class ShopElement(Element):
     """Shop with a price and the drift of its price."""
 
-    def __init__(self, label: str, *, price: float = 1.0, drift: float = 0.03, size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, *, price: float = 1.0, drift: float = 0.03, n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.price = price
         self.drift = drift
 
@@ -80,9 +80,9 @@ class QuoteElement(Element):
         *,
         x: object = 1.0,
         goal: object = 2.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
         self.goal = goal
 
@@ -101,7 +101,7 @@ def _crowded(agent: AgentViewProtocol, system: SystemViewProtocol) -> float:
 def test_interest_rate_rule():
     """The interest rate changes only at steps where inflation exceeds the target."""
     system = System(
-        elements=[ShopElement('shops', size=20)],
+        elements=[ShopElement('shops', n_members=20)],
         interactions=[InflationInteraction('pricing', target='shops'), CentralBankInteraction('bank', phase='policy')],
         solver=MesaSolver(phases={'policy': {}}),
     )
@@ -152,7 +152,7 @@ def test_price_adjustment_steps_additively_and_stops_at_a_zero_signal():
 
 def test_price_adjustment_schedule_steps_every_agent_within_its_bound():
     """Test that a rule of a schedule steps every agent by its own step and keeps it above its lower bound."""
-    quotes = QuoteElement('quotes', x=[1.0, 4.0], goal=[0.0, 8.0], size=2)
+    quotes = QuoteElement('quotes', x=[1.0, 4.0], goal=[0.0, 8.0], n_members=2)
     search = PriceAdjustmentInteraction(
         'search',
         target='quotes',
@@ -173,7 +173,7 @@ def test_price_adjustment_schedule_steps_every_agent_within_its_bound():
 )
 def test_price_adjustment_agent_schedules_read_the_states_set_before(schedule, expected):
     """Test that sequential and member steps read the quotes earlier agents set, while synchronous steps do not."""
-    quotes = QuoteElement('quotes', x=[1.0, 1.0], size=2)
+    quotes = QuoteElement('quotes', x=[1.0, 1.0], n_members=2)
     search = PriceAdjustmentInteraction(
         'search',
         target='quotes',

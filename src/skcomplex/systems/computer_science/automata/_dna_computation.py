@@ -62,7 +62,7 @@ class StrandElement(Element):
         path:
             The initial nodes of the path, padded with -1 to the longest path the tube holds, one row per strand.
 
-        size:
+        n_members:
             The number of strands, or `None` for one.
 
     Examples:
@@ -76,9 +76,9 @@ class StrandElement(Element):
         label: str,
         *,
         path: object = EMPTY,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.path = path
 
 
@@ -268,7 +268,7 @@ class DNAComputationSystem(BaseSystem):
         rng = np.random.default_rng(self.random_state)
         paths = np.full((self.n_strands, len(nodes)), EMPTY)
         paths[:, :2] = np.asarray(self.edges)[rng.integers(len(self.edges), size=self.n_strands)]
-        strands = StrandElement('strands', path=paths, size=self.n_strands)
+        strands = StrandElement('strands', path=paths, n_members=self.n_strands)
         self.system_ = System(
             self.label,
             elements=[strands],

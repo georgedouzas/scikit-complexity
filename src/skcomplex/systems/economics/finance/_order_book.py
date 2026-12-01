@@ -111,7 +111,7 @@ class StockTraderElement(Element):
         values:
             Further values by name, such as the cell `x` and `y` of every member.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -119,7 +119,7 @@ class StockTraderElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.finance import StockTraderElement
-        >>> StockTraderElement('traders', strategy=1.0, size=4).size
+        >>> StockTraderElement('traders', strategy=1.0, n_members=4).size
         4
     """
 
@@ -143,10 +143,10 @@ class StockTraderElement(Element):
         extrapolation: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         noise: Annotated[object, RealSet.closed_open(0, oo)] = 0.02,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.strategy = strategy
         self.money = money
         self.shares = shares
@@ -507,7 +507,7 @@ class OrderBookSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.finance import OrderBookSystem
-        >>> OrderBookSystem(5, 5).prepare().system_.elements[0].size
+        >>> OrderBookSystem(5, 5).prepare().system_.elements[0].n_members
         25
     """
 
@@ -565,7 +565,7 @@ class OrderBookSystem(BaseSystem):
             extrapolation=self.extrapolation,
             noise=self.noise,
             values={'x': x, 'y': y},
-            size=len(cells),
+            n_members=len(cells),
             space=space,
         )
         self.system_ = System(

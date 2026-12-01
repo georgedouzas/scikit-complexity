@@ -16,8 +16,8 @@ class NonnegativeElement(Element):
     """An element that holds one nonnegative number `x`.
 
     The number is an amount, a share, a concentration, or the density at one class of a distribution. The reactions,
-    flows, and encounters of its system change it, and a value below zero is rejected. With `size` it holds one number
-    per member, and with `space` one number per site, such as a distribution over the classes of a lattice.
+    flows, and encounters of its system change it, and a value below zero is rejected. With `n_members` it holds one
+    number per member, and with `space` one number per site, such as a distribution over the classes of a lattice.
 
     Unlike `Element`, which takes any values, it fixes one value `x` at zero or above. Choose it when a system tracks an
     amount that cannot be negative, such as a count, a mass, or a sum of money.
@@ -32,7 +32,7 @@ class NonnegativeElement(Element):
         x:
             The initial value, a nonnegative number, or one per member or site.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -58,8 +58,8 @@ class NonnegativeElement(Element):
         label: str,
         *,
         x: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x

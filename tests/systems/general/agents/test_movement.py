@@ -44,7 +44,7 @@ def _walkers(space: BaseSpace, places: Sequence[object], **values: object) -> El
     axes = space.prepare().axes_
     points = [place if isinstance(place, tuple) else (place,) for place in places]
     located = {axis: [point[index] for point in points] for index, axis in enumerate(axes)}
-    return Element('walkers', values={**values, **located}, size=len(places), space=space)
+    return Element('walkers', values={**values, **located}, n_members=len(places), space=space)
 
 
 def _budget_walkers(space: BaseSpace, places: Sequence[object], level: object = 10.0) -> Element:

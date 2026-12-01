@@ -279,7 +279,7 @@ class OptimalVelocitySystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.engineering.traffic import OptimalVelocitySystem
         >>> system = OptimalVelocitySystem(n_cars=5).prepare().system_
-        >>> system.elements[0].size, len(system.interactions)
+        >>> system.elements[0].n_members, len(system.interactions)
         (5, 1)
     """
 
@@ -327,7 +327,7 @@ class OptimalVelocitySystem(BaseSystem):
             'cars',
             OptimalVelocitySystem._get_ring_positions(self.n_cars, self.length, self.perturbation),
             values={"x'": float(speed)},
-            size=self.n_cars,
+            n_members=self.n_cars,
             space=ContinuousSpace(extent=(self.length,)),
         )
         following = OptimalVelocityInteraction(
@@ -438,7 +438,7 @@ class IntelligentDriverSystem(BaseSystem):
         cars = CarElement(
             'cars',
             OptimalVelocitySystem._get_ring_positions(self.n_cars, self.length, self.perturbation),
-            size=self.n_cars,
+            n_members=self.n_cars,
             space=ContinuousSpace(extent=(self.length,)),
         )
         following = IntelligentDriverInteraction(

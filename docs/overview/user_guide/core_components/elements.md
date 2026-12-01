@@ -303,8 +303,8 @@ from skcomplex.core.types import Role
 
 
 class Worker(Element):
-    def __init__(self, label, employer: Annotated[object, Member('firms')] = -1, size=None):
-        super().__init__(label, size=size)
+    def __init__(self, label, employer: Annotated[object, Member('firms')] = -1, n_members=None):
+        super().__init__(label, n_members=n_members)
         self.employer = employer
 
 
@@ -323,8 +323,8 @@ class Closing(Interaction):
             system.get_agents('firms')[0].remove()
 
 
-workers = Worker('workers', employer=[0, 1, 0, -1], size=4)
-firms = Element('firms', values={'wage': [1.0, 1.2]}, size=2)
+workers = Worker('workers', employer=[0, 1, 0, -1], n_members=4)
+firms = Element('firms', values={'wage': [1.0, 1.2]}, n_members=2)
 trajectory = System(elements=[workers, firms], interactions=[Closing('closing')]).prepare().simulate(until=1)
 [trajectory.get_agents('workers', step).values['employer'].tolist() for step in (0, 1)]
 ```

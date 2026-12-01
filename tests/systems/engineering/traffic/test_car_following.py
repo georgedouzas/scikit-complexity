@@ -144,7 +144,7 @@ def test_intelligent_drivers_reach_equilibrium_speed():
 def test_ring_roads_hold_one_group_of_cars():
     """Test that a ring road holds one group and one interaction whatever the number of cars."""
     system = OptimalVelocitySystem(n_cars=50).prepare().system_
-    assert [element.size for element in system.elements] == [50]
+    assert [element.n_members for element in system.elements] == [50]
     assert len(system.interactions) == 1
     trajectory = system.simulate(until=2, dt=1.0)
     assert trajectory.get_values('cars.x').shape == trajectory.get_values("cars.x'").shape == (3, 50)

@@ -27,9 +27,9 @@ class TypeElement(Element):
         *,
         strategy: object = 0.0,
         fitness: float = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.strategy = strategy
         self.fitness = fitness
 
@@ -50,9 +50,9 @@ class BitStringElement(Element):
         *,
         strategy: object = 0.0,
         fitness: float = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.strategy = strategy
         self.fitness = fitness
 
@@ -104,7 +104,7 @@ class AliasEvolutionInteraction(EvolutionInteraction):
 
 def _run_evolution(evolution: EvolutionInteraction, strategies: np.ndarray, until: int, seed: int) -> TrajectoryResult:
     """Return the trajectory of a group of bit strings that evolve after every scoring."""
-    group = BitStringElement('agents', strategy=strategies, size=len(strategies))
+    group = BitStringElement('agents', strategy=strategies, n_members=len(strategies))
     system = System(
         elements=[group],
         interactions=[ScoringInteraction('scoring', target='agents'), evolution],
@@ -158,7 +158,7 @@ def test_evolution_interaction_neutral_fixation_has_the_initial_fraction_as_prob
     initial = (np.arange(10) < 3).astype(float)[:, None]
     finals = []
     for seed in range(NEUTRAL_RUNS):
-        group = TypeElement('agents', strategy=initial, size=10)
+        group = TypeElement('agents', strategy=initial, n_members=10)
         system = System(elements=[group], interactions=[evolution], random_state=seed)
         trajectory = system.prepare().simulate(200)
         finals.append(_strategies(trajectory, 200).ravel())
@@ -224,7 +224,7 @@ def test_evolution_interaction_truncation_redraws_the_least_fit_every_period_and
         period=2,
         reset={'fitness': -1.0},
     )
-    group = TypeElement('agents', strategy=np.arange(8.0)[:, None] * 0 - 1, fitness=np.arange(8.0), size=8)
+    group = TypeElement('agents', strategy=np.arange(8.0)[:, None] * 0 - 1, fitness=np.arange(8.0), n_members=8)
     system = System(elements=[group], interactions=[evolution], random_state=0)
     trajectory = system.prepare().simulate(2)
     assert np.all(_strategies(trajectory, 1) == -1.0)
@@ -247,7 +247,7 @@ def test_evolution_interaction_mutates_to_new_labels_and_by_steps():
             mutation=1.0,
             crossover=0.0,
         )
-        group = TypeElement('agents', strategy=np.full((6, 1), 3.0), size=6)
+        group = TypeElement('agents', strategy=np.full((6, 1), 3.0), n_members=6)
         system = System(elements=[group], interactions=[evolution], random_state=0)
         trajectory = system.prepare().simulate(1)
         assert check(_strategies(trajectory, 1).ravel())
@@ -262,7 +262,7 @@ def test_evolution_interaction_best_mutant_climbs_an_evaluated_landscape():
         evaluate=lambda strategies, system: strategies.sum(axis=1),
         mutation=0.02,
     )
-    group = TypeElement('agents', strategy=np.zeros((5, 10)), size=5)
+    group = TypeElement('agents', strategy=np.zeros((5, 10)), n_members=5)
     system = System(elements=[group], interactions=[evolution], random_state=0)
     trajectory = system.prepare().simulate(60)
     fitness = [trajectory.get_agents('agents', frame).values['fitness'][0] for frame in range(1, 61)]
@@ -283,7 +283,7 @@ def test_evolution_interaction_one_gene_changes_and_parents_include_the_dead():
         change='one',
         mutation=1.0,
     )
-    group = TypeElement('agents', strategy=np.zeros((10, 7)), size=10)
+    group = TypeElement('agents', strategy=np.zeros((10, 7)), n_members=10)
     system = System(elements=[group], interactions=[evolution], random_state=0)
     trajectory = system.prepare().simulate(1)
     assert _strategies(trajectory, 1).sum(axis=1).tolist() == [1.0] * 10

@@ -52,7 +52,7 @@ class UndecidedElement(Element):
         sensitivity:
             The sensitivity `beta` of the opinion to the sum of the opinions of the neighbours.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
@@ -69,9 +69,9 @@ class UndecidedElement(Element):
         *,
         opinion: Annotated[object, FiniteEnumeratedSet([-1, 0, 1])] = 0.0,
         sensitivity: Annotated[object, RealSet.closed_open(0, oo)] = 2.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.opinion = opinion
         self.sensitivity = sensitivity
 
@@ -172,7 +172,7 @@ class ThreeStateOpinionSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import ThreeStateOpinionSystem
-        >>> ThreeStateOpinionSystem(20).prepare().system_.elements[0].size
+        >>> ThreeStateOpinionSystem(20).prepare().system_.elements[0].n_members
         20
     """
 
@@ -233,7 +233,7 @@ class ThreeStateOpinionSystem(BaseSystem):
             'voters',
             opinion=rng.choice([-1.0, 0.0, 1.0], self.n_agents),
             sensitivity=self.sensitivity,
-            size=self.n_agents,
+            n_members=self.n_agents,
         )
         redraw = Interaction('redraw', roles={'target': 'voters'}, laws=lambda s: [UpdateLaw(s, self._vote)])
         self.system_ = System(self.label, elements=[voters], interactions=[redraw], space=NetworkSpace(graph))

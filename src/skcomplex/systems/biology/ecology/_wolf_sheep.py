@@ -58,7 +58,7 @@ class GrassElement(Element):
         values:
             Further values by name, such as the cells `x` and `y` of the members on the grid.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -66,7 +66,7 @@ class GrassElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import GrassElement
-        >>> GrassElement('grass', grown=1.0, size=4).size
+        >>> GrassElement('grass', grown=1.0, n_members=4).size
         4
     """
 
@@ -83,10 +83,10 @@ class GrassElement(Element):
         countdown: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         regrowth: Annotated[object, RealSet.open(0, oo)] = 30.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.grown = grown
         self.countdown = countdown
         self.regrowth = regrowth
@@ -178,7 +178,7 @@ class SheepElement(Element):
         values:
             Further values by name, such as the cells `x` and `y` of the members on the grid.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -186,7 +186,7 @@ class SheepElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import SheepElement
-        >>> SheepElement('sheep', size=100).size
+        >>> SheepElement('sheep', n_members=100).size
         100
     """
 
@@ -200,10 +200,10 @@ class SheepElement(Element):
         gain: Annotated[object, RealSet.closed_open(0, oo)] = 4.0,
         reproduction: Annotated[object, RealSet.closed_open(0, oo)] = 0.04,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.energy = energy
         self.gain = gain
         self.reproduction = reproduction
@@ -244,7 +244,7 @@ class WolfElement(Element):
         values:
             Further values by name, such as the cells `x` and `y` of the members on the grid.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -252,7 +252,7 @@ class WolfElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import WolfElement
-        >>> WolfElement('wolves', size=25).size
+        >>> WolfElement('wolves', n_members=25).size
         25
     """
 
@@ -266,10 +266,10 @@ class WolfElement(Element):
         gain: Annotated[object, RealSet.closed_open(0, oo)] = 20.0,
         reproduction: Annotated[object, RealSet.closed_open(0, oo)] = 0.05,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.energy = energy
         self.gain = gain
         self.reproduction = reproduction
@@ -441,15 +441,15 @@ class WolfSheepSystem(BaseSystem):
             countdown=countdown,
             regrowth=self.regrowth,
             values={'x': [cell[0] for cell in cells], 'y': [cell[1] for cell in cells]},
-            size=len(cells),
+            n_members=len(cells),
             space=space,
         )
         self.system_ = System(
             self.label,
             elements=[
                 grass,
-                SheepElement('sheep', size=self.sheep, space=space),
-                WolfElement('wolves', size=self.wolves, space=space),
+                SheepElement('sheep', n_members=self.sheep, space=space),
+                WolfElement('wolves', n_members=self.wolves, space=space),
             ],
             interactions=[
                 GrassRegrowthInteraction('regrowth', target='grass'),

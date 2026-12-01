@@ -56,12 +56,12 @@ class ProgramMemberElement(Element):
         traded:
             The tomatoes bought or sold in the period.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.markets import ProgramMemberElement
-        >>> ProgramMemberElement('farms', acres=10.0, size=3).size
+        >>> ProgramMemberElement('farms', acres=10.0, n_members=3).size
         3
     """
 
@@ -74,9 +74,9 @@ class ProgramMemberElement(Element):
         acres: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         level: Annotated[object, NN] = 0.0,
         traded: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.acres = acres
         self.level = level
         self.traded = traded
@@ -236,7 +236,7 @@ class FairFoodProgramSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import FairFoodProgramSystem
-        >>> [group.size for group in FairFoodProgramSystem(5, 3).prepare().system_.elements]
+        >>> [group.n_members for group in FairFoodProgramSystem(5, 3).prepare().system_.elements]
         [5, 3]
     """
 
@@ -277,7 +277,7 @@ class FairFoodProgramSystem(BaseSystem):
         rng = np.random.default_rng(self.random_state)
         _, needs = self._get_sizes(self.n_shops, self.acres, rng)
         _, grown = self._get_sizes(self.n_farms, self.acres, rng)
-        shops = ProgramMemberElement('shops', acres=np.floor(needs), size=self.n_shops)
-        farms = ProgramMemberElement('farms', acres=np.ceil(grown), size=self.n_farms)
+        shops = ProgramMemberElement('shops', acres=np.floor(needs), n_members=self.n_shops)
+        farms = ProgramMemberElement('farms', acres=np.ceil(grown), n_members=self.n_farms)
         market = FairFoodMarketInteraction('market', shops='shops', farms='farms', pressure=self.pressure)
         self.system_ = System(self.label, elements=[shops, farms], interactions=[market])

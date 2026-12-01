@@ -36,7 +36,7 @@ def _field(label, laws, space, *, size=None, solver=None, backend=None, **values
     """Return the system of one field of values on a space whose laws are a function of its namespace."""
     rule = Interaction('rule', roles={'target': label}, laws=lambda s: laws(s.target))
     settings = {name: value for name, value in {'solver': solver, 'backend': backend}.items() if value is not None}
-    element = Element(label, values=values, size=size, space=space)
+    element = Element(label, values=values, n_members=size, space=space)
     return System(elements=[element], interactions=[rule], **settings)
 
 
@@ -159,7 +159,7 @@ def _mark(agent, system):
 def test_agents_read_and_deposit_fields():
     """Test that deposits reach the field at every synchronisation point and agents read the value there."""
     space = LatticeSpace((4, 3), boundary='fixed')
-    markers = Element('markers', values={'seen': 0.0, 'x': 1, 'y': 2}, size=1, space=space)
+    markers = Element('markers', values={'seen': 0.0, 'x': 1, 'y': 2}, n_members=1, space=space)
     walkers = System(
         'walkers',
         elements=[markers],

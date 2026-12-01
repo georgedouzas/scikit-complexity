@@ -70,12 +70,12 @@ class CustomerElement(Element):
         T:
             The temperature of the choice, the randomness of the customer.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.markets import CustomerElement
-        >>> CustomerElement('customers', s1=0.5, s2=0.5, size=10).size
+        >>> CustomerElement('customers', s1=0.5, s2=0.5, n_members=10).size
         10
     """
 
@@ -88,9 +88,9 @@ class CustomerElement(Element):
         shop: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
         freshness: Annotated[object, RealSet.closed(0, 1)] = 1.0,
         T: Annotated[object, RealSet.open(0, oo)] = 0.1,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.s1 = s1
         self.s2 = s2
         self.shop = shop
@@ -202,7 +202,7 @@ class ProductElement(Element):
         values:
             Further values by name, such as the `node` of the shop of every member.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -210,7 +210,7 @@ class ProductElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import ProductElement
-        >>> ProductElement('products', values={'node': [0, 0, 1, 1]}, size=4).size
+        >>> ProductElement('products', values={'node': [0, 0, 1, 1]}, n_members=4).size
         4
     """
 
@@ -221,10 +221,10 @@ class ProductElement(Element):
         shelved: object = 0.0,
         tau_a: Annotated[object, RealSet.open(0, oo)] = 1.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.shelved = shelved
         self.tau_a = tau_a
 
@@ -279,7 +279,7 @@ class PerishableGoodsDuopolySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import PerishableGoodsDuopolySystem
-        >>> PerishableGoodsDuopolySystem(20).prepare().system_.elements[0].size
+        >>> PerishableGoodsDuopolySystem(20).prepare().system_.elements[0].n_members
         20
     """
 
@@ -367,12 +367,18 @@ class PerishableGoodsDuopolySystem(BaseSystem):
         self.system_ = System(
             self.label,
             elements=[
-                CustomerElement('customers', s1=satisfaction[0], s2=satisfaction[1], T=self.T, size=self.customers),
+                CustomerElement(
+                    'customers',
+                    s1=satisfaction[0],
+                    s2=satisfaction[1],
+                    T=self.T,
+                    n_members=self.customers,
+                ),
                 ProductElement(
                     'products',
                     tau_a=self.tau_a,
                     values={'node': np.repeat(np.arange(N_SHOPS), shelf)},
-                    size=N_SHOPS * shelf,
+                    n_members=N_SHOPS * shelf,
                     space=space,
                 ),
             ],

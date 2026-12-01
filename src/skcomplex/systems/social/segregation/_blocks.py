@@ -68,7 +68,7 @@ class DwellerElement(Element):
         values:
             Further values by name, such as the cell `x` and `y` of every member.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -76,8 +76,8 @@ class DwellerElement(Element):
 
     Examples:
         >>> from skcomplex.systems.social.segregation import DwellerElement
-        >>> group = DwellerElement('dwellers', beta=3.0, size=10)
-        >>> group.label, group.size
+        >>> group = DwellerElement('dwellers', beta=3.0, n_members=10)
+        >>> group.label, group.n_members
         ('dwellers', 10)
     """
 
@@ -91,10 +91,10 @@ class DwellerElement(Element):
         slope: object = -4.0 / 3.0,
         intercept: object = 1.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.block = block
         self.beta = beta
         self.altruism = altruism
@@ -279,7 +279,7 @@ class StochasticSchellingSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.segregation import StochasticSchellingSystem
-        >>> StochasticSchellingSystem(8, 8, side=4, random_state=0).prepare().system_.elements[0].size
+        >>> StochasticSchellingSystem(8, 8, side=4, random_state=0).prepare().system_.elements[0].n_members
         32
     """
 
@@ -333,7 +333,7 @@ class StochasticSchellingSystem(BaseSystem):
             slope=self.slope,
             intercept=self.intercept,
             values={'x': x, 'y': y},
-            size=size,
+            n_members=size,
             space=space,
         )
         moves = BlockMovesInteraction(

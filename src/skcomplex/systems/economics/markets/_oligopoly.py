@@ -154,7 +154,7 @@ class PricePointElement(Element):
         n_firms:
             The number of firms `m`.
 
-        size:
+        n_members:
             The number of prices, or `None` for one.
 
     Examples:
@@ -172,9 +172,9 @@ class PricePointElement(Element):
         alpha: Annotated[object, RealSet.open(0, oo)] = 0.25,
         beta: Annotated[object, RealSet.open(0, oo)] = 0.5,
         n_firms: Annotated[object, RealSet.closed_open(2, oo)] = 2.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.distribution = distribution
         self.price = price
         self.alpha = alpha
@@ -317,12 +317,12 @@ class PricingFirmElement(Element):
         scores:
             The sum of the payoffs of every price of the grid against the prices of the rival so far.
 
-        size:
+        n_members:
             The number of firms, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.markets import PricingFirmElement
-        >>> PricingFirmElement('firms', size=2).size
+        >>> PricingFirmElement('firms', n_members=2).size
         2
     """
 
@@ -331,9 +331,9 @@ class PricingFirmElement(Element):
         label: str,
         price: object = 1.0,
         scores: npt.ArrayLike = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.price = price
         self.scores = scores
 
@@ -465,7 +465,7 @@ class OligopolyEquilibriaSystem(BaseSystem):
             'firms',
             price=np.full(DUOPOLY, prices[-1]),
             scores=np.zeros((DUOPOLY, prices.size)),
-            size=DUOPOLY,
+            n_members=DUOPOLY,
         )
         choice = ChoiceInteraction(
             'choice',
@@ -514,7 +514,7 @@ class OligopolyEquilibriaSystem(BaseSystem):
             alpha=self.alpha,
             beta=beta,
             n_firms=float(self.n_firms),
-            size=self.n_prices,
+            n_members=self.n_prices,
         )
         cournot = CournotBestResponseElement(
             'cournot',

@@ -21,7 +21,7 @@ def _velocities(locations, velocities, **arguments):
         'vx': np.array([item[0] for item in velocities], dtype=float),
         'vy': np.array([item[1] for item in velocities], dtype=float),
     }
-    agents = Element('agents', values=values, size=len(locations), space=space)
+    agents = Element('agents', values=values, n_members=len(locations), space=space)
     coupling = ZoneCouplingInteraction('coupling', target='agents', write=('vx', 'vy'), **arguments)
     system = System(elements=[agents], interactions=[coupling], space=space, random_state=0)
     snapshot = system.prepare().simulate(until=1).get_agents('agents', 1)
@@ -89,7 +89,7 @@ def test_coupling_agents_writes_primed_values():
     """Test that the agent coupling writes the velocities `x'` and `y'` named with a prime."""
     space = ContinuousSpace(extent=(10.0, 10.0))
     values = {'x': np.array([1.0, 1.5]), 'y': np.array([1.0, 1.0]), "x'": np.zeros(2), "y'": np.zeros(2)}
-    agents = Element('agents', values=values, size=2, space=space)
+    agents = Element('agents', values=values, n_members=2, space=space)
     radii = [(1.0, lambda agent, other, system: (1.0, -1.0), 'sum', 0)]
     coupling = ZoneCouplingInteraction('coupling', target='agents', write=("x'", "y'"), radii=radii)
     system = System(elements=[agents], interactions=[coupling], space=space, random_state=0)

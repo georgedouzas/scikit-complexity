@@ -17,7 +17,7 @@ def test_phase_turns_at_the_natural_frequency():
 
 def test_every_member_turns_at_its_own_frequency():
     """Test that the phases of a group turn at the frequencies of their members."""
-    clocks = Element('clocks', values={'theta': [0.0, 1.0], 'omega': [2.0, -1.0]}, size=2)
+    clocks = Element('clocks', values={'theta': [0.0, 1.0], 'omega': [2.0, -1.0]}, n_members=2)
     system = System(elements=[clocks], interactions=[PhaseRotationInteraction('rotation', target='clocks')])
     trajectory = system.prepare().simulate(until=1.0, dt=0.5)
     assert trajectory.get_values('clocks.theta')[-1] == pytest.approx([2.0, 0.0])

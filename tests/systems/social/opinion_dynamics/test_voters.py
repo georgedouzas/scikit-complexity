@@ -56,7 +56,7 @@ def test_voter_imitation_rejects_an_unknown_update():
     """Test that an unknown update raises an error that names the interaction and lists the updates."""
     imitation = VoterImitationInteraction('imitation', target='voters', update='parallel')
     system = System(
-        elements=[VoterElement('voters', size=3)],
+        elements=[VoterElement('voters', n_members=3)],
         interactions=[imitation],
         space=NetworkSpace(nx.path_graph(3)),
     )

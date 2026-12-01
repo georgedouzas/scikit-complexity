@@ -154,7 +154,7 @@ class EaterElement(Element):
         values:
             Further values by name, such as the position `x` and `y` of every member.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -162,8 +162,8 @@ class EaterElement(Element):
 
     Examples:
         >>> from skcomplex.systems.social.organizations import EaterElement
-        >>> group = EaterElement('people', home=[1.0, 2.0], work=[3.0, 4.0], size=5)
-        >>> group.label, group.size
+        >>> group = EaterElement('people', home=[1.0, 2.0], work=[3.0, 4.0], n_members=5)
+        >>> group.label, group.n_members
         ('people', 5)
     """
 
@@ -186,10 +186,10 @@ class EaterElement(Element):
         reach: Annotated[object, RealSet.open(0, oo)] = 30.0,
         activity: Annotated[object, RealSet.open(0, oo)] = 1.55,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.home = home
         self.work = work
         self.weight = weight
@@ -392,7 +392,7 @@ class RestaurantElement(Element):
         values:
             Further values by name, such as the position `x` and `y` of every member.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -400,8 +400,8 @@ class RestaurantElement(Element):
 
     Examples:
         >>> from skcomplex.systems.social.organizations import RestaurantElement
-        >>> group = RestaurantElement('restaurants', kind=2.0, size=3)
-        >>> group.label, group.size
+        >>> group = RestaurantElement('restaurants', kind=2.0, n_members=3)
+        >>> group.label, group.n_members
         ('restaurants', 3)
     """
 
@@ -413,10 +413,10 @@ class RestaurantElement(Element):
         sold: Annotated[object, NN] = 0.0,
         sold_high: Annotated[object, NN] = 0.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.kind = kind
         self.sold = sold
         self.sold_high = sold_high
@@ -464,7 +464,7 @@ class ObesitySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.organizations import ObesitySystem
-        >>> [group.size for group in ObesitySystem(10, n_places=4, random_state=0).prepare().system_.elements]
+        >>> [group.n_members for group in ObesitySystem(10, n_places=4, random_state=0).prepare().system_.elements]
         [10, 4]
     """
 
@@ -538,7 +538,7 @@ class ObesitySystem(BaseSystem):
             reach=self.reach,
             activity=self.activity,
             values={'x': home[:, 0], 'y': home[:, 1]},
-            size=self.n_people,
+            n_members=self.n_people,
             space=space,
         )
         kinds = rng.integers(0, 3, self.n_places).astype(float)
@@ -547,7 +547,7 @@ class ObesitySystem(BaseSystem):
             'restaurants',
             kind=kinds,
             values={'x': x, 'y': y},
-            size=self.n_places,
+            n_members=self.n_places,
             space=space,
         )
         interactions: list[BaseInteraction] = [DietInteraction('diet', target='people')]

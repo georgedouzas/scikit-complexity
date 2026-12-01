@@ -288,7 +288,7 @@ class ResidentElement(Element):
         values:
             Further values by name, such as the cell `x` and `y` of every member.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -296,7 +296,7 @@ class ResidentElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import ResidentElement
-        >>> ResidentElement('shoppers', online=1.0, size=3).size
+        >>> ResidentElement('shoppers', online=1.0, n_members=3).size
         3
     """
 
@@ -313,10 +313,10 @@ class ResidentElement(Element):
         distance_cost: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         online: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.bid = bid
         self.demand = demand
         self.money = money
@@ -395,7 +395,7 @@ class StoreElement(Element):
         values:
             Further values by name, such as the cell `x` and `y` of every member.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
         space:
@@ -403,7 +403,7 @@ class StoreElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import StoreElement
-        >>> StoreElement('shops', price=10.0, size=4).size
+        >>> StoreElement('shops', price=10.0, n_members=4).size
         4
     """
 
@@ -425,10 +425,10 @@ class StoreElement(Element):
         fixed_cost: Annotated[object, RealSet.closed_open(0, oo)] = 20.0,
         adjustment: Annotated[object, RealSet.closed_open(0, oo)] = 0.05,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.price = price
         self.ask = ask
         self.supply = supply
@@ -536,7 +536,7 @@ class ShopsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import ShopsSystem
-        >>> [group.size for group in ShopsSystem(4, width=5, height=5).prepare().system_.elements]
+        >>> [group.n_members for group in ShopsSystem(4, width=5, height=5).prepare().system_.elements]
         [25, 4]
     """
 
@@ -623,7 +623,7 @@ class ShopsSystem(BaseSystem):
             online=self.online,
             distance_cost=self.distance_cost,
             values={'x': xs, 'y': ys},
-            size=len(cells),
+            n_members=len(cells),
             space=space,
         )
         stores = StoreElement(
@@ -632,7 +632,7 @@ class ShopsSystem(BaseSystem):
             capacity=self.capacity,
             fixed_cost=self.fixed_cost,
             values={'x': xs[places], 'y': ys[places]},
-            size=len(places),
+            n_members=len(places),
             space=space,
         )
         plan = [

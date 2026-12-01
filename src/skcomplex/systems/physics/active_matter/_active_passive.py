@@ -54,7 +54,7 @@ class FlockingAgentElement(PointElement):
         values:
             Further values by name, such as the starting velocity `"x'"`.
 
-        size:
+        n_members:
             The number of agents, or `None` for one.
 
         space:
@@ -79,10 +79,10 @@ class FlockingAgentElement(PointElement):
         active: Annotated[object, FiniteEnumeratedSet([PASSIVE_AGENT, ACTIVE_AGENT])] = ACTIVE_AGENT,
         radius: Annotated[float, RealSet.open(0, oo)] = 1.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, x=x, values=values, size=size, space=space)
+        super().__init__(label, x=x, values=values, n_members=n_members, space=space)
         self.active = active
         self.radius = radius
 
@@ -450,7 +450,7 @@ class ActivePassiveFlockingSystem(BaseSystem):
             active=np.where(np.arange(self.n_agents) < self.n_active, ACTIVE_AGENT, PASSIVE_AGENT),
             radius=self.radius,
             values={"x'": rng.uniform(-self.initial_speed, self.initial_speed, (self.n_agents, 2))},
-            size=self.n_agents,
+            n_members=self.n_agents,
             space=box,
         )
         interactions = [

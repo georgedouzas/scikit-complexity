@@ -41,7 +41,7 @@ class MicrobeElement(Element):
         b:
             The intrinsic growth rate.
 
-        size:
+        n_members:
             The number of species, or `None` for one.
 
     Examples:
@@ -56,9 +56,9 @@ class MicrobeElement(Element):
         *,
         x: Annotated[float | npt.ArrayLike, RealSet.closed_open(0, oo)] = 0.1,
         b: float | npt.ArrayLike = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
         self.b = b
 
@@ -194,7 +194,7 @@ class GeneralizedLotkaVolterraSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import GeneralizedLotkaVolterraSystem
-        >>> GeneralizedLotkaVolterraSystem().prepare().system_.elements[0].size
+        >>> GeneralizedLotkaVolterraSystem().prepare().system_.elements[0].n_members
         3
     """
 
@@ -232,7 +232,7 @@ class GeneralizedLotkaVolterraSystem(BaseSystem):
                 f'The abundances and the interaction matrix must have one entry per species, {size} growth rates.'
             )
             raise ValidationError(error_msg)
-        species = MicrobeElement('species', x=abundances, b=[float(value) for value in self.b], size=size)
+        species = MicrobeElement('species', x=abundances, b=[float(value) for value in self.b], n_members=size)
         matrix = np.asarray(self.a, dtype=float)
         self.system_ = System(
             self.label,

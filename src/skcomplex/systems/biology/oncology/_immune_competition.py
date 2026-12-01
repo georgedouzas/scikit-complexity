@@ -255,7 +255,7 @@ class ImmuneCompetitionSystem(BaseSystem):
                     x=immune_density,
                     space=LatticeSpace(self.classes, boundary='fixed'),
                 ),
-                PopulationDensityElement('host', x=[1.0], size=1),
+                PopulationDensityElement('host', x=[1.0], n_members=1),
             ],
             interactions=[
                 EncounterInteraction(

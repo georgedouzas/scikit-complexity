@@ -486,7 +486,7 @@ class WalkerElement(Element):
         y:
             The second coordinate of the cell of the walker.
 
-        size:
+        n_members:
             The number of walkers, or `None` for one.
 
         space:
@@ -507,10 +507,10 @@ class WalkerElement(Element):
         stuck: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
         x: object = 0,
         y: object = 0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.stuck = stuck
         self.x = x
         self.y = y
@@ -955,7 +955,7 @@ class DiffusionLimitedAggregationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import DiffusionLimitedAggregationSystem
-        >>> DiffusionLimitedAggregationSystem(10, size=11).prepare().system_.elements[0].size
+        >>> DiffusionLimitedAggregationSystem(10, size=11).prepare().system_.elements[0].n_members
         10
     """
 
@@ -997,7 +997,7 @@ class DiffusionLimitedAggregationSystem(BaseSystem):
             stuck=stuck,
             x=cells[:, 0],
             y=cells[:, 1],
-            size=self.n_walkers,
+            n_members=self.n_walkers,
             space=LatticeSpace((self.size, self.size), boundary='periodic', metric='manhattan'),
         )
         self.system_ = System(

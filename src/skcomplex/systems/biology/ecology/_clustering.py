@@ -36,7 +36,7 @@ class HabitatPatchElement(Element):
         x:
             The initial number of organisms.
 
-        size:
+        n_members:
             The number of patches, or `None` for one.
 
         space:
@@ -55,10 +55,10 @@ class HabitatPatchElement(Element):
         label: str,
         *,
         x: Annotated[float | npt.ArrayLike, NN] = 10.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
 
 

@@ -173,8 +173,8 @@ def test_traits_visual_logs_the_states_of_a_group(monkeypatch, tmp_path):
 
         _visual = ('histograms', {'color_by': 'x', 'histogram_first': True})
 
-        def __init__(self, label: str, *, x: float = 0.0, size: int | None = None) -> None:
-            super().__init__(label, size=size)
+        def __init__(self, label: str, *, x: float = 0.0, n_members: int | None = None) -> None:
+            super().__init__(label, n_members=n_members)
             self.x = x
 
     walk = Interaction(
@@ -182,7 +182,7 @@ def test_traits_visual_logs_the_states_of_a_group(monkeypatch, tmp_path):
         roles={'target': 'walkers'},
         laws=lambda s: [UpdateLaw(s.target.x, s.target.x + draw('step', 'uniform', loc=-1, scale=1 - (-1)))],
     )
-    system = System(elements=[WalkerElement('walkers', size=50)], interactions=[walk])
+    system = System(elements=[WalkerElement('walkers', n_members=50)], interactions=[walk])
     views = [type(view).__name__ for view in _views(default_blueprint(_problem_of(system)))]
     assert views[:2] == ['BarChartView', 'TimeSeriesView']
     logged = []

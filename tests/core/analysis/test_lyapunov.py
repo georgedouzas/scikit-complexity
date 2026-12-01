@@ -43,7 +43,7 @@ def _lorenz_states(rho: float, step: float, duration: float) -> np.ndarray:
 def _decay(size: int) -> System:
     """Return a group of members that each decay at the rate `x + x^3`."""
     return System(
-        elements=[Element('group', values={'x': np.linspace(1.0, 2.0, size)}, size=size)],
+        elements=[Element('group', values={'x': np.linspace(1.0, 2.0, size)}, n_members=size)],
         interactions=[
             Interaction(
                 'decay',

@@ -36,7 +36,7 @@ class AlleleFrequencyElement(Element):
         Ns:
             The scaled selection, the population size times the excess fitness.
 
-        size:
+        n_members:
             The number of replicate populations, or `None` for one.
 
     Examples:
@@ -51,9 +51,9 @@ class AlleleFrequencyElement(Element):
         *,
         x: Annotated[float, RealSet.closed(0, 1)] = 0.5,
         Ns: float = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
         self.Ns = Ns
 
@@ -144,7 +144,7 @@ class KimuraDiffusionSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import KimuraDiffusionSystem
-        >>> KimuraDiffusionSystem(replicates=10).prepare().system_.elements[0].size
+        >>> KimuraDiffusionSystem(replicates=10).prepare().system_.elements[0].n_members
         10
     """
 
@@ -177,7 +177,7 @@ class KimuraDiffusionSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        alleles = AlleleFrequencyElement('alleles', x=self.x, Ns=self.Ns, size=self.replicates)
+        alleles = AlleleFrequencyElement('alleles', x=self.x, Ns=self.Ns, n_members=self.replicates)
         self.system_ = System(
             self.label,
             elements=[alleles],

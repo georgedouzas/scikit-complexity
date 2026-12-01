@@ -36,7 +36,7 @@ class OrganismElement(Element):
         values:
             Further values by name, or `None` for none.
 
-        size:
+        n_members:
             The number of individuals, or `None` for one.
 
         space:
@@ -44,7 +44,7 @@ class OrganismElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import OrganismElement
-        >>> OrganismElement('community', species=0.0, size=10).size
+        >>> OrganismElement('community', species=0.0, n_members=10).size
         10
     """
 
@@ -56,10 +56,10 @@ class OrganismElement(Element):
         *,
         species: Annotated[object, NN] = 0.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.species = species
 
 
@@ -152,7 +152,7 @@ class NeutralBiodiversitySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import NeutralBiodiversitySystem
-        >>> NeutralBiodiversitySystem(20).prepare().system_.elements[0].size
+        >>> NeutralBiodiversitySystem(20).prepare().system_.elements[0].n_members
         20
     """
 
@@ -189,7 +189,7 @@ class NeutralBiodiversitySystem(BaseSystem):
         self.system_ = System(
             self.label,
             elements=[
-                OrganismElement('community', species=labels, size=self.individuals),
+                OrganismElement('community', species=labels, n_members=self.individuals),
             ],
             interactions=[NeutralReplacementInteraction('replacement', target='community', mutation=self.nu)],
         )

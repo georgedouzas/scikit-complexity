@@ -56,12 +56,12 @@ class PartElement(Element):
         cost:
             The initial unit cost.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.innovation import PartElement
-        >>> PartElement('components', cost=0.5, size=5).size
+        >>> PartElement('components', cost=0.5, n_members=5).size
         5
     """
 
@@ -70,9 +70,9 @@ class PartElement(Element):
         label: str,
         *,
         cost: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.cost = cost
 
 
@@ -313,12 +313,12 @@ class TechnologyElement(Element):
         cost:
             The number of NAND gates in the circuit.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.innovation import TechnologyElement
-        >>> TechnologyElement('technologies', arity=[2, 0, 0], table=[7, 0, 1], size=3).size
+        >>> TechnologyElement('technologies', arity=[2, 0, 0], table=[7, 0, 1], n_members=3).size
         3
     """
 
@@ -329,9 +329,9 @@ class TechnologyElement(Element):
         arity: Annotated[object, NN] = 2,
         table: Annotated[object, NN] = NAND[1],
         cost: Annotated[object, NN] = 1,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.arity = arity
         self.table = table
         self.cost = cost
@@ -410,7 +410,7 @@ class NkTechnologySystem(BaseSystem):
         super()._prepare(context)
         rng = np.random.default_rng(self.random_state)
         dependencies = self._get_design_structure(self.n_components, self.d, rng)
-        components = PartElement('components', cost=rng.random(self.n_components), size=self.n_components)
+        components = PartElement('components', cost=rng.random(self.n_components), n_members=self.n_components)
         self.system_ = System(
             self.label,
             elements=[components],
@@ -458,7 +458,7 @@ class ArthurPolakSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.innovation import ArthurPolakSystem
-        >>> ArthurPolakSystem().prepare().system_.elements[0].size
+        >>> ArthurPolakSystem().prepare().system_.elements[0].n_members
         3
     """
 
@@ -489,7 +489,7 @@ class ArthurPolakSystem(BaseSystem):
             arity=[float(arity) for arity, _ in primitives],
             table=[float(table) for _, table in primitives],
             cost=[1.0, 0.0, 0.0],
-            size=len(primitives),
+            n_members=len(primitives),
         )
         invention = InventionInteraction(
             'invention',

@@ -22,7 +22,7 @@ def _rate_system(label, state, rate, backend='auto', size=None, **values):
         roles={'target': label},
         laws=lambda s: [RateLaw(getattr(s.target, state).diff(s.t), rate(s))],
     )
-    return System(elements=[Element(label, values=values, size=size)], interactions=[laws], backend=backend)
+    return System(elements=[Element(label, values=values, n_members=size)], interactions=[laws], backend=backend)
 
 
 def test_functions_stay_unevaluated_on_symbols():

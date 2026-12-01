@@ -42,12 +42,12 @@ class HerdingAgentElement(Element):
         sigma:
             The standard deviation of the shocks of the individual characteristic.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import HerdingAgentElement
-        >>> HerdingAgentElement('agents', x=[1.0, 2.0, 3.0], size=3).size
+        >>> HerdingAgentElement('agents', x=[1.0, 2.0, 3.0], n_members=3).size
         3
     """
 
@@ -59,9 +59,9 @@ class HerdingAgentElement(Element):
         x: object = 1.0,
         gamma: object = 1.0,
         sigma: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.c = c
         self.x = x
         self.gamma = gamma
@@ -166,7 +166,7 @@ class NetworkHerdingSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import NetworkHerdingSystem
-        >>> NetworkHerdingSystem([[0.0, 0.5], [0.5, 0.0]], [1.0, 1.0]).prepare().system_.elements[0].size
+        >>> NetworkHerdingSystem([[0.0, 0.5], [0.5, 0.0]], [1.0, 1.0]).prepare().system_.elements[0].n_members
         2
     """
 
@@ -229,7 +229,7 @@ class NetworkHerdingSystem(BaseSystem):
             x=means,
             gamma=self.gamma,
             sigma=self.sigma,
-            size=size,
+            n_members=size,
         )
         herding_map = HerdingInteraction('herding', target='agents', weights=tuple(map(tuple, weights.tolist())))
         self.system_ = System(self.label, elements=[agents], interactions=[herding_map])

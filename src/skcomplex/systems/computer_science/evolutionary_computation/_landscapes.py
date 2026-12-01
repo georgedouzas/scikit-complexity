@@ -34,13 +34,13 @@ class BitStringElement(Element):
         fitness:
             The initial fitness.
 
-        size:
+        n_members:
             The number of agents, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.computer_science.evolutionary_computation import BitStringElement
-        >>> group = BitStringElement('genomes', genome=[0, 1, 2, 3], size=4)
-        >>> group.label, group.size
+        >>> group = BitStringElement('genomes', genome=[0, 1, 2, 3], n_members=4)
+        >>> group.label, group.n_members
         ('genomes', 4)
     """
 
@@ -52,9 +52,9 @@ class BitStringElement(Element):
         *,
         genome: Annotated[object, NN] = 0.0,
         fitness: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.genome = genome
         self.fitness = fitness
 
@@ -255,6 +255,6 @@ class BitStringEvolutionSystem(BaseSystem):
         )
         self.system_ = System(
             self.label,
-            elements=[BitStringElement('genomes', genome=genomes, fitness=fitness, size=self.n_agents)],
+            elements=[BitStringElement('genomes', genome=genomes, fitness=fitness, n_members=self.n_agents)],
             interactions=[reproduction],
         )

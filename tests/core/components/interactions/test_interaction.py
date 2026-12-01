@@ -34,11 +34,11 @@ class StockElement(Element):
         label: str,
         *,
         n: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
         on: str | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space, on=on)
+        super().__init__(label, n_members=n_members, space=space, on=on)
         self.n = n
 
 
@@ -189,7 +189,7 @@ def test_interaction_clones_and_pickles_with_its_values():
 def test_role_binds_to_group_and_applies_to_every_member():
     """Test that an interaction bound to a group applies its law to every member."""
     system = System(
-        elements=[StockElement('herds', n=[1.0, 2.0, 3.0], size=3)],
+        elements=[StockElement('herds', n=[1.0, 2.0, 3.0], n_members=3)],
         interactions=[GrowthInteraction('growth', target='herds', r=2.0)],
     )
     problem = system.prepare()._problem
@@ -200,7 +200,7 @@ def test_role_binds_to_group_and_applies_to_every_member():
 def test_group_of_members_grows_like_one_member():
     """Test that a group of 100 members grows every member at the rate of the interaction bound to it."""
     system = System(
-        elements=[StockElement('herd', n=np.linspace(1, 2, 100), size=100)],
+        elements=[StockElement('herd', n=np.linspace(1, 2, 100), n_members=100)],
         interactions=[GrowthInteraction('g', target='herd')],
     )
     trajectory = system.prepare().simulate(until=1, dt=1)
@@ -212,7 +212,7 @@ def test_single_element_bound_with_group_receives_sum():
     """Test that a single element bound next to a group receives the sum over the members."""
     system = System(
         elements=[
-            StockElement('rabbits', n=[1.0, 2.0, 3.0], size=3),
+            StockElement('rabbits', n=[1.0, 2.0, 3.0], n_members=3),
             StockElement('fox', n=2.0),
         ],
         interactions=[PredationInteraction('hunt', predator='fox', prey='rabbits')],
@@ -228,8 +228,8 @@ def test_interaction_reads_two_groups_member_by_member(backend):
     """Test that an interaction bound to two groups of equal size reads row `i` of both together."""
     system = System(
         elements=[
-            StockElement('source', n=np.arange(5.0), size=5),
-            StockElement('sink', size=5),
+            StockElement('source', n=np.arange(5.0), n_members=5),
+            StockElement('sink', n_members=5),
         ],
         interactions=[InflowInteraction('flow', source='source', sink='sink')],
     )
@@ -242,8 +242,8 @@ def test_interaction_reading_groups_of_different_sizes_raises_error():
     """Test that an interaction reading groups of different sizes member by member names both groups and sizes."""
     system = System(
         elements=[
-            StockElement('source', size=5),
-            StockElement('sink', size=7),
+            StockElement('source', n_members=5),
+            StockElement('sink', n_members=7),
         ],
         interactions=[InflowInteraction('flow', source='source', sink='sink')],
     )
@@ -573,7 +573,7 @@ def test_an_interaction_without_a_class_rejects_wrong_arguments(arguments, match
 
 def test_an_interaction_without_a_class_binds_among_as_a_role():
     """Test that `among` of a rule written without a class binds its group, which the laws read as `s.among`."""
-    cells = Element('cells', values={'n': np.ones(3)}, size=3)
+    cells = Element('cells', values={'n': np.ones(3)}, n_members=3)
     decay = Interaction('decay', among='cells', laws=lambda s: [RateLaw(s.among.n.diff(s.t), -s.among.n)])
     system = System(elements=[cells], interactions=[decay]).prepare()
     assert system.equations_ == {'cells.n[i]': '-cells.n[i]'}
@@ -590,8 +590,8 @@ def _push_apart(s):
 def test_interaction_within_a_radius_runs_once_per_pair_of_two_groups(backend):
     """Test that a radius `within` pushes apart only the members of two groups closer than `r`."""
     space = ContinuousSpace(n_dim=1)
-    left = Element('left', values={'x': np.array([[0.0], [10.0]])}, size=2, space=space)
-    right = Element('right', values={'x': np.array([[1.0]])}, size=1, space=space)
+    left = Element('left', values={'x': np.array([[0.0], [10.0]])}, n_members=2, space=space)
+    right = Element('right', values={'x': np.array([[1.0]])}, n_members=1, space=space)
     push = Interaction(
         'push',
         roles={'first': 'left', 'second': 'right'},
@@ -609,7 +609,7 @@ def test_interaction_within_a_radius_among_a_group_pairs_its_members():
     space = ContinuousSpace(n_dim=1)
 
     def run(**binding):
-        walkers = Element('walkers', values={'x': np.array([[0.0], [1.0], [10.0]])}, size=3, space=space)
+        walkers = Element('walkers', values={'x': np.array([[0.0], [1.0], [10.0]])}, n_members=3, space=space)
         push = Interaction('push', within=Neighborhood('radius', {'radius': 2.0}), laws=_push_apart, **binding)
         system = System(elements=[walkers], interactions=[push], space=space).prepare()
         return system.simulate(until=0.001, dt=0.001).get_values('walkers.x')[-1].ravel()

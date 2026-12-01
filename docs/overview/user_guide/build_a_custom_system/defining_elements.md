@@ -305,7 +305,7 @@ np.array_equal(walk(1), walk(1))
 
 The two runs with the seed 1 are equal. A vectorized function takes the arrays of a whole group at once, and
 `reduction` applies a function of an array to the values of the members. Here an element of three tanks, given with
-`size=3`, runs once with each.
+`n_members=3`, runs once with each.
 
 ```python continuation
 class Herd(Interaction):
@@ -327,7 +327,7 @@ class Herd(Interaction):
 
 shapes = []
 for median in (False, True):
-    herd = Element('herd', values={'level': [1.0, 2.0, 4.0]}, size=3)
+    herd = Element('herd', values={'level': [1.0, 2.0, 4.0]}, n_members=3)
     system = System(elements=[herd], interactions=[Herd('herding', target='herd', median=median)])
     shapes.append(system.prepare().simulate(until=1, dt=0.01).get_values('herd.level').shape)
 shapes

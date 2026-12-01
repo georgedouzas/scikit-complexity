@@ -597,7 +597,7 @@ class ThetaNeuronsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import ThetaNeuronsSystem
-        >>> ThetaNeuronsSystem(20).prepare().system_.elements[0].size
+        >>> ThetaNeuronsSystem(20).prepare().system_.elements[0].n_members
         20
     """
 
@@ -645,7 +645,7 @@ class ThetaNeuronsSystem(BaseSystem):
             'neurons',
             theta=phases,
             eta=np.asarray(self._get_lorentzian_quantiles(self.eta, self.delta, self.n_neurons)),
-            size=self.n_neurons,
+            n_members=self.n_neurons,
         )
         self.system_ = System(
             self.label,

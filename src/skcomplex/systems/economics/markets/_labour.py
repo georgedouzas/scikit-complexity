@@ -67,12 +67,12 @@ class EmployerElement(Element):
         high_wage:
             The highest wage offer.
 
-        size:
+        n_members:
             The number of firms, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.markets import EmployerElement
-        >>> EmployerElement('firms', size=5).size
+        >>> EmployerElement('firms', n_members=5).size
         5
     """
 
@@ -86,9 +86,9 @@ class EmployerElement(Element):
         vacancy_rate: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
         low_wage: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
         high_wage: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.bid = bid
         self.demand = demand
         self.posted = posted
@@ -159,12 +159,12 @@ class JobseekerElement(Element):
         decline:
             The relative fall of the reservation wage per step of search.
 
-        size:
+        n_members:
             The number of workers, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.markets import JobseekerElement
-        >>> JobseekerElement('workers', size=5).size
+        >>> JobseekerElement('workers', n_members=5).size
         5
     """
 
@@ -182,9 +182,9 @@ class JobseekerElement(Element):
         separation: Annotated[object, RealSet.closed_open(0, oo)] = 0.05,
         reservation: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         decline: Annotated[object, RealSet.closed_open(0, oo)] = 0.1,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.ask = ask
         self.supply = supply
         self.employer = employer
@@ -370,7 +370,7 @@ class LabourMarketSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import LabourMarketSystem
-        >>> [group.size for group in LabourMarketSystem(20, 5).prepare().system_.elements]
+        >>> [group.n_members for group in LabourMarketSystem(20, 5).prepare().system_.elements]
         [5, 20]
     """
 
@@ -422,7 +422,7 @@ class LabourMarketSystem(BaseSystem):
             low_wage=self.low_wage,
             high_wage=self.high_wage,
             bid=self.low_wage,
-            size=self.n_firms,
+            n_members=self.n_firms,
         )
         workers = JobseekerElement(
             'workers',
@@ -433,7 +433,7 @@ class LabourMarketSystem(BaseSystem):
             separation=self.separation,
             reservation=self.reservation,
             decline=self.decline,
-            size=self.n_workers,
+            n_members=self.n_workers,
         )
         market = MatchingInteraction[SystemView](
             'labour',

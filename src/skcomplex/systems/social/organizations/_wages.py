@@ -63,7 +63,7 @@ class FarmerElement(Element):
         area:
             The area of the farm, 0 near the first slum and 1 near the second.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
@@ -82,9 +82,9 @@ class FarmerElement(Element):
         workforce: Annotated[object, NN] = 50.0,
         employed: Annotated[object, NN] = 0.0,
         area: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.wage = wage
         self.workforce = workforce
         self.employed = employed
@@ -112,7 +112,7 @@ class HarvesterElement(Element):
         total_pay:
             The pay the worker has earned so far.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
@@ -131,9 +131,9 @@ class HarvesterElement(Element):
         working: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
         pay: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         total_pay: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.slum = slum
         self.working = working
         self.pay = pay
@@ -313,7 +313,7 @@ class AjanisChoiceSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.organizations import AjanisChoiceSystem
-        >>> AjanisChoiceSystem(5, n_workers=10).prepare().system_.elements[1].size
+        >>> AjanisChoiceSystem(5, n_workers=10).prepare().system_.elements[1].n_members
         20
     """
 
@@ -350,9 +350,9 @@ class AjanisChoiceSystem(BaseSystem):
             wage=1.0 + rng.random(self.n_employers),
             workforce=rng.integers(50, 100, size=self.n_employers).astype(float),
             area=rng.integers(2, size=self.n_employers).astype(float),
-            size=self.n_employers,
+            n_members=self.n_employers,
         )
-        workers = HarvesterElement('workers', slum=np.repeat([0.0, 1.0], self.n_workers), size=2 * self.n_workers)
+        workers = HarvesterElement('workers', slum=np.repeat([0.0, 1.0], self.n_workers), n_members=2 * self.n_workers)
         day = HarvestInteraction(
             'day',
             employers='employers',

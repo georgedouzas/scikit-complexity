@@ -121,7 +121,7 @@ both SHALL behave like subclassed components in members, cloning, and parameters
 - **THEN** the system prepares and simulates exactly like the same system written with classes
 
 #### Scenario: Defined types form groups
-- **WHEN** a user creates an element from data with `size=100`
+- **WHEN** a user creates an element from data with `n_members=100`
 - **THEN** it prepares once for its 100 members, and its parameters appear in the nested parameters of the system
 
 ### Requirement: States take discrete and periodic domains

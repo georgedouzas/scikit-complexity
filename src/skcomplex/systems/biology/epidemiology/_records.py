@@ -99,7 +99,7 @@ class ResidentElement(Element):
         infected:
             Whether the resident was infected in the last outbreak.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
@@ -114,9 +114,9 @@ class ResidentElement(Element):
         *,
         R: Annotated[float | Array, RealSet.closed(0, 1)] = 0.5,
         infected: Annotated[float | Array, FiniteEnumeratedSet([0, 1])] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.R = R
         self.infected = infected
 
@@ -206,7 +206,7 @@ class RecordDynamicsEpidemicSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import RecordDynamicsEpidemicSystem
-        >>> RecordDynamicsEpidemicSystem(100).prepare().system_.elements[0].size
+        >>> RecordDynamicsEpidemicSystem(100).prepare().system_.elements[0].n_members
         100
     """
 
@@ -236,7 +236,7 @@ class RecordDynamicsEpidemicSystem(BaseSystem):
         """
         super()._prepare(context)
         resistance = np.random.default_rng(self.random_state).random(self.n)
-        residents = ResidentElement('residents', R=resistance, size=self.n)
+        residents = ResidentElement('residents', R=resistance, n_members=self.n)
         self.system_ = System(
             self.label,
             elements=[residents, PathogenElement('pathogen')],

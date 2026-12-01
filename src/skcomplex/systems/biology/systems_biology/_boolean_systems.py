@@ -164,7 +164,7 @@ class MajorityNodeElement(Element):
         eta:
             The probability that the node takes the state opposite to the majority.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
@@ -179,9 +179,9 @@ class MajorityNodeElement(Element):
         *,
         sigma: Annotated[float | Array, FiniteEnumeratedSet([-1, 1])] = 1.0,
         eta: Annotated[float | Array, RealSet.closed(0, 1)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.sigma = sigma
         self.eta = eta
 
@@ -544,7 +544,7 @@ class NoisyBooleanNetworkSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import NoisyBooleanNetworkSystem
-        >>> NoisyBooleanNetworkSystem(10).prepare().system_.elements[0].size
+        >>> NoisyBooleanNetworkSystem(10).prepare().system_.elements[0].n_members
         10
     """
 
@@ -584,6 +584,6 @@ class NoisyBooleanNetworkSystem(BaseSystem):
         inputs = np.zeros((self.n, self.n))
         for node in range(self.n):
             inputs[node, rng.choice(np.delete(np.arange(self.n), node), size=self.k, replace=False)] = 1.0
-        nodes = MajorityNodeElement('nodes', sigma=np.ones(self.n), eta=self.eta, size=self.n)
+        nodes = MajorityNodeElement('nodes', sigma=np.ones(self.n), eta=self.eta, n_members=self.n)
         majority = NoisyMajorityInteraction('majority', nodes='nodes', inputs=scipy.sparse.csr_array(inputs))
         self.system_ = System(self.label, elements=[nodes], interactions=[majority])

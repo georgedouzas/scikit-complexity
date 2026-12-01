@@ -20,7 +20,7 @@ from skcomplex.core.systems import System
 def _system(label, laws, size=None, **settings):
     """Return one element, or a group of a size, with the value `x` and the parameter `D`, and laws of its namespace."""
     rule = Interaction('rule', roles={'target': label}, laws=lambda s: laws(s.target))
-    element = Element(label, values={'x': 0.0, 'D': 1.0}, size=size)
+    element = Element(label, values={'x': 0.0, 'D': 1.0}, n_members=size)
     return System(elements=[element], interactions=[rule], **settings)
 
 

@@ -132,7 +132,7 @@ The loops read `('prey.x',)` reinforcing, `('predators.x',)` balancing, and `('p
 This section moves money and claims between agents so that the totals stay constant, and lets the run check it. Agents
 move conserved quantities between each other inside rules. `transfer(source, sink, amount, state)` moves an amount
 between two agents at once. A negative holding is an amount owed, and the total holdings stay constant. Here three
-traders, an [`Element`](../core_components/elements.md#element) with `size=3`, each hold 10 units of cash, and at every
+traders, an [`Element`](../core_components/elements.md#element) with `n_members=3`, each hold 10 units of cash, and at every
 step each one lends a unit to the first trader in exchange for a claim, through a rule, an
 [`UpdateLaw`](../core_components/laws.md#updatelaw) whose value is a function. A run checks that an expression keeps
 its first value with the parameter `invariants={name: tolerance}` of the system, where the name is an observable of the run, here the
@@ -168,9 +168,9 @@ class Trader(Element):
         cash: Annotated[float, Quantity('money')] = 10.0,
         claims: Annotated[float, Quantity('claims')] = 0.0,
         equity=10.0,
-        size=None,
+        n_members=None,
     ):
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.cash = cash
         self.claims = claims
         self.equity = equity
@@ -178,7 +178,7 @@ class Trader(Element):
 
 lending = Interaction('lending', roles={'target': 'traders'}, laws=lambda s: [UpdateLaw(s.target, lend)])
 balance = Observable('net_worth', net_worth, group='traders', kind='sum')
-market = System(elements=[Trader('traders', size=3)], interactions=[lending]).prepare()
+market = System(elements=[Trader('traders', n_members=3)], interactions=[lending]).prepare()
 traders = market.set_params(observables=[balance], invariants={'net_worth': 1e-9}).prepare().simulate(until=3)
 float(traders.get_agents('traders', 3).values['cash'].sum())
 ```
@@ -281,7 +281,7 @@ Time in the module runs from zero, and `Time` in the file becomes `t + START`. T
 - A lookup is a `series` of its input through its points. The built-in functions are `where`, `step`, `ramp`, `pulse`,
   `pulse_train`, `distributed_delay` for the delays and smoothings, `delayed`, `minimum`, `maximum`, `clip`, and the
   uniform and normal draws of `draw`.
-- A system whose stocks are all subscripted over one range is an `Element` with `size=`, one member per subscript. `SUM`
+- A system whose stocks are all subscripted over one range is an `Element` with `n_members=`, one member per subscript. `SUM`
   over the range is `reduction`, and a read of one subscript is a `reduction` over that member.
 
 The default solver finds the exact solution. Vensim and Stella integrate with Euler steps by default. A run with

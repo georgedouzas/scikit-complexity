@@ -95,7 +95,7 @@ class BoidElement(Element):
         values:
             Further values by name, such as the velocity `{"x'": 1.0, "y'": 0.0}`.
 
-        size:
+        n_members:
             The number of boids, or `None` for one.
 
         space:
@@ -103,7 +103,7 @@ class BoidElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import BoidElement
-        >>> BoidElement('flock', x=5.0, y=5.0, values={"x'": 1.0, "y'": 0.0}, size=10).size
+        >>> BoidElement('flock', x=5.0, y=5.0, values={"x'": 1.0, "y'": 0.0}, n_members=10).size
         10
     """
 
@@ -125,10 +125,10 @@ class BoidElement(Element):
         width: Annotated[float, RealSet.open(0, oo)] = 30.0,
         height: Annotated[float, RealSet.open(0, oo)] = 30.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.x = x
         self.y = y
         self.radius = radius
@@ -206,7 +206,7 @@ class SpatialBoidElement(Element):
         values:
             Further values by name, such as the velocity `{"x'": 1.0, "y'": 0.0, "z'": 0.0}`.
 
-        size:
+        n_members:
             The number of boids, or `None` for one.
 
         space:
@@ -214,7 +214,7 @@ class SpatialBoidElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import SpatialBoidElement
-        >>> SpatialBoidElement('flock', size=10).size
+        >>> SpatialBoidElement('flock', n_members=10).size
         10
     """
 
@@ -235,10 +235,10 @@ class SpatialBoidElement(Element):
         min_speed: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         max_speed: Annotated[float, RealSet.open(0, oo)] = 1.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.x = x
         self.y = y
         self.z = z
@@ -650,7 +650,7 @@ class BoidsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import BoidsSystem
-        >>> BoidsSystem(10).prepare().system_.elements[0].size
+        >>> BoidsSystem(10).prepare().system_.elements[0].n_members
         10
     """
 
@@ -704,7 +704,7 @@ class BoidsSystem(BaseSystem):
             width=self.size,
             height=self.size,
             values={"x'": np.cos(headings), "y'": np.sin(headings)},
-            size=self.n_boids,
+            n_members=self.n_boids,
             space=space,
         )
         interactions = [FlockingInteraction('flocking', target='flock'), FlightInteraction('flight', target='flock')]
@@ -814,7 +814,7 @@ class Boids3dSystem(BaseSystem):
             separation=self.separation,
             alignment=self.alignment,
             values={"x'": velocities[:, 0], "y'": velocities[:, 1], "z'": velocities[:, 2]},
-            size=self.n_boids,
+            n_members=self.n_boids,
             space=space,
         )
         interactions = [
@@ -878,7 +878,7 @@ class BirdSwarmSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import BirdSwarmSystem
-        >>> BirdSwarmSystem(5).prepare().system_.elements[0].size
+        >>> BirdSwarmSystem(5).prepare().system_.elements[0].n_members
         5
     """
 
@@ -922,7 +922,7 @@ class BirdSwarmSystem(BaseSystem):
         rng = np.random.default_rng(self.random_state)
         positions, velocities = rng.uniform(-3.0, 3.0, (self.n_birds, 2)), rng.normal(0.0, 1.0, (self.n_birds, 2))
         plane = ContinuousSpace(n_dim=2)
-        birds = PointElement('birds', x=positions, values={"x'": velocities}, size=self.n_birds, space=plane)
+        birds = PointElement('birds', x=positions, values={"x'": velocities}, n_members=self.n_birds, space=plane)
         potential = MorsePotentialInteraction(
             'flocking',
             target='birds',

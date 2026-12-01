@@ -32,7 +32,7 @@ def _print(agent, system):
 def _traders(rule):
     """Return a prepared system of four traders who hold wealth and follow a rule at every step."""
     gifts = Interaction('gifts', roles={'target': 'traders'}, laws=lambda s: [UpdateLaw(s.target, rule)])
-    return System(elements=[Element('traders', values={'wealth': 10.0}, size=4)], interactions=[gifts]).prepare()
+    return System(elements=[Element('traders', values={'wealth': 10.0}, n_members=4)], interactions=[gifts]).prepare()
 
 
 def test_invariant_observer_passes_when_the_laws_conserve_the_invariant():

@@ -50,7 +50,7 @@ class AssociativeSiteElement(Element):
         gamma_minus:
             The depletion rate of the reservoir.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
@@ -68,9 +68,9 @@ class AssociativeSiteElement(Element):
         x_c: Annotated[float | Array, RealSet.open(0, 1)] = 0.85,
         gamma_plus: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.005,
         gamma_minus: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.005,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
         self.phi = phi
         self.x_c = x_c
@@ -264,7 +264,7 @@ class AssociativeThoughtProcessSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import AssociativeThoughtProcessSystem
-        >>> AssociativeThoughtProcessSystem().prepare().system_.elements[0].size
+        >>> AssociativeThoughtProcessSystem().prepare().system_.elements[0].n_members
         7
     """
 
@@ -317,7 +317,7 @@ class AssociativeThoughtProcessSystem(BaseSystem):
             x_c=self.x_c,
             gamma_plus=self.gamma_plus,
             gamma_minus=self.gamma_minus,
-            size=size,
+            n_members=size,
         )
         competition = CliqueCompetitionInteraction(
             'competition',

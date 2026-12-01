@@ -61,12 +61,12 @@ class ImmunizingDegreeClassElement(Element):
         P:
             The probability `P(k)` of the degree.
 
-        size:
+        n_members:
             The number of degree classes, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import ImmunizingDegreeClassElement
-        >>> ImmunizingDegreeClassElement('network', k=[1.0, 2.0, 3.0], P=[0.5, 0.3, 0.2], size=3).size
+        >>> ImmunizingDegreeClassElement('network', k=[1.0, 2.0, 3.0], P=[0.5, 0.3, 0.2], n_members=3).size
         3
     """
 
@@ -81,9 +81,9 @@ class ImmunizingDegreeClassElement(Element):
         mu: Annotated[float | Array, RealSet.open(0, oo)] = 1.0,
         k: Annotated[float | Array, RealSet.open(0, oo)] = 1.0,
         P: Annotated[float | Array, RealSet.closed_open(0, oo)] = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.s = s
         self.i = i
         self.r = r
@@ -151,7 +151,7 @@ class HeterogeneousMeanFieldSIRSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import HeterogeneousMeanFieldSIRSystem
-        >>> HeterogeneousMeanFieldSIRSystem(k_min=2, k_max=5).prepare().system_.elements[0].size
+        >>> HeterogeneousMeanFieldSIRSystem(k_min=2, k_max=5).prepare().system_.elements[0].n_members
         4
     """
 
@@ -237,7 +237,7 @@ class HeterogeneousMeanFieldSIRSystem(BaseSystem):
             mu=self.mu,
             k=degrees,
             P=weights,
-            size=len(degrees),
+            n_members=len(degrees),
         )
         interactions = [
             Interaction(

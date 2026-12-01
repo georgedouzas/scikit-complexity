@@ -33,7 +33,7 @@ class ObservedGrowthElement(Element):
         x:
             The initial value, positive, one per sample or shared.
 
-        size:
+        n_members:
             The number of samples, or `None` for one.
 
     Examples:
@@ -42,8 +42,14 @@ class ObservedGrowthElement(Element):
         2.0
     """
 
-    def __init__(self, label: str, *, x: Annotated[float, RealSet.open(0, oo)] = 1.0, size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(
+        self,
+        label: str,
+        *,
+        x: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        n_members: int | None = None,
+    ) -> None:
+        super().__init__(label, n_members=n_members)
         self.x = x
 
 
@@ -149,7 +155,7 @@ class ExponentialGrowthAtRandomTimesSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import ExponentialGrowthAtRandomTimesSystem
-        >>> ExponentialGrowthAtRandomTimesSystem(10).prepare().system_.elements[0].size
+        >>> ExponentialGrowthAtRandomTimesSystem(10).prepare().system_.elements[0].n_members
         10
     """
 
@@ -182,7 +188,7 @@ class ExponentialGrowthAtRandomTimesSystem(BaseSystem):
         growth = ObservedGrowthInteraction('growth', target='samples', x0=self.x0, mu=self.mu, lam=self.lam)
         self.system_ = System(
             self.label,
-            elements=[ObservedGrowthElement('samples', x=self.x0, size=self.n_samples)],
+            elements=[ObservedGrowthElement('samples', x=self.x0, n_members=self.n_samples)],
             interactions=[growth],
             solver=RungeKuttaSolver(dt=0.01),
         )

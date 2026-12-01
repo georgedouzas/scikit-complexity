@@ -59,8 +59,8 @@ def test_evolutionary_optimisers_unknown_names() -> None:
 class CandidateElement(Element):
     """Candidate with a vector state."""
 
-    def __init__(self, label: str, x: npt.ArrayLike = (0.0, 0.0), size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, x: npt.ArrayLike = (0.0, 0.0), n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.x = x
 
 
@@ -72,7 +72,7 @@ def _rastrigin(values: np.ndarray) -> np.ndarray:
 def _system(algorithm: object, count: int = 40, algorithm_params: object = None) -> System:
     """Return a population on the Rastrigin function with an algorithm and its settings."""
     start = np.random.default_rng(0).uniform(-5.12, 5.12, (count, 2))
-    group = CandidateElement('swarm', x=start, size=count)
+    group = CandidateElement('swarm', x=start, n_members=count)
     search = OptimizationInteraction(
         'search',
         target='swarm',

@@ -59,7 +59,7 @@ class AnisotropicParticleElement(Element):
         psi:
             The initial spin angle about the axis, one per particle or shared.
 
-        size:
+        n_members:
             The number of particles, or `None` for one.
 
     Examples:
@@ -79,9 +79,9 @@ class AnisotropicParticleElement(Element):
         uy: object = 0.0,
         uz: object = 1.0,
         psi: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
         self.y = y
         self.z = z
@@ -201,7 +201,7 @@ class DimerElement(Element):
         theta2:
             The initial orientation of the second sphere, one per dimer or shared.
 
-        size:
+        n_members:
             The number of dimers, or `None` for one.
 
     Examples:
@@ -218,9 +218,9 @@ class DimerElement(Element):
         phi: object = 0.0,
         theta1: Annotated[object, Period(2 * math.pi)] = 0.0,
         theta2: Annotated[object, Period(2 * math.pi)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.c = c
         self.phi = phi
         self.theta1 = theta1
@@ -417,7 +417,7 @@ class AnisotropicBrownianParticlesSystem(BaseSystem):
             ux=axes[:, 0],
             uy=axes[:, 1],
             uz=axes[:, 2],
-            size=self.n_particles,
+            n_members=self.n_particles,
         )
         diffusion = AnisotropicDiffusionInteraction(
             'diffusion',
@@ -529,7 +529,7 @@ class RigidDimersSystem(BaseSystem):
             phi=angles[0],
             theta1=angles[1],
             theta2=angles[2],
-            size=self.n_dimers,
+            n_members=self.n_dimers,
         )
         rod = RigidRodInteraction('rod', target='dimers', L=self.L, v0=self.v0, D_t=self.D_t, D_r=self.D_r)
         self.system_ = System(

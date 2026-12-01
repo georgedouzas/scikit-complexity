@@ -62,7 +62,7 @@ class CommuterElement(Element):
         node:
             The location the person is at, a node of the network of locations.
 
-        size:
+        n_members:
             The number of people, or `None` for one.
 
         space:
@@ -84,10 +84,10 @@ class CommuterElement(Element):
         work: Annotated[float | Array, NN] = 0.0,
         health: Annotated[float | Array, NN] = 0.0,
         node: int | IntArray = 0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.home = home
         self.work = work
         self.health = health
@@ -228,7 +228,7 @@ class EpisimsCitySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import EpisimsCitySystem
-        >>> EpisimsCitySystem(100).prepare().system_.elements[0].size
+        >>> EpisimsCitySystem(100).prepare().system_.elements[0].n_members
         100
     """
 
@@ -284,7 +284,7 @@ class EpisimsCitySystem(BaseSystem):
             work=works.astype(float),
             health=health,
             node=homes,
-            size=self.people,
+            n_members=self.people,
             space=space,
         )
         contacts = ColocationInteraction('contacts', people='people', p=self.p, gamma=self.gamma, closed=self.closed)

@@ -712,7 +712,7 @@ def brownian_motion(s):
     return [RateLaw(price.diff(s.t), s.target.mu * price), NoiseLaw(price, s.target.sigma * price)]
 
 
-stocks = Element('stocks', values={'price': 100.0, 'mu': 0.05, 'sigma': 0.2}, size=2000)
+stocks = Element('stocks', values={'price': 100.0, 'mu': 0.05, 'sigma': 0.2}, n_members=2000)
 market = Interaction('market', roles={'target': 'stocks'}, laws=brownian_motion)
 system = System(elements=[stocks], interactions=[market], random_state=0).prepare()
 prices = system.simulate(until=1, dt=0.01).get_values('stocks.price')
@@ -726,7 +726,7 @@ The same law moves a particle that diffuses in a fluid. With the amplitude `sqrt
 position grows as `2 D t`.
 
 ```python continuation
-particles = Element('particles', values={'x': 0.0, 'D': 0.5}, size=2000)
+particles = Element('particles', values={'x': 0.0, 'D': 0.5}, n_members=2000)
 diffusion = Interaction(
     'diffusion',
     roles={'target': 'particles'},

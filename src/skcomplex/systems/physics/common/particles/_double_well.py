@@ -29,7 +29,7 @@ class DoubleWellElement(Element):
         x:
             The initial position, one per particle or shared.
 
-        size:
+        n_members:
             The number of particles, or `None` for one.
 
     Examples:
@@ -38,8 +38,8 @@ class DoubleWellElement(Element):
         1.0
     """
 
-    def __init__(self, label: str, *, x: object = -1.0, size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, *, x: object = -1.0, n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.x = x
 
 

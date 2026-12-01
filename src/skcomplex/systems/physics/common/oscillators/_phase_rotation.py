@@ -27,7 +27,7 @@ class PhaseRotationInteraction(Interaction):
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.common.oscillators import PhaseRotationInteraction
-        >>> clocks = Element('clocks', values={'theta': 0.0, 'omega': [1.0, 2.0]}, size=2)
+        >>> clocks = Element('clocks', values={'theta': 0.0, 'omega': [1.0, 2.0]}, n_members=2)
         >>> system = System(elements=[clocks], interactions=[PhaseRotationInteraction('turn', target='clocks')])
         >>> system.prepare().simulate(until=1.0, dt=0.5).get_values('clocks.theta')[-1].tolist()
         [1.0, 2.0]

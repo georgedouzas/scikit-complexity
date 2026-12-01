@@ -148,7 +148,7 @@ class WalkerElement(Element):
         values:
             Further values by name, such as the cells `x` and `y` of the walkers, or `None`.
 
-        size:
+        n_members:
             The number of walkers, or `None` for one.
 
         space:
@@ -156,7 +156,7 @@ class WalkerElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import WalkerElement
-        >>> WalkerElement('walkers', size=4).size
+        >>> WalkerElement('walkers', n_members=4).size
         4
     """
 
@@ -176,10 +176,10 @@ class WalkerElement(Element):
         width: Annotated[float, RealSet.open(0, oo)] = 30.0,
         height: Annotated[float, RealSet.open(0, oo)] = 30.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.goal_x = goal_x
         self.goal_y = goal_y
         self.arrived = arrived
@@ -398,7 +398,7 @@ class ActiveWalkersSystem(BaseSystem):
             width=float(self.size),
             height=float(self.size),
             values={'x': [corners[start][0] for start in starts], 'y': [corners[start][1] for start in starts]},
-            size=self.n_walkers,
+            n_members=self.n_walkers,
             space=grid,
         )
         ground = GroundElement('ground', T=self.T, space=LatticeSpace((self.size, self.size), boundary='reflecting'))

@@ -648,7 +648,7 @@ class KroneckerGraphSystem(BaseSystem):
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.mathematics.networks import KroneckerGraphSystem
-        >>> KroneckerGraphSystem(nx.path_graph(3), nx.path_graph(2)).prepare().system_.elements[0].size
+        >>> KroneckerGraphSystem(nx.path_graph(3), nx.path_graph(2)).prepare().system_.elements[0].n_members
         6
     """
 
@@ -664,7 +664,7 @@ class KroneckerGraphSystem(BaseSystem):
             'nodes',
             degree=np.asarray([graph.degree(node) for node in graph], dtype=float),
             clustering=np.asarray([clustering[node] for node in graph], dtype=float),
-            size=graph.number_of_nodes(),
+            n_members=graph.number_of_nodes(),
         )
         return System(label, elements=[nodes], space=NetworkSpace(graph))
 

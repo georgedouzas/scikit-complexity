@@ -117,7 +117,7 @@ class FarmerElement(Element):
         values:
             Further values by name, or `None` for none.
 
-        size:
+        n_members:
             The number of farmers, or `None` for one.
 
         space:
@@ -125,7 +125,7 @@ class FarmerElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.resources import FarmerElement
-        >>> FarmerElement('farmers', size=10).size
+        >>> FarmerElement('farmers', n_members=10).size
         10
     """
 
@@ -135,10 +135,10 @@ class FarmerElement(Element):
         *,
         wealth: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.wealth = wealth
 
 
@@ -337,7 +337,7 @@ class HarvestingSystem(BaseSystem):
         )
         village = System(
             'village',
-            elements=[FarmerElement('farmers', size=self.farmers)],
+            elements=[FarmerElement('farmers', n_members=self.farmers)],
             interactions=[CatchInteraction('catch', target='farmers')],
         )
         harvest = HarvestInteraction('harvest', target='land/stock', harvesters='village/farmers', effort=self.effort)

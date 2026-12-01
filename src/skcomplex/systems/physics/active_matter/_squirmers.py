@@ -43,7 +43,7 @@ class SquirmerElement(Element):
         p:
             The initial orientations, unit vectors, one row per squirmer or shared.
 
-        size:
+        n_members:
             The number of squirmers, or `None` for one.
 
         space:
@@ -63,10 +63,10 @@ class SquirmerElement(Element):
         *,
         x: object = (0.0, 0.0, 0.0),
         p: object = (0.0, 0.0, 1.0),
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.p = p
 
@@ -260,7 +260,7 @@ class SquirmersSystem(BaseSystem):
         positions = self.spacing * grid + rng.uniform(-0.1, 0.1, size=(self.n_squirmers, 3)) * self.spacing
         orientations = rng.standard_normal((self.n_squirmers, 3))
         orientations /= np.linalg.norm(orientations, axis=1, keepdims=True)
-        squirmers = SquirmerElement('squirmers', x=positions, p=orientations, size=self.n_squirmers)
+        squirmers = SquirmerElement('squirmers', x=positions, p=orientations, n_members=self.n_squirmers)
         slip = SquirmerSlipInteraction(
             'slip',
             target='squirmers',

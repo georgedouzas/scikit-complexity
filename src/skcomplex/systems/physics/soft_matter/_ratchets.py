@@ -246,7 +246,7 @@ class TiltedPeriodicPotentialSystem(BaseSystem):
         particles = Element(
             'particles',
             values={'x': np.zeros((self.n_particles, 1)), 'gamma': self.gamma},
-            size=self.n_particles,
+            n_members=self.n_particles,
         )
         washboard = TiltedWashboardInteraction('washboard', target='particles', U0=self.U0, L=self.L, f=self.f)
         bath = FrictionNoiseInteraction('bath', target='particles', temperature=self.kT)
@@ -363,7 +363,7 @@ class FlashingRatchetSystem(BaseSystem):
         particles = Element(
             'particles',
             values={'x': np.zeros((self.n_particles, 1)), 'gamma': self.gamma},
-            size=self.n_particles,
+            n_members=self.n_particles,
         )
         sawtooth = FlashingSawtoothInteraction(
             'sawtooth',

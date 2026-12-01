@@ -40,7 +40,7 @@ class GroupElement(BaseElement):
         element:
             The element class of every member, such as a class with one state `x` for the size of a herd.
 
-        size:
+        n_members:
             The number of members, such as `100`, or `None` for one member per part of the space that `on` names.
 
         values:
@@ -86,8 +86,8 @@ class GroupElement(BaseElement):
             How the group is drawn by default, the `_visual` of its member class. When that class sets none, it is the
             default visual of the space of a group on sites, and the plain visual otherwise.
 
-        size_:
-            The number of members, which is `size` when it is given and otherwise the number of parts of the space.
+        n_members_:
+            The number of members, which is `n_members` when it is given and otherwise the number of parts of the space.
 
         values_:
             The values with one row per member, or one value shared by every member.
@@ -98,7 +98,7 @@ class GroupElement(BaseElement):
     Examples:
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.engine.problems import GroupElement
-        >>> GroupElement('herds', element=Element, size=3).prepare().size_
+        >>> GroupElement('herds', element=Element, n_members=3).prepare().n_members_
         3
     """
 
@@ -107,7 +107,7 @@ class GroupElement(BaseElement):
         label: str,
         *,
         element: type[BaseElement],
-        size: int | None = None,
+        n_members: int | None = None,
         values: Mapping[str, object] | None = None,
         space: BaseSpace | None = None,
         variable: bool = False,
@@ -119,7 +119,7 @@ class GroupElement(BaseElement):
     ) -> None:
         super().__init__(label)
         self.element = element
-        self.size = size
+        self.n_members = n_members
         self.values = values
         self.space = space
         self.variable = variable
@@ -134,11 +134,11 @@ class GroupElement(BaseElement):
 
         The size is the number of parts of its own space or else of an inherited space.
         """
-        if self.size is not None:
-            return int(self.size)
+        if self.n_members is not None:
+            return int(self.n_members)
         place = self.space if self.space is not None else space
         if place is None:
-            error_msg = f'Group {self.label!r} lives on {self.on} but has neither a size nor a space.'
+            error_msg = f'Group {self.label!r} lives on {self.on} but has neither a number of members nor a space.'
             raise SpaceError(error_msg)
         return place.prepare()._count_parts(self.on or 'sites', self.layer)
 
@@ -223,7 +223,7 @@ class GroupElement(BaseElement):
 
         It is the space of a group on sites with no size of its own, its own space or else the inherited one.
         """
-        if self.on != 'sites' or self.size is not None:
+        if self.on != 'sites' or self.n_members is not None:
             return None
         return self.space if self.space is not None else context
 
@@ -268,11 +268,11 @@ class GroupElement(BaseElement):
             except ValueError:
                 continue
             shared = 1 if spec['vector'] or spec['tensor'] else 0
-            if len(shape) <= shared or shape[0] == self.size_:
+            if len(shape) <= shared or shape[0] == self.n_members_:
                 continue
             error_msg = (
-                f'Group {self.label!r} has {shape[0]} values of {name} for {self.size_} members. Give one value per '
-                'member, or one value shared by every member.'
+                f'Group {self.label!r} has {shape[0]} values of {name} for {self.n_members_} members. Give one '
+                'value per member, or one value shared by every member.'
             )
             raise ValidationError(error_msg)
 
@@ -293,12 +293,12 @@ class GroupElement(BaseElement):
 
         An empty variable group on parts is the exception.
         """
-        if self.size is None and self.on is not None:
+        if self.n_members is None and self.on is not None:
             return
-        empty = self.variable and self.on in PARTS and self.size == 0
-        positive_integer = self.size is not None and self.size in ZZ and self.size > 0
+        empty = self.variable and self.on in PARTS and self.n_members == 0
+        positive_integer = self.n_members is not None and self.n_members in ZZ and self.n_members > 0
         if not empty and not positive_integer:
-            error_msg = f'Group {self.label!r} has size {self.size!r}, which is not a positive integer.'
+            error_msg = f'Group {self.label!r} has n_members = {self.n_members!r}, which is not a positive integer.'
             raise ValidationError(error_msg)
 
     def _check_rank(self) -> None:
@@ -316,7 +316,7 @@ class GroupElement(BaseElement):
             raise ValidationError(error_msg)
 
     def _prepare(self, context: BaseSpace | None = None) -> None:
-        """Set `default_visual_`, `size_`, and `values_`.
+        """Set `default_visual_`, `n_members_`, and `values_`.
 
         It first raises an error for arguments the group cannot take. They are a part of the space, an element type, a
         size, a rank, or values.
@@ -348,7 +348,7 @@ class GroupElement(BaseElement):
         self._check_size()
         self._check_rank()
         self.default_visual_ = self._get_member()._get_visual()
-        self.size_ = self._get_size_of(context)
+        self.n_members_ = self._get_size_of(context)
         space = self._get_site_space(context)
         self.values_ = self._flatten_values(space)
         self._check_value_rows()
@@ -369,4 +369,4 @@ class GroupElement(BaseElement):
         if self.on != 'sites' or space is None or not space._has_sites():
             return None
         prepared = space if 'size_' in vars(space) else space.prepare()
-        return prepared if prepared._count_parts('sites') == self.size else None
+        return prepared if prepared._count_parts('sites') == self.n_members else None

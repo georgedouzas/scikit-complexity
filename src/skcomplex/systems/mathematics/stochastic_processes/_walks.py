@@ -41,7 +41,7 @@ class MemoryWalkerElement(Element):
         v:
             The initial velocity, one per walker or shared.
 
-        size:
+        n_members:
             The number of walkers, or `None` for one.
 
         space:
@@ -59,10 +59,10 @@ class MemoryWalkerElement(Element):
         *,
         x: object = 0.0,
         v: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.v = v
 
@@ -128,7 +128,7 @@ class PersistentWalkerElement(Element):
         x:
             The initial position, one per walker or shared.
 
-        size:
+        n_members:
             The number of walkers, or `None` for one.
 
         space:
@@ -146,10 +146,10 @@ class PersistentWalkerElement(Element):
         *,
         d: Annotated[object, ZZ] = 1.0,
         x: Annotated[object, ZZ] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.d = d
         self.x = x
 
@@ -208,7 +208,7 @@ class RandomWalkerElement(Element):
         x:
             The initial position, one per walker or shared.
 
-        size:
+        n_members:
             The number of walkers, or `None` for one.
 
         space:
@@ -225,10 +225,10 @@ class RandomWalkerElement(Element):
         label: str,
         *,
         x: Annotated[object, ZZ] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
 
 
@@ -354,7 +354,7 @@ class WeakeningParticleElement(Element):
         x:
             The initial position, one per particle or shared.
 
-        size:
+        n_members:
             The number of particles, or `None` for one.
 
         space:
@@ -371,10 +371,10 @@ class WeakeningParticleElement(Element):
         label: str,
         *,
         x: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
 
 
@@ -455,12 +455,12 @@ class AgeingWalkerElement(Element):
         ups:
             The initial number of up steps, one per walker or shared.
 
-        size:
+        n_members:
             The number of walkers, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import AgeingWalkerElement
-        >>> AgeingWalkerElement('walkers', ups=3.0, size=10).ups
+        >>> AgeingWalkerElement('walkers', ups=3.0, n_members=10).ups
         3.0
     """
 
@@ -472,9 +472,9 @@ class AgeingWalkerElement(Element):
         *,
         x: Annotated[object, ZZ] = 0.0,
         ups: Annotated[object, NN] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
         self.ups = ups
 
@@ -590,7 +590,7 @@ class RandomWalkSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import RandomWalkSystem
-        >>> RandomWalkSystem(20).prepare().system_.elements[0].size
+        >>> RandomWalkSystem(20).prepare().system_.elements[0].n_members
         20
         >>> walk = RandomWalkSystem(4, time='discrete', start=3, absorbing=(0, 10), random_state=0).prepare()
         >>> walk.simulate(1).get_values('walkers.x')[-1].tolist()
@@ -634,7 +634,7 @@ class RandomWalkSystem(BaseSystem):
         walkers = RandomWalkerElement(
             'walkers',
             x=float(self.start),
-            size=self.n_walkers,
+            n_members=self.n_walkers,
             space=ContinuousSpace(n_dim=1),
         )
         self.system_ = System(self.label, elements=[walkers], interactions=[self._get_steps()])
@@ -710,7 +710,7 @@ class WeakeningOrnsteinUhlenbeckSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import WeakeningOrnsteinUhlenbeckSystem
-        >>> WeakeningOrnsteinUhlenbeckSystem(10).prepare().system_.elements[0].size
+        >>> WeakeningOrnsteinUhlenbeckSystem(10).prepare().system_.elements[0].n_members
         10
     """
 
@@ -742,7 +742,7 @@ class WeakeningOrnsteinUhlenbeckSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the particles on a line and the force that holds them."""
         super()._prepare(context)
-        particles = WeakeningParticleElement('particles', size=self.n_particles, space=ContinuousSpace(n_dim=1))
+        particles = WeakeningParticleElement('particles', n_members=self.n_particles, space=ContinuousSpace(n_dim=1))
         restoring = WeakeningForceInteraction('restoring', target='particles', k=self.k, ell=self.ell, D=self.D)
         self.system_ = System(self.label, elements=[particles], interactions=[restoring])
 
@@ -786,7 +786,7 @@ class AgeingRandomWalkSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import AgeingRandomWalkSystem
-        >>> AgeingRandomWalkSystem(5).prepare().system_.elements[0].size
+        >>> AgeingRandomWalkSystem(5).prepare().system_.elements[0].n_members
         5
     """
 
@@ -816,7 +816,7 @@ class AgeingRandomWalkSystem(BaseSystem):
         """Set the system of the walkers and the rule of their steps."""
         super()._prepare(context)
         step = AgeingStepInteraction('step', target='walkers', p=self.p, nu=self.nu)
-        walkers = AgeingWalkerElement('walkers', size=self.n_walkers)
+        walkers = AgeingWalkerElement('walkers', n_members=self.n_walkers)
         self.system_ = System(self.label, elements=[walkers], interactions=[step])
 
 
@@ -857,7 +857,7 @@ class PersistentRandomWalkSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import PersistentRandomWalkSystem
-        >>> PersistentRandomWalkSystem(10).prepare().system_.elements[0].size
+        >>> PersistentRandomWalkSystem(10).prepare().system_.elements[0].n_members
         10
     """
 
@@ -886,7 +886,12 @@ class PersistentRandomWalkSystem(BaseSystem):
         """Set the system of the walkers on a line and their persistent steps."""
         super()._prepare(context)
         directions = np.random.default_rng(self.random_state).choice([-1.0, 1.0], size=self.n_walkers)
-        walkers = PersistentWalkerElement('walkers', d=directions, size=self.n_walkers, space=ContinuousSpace(n_dim=1))
+        walkers = PersistentWalkerElement(
+            'walkers',
+            d=directions,
+            n_members=self.n_walkers,
+            space=ContinuousSpace(n_dim=1),
+        )
         step = PersistentStepInteraction('step', target='walkers', persistence=self.persistence)
         self.system_ = System(self.label, elements=[walkers], interactions=[step])
 
@@ -931,7 +936,7 @@ class RandomWalkWithMemorySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import RandomWalkWithMemorySystem
-        >>> RandomWalkWithMemorySystem(10).prepare().system_.elements[0].size
+        >>> RandomWalkWithMemorySystem(10).prepare().system_.elements[0].n_members
         10
     """
 
@@ -961,6 +966,6 @@ class RandomWalkWithMemorySystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the walkers on a line and their steps."""
         super()._prepare(context)
-        walkers = MemoryWalkerElement('walkers', size=self.n_walkers, space=ContinuousSpace(n_dim=1))
+        walkers = MemoryWalkerElement('walkers', n_members=self.n_walkers, space=ContinuousSpace(n_dim=1))
         step = MemoryStepInteraction('step', target='walkers', alpha=self.alpha, sigma=self.sigma)
         self.system_ = System(self.label, elements=[walkers], interactions=[step])

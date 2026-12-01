@@ -75,7 +75,7 @@ class AmountElement(Element):
 
 def _pushed_gas(n=500):
     """Return a group pushed by a constant force, whose velocity change depends on the mass."""
-    gas = BodyElement('gas', x=np.zeros((n, 2)), m=np.ones(n), values={"x'": np.zeros((n, 2))}, size=n)
+    gas = BodyElement('gas', x=np.zeros((n, 2)), m=np.ones(n), values={"x'": np.zeros((n, 2))}, n_members=n)
     return System(
         elements=[gas],
         interactions=[ConstantForceInteraction('push', target='gas', F=[1.0, 0.0])],
@@ -322,7 +322,10 @@ def test_simulation_same_random_state_is_reproducible():
 def test_simulation_agent_parameters_follow_the_schedule():
     """Test that a scheduled agent group parameter is read by the rules of the run."""
     saving = Interaction('saving', roles={'target': 'savers'}, laws=lambda s: [UpdateLaw(s.target, _save)])
-    system = System(elements=[Element('savers', values={'savings': 0.0, 'rate': 1.0}, size=3)], interactions=[saving])
+    system = System(
+        elements=[Element('savers', values={'savings': 0.0, 'rate': 1.0}, n_members=3)],
+        interactions=[saving],
+    )
     trajectory = system.prepare().simulate(until=2, schedule={'savers.rate': lambda t: 5.0})
     assert trajectory.get_agents('savers', 2).values['savings'].tolist() == [10.0, 10.0, 10.0]
 

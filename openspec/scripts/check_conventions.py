@@ -1499,14 +1499,14 @@ def _reserved_values(module: ModuleType) -> list[str]:
         if '__init__' not in vars(klass):
             continue
         parameters = inspect.signature(klass).parameters
-        for name in ('size', 'space', 'values'):
+        for name in ('n_members', 'space', 'values'):
             if name in parameters and parameters[name].default is not None:
                 found.append(f'{module.__name__}.{klass.__name__} takes {name} as a value of its own')
     return found
 
 
 def check_elements_keep_reserved_names_for_settings(root: Path) -> list[str]:
-    """Return every element class of the systems whose constructor takes `size`, `space`, or `values` as a value."""
+    """Return every element class of the systems whose constructor takes `n_members`, `space`, or `values` as a value."""
     del root
     return [line for module in _library_modules(('skcomplex.systems',)) for line in _reserved_values(module)]
 

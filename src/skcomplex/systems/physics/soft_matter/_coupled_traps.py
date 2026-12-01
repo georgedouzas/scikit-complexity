@@ -45,7 +45,7 @@ class TrappedSphereElement(Element):
         center:
             The centre of the trap of the sphere.
 
-        size:
+        n_members:
             The number of spheres, or `None` for one.
 
         space:
@@ -65,10 +65,10 @@ class TrappedSphereElement(Element):
         *,
         x: npt.ArrayLike = 0.0,
         center: npt.ArrayLike = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.center = center
 
@@ -277,7 +277,7 @@ class HydrodynamicallyCoupledTrapsSystem(BaseSystem):
         super()._prepare(context)
         centers = [[-self.separation / 2, 0.0], [self.separation / 2, 0.0]]
         plane = ContinuousSpace(n_dim=2)
-        spheres = TrappedSphereElement('spheres', x=centers, center=centers, size=2, space=plane)
+        spheres = TrappedSphereElement('spheres', x=centers, center=centers, n_members=2, space=plane)
         traps = BlinkingTrapsInteraction(
             'tweezers',
             target='spheres',

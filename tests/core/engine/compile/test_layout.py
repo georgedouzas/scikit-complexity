@@ -124,7 +124,7 @@ class SpreadInteraction(Interaction):
 
 def test_a_square_matrix_of_an_interaction_is_laid_out_as_its_entries():
     """Test that a square matrix setting of an interaction, such as weights, is laid out as its entries."""
-    nodes = Element('nodes', values={'x': [1.0, 2.0]}, size=2)
+    nodes = Element('nodes', values={'x': [1.0, 2.0]}, n_members=2)
     spread = SpreadInteraction('spread', weights=[[0.0, 1.0], [1.0, 0.0]])
     trajectory = System(elements=[nodes], interactions=[spread], random_state=0).prepare().simulate(until=1)
     assert trajectory.get_agents('nodes', 1).values['x'].tolist() == [2.0, 1.0]
@@ -149,7 +149,7 @@ class Coupling(Interaction):
 def test_matrix_argument_shaped_by_the_members_of_a_group_is_a_matrix_parameter(size):
     """Test that an array argument of one row and one column per member couples the members, also for three."""
     matrix = np.arange(size * size, dtype=float).reshape(size, size) / 10
-    nodes = Element('nodes', values={'x': np.arange(1.0, size + 1)}, size=size)
+    nodes = Element('nodes', values={'x': np.arange(1.0, size + 1)}, n_members=size)
     system = System(elements=[nodes], interactions=[Coupling('coupling', a=matrix)]).prepare()
     trajectory = system.simulate(until=1)
     np.testing.assert_allclose(trajectory.get_values('nodes.x')[-1], matrix @ np.arange(1.0, size + 1))
@@ -187,5 +187,8 @@ def test_a_law_counts_the_members_of_a_group_with_no_values_off_a_network():
         roles={'target': 'stock', 'source': 'cells'},
         laws=lambda s: [RateLaw(s.target.x, reduction(1, kind='count', over=s.source))],
     )
-    system = System(elements=[Element('stock', values={'x': 0.0}), Element('cells', size=4)], interactions=[counting])
+    system = System(
+        elements=[Element('stock', values={'x': 0.0}), Element('cells', n_members=4)],
+        interactions=[counting],
+    )
     assert system.prepare().simulate(until=1).get_values('stock.x')[-1] == pytest.approx(4.0)

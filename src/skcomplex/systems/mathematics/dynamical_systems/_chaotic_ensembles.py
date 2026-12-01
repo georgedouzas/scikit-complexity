@@ -37,7 +37,7 @@ class CubicWalkElement(Element):
         x:
             The initial position, one per walker or shared.
 
-        size:
+        n_members:
             The number of walkers, or `None` for one.
 
         space:
@@ -57,10 +57,10 @@ class CubicWalkElement(Element):
         *,
         u: object = 0.3,
         x: object = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, size=size, space=space)
+        super().__init__(label, n_members=n_members, space=space)
         self.u = u
         self.x = x
 
@@ -223,7 +223,7 @@ class CubicChaoticMapSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import CubicChaoticMapSystem
-        >>> CubicChaoticMapSystem(4, lam=10.0).prepare().system_.elements[0].size
+        >>> CubicChaoticMapSystem(4, lam=10.0).prepare().system_.elements[0].n_members
         4
     """
 
@@ -254,7 +254,7 @@ class CubicChaoticMapSystem(BaseSystem):
         """Set the system of the walkers on a line and the map that drives them."""
         super()._prepare(context)
         start = (np.arange(self.n_walkers) + 1 / 4) / self.n_walkers
-        walkers = CubicWalkElement('walkers', u=start, size=self.n_walkers, space=ContinuousSpace(n_dim=1))
+        walkers = CubicWalkElement('walkers', u=start, n_members=self.n_walkers, space=ContinuousSpace(n_dim=1))
         self.system_ = System(
             self.label,
             elements=[walkers],
@@ -346,7 +346,7 @@ class SkewTentMapSystem(BaseSystem):
         start = SkewTentMapSystem._draw_cloud(self.n_points, self.x, self.spread, self.random_state)
         self.system_ = System(
             self.label,
-            elements=[Element('points', values={'x': start}, size=self.n_points)],
+            elements=[Element('points', values={'x': start}, n_members=self.n_points)],
             interactions=[SkewTentMapInteraction('tent', target='points', a=self.a)],
         )
 
@@ -431,6 +431,6 @@ class DoublingMapSystem(BaseSystem):
         )
         self.system_ = System(
             self.label,
-            elements=[Element('points', values={'x': start}, size=self.n_points)],
+            elements=[Element('points', values={'x': start}, n_members=self.n_points)],
             interactions=[DoublingMapInteraction('doubling', target='points', q=self.q)],
         )

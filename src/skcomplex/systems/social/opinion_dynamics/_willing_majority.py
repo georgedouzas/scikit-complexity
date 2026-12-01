@@ -48,7 +48,7 @@ class WillingVoterElement(Element):
         willingness:
             The probability that the voter adopts the majority opinion of the group it consults.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
@@ -65,9 +65,9 @@ class WillingVoterElement(Element):
         *,
         opinion: Annotated[object, NN] = 0.0,
         willingness: Annotated[object, RealSet.closed(0, 1)] = 1.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.opinion = opinion
         self.willingness = willingness
 
@@ -189,7 +189,7 @@ class WillingMajoritySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import WillingMajoritySystem
-        >>> WillingMajoritySystem(30).prepare().system_.elements[0].size
+        >>> WillingMajoritySystem(30).prepare().system_.elements[0].n_members
         30
     """
 
@@ -229,7 +229,7 @@ class WillingMajoritySystem(BaseSystem):
             'voters',
             opinion=opinions,
             willingness=np.where(stubborn, 0.0, self.willingness),
-            size=self.n_agents,
+            n_members=self.n_agents,
         )
         majority = WillingMajorityInteraction('majority', target='voters', group_size=self.group_size)
         self.system_ = System(self.label, elements=[voters], interactions=[majority])

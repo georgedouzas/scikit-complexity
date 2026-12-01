@@ -22,7 +22,7 @@ BATCH_SHAPES: list[tuple[int, ...]] = []
 
 def _counts(label, laws, *, n=1.0, r=0.5, size=None):
     """Return an element with one count `n` and one rate `r`, and the interaction whose `laws` change them."""
-    return Element(label, values={'n': n, 'r': r}, size=size), Interaction(
+    return Element(label, values={'n': n, 'r': r}, n_members=size), Interaction(
         f'{label}_laws',
         roles={'target': label},
         laws=laws,

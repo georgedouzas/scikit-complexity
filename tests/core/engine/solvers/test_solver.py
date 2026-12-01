@@ -78,11 +78,11 @@ def _system(kind, backend):
     """Return a nonlinear system of the oscillator, noise, or map kind on a backend."""
     start = [1.0, 0.5, -0.2]
     if kind == 'ode':
-        beads = Element('beads', values={'x': start, 'v': [0.0, 0.0, 0.0]}, size=3)
+        beads = Element('beads', values={'x': start, 'v': [0.0, 0.0, 0.0]}, n_members=3)
         motion = Interaction('motion', roles={'target': 'beads'}, laws=_bead_laws)
         return System(elements=[beads], interactions=[motion], backend=backend)
     if kind == 'sde':
-        walkers = Element('walkers', values={'x': start}, size=3)
+        walkers = Element('walkers', values={'x': start}, n_members=3)
         motion = Interaction('motion', roles={'target': 'walkers'}, laws=_walker_laws)
         return System(elements=[walkers], interactions=[motion], backend=backend)
     return System(
@@ -209,7 +209,7 @@ def _renewal_system(kind, size=None, label=None, solver='auto'):
     laws, values = LAWS[kind]
     label = label or kind
     renewal = Interaction('renewal', roles={'target': label}, laws=laws)
-    return System(elements=[Element(label, values=values, size=size)], interactions=[renewal], solver=solver)
+    return System(elements=[Element(label, values=values, n_members=size)], interactions=[renewal], solver=solver)
 
 
 def _trajectory(system, until, dt, **settings):

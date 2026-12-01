@@ -72,12 +72,12 @@ class DepositorElement(Element):
         repayment:
             The share of the loan repaid every step.
 
-        size:
+        n_members:
             The number of customers, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import DepositorElement
-        >>> DepositorElement('customers', deposit=5.0, size=10).size
+        >>> DepositorElement('customers', deposit=5.0, n_members=10).size
         10
     """
 
@@ -90,9 +90,9 @@ class DepositorElement(Element):
         loan: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         spending: Annotated[object, RealSet.closed_open(0, oo)] = 0.1,
         repayment: Annotated[object, RealSet.closed_open(0, oo)] = 0.05,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.bank = bank
         self.deposit = deposit
         self.loan = loan
@@ -132,12 +132,12 @@ class ReserveBankElement(Element):
         reserve_ratio:
             The required ratio of reserves to deposits.
 
-        size:
+        n_members:
             The number of banks, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import ReserveBankElement
-        >>> ReserveBankElement('banks', reserves=10.0, size=3).size
+        >>> ReserveBankElement('banks', reserves=10.0, n_members=3).size
         3
     """
 
@@ -149,9 +149,9 @@ class ReserveBankElement(Element):
         deposits: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         loans: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         reserve_ratio: Annotated[object, RealSet.open(0, oo)] = 0.1,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.reserves = reserves
         self.deposits = deposits
         self.loans = loans
@@ -506,14 +506,14 @@ class FractionalReserveBankingSystem(BaseSystem):
             deposit=deposit,
             spending=self.spending,
             repayment=self.repayment,
-            size=self.customers,
+            n_members=self.customers,
         )
         lenders = ReserveBankElement(
             'banks',
             reserves=holdings,
             deposits=holdings,
             reserve_ratio=self.ratio,
-            size=self.banks,
+            n_members=self.banks,
         )
         regulator = PolicySwitchInteraction(
             'regulator',

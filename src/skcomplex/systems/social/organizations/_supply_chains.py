@@ -54,7 +54,7 @@ class SupplierElement(Element):
         outflow:
             The total value `w_j->` of the goods that flow out of the firm to its buyers.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
@@ -72,9 +72,9 @@ class SupplierElement(Element):
         adopted: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
         inflow: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         outflow: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.adopted = adopted
         self.inflow = inflow
         self.outflow = outflow
@@ -128,7 +128,7 @@ class SupplyChainDiffusionSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.organizations import SupplyChainDiffusionSystem
-        >>> SupplyChainDiffusionSystem(factories=10).prepare().system_.elements[0].size
+        >>> SupplyChainDiffusionSystem(factories=10).prepare().system_.elements[0].n_members
         13
     """
 
@@ -205,7 +205,7 @@ class SupplyChainDiffusionSystem(BaseSystem):
             adopted=adopted,
             inflow=[float(network.in_degree(node, weight='weight')) for node in nodes],
             outflow=[float(network.out_degree(node, weight='weight')) for node in nodes],
-            size=len(nodes),
+            n_members=len(nodes),
         )
         adoption = Interaction('adoption', roles={'target': 'firms'}, laws=lambda s: [UpdateLaw(s, self._spread)])
         self.system_ = System(self.label, elements=[firms], interactions=[adoption], space=NetworkSpace(network))

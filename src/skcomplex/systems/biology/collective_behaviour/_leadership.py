@@ -100,7 +100,7 @@ class ShoalMemberElement(Element):
         values:
             Further values by name, such as the coordinates `x` and `y` of the fish on the torus.
 
-        size:
+        n_members:
             The number of fish, or `None` for one.
 
         space:
@@ -108,7 +108,7 @@ class ShoalMemberElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import ShoalMemberElement
-        >>> ShoalMemberElement('shoal', values={'x': 5.0, 'y': 5.0}, size=10).size
+        >>> ShoalMemberElement('shoal', values={'x': 5.0, 'y': 5.0}, n_members=10).size
         10
     """
 
@@ -130,10 +130,10 @@ class ShoalMemberElement(Element):
         noise: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
         side: Annotated[float, RealSet.open(0, oo)] = 100.0,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.vx = vx
         self.vy = vy
         self.omega = omega
@@ -407,7 +407,7 @@ class CouzinLeadershipSystem(BaseSystem):
             preferred=self.preferred,
             side=self.side,
             values={'x': locations[:, 0], 'y': locations[:, 1]},
-            size=self.n_fish,
+            n_members=self.n_fish,
             space=ContinuousSpace(extent=(self.side, self.side), boundary='periodic'),
         )
         self.system_ = System(

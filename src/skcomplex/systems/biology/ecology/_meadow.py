@@ -49,7 +49,7 @@ class CowElement(Element):
         values:
             Further values by name, such as the cells `x` and `y` of the cows, or `None`.
 
-        size:
+        n_members:
             The number of cows, or `None` for one.
 
         space:
@@ -57,7 +57,7 @@ class CowElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import CowElement
-        >>> CowElement('cows', size=10).size
+        >>> CowElement('cows', n_members=10).size
         10
     """
 
@@ -69,10 +69,10 @@ class CowElement(Element):
         *,
         bite: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.75,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.bite = bite
 
 
@@ -102,7 +102,7 @@ class PastureElement(Element):
         values:
             Further values by name, such as the cells `x` and `y` of the patches, or `None`.
 
-        size:
+        n_members:
             The number of patches, or `None` for one.
 
         space:
@@ -110,7 +110,7 @@ class PastureElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import PastureElement
-        >>> PastureElement('pasture', growth=0.1, size=4).size
+        >>> PastureElement('pasture', growth=0.1, n_members=4).size
         4
     """
 
@@ -123,10 +123,10 @@ class PastureElement(Element):
         grass: Annotated[float | Array, RealSet.closed_open(0, oo)] = 1.0,
         growth: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.2,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.grass = grass
         self.growth = growth
 
@@ -357,7 +357,7 @@ class MeadowCapacitySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import MeadowCapacitySystem
-        >>> [group.size for group in MeadowCapacitySystem(10, 10, cows=5).prepare().system_.elements]
+        >>> [group.n_members for group in MeadowCapacitySystem(10, 10, cows=5).prepare().system_.elements]
         [100, 5]
     """
 
@@ -406,14 +406,14 @@ class MeadowCapacitySystem(BaseSystem):
                     'pasture',
                     growth=self.growth,
                     values={'x': [cell[0] for cell in cells], 'y': [cell[1] for cell in cells]},
-                    size=len(cells),
+                    n_members=len(cells),
                     space=space,
                 ),
                 CowElement(
                     'cows',
                     bite=self.bite,
                     values={'x': [cells[int(pick)][0] for pick in picks], 'y': [cells[int(pick)][1] for pick in picks]},
-                    size=self.cows,
+                    n_members=self.cows,
                     space=space,
                 ),
             ],

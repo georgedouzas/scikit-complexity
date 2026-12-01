@@ -40,7 +40,7 @@ class InverseJuliaPointElement(Element):
         z:
             The initial point, one per member or shared.
 
-        size:
+        n_members:
             The number of points, or `None` for one.
 
     Examples:
@@ -49,8 +49,8 @@ class InverseJuliaPointElement(Element):
         0.5j
     """
 
-    def __init__(self, label: str, *, z: object = 0.5, size: int | None = None) -> None:
-        super().__init__(label, size=size)
+    def __init__(self, label: str, *, z: object = 0.5, n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
         self.z = z
 
 
@@ -407,7 +407,7 @@ class InverseJuliaSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.fractals import InverseJuliaSystem
-        >>> InverseJuliaSystem(0.0, n_points=10).prepare().system_.elements[0].size
+        >>> InverseJuliaSystem(0.0, n_points=10).prepare().system_.elements[0].n_members
         10
     """
 
@@ -440,6 +440,6 @@ class InverseJuliaSystem(BaseSystem):
         inverse = InverseJuliaInteraction('inverse', target='points', omega=complex(self.omega), p=self.p)
         self.system_ = System(
             self.label,
-            elements=[InverseJuliaPointElement('points', z=start, size=self.n_points)],
+            elements=[InverseJuliaPointElement('points', z=start, n_members=self.n_points)],
             interactions=[inverse],
         )

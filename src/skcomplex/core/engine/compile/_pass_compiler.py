@@ -558,10 +558,10 @@ class PassCompiler(BaseCompiler):
             index, state = names[name]
             spec = agents[index]
             entries = np.asarray(value, dtype=object)
-            if entries.ndim > 0 and len(entries) != spec.size:
+            if entries.ndim > 0 and len(entries) != spec.n_members:
                 error_msg = (
                     f'The initial value of {name} has {len(entries)} entries, but the group {spec.path} has '
-                    f'{spec.size} agents. Give one value per agent or one shared value.'
+                    f'{spec.n_members} agents. Give one value per agent or one shared value.'
                 )
                 raise ValidationError(error_msg)
             agents[index] = dataclasses.replace(spec, values={**spec.values, state: value})

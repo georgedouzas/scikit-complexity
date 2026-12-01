@@ -73,12 +73,12 @@ class MotoristElement(Element):
         speed_limit:
             The largest speed.
 
-        size:
+        n_members:
             The number of cars, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.engineering.traffic import MotoristElement
-        >>> MotoristElement('cars', x=[0.0, 10.0, 20.0], size=3).size
+        >>> MotoristElement('cars', x=[0.0, 10.0, 20.0], n_members=3).size
         3
     """
 
@@ -95,9 +95,9 @@ class MotoristElement(Element):
         braking: Annotated[float, RealSet.closed_open(0, oo)] = 3.0,
         acceleration: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         speed_limit: Annotated[float, RealSet.open(0, oo)] = 10.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
         self.v = v
         self.rank = rank
@@ -211,7 +211,7 @@ class DriverElement(Element):
         values:
             Further values by name, such as the position `x` and `y` of every driver on the road.
 
-        size:
+        n_members:
             The number of drivers, or `None` for one.
 
         space:
@@ -219,7 +219,7 @@ class DriverElement(Element):
 
     Examples:
         >>> from skcomplex.systems.engineering.traffic import DriverElement
-        >>> DriverElement('drivers', values={'x': [0.0, 10.0], 'y': 0.5}, size=2).size
+        >>> DriverElement('drivers', values={'x': [0.0, 10.0], 'y': 0.5}, n_members=2).size
         2
     """
 
@@ -237,10 +237,10 @@ class DriverElement(Element):
         speed_limit: Annotated[float, RealSet.open(0, oo)] = 40.0,
         eps: Annotated[float, RealSet.closed_open(0, oo)] = 0.02,
         values: Mapping[str, object] | None = None,
-        size: int | None = None,
+        n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, size=size, space=space)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.speed = speed
         self.rank = rank
         self.acceleration = acceleration
@@ -445,7 +445,7 @@ class CharbonneauTrafficSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.engineering.traffic import CharbonneauTrafficSystem
-        >>> CharbonneauTrafficSystem(5).prepare().system_.elements[0].size
+        >>> CharbonneauTrafficSystem(5).prepare().system_.elements[0].n_members
         5
     """
 
@@ -483,7 +483,7 @@ class CharbonneauTrafficSystem(BaseSystem):
             rank=np.arange(self.n_cars, dtype=float),
             safe_distance=self.safe_distance,
             speed_limit=self.speed_limit,
-            size=self.n_cars,
+            n_members=self.n_cars,
         )
         self.system_ = System(
             self.label,
@@ -571,7 +571,7 @@ class RingRoadDriversSystem(BaseSystem):
             speed_limit=self.speed_limit,
             eps=self.eps,
             values={'x': positions, 'y': ROAD_WIDTH / 2},
-            size=self.n_cars,
+            n_members=self.n_cars,
             space=road,
         )
         self.system_ = System(

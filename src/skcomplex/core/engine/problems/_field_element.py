@@ -97,7 +97,7 @@ class FieldElement(GroupElement):
             The `_visual` of the member class, or else an image on a lattice, a coloured mesh on a mesh, and the sites
             of a network.
 
-        size_:
+        n_members_:
             The number of sites of the space.
 
         values_:
@@ -110,7 +110,7 @@ class FieldElement(GroupElement):
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.components.spaces import LatticeSpace
         >>> from skcomplex.core.engine.problems import FieldElement
-        >>> FieldElement('plate', element=Element, space=LatticeSpace((4,))).prepare().size_
+        >>> FieldElement('plate', element=Element, space=LatticeSpace((4,))).prepare().n_members_
         4
     """
 
@@ -193,7 +193,7 @@ class FieldElement(GroupElement):
         return str(condition), 0.0
 
     def _prepare(self, context: BaseSpace | None = None) -> None:
-        """Set `size_`, `values_`, and `default_visual_`.
+        """Set `n_members_`, `values_`, and `default_visual_`.
 
         It first raises an error for an unknown discretization or boundary condition.
 

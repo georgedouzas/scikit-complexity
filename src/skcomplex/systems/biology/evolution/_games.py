@@ -76,7 +76,7 @@ class StrategyElement(Element):
         x:
             The initial share, one per strategy or shared.
 
-        size:
+        n_members:
             The number of strategies, or `None` for one.
 
     Examples:
@@ -90,9 +90,9 @@ class StrategyElement(Element):
         label: str,
         *,
         x: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.x = x
 
 
@@ -138,7 +138,7 @@ class ReplicatorDynamicsSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.biology.evolution import ReplicatorDynamicsSystem
         >>> system = ReplicatorDynamicsSystem(payoff=((0, -1, 1), (1, 0, -1), (-1, 1, 0))).prepare().system_
-        >>> system.elements[0].size
+        >>> system.elements[0].n_members
         3
     """
 
@@ -178,7 +178,7 @@ class ReplicatorDynamicsSystem(BaseSystem):
         )
         strategies = len(matrix)
         shares = [1 / strategies] * strategies if self.x is None else list(self.x)
-        population = StrategyElement('population', x=shares, size=strategies)
+        population = StrategyElement('population', x=shares, n_members=strategies)
         weights = np.asarray(matrix, dtype=float)
         replication = ReplicatorInteraction(
             'replication',

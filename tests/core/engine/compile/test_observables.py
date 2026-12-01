@@ -206,13 +206,17 @@ def _smoothed_population(s):
 
 def _oscillators():
     """Return oscillators whose order parameter `ORDER` builds from a complex mean."""
-    oscillators = Element('osc', values={'theta': np.linspace(0, 1, 50), 'omega': np.linspace(0.5, 1.5, 50)}, size=50)
+    oscillators = Element(
+        'osc',
+        values={'theta': np.linspace(0, 1, 50), 'omega': np.linspace(0.5, 1.5, 50)},
+        n_members=50,
+    )
     return System(elements=[oscillators], interactions=[_rule('osc', lambda o: [RateLaw(o.theta, o.omega)])])
 
 
 def _decaying_group(*observables, until=0.0):
     """Return the trajectory of a decaying group of 4 members with observables until a time."""
-    group = Element('u', values={'x': np.arange(1.0, 5.0)}, size=4)
+    group = Element('u', values={'x': np.arange(1.0, 5.0)}, n_members=4)
     system = System(elements=[group], interactions=[_rule('u', lambda u: [RateLaw(u.x, -u.x)])])
     return system.set_params(observables=list(observables)).prepare().simulate(until=until, dt=0.5)
 
@@ -329,7 +333,7 @@ def _village(interaction):
     """Return a land and a village of two agent groups, coupled by an interaction."""
     village = System(
         'village',
-        elements=[Element('a', values={'wealth': 1.0}, size=2), Element('b', values={'wealth': 1.0}, size=2)],
+        elements=[Element('a', values={'wealth': 1.0}, n_members=2), Element('b', values={'wealth': 1.0}, n_members=2)],
         interactions=[_rule('a', lambda a: [UpdateLaw(a, _keep)]), _rule('b', lambda b: [UpdateLaw(b, _keep)])],
     )
     land = System('land', elements=[PopulationElement('soil')])
@@ -424,7 +428,7 @@ def test_observable_by_subsystem_path():
 
 def test_agent_reduction_read_by_other_partition():
     """Test that the mean wealth of agents is recorded and read by an ODE in another partition."""
-    savers = Element('savers', values={'wealth': 1.0}, size=4)
+    savers = Element('savers', values={'wealth': 1.0}, n_members=4)
     village = System('village', elements=[savers], interactions=[_rule('savers', lambda a: [UpdateLaw(a, _save)])])
     system = System(
         systems=[village, _growing(HoldingElement('soil', n=0.0), label='land')],
@@ -439,7 +443,7 @@ def test_agent_reduction_read_by_other_partition():
 def test_observable_read_in_one_form_is_lowered():
     """Test that a law reading a symbolic observable of a system with one form reads it at the current state."""
     system = _growing(
-        HoldingElement('herd', n=[1.0, 2.0, 6.0], size=3),
+        HoldingElement('herd', n=[1.0, 2.0, 6.0], n_members=3),
         HoldingElement('soil', n=1.0),
         interactions=[InflowInteraction('inflow', target='soil', source='mean_n')],
     )
@@ -450,7 +454,7 @@ def test_observable_read_in_one_form_is_lowered():
 
 def test_observable_of_a_member_symbol_outside_a_reduction_is_rejected():
     """Test that an observable using a group member's symbol outside a reduction is rejected."""
-    system = _growing(HoldingElement('herd', n=1.0, size=3)).prepare()
+    system = _growing(HoldingElement('herd', n=1.0, n_members=3)).prepare()
     with pytest.raises(AttributeError, match='herd'):
         system.set_params(observables=[Observable('bad', _herd)]).prepare().simulate(until=1)
 
@@ -464,7 +468,7 @@ def test_simulation_checks_its_observables():
 
 def test_observables_read_time():
     """Test that system observables and member expressions of reductions read the time as `s.t`."""
-    system = _growing(HoldingElement('a', n=2.0), HoldingElement('herd', n=[1.0, 3.0], size=2))
+    system = _growing(HoldingElement('a', n=2.0), HoldingElement('herd', n=[1.0, 3.0], n_members=2))
     observables = [Observable('timed', _timed), Observable('member_timed', _member_timed, group='herd')]
     trajectory = system.set_params(observables=observables).prepare().simulate(until=2, dt=1.0)
     assert trajectory.get_values('timed').tolist() == [0.0, 2.0, 4.0]
@@ -568,7 +572,7 @@ def _member_speed(member):
 
 def _springs():
     """Return masses on springs that start at rest at different places."""
-    masses = Element('masses', values={'x': [1.0, 2.0, 3.0]}, size=3)
+    masses = Element('masses', values={'x': [1.0, 2.0, 3.0]}, n_members=3)
     return System(elements=[masses], interactions=[SpringInteraction('spring', target='masses')])
 
 

@@ -347,7 +347,7 @@ from skcomplex.core.analysis import coarse_grain
 
 profile = densities[-1] / densities[-1].sum()
 wealths = classes[np.random.default_rng(0).choice(classes.size, size=1000, p=profile)]
-traders = Element('traders', values={'w': wealths}, size=1000)
+traders = Element('traders', values={'w': wealths}, n_members=1000)
 density = coarse_grain(traders.values['w'], over=classes).field
 binned = WealthDensity('wealth', f=density, space=LatticeSpace(classes.size, boundary='fixed'))
 round(float(density.sum()), 6), round(float(density @ classes), 3), round(float(traders.values['w'].mean()), 3)

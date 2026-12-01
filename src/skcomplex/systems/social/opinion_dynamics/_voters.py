@@ -96,13 +96,13 @@ class VariantVoterElement(Element):
             The share of disagreeing neighbours above which the agent changes its opinion, or 0 to copy a random
             neighbour.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import VariantVoterElement
-        >>> group = VariantVoterElement('voters', threshold=0.5, size=10)
-        >>> group.label, type(group).__name__, group.size
+        >>> group = VariantVoterElement('voters', threshold=0.5, n_members=10)
+        >>> group.label, type(group).__name__, group.n_members
         ('voters', 'VariantVoterElement', 10)
     """
 
@@ -115,9 +115,9 @@ class VariantVoterElement(Element):
         opinion: Annotated[object, NN] = 0.0,
         contrarian: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
         threshold: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.opinion = opinion
         self.contrarian = contrarian
         self.threshold = threshold
@@ -144,13 +144,13 @@ class VoterElement(Element):
         opinion:
             The initial opinion, 0 or 1.
 
-        size:
+        n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import VoterElement
-        >>> group = VoterElement('voters', opinion=1.0, size=20)
-        >>> group.label, type(group).__name__, group.size
+        >>> group = VoterElement('voters', opinion=1.0, n_members=20)
+        >>> group.label, type(group).__name__, group.n_members
         ('voters', 'VoterElement', 20)
     """
 
@@ -161,9 +161,9 @@ class VoterElement(Element):
         label: str,
         *,
         opinion: Annotated[object, NN] = 0.0,
-        size: int | None = None,
+        n_members: int | None = None,
     ) -> None:
-        super().__init__(label, size=size)
+        super().__init__(label, n_members=n_members)
         self.opinion = opinion
 
 
@@ -481,7 +481,7 @@ class VoterSystem(BaseSystem):
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.social.opinion_dynamics import VoterSystem
-        >>> VoterSystem(nx.cycle_graph(8), random_state=0).prepare().system_.elements[0].size
+        >>> VoterSystem(nx.cycle_graph(8), random_state=0).prepare().system_.elements[0].n_members
         8
         >>> system = VoterSystem(nx.star_graph(3)).prepare()
         >>> trajectory = system.simulate(until=1, initial_state={'voters.opinion': [1.0, 0.0, 0.0, 1.0]})
@@ -531,7 +531,7 @@ class VoterSystem(BaseSystem):
         opinions = (rng.random(size) < self.share).astype(float)
         self.system_ = System(
             self.label,
-            elements=[VoterElement('voters', opinion=opinions, size=size)],
+            elements=[VoterElement('voters', opinion=opinions, n_members=size)],
             interactions=[VoterImitationInteraction('imitation', target='voters', update=self.update)],
             space=NetworkSpace(graph),
         )
@@ -575,7 +575,7 @@ class VoterVariantsSystem(BaseSystem):
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.social.opinion_dynamics import VoterVariantsSystem
-        >>> VoterVariantsSystem(nx.cycle_graph(8), random_state=0).prepare().system_.elements[0].size
+        >>> VoterVariantsSystem(nx.cycle_graph(8), random_state=0).prepare().system_.elements[0].n_members
         8
     """
 
@@ -613,7 +613,7 @@ class VoterVariantsSystem(BaseSystem):
             opinion=(rng.random(size) < self.share).astype(float),
             contrarian=(rng.random(size) < self.contrarians).astype(float),
             threshold=self.threshold,
-            size=size,
+            n_members=size,
         )
         self.system_ = System(
             self.label,
