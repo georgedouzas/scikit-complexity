@@ -241,7 +241,7 @@ def test_ensemble_entropy_h_theorem_of_a_relaxing_ensemble():
     urn = _ehrenfest(rng, balls, 150)
     binomial = np.asarray([math.comb(balls, count) for count in range(balls + 1)]) / 2**balls
     chain, matrix = _birth_death(rng, 600)
-    stationary = markov(matrix, kind='stationary', matrix='transition').stationary
+    stationary = markov(matrix, kind='stationary', kind_params={'matrix': 'transition'}).stationary
     for samples, law in ((urn, binomial), (chain, stationary)):
         relaxation = entropy(samples, kind='ensemble', kind_params={'reference': law})
         noise = 5 * relaxation.error

@@ -14,9 +14,14 @@ from skcomplex.core.errors import AnalysisError
 from skcomplex.core.systems import System
 
 
-def _deviations(kind: str, source: object, **settings: object) -> LargeDeviationsResult:
-    """Return the large deviation analysis of a source for one kind, run."""
-    return large_deviations(source, kind=kind, **settings)
+def _deviations(
+    kind: str,
+    source: object,
+    random_state: int | None = None,
+    **settings: object,
+) -> LargeDeviationsResult:
+    """Return the large deviation analysis of a source for one kind."""
+    return large_deviations(source, kind=kind, kind_params=settings, random_state=random_state)
 
 
 def _mean_field_magnetizations(size: int, beta: float, field: float, samples: int, seed: int) -> np.ndarray:
@@ -86,8 +91,8 @@ def test_block_generating_function_needs_two_blocks():
         _deviations('block', [1.0, 2.0], tilts=[0.5], block=5)
     with pytest.raises(AnalysisError, match='needs weights'):
         large_deviations([0, 1, 0, 1], kind='tilted')
-    with pytest.raises(AnalysisError, match='does not read block'):
-        large_deviations([0, 1, 0, 1], kind='reweight', log_weights=[0.0], block=5)
+    with pytest.raises(AnalysisError, match="does not read 'block'"):
+        large_deviations([0, 1, 0, 1], kind='reweight', kind_params={'log_weights': [0.0], 'block': 5})
 
 
 def _counter():
@@ -103,19 +108,18 @@ def test_cloning_estimates_the_poisson_generating_function():
         _counter(),
         observable='counter.n',
         tilts=0.5,
-        population=300,
+        n_clones=300,
         until=20.0,
         random_state=0,
     )
     assert estimate.scgf[0] == pytest.approx(np.exp(0.5) - 1, rel=0.02)
     assert estimate.effective_population.shape == (1,)
-    assert isinstance(estimate.system, System)
 
 
 def test_cloning_takes_a_function_of_the_segment():
     """Test that a function of each segment's trajectory gives the same estimate as the counter's name."""
     system = _counter()
-    settings = {'tilts': -0.5, 'population': 50, 'until': 3.0, 'random_state': 1}
+    settings = {'tilts': -0.5, 'n_clones': 50, 'until': 3.0, 'random_state': 1}
     by_name = _deviations('cloning', system, observable='counter.n', **settings)
     by_function = _deviations(
         'cloning',
@@ -130,6 +134,10 @@ def test_cloning_warns_of_a_collapsed_population_and_rejects_bad_settings():
     """Test that a strong tilt on few clones warns, and that a duration off the interval grid raises an error."""
     system = _counter()
     with pytest.warns(RuntimeWarning, match='effective population'):
-        _deviations('cloning', system, observable='counter.n', tilts=4.0, population=5, until=2.0, random_state=0)
+        _deviations('cloning', system, observable='counter.n', tilts=4.0, n_clones=5, until=2.0, random_state=0)
     with pytest.raises(AnalysisError, match='multiple of the interval'):
-        large_deviations([0, 1, 0, 1], kind='cloning', observable='counter.n', population=10, interval=1.0, until=2.5)
+        large_deviations(
+            [0, 1, 0, 1],
+            kind='cloning',
+            kind_params={'observable': 'counter.n', 'n_clones': 10, 'interval': 1.0, 'until': 2.5},
+        )

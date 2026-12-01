@@ -3,8 +3,9 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 import numpy.typing as npt
@@ -14,34 +15,23 @@ from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
 from ..types import Array
-from ._base import _check_choice, _check_settings, _read_path, _read_series, _validate_source
+from ._base import _get_kind_params, _read_path, _read_series, _validate_source
 from ._markov import _stationary_distribution, _transition_counts
 from .types import DataSource
 
 MIN_PAIRS = 3
 MIN_PATHS = 2
 TUR_BOUND = 2.0
-KINDS = (
-    'entropy-production',
-    'jump-entropy-production',
-    'langevin-entropy-production',
-    'count-entropy-production',
-    'detailed-balance',
-    'fluctuation-theorem',
-    'uncertainty-relation',
-    'response',
-    'fluctuation-dissipation',
-)
-SETTINGS = {
-    'entropy-production': set(),
-    'jump-entropy-production': {'rates', 'duration'},
-    'langevin-entropy-production': {'drive', 'intensity', 'dt'},
-    'count-entropy-production': {'n_states', 'dt'},
-    'detailed-balance': {'n_states', 'significance'},
-    'fluctuation-theorem': {'bins'},
-    'uncertainty-relation': {'entropy', 'resamples', 'random_state'},
-    'response': {'unperturbed', 'field'},
-    'fluctuation-dissipation': {'unperturbed', 'field', 'correlation', 'intensity'},
+KINDS: dict[str, dict[str, object]] = {
+    'entropy-production': {},
+    'jump-entropy-production': {'rates': None, 'duration': None},
+    'langevin-entropy-production': {'drive': 1.0, 'intensity': 1.0, 'dt': 1.0},
+    'count-entropy-production': {'n_states': None, 'dt': 1.0},
+    'detailed-balance': {'n_states': None, 'alpha': 0.05},
+    'fluctuation-theorem': {'bins': 40},
+    'uncertainty-relation': {'entropy': None, 'n_resamples': 200},
+    'response': {'unperturbed': None, 'field': 1.0},
+    'fluctuation-dissipation': {'unperturbed': None, 'field': 1.0, 'correlation': None, 'intensity': 1.0},
 }
 PATH_KINDS = ('jump-entropy-production', 'count-entropy-production', 'detailed-balance')
 
@@ -50,7 +40,7 @@ PATH_KINDS = ('jump-entropy-production', 'count-entropy-production', 'detailed-b
 class IrreversibilityResult:
     """A result of `irreversibility`, how far a process is from its reverse in time.
 
-    It holds the rates, paths, or samples it read and what the kind measures: the entropy production, the test of
+    It holds what the kind measures: the entropy production, the test of
     detailed balance, the fluctuation relations, or the response, such as an entropy production of `ln 2` for a ring of
     five states that steps forward twice as often as back. It reports how far molecular motors, heart beats, and the
     prices of a market are from equilibrium.
@@ -58,12 +48,6 @@ class IrreversibilityResult:
     Read more in the user guide, under Analyse.
 
     Args:
-        values:
-            The rate matrix, the paths one row per path, or the samples the kind reads.
-
-        duration:
-            The duration of the jump paths, the setting or the duration of a trajectory.
-
         entropy_production:
             The entropy production per unit time in units of `k_B`, of the entropy production kinds.
 
@@ -81,7 +65,7 @@ class IrreversibilityResult:
             The chi-squared p-value of the statistic under detailed balance, of `'detailed-balance'`.
 
         balanced:
-            Whether the p-value exceeds the significance level, of `'detailed-balance'`.
+            Whether the p-value exceeds the significance level `alpha`, of `'detailed-balance'`.
 
         centres:
             The centres of the bins of entropy whose mirror bin is also populated, of `'fluctuation-theorem'`.
@@ -122,8 +106,6 @@ class IrreversibilityResult:
         False
     """
 
-    values: npt.NDArray[np.int64] | Array
-    duration: float | None = None
     entropy_production: float | None = None
     entropies: Array | None = None
     currents: Array | None = None
@@ -161,21 +143,9 @@ def irreversibility(
     source: DataSource,
     *,
     kind: str = 'entropy-production',
+    kind_params: Mapping[str, object] | None = None,
     variables: Sequence[str] | None = None,
-    rates: npt.ArrayLike | None = None,
-    duration: float | None = None,
-    drive: Callable[[Array], Array] | float = 1.0,
-    intensity: float = 1.0,
-    dt: float = 1.0,
-    n_states: int | None = None,
-    significance: float = 0.05,
-    bins: int = 40,
-    entropy: float | None = None,
-    resamples: int = 200,
     random_state: int | None = None,
-    unperturbed: npt.ArrayLike | None = None,
-    field: float = 1.0,
-    correlation: npt.ArrayLike | None = None,
 ) -> IrreversibilityResult:
     """Return the irreversibility of a process, of one kind.
 
@@ -210,59 +180,33 @@ def irreversibility(
             response and the slope of `chi / b` against `C(t_w, t_w) - C(t, t_w)` of the two-time `correlation` over
             the same lags, 1 in equilibrium and below 1 in an aging system.
 
+        kind_params:
+            The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. `rates` holds
+            the rate of every jump, one row per origin, and `duration` the duration of every jump path, or `None` for
+            the duration of a trajectory. `drive` is the drift along a Langevin path, a function of position or a
+            constant. `intensity` is the factor `b` of the work of the drive in the entropy, and one over the factor of
+            the response in the fluctuation-dissipation ratio, as in the acceptance `exp(-intensity * change)` of
+            sampling. `dt` is the time between frames of Langevin paths, or between records of a discrete path.
+            `n_states` is the number of states, or `None` for the largest state plus one. `alpha` is the significance
+            level below which the p-value rejects detailed balance. `bins` is the number of bins of entropy, symmetric
+            about 0. `entropy` is the mean entropy produced along a path over the duration of the currents, and
+            `n_resamples` the number of bootstrap resamples of the standard error of the uncertainty product.
+            `unperturbed` is the ensemble without the field, one row per run and one column per frame, `field` the
+            strength of the field, and `correlation` the two-time correlation over lags from 0.
+
         variables:
             The discrete state or the position of a trajectory to read, or `None` for the first one.
-
-        rates:
-            The rate of every jump, one row per origin.
-
-        duration:
-            The duration of every jump path, or `None` for the duration of a trajectory.
-
-        drive:
-            The drift along a Langevin path, a function of position or a constant.
-
-        intensity:
-            The factor `b` of the work of the drive in the entropy, and one over the factor of the response in the
-            fluctuation-dissipation ratio, as in the acceptance `exp(-intensity * change)` of sampling.
-
-        dt:
-            The time between frames of Langevin paths, or between records of a discrete path.
-
-        n_states:
-            The number of states, or `None` for the largest state plus one.
-
-        significance:
-            The level below which the p-value rejects detailed balance.
-
-        bins:
-            The number of bins of entropy, symmetric about 0.
-
-        entropy:
-            The mean entropy produced along a path over the duration of the currents.
-
-        resamples:
-            The number of bootstrap resamples of the standard error of the uncertainty product.
 
         random_state:
             The seed of the bootstrap.
 
-        unperturbed:
-            The ensemble without the field, one row per run and one column per frame.
-
-        field:
-            The strength of the field.
-
-        correlation:
-            The two-time correlation over lags from 0.
-
     Returns:
         result:
-            The values read and the measures of the kind.
+            The measures of the kind.
 
     Raises:
         AnalysisError:
-            The kind is unknown, a setting the kind does not read is changed, a setting the kind needs is missing, a
+            The kind is unknown, a setting the kind does not read is given, a setting the kind needs is missing, a
             setting is out of range, or the data do not suit the kind.
 
     See Also:
@@ -278,90 +222,36 @@ def irreversibility(
         True
     """
     _validate_source(irreversibility, source)
-    _check_choice('irreversibility', 'kind', kind, KINDS)
-    _check_settings(
-        irreversibility,
-        'kind',
-        SETTINGS[kind] | {'variables'},
-        kind=kind,
-        variables=variables,
-        rates=rates,
-        duration=duration,
-        drive=drive,
-        intensity=intensity,
-        dt=dt,
-        n_states=n_states,
-        significance=significance,
-        bins=bins,
-        entropy=entropy,
-        resamples=resamples,
-        random_state=random_state,
-        unperturbed=unperturbed,
-        field=field,
-        correlation=correlation,
-    )
-    _check(
-        kind,
-        rates=rates,
-        unperturbed=unperturbed,
-        correlation=correlation,
-        entropy=entropy,
-        intensity=intensity,
-        dt=dt,
-        field=field,
-    )
-    values, read_duration = _read_values(source, kind, variables, duration)
+    params = _get_kind_params('irreversibility', kind, kind_params, KINDS)
+    _check(kind, params)
+    values, duration = _read_values(source, kind, variables, params.get('duration'))
     if kind == 'entropy-production':
-        return IrreversibilityResult(values, read_duration, entropy_production=_entropy_production(values))
+        return IrreversibilityResult(entropy_production=_entropy_production(values))
     if kind == 'jump-entropy-production':
-        return _jumps(values, read_duration, np.asarray(rates, dtype=float))
+        return _jumps(values, duration, np.asarray(params['rates'], dtype=float))
     if kind == 'count-entropy-production':
-        production = _count_entropy_production(values, n_states, dt)
-        return IrreversibilityResult(values, read_duration, entropy_production=production)
+        production = _count_entropy_production(values, params['n_states'], params['dt'])
+        return IrreversibilityResult(entropy_production=production)
     if kind == 'detailed-balance':
-        return _detailed_balance(values, read_duration, n_states, significance)
-    return _of_ensemble(
-        values,
-        read_duration,
-        kind,
-        drive=drive,
-        intensity=intensity,
-        dt=dt,
-        bins=bins,
-        entropy=entropy,
-        resamples=resamples,
-        random_state=random_state,
-        unperturbed=unperturbed,
-        field=field,
-        correlation=correlation,
-    )
+        return _detailed_balance(values, params['n_states'], params['alpha'])
+    return _of_ensemble(values, kind, params, random_state)
 
 
-def _check(
-    kind: str,
-    *,
-    rates: npt.ArrayLike | None,
-    unperturbed: npt.ArrayLike | None,
-    correlation: npt.ArrayLike | None,
-    entropy: float | None,
-    intensity: float,
-    dt: float,
-    field: float,
-) -> None:
+def _check(kind: str, params: dict[str, Any]) -> None:
     """Raise an error for a missing setting of the kind, or for a value out of range.
 
     The values checked are an intensity, a step, or a field.
     """
+    intensity, dt, field = params.get('intensity', 1.0), params.get('dt', 1.0), params.get('field', 1.0)
     needed = {
         'rates': kind == 'jump-entropy-production',
         'unperturbed': kind in ('response', 'fluctuation-dissipation'),
         'correlation': kind == 'fluctuation-dissipation',
         'entropy': kind == 'uncertainty-relation',
     }
-    given = {'rates': rates, 'unperturbed': unperturbed, 'correlation': correlation, 'entropy': entropy}
-    missing = [name for name, needs in needed.items() if needs and given[name] is None]
+    missing = [name for name, needs in needed.items() if needs and params[name] is None]
     if missing:
-        error_msg = f'irreversibility of kind {kind!r} needs {", ".join(missing)}. Give them.'
+        error_msg = f'irreversibility of kind {kind!r} needs {", ".join(missing)}. Give them in kind_params.'
         raise AnalysisError(error_msg)
     if intensity <= 0 or dt <= 0 or field == 0:
         error_msg = (
@@ -373,36 +263,28 @@ def _check(
 
 def _of_ensemble(
     values: npt.NDArray[np.int64] | Array,
-    duration: float | None,
     kind: str,
-    *,
-    drive: Callable[[Array], Array] | float,
-    intensity: float,
-    dt: float,
-    bins: int,
-    entropy: float | None,
-    resamples: int,
+    params: dict[str, Any],
     random_state: int | None,
-    unperturbed: npt.ArrayLike | None,
-    field: float,
-    correlation: npt.ArrayLike | None,
 ) -> IrreversibilityResult:
     """Return the measure of a kind that reads samples or an ensemble."""
     if kind == 'langevin-entropy-production':
         midpoints = (values[:, 1:] + values[:, :-1]) / 2
+        drive = params['drive']
         drifts = drive(midpoints) if callable(drive) else np.full_like(midpoints, drive)
-        entropies = intensity * np.sum(drifts * np.diff(values, axis=1), axis=1)
-        production = float(entropies.mean() / (dt * (values.shape[1] - 1)))
-        return IrreversibilityResult(values, duration, entropy_production=production, entropies=entropies)
+        entropies = params['intensity'] * np.sum(drifts * np.diff(values, axis=1), axis=1)
+        production = float(entropies.mean() / (params['dt'] * (values.shape[1] - 1)))
+        return IrreversibilityResult(entropy_production=production, entropies=entropies)
     if kind == 'fluctuation-theorem':
-        return _fluctuation_theorem(values, duration, bins)
+        return _fluctuation_theorem(values, params['bins'])
     if kind == 'uncertainty-relation':
-        return _uncertainty_relation(values, duration, float(entropy or 0.0), resamples, random_state)
-    response = _response(values, np.asarray(unperturbed, dtype=float), field)
+        return _uncertainty_relation(values, float(params['entropy']), params['n_resamples'], random_state)
+    response = _response(values, np.asarray(params['unperturbed'], dtype=float), params['field'])
     ratio = None
     if kind == 'fluctuation-dissipation':
-        ratio = _fluctuation_dissipation_ratio(np.asarray(correlation, dtype=float), response, intensity)
-    return IrreversibilityResult(values, duration, response=response, fluctuation_dissipation_ratio=ratio)
+        correlation = np.asarray(params['correlation'], dtype=float)
+        ratio = _fluctuation_dissipation_ratio(correlation, response, params['intensity'])
+    return IrreversibilityResult(response=response, fluctuation_dissipation_ratio=ratio)
 
 
 def _read_values(
@@ -431,7 +313,7 @@ def _read_values(
 def _jumps(values: npt.NDArray[np.int64] | Array, duration: float | None, matrix: Array) -> IrreversibilityResult:
     """Return the entropy every jump path produces in the medium."""
     if duration is None:
-        error_msg = 'irreversibility reads paths of an array without their duration. Give the duration.'
+        error_msg = "irreversibility reads paths of an array without their duration. Set kind_params={'duration': ...}."
         raise AnalysisError(error_msg)
     origins, destinations = values[:, :-1], values[:, 1:]
     moved = origins != destinations
@@ -442,8 +324,6 @@ def _jumps(values: npt.NDArray[np.int64] | Array, duration: float | None, matrix
     )
     entropies = steps.sum(axis=1)
     return IrreversibilityResult(
-        values,
-        duration,
         entropy_production=float(entropies.mean() / duration),
         entropies=entropies,
     )
@@ -451,9 +331,8 @@ def _jumps(values: npt.NDArray[np.int64] | Array, duration: float | None, matrix
 
 def _detailed_balance(
     values: npt.NDArray[np.int64] | Array,
-    duration: float | None,
     n_states: int | None,
-    significance: float,
+    alpha: float,
 ) -> IrreversibilityResult:
     """Test detailed balance on the transition counts."""
     counts = _transition_counts(values, n_states).astype(float)
@@ -464,20 +343,14 @@ def _detailed_balance(
     statistic = float(np.sum((forward - backward)[visited] ** 2 / (forward + backward)[visited]))
     p_value = float(stats.chi2.sf(statistic, max(int(visited.sum()), 1)))
     return IrreversibilityResult(
-        values,
-        duration,
         currents=(counts - counts.T) / steps,
         statistic=statistic,
         p_value=p_value,
-        balanced=p_value > significance,
+        balanced=p_value > alpha,
     )
 
 
-def _fluctuation_theorem(
-    values: npt.NDArray[np.int64] | Array,
-    duration: float | None,
-    bins: int,
-) -> IrreversibilityResult:
+def _fluctuation_theorem(values: npt.NDArray[np.int64] | Array, bins: int) -> IrreversibilityResult:
     """Return the log ratios of producing `s` and `-s` and their slope."""
     array = values.ravel()
     reach = float(np.abs(array).max())
@@ -491,8 +364,6 @@ def _fluctuation_theorem(
     log_ratios = np.log(counts[usable] / mirrored[usable])
     kept = centres[usable]
     return IrreversibilityResult(
-        values,
-        duration,
         centres=kept,
         log_ratios=log_ratios,
         slope=float(np.sum(kept * log_ratios) / np.sum(kept**2)),
@@ -506,7 +377,6 @@ def _get_product(sample: Array, entropy: float) -> float:
 
 def _uncertainty_relation(
     values: npt.NDArray[np.int64] | Array,
-    duration: float | None,
     entropy: float,
     resamples: int,
     random_state: int | None,
@@ -527,8 +397,6 @@ def _uncertainty_relation(
     boots = [_get_product(currents[rng.integers(currents.size, size=currents.size)], entropy) for _ in range(resamples)]
     product, error = _get_product(currents, entropy), float(np.std(boots, ddof=1))
     return IrreversibilityResult(
-        values,
-        duration,
         mean=mean,
         variance=variance,
         product=product,

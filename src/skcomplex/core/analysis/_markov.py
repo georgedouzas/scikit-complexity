@@ -3,8 +3,9 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 import numpy.typing as npt
@@ -16,7 +17,7 @@ from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
 from ..types import Array
-from ._base import _check_choice, _check_settings, _read_path, _validate_source
+from ._base import _check_choice, _get_kind_params, _read_path, _validate_source
 from .types import DataSource
 
 MATRIX_DIMENSIONS = 2
@@ -24,13 +25,12 @@ MIN_CONNECTED_STATES = 2
 MAX_ITERATIONS = 1_000_000
 TOLERANCE = 1e-10
 FIT_TOLERANCE = 1e-8
-KINDS = ('transition-matrix', 'stationary', 'spectral-gap', 'state-system', 'timescales')
-SETTINGS = {
-    'transition-matrix': {'n_states', 'lag'},
-    'stationary': {'matrix', 'n_states', 'lag'},
-    'spectral-gap': {'matrix', 'n_states', 'lag', 'dt'},
-    'state-system': {'lag', 'n_metastable', 'reversible', 'dt'},
-    'timescales': {'lags', 'n_timescales', 'reversible', 'dt'},
+KINDS: dict[str, dict[str, object]] = {
+    'transition-matrix': {'n_states': None, 'lag': 1},
+    'stationary': {'matrix': None, 'n_states': None, 'lag': 1},
+    'spectral-gap': {'matrix': None, 'n_states': None, 'lag': 1, 'dt': 1.0},
+    'state-system': {'lag': 1, 'n_metastable': None, 'reversible': True, 'dt': 1.0},
+    'timescales': {'lags': (1,), 'n_timescales': 1, 'reversible': True, 'dt': 1.0},
 }
 MATRICES = ('transition', 'rate')
 
@@ -39,7 +39,7 @@ MATRICES = ('transition', 'rate')
 class MarkovResult:
     """A result of `markov`, a Markov chain of paths or of a matrix.
 
-    It holds the paths or the matrix it read and what the kind measures: the chances of moving from every state to
+    It holds what the kind measures: the chances of moving from every state to
     every state, the share of time spent in each state, how fast the chain forgets its start, or the sets of states
     it lingers in, such as the shares 1/3 and 2/3 of a chain that leaves its second state less often. It reports the
     chain of weather states, credit ratings, and the shapes of a folding protein.
@@ -47,12 +47,6 @@ class MarkovResult:
     Read more in the user guide, under Analyse.
 
     Args:
-        path:
-            The integer states of the paths, one row per path, read without a matrix.
-
-        matrix:
-            The matrix read with `matrix`.
-
         counts:
             The transition counts, one row per origin, of `'transition-matrix'`.
 
@@ -84,12 +78,11 @@ class MarkovResult:
 
     Examples:
         >>> from skcomplex.core.analysis import markov
-        >>> markov([[0.5, 0.5], [0.25, 0.75]], kind='stationary', matrix='transition').stationary.round(3).tolist()
+        >>> chain = [[0.5, 0.5], [0.25, 0.75]]
+        >>> markov(chain, kind='stationary', kind_params={'matrix': 'transition'}).stationary.round(3).tolist()
         [0.333, 0.667]
     """
 
-    path: npt.NDArray[np.int64] | None = None
-    matrix: Array | None = None
     counts: npt.NDArray[np.int64] | None = None
     transition_matrix: Array | None = None
     stationary: Array | None = None
@@ -105,22 +98,16 @@ def markov(
     source: DataSource,
     *,
     kind: str = 'transition-matrix',
+    kind_params: Mapping[str, object] | None = None,
     variables: Sequence[str] | None = None,
-    matrix: str | None = None,
-    n_states: int | None = None,
-    lag: int = 1,
-    lags: Sequence[int] = (1,),
-    n_timescales: int = 1,
-    n_metastable: int | None = None,
-    reversible: bool = True,
-    dt: float = 1.0,
 ) -> MarkovResult:
     """Return the Markov chain of the paths of a source, or of a matrix.
 
-    A Markov chain moves between states with chances that depend only on the current state, so it is the matrix of
-    the chances of every move, such as the row `[0.5, 0.5]` of a state that the path `[0, 1, 0, 1, 1]` leaves for
-    either state alike. The kinds read the integer states of one path, or one row per path, or a matrix with `matrix`.
-    It estimates the chain of weather states, credit ratings, and the shapes of a folding protein from their paths.
+    A Markov chain moves between states with chances that depend only on the current state, so it is the matrix of the
+    chances of every move, such as the row `[0.5, 0.5]` of a state that the path `[0, 1, 0, 1, 1]` leaves for either
+    state alike. The kinds read the integer states of one path, or one row per path, or a matrix with the setting
+    `matrix`. It estimates the chain of weather states, credit ratings, and the shapes of a folding protein from their
+    paths.
 
     Read more in the user guide, under Analyse.
 
@@ -138,41 +125,25 @@ def markov(
             timescales of Markov state models at every lag of `lags`, which do not depend on the lag when the states
             make a Markov chain.
 
+        kind_params:
+            The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. `matrix` is
+            `None` to read paths, `'transition'` to read the source as a transition matrix, or `'rate'` to read it as
+            the rate matrix of a continuous-time chain, whose diagonal is ignored. `n_states` is the number of states
+            of the paths, or `None` for the largest state plus one. `lag` is the lag time in steps, and `lags` the lag
+            times in steps of the implied timescales, of which `n_timescales` are returned. `n_metastable` is the
+            number of metastable sets PCCA+ groups the states into, or `None` for none, and `reversible` whether the
+            state systems obey detailed balance, which PCCA+ needs. `dt` is the time of one step.
+
         variables:
             The discrete state of a trajectory to read, or `None` for the first one.
 
-        matrix:
-            `None` to read paths, `'transition'` to read the source as a transition matrix, or `'rate'` to read it as
-            the rate matrix of a continuous-time chain, whose diagonal is ignored.
-
-        n_states:
-            The number of states of the paths, or `None` for the largest state plus one.
-
-        lag:
-            The lag time in steps.
-
-        lags:
-            The lag times in steps of the implied timescales.
-
-        n_timescales:
-            The number of implied timescales.
-
-        n_metastable:
-            The number of metastable sets PCCA+ groups the states into, or `None` for none.
-
-        reversible:
-            Whether the state systems obey detailed balance, which PCCA+ needs.
-
-        dt:
-            The time of one step.
-
     Returns:
         result:
-            The paths or the matrix read, and the quantities of the kind.
+            The quantities of the kind.
 
     Raises:
         AnalysisError:
-            A choice is unknown, a setting the kind does not read is changed, or a setting is out of range.
+            A choice is unknown, a setting the kind does not read is given, or a setting is out of range.
 
     See Also:
         passage: Measures the times a path takes to reach a level or a set of states.
@@ -184,25 +155,10 @@ def markov(
         [[0.0, 1.0], [0.5, 0.5]]
     """
     _validate_source(markov, source)
-    _check_choice('markov', 'kind', kind, KINDS)
-    if matrix is not None:
-        _check_choice('markov', 'matrix', matrix, MATRICES)
-    _check_settings(
-        markov,
-        'kind',
-        SETTINGS[kind] | {'variables'},
-        kind=kind,
-        variables=variables,
-        matrix=matrix,
-        n_states=n_states,
-        lag=lag,
-        lags=lags,
-        n_timescales=n_timescales,
-        n_metastable=n_metastable,
-        reversible=reversible,
-        dt=dt,
-    )
-    _check(lag, lags, n_timescales, n_metastable, dt, reversible=reversible)
+    params = _get_kind_params('markov', kind, kind_params, KINDS)
+    _check(params)
+    matrix, n_states = params.get('matrix'), params.get('n_states')
+    lag, dt = params.get('lag', 1), params.get('dt', 1.0)
     if matrix is not None:
         return _of_matrix(np.asarray(source, dtype=float), kind, dt, rates=matrix == 'rate')
     if isinstance(source, TrajectoryResult):
@@ -211,42 +167,40 @@ def markov(
     else:
         path = _paths(np.asarray(source))
     if kind == 'state-system':
-        return _state_system(path, lag, n_metastable, dt, reversible=reversible)
+        return _state_system(path, lag, params['n_metastable'], dt, reversible=params['reversible'])
     if kind == 'transition-matrix':
         return MarkovResult(
-            path=path,
             counts=_transition_counts(path, n_states, lag),
             transition_matrix=_transition_matrix(path, n_states, lag),
         )
     if kind == 'stationary':
-        return MarkovResult(path=path, stationary=_stationary_distribution(_transition_matrix(path, n_states, lag)))
+        return MarkovResult(stationary=_stationary_distribution(_transition_matrix(path, n_states, lag)))
     if kind == 'spectral-gap':
         estimated = _transition_matrix(path, n_states, lag)
         return MarkovResult(
-            path=path,
             spectral_gap=_spectral_gap(estimated),
             relaxation_times=_relaxation_times(estimated, dt=dt),
         )
+    reversible, n_timescales = params['reversible'], params['n_timescales']
     timescales = np.asarray(
-        [_implied_timescales(_fit(path, item, reversible=reversible)[1], item)[:n_timescales] * dt for item in lags],
+        [
+            _implied_timescales(_fit(path, item, reversible=reversible)[1], item)[:n_timescales] * dt
+            for item in params['lags']
+        ],
         dtype=float,
     )
-    return MarkovResult(path=path, timescales=timescales)
+    return MarkovResult(timescales=timescales)
 
 
-def _check(
-    lag: int,
-    lags: Sequence[int],
-    n_timescales: int,
-    n_metastable: int | None,
-    dt: float,
-    *,
-    reversible: bool,
-) -> None:
-    """Raise an error for settings out of range, or for metastable sets of some fits.
+def _check(params: dict[str, Any]) -> None:
+    """Raise an error for an unknown matrix, settings out of range, or metastable sets of irreversible fits.
 
-    The settings checked are lags, timescales, or a step, and the fits are irreversible ones.
+    The settings checked are lags, timescales, or a step.
     """
+    if params.get('matrix') is not None:
+        _check_choice('markov', 'matrix', params['matrix'], MATRICES)
+    lag, lags, n_timescales = params.get('lag', 1), params.get('lags', (1,)), params.get('n_timescales', 1)
+    dt, n_metastable, reversible = params.get('dt', 1.0), params.get('n_metastable'), params.get('reversible', True)
     if lag < 1 or any(item < 1 for item in lags) or n_timescales < 1:
         error_msg = f'markov has lag={lag!r}, lags={lags!r}, and n_timescales={n_timescales!r}. Use 1 or more.'
         raise AnalysisError(error_msg)
@@ -254,7 +208,7 @@ def _check(
         error_msg = f'markov has dt={dt!r}. Use a positive time step.'
         raise AnalysisError(error_msg)
     if n_metastable is not None and not reversible:
-        error_msg = 'markov finds metastable sets of reversible systems only. Use reversible=True.'
+        error_msg = "markov finds metastable sets of reversible systems only. Set kind_params={'reversible': True}."
         raise AnalysisError(error_msg)
 
 
@@ -264,9 +218,8 @@ def _of_matrix(matrix: Array, kind: str, dt: float, *, rates: bool) -> MarkovRes
     The matrix is a transition or rate matrix.
     """
     if kind == 'stationary':
-        return MarkovResult(matrix=matrix, stationary=_stationary_distribution(matrix, rates=rates))
+        return MarkovResult(stationary=_stationary_distribution(matrix, rates=rates))
     return MarkovResult(
-        matrix=matrix,
         spectral_gap=_spectral_gap(matrix, rates=rates),
         relaxation_times=_relaxation_times(matrix, rates=rates, dt=dt),
     )
@@ -286,7 +239,6 @@ def _state_system(
     if n_metastable is not None:
         metastable_sets = _metastable_sets(transition_matrix, states, n_metastable)
     return MarkovResult(
-        path=path,
         transition_matrix=transition_matrix,
         stationary=_stationary_distribution(transition_matrix),
         states=states,

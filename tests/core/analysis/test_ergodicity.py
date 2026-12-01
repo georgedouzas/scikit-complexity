@@ -13,7 +13,7 @@ RELAXATION = 10.0
 
 def _ergodicity(kind: str, source: object, **settings: object) -> ErgodicityResult:
     """Return the ergodicity analysis of a source for one kind, run."""
-    return ergodicity(source, kind=kind, **settings)
+    return ergodicity(source, kind=kind, kind_params=settings)
 
 
 def _ornstein_uhlenbeck(rng: np.random.Generator) -> np.ndarray:
@@ -65,8 +65,8 @@ def test_ergodicity_breaking_rejects_a_single_run():
         _ergodicity('breaking', np.ones((1, 10)))
     with pytest.raises(AnalysisError, match='needs the edges'):
         ergodicity([0, 1, 0, 1], kind='ulam')
-    with pytest.raises(AnalysisError, match='does not read samples'):
-        ergodicity([0, 1, 0, 1], kind='breaking', samples=5)
+    with pytest.raises(AnalysisError, match="does not read 'n_samples'"):
+        ergodicity([0, 1, 0, 1], kind='breaking', kind_params={'n_samples': 5})
 
 
 def test_invariant_density_and_ulam_chain_of_the_logistic_map():
@@ -79,7 +79,7 @@ def test_invariant_density_and_ulam_chain_of_the_logistic_map():
         value = 4 * value * (1 - value)
         values[index] = value
     density = _ergodicity('invariant-density', values, bins=edges).density
-    chain = _ergodicity('ulam', lambda x: 4 * x * (1 - x), edges=edges, samples=1000)
+    chain = _ergodicity('ulam', lambda x: 4 * x * (1 - x), bins=edges, n_samples=1000)
     assert 0.5 * np.sum(np.abs(density * 0.01 - exact)) < 0.05
     assert 0.5 * np.sum(np.abs(chain.density * 0.01 - exact)) < 0.05
     np.testing.assert_allclose(chain.transition_matrix.sum(axis=1), 1)
@@ -89,5 +89,5 @@ def test_invariant_density_and_ulam_chain_of_the_logistic_map():
 
 def test_ulam_chain_of_the_doubling_map_is_uniform():
     """Test that the Ulam chain of the doubling map on four cells has the uniform density."""
-    chain = _ergodicity('ulam', lambda x: np.mod(2 * x, 1), edges=np.linspace(0, 1, 5))
+    chain = _ergodicity('ulam', lambda x: np.mod(2 * x, 1), bins=np.linspace(0, 1, 5))
     assert chain.density.round(2).tolist() == [1.0, 1.0, 1.0, 1.0]
