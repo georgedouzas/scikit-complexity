@@ -1346,3 +1346,9 @@ such as `Lars.method`. References sit in the docstring's References section, nev
   becomes private, since only the library uses it. The solver helpers `History`, `EventLocator` and `RenewalClock`
   become private classes of the solver modules that use them, or of `solvers/_solver.py` where several share one, so
   the solvers package holds only solvers. The Mesa solver stops importing the private `_DrawFunction` across packages.
+- Answers of the user after 8.3.8 (2026-12-01): `Step`, `StructureState`, `AgentView` and `SystemView` move to
+  `core/types.py`, so the solvers package holds only solvers and its bases. The private engine names that analysis,
+  experiments and `core/systems` import get public names or public accessors in wave 2, and the private import check
+  then covers the whole core.
+- Wave 2 runs in two steps: first the engine pieces the others read (`TrajectoryResult`, the moves to `core/types.py`,
+  public names for the engine records read across packages), then analysis and experiments in parallel.
