@@ -17,8 +17,8 @@ def test_benard_marangoni_forms_hexagons_with_a_free_surface():
         pattern = domains(field[-1], kind='wavelength', kind_params={'spacing': np.pi / 4})
         patterns[g] = (pattern, skew(field[-1].ravel()))
     (hexagons, hexagons_skew), (rolls, rolls_skew) = patterns[1.0], patterns[0.0]
-    assert hexagons.wavenumber[0] == pytest.approx(1.0)
-    assert rolls.wavenumber[0] == pytest.approx(1.0)
+    assert 2 * np.pi / hexagons.wavelength[0] == pytest.approx(1.0)
+    assert 2 * np.pi / rolls.wavelength[0] == pytest.approx(1.0)
     assert hexagons.orientation[0] < 0.2
     assert rolls.orientation[0] > 0.9
     assert hexagons_skew > 0.5
