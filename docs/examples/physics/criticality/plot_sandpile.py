@@ -38,7 +38,7 @@ found = events(
     [record for record in trajectory.events if record.time > 5000 and record.size > 0],
     kind='excursions',
 )
-histogram = distribution(found.sizes, kind='histogram', bins=20, log=True)
+histogram = distribution(found.sizes, kind='histogram', kind_params={'bins': 20, 'log': True})
 edges, density = histogram.edges, histogram.density
 centers = np.sqrt(edges[1:] * edges[:-1])
 shown = density > 0

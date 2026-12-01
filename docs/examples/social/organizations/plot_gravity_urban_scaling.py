@@ -34,7 +34,7 @@ populations = [100, 200, 400, 800]
 bounds = {'population': populations, 'gamma': [1.0]}
 result = sweep(GravityUrbanScalingSystem(), bounds, until=1.0, outputs=['total_contacts'], observables=observables)
 totals = result.get_series('total_contacts')[:, 0]
-fit = scaling(totals, kind='power', parameters=populations, critical=0.0, above=True)
+fit = scaling(totals, kind='power', kind_params={'control_values': populations, 'critical': 0.0, 'above': True})
 exponent = float(np.ravel(fit.exponent)[0])
 fig, ax = plt.subplots(figsize=(7, 4))
 ax.loglog(populations, totals, 'o', label=f'fitted exponent {exponent:.2f}')

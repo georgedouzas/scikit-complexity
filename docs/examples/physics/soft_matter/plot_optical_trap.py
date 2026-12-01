@@ -39,7 +39,7 @@ positions = trajectory.get_values('beads.x')[150:]
 fig, ax = plt.subplots(figsize=(7, 4))
 for axis, (stiffness, color) in enumerate(((1.0, 'tab:blue'), (0.25, 'tab:orange'))):
     values = positions[..., axis].ravel()
-    histogram = distribution(values, kind='histogram', bins=40)
+    histogram = distribution(values, kind='histogram', kind_params={'bins': 40})
     edges, density = histogram.edges, histogram.density
     grid = np.linspace(edges[0], edges[-1], 200)
     ax.stairs(density, edges, color=color, label=f'axis {axis}, measured k = {1 / values.var():.2f}')

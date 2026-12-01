@@ -48,7 +48,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 velocities = trajectory.get_values("gas.x'")[-1]
 speeds = np.linalg.norm(velocities, axis=1)
 kt = float(np.mean(np.sum(velocities**2, axis=1))) / 2
-histogram = distribution(speeds, kind='histogram', bins=25)
+histogram = distribution(speeds, kind='histogram', kind_params={'bins': 25})
 edges, density = histogram.edges, histogram.density
 grid = np.linspace(0.0, speeds.max(), 200)
 fig, ax = plt.subplots(figsize=(6, 4))

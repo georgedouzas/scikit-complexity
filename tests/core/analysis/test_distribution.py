@@ -12,7 +12,7 @@ from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem, Isin
 
 def _distribution(kind: str, source: object, **settings: object) -> DistributionResult:
     """Return the run distribution analysis of a source for one kind."""
-    return distribution(source, kind=kind, **settings)
+    return distribution(source, kind=kind, kind_params=settings)
 
 
 def test_gini_and_tail_index():
@@ -20,9 +20,9 @@ def test_gini_and_tail_index():
     assert _distribution('gini', [5, 5, 5, 5]).gini == 0
     assert _distribution('gini', [0, 0, 0, 1]).gini == pytest.approx(0.75)
     samples = (1 - np.random.default_rng(3).random(50_000)) ** (-1 / 1.5)
-    assert _distribution('tail-index', samples, tail=5000).tail_index == pytest.approx(1.5, abs=0.1)
-    with pytest.raises(AnalysisError, match='tail = 50000'):
-        _distribution('tail-index', samples, tail=50_000)
+    assert _distribution('tail-index', samples, n_tail=5000).tail_index == pytest.approx(1.5, abs=0.1)
+    with pytest.raises(AnalysisError, match='n_tail = 50000'):
+        _distribution('tail-index', samples, n_tail=50_000)
 
 
 def test_histogram_and_ccdf():
@@ -59,10 +59,10 @@ def test_unknown_kind_and_ignored_setting():
     """Test that an unknown kind lists the kinds and a setting the kind ignores is rejected."""
     with pytest.raises(AnalysisError, match='histogram, ccdf'):
         distribution(np.zeros(10), kind='mean')
-    with pytest.raises(AnalysisError, match='does not read bins'):
-        distribution(np.zeros(10), kind='gini', bins=10)
+    with pytest.raises(AnalysisError, match="does not read 'bins'"):
+        distribution(np.zeros(10), kind='gini', kind_params={'bins': 10})
     with pytest.raises(AnalysisError, match='two positive even orders'):
-        distribution(np.zeros(10), kind='moment-ratio', orders=(3, 2))
+        distribution(np.zeros(10), kind='moment-ratio', kind_params={'orders': (3, 2)})
 
 
 def _bursty_expression(rng: np.random.Generator, samples: int) -> np.ndarray:
@@ -124,7 +124,7 @@ def test_moments_of_absolute_samples_and_of_agent_speeds():
     velocities = np.asarray(trajectory.get_values("gas.x'"), dtype=float)
     assert speeds.mean.shape == (len(trajectory.times),)
     np.testing.assert_allclose(speeds.mean, np.linalg.norm(velocities, axis=-1).mean(axis=1))
-    np.testing.assert_allclose(_distribution('moments', trajectory, group='gas').mean, speeds.mean)
+    np.testing.assert_allclose(distribution(trajectory, kind='moments', group='gas').mean, speeds.mean)
 
 
 def test_dispersion_index_of_poisson_and_bursty_production():

@@ -36,7 +36,7 @@ series.set_ylabel('x')
 series.set_title('Laminar phases and bursts, z = 2')
 for z in (1.5, 2.0):
     values = IntermittencyMapSystem(z=z).prepare().simulate(200_000).get_values('map.x')
-    laminar = events(values, kind='laminar-durations', threshold=0.1)
+    laminar = events(values, kind='laminar-durations', kind_params={'threshold': 0.1})
     ccdf = distribution(laminar.durations, kind='ccdf')
     durations, share = ccdf.support, ccdf.survival
     (line,) = tails.loglog(durations, share, label=f'z = {z}')

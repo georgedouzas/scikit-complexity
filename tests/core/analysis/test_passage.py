@@ -12,7 +12,7 @@ RUNS = 2000
 
 def _passage(kind: str, source: object, **settings: object) -> PassageResult:
     """Return the passage analysis of a source for one kind, run."""
-    return passage(source, kind=kind, **settings)
+    return passage(source, kind=kind, kind_params=settings)
 
 
 def _absorbed_walks(rng: np.random.Generator, start: int, size: int, steps: int, *, moran: bool) -> np.ndarray:
@@ -56,9 +56,9 @@ def test_first_passage_times_downward_and_never():
     with pytest.raises(AnalysisError, match='needs a threshold'):
         passage([0, 1, 0, 1], kind='first-passage')
     with pytest.raises(AnalysisError, match='direction'):
-        passage([0, 1, 0, 1], kind='first-passage', threshold=1.0, direction='sideways')
-    with pytest.raises(AnalysisError, match='does not read level'):
-        passage([0, 1, 0, 1], kind='first-passage', threshold=1.0, level=2.0)
+        passage([0, 1, 0, 1], kind='first-passage', kind_params={'threshold': 1.0, 'direction': 'sideways'})
+    with pytest.raises(AnalysisError, match="does not read 'lag'"):
+        passage([0, 1, 0, 1], kind='first-passage', kind_params={'threshold': 1.0, 'lag': 2})
 
 
 def test_return_times_of_a_random_walk():
@@ -66,7 +66,7 @@ def test_return_times_of_a_random_walk():
     rng = np.random.default_rng(1)
     walk = np.cumsum(rng.choice([-1, 1], 2_000_000))
     returns = _passage('return-times', walk).return_times / 2
-    fit = fit_law(returns, minimum=10, discrete=True, bootstrap=0)
+    fit = fit_law(returns, kind_params={'minimum': 10, 'discrete': True, 'n_resamples': 0})
     assert fit.exponent == pytest.approx(1.5, abs=0.1)
 
 

@@ -44,8 +44,8 @@ rewards = np.asarray(trajectory.get_values('agents.reward')).mean(axis=1)
 
 threshold = float(np.quantile(fitness.min(axis=1), 0.97))
 sizes = events((fitness < threshold).sum(axis=1), kind='excursions').sizes
-fit = fit_law(sizes, discrete=True, minimum=5)
-histogram = distribution(sizes, kind='histogram', bins=15, log=True)
+fit = fit_law(sizes, kind_params={'discrete': True, 'minimum': 5}, random_state=0)
+histogram = distribution(sizes, kind='histogram', kind_params={'bins': 15, 'log': True})
 edges, density = histogram.edges, histogram.density
 centers, shown = np.sqrt(edges[1:] * edges[:-1]), density > 0
 tail = shown & (centers >= 5)

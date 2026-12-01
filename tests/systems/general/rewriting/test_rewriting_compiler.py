@@ -343,7 +343,7 @@ def test_sierpinski_triangle_area():
 def test_gasket_box_counting():
     """Test the box-counting dimension of the raster of the Sierpiński triangle at generation 8."""
     grid = _sierpinski(8).get_structure('gasket', 8).get_raster(1024)
-    boxes = scaling(grid, kind='box-counting', scales=[4, 8, 16, 32, 64, 128])
+    boxes = scaling(grid, kind='box-counting', kind_params={'scales': [4, 8, 16, 32, 64, 128]})
     assert boxes.exponent == pytest.approx(np.log(3) / np.log(2), abs=0.05)
 
 

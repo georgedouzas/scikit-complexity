@@ -407,7 +407,7 @@ import numpy as np
 from skcomplex.core.analysis import distribution, events, fit_law
 
 samples = (1 - np.random.default_rng(0).random(5000)) ** (-1 / 1.5)
-fit = fit_law(samples, law='power', bootstrap=20, random_state=0)
+fit = fit_law(samples, kind='power', kind_params={'n_resamples': 20}, random_state=0)
 gini = distribution(samples, kind='gini').gini
 round(fit.exponent, 2), fit.p_value, round(gini, 2), events([0, 2, 3, 0, 0, 1, 0]).sizes.tolist()
 ```
@@ -419,7 +419,7 @@ value holding everything. The series `0, 2, 3, 0, 0, 1, 0` holds two bursts, of 
 - `distribution` describes heavy tails by its `kind`: a `'histogram'` with logarithmic bins, the `'ccdf'`, the
   Hill `'tail-index'`, and the `'gini'` coefficient.
 - `events` turns series into avalanches or bursts, with sizes, durations, and waiting times.
-- `fit_law(x, law='power')` adapts the `powerlaw` library. It chooses the lower cutoff by the Kolmogorov-Smirnov
+- `fit_law(x, kind='power')` adapts the `powerlaw` library. It chooses the lower cutoff by the Kolmogorov-Smirnov
   criterion of Clauset, Shalizi, and Newman, and accepts an upper cutoff. It uses the exact discrete [likelihood](glossary.md#likelihood) for
   integers, and gives a bootstrap p-value. It compares the power law with the exponential, log-normal, stretched
   exponential, and truncated power-law tails of `compare_with`.
@@ -625,9 +625,10 @@ import numpy as np
 from skcomplex.core.analysis import embedding, ergodicity, lyapunov, recurrence, scaling
 
 points = np.random.default_rng(1).random((3000, 2))
-dimension = round(scaling(points, kind='correlation-dimension').exponent, 1)
+dimension = round(scaling(points, kind='correlation-dimension', random_state=0).exponent, 1)
 kaplan_yorke = round(lyapunov([0.906, 0.0, -14.572]).kaplan_yorke_dimension, 2)
-chain = ergodicity(lambda x: 4 * x * (1 - x), kind='ulam', edges=np.linspace(0, 1, 21), samples=200)
+cells = {'bins': np.linspace(0, 1, 21), 'n_samples': 200}
+chain = ergodicity(lambda x: 4 * x * (1 - x), kind='ulam', kind_params=cells)
 sine = embedding(np.sin(np.arange(1000) * 0.1), delay=15, kind_params={'dimension': 2}).points
 dimension, kaplan_yorke, chain.density.round(1)[:3].tolist(), round(recurrence(sine).determinism, 2)
 ```
@@ -656,10 +657,12 @@ import numpy as np
 from skcomplex.core.analysis import irreversibility, large_deviations, markov
 
 ring = 2 * np.roll(np.eye(5), 1, axis=1) + np.roll(np.eye(5), -1, axis=1)
-stationary = markov(ring, kind='stationary', matrix='rate').stationary
+stationary = markov(ring, kind='stationary', kind_params={'matrix': 'rate'}).stationary
 production = irreversibility(ring).entropy_production
-gap = markov([[0.9, 0.1], [0.2, 0.8]], kind='spectral-gap', matrix='transition')
-tilted = large_deviations([[2.0]], weights=[[1.0]], tilts=np.linspace(-3, 3, 601), values=3.0)
+gap = markov([[0.9, 0.1], [0.2, 0.8]], kind='spectral-gap', kind_params={'matrix': 'transition'})
+tilted = large_deviations(
+    [[2.0]], kind_params={'weights': [[1.0]], 'tilts': np.linspace(-3, 3, 601), 'values': 3.0}
+)
 stationary.round(2).tolist(), round(production, 4), round(gap.spectral_gap, 2), round(float(tilted.rate_function[0]), 3)
 ```
 
@@ -704,11 +707,10 @@ from skcomplex.core.systems import System
 
 tick = Interaction('tick', roles={'target': 'counter'}, laws=lambda s: [JumpLaw(1.0, {s.target.n: 1})])
 counter = System(elements=[Element('counter', values={'n': 0.0})], interactions=[tick])
-cloning = large_deviations(
-    counter, kind='cloning', observable='counter.n', tilts=0.5, population=200, until=10.0, random_state=0
-)
+settings = {'observable': 'counter.n', 'tilts': 0.5, 'n_clones': 200, 'until': 10.0}
+cloning = large_deviations(counter, kind='cloning', kind_params=settings, random_state=0)
 currents = np.random.default_rng(0).normal(10.0, np.sqrt(30.0), 5000)
-holds = irreversibility(currents, kind='uncertainty-relation', entropy=10.0, random_state=0).holds
+holds = irreversibility(currents, kind='uncertainty-relation', kind_params={'entropy': 10.0}, random_state=0).holds
 cloning.scgf.round(2).tolist(), round(float(np.exp(0.5) - 1), 2), holds
 ```
 
@@ -812,7 +814,7 @@ in a disordered phase.
 - `clusters` with the kinds `'sizes'`, `'percolation'`, and `'spanning'` describes clusters of grids and
   components of graphs.
 - `distribution(x, kind='moment-ratio')`, with `data_collapse` of the kinds `'crossings'` and `'scaling'`, locates
-  transitions by finite-size scaling. The variance from `distribution(x, kind='moments', absolute=True)` of an order
+  transitions by finite-size scaling. The variance from `distribution(x, kind='moments', kind_params={'absolute': True})` of an order
   parameter, scaled by the system size, is the susceptibility. Its peak over a temperature [sweep](glossary.md#sweep) of a spin system
   locates the transition too.
 
@@ -844,8 +846,8 @@ The flock has one polar order per frame, 6 frames in five time units. Uniform ra
 - `alignment` measures the alignment of every frame of agents, of a field of angles or vectors, or of series of
   phases. It uses the length of the mean vector, the mean rotation, the axial order, or the mean phase. The active
   matter systems name them the polar, milling, and nematic orders, and the synchronization systems the Kuramoto order.
-- `distribution` and `fit_law` read the speeds of moving agents. So `fit_law(x, law='maxwell')` in three
-  dimensions and `fit_law(x, law='rayleigh')` in two compare the speeds of a gas, such as the system `ideal_gas`, with
+- `distribution` and `fit_law` read the speeds of moving agents. So `fit_law(x, kind='maxwell')` in three
+  dimensions and `fit_law(x, kind='rayleigh')` in two compare the speeds of a gas, such as the system `ideal_gas`, with
   the Maxwell-Boltzmann law.
 - `neighbors` describes point patterns in open or periodic boxes by their nearest-neighbour `'distances'`, their
   `'clark-evans'` ratio, and their `'radial-distribution'`. Its kind `'radius'` gives the pairs within `r_max` and
@@ -878,7 +880,7 @@ The series holds two avalanches, of sizes 6 and 5 and durations 3 and 2. The act
 mean number of events each event causes, which the estimate recovers. A ratio of 1 is critical.
 
 - `events(x, kind='excursions')` extracts avalanches from activity series or relaxation records, and
-  `fit_law(x, law='power')` fits their size and duration laws.
+  `fit_law(x, kind='power')` fits their size and duration laws.
 - `events(x, kind='branching')` estimates the branching ratio by the multistep regression of `mrestimator`, which stays
   unbiased under subsampling.
 - The exponents `tau_S` of the sizes and `tau_T` of the durations predict the mean size against the duration,
@@ -1017,7 +1019,7 @@ from skcomplex.core.analysis import scaling
 
 rng = np.random.default_rng(0)
 samples = {size: size**1.15 * rng.lognormal(0.0, 0.3, 4) for size in np.geomspace(100, 1e5, 50)}
-fit = scaling(samples, kind='allometric')
+fit = scaling(samples, kind='allometric', random_state=0)
 round(fit.exponent, 1), bool(fit.interval[0] < 1.15 < fit.interval[1])
 ```
 

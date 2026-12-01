@@ -31,7 +31,7 @@ trajectory = system.prepare().simulate(until=50000, dt=250, observers=[observer]
 # sizes of a few hundred slips, and fall off beyond them, where earthquakes reach the size of the grid.
 
 sizes = np.array([event.size for event in trajectory.events if event.time > 20000], dtype=float)
-fit = fit_law(sizes, maximum=300, discrete=True, bootstrap=0, random_state=0)
+fit = fit_law(sizes, kind_params={'maximum': 300, 'discrete': True, 'n_resamples': 0}, random_state=0)
 ccdf = distribution(sizes, kind='ccdf')
 values, survival = ccdf.support, ccdf.survival
 tail = (values >= fit.minimum) & (values <= 300)

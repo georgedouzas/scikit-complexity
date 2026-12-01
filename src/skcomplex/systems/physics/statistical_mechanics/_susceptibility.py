@@ -21,9 +21,6 @@ class SusceptibilityResult:
     There is one series per control value.
 
     Args:
-        values:
-            The samples, one per column.
-
         labels:
             The label of every series.
 
@@ -47,7 +44,6 @@ class SusceptibilityResult:
             `None` without control parameter values.
     """
 
-    values: Array
     labels: list[str]
     mean: Array
     variance: Array
@@ -110,7 +106,7 @@ def susceptibility(
     if size <= 0:
         error_msg = f'susceptibility has size={size!r}. Use a positive size.'
         raise AnalysisError(error_msg)
-    moments = distribution(source, kind='moments', variables=variables, group=group, absolute=True)
+    moments = distribution(source, kind='moments', kind_params={'absolute': True}, variables=variables, group=group)
     if moments.mean is None or moments.variance is None or moments.skewness is None or moments.kurtosis is None:
         error_msg = 'The distribution of kind moments returned no moments.'
         raise AnalysisError(error_msg)
@@ -119,7 +115,6 @@ def susceptibility(
         values = values / np.asarray(temperatures, dtype=float)
     peak = None if parameters is None else _refined_peak(np.asarray(parameters, dtype=float), values)
     return SusceptibilityResult(
-        moments.values,
         moments.labels,
         moments.mean,
         moments.variance,

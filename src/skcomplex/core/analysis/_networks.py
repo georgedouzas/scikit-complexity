@@ -488,10 +488,7 @@ def _degree_exponent(graph: nx.Graph) -> float:
         return float('nan')
     exponent = fit_law(
         values[values > 0],
-        discrete=True,
-        bootstrap=0,
-        candidates=FIT_CANDIDATES,
-        compare_with=(),
+        kind_params={'discrete': True, 'n_resamples': 0, 'n_candidates': FIT_CANDIDATES, 'compare_with': ()},
     ).exponent
     return float('nan') if exponent is None else exponent
 

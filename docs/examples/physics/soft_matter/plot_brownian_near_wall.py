@@ -39,7 +39,7 @@ trajectory = system.set_params(solver=solver).prepare().simulate(until=250, dt=1
 settling = BrownianNearWallSystem(z=1.0, solver=SDESolver(dt=0.02), random_state=1).prepare()
 run = settling.simulate(until=15000, dt=0.5)
 heights = run.get_values('particle.z')[200:]
-histogram = distribution(heights, kind='histogram', bins=30)
+histogram = distribution(heights, kind='histogram', kind_params={'bins': 30})
 edges, density = histogram.edges, histogram.density
 grid = np.linspace(0, edges[-1], 200)
 fig, ax = plt.subplots(figsize=(7, 4))

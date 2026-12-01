@@ -46,7 +46,7 @@ plt.show()
 # follow the mean-field power law `S^(-3/2)` up to the cutoff that the ten generations set.
 
 sizes = np.asarray([event.size for event in trajectory.events if event.time > 10000])
-histogram = distribution(sizes, kind='histogram', bins=15, log=True)
+histogram = distribution(sizes, kind='histogram', kind_params={'bins': 15, 'log': True})
 centers = np.sqrt(histogram.edges[1:] * histogram.edges[:-1])
 shown = histogram.density > 0
 

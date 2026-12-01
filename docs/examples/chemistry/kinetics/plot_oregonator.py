@@ -35,7 +35,7 @@ times, x, y, z = (
     trajectory.get_values('reactor.y'),
     trajectory.get_values('reactor.z'),
 )
-spikes = events(trajectory, variables=['reactor.y'], threshold=10.0).starts
+spikes = events(trajectory, kind_params={'threshold': 10.0}, variables=['reactor.y']).starts
 periods = np.diff(spikes[1:])
 fig, (orbit, intervals) = plt.subplots(1, 2, figsize=(10, 4))
 cycle = times > spikes[1]

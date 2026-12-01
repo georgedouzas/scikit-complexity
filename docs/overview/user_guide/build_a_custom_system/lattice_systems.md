@@ -147,8 +147,8 @@ from skcomplex.systems.physics.criticality import SandpileSystem
 
 trajectory = SandpileSystem(shape=(20, 20), random_state=0).prepare().simulate(until=2000, dt=100)
 activity = events(trajectory.events, kind='activity')
-power = spectrum(activity.values, kind_params={'segment_length': 256})
-len(activity.values) == sum(event.duration + 1 for event in trajectory.events)
+power = spectrum(activity.activity, kind_params={'segment_length': 256})
+len(activity.activity) == sum(event.duration + 1 for event in trajectory.events)
 ```
 
 The series holds one round per toppling round and one per avalanche, and its power spectrum falls with the frequency.
