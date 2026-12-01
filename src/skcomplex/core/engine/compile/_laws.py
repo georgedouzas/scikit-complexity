@@ -1538,7 +1538,7 @@ class _RelaxationLaw(BaseLaw):
             A function of the arrays of the targets of the laws that relax the lattice, in lattice shape,
             that returns whether the lattice is stable.
 
-        max_iterations:
+        max_iter:
             The largest number of iterations in one step.
 
         activity:
@@ -1555,7 +1555,7 @@ class _RelaxationLaw(BaseLaw):
     drive: Sequence[BaseLaw]
     relax: Sequence[BaseLaw]
     stable: Callable[..., bool]
-    max_iterations: int = 100000
+    max_iter: int = 100000
     activity: Callable[..., object] | None = None
     _: KW_ONLY
     label: str = ''

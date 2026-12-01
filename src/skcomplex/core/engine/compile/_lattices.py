@@ -816,7 +816,7 @@ class LatticeProblemPass(BasePass):
             tuple(LatticeProblemPass._compile_part(item, context) for item in law.relax),
             tuple(LatticeProblemPass._get_lattice_state(context, item, 'A cascade') for item in law._get_targets()),
             law.stable,
-            max_iterations=int(law.max_iterations),
+            max_iter=int(law.max_iter),
             activity=law.activity,
         ).prepare()
 

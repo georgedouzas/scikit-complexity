@@ -91,7 +91,7 @@ class CascadeKernel(BaseKernel):
         stable:
             The stability condition on the targets' arrays in lattice shape.
 
-        max_iterations:
+        max_iter:
             The largest number of iterations in one step.
 
         activity:
@@ -122,7 +122,7 @@ class CascadeKernel(BaseKernel):
         targets: tuple[_LatticeState, ...],
         stable: Callable[..., bool],
         *,
-        max_iterations: int,
+        max_iter: int,
         activity: Callable[..., object] | None = None,
     ) -> None:
         self.label = label
@@ -130,7 +130,7 @@ class CascadeKernel(BaseKernel):
         self.relax = relax
         self.targets = targets
         self.stable = stable
-        self.max_iterations = max_iterations
+        self.max_iter = max_iter
         self.activity = activity
 
     def _get_arrays(self, x: Array) -> list[Array]:
@@ -177,10 +177,10 @@ class CascadeKernel(BaseKernel):
         changed: npt.NDArray[np.bool_] | None = None
         sites = np.concatenate([np.arange(state.start, state.start + state.size) for state in self.targets])
         while not self._is_stable(x):
-            if len(profile) >= self.max_iterations:
+            if len(profile) >= self.max_iter:
                 error_msg = (
-                    f'The cascade {self.label} is not stable after {self.max_iterations} iterations. Check its '
-                    'stability condition or raise max_iterations.'
+                    f'The cascade {self.label} is not stable after {self.max_iter} iterations. Check its '
+                    'stability condition or raise max_iter.'
                 )
                 raise SolverError(error_msg)
             before = x[sites].copy()

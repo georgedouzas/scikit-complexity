@@ -35,7 +35,7 @@ class _Relaxation:
             The function of the arrays of the targets that marks the active members of an iteration, or `None` to count
             the members that change.
 
-        max_iterations:
+        max_iter:
             The largest number of iterations in one step.
     """
 
@@ -43,7 +43,7 @@ class _Relaxation:
     stable: Callable[..., bool]
     drive: tuple[BaseLaw, ...] = ()
     activity: Callable[..., object] | None = None
-    max_iterations: int = 100_000
+    max_iter: int = 100_000
 
 
 class _RelaxFunction(_OperatorFunction):
@@ -65,7 +65,7 @@ def relax(
     *,
     drive: BaseLaw | Sequence[BaseLaw] = (),
     activity: Callable[..., object] | None = None,
-    max_iterations: int = 100_000,
+    max_iter: int = 100_000,
 ) -> Expression:
     """Return a state after a push and the rules that settle it until it is stable.
 
@@ -100,7 +100,7 @@ def relax(
             A function of the arrays of the targets that returns a boolean array of the active members of a round, or
             `None` to count the members that change.
 
-        max_iterations:
+        max_iter:
             The largest number of rounds in one step.
 
     Returns:
@@ -130,7 +130,7 @@ def relax(
     if not all(isinstance(law, BaseLaw) for law in (*rules, *drive)):
         error_msg = 'The rules and the drive of a relaxation must be laws, such as an UpdateLaw.'
         raise ValidationError(error_msg)
-    relaxation = _Relaxation(rules, stable, drive, activity, int(max_iterations))
+    relaxation = _Relaxation(rules, stable, drive, activity, int(max_iter))
     name = f'_relaxation_{id(relaxation)}'
     RELAXATIONS[name] = relaxation
     return RELAX(SR(state), var(name))

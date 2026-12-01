@@ -293,4 +293,4 @@ def test_pontryagin_rejects_stationarity_without_unique_solution():
 def test_pontryagin_reports_a_sweep_that_does_not_converge(linear_quadratic):
     """Test that a sweep that does not converge within its sweeps raises an error naming collocation."""
     with pytest.raises(SolverError, match='did not converge'):
-        linear_quadratic(OptimalControlSolver(method='pontryagin', max_iterations=1)).simulate(until=1.0)
+        linear_quadratic(OptimalControlSolver(method='pontryagin', max_iter=1)).simulate(until=1.0)

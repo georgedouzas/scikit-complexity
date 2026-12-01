@@ -252,7 +252,7 @@ its rules are local rules, or updates of a whole array for a relaxation that sen
 argument `activity` counts the sites that topple, in place of the sites that change.
 
 **Limits and errors.** The relaxation must end. A condition `stable` that never holds stops the step after
-`max_iterations` iterations with a `SolverError`.
+`max_iter` iterations with a `SolverError`.
 
 ```python continuation
 from skcomplex.core.errors import SolverError
@@ -262,7 +262,7 @@ def stuck(s):
     height = s.target.height
     drive = UpdateLaw(height, drop, arrays=True, stochastic=True)
     rule = UpdateLaw(height, topple, neighborhood=cross)
-    relaxed = relax(height, rule, lambda z: bool((z < 0).all()), drive=drive, max_iterations=50)
+    relaxed = relax(height, rule, lambda z: bool((z < 0).all()), drive=drive, max_iter=50)
     return [UpdateLaw(height, relaxed, label='stuck')]
 
 
@@ -274,7 +274,7 @@ message
 ```
 
 The message reads "The cascade stuck is not stable after 50 iterations. Check its stability condition or raise
-max_iterations." The condition `z < 0` never holds for heights, and the fix is `z < 4`.
+max_iter." The condition `z < 0` never holds for heights, and the fix is `z < 4`.
 
 **A field realization.** The interactions above are realizations of the sandpile, of seismology, of forest fires, and
 of neuronal avalanches. A field also wraps the drive and the relaxation in one interaction, with the threshold and the

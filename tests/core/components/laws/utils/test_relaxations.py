@@ -44,10 +44,10 @@ def test_relax_keeps_its_rules_drive_and_settings():
     topple = UpdateLaw(height, lambda z, *n, **kwargs: z, neighborhood=CROSS)
     settle = UpdateLaw(height, lambda z, *n, **kwargs: z, neighborhood=CROSS)
     drop = UpdateLaw(height, lambda values, **kwargs: values + 1, arrays=True)
-    relaxation = relaxation_of(relax(height, [topple, settle], bool, drive=drop, max_iterations=7))
+    relaxation = relaxation_of(relax(height, [topple, settle], bool, drive=drop, max_iter=7))
     assert relaxation.rules == (topple, settle)
     assert relaxation.drive == (drop,)
-    assert relaxation.max_iterations == 7
+    assert relaxation.max_iter == 7
     assert relaxation_of(height + 1) is None
 
 

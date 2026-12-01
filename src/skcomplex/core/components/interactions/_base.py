@@ -428,7 +428,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                     cast(BaseLaw, BaseInteraction._get_law_in_states(item, time, symbols)) for item in relaxation.drive
                 ],
                 activity=relaxation.activity,
-                max_iterations=relaxation.max_iterations,
+                max_iter=relaxation.max_iter,
             )
         changed = {name: item for name, item in translated.items() if item is not params[name]}
         return BaseInteraction._get_replaced(law, **changed) if changed else law

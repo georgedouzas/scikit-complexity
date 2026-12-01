@@ -662,7 +662,7 @@ to 0.75.
 
 - `EventLaw(guard, reset=None, direction=0, terminal=False)` fires an event when a guard crosses zero. The event resets
   states, or ends the run.
-- A guard `s.t - t_k` resets states at the time `t_k`, and the guard `periodic_guard(s.t, period, start, count)` of
+- A guard `s.t - t_k` resets states at the time `t_k`, and the guard `periodic_guard(s.t, period, start, n_crossings)` of
   `skcomplex.core.components.laws.utils` at periodic times. Engineering names these resets `PulseInteraction`, and
   physics names periodic ones `KickInteraction`.
 
@@ -987,7 +987,7 @@ x, t, theta = var('x t theta')
 pointwise = float(hill(x, 2, 3).subs(x=2)), float(logistic(x, 1, 2).subs(x=1))
 clipped = [clip(x, 0, 1).subs(x=value) for value in (-2, 0.5, 3)]
 signs = [sign(x).subs(x=value) for value in (-2, 0, 3)]
-pulses = [float(pulse_train(t, 10, 1, count=2).subs({t: time})) for time in (10.5, 20.5)]
+pulses = [float(pulse_train(t, 10, 1, n_pulses=2).subs({t: time})) for time in (10.5, 20.5)]
 pointwise, clipped, signs, pulses, reduction(theta, kind='circular-mean')
 ```
 
@@ -1002,7 +1002,8 @@ is the symbolic `arctan2(reduction(sin(theta)), reduction(cos(theta)))`.
   share the value of a state, such as the members of one household or one cell.
 - `distributed_delay(value, time, order, conserved=True)` is the material delay of stock-and-flow systems, and the
   smoothing with `conserved=False`.
-- `pulse_train(t, period, width, height, start, count=None)` is a train of rectangular pulses, finite with a count.
+- `pulse_train(t, period, width, height, start, n_pulses=None)` is a train of rectangular pulses, finite with a
+  number of pulses.
 
 ## Tensor fields
 

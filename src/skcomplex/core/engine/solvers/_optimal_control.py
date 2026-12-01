@@ -202,7 +202,7 @@ class OptimalControlSolver(Solver):
         sense:
             `'min'` to minimise the objective or `'max'` to maximise it.
 
-        max_iterations:
+        max_iter:
             The largest number of iterations of the optimiser or of sweeps.
 
         method_params:
@@ -250,14 +250,14 @@ class OptimalControlSolver(Solver):
         objective: Cost | None = None,
         terminal: Cost = 0.0,
         sense: str = 'min',
-        max_iterations: int = 1000,
+        max_iter: int = 1000,
         method_params: Mapping[str, object] | None = None,
     ) -> None:
         self.method = method
         self.objective = objective
         self.terminal = terminal
         self.sense = sense
-        self.max_iterations = max_iterations
+        self.max_iter = max_iter
         self.method_params = method_params
 
     def _get_tags(self) -> Tags:
@@ -780,11 +780,11 @@ class OptimalControlSolver(Solver):
             constraints=[constraint],
             method=cast(str, params['optimizer']),
             tol=cast(float, params['tolerance']),
-            options={'maxiter': self.max_iterations},
+            options={'maxiter': self.max_iter},
         )
         if not result.success:
             error_msg = (
-                f'The collocation programme did not converge: {result.message} Raise max_iterations, change the '
+                f'The collocation programme did not converge: {result.message} Raise max_iter, change the '
                 'number of nodes, or try the other scheme or optimizer.'
             )
             raise SolverError(error_msg)
@@ -934,7 +934,7 @@ class OptimalControlSolver(Solver):
         states = self._integrate(initial, controls, times, p)
         costates = self._get_costates(times, states, controls, p)
         weight, distance = cast(float, params['relaxation']), np.inf
-        for iteration in range(1, self.max_iterations + 1):
+        for iteration in range(1, self.max_iter + 1):
             update = self._update_controls(times, states, controls, costates, p)
             gap = float(np.abs(update - controls).sum())
             if gap >= distance:
@@ -955,8 +955,8 @@ class OptimalControlSolver(Solver):
                 named = {name: costates[:, index] for index, name in enumerate(control_problem.names)}
                 return self._get_solution(x0, times, states, controls, p, iterations=iteration, costates=named)
         error_msg = (
-            f'The forward-backward sweep did not converge in {self.max_iterations} sweeps. Lower the relaxation, raise '
-            "max_iterations, or use the method 'collocation'."
+            f'The forward-backward sweep did not converge in {self.max_iter} sweeps. Lower the relaxation, raise '
+            "max_iter, or use the method 'collocation'."
         )
         raise SolverError(error_msg)
 

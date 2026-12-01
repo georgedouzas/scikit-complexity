@@ -365,7 +365,7 @@ def test_relaxation_without_end_raises():
             lambda value, **kwargs: value + 1,
             neighborhood=Neighborhood('lattice', {'offsets': ((0,),)}),
         )
-        return [UpdateLaw(value, relax(value, grow, lambda _: False, max_iterations=10))]
+        return [UpdateLaw(value, relax(value, grow, lambda _: False, max_iter=10))]
 
     with pytest.raises(SolverError, match='not stable after 10 iterations'):
         _cells(LatticeSpace(2), laws, value=0.0).prepare().simulate(until=1, dt=1)

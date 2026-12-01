@@ -138,6 +138,6 @@ class DosingInteraction(Interaction):
             self.period,
             self.width,
             start=self.start,
-            count=self.count,
+            n_pulses=self.count,
         )
         return schedule

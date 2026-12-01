@@ -938,7 +938,7 @@ class CensusPass(BasePass):
             tuple(CensusPass._get_array_update(item) for item in relaxation.drive),
             rules,
             relaxation.stable,
-            relaxation.max_iterations,
+            relaxation.max_iter,
             relaxation.activity,
             label=law.label,
         )

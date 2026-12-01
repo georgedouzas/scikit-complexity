@@ -52,7 +52,7 @@ def test_series_interpolates_long_linear_data(backend):
 @pytest.mark.parametrize('backend', [NumpyBackend(), NumbaBackend()], ids=['numpy', 'numba'])
 def test_pulse_train_with_a_count_stops_after_its_last_pulse(backend):
     """Test that a pulse train of three pulses matches the pulses of NumPy and is 0 after the third."""
-    problem = _driven_by(lambda t: pulse_train(t, 4, 1, 2.0, start=1, count=3), backend).prepare()._problem
+    problem = _driven_by(lambda t: pulse_train(t, 4, 1, 2.0, start=1, n_pulses=3), backend).prepare()._problem
     probes = np.linspace(0.0, 20.0, 401)
     rates = [problem.drift(time, problem.initial_state, problem.initial_parameters)[0] for time in probes]
     expected = np.where((probes >= 1) & (probes < 13) & (np.mod(probes - 1, 4) < 1), 2.0, 0.0)
@@ -63,13 +63,13 @@ def test_pulse_train_with_a_count_stops_after_its_last_pulse(backend):
 def test_pulse_train_rejects_a_count_that_is_not_a_positive_integer(count):
     """Test that a pulse train with a count that is not a positive integer raises an error."""
     with pytest.raises(ValidationError, match='positive whole number'):
-        pulse_train(var('t'), 4, 1, count=count)
+        pulse_train(var('t'), 4, 1, n_pulses=count)
 
 
 def test_periodic_guard_crosses_zero_at_the_periodic_times_only():
-    """Test that a periodic guard is zero at `start + j period` for `j < count` and nowhere else."""
+    """Test that a periodic guard is zero at `start + j period` for `j < n_crossings` and nowhere else."""
     t = var('t')
-    guard = periodic_guard(t, 2.0, start=1.0, count=3)
+    guard = periodic_guard(t, 2.0, start=1.0, n_crossings=3)
     times = np.linspace(-2.0, 12.0, 1401)
     values = np.array([float(guard.subs({t: time})) for time in times])
     zeros = times[np.abs(values) < 1e-9]
@@ -82,7 +82,7 @@ def test_periodic_guard_crosses_zero_at_the_periodic_times_only():
 def test_periodic_guard_rejects_a_bad_period_or_count(period, count):
     """Test that a periodic guard rejects a period that is not positive and a count that is not a positive integer."""
     with pytest.raises(ValidationError, match='periodic guard'):
-        periodic_guard(var('t'), period, count=count)
+        periodic_guard(var('t'), period, n_crossings=count)
 
 
 def _fertility(s):
@@ -105,7 +105,7 @@ def test_series_of_a_state_interpolates_and_stays_flat():
 def test_pulse_train_with_a_count_is_off_after_its_last_pulse_symbolically():
     """Test that a train of two pulses is on in its second pulse and off where a third would be."""
     t = var('t')
-    train = pulse_train(t, 10, 1, count=2)
+    train = pulse_train(t, 10, 1, n_pulses=2)
     assert [float(train.subs({t: time})) for time in (10.5, 20.5)] == [1.0, 0.0]
 
 
