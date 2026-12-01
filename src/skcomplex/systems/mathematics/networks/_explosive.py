@@ -6,6 +6,7 @@ Edges chosen by the Achlioptas product rule delay and sharpen the giant componen
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -86,7 +87,19 @@ class ExplosivePercolationSystem(BaseSystem):
             The label of the system, which names it when it is nested in another one.
 
         random_state:
-            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -100,29 +113,41 @@ class ExplosivePercolationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import ExplosivePercolationSystem
-        >>> trajectory = ExplosivePercolationSystem(100, random_state=0).prepare().simulate(until=50)
+        >>> trajectory = ExplosivePercolationSystem(n_nodes=100, random_state=0).prepare().simulate(until=50)
         >>> len(trajectory.get_network(-1).sources)
         50
     """
 
     _topics = ('network', 'percolation', 'explosive percolation', 'Achlioptas process', 'giant component')
-    until = 1000
-    observables = (Observable('largest', group='nodes', variable='cluster_size', kind='max'),)
 
     def __init__(
         self,
-        n_nodes: int = 1000,
         *,
+        n_nodes: int = 1000,
         candidates: int = 2,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 1000,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (
+            Observable('largest', group='nodes', variable='cluster_size', kind='max'),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_nodes = n_nodes
         self.candidates = candidates
-        self.random_state = random_state
 
     @staticmethod
     def _get_product(node: SimpleNamespace) -> object:

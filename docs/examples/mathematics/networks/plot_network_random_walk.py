@@ -88,11 +88,11 @@ plt.show()
 # the walkers sampled above. The mean time between two visits of a node is then `2m / k_i`, which `passage` gives
 # exactly from the graph, and walkers started together at node 0 should come back to it after that time on average.
 
-master = NetworkRandomWalkSystem(graph, mode='master', start=0).prepare().simulate(until=60)
+master = NetworkRandomWalkSystem(graph=graph, mode='master', start=0, random_state=0).prepare().simulate(until=60)
 ranks = master.get_values('nodes.rank')
 stationary = degree / (2 * graph.number_of_edges())
 returns = passage(graph, kind='mean-return-times').mean_return_times
-walk = NetworkRandomWalkSystem(graph, n_walkers=500, start=0, random_state=1).prepare().simulate(until=400)
+walk = NetworkRandomWalkSystem(graph=graph, n_walkers=500, start=0, random_state=1).prepare().simulate(until=400)
 visits = np.asarray(walk.get_values('walkers.node'))[1:] == 0
 first = np.where(visits.any(axis=0), visits.argmax(axis=0) + 1, np.nan)
 fig, (law, back) = plt.subplots(1, 2, figsize=(11, 4))

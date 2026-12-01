@@ -25,7 +25,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role, check_random_state
+from ....core.types import Array, Observable, Role, check_random_state
 from ...general.dynamics import NetworkDynamicalSystem
 from ...general.dynamics.types import Equations
 
@@ -230,11 +230,23 @@ class NetworkRandomWalkSystem(BaseSystem):
         mode:
             `'walkers'` for walkers that step at random, or `'master'` for the probability of a walker at every node.
 
-        random_state:
-            The seed or generator of the nodes the walkers start at when `start` is `None`.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -254,15 +266,18 @@ class NetworkRandomWalkSystem(BaseSystem):
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.mathematics.networks import NetworkRandomWalkSystem
-        >>> NetworkRandomWalkSystem(nx.cycle_graph(6), n_walkers=3).prepare().system_.elements[0].n_members
+        >>> NetworkRandomWalkSystem(
+        ...     graph=nx.cycle_graph(6), n_walkers=3, random_state=0
+        ... ).prepare().system_.elements[0].n_members
         3
-        >>> trajectory = NetworkRandomWalkSystem(nx.cycle_graph(6), n_walkers=2, start=0).prepare().simulate(until=1)
+        >>> trajectory = NetworkRandomWalkSystem(
+        ...     graph=nx.cycle_graph(6), n_walkers=2, start=0, random_state=0
+        ... ).prepare().simulate(until=1)
         >>> trajectory.get_values('walkers.node')[0].tolist()
         [0, 0]
     """
 
     _topics = ('network', 'random walk', 'agents', 'master equation')
-    until = 100
 
     @staticmethod
     def _get_graph_or_default(graph: nx.Graph | None) -> nx.Graph:
@@ -271,22 +286,34 @@ class NetworkRandomWalkSystem(BaseSystem):
 
     def __init__(
         self,
-        graph: nx.Graph | None = None,
         *,
+        graph: nx.Graph | None = None,
         n_walkers: int = 50,
         start: object = None,
         mode: str = 'walkers',
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.graph = graph
         self.n_walkers = n_walkers
         self.start = start
         self.mode = mode
-        self.random_state = random_state
 
     def _get_start_nodes(self, graph: nx.Graph) -> list[object]:
         """Return the node every walker starts at.
@@ -416,6 +443,21 @@ class NetworkDiffusionSystem(NetworkDynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -429,25 +471,37 @@ class NetworkDiffusionSystem(NetworkDynamicalSystem):
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.mathematics.networks import NetworkDiffusionSystem
-        >>> NetworkDiffusionSystem(nx.path_graph(4)).prepare().simulate(until=0.0).get_values('nodes.u').shape
+        >>> NetworkDiffusionSystem(graph=nx.path_graph(4)).prepare().simulate(until=0.0).get_values('nodes.u').shape
         (1, 4)
     """
 
     _topics = ('network', 'diffusion', 'graph laplacian', 'ode')
-    until = 10.0
-    dt = 0.1
 
     def __init__(
         self,
-        graph: nx.Graph | None = None,
         *,
+        graph: nx.Graph | None = None,
         D: float = 1.0,
         source: int = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
+        super().__init__(
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.graph = graph
         self.D = D
         self.source = source
@@ -489,6 +543,21 @@ class PagerankSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -503,24 +572,36 @@ class PagerankSystem(BaseSystem):
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.mathematics.networks import PagerankSystem
-        >>> PagerankSystem(nx.cycle_graph(5)).prepare().system_.elements[0].rank.tolist()
+        >>> PagerankSystem(graph=nx.cycle_graph(5)).prepare().system_.elements[0].rank.tolist()
         [0.2, 0.2, 0.2, 0.2, 0.2]
     """
 
     _topics = ('network', 'pagerank', 'centrality', 'discrete map')
-    until = 50
-    dt = 1
 
     def __init__(
         self,
-        graph: nx.Graph | None = None,
         *,
+        graph: nx.Graph | None = None,
         damping: float = 0.85,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.graph = graph
         self.damping = damping
 

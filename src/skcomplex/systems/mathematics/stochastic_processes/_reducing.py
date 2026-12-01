@@ -7,7 +7,7 @@ The module covers sample-space-reducing processes, their cascades, and fragmenta
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol
 
@@ -275,10 +275,19 @@ class SampleSpaceReducingSystem(BaseSystem):
             The label of the system, which names it when it is nested in another one.
 
         random_state:
-            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
 
         observables:
             The observables compiled with the problem, or none for the tuned ones.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -292,31 +301,40 @@ class SampleSpaceReducingSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import SampleSpaceReducingSystem
-        >>> SampleSpaceReducingSystem(4).prepare().system_.elements[0].n_members
+        >>> SampleSpaceReducingSystem(n_balls=4).prepare().system_.elements[0].n_members
         4
     """
 
     _topics = ('sample space reduction', 'agents', 'zipf', 'power law')
-    until = 100
 
     def __init__(
         self,
-        n_balls: int = 20,
         *,
+        n_balls: int = 20,
         n_states: int = 10,
         lam: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = None,
         observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_balls = n_balls
         self.n_states = n_states
         self.lam = lam
-        self.random_state = random_state
-        self.observables = observables
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the balls at the top state and their jumps."""
@@ -348,10 +366,19 @@ class FragmentationSystem(BaseSystem):
             The label of the system, which names it when it is nested in another one.
 
         random_state:
-            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
 
         observables:
             The observables compiled with the problem, or none for the tuned ones.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -364,29 +391,38 @@ class FragmentationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import FragmentationSystem
-        >>> FragmentationSystem(50).prepare().system_.elements[0].n_members
+        >>> FragmentationSystem(size=50).prepare().system_.elements[0].n_members
         1
     """
 
     _topics = ('fragmentation', 'agents', 'sample space reduction')
-    until = 30
 
     def __init__(
         self,
-        size: int = 1000,
         *,
+        size: int = 1000,
         rate: float = 0.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 30,
+        dt: float | None = None,
         observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.size = size
         self.rate = rate
-        self.random_state = random_state
-        self.observables = observables
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the initial object and its breaking."""
@@ -425,10 +461,19 @@ class CascadingSampleSpaceReducingSystem(BaseSystem):
             The label of the system, which names it when it is nested in another one.
 
         random_state:
-            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
 
         observables:
             The observables compiled with the problem, or none for the tuned ones.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -442,31 +487,40 @@ class CascadingSampleSpaceReducingSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import CascadingSampleSpaceReducingSystem
-        >>> CascadingSampleSpaceReducingSystem(4).prepare().system_.elements[0].n_members
+        >>> CascadingSampleSpaceReducingSystem(n_cascades=4).prepare().system_.elements[0].n_members
         4
     """
 
     _topics = ('sample space reduction', 'agents', 'cascade', 'power law')
-    until = 100
 
     def __init__(
         self,
-        n_cascades: int = 100,
         *,
+        n_cascades: int = 100,
         n_states: int = 100,
         mu: float = 1.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = None,
         observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_cascades = n_cascades
         self.n_states = n_states
         self.mu = mu
-        self.random_state = random_state
-        self.observables = observables
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of one ball at the top state per cascade and their jumps."""

@@ -6,7 +6,7 @@ The module covers random walks, persistent and autoregressive walks, and diffusi
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol
 
@@ -567,10 +567,19 @@ class RandomWalkSystem(BaseSystem):
             The label of the system, which names it when it is nested in another one.
 
         random_state:
-            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
 
         observables:
             The observables compiled with the problem, or none for the tuned ones.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -590,21 +599,19 @@ class RandomWalkSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import RandomWalkSystem
-        >>> RandomWalkSystem(20).prepare().system_.elements[0].n_members
+        >>> RandomWalkSystem(n_walkers=20).prepare().system_.elements[0].n_members
         20
-        >>> walk = RandomWalkSystem(4, time='discrete', start=3, absorbing=(0, 10), random_state=0).prepare()
+        >>> walk = RandomWalkSystem(n_walkers=4, time='discrete', start=3, absorbing=(0, 10), random_state=0).prepare()
         >>> walk.simulate(1).get_values('walkers.x')[-1].tolist()
         [2.0, 4.0, 2.0, 4.0]
     """
 
     _topics = ('random walk', 'jump process', 'diffusion')
-    until = 100.0
-    dt = 1.0
 
     def __init__(
         self,
-        n_walkers: int = 100,
         *,
+        n_walkers: int = 100,
         rate: float = 1.0,
         bias: float = 0.5,
         time: str = 'continuous',
@@ -613,11 +620,23 @@ class RandomWalkSystem(BaseSystem):
         floor: float | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 1.0,
         observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_walkers = n_walkers
         self.rate = rate
         self.bias = bias
@@ -625,8 +644,6 @@ class RandomWalkSystem(BaseSystem):
         self.start = start
         self.absorbing = absorbing
         self.floor = floor
-        self.random_state = random_state
-        self.observables = observables
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the walkers on a line and their steps in the chosen time."""
@@ -694,10 +711,19 @@ class WeakeningOrnsteinUhlenbeckSystem(BaseSystem):
             The label of the system, which names it when it is nested in another one.
 
         random_state:
-            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
 
         observables:
             The observables compiled with the problem, or none for the tuned ones.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -710,34 +736,42 @@ class WeakeningOrnsteinUhlenbeckSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import WeakeningOrnsteinUhlenbeckSystem
-        >>> WeakeningOrnsteinUhlenbeckSystem(10).prepare().system_.elements[0].n_members
+        >>> WeakeningOrnsteinUhlenbeckSystem(n_particles=10).prepare().system_.elements[0].n_members
         10
     """
 
     _topics = ('random walk', 'sde', 'heavy tails', 'power law')
-    until = 50.0
-    dt = 0.05
 
     def __init__(
         self,
-        n_particles: int = 200,
         *,
+        n_particles: int = 200,
         k: float = 1.0,
         ell: float = 1.0,
         D: float = 0.25,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_particles = n_particles
         self.k = k
         self.ell = ell
         self.D = D
-        self.random_state = random_state
-        self.observables = observables
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the particles on a line and the force that holds them."""
@@ -769,10 +803,19 @@ class AgeingRandomWalkSystem(BaseSystem):
             The label of the system, which names it when it is nested in another one.
 
         random_state:
-            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
 
         observables:
             The observables compiled with the problem, or none for the tuned ones.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -786,31 +829,40 @@ class AgeingRandomWalkSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import AgeingRandomWalkSystem
-        >>> AgeingRandomWalkSystem(5).prepare().system_.elements[0].n_members
+        >>> AgeingRandomWalkSystem(n_walkers=5).prepare().system_.elements[0].n_members
         5
     """
 
     _topics = ('random walk', 'agents', 'history dependence', 'ageing')
-    until = 100
 
     def __init__(
         self,
-        n_walkers: int = 50,
         *,
+        n_walkers: int = 50,
         p: float = 0.5,
         nu: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = None,
         observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_walkers = n_walkers
         self.p = p
         self.nu = nu
-        self.random_state = random_state
-        self.observables = observables
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the walkers and the rule of their steps."""
@@ -837,14 +889,23 @@ class PersistentRandomWalkSystem(BaseSystem):
         persistence:
             The probability `q` of keeping the direction.
 
-        random_state:
-            The seed or generator of the initial directions.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
         observables:
             The observables compiled with the problem, or none for the tuned ones.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -857,30 +918,38 @@ class PersistentRandomWalkSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import PersistentRandomWalkSystem
-        >>> PersistentRandomWalkSystem(10).prepare().system_.elements[0].n_members
+        >>> PersistentRandomWalkSystem(n_walkers=10, random_state=0).prepare().system_.elements[0].n_members
         10
     """
 
     _topics = ('random walk', 'discrete map', 'persistence', 'diffusion')
-    until = 200
-    dt = 1
 
     def __init__(
         self,
-        n_walkers: int = 2000,
         *,
+        n_walkers: int = 2000,
         persistence: float = 0.8,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
         observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_walkers = n_walkers
         self.persistence = persistence
-        self.random_state = random_state
-        self.observables = observables
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the walkers on a line and their persistent steps."""
@@ -920,10 +989,19 @@ class RandomWalkWithMemorySystem(BaseSystem):
             The label of the system, which names it when it is nested in another one.
 
         random_state:
-            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
 
         observables:
             The observables compiled with the problem, or none for the tuned ones.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -936,32 +1014,40 @@ class RandomWalkWithMemorySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import RandomWalkWithMemorySystem
-        >>> RandomWalkWithMemorySystem(10).prepare().system_.elements[0].n_members
+        >>> RandomWalkWithMemorySystem(n_walkers=10).prepare().system_.elements[0].n_members
         10
     """
 
     _topics = ('random walk', 'discrete map', 'memory', 'autoregressive')
-    until = 200
-    dt = 1
 
     def __init__(
         self,
-        n_walkers: int = 2000,
         *,
+        n_walkers: int = 2000,
         alpha: float = 0.5,
         sigma: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
         observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_walkers = n_walkers
         self.alpha = alpha
         self.sigma = sigma
-        self.random_state = random_state
-        self.observables = observables
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the walkers on a line and their steps."""

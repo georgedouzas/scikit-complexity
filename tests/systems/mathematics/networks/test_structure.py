@@ -13,7 +13,7 @@ from ..conftest import _run
 
 def test_network_structure_analysis_of_a_generated_network():
     """Test that a planted partition of 4 blocks of 100 nodes is recorded with its measures and its blocks found."""
-    system = NetworkStructureAnalysisSystem(null_samples=5)
+    system = NetworkStructureAnalysisSystem(null_samples=5, random_state=0)
     trajectory = _run(system, 1)
     nodes = system.system_.elements[0]
     assert nodes.degree.size == 400
@@ -26,7 +26,7 @@ def test_network_structure_analysis_of_a_generated_network():
 def test_network_structure_analysis_of_a_given_graph():
     """Test that Zachary's karate club gives the NetworkX clustering and path length and at least two communities."""
     graph = nx.karate_club_graph()
-    system = NetworkStructureAnalysisSystem(graph, reference='club', null_samples=0)
+    system = NetworkStructureAnalysisSystem(graph=graph, reference='club', null_samples=0, random_state=0)
     trajectory = _run(system, 1)
     assert trajectory.get_values('clustering')[-1] == pytest.approx(nx.average_clustering(graph), abs=1e-12)
     assert trajectory.get_values('path_length')[-1] == pytest.approx(nx.average_shortest_path_length(graph), abs=1e-12)

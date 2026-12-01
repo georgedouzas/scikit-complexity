@@ -119,7 +119,7 @@ plt.show()
 # With `directed=True` every node adds out-edges to random nodes, so the mean out-degree and the mean in-degree both
 # reach `mean_degree`. Both degrees of a node should follow the Poisson law of mean 4 in a large sparse graph.
 
-directed = RandomGraphEnsemblesSystem(1000, directed=True, mean_degree=4.0, steps=20, random_state=0).prepare()
+directed = RandomGraphEnsemblesSystem(n_nodes=1000, directed=True, mean_degree=4.0, steps=20, random_state=0).prepare()
 network = directed.simulate(until=20).get_network(-1)
 out_degrees = np.bincount(network.sources, minlength=1000)
 in_degrees = np.bincount(network.targets, minlength=1000)

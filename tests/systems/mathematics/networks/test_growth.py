@@ -20,7 +20,7 @@ from .conftest import _final_graph
 
 def test_barabasi_albert_grows_a_scale_free_network():
     """Test that Barabási-Albert growth adds one node with two edges per step and a degree tail exponent near 3."""
-    graph, trajectory = _final_graph(BarabasiAlbertSystem(), 3000)
+    graph, trajectory = _final_graph(BarabasiAlbertSystem(random_state=0), 3000)
     assert graph.number_of_nodes() == 3003
     assert graph.number_of_edges() == 3 + 2 * 3000
     degrees = np.array([degree for _, degree in graph.degree])
@@ -32,7 +32,7 @@ def test_barabasi_albert_grows_a_scale_free_network():
 def test_holme_kim_keeps_clustering_that_barabasi_albert_loses():
     """Test that triad formation keeps the clustering high where preferential attachment alone lets it vanish."""
     clustered, _ = _final_graph(HolmeKimSystem(triad=0.9), 1000)
-    attached, _ = _final_graph(BarabasiAlbertSystem(edges=3, seed_nodes=3), 1000)
+    attached, _ = _final_graph(BarabasiAlbertSystem(edges=3, seed_nodes=3, random_state=0), 1000)
     assert clustered.number_of_edges() == pytest.approx(attached.number_of_edges(), rel=0.02)
     assert nx.average_clustering(clustered) > 0.3
     assert nx.average_clustering(attached) < 0.1
@@ -166,7 +166,7 @@ def test_popularity_similarity_network_rejects_invalid_settings(settings: dict[s
 
 def test_bianconi_barabasi_fitness_lets_fit_nodes_win_edges():
     """Test that with fitness the degree of the older nodes rises with their fitness, and every step adds two edges."""
-    graph, trajectory = _final_graph(BarabasiAlbertSystem(fitness=True), 1000)
+    graph, trajectory = _final_graph(BarabasiAlbertSystem(fitness=True, random_state=0), 1000)
     assert graph.number_of_edges() == 3 + 2 * 1000
     fitness, age, degree = (trajectory.get_values(f'nodes.{state}')[-1] for state in ('fitness', 'age', 'degree'))
     old = age > 500
@@ -178,7 +178,7 @@ def test_bianconi_barabasi_fitness_lets_fit_nodes_win_edges():
 @pytest.mark.slow
 def test_barabasi_albert_offset_shifts_the_degree_exponent():
     """Test that attachment by `k + C` gives the exponent `3 + C / m = 4` of the law of `k + C` within 0.3."""
-    graph, _ = _final_graph(BarabasiAlbertSystem(edges=2, offset=2.0), 20000)
+    graph, _ = _final_graph(BarabasiAlbertSystem(edges=2, offset=2.0, random_state=0), 20000)
     shifted = np.array([degree for _, degree in graph.degree], dtype=float) + 2.0
     tail = shifted[shifted >= 17]
     exponent = 1 + tail.size / np.log(tail / 16.5).sum()
@@ -188,20 +188,20 @@ def test_barabasi_albert_offset_shifts_the_degree_exponent():
 
 def test_barabasi_albert_offset_with_fitness_grows_two_edges_per_step():
     """Test that an offset with fitness keeps the growth of one node with two edges per step."""
-    graph, _ = _final_graph(BarabasiAlbertSystem(fitness=True, offset=1.0), 200)
+    graph, _ = _final_graph(BarabasiAlbertSystem(fitness=True, offset=1.0, random_state=0), 200)
     assert graph.number_of_edges() == 3 + 2 * 200
 
 
 def test_barabasi_albert_rejects_an_offset_below_the_smallest_degree():
     """Test that an offset that leaves `k + C` not positive for the smallest degree names the offset and the degree."""
     with pytest.raises(ValidationError, match=r'offset -2\.0.*smallest degree 2'):
-        BarabasiAlbertSystem(edges=2, offset=-2.0).prepare()
+        BarabasiAlbertSystem(edges=2, offset=-2.0, random_state=0).prepare()
 
 
 @pytest.mark.slow
 def test_uniform_attachment_gives_an_exponential_degree_tail():
     """Test that uniform attachment gives the geometric law `(m / (m + 1))^(k - m) / (m + 1)` of Model A."""
-    graph, _ = _final_graph(BarabasiAlbertSystem(edges=2, attachment='uniform'), 10000)
+    graph, _ = _final_graph(BarabasiAlbertSystem(edges=2, attachment='uniform', random_state=0), 10000)
     degrees = np.array([degree for _, degree in graph.degree])
     k = np.arange(3, 11)
     shares = np.bincount(degrees, minlength=11)[3:11] / degrees.size
@@ -212,7 +212,7 @@ def test_uniform_attachment_gives_an_exponential_degree_tail():
 def test_barabasi_albert_rejects_an_unknown_attachment():
     """Test that an unknown attachment raises an error that lists the attachments."""
     with pytest.raises(ValidationError, match='preferential, uniform'):
-        BarabasiAlbertSystem(attachment='random').prepare()
+        BarabasiAlbertSystem(attachment='random', random_state=0).prepare()
 
 
 @pytest.mark.parametrize('alpha', [0.0, 0.3, 1.0])

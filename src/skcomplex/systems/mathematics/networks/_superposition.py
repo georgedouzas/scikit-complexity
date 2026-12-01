@@ -6,6 +6,7 @@ A union of Erdős-Rényi subgraphs has drawn linking probabilities.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from typing import Annotated
 
 import networkx as nx
@@ -19,7 +20,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, check_random_state
+from ....core.types import Array, Observable, check_random_state
 
 DEGREE_VISUAL = ('sites', {'states': ['degree']})
 
@@ -91,11 +92,23 @@ class NetworkSuperpositionSystem(BaseSystem):
         high:
             The largest linking probability.
 
-        random_state:
-            The seed or generator of the linking probabilities and the links.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -113,35 +126,45 @@ class NetworkSuperpositionSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import NetworkSuperpositionSystem
-        >>> system = NetworkSuperpositionSystem(10, n_subgraphs=3).prepare().system_
+        >>> system = NetworkSuperpositionSystem(n_nodes=10, n_subgraphs=3, random_state=0).prepare().system_
         >>> system.elements[0].degree.size
         30
     """
 
     _topics = ('network', 'superposition', 'random graph', 'superstatistics', 'degree distribution')
-    until = 1
-    dt = 1
 
     def __init__(
         self,
-        n_nodes: int = 100,
         *,
+        n_nodes: int = 100,
         n_subgraphs: int = 20,
         exponent: float = 2.0,
         low: float = 0.005,
         high: float = 0.1,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_nodes = n_nodes
         self.n_subgraphs = n_subgraphs
         self.exponent = exponent
         self.low = low
         self.high = high
-        self.random_state = random_state
 
     @staticmethod
     def _get_linking_probabilities(

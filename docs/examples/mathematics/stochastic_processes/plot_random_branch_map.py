@@ -27,7 +27,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = RandomBranchMapSystem(n_orbits=20).prepare().simulate(observers=[observer])
+trajectory = RandomBranchMapSystem(n_orbits=20, random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # Bifurcation diagram over the coin
@@ -43,7 +43,7 @@ fig, axes = plt.subplots(1, 3, figsize=(12, 4), sharey=True)
 for axis, mu in zip(axes, (0.0, 0.5, 1.0), strict=True):
     means = []
     for p1 in probabilities:
-        run = RandomBranchMapSystem(n_orbits=300, p1=p1, mu=mu).prepare().simulate(100)
+        run = RandomBranchMapSystem(n_orbits=300, p1=p1, mu=mu, random_state=0).prepare().simulate(100)
         x = run.get_values('orbits.x')[-1]
         axis.plot(np.full_like(x, p1), x, ',', color='C0')
         means.append(x.mean())
