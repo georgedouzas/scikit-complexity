@@ -7,7 +7,7 @@ from skcomplex.systems.chemistry.kinetics import HodgepodgeSystem
 
 def test_hodgepodge_stays_in_range():
     """Test that the hodgepodge machine keeps every level between healthy and ill, with waves of infection."""
-    levels = HodgepodgeSystem((50, 50), random_state=0).prepare().simulate(until=100).get_values('cells.level')
+    levels = HodgepodgeSystem(shape=(50, 50), random_state=0).prepare().simulate(until=100).get_values('cells.level')
     assert levels.min() >= 0
     assert levels.max() <= 100
     assert np.ptp(levels[-1]) > 50
@@ -21,6 +21,6 @@ def test_hodgepodge_keeps_waves():
 
 def test_hodgepodge_passes_its_parameters_to_its_components():
     """Test that a model parameter changed with `set_params` changes the cells of the next `prepare`."""
-    system = HodgepodgeSystem((10, 10)).set_params(g=20.0)
+    system = HodgepodgeSystem(shape=(10, 10)).set_params(g=20.0)
     assert system.get_params()['g'] == 20.0
     assert system.prepare().system_.elements[0].g == 20.0

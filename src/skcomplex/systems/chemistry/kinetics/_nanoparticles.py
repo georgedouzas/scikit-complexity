@@ -3,9 +3,10 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
@@ -13,8 +14,11 @@ from ....core.components.spaces import BaseSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, ScipyODESolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 from ...general.elements import NonnegativeElement
 from ...general.reactions import ReactionInteraction
+
+SOLVER = ScipyODESolver(method='LSODA', rtol=1e-8, atol=1e-12)
 
 PROTEINS = ('albumin', 'lipoprotein', 'fibrinogen')
 LITRES_PER_NANOMOLE = 1e-9
@@ -96,8 +100,24 @@ class NanoparticleCoronaSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one the system is tuned to, or `'auto'` for the one the problem
+            chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -113,13 +133,11 @@ class NanoparticleCoronaSystem(BaseSystem):
     """
 
     _topics = ('nanomedicine', 'protein corona', 'mass action', 'ode', 'Vroman effect')
-    until = 10800.0
-    dt = 60.0
 
     def __init__(
         self,
-        nanoparticle: float = 18.0,
         *,
+        nanoparticle: float = 18.0,
         radius: float = 35.0,
         proteins: Sequence[float] = (6e5, 1.5e4, 8.8e3),
         corona: Sequence[float] = (14.0, 4.0, 0.0),
@@ -127,10 +145,24 @@ class NanoparticleCoronaSystem(BaseSystem):
         association: Sequence[float] = (2.4e3, 3e4, 2e3),
         dissociation: Sequence[float] = (2e-3, 3e-5, 2e-3),
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10800.0,
+        dt: float | None = 60.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.nanoparticle = nanoparticle
         self.radius = radius
         self.proteins = proteins
@@ -186,5 +218,4 @@ class NanoparticleCoronaSystem(BaseSystem):
             self.label,
             elements=elements,
             interactions=interactions,
-            solver=ScipyODESolver(method='LSODA', rtol=1e-8, atol=1e-12),
         )
