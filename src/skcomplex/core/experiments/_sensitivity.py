@@ -16,7 +16,7 @@ from ..errors import ValidationError
 from ..types import Array
 from ._designs import _get_sensitivity_rows
 from ._runs import _check_count, _check_scorer, _check_source, _run_experiment, _Scenario
-from ._utils import _check_experiment, get_method_params
+from ._utils import _check_experiment, get_method_params, set_verbosity
 from .types import Bounds, Scorer, SystemSource
 
 METHOD_PARAMS: dict[str, dict[str, object]] = {
@@ -111,6 +111,7 @@ def sensitivity(
     dt: float | None = None,
     random_state: int | None = None,
     executor: str | Executor = 'serial',
+    verbose: int = 0,
 ) -> SensitivityResult:
     """Return the sensitivity of a score of a system to its inputs, with SALib.
 
@@ -157,6 +158,10 @@ def sensitivity(
         executor:
             `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor.
 
+        verbose:
+            The level of the messages of the `skcomplex` logger during the call, 0 for warnings only, 1 for progress,
+            and 2 for details.
+
     Returns:
         result:
             The inputs of every run, the outputs, the indices of the method, and the ranking of the inputs.
@@ -177,56 +182,57 @@ def sensitivity(
         >>> result.ranking[0]
         'growth.K'
     """
-    _check_experiment(sensitivity, _check_source(system))
-    settings = get_method_params('sensitivity', method, method_params, METHOD_PARAMS)
-    for name, count in settings.items():
-        _check_count(name, count)
-    rows = _get_sensitivity_rows(bounds, method, next(iter(settings.values()), 0), random_state)
-    result = _run_experiment(
-        system,
-        rows,
-        [_Scenario()],
-        1,
-        scoring={'score': _check_scorer('score', scoring)},
-        until=until,
-        dt=dt,
-        random_state=random_state,
-        executor=executor,
-    )
-    names = list(bounds)
-    inputs = np.asarray([[row[name] for name in names] for row in rows], dtype=float)
-    outputs = np.asarray(result['score_score'], dtype=float)
-    if outputs.ndim != 1:
-        error_msg = f'The scorer of sensitivity gives one number per run, not values of shape {outputs.shape[1:]}.'
-        raise ValidationError(error_msg)
-    problem = {'num_vars': len(names), 'names': names}
-    if method == 'oat':
-        effects = dict(zip(names, map(float, outputs[1::2] - outputs[0::2]), strict=True))
-        return SensitivityResult(names, inputs, outputs, _rank(names, effects), effects=effects)
-    if method == 'morris':
-        indices = morris_analysis.analyze(problem, inputs, outputs, seed=random_state)
-        mu_star = _by_name(names, indices['mu_star'])
+    with set_verbosity(verbose):
+        _check_experiment(sensitivity, _check_source(system))
+        settings = get_method_params('sensitivity', method, method_params, METHOD_PARAMS)
+        for name, count in settings.items():
+            _check_count(name, count)
+        rows = _get_sensitivity_rows(bounds, method, next(iter(settings.values()), 0), random_state)
+        result = _run_experiment(
+            system,
+            rows,
+            [_Scenario()],
+            1,
+            scoring={'score': _check_scorer('score', scoring)},
+            until=until,
+            dt=dt,
+            random_state=random_state,
+            executor=executor,
+        )
+        names = list(bounds)
+        inputs = np.asarray([[row[name] for name in names] for row in rows], dtype=float)
+        outputs = np.asarray(result['score_score'], dtype=float)
+        if outputs.ndim != 1:
+            error_msg = f'The scorer of sensitivity gives one number per run, not values of shape {outputs.shape[1:]}.'
+            raise ValidationError(error_msg)
+        problem = {'num_vars': len(names), 'names': names}
+        if method == 'oat':
+            effects = dict(zip(names, map(float, outputs[1::2] - outputs[0::2]), strict=True))
+            return SensitivityResult(names, inputs, outputs, _rank(names, effects), effects=effects)
+        if method == 'morris':
+            indices = morris_analysis.analyze(problem, inputs, outputs, seed=random_state)
+            mu_star = _by_name(names, indices['mu_star'])
+            return SensitivityResult(
+                names,
+                inputs,
+                outputs,
+                _rank(names, mu_star),
+                mu_star=mu_star,
+                mu_star_conf=_by_name(names, indices['mu_star_conf']),
+                sigma=_by_name(names, indices['sigma']),
+            )
+        indices = sobol_analysis.analyze(problem, outputs, calc_second_order=False, seed=random_state)
+        total_order = _by_name(names, indices['ST'])
         return SensitivityResult(
             names,
             inputs,
             outputs,
-            _rank(names, mu_star),
-            mu_star=mu_star,
-            mu_star_conf=_by_name(names, indices['mu_star_conf']),
-            sigma=_by_name(names, indices['sigma']),
+            _rank(names, total_order),
+            first_order=_by_name(names, indices['S1']),
+            first_order_conf=_by_name(names, indices['S1_conf']),
+            total_order=total_order,
+            total_order_conf=_by_name(names, indices['ST_conf']),
         )
-    indices = sobol_analysis.analyze(problem, outputs, calc_second_order=False, seed=random_state)
-    total_order = _by_name(names, indices['ST'])
-    return SensitivityResult(
-        names,
-        inputs,
-        outputs,
-        _rank(names, total_order),
-        first_order=_by_name(names, indices['S1']),
-        first_order_conf=_by_name(names, indices['S1_conf']),
-        total_order=total_order,
-        total_order_conf=_by_name(names, indices['ST_conf']),
-    )
 
 
 def _by_name(names: list[str], values: Array) -> dict[str, float]:

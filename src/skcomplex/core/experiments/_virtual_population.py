@@ -18,7 +18,7 @@ from ..types import Array
 from ._calibration import _check_priors
 from ._runs import _check_count, _check_source
 from ._sweep import sweep
-from ._utils import _check_experiment, get_seeds
+from ._utils import _check_experiment, get_seeds, set_verbosity
 from .types import Bounds, Scoring, SystemSource
 
 DESIGNS = ('random', 'latin_hypercube')
@@ -120,6 +120,7 @@ def virtual_population(
     dt: float | None = None,
     random_state: int | None = None,
     executor: str | Executor = 'serial',
+    verbose: int = 0,
 ) -> VirtualPopulationResult:
     """Return plausible parameter sets of a system, and those matching observed values.
 
@@ -166,6 +167,10 @@ def virtual_population(
         executor:
             `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor that runs the rows.
 
+        verbose:
+            The level of the messages of the `skcomplex` logger during the call, 0 for warnings only, 1 for progress,
+            and 2 for details.
+
     Returns:
         result:
             The plausible rows, with one column per parameter and per scorer, the acceptance rate, and the selected rows
@@ -191,59 +196,61 @@ def virtual_population(
         >>> result.acceptance
         0.65
     """
-    _check_experiment(virtual_population, _check_source(system))
-    _check_count('n', n)
-    if design not in DESIGNS:
-        error_msg = f'Unknown design {design!r}. A virtual population samples with one of {", ".join(DESIGNS)}.'
-        raise ValidationError(error_msg)
-    if target is not None and len(target) != 1:
-        error_msg = f'The target holds the observed values of one scorer, not of {len(target)}.'
-        raise ValidationError(error_msg)
-    names = list(_check_priors(bounds))
-    result = sweep(
-        system,
-        bounds,
-        design=design,
-        n=n,
-        until=until,
-        dt=dt,
-        scoring=scoring,
-        random_state=random_state,
-        executor=executor,
-    )
-    kept = list(scoring)
-    frame = pd.DataFrame(
-        {
-            **{name: result[f'param_{name}'] for name in names},
-            **{name: np.asarray(result[f'score_{name}'], dtype=float) for name in kept},
-        },
-    )
-    ranges = _check_constraints(constraints, kept)
-    inside = {name: frame[name].between(low, high).to_numpy() for name, (low, high) in ranges.items()}
-    plausible_rows = np.logical_and.reduce([*inside.values(), np.ones(len(frame), dtype=bool)])
-    if not plausible_rows.any():
-        worst = min(inside, key=lambda name: int(inside[name].sum()))
-        low, high = ranges[worst]
-        error_msg = (
-            f'No row of the virtual population is plausible. The constraint {worst!r} in ({low:g}, {high:g}) rejected '
-            f'{int((~inside[worst]).sum())} of {n} rows.'
+    with set_verbosity(verbose):
+        _check_experiment(virtual_population, _check_source(system))
+        _check_count('n', n)
+        if design not in DESIGNS:
+            error_msg = f'Unknown design {design!r}. A virtual population samples with one of {", ".join(DESIGNS)}.'
+            raise ValidationError(error_msg)
+        if target is not None and len(target) != 1:
+            error_msg = f'The target holds the observed values of one scorer, not of {len(target)}.'
+            raise ValidationError(error_msg)
+        names = list(_check_priors(bounds))
+        result = sweep(
+            system,
+            bounds,
+            design=design,
+            n=n,
+            until=until,
+            dt=dt,
+            scoring=scoring,
+            random_state=random_state,
+            executor=executor,
+            verbose=verbose,
         )
-        raise ExperimentError(error_msg)
-    plausible = frame[plausible_rows].reset_index(drop=True)
-    acceptance = len(plausible) / n
-    if target is None:
-        return VirtualPopulationResult(plausible, acceptance, None, None)
-    [(name, observed)] = target.items()
-    if name not in kept:
-        error_msg = f'The target {name!r} names no scorer. The scorers are {", ".join(kept)}.'
-        raise ValidationError(error_msg)
-    if len(plausible) < MIN_PLAUSIBLE:
-        error_msg = (
-            f'Selection by inclusion estimates densities and needs at least {MIN_PLAUSIBLE} plausible rows, not '
-            f'{len(plausible)}. Sample more rows or widen the constraints.'
+        kept = list(scoring)
+        frame = pd.DataFrame(
+            {
+                **{name: result[f'param_{name}'] for name in names},
+                **{name: np.asarray(result[f'score_{name}'], dtype=float) for name in kept},
+            },
         )
-        raise ExperimentError(error_msg)
-    inclusion = _get_inclusion(np.asarray(observed, dtype=float), plausible[name].to_numpy(dtype=float))
-    rng = np.random.default_rng(get_seeds(random_state, 1)[0])
-    selected = plausible[rng.random(len(plausible)) < inclusion].reset_index(drop=True)
-    return VirtualPopulationResult(plausible, acceptance, selected, inclusion)
+        ranges = _check_constraints(constraints, kept)
+        inside = {name: frame[name].between(low, high).to_numpy() for name, (low, high) in ranges.items()}
+        plausible_rows = np.logical_and.reduce([*inside.values(), np.ones(len(frame), dtype=bool)])
+        if not plausible_rows.any():
+            worst = min(inside, key=lambda name: int(inside[name].sum()))
+            low, high = ranges[worst]
+            error_msg = (
+                f'No row of the virtual population is plausible. The constraint {worst!r} in ({low:g}, {high:g}) '
+                f'rejected {int((~inside[worst]).sum())} of {n} rows.'
+            )
+            raise ExperimentError(error_msg)
+        plausible = frame[plausible_rows].reset_index(drop=True)
+        acceptance = len(plausible) / n
+        if target is None:
+            return VirtualPopulationResult(plausible, acceptance, None, None)
+        [(name, observed)] = target.items()
+        if name not in kept:
+            error_msg = f'The target {name!r} names no scorer. The scorers are {", ".join(kept)}.'
+            raise ValidationError(error_msg)
+        if len(plausible) < MIN_PLAUSIBLE:
+            error_msg = (
+                f'Selection by inclusion estimates densities and needs at least {MIN_PLAUSIBLE} plausible rows, not '
+                f'{len(plausible)}. Sample more rows or widen the constraints.'
+            )
+            raise ExperimentError(error_msg)
+        inclusion = _get_inclusion(np.asarray(observed, dtype=float), plausible[name].to_numpy(dtype=float))
+        rng = np.random.default_rng(get_seeds(random_state, 1)[0])
+        selected = plausible[rng.random(len(plausible)) < inclusion].reset_index(drop=True)
+        return VirtualPopulationResult(plausible, acceptance, selected, inclusion)

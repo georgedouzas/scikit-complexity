@@ -7,7 +7,6 @@ forest fire, or the friendships of a school, and each analysis takes a system, a
 from ._alignment import AlignmentResult, alignment
 from ._autocatalytic import AutocatalyticSetsResult, autocatalytic_sets
 from ._automata import AutomatonResult, automaton
-from ._base import bind_analysis
 from ._cell_complex import CellComplexResult, cell_complex
 from ._clusters import ClustersResult, clusters
 from ._coarse_grain import CoarseGrainResult, coarse_grain
@@ -39,7 +38,6 @@ from ._local_information import LocalInformationResult, local_information
 from ._loops import LoopsResult, loops
 from ._lyapunov import LyapunovResult, lyapunov
 from ._markov import MarkovResult, markov
-from ._mode_decomposition import ModeDecompositionResult, mode_decomposition
 from ._motifs import MotifsResult, motifs
 from ._neighbors import NeighborsResult, neighbors
 from ._networks import NetworkMeasuresResult, network_measures
@@ -47,13 +45,11 @@ from ._partial_information import PartialInformationResult, partial_information
 from ._passage import PassageResult, passage
 from ._recurrence import RecurrenceResult, recurrence
 from ._renormalization import RenormalizationResult, renormalization
-from ._reservoirs import ReservoirResult, reservoir
 from ._rolling import RollingResult, rolling
 from ._scaling import ScalingResult, scaling
 from ._sections import SectionResult, section
 from ._shape import ChainShapeResult, chain_shape
 from ._signatures import SignatureResult, SignaturesResult, signatures
-from ._sparse_identification import SparseIdentificationResult, sparse_identification
 from ._spectrum import SpectrumResult, spectrum
 from ._stability import StabilityResult, stability
 from ._surrogates import SurrogateTestResult, surrogate_test
@@ -94,7 +90,6 @@ __all__: list[str] = [
     'LoopsResult',
     'LyapunovResult',
     'MarkovResult',
-    'ModeDecompositionResult',
     'MotifsResult',
     'NeighborsResult',
     'NetworkMeasuresResult',
@@ -102,13 +97,11 @@ __all__: list[str] = [
     'PassageResult',
     'RecurrenceResult',
     'RenormalizationResult',
-    'ReservoirResult',
     'RollingResult',
     'ScalingResult',
     'SectionResult',
     'SignatureResult',
     'SignaturesResult',
-    'SparseIdentificationResult',
     'SpectrumResult',
     'StabilityResult',
     'SurrogateTestResult',
@@ -117,7 +110,6 @@ __all__: list[str] = [
     'applicable_analyses',
     'autocatalytic_sets',
     'automaton',
-    'bind_analysis',
     'cell_complex',
     'chain_shape',
     'clusters',
@@ -149,7 +141,6 @@ __all__: list[str] = [
     'loops',
     'lyapunov',
     'markov',
-    'mode_decomposition',
     'motifs',
     'neighbors',
     'network_measures',
@@ -157,12 +148,10 @@ __all__: list[str] = [
     'passage',
     'recurrence',
     'renormalization',
-    'reservoir',
     'rolling',
     'scaling',
     'section',
     'signatures',
-    'sparse_identification',
     'spectrum',
     'stability',
     'surrogate_test',

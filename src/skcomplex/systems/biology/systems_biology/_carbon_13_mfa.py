@@ -20,7 +20,6 @@ from scipy.sparse.linalg import splu
 from scipy.stats import chi2
 from sklearn.base import clone
 
-from ....core.analysis import bind_analysis
 from ....core.analysis.types import DataSource
 from ....core.components.elements import Element
 from ....core.engine.backends import BaseBackend
@@ -1011,7 +1010,7 @@ def tca_labelling_analysis(
         [0.3464, 0.2695, 0.2708, 0.0807, 0.0286, 0.0039]
     """
     if kind == 'simulation':
-        return bind_analysis(
+        return partial(
             labelling,
             kind='simulation',
             atoms=TCA_ATOMS,
@@ -1035,7 +1034,7 @@ def tca_labelling_analysis(
         clean = values[_fragment_label(GLUTAMATE)]
         noisy = clean + rng.normal(0.0, noise, clean.size) if noise else clean
         measurements.append((experiment, _fragment_label(GLUTAMATE), noisy, DEVIATION))
-    return bind_analysis(
+    return partial(
         labelling,
         kind='estimation',
         atoms=TCA_ATOMS,

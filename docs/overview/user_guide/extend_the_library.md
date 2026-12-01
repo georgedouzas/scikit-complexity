@@ -330,7 +330,7 @@ One example for each step follows.
 4. The satisfiability once had a check of its own in the compiler, which is engine support inside a recipe. The check
    that a role accepts only Boolean states is a primitive of the core, `Annotated[Role, 'boolean']`, so the recipe
    declares its role with it and the compiler keeps no code for the class.
-5. `sparse_identification` of the core returns a `System` of core components, never a class of
+5. The experiment `identify` of the core returns a `System` of core components, never a class of
    `skcomplex.systems`, so the core runs without the catalog.
 
 ### The root modules
@@ -388,10 +388,11 @@ too.
 ### Analysis and experiments
 
 This section names the two packages that study runs. `skcomplex.core.analysis` holds the analysis functions of
-systems, trajectories, and data, their frozen results, and `bind_analysis`, with the types that only they read in
+systems, trajectories, and data, and their frozen results, with the types that only they read in
 `skcomplex.core.analysis.types`. `skcomplex.core.experiments` holds the experiment functions over designs of
-parameters, scenarios, and replicates, sensitivity, basin stability, orbit diagrams, and calibration. Its `types` hold
-the rows of a design, the systems it runs, and the scorers of its runs.
+parameters, scenarios, and replicates, sensitivity, basin stability, orbit diagrams, calibration, and the
+identification of a system from data. Its `types` hold the rows of a design, the systems it runs, the scorers of its
+runs, the metrics of its fits, and the runs of data it identifies a system from.
 
 ### The systems
 

@@ -100,7 +100,7 @@ def kramers_moyal(
             constant without a bandwidth.
 
     See Also:
-        sparse_identification: Finds the equations of a series from a library of terms.
+        identify: Finds the equations of a series from a library of terms.
         fit_law: Fits a law to the values of a series.
 
     Examples:

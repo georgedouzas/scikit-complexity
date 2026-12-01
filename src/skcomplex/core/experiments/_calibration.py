@@ -4,6 +4,7 @@
 # License: MIT
 
 import functools
+import logging
 import tempfile
 from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import Executor
@@ -44,16 +45,19 @@ from ..types import Array
 from ._designs import _check_bounds
 from ._runs import _check_count, _check_source
 from ._utils import (
+    LOGGER,
     _check_experiment,
     _get_system_tags,
     build_system,
     check_executor,
     get_method_params,
+    get_metrics,
     get_seeds,
     map_calls,
+    set_verbosity,
     simulate_system,
 )
-from .types import Bounds, SystemSource
+from .types import Bounds, Metric, SystemSource
 
 LOSSES: dict[str, tuple[LossKind, ...]] = {
     CalibrationMethodKind.LOCAL: (LossKind.SQUARES, LossKind.LIKELIHOOD, LossKind.EVENTS),
@@ -87,7 +91,6 @@ SEED_LIMIT = 2**32
 
 type Series = dict[str, tuple[Array, Array]]
 type Summary = Callable[[Mapping[str, Array]], npt.ArrayLike]
-type Metric = Callable[[Array, Array], float]
 
 
 @dataclass(frozen=True)
@@ -253,7 +256,7 @@ class _CalibrationObjective:
         The candidate runs once per seed, by default the fixed seeds of the replicates, on the executor.
         """
         run = functools.partial(self._simulate_seeded, values)
-        runs = map_calls(run, self.seeds if seeds is None else seeds, self.executor)
+        runs = map_calls(run, self.seeds if seeds is None else seeds, self.executor, level=logging.DEBUG)
         return {path: np.mean([run[path] for run in runs], axis=0) for path in self.series}
 
     def _simulate_seeded(self, values: Sequence[float] | Array, seed: int) -> dict[str, Array]:
@@ -811,26 +814,6 @@ def _fit_variational(
     return samples, {'losses': losses}, bool(np.isfinite(losses[-1]))
 
 
-def _check_scoring(scoring: Mapping[str, Metric] | None) -> Mapping[str, Metric]:
-    """Return the metrics of a calibration by name, the default ones for `None`.
-
-    Raises:
-        ValidationError:
-            The scoring is no dict of functions by name.
-    """
-    if scoring is None:
-        return SCORING
-    if not isinstance(scoring, Mapping) or not all(
-        isinstance(name, str) and callable(metric) for name, metric in scoring.items()
-    ):
-        error_msg = (
-            f'calibrate has scoring={scoring!r}. It takes a dict of metrics by name, functions of the observed and '
-            'the simulated values such as `sklearn.metrics.r2_score`, or `None` for r2, rmse, mae, and mape.'
-        )
-        raise ValidationError(error_msg)
-    return scoring
-
-
 def _check_differentiable(objective: _CalibrationObjective) -> None:
     """Raise an error for variational calibration without the tag `differentiable`."""
     system = objective.build([float(prior.median()) for prior in objective.priors.values()])
@@ -924,6 +907,7 @@ def calibrate(
     dt: float | None = None,
     random_state: int | None = None,
     executor: str | Executor = 'serial',
+    verbose: int = 0,
 ) -> CalibrationResult:
     """Return the fit of the model parameters of a system to observed time series.
 
@@ -996,6 +980,10 @@ def calibrate(
             `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor of the runs of every evaluation
             and of the predictive check.
 
+        verbose:
+            The level of the messages of the `skcomplex` logger during the call, 0 for warnings only, 1 for progress,
+            and 2 for details.
+
     Returns:
         result:
             The fitted system, the estimates, and the scores of the fit.
@@ -1022,75 +1010,77 @@ def calibrate(
         >>> round(calibrate(LogisticGrowthSystem(), data, {'r': (0.1, 2.0)}).estimates['r'], 2)
         0.5
     """
-    _check_experiment(calibrate, _check_source(system))
-    _check_settings(method, loss, data, bounds, replicates)
-    settings = get_method_params('calibrate', method, method_params, METHOD_PARAMS)
-    for name in COUNTS:
-        if name in settings:
-            _check_count(name, settings[name])
-    metrics = _check_scoring(scoring)
-    check_executor(executor)
-    priors = _check_priors(bounds)
-    *seeds, method_seed, predictive_seed = get_seeds(random_state, replicates + 2)
-    objective = _CalibrationObjective(
-        system,
-        _series_of(data),
-        priors,
-        seeds=seeds,
-        dt=dt,
-        random_state=random_state,
-        recorded=data if loss == 'events' and isinstance(data, TrajectoryResult) else None,
-        summary=settings.get('summary'),
-        executor=executor,
-    )
-    if method == 'variational':
-        _check_differentiable(objective)
-    if method in {'mcmc', 'variational'}:
-        for name, prior in priors.items():
-            _numpyro_prior(name, prior)
-    if method in {'abc_smc', 'mcmc', 'variational'}:
-        if method == 'abc_smc':
-            samples, weights, diagnostics = _fit_abc(
-                objective,
-                settings['n_samples'],
-                settings['max_simulations'],
-                method_seed,
-            )
-            success = True
-        elif method == 'mcmc':
-            samples, diagnostics, success = _fit_mcmc(
-                objective,
-                loss,
-                settings['n_samples'],
-                settings['n_chains'],
-                method_seed,
-            )
-            weights = np.full(len(samples), 1 / len(samples))
-        else:
-            samples, diagnostics, success = _fit_variational(
-                objective,
-                loss,
-                settings['n_samples'],
-                settings['n_steps'],
-                method_seed,
-            )
-            weights = np.full(len(samples), 1 / len(samples))
-        return _posterior_result(
-            objective,
-            loss,
-            samples,
-            weights,
-            scoring=metrics,
-            diagnostics=diagnostics,
-            success=success,
-            random_state=predictive_seed,
+    with set_verbosity(verbose):
+        _check_experiment(calibrate, _check_source(system))
+        _check_settings(method, loss, data, bounds, replicates)
+        settings = get_method_params('calibrate', method, method_params, METHOD_PARAMS)
+        for name in COUNTS:
+            if name in settings:
+                _check_count(name, settings[name])
+        metrics = get_metrics('calibrate', scoring, SCORING)
+        check_executor(executor)
+        priors = _check_priors(bounds)
+        LOGGER.info('calibrate fits %s with the method %r.', ', '.join(priors), method)
+        *seeds, method_seed, predictive_seed = get_seeds(random_state, replicates + 2)
+        objective = _CalibrationObjective(
+            system,
+            _series_of(data),
+            priors,
+            seeds=seeds,
+            dt=dt,
+            random_state=random_state,
+            recorded=data if loss == 'events' and isinstance(data, TrajectoryResult) else None,
+            summary=settings.get('summary'),
+            executor=executor,
         )
-    if method == 'global':
-        estimate = _fit_global(objective, loss, settings['n_trials'], method_seed)
-        return _result(objective, estimate, objective.get_covariance(estimate, loss), True, scoring=metrics)
-    start = np.asarray(
-        [(settings['initial'] or {}).get(name, float(prior.median())) for name, prior in priors.items()],
-        dtype=float,
-    )
-    estimate, success = _fit_local(objective, loss, start)
-    return _result(objective, estimate, objective.get_covariance(estimate, loss), success, scoring=metrics)
+        if method == 'variational':
+            _check_differentiable(objective)
+        if method in {'mcmc', 'variational'}:
+            for name, prior in priors.items():
+                _numpyro_prior(name, prior)
+        if method in {'abc_smc', 'mcmc', 'variational'}:
+            if method == 'abc_smc':
+                samples, weights, diagnostics = _fit_abc(
+                    objective,
+                    settings['n_samples'],
+                    settings['max_simulations'],
+                    method_seed,
+                )
+                success = True
+            elif method == 'mcmc':
+                samples, diagnostics, success = _fit_mcmc(
+                    objective,
+                    loss,
+                    settings['n_samples'],
+                    settings['n_chains'],
+                    method_seed,
+                )
+                weights = np.full(len(samples), 1 / len(samples))
+            else:
+                samples, diagnostics, success = _fit_variational(
+                    objective,
+                    loss,
+                    settings['n_samples'],
+                    settings['n_steps'],
+                    method_seed,
+                )
+                weights = np.full(len(samples), 1 / len(samples))
+            return _posterior_result(
+                objective,
+                loss,
+                samples,
+                weights,
+                scoring=metrics,
+                diagnostics=diagnostics,
+                success=success,
+                random_state=predictive_seed,
+            )
+        if method == 'global':
+            estimate = _fit_global(objective, loss, settings['n_trials'], method_seed)
+            return _result(objective, estimate, objective.get_covariance(estimate, loss), True, scoring=metrics)
+        start = np.asarray(
+            [(settings['initial'] or {}).get(name, float(prior.median())) for name, prior in priors.items()],
+            dtype=float,
+        )
+        estimate, success = _fit_local(objective, loss, start)
+        return _result(objective, estimate, objective.get_covariance(estimate, loss), success, scoring=metrics)

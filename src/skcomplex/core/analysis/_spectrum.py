@@ -114,7 +114,7 @@ def spectrum(
 
     See Also:
         correlation: Gives the correlation of series, of an ensemble, or of a field.
-        mode_decomposition: Fits a linear system to series and gives its modes.
+        identify: Fits a linear system to series and gives its modes.
 
     Examples:
         >>> import numpy as np

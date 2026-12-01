@@ -41,10 +41,10 @@ class SurrogateTestResult:
         surrogate_test: Returns this result.
 
     Examples:
-        >>> import numpy as np
-        >>> from skcomplex.core.analysis import bind_analysis, information, surrogate_test
-        >>> bits = np.column_stack([np.random.default_rng(0).integers(0, 2, 500)] * 3)
-        >>> measure = bind_analysis(information, kind='o-information')
+        >>> from functools import partial
+        >>> from skcomplex.core.analysis import information, surrogate_test
+        >>> bits = [[0, 0, 0], [1, 1, 1]] * 250
+        >>> measure = partial(information, kind='o-information')
         >>> surrogate_test(bits, analysis=measure, attribute='information', n_surrogates=19).surrogates.shape
         (19,)
     """
@@ -80,8 +80,8 @@ def surrogate_test(
             The trajectory, or an array with one row per sample and one column per variable.
 
         analysis:
-            The analysis of the variables, a function of an array such as one `bind_analysis` returns, applied to the
-            data and to every surrogate.
+            The analysis of the variables, a function of an array such as `partial(information, kind='o-information')`,
+            applied to the data and to every surrogate.
 
         attribute:
             The scalar field of the result of the analysis that measures the dependence, such as `'information'`.
@@ -111,10 +111,10 @@ def surrogate_test(
         correlation: Gives the correlation of series, of an ensemble, or of a field.
 
     Examples:
-        >>> import numpy as np
-        >>> from skcomplex.core.analysis import bind_analysis, information, surrogate_test
-        >>> bits = np.column_stack([np.random.default_rng(0).integers(0, 2, 500)] * 3)
-        >>> measure = bind_analysis(information, kind='o-information')
+        >>> from functools import partial
+        >>> from skcomplex.core.analysis import information, surrogate_test
+        >>> bits = [[0, 0, 0], [1, 1, 1]] * 250
+        >>> measure = partial(information, kind='o-information')
         >>> surrogate_test(bits, analysis=measure, attribute='information', n_surrogates=19, random_state=0).p_value
         0.05
     """

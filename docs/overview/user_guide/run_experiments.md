@@ -223,6 +223,11 @@ whether the runs go one after another, on threads, or on processes, which the ar
 `'serial'`, `'thread'`, or `'process'`, in the role of `n_jobs` of scikit-learn. A sweep with `replicates` greater than
 one repeats every row in the same way.
 
+Every experiment takes `verbose`, as the experiments of scikit-learn do. It sets the level of the logger `skcomplex`
+for the call and restores it afterwards: 0, the default, keeps warnings only, 1 logs progress, such as the runs done
+out of the total, and 2 logs details too. When the logger has no handler, the call adds one that writes to standard
+error, so `ensemble(system, replicates=50, verbose=1)` prints `1 of 50 calls done.` and so on as the runs finish.
+
 ## Scenarios
 
 A scenario is a named variant of a system, such as an intervention, compared with the baseline under the same random
@@ -335,9 +340,10 @@ diagram = orbit_diagram(
 diagram.periods.tolist(), [round(float(points.max() - points.min()), 1) for points in diagram.points]
 ```
 
-`periods` counts the distinct kept values, rounded to `decimals`, here one decimal, and `points` holds them. A capacity
-of 40 or 200 thousand hares settles the lynx at one value, while at 2000 thousand the lynx take 18 distinct values and
-still swing over a range of 19.3 thousand after 200 years. A richer habitat damps the cycles more slowly. The same
+`periods` holds the period of every orbit, the smallest shift after which the kept values, rounded to `decimals`,
+here one decimal, repeat in full, or 0 when they never do, and `points` holds the kept values. A capacity of 40 or 200
+thousand hares settles the lynx at one value, a period of 1, while at 2000 thousand the lynx do not repeat within the
+20 kept years, a period of 0, and still swing over a range of 19.3 thousand after 200 years. A richer habitat damps the cycles more slowly. The same
 function shows the period doubling of a map, such as the logistic map in the page [Analyse](analyse.md).
 
 ## Calibration and evaluation

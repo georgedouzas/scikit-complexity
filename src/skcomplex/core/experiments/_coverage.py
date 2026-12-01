@@ -17,7 +17,15 @@ from ..errors import ValidationError
 from ..types import Array
 from ._calibration import LOSSES, CalibrationResult, _check_priors, _series_of, calibrate
 from ._runs import _check_count, _check_source
-from ._utils import _check_experiment, build_system, check_executor, get_seeds, map_calls, simulate_system
+from ._utils import (
+    _check_experiment,
+    build_system,
+    check_executor,
+    get_seeds,
+    map_calls,
+    set_verbosity,
+    simulate_system,
+)
 from .types import Bounds, SystemSource
 
 POSTERIOR_METHODS = (CalibrationMethodKind.ABC_SMC, CalibrationMethodKind.MCMC, CalibrationMethodKind.VARIATIONAL)
@@ -89,6 +97,7 @@ def _calibrate_truth(
     method_params: Mapping[str, object] | None,
     loss: str,
     dt: float | None,
+    verbose: int,
 ) -> CalibrationResult:
     """Return the calibration of data simulated at one true parameter vector.
 
@@ -114,6 +123,7 @@ def _calibrate_truth(
         loss=loss,
         dt=dt,
         random_state=calibration_seed,
+        verbose=verbose,
     )
 
 
@@ -133,6 +143,7 @@ def posterior_coverage(
     dt: float | None = None,
     random_state: int | None = None,
     executor: str | Executor = 'serial',
+    verbose: int = 0,
 ) -> CoverageResult:
     """Return how often the intervals of a sampling calibration hold the true values.
 
@@ -185,6 +196,10 @@ def posterior_coverage(
             `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor that runs the calibrations. MCMC
             and variational calibration run numpyro, whose effect handlers are global, so they do not run on threads.
 
+        verbose:
+            The level of the messages of the `skcomplex` logger during the call, 0 for warnings only, 1 for progress,
+            and 2 for details.
+
     Returns:
         result:
             The coverage by level and parameter, the ranks, the true values, and the calibrations.
@@ -208,54 +223,58 @@ def posterior_coverage(
         >>> result.ranks['r'].shape
         (3,)
     """
-    source = _check_source(system)
-    _check_experiment(posterior_coverage, source)
-    if method not in POSTERIOR_METHODS:
-        error_msg = f'Posterior coverage calibrates by a posterior method. Use one of {", ".join(POSTERIOR_METHODS)}.'
-        raise ValidationError(error_msg)
-    if loss not in LOSSES[method] or loss == 'events':
-        allowed = ', '.join(item for item in LOSSES[method] if item != 'events')
-        error_msg = f'Posterior coverage with the method {method!r} takes the losses {allowed}.'
-        raise ValidationError(error_msg)
-    _check_count('n', n)
-    checked = tuple(float(level) for level in levels)
-    if not checked or any(not 0 < level < 1 for level in checked):
-        error_msg = f'The levels of posterior coverage must lie between 0 and 1, not {tuple(levels)!r}.'
-        raise ValidationError(error_msg)
-    check_executor(executor)
-    if (executor == 'thread' or isinstance(executor, ThreadPoolExecutor)) and method != 'abc_smc':
-        error_msg = (
-            f'The method {method!r} runs numpyro, whose effect handlers are global, so it cannot run on threads. Use '
-            "executor='process' or executor='serial'."
+    with set_verbosity(verbose):
+        source = _check_source(system)
+        _check_experiment(posterior_coverage, source)
+        if method not in POSTERIOR_METHODS:
+            error_msg = (
+                f'Posterior coverage calibrates by a posterior method. Use one of {", ".join(POSTERIOR_METHODS)}.'
+            )
+            raise ValidationError(error_msg)
+        if loss not in LOSSES[method] or loss == 'events':
+            allowed = ', '.join(item for item in LOSSES[method] if item != 'events')
+            error_msg = f'Posterior coverage with the method {method!r} takes the losses {allowed}.'
+            raise ValidationError(error_msg)
+        _check_count('n', n)
+        checked = tuple(float(level) for level in levels)
+        if not checked or any(not 0 < level < 1 for level in checked):
+            error_msg = f'The levels of posterior coverage must lie between 0 and 1, not {tuple(levels)!r}.'
+            raise ValidationError(error_msg)
+        check_executor(executor)
+        if (executor == 'thread' or isinstance(executor, ThreadPoolExecutor)) and method != 'abc_smc':
+            error_msg = (
+                f'The method {method!r} runs numpyro, whose effect handlers are global, so it cannot run on threads. '
+                "Use executor='process' or executor='serial'."
+            )
+            raise ValidationError(error_msg)
+        priors = _check_priors(bounds)
+        rng = np.random.default_rng(random_state)
+        draws = {name: np.asarray(prior.rvs(size=n, random_state=rng), dtype=float) for name, prior in priors.items()}
+        truths = [{name: float(values[index]) for name, values in draws.items()} for index in range(n)]
+        seeds = get_seeds(random_state, n)
+        task = functools.partial(
+            _calibrate_truth,
+            source=source,
+            bounds=bounds,
+            times=np.asarray(times, dtype=float),
+            paths=paths,
+            noise=noise,
+            method=method,
+            method_params=method_params,
+            loss=loss,
+            dt=dt,
+            verbose=verbose,
         )
-        raise ValidationError(error_msg)
-    priors = _check_priors(bounds)
-    rng = np.random.default_rng(random_state)
-    draws = {name: np.asarray(prior.rvs(size=n, random_state=rng), dtype=float) for name, prior in priors.items()}
-    truths = [{name: float(values[index]) for name, values in draws.items()} for index in range(n)]
-    seeds = get_seeds(random_state, n)
-    task = functools.partial(
-        _calibrate_truth,
-        source=source,
-        bounds=bounds,
-        times=np.asarray(times, dtype=float),
-        paths=paths,
-        noise=noise,
-        method=method,
-        method_params=method_params,
-        loss=loss,
-        dt=dt,
-    )
-    results = tuple(map_calls(task, list(zip(truths, seeds, strict=True)), executor))
-    coverage: dict[float, dict[str, float]] = {level: {} for level in checked}
-    ranks: dict[str, Array] = {}
-    for name in priors:
-        pairs = [((result.samples or {})[name], np.asarray(result.weights)) for result in results]
-        values = [truth[name] for truth in truths]
-        below = [np.sum(weights[samples < value]) for (samples, weights), value in zip(pairs, values, strict=True)]
-        ranks[name] = np.asarray(below) / np.asarray([np.sum(weights) for _, weights in pairs])
-        for level in checked:
-            intervals = [_interval(samples, weights, level) for samples, weights in pairs]
-            inside = [low <= value <= high for (low, high), value in zip(intervals, values, strict=True)]
-            coverage[level][name] = float(np.mean(inside))
-    return CoverageResult(checked, coverage, ranks, draws, results)
+        results = tuple(map_calls(task, list(zip(truths, seeds, strict=True)), executor))
+        coverage: dict[float, dict[str, float]] = {level: {} for level in checked}
+        ranks: dict[str, Array] = {}
+        for name in priors:
+            pairs = [((result.samples or {})[name], np.asarray(result.weights)) for result in results]
+            values = [truth[name] for truth in truths]
+            below = [np.sum(weights[samples < value]) for (samples, weights), value in zip(pairs, values, strict=True)]
+            ranks[name] = np.asarray(below) / np.asarray([np.sum(weights) for _, weights in pairs])
+            for level in checked:
+                intervals = [_interval(samples, weights, level) for samples, weights in pairs]
+                inside = [low <= value <= high for (low, high), value in zip(intervals, values, strict=True)]
+                coverage[level][name] = float(np.mean(inside))
+        return CoverageResult(checked, coverage, ranks, draws, results)

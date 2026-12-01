@@ -20,7 +20,7 @@ from ..errors import TagError
 from ._alignment import alignment
 from ._autocatalytic import autocatalytic_sets
 from ._automata import automaton
-from ._base import SERIES_DIMENSIONS, _composite, _get_data_kinds, _get_source_tags, bind_analysis
+from ._base import SERIES_DIMENSIONS, _composite, _get_data_kinds, _get_source_tags
 from ._cell_complex import cell_complex
 from ._clusters import clusters
 from ._coarse_grain import coarse_grain
@@ -50,7 +50,6 @@ from ._local_information import local_information
 from ._loops import loops
 from ._lyapunov import lyapunov
 from ._markov import markov
-from ._mode_decomposition import mode_decomposition
 from ._motifs import motifs
 from ._neighbors import neighbors
 from ._networks import network_measures
@@ -58,20 +57,18 @@ from ._partial_information import partial_information
 from ._passage import passage
 from ._recurrence import recurrence
 from ._renormalization import renormalization
-from ._reservoirs import reservoir
 from ._rolling import rolling
 from ._scaling import scaling
 from ._sections import section
 from ._shape import chain_shape
 from ._signatures import signatures
-from ._sparse_identification import sparse_identification
 from ._spectrum import spectrum
 from ._stability import stability
 from ._surrogates import surrogate_test
 from ._symbolic import symbolic
 from .types import DataSource
 
-ANALYSES = (
+ANALYSES: tuple[Callable[..., object], ...] = (
     alignment,
     autocatalytic_sets,
     automaton,
@@ -105,7 +102,6 @@ ANALYSES = (
     loops,
     lyapunov,
     markov,
-    mode_decomposition,
     motifs,
     neighbors,
     network_measures,
@@ -113,12 +109,10 @@ ANALYSES = (
     passage,
     recurrence,
     renormalization,
-    reservoir,
     rolling,
     scaling,
     section,
     signatures,
-    sparse_identification,
     spectrum,
     stability,
     surrogate_test,
@@ -182,7 +176,6 @@ def applicable_analyses(source: DataSource) -> ApplicableAnalysesResult:
 
     See Also:
         get_tags: Returns the tags an analysis carries.
-        bind_analysis: Fixes the settings of an analysis.
 
     Examples:
         >>> import numpy as np
@@ -207,9 +200,9 @@ def applicable_analyses(source: DataSource) -> ApplicableAnalysesResult:
         if needs is None or (tags is not None and not _fits(function, tags)):
             continue
         if family is not None and any(parameter.name == 'kind' for parameter in parameters):
-            bound = [(bind_analysis(function, kind=kind), needs.get_data(kind)) for kind in family]
+            bound = [(partial(function, kind=kind), needs.get_data(kind)) for kind in family]
         else:
-            bound = [(bind_analysis(function), needs.data)]
+            bound = [(partial(function), needs.data)]
         for analysis, data in bound:
             if data in analyses:
                 analyses[data].append(analysis)

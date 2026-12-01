@@ -20,7 +20,6 @@ from scipy.optimize import lsq_linear
 from sklearn.base import TransformerMixin
 from sklearn.preprocessing import PolynomialFeatures
 
-from ....core.analysis import ModeDecompositionResult, mode_decomposition
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw, UpdateLaw
@@ -28,6 +27,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.runtime import TrajectoryResult
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
+from ....core.experiments import identify
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Call, Observable, Role
 
@@ -252,7 +252,9 @@ class _PredictiveProblem:
 
     def __init__(
         self,
-        surrogate: ModeDecompositionResult,
+        operator: Array,
+        input_matrix: Array,
+        dictionary: TransformerMixin | None,
         *,
         output: int,
         horizon: int,
@@ -260,7 +262,9 @@ class _PredictiveProblem:
         step: float,
         reference: Callable[[float], float],
     ) -> None:
-        self.surrogate = surrogate
+        self.operator = operator
+        self.input_matrix = input_matrix
+        self.dictionary = dictionary
         self.output = output
         self.horizon = horizon
         self.weight = weight
@@ -276,7 +280,7 @@ class _PredictiveProblem:
             problem:
                 The problem.
         """
-        operator, input_matrix = self.surrogate.operator, self.surrogate.input_matrix
+        operator, input_matrix = self.operator, self.input_matrix
         readout = np.eye(len(operator))[self.output]
         free = np.zeros((self.horizon, len(operator)))
         forced = np.zeros((self.horizon, self.horizon))
@@ -306,7 +310,7 @@ class _PredictiveProblem:
                 The first input, between -1 and 1.
         """
         lifted = np.asarray(states, dtype=float)[None, :]
-        dictionary = self.surrogate.dictionary
+        dictionary = self.dictionary
         current = lifted[0] if dictionary is None else np.asarray(dictionary.transform(lifted), dtype=float)[0]
         goals = np.asarray([self.reference((t + index + 1) * self.step) for index in range(self.horizon)])
         problem = np.vstack([self.forced_, math.sqrt(self.weight) * np.eye(self.horizon)])
@@ -374,12 +378,12 @@ class KoopmanModelPredictiveControlSystem(BaseSystem):
     """A plant that a discrete-time controller steers with model predictive control.
 
     The control runs on a fitted surrogate. The system runs the plant under a random binary input at the limits of its
-    range, drawn every sample, and fits `mode_decomposition` with the input to the runs. The controller lifts the states
-    with the dictionary, condenses the quadratic tracking cost over the horizon with the matrices of the surrogate,
-    solves the bounded least squares problem with `scipy.optimize.lsq_linear`, and sets the input to the first value of
-    the solution. The controller updates the input, so the nested system `controller` steps once per unit of time,
-    and the rates of the nested system `plant` run in continuous time between the steps, holding the input. The
-    plants are those of figure 6.6 of the review of Brunton et al.: the forced Duffing oscillator
+    range, drawn every sample, and identifies a linear system with the input from the runs by `identify(method='dmd')`.
+    The controller lifts the states with the dictionary, condenses the quadratic tracking cost over the horizon with the
+    matrices of the surrogate, solves the bounded least squares problem with `scipy.optimize.lsq_linear`, and sets the
+    input to the first value of the solution. The controller updates the input, so the nested system `controller` steps
+    once per unit of time, and the rates of the nested system `plant` run in continuous time between the steps, holding
+    the input. The plants are those of figure 6.6 of the review of Brunton et al.: the forced Duffing oscillator
     `x'' = a x + b x^3 + d x' + f cos(w t) + (3 + cos(x)) u`, the Van der Pol oscillator
     `x'' = -x - mu (x^2 - 1) x' + u`, and the bilinear DC motor, whose second variable is the output that tracks the
     reference. The motor reads four times the input, as Korda and Mezić scale it. One time unit of the system is one
@@ -490,17 +494,19 @@ class KoopmanModelPredictiveControlSystem(BaseSystem):
     def _fit_problem(self, case: _PlantCase) -> _PredictiveProblem:
         """Return the tracking problem of the plant on the surrogate fitted to its training runs."""
         rng = np.random.default_rng(self.random_state)
-        surrogate = mode_decomposition(
+        dictionary = PolynomialFeatures(3, include_bias=False) if self.dictionary is None else self.dictionary
+        surrogate = identify(
             [self._run_training(case, rng) for _ in range(self.n_runs)],
+            method='dmd',
+            method_params={'dictionary': dictionary, 'inputs': ['input.u']},
             variables=['plant.x', 'plant.y'],
-            inputs=['input.u'],
-            dictionary=PolynomialFeatures(3, include_bias=False) if self.dictionary is None else self.dictionary,
             validation=0.0,
         )
-        output = surrogate.labels.index('plant.y')
         return _PredictiveProblem(
-            surrogate,
-            output=output,
+            surrogate['operator'],
+            surrogate['input_matrix'],
+            surrogate['dictionary'],
+            output=surrogate['labels'].index('plant.y'),
             horizon=case.horizon,
             weight=case.weight * case.limit**2,
             step=case.step,

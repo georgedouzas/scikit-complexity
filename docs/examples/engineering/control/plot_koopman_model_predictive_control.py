@@ -7,8 +7,9 @@ bounded least-squares problem at every sample. The primary view shows the forced
 """
 
 # %%
-# The factory fits `mode_decomposition(runs, dictionary=PolynomialFeatures(3), inputs=['input.u'])` to 100 runs of
-# 1000 samples each under a random binary input, as the review of Brunton et al. does. The system then nests the
+# The factory identifies a linear system by `identify(runs, method='dmd')`, with the dictionary `PolynomialFeatures(3)`
+# and the input `input.u`, from 100 runs of 1000 samples each under a random binary input, as the review of Brunton
+# et al. does. The system then nests the
 # controller, whose update steps once per sample, and the plant, whose rates run in continuous time, and
 # `CoSimulationSolver` holds the input between samples. One time unit of a run is one sample, 0.1 time units of the
 # Duffing oscillator.

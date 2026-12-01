@@ -3,10 +3,8 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-import inspect
 from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
-from functools import partial
 from typing import Any
 
 import networkx as nx
@@ -24,11 +22,10 @@ from ..engine.runtime._utils import compile_problem
 from ..enums import DataKind, DomainKind, FormKind
 from ..errors import AnalysisError, ValidationError
 from ..types import Array
-from .types import DataSource, Run, Runs
+from .types import DataSource
 
 SERIES_DIMENSIONS = 1
 SNAPSHOT_DIMENSIONS = 2
-RUNS_DIMENSIONS = 3
 STEP_TOLERANCE = 1e-6
 KIND_ORDER = (DataKind.AGENTS, DataKind.FIELD, DataKind.NETWORK, DataKind.PATH, DataKind.SERIES)
 
@@ -51,26 +48,6 @@ class _Series:
     times: Array
     values: Array
     labels: list[str]
-
-
-@dataclass(frozen=True)
-class _Samples:
-    """Uniformly sampled series that a surrogate is fitted to.
-
-    Args:
-        series:
-            The values of every series, one row per sample and one column per variable.
-
-        labels:
-            The name of every variable.
-
-        dt:
-            The time between consecutive samples.
-    """
-
-    series: list[Array]
-    labels: list[str]
-    dt: float
 
 
 @dataclass(frozen=True)
@@ -137,52 +114,6 @@ class _Snapshots:
     box: Array | None = None
     periodic: bool = False
     phases: Array | None = None
-
-
-def bind_analysis[ResultT](analysis: Callable[..., ResultT], **settings: object) -> partial[ResultT]:
-    """Return an analysis with fixed settings, in the role of `make_scorer`.
-
-    It fixes the settings of an analysis so the result takes the source alone, such as
-    `bind_analysis(rolling, kind='variance', window=3)`, which an experiment applies to every run and names after the
-    function. The bound analysis keeps the function in `func` and the settings in `keywords`, so it travels to other
-    processes. It measures the variance before the collapse of a fishery, the entropy of every run of a market, and the
-    peak of every run of an epidemic.
-
-    Read more in the user guide, under Analyse.
-
-    Args:
-        analysis:
-            The analysis function, such as `entropy`.
-
-        **settings:
-            The settings of the analysis by name, as its keyword arguments take them.
-
-    Returns:
-        bound:
-            The callable that applies the analysis with the settings to a source and returns its result.
-
-    Raises:
-        AnalysisError:
-            The analysis is not callable, or it takes no setting of a given name.
-
-    See Also:
-        sweep: Runs a system over values and applies bound analyses to every run.
-
-    Examples:
-        >>> from skcomplex.core.analysis import bind_analysis, rolling
-        >>> variance = bind_analysis(rolling, kind='variance', window=3)
-        >>> variance([0.0, 1.0, 0.0, 1.0]).statistic.round(2).tolist()
-        [[nan, nan, 0.22, 0.22]]
-    """
-    if not callable(analysis):
-        error_msg = f'An analysis is a function of a source, not {analysis!r}.'
-        raise AnalysisError(error_msg)
-    try:
-        inspect.signature(analysis).bind_partial(None, **settings)
-    except TypeError as error:
-        error_msg = f'{getattr(analysis, "__name__", analysis)!r} does not take these settings: {error}.'
-        raise AnalysisError(error_msg) from error
-    return partial(analysis, **settings)
 
 
 def _get_source_tags(source: object) -> Tags | None:
@@ -924,40 +855,6 @@ def _read_real(values: npt.ArrayLike, argument: str) -> npt.NDArray[np.float64]:
     return np.asarray(array, dtype=float)
 
 
-def _runs_of(source: Runs) -> list[Run]:
-    """Return the runs of a source.
-
-    They are a list of trajectories or arrays, the first axis of a 3-D array, or the source itself.
-
-    Args:
-        source:
-            A trajectory, an array with one row per sample, or several runs as a list or a 3-D array.
-
-    Returns:
-        runs:
-            The runs.
-
-    Raises:
-        AnalysisError:
-            The source is a system, a graph, or a network snapshot, which have no samples.
-    """
-    if isinstance(source, TrajectoryResult):
-        return [source]
-    if isinstance(source, CompositeSystem | NetworkSnapshotResult | nx.Graph):
-        error_msg = f'Runs are read from trajectories or arrays, not from {type(source).__name__}.'
-        raise AnalysisError(error_msg)
-    if isinstance(source, list):
-        if all(isinstance(item, TrajectoryResult | np.ndarray) for item in source):
-            return list(source)
-        if any(isinstance(item, TrajectoryResult) for item in source):
-            error_msg = 'A list of runs holds trajectories or arrays, not nested lists beside trajectories.'
-            raise AnalysisError(error_msg)
-        array = np.asarray([np.asarray(item) for item in source if not isinstance(item, TrajectoryResult)])
-    else:
-        array = np.asarray(source)
-    return list(np.asarray(array, dtype=np.float64)) if array.ndim == RUNS_DIMENSIONS else [array]
-
-
 def _step_of(series: _Series) -> float:
     """Return the time between the samples of a series.
 
@@ -971,50 +868,3 @@ def _step_of(series: _Series) -> float:
         )
         raise AnalysisError(error_msg)
     return float(steps[0])
-
-
-def _read_samples(
-    source: Runs,
-    variables: Sequence[str] | None,
-    dt: float,
-) -> _Samples:
-    """Return the uniformly sampled series of the runs of a source.
-
-    The series have common variables and step.
-
-    Args:
-        source:
-            A trajectory, an array with one row per sample, or several runs as a list or a 3-D array.
-
-        variables:
-            The variables of trajectories, or `None` for every scalar state or observable.
-
-        dt:
-            The time between the rows of an array.
-
-    Returns:
-        samples:
-            The values of every series, the names of the variables, and the step.
-
-    Raises:
-        AnalysisError:
-            No run is given, or the runs differ in variables or step, or are not uniformly sampled.
-    """
-    found = []
-    for run in _runs_of(source):
-        series = _read_series(run, variables)
-        found.append(
-            series if isinstance(run, TrajectoryResult) else _Series(series.times * dt, series.values, series.labels),
-        )
-    if not found:
-        error_msg = 'No series is given. Pass a trajectory, an array, or a list of them.'
-        raise AnalysisError(error_msg)
-    steps = [_step_of(series) for series in found]
-    labels = found[0].labels
-    if any(series.labels != labels for series in found) or not np.allclose(steps, steps[0], rtol=STEP_TOLERANCE):
-        error_msg = (
-            f'The series have the variables {[series.labels for series in found]} and the steps {steps}. Give '
-            'series of the same variables sampled at the same step.'
-        )
-        raise AnalysisError(error_msg)
-    return _Samples([np.asarray(series.values, dtype=float) for series in found], list(labels), steps[0])

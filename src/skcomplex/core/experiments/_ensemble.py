@@ -8,7 +8,7 @@ from typing import Any
 
 from .._tags import ExperimentTags, Tags, carry_tags
 from ._runs import _check_source, _run_experiment, _Scenario
-from ._utils import _check_experiment
+from ._utils import _check_experiment, set_verbosity
 from .types import Scoring, SystemSource
 
 
@@ -22,6 +22,7 @@ def ensemble(
     dt: float | None = None,
     random_state: int | None = None,
     executor: str | Executor = 'serial',
+    verbose: int = 0,
 ) -> dict[str, Any]:
     """Return the runs of a system with independent seeds.
 
@@ -59,6 +60,10 @@ def ensemble(
         executor:
             `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor, in the role of `n_jobs`.
 
+        verbose:
+            The level of the messages of the `skcomplex` logger during the call, 0 for warnings only, 1 for progress,
+            and 2 for details.
+
     Returns:
         result:
             A dict with one entry per run in every value, as `cross_validate` returns: `params`, `scenario`,
@@ -85,15 +90,16 @@ def ensemble(
         >>> result['replicate'].tolist()
         [0, 1, 2]
     """
-    _check_experiment(ensemble, _check_source(system))
-    return _run_experiment(
-        system,
-        [{}],
-        [_Scenario()],
-        replicates,
-        scoring=scoring,
-        until=until,
-        dt=dt,
-        random_state=random_state,
-        executor=executor,
-    )
+    with set_verbosity(verbose):
+        _check_experiment(ensemble, _check_source(system))
+        return _run_experiment(
+            system,
+            [{}],
+            [_Scenario()],
+            replicates,
+            scoring=scoring,
+            until=until,
+            dt=dt,
+            random_state=random_state,
+            executor=executor,
+        )

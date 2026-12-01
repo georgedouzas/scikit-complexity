@@ -121,3 +121,12 @@ def test_sweep_of_a_ready_made_system_by_model_parameter_and_path():
     by_parameter = sweep(HenonMapSystem(), {'a': [1.2, 1.4]}, until=20, scoring={'x': map_series})
     by_path = sweep(HenonMapSystem(), {'henon.a': [1.2, 1.4]}, until=20, scoring={'x': map_series})
     np.testing.assert_allclose(by_parameter['score_x'], by_path['score_x'], atol=1e-12)
+
+
+def test_verbose_sweep_logs_its_runs_and_a_quiet_one_logs_nothing(caplog):
+    """Test that `verbose=1` logs every run done out of the total and the default logs nothing."""
+    with caplog.at_level('INFO', logger='skcomplex'):
+        sweep(LogisticGrowthSystem(), {'r': [0.5, 1.0]}, until=1)
+    assert not caplog.records
+    sweep(LogisticGrowthSystem(), {'r': [0.5, 1.0]}, until=1, verbose=1)
+    assert [record.getMessage() for record in caplog.records] == ['1 of 2 calls done.', '2 of 2 calls done.']

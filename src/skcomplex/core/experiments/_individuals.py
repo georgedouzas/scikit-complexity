@@ -17,7 +17,7 @@ from ..errors import ValidationError
 from ..systems import BaseSystem
 from ._calibration import CalibrationResult, calibrate
 from ._runs import _check_source
-from ._utils import _check_experiment, build_system, get_seeds, map_calls
+from ._utils import _check_experiment, build_system, get_seeds, map_calls, set_verbosity
 from .types import Bounds, SystemSource
 
 type Data = Mapping[str, tuple[npt.ArrayLike, npt.ArrayLike]]
@@ -70,6 +70,7 @@ def calibrate_individuals(
     dt: float | None = None,
     random_state: int | None = None,
     executor: str | Executor = 'serial',
+    verbose: int = 0,
 ) -> IndividualCalibrationResult:
     """Return the fit of the model parameters of a system to each individual's data.
 
@@ -115,6 +116,10 @@ def calibrate_individuals(
         executor:
             `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor that runs the calibrations.
 
+        verbose:
+            The level of the messages of the `skcomplex` logger during the call, 0 for warnings only, 1 for progress,
+            and 2 for details.
+
     Returns:
         result:
             The calibration of every individual and the table of their estimates.
@@ -138,49 +143,51 @@ def calibrate_individuals(
         >>> calibrate_individuals(LogisticGrowthSystem(), data, {'r': (0.1, 2.0)}).estimates['r'].round(2).to_dict()
         {'a': 0.4, 'b': 0.7}
     """
-    source = _check_source(system)
-    _check_experiment(calibrate_individuals, source)
-    if not data:
-        error_msg = 'Calibrating individuals needs the data of at least one individual.'
-        raise ValidationError(error_msg)
-    known = known or {}
-    for individual, values in known.items():
-        if individual not in data:
-            error_msg = f'The individual {individual!r} has known parameters but no data.'
+    with set_verbosity(verbose):
+        source = _check_source(system)
+        _check_experiment(calibrate_individuals, source)
+        if not data:
+            error_msg = 'Calibrating individuals needs the data of at least one individual.'
             raise ValidationError(error_msg)
-        fitted = sorted(set(values) & set(bounds))
-        if fitted:
-            error_msg = (
-                f'The parameter {", ".join(fitted)} of the individual {individual!r} is both known and fitted. Remove '
-                'it from `known` or from `bounds`.'
+        known = known or {}
+        for individual, values in known.items():
+            if individual not in data:
+                error_msg = f'The individual {individual!r} has known parameters but no data.'
+                raise ValidationError(error_msg)
+            fitted = sorted(set(values) & set(bounds))
+            if fitted:
+                error_msg = (
+                    f'The parameter {", ".join(fitted)} of the individual {individual!r} is both known and fitted. '
+                    'Remove it from `known` or from `bounds`.'
+                )
+                raise ValidationError(error_msg)
+        sources: list[SystemSource] = []
+        for individual in data:
+            values = dict(known.get(individual, {}))
+            if isinstance(source, BaseSystem):
+                sources.append(build_system(source, values))
+            else:
+                sources.append(functools.partial(source, **values))
+        seeds = get_seeds(random_state, len(data))
+        fits = [
+            functools.partial(
+                calibrate,
+                individual_source,
+                individual_data,
+                bounds,
+                method=method,
+                method_params=method_params,
+                loss=loss,
+                replicates=replicates,
+                dt=dt,
+                random_state=seed,
+                verbose=verbose,
             )
-            raise ValidationError(error_msg)
-    sources: list[SystemSource] = []
-    for individual in data:
-        values = dict(known.get(individual, {}))
-        if isinstance(source, BaseSystem):
-            sources.append(build_system(source, values))
-        else:
-            sources.append(functools.partial(source, **values))
-    seeds = get_seeds(random_state, len(data))
-    fits = [
-        functools.partial(
-            calibrate,
-            individual_source,
-            individual_data,
-            bounds,
-            method=method,
-            method_params=method_params,
-            loss=loss,
-            replicates=replicates,
-            dt=dt,
-            random_state=seed,
+            for individual_source, individual_data, seed in zip(sources, data.values(), seeds, strict=True)
+        ]
+        calibrations = dict(zip(data, map_calls(operator.call, fits, executor), strict=True))
+        table = pd.DataFrame(
+            [result.estimates for result in calibrations.values()],
+            index=pd.Index(list(calibrations), name='individual'),
         )
-        for individual_source, individual_data, seed in zip(sources, data.values(), seeds, strict=True)
-    ]
-    calibrations = dict(zip(data, map_calls(operator.call, fits, executor), strict=True))
-    table = pd.DataFrame(
-        [result.estimates for result in calibrations.values()],
-        index=pd.Index(list(calibrations), name='individual'),
-    )
-    return IndividualCalibrationResult(calibrations, table)
+        return IndividualCalibrationResult(calibrations, table)

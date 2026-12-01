@@ -741,7 +741,7 @@ def _analysis_functions() -> list[Callable[..., object]]:
 
     The binding of settings is left out.
     """
-    named = [getattr(analysis, name) for name in analysis.__all__ if name != 'bind_analysis']
+    named = [getattr(analysis, name) for name in analysis.__all__]
     return sorted((item for item in named if inspect.isfunction(item)), key=lambda item: item.__name__)
 
 

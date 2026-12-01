@@ -3,9 +3,11 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Mapping, Sequence
+import logging
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from concurrent.futures import Executor, ProcessPoolExecutor, ThreadPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
+from contextlib import contextmanager
 from typing import Any
 
 import numpy as np
@@ -19,7 +21,10 @@ from ..engine.solvers import BaseSolver
 from ..enums import ExecutorKind
 from ..errors import ExperimentError, ValidationError
 from ..systems import BaseSystem
-from .types import SystemSource
+from .types import Metric, SystemSource
+
+LOGGER = logging.getLogger('skcomplex')
+LEVELS = (logging.WARNING, logging.INFO, logging.DEBUG)
 
 
 def build_system(
@@ -150,12 +155,14 @@ def map_calls[Argument, Value](
     function: Callable[[Argument], Value],
     arguments: Sequence[Argument],
     executor: str | Executor,
+    *,
+    level: int = logging.INFO,
 ) -> list[Value]:
     """Return the values of a function at every argument, run on an executor.
 
     Every experiment runs its runs and fits through it, one after the other, on threads, or on processes, in the role
     of `n_jobs` of scikit-learn. The values keep the order of the arguments, such as the runs of an epidemic over its
-    rates of infection.
+    rates of infection, and the `skcomplex` logger counts the calls done out of the total as they finish.
 
     Read more in the user guide, under Run experiments.
 
@@ -168,6 +175,9 @@ def map_calls[Argument, Value](
 
         executor:
             `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor.
+
+        level:
+            The logging level of the count of calls done, such as `logging.DEBUG` for the many small calls of a fit.
 
     Returns:
         values:
@@ -182,6 +192,7 @@ def map_calls[Argument, Value](
 
     See Also:
         check_executor: Checks the executor first.
+        set_verbosity: Sets the level of the logger for an experiment.
 
     Examples:
         >>> from skcomplex.core.experiments._utils import map_calls
@@ -189,13 +200,19 @@ def map_calls[Argument, Value](
         [1, 2]
     """
     check_executor(executor)
+    values: list[Value] = []
     if executor == 'serial':
-        return [function(argument) for argument in arguments]
+        for argument in arguments:
+            values.append(function(argument))
+            LOGGER.log(level, '%d of %d calls done.', len(values), len(arguments))
+        return values
     pool = executor if isinstance(executor, Executor) else None
     if pool is None:
         pool = ThreadPoolExecutor() if executor == 'thread' else ProcessPoolExecutor()
     try:
-        return list(pool.map(function, arguments))
+        for value in pool.map(function, arguments):
+            values.append(value)
+            LOGGER.log(level, '%d of %d calls done.', len(values), len(arguments))
     except BrokenProcessPool as error:
         error_msg = (
             'The worker processes of the experiment stopped before finishing their tasks. On macOS and Windows every '
@@ -206,6 +223,55 @@ def map_calls[Argument, Value](
     finally:
         if not isinstance(executor, Executor):
             pool.shutdown()
+    return values
+
+
+@contextmanager
+def set_verbosity(verbose: int) -> Iterator[None]:
+    """Set the level of the `skcomplex` logger for an experiment, then restore it.
+
+    It reads `verbose` as the experiments of scikit-learn do: 0 keeps warnings only, 1 shows progress, such as the runs
+    of a sweep done out of the total, and 2 or more shows details too. When the logger has no handler, it adds one
+    that writes to standard error for the call. Every experiment runs inside it, for an epidemic or a market alike.
+
+    Read more in the user guide, under Run experiments.
+
+    Args:
+        verbose:
+            The level of the messages, a nonnegative integer.
+
+    Yields:
+        nothing:
+            Nothing, the logger keeps the level while the block runs.
+
+    Raises:
+        ValidationError:
+            The level is not a nonnegative integer.
+
+    See Also:
+        map_calls: Logs the calls done out of the total.
+
+    Examples:
+        >>> import logging
+        >>> from skcomplex.core.experiments._utils import set_verbosity
+        >>> with set_verbosity(1):
+        ...     logging.getLogger('skcomplex').level == logging.INFO
+        True
+    """
+    if isinstance(verbose, bool) or not isinstance(verbose, int | np.integer) or verbose < 0:
+        error_msg = f'verbose = {verbose!r} must be a nonnegative integer.'
+        raise ValidationError(error_msg)
+    level = LOGGER.level
+    handler = logging.StreamHandler() if verbose and not LOGGER.handlers else None
+    LOGGER.setLevel(LEVELS[min(int(verbose), len(LEVELS) - 1)])
+    if handler is not None:
+        LOGGER.addHandler(handler)
+    try:
+        yield
+    finally:
+        LOGGER.setLevel(level)
+        if handler is not None:
+            LOGGER.removeHandler(handler)
 
 
 def check_executor(executor: object) -> None:
@@ -292,6 +358,59 @@ def get_method_params(
         )
         raise ValidationError(error_msg)
     return {**defaults[method], **given}
+
+
+def get_metrics(
+    experiment: str,
+    scoring: Mapping[str, Metric] | None,
+    defaults: Mapping[str, Metric],
+) -> Mapping[str, Metric]:
+    """Return the metrics of an experiment by name, after checking them.
+
+    A metric is a function of the observed and the predicted values, such as `r2_score` of scikit-learn, and `scoring`
+    names every metric, as `scoring` of `cross_validate` does. The experiments that fit a system read them, such as a
+    calibration of an epidemic to case counts or the identification of a flow from its series.
+
+    Read more in the user guide, under Calibrate.
+
+    Args:
+        experiment:
+            The name of the experiment, which the messages name.
+
+        scoring:
+            The metrics by name, or `None` for the defaults.
+
+        defaults:
+            The default metrics by name.
+
+    Returns:
+        metrics:
+            The metrics by name.
+
+    Raises:
+        ValidationError:
+            The scoring is no dict of functions by name.
+
+    See Also:
+        get_method_params: Returns the settings of a method of an experiment.
+
+    Examples:
+        >>> from sklearn.metrics import r2_score
+        >>> from skcomplex.core.experiments._utils import get_metrics
+        >>> list(get_metrics('calibrate', None, {'r2': r2_score}))
+        ['r2']
+    """
+    if scoring is None:
+        return defaults
+    if not isinstance(scoring, Mapping) or not all(
+        isinstance(name, str) and callable(metric) for name, metric in scoring.items()
+    ):
+        error_msg = (
+            f'{experiment} has scoring={scoring!r}. It takes a dict of metrics by name, functions of the observed and '
+            f'the predicted values such as `sklearn.metrics.r2_score`, or `None` for {", ".join(defaults)}.'
+        )
+        raise ValidationError(error_msg)
+    return scoring
 
 
 def get_problem(system: BaseSystem) -> BaseProblem:

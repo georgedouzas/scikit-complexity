@@ -201,7 +201,7 @@ system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024,
 times = np.arange(21.0)
 data = {'prey.x': (times, hares), 'predators.x': (times, lynx)}
 bounds = {'r': (0.3, 0.9), 'a': (0.01, 0.05), 'b': (0.01, 0.05), 'd': (0.5, 1.2)}
-settings = {'n_samples': 100, 'n_chains': 1}
+settings = {'n_samples': 200, 'n_chains': 2}
 chain = calibrate(system, data, bounds, method='mcmc', loss='likelihood', method_params=settings, random_state=0)
 estimates = chain.estimates
 close = bool(abs(estimates['r'] - 0.55) < 0.05), bool(abs(estimates['d'] - 0.84) < 0.05)
@@ -217,11 +217,11 @@ ess = chain.diagnostics['ess']
 chain.success, all(value < 1.05 for value in rhat.values()), all(value > 10 for value in ess.values())
 ```
 
-The split R-hat compares the halves of every chain and is close to 1 when they agree. `success` holds when every
-R-hat lies below 1.05. Here some R-hat lies above it, so `success` is false and the chain has not settled. The
-effective sample size counts the independent draws the correlated chain is worth, above 10 for every rate out of 100
-draws. One chain of 100 draws is a demonstration, too short to converge. A study would run four chains, the default,
-of 1000 draws each and check the R-hat across chains.
+The split R-hat compares the halves of every chain with each other and with the other chain, and is close to 1 when
+they agree. `success` holds when every R-hat lies below 1.05. Here every R-hat lies within 0.01 of 1, so `success` is
+true and the two chains have settled on one posterior. The effective sample size counts the independent draws the
+correlated chains are worth, above 70 for every rate out of 400 draws. Two chains of 200 draws keep the demonstration
+short. A study would run four chains, the default, of 1000 draws each.
 
 ## Variational inference
 

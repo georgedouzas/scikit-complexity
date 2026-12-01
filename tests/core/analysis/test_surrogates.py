@@ -1,15 +1,17 @@
 """Test surrogate tests of measures of dependence."""
 
+from functools import partial
+
 import numpy as np
 import pytest
 
-from skcomplex.core.analysis import SurrogateTestResult, bind_analysis, information, surrogate_test
+from skcomplex.core.analysis import SurrogateTestResult, information, surrogate_test
 from skcomplex.core.errors import AnalysisError
 
 
 def _test(kind: str, data: np.ndarray, **settings: object) -> SurrogateTestResult:
     """Return the surrogate test of an information measure of the columns of data."""
-    measure = bind_analysis(information, kind=kind)
+    measure = partial(information, kind=kind)
     return surrogate_test(data, analysis=measure, attribute='information', **settings)
 
 
@@ -32,7 +34,7 @@ def test_surrogate_test_synergy_is_significant():
 
 def test_surrogate_test_rejects_invalid_settings():
     """Test that an unknown alternative, no surrogates, and a measure that is not an analysis raise errors."""
-    measure = bind_analysis(information, kind='total-correlation')
+    measure = partial(information, kind='total-correlation')
     with pytest.raises(AnalysisError, match='two-sided'):
         surrogate_test([0, 1, 0, 1], analysis=measure, attribute='information', alternative='both')
     with pytest.raises(AnalysisError, match='n_surrogates=0'):

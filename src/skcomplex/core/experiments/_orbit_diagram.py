@@ -17,7 +17,7 @@ from ..errors import ValidationError
 from ..types import Array
 from ._replicate import _run_replicated
 from ._runs import TIME_TOLERANCE, _check_count, _check_source, _run_experiment, _Scenario
-from ._utils import _check_experiment, check_executor
+from ._utils import _check_experiment, check_executor, set_verbosity
 from .types import SystemSource
 
 
@@ -25,9 +25,10 @@ from .types import SystemSource
 class OrbitDiagramResult:
     """A result of `orbit_diagram`, the values visited for every value of a parameter.
 
-    It holds the values a run keeps visiting after it settles, for every value of the parameter, and how many distinct
-    values each run visits, so a period of 2 means a cycle between two values. It shows the period doubling of a
-    population, the route to chaos of a forced pendulum, and the pulses of a laser.
+    It holds the values a run keeps visiting after it settles, for every value of the parameter, and the period of
+    each orbit, so a period of 2 means a cycle between two values and 0 an orbit that does not repeat within the kept
+    values. It shows the period doubling of a population, the route to chaos of a forced pendulum, and the pulses of a
+    laser.
 
     Read more in the user guide, under Run experiments.
 
@@ -67,6 +68,7 @@ def orbit_diagram(
     random_state: int | None = None,
     executor: str | Executor = 'serial',
     vectorized: bool = False,
+    verbose: int = 0,
 ) -> OrbitDiagramResult:
     """Return the values an observable visits after a transient, per parameter value.
 
@@ -115,6 +117,10 @@ def orbit_diagram(
             dotted path such as `'map.r'`. It is much faster for many values, such as a scan of a map over 1200
             values in about a second.
 
+        verbose:
+            The level of the messages of the `skcomplex` logger during the call, 0 for warnings only, 1 for progress,
+            and 2 for details.
+
     Returns:
         result:
             The kept values and the period of the orbit of every value of the parameter.
@@ -137,34 +143,35 @@ def orbit_diagram(
         >>> diagram.periods.tolist()
         [1, 2]
     """
-    _check_experiment(orbit_diagram, _check_source(system))
-    check_executor(executor)
-    if not len(values):
-        error_msg = 'An orbit diagram needs at least one value of the parameter.'
-        raise ValidationError(error_msg)
-    _check_count('keep', keep)
-    step = dt if dt is not None else 1.0
-    until = transient + (keep - 1) * step
-    if vectorized:
-        trajectory, _ = _run_replicated(system, {parameter: list(values)}, until, step, random_state)
-        observed = np.asarray(trajectory.get_values(observable), dtype=np.float64)
-        series = observed[np.asarray(trajectory.times) >= transient - 1e-9]
-        points = [series[:, index] for index in range(len(values))]
-    else:
-        result = _run_experiment(
-            system,
-            [{parameter: value} for value in values],
-            [_Scenario()],
-            1,
-            scoring={'points': functools.partial(_get_points, observable=observable, transient=transient)},
-            until=until,
-            dt=dt,
-            random_state=random_state,
-            executor=executor,
-        )
-        points = [np.asarray(series, dtype=float) for series in result['score_points']]
-    periods = np.asarray([_get_period(np.round(series, decimals)) for series in points], dtype=np.int64)
-    return OrbitDiagramResult(points, periods)
+    with set_verbosity(verbose):
+        _check_experiment(orbit_diagram, _check_source(system))
+        check_executor(executor)
+        if not len(values):
+            error_msg = 'An orbit diagram needs at least one value of the parameter.'
+            raise ValidationError(error_msg)
+        _check_count('keep', keep)
+        step = dt if dt is not None else 1.0
+        until = transient + (keep - 1) * step
+        if vectorized:
+            trajectory, _ = _run_replicated(system, {parameter: list(values)}, until, step, random_state)
+            observed = np.asarray(trajectory.get_values(observable), dtype=np.float64)
+            series = observed[np.asarray(trajectory.times) >= transient - 1e-9]
+            points = [series[:, index] for index in range(len(values))]
+        else:
+            result = _run_experiment(
+                system,
+                [{parameter: value} for value in values],
+                [_Scenario()],
+                1,
+                scoring={'points': functools.partial(_get_points, observable=observable, transient=transient)},
+                until=until,
+                dt=dt,
+                random_state=random_state,
+                executor=executor,
+            )
+            points = [np.asarray(series, dtype=float) for series in result['score_points']]
+        periods = np.asarray([_get_period(np.round(series, decimals)) for series in points], dtype=np.int64)
+        return OrbitDiagramResult(points, periods)
 
 
 def _get_points(trajectory: TrajectoryResult, observable: str, transient: float) -> Array:

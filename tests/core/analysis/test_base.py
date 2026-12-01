@@ -13,12 +13,10 @@ from sage.all__sagemath_symbolics import NN, pi
 import skcomplex.core.analysis
 from skcomplex.core import get_tags
 from skcomplex.core.analysis import (
-    bind_analysis,
     lyapunov,
     motifs,
     network_measures,
     renormalization,
-    rolling,
 )
 from skcomplex.core.analysis._base import (
     _composite,
@@ -318,23 +316,6 @@ def test_surface_holds_analysis_functions_and_results():
             assert item.__dataclass_params__.frozen
         else:
             assert inspect.isfunction(item), name
-
-
-def test_bound_analysis_applies_its_settings():
-    """Test that a bound analysis keeps its function and settings and equals a call with them."""
-    bound = bind_analysis(rolling, kind='variance', window=3)
-    values = np.array([0.0, 1.0, 0.0, 1.0, 3.0])
-    assert bound.func is rolling
-    assert bound.keywords == {'kind': 'variance', 'window': 3}
-    np.testing.assert_array_equal(bound(values).statistic, rolling(values, kind='variance', window=3).statistic)
-
-
-def test_binding_rejects_unknown_settings_and_objects():
-    """Test that binding a setting the analysis does not take, or an object that is no function, raises an error."""
-    with pytest.raises(AnalysisError, match='does not take these settings'):
-        bind_analysis(rolling, bins=3)
-    with pytest.raises(AnalysisError, match='function of a source'):
-        bind_analysis(3)
 
 
 def test_a_system_class_is_read_as_the_composite_of_its_components():

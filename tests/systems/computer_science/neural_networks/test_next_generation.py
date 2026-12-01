@@ -5,8 +5,7 @@ import pytest
 from scipy.integrate import solve_ivp
 from sklearn.base import clone
 
-from skcomplex.core.analysis import reservoir
-from skcomplex.core.errors import ValidationError
+from skcomplex.core.experiments import identify
 from skcomplex.core.systems import System
 from skcomplex.systems.computer_science.neural_networks import NextGenerationReservoirSystem
 
@@ -48,32 +47,29 @@ def test_next_generation_reservoir_forecasts_lorenz():
     assert errors.max() < 0.1 * np.ptp(values, axis=0).max()
 
 
-def test_next_generation_reservoir_agrees_with_analysis():
-    """Test that the forecast of the system agrees with the forecast of the same analysis within 1e-6."""
+def _identified(values, steps, names=VARIABLES, **settings):
+    """Return the variables of a run of the system that `identify` fits with a next-generation reservoir."""
+    result = identify(values, method='reservoir', method_params=settings, variables=names, validation=0.0)
+    trajectory = result['system'].prepare().simulate(until=steps)
+    return np.column_stack([trajectory.get_values(f'surrogate.{name}') for name in result['states'][: len(names)]])[1:]
+
+
+def test_next_generation_reservoir_agrees_with_identify():
+    """Test that the forecast of the system agrees with that of the system `identify` fits within 1e-6."""
     values = _lorenz_samples()[:403]
     horizon = round(LYAPUNOV_TIME / STEP)
-    analysis = reservoir(
-        values,
-        variables=VARIABLES,
-        delay=2,
-        order=2,
-        ridge=2.5e-6,
-        standardize=False,
-        validation=0.0,
-        horizon=horizon,
-        dt=STEP,
-    )
-    forecast = _forecast(NextGenerationReservoirSystem(result=analysis), horizon)
-    assert np.abs(forecast - analysis.forecast).max() < 1e-6 * np.ptp(values, axis=0).max()
+    expected = _identified(values, horizon, ridge=2.5e-6, standardize=False)
+    forecast = _forecast(NextGenerationReservoirSystem(values, step=STEP), horizon)
+    assert np.abs(forecast - expected).max() < 1e-6 * np.ptp(values, axis=0).max()
 
 
-def test_next_generation_reservoir_agrees_with_analysis_for_longer_delays():
+def test_next_generation_reservoir_agrees_with_identify_for_longer_delays():
     """Test that the monomials of the readout stay in the order of the fitted node for three samples of two series."""
     times = 0.1 * np.arange(400.0)
     values = np.column_stack([np.sin(times), np.cos(1.3 * times)])
-    analysis = reservoir(values, variables=['u', 'w'], delay=3, order=3, ridge=1e-6, validation=0.0, horizon=20)
-    forecast = _forecast(NextGenerationReservoirSystem(result=analysis), 20, ['u', 'w'])
-    assert np.abs(forecast - analysis.forecast).max() < 1e-6
+    expected = _identified(values, 20, ['u', 'w'], delay=3, order=3, ridge=1e-6)
+    system = NextGenerationReservoirSystem(values, variables=['u', 'w'], delay=3, order=3, ridge=1e-6, standardize=True)
+    assert np.abs(_forecast(system, 20, ['u', 'w']) - expected).max() < 1e-6
 
 
 def test_next_generation_reservoir_needs_standardized_features_for_an_accurate_series():
@@ -85,15 +81,7 @@ def test_next_generation_reservoir_needs_standardized_features_for_an_accurate_s
     limit = 0.1 * np.ptp(values, axis=0).max()
     standardized = NextGenerationReservoirSystem(values[: trained + 1], standardize=True)
     assert np.linalg.norm(_forecast(standardized, horizon) - truth, axis=1).max() < limit
-    forecast = reservoir(
-        values[: trained + 1],
-        variables=VARIABLES,
-        ridge=2.5e-6,
-        standardize=False,
-        validation=0.0,
-        horizon=horizon,
-        dt=STEP,
-    ).forecast
+    forecast = _identified(values[: trained + 1], horizon, ridge=2.5e-6, standardize=False)
     assert not np.linalg.norm(forecast - truth, axis=1).max() < limit
 
 
@@ -119,14 +107,6 @@ def test_next_generation_reservoir_fits_the_lorenz_flow_by_default():
     assert np.ptp(trajectory.get_values('reservoir.z')) > 20.0
     assert np.abs(trajectory.get_values('reservoir.x')).max() < 40.0
     assert isinstance(NextGenerationReservoirSystem(samples=400).prepare().system_, System)
-
-
-def test_next_generation_reservoir_rejects_echo_state_analysis():
-    """Test that a readout of another kind of reservoir raises an error naming the kind."""
-    values = np.sin(0.1 * np.arange(300.0))[:, None]
-    analysis = reservoir(values, variables=['v'], kind='echo_state', units=20)
-    with pytest.raises(ValidationError, match='echo_state'):
-        NextGenerationReservoirSystem(result=analysis).prepare()
 
 
 def test_next_generation_reservoir_clones():

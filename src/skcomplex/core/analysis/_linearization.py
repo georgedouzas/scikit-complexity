@@ -144,7 +144,7 @@ def linearization(
 
     See Also:
         stability: Finds the fixed points of a system and whether they are stable.
-        sparse_identification: Finds the equations of a system from its data.
+        identify: Finds the equations of a system from its data.
 
     Examples:
         >>> from skcomplex.core.analysis import linearization

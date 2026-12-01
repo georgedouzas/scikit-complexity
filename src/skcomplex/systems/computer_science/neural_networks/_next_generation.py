@@ -9,18 +9,18 @@ It uses lagged variables and the ridge readout of their polynomial features.
 import functools
 from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
+from typing import Any
 
 import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression
 
-from ....core.analysis import ReservoirResult, reservoir
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw, UpdateLaw
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, ScipyODESolver
-from ....core.errors import ValidationError
+from ....core.experiments import identify
 from ....core.systems import BaseSystem, System
 from ....core.types import Array
 
@@ -75,22 +75,19 @@ class NextGenerationReservoirSystem(BaseSystem):
     Its variables follow the ridge readout of their monomials.
 
     Every variable keeps `delay - 1` lags, and one map in the increment mode adds to it the readout of the constant, the
-    variables with their lags, and the monomials of degree `order` of those. The readout comes from the result of
-    `reservoir(kind='next_generation')`, and the variables start at the end of its last series, so a run is the
-    autonomous forecast from there. One step of the system stands for one sample of the series. The defaults are those
-    of Gauthier et al. (2021) for the Lorenz flow: 400 training samples after a warmup of 2, one sample every 0.025 from
-    an explicit Runge-Kutta 3(2) integrator, and the ridge 2.5e-6 on features that are not standardized. A ridge this
-    small on these features diverges within one Lyapunov time when a series comes from a much more accurate integrator,
-    and such a series needs `standardize=True`. The system has the variables `reservoir.x` and their lags
-    `reservoir.x_lag1` for the Lorenz flow.
+    variables with their lags, and the monomials of degree `order` of those. The readout comes from
+    `identify(method='reservoir')` with a next-generation reservoir, and the variables start at the end of the series,
+    so a run is the autonomous forecast from there. One step of the system stands for one sample of the series. The
+    defaults are those of Gauthier et al. (2021) for the Lorenz flow: 400 training samples after a warmup of 2, one
+    sample every 0.025 from an explicit Runge-Kutta 3(2) integrator, and the ridge 2.5e-6 on features that are not
+    standardized. A ridge this small on these features diverges within one Lyapunov time when a series comes from a much
+    more accurate integrator, and such a series needs `standardize=True`. The system has the variables `reservoir.x` and
+    their lags `reservoir.x_lag1` for the Lorenz flow.
 
     Args:
         series:
             The training series, one row per sample and one column per variable, or `None` for `samples` samples of the
             Lorenz flow every `step`.
-
-        result:
-            The result of a next-generation `reservoir` to take the readout from, which replaces the fit.
 
         variables:
             The names of the columns of the series.
@@ -125,10 +122,6 @@ class NextGenerationReservoirSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
-    Raises:
-        ValidationError:
-            The result is not that of a next-generation reservoir.
-
     Examples:
         >>> import numpy as np
         >>> from skcomplex.systems.computer_science.neural_networks import NextGenerationReservoirSystem
@@ -146,7 +139,6 @@ class NextGenerationReservoirSystem(BaseSystem):
         self,
         series: Array | None = None,
         *,
-        result: ReservoirResult | None = None,
         variables: Sequence[str] = LORENZ_VARIABLES,
         delay: int = 2,
         order: int = 2,
@@ -161,7 +153,6 @@ class NextGenerationReservoirSystem(BaseSystem):
     ) -> None:
         super().__init__(label, solver=solver, backend=backend)
         self.series = series
-        self.result = result
         self.variables = variables
         self.delay = delay
         self.order = order
@@ -258,29 +249,27 @@ class NextGenerationReservoirSystem(BaseSystem):
 
     @staticmethod
     def _fit_reservoir(
-        series: Array | None,
+        series: Array,
         variables: Sequence[str],
         *,
         delay: int,
         order: int,
         ridge: float,
         standardize: bool,
-        samples: int,
         step: float,
-    ) -> ReservoirResult:
-        """Return the next-generation reservoir fitted to a series.
-
-        Without a series, it is fitted to samples of the Lorenz flow.
-        """
-        values = NextGenerationReservoirSystem._get_lorenz_series(samples, step) if series is None else series
-        return reservoir(
-            values,
+    ) -> dict[str, Any]:
+        """Return the identification of a next-generation reservoir fitted to a series."""
+        return identify(
+            series,
+            method='reservoir',
+            method_params={
+                'kind': REQUIRED_KIND,
+                'delay': delay,
+                'order': order,
+                'ridge': ridge,
+                'standardize': standardize,
+            },
             variables=list(variables),
-            kind=REQUIRED_KIND,
-            delay=delay,
-            order=order,
-            ridge=ridge,
-            standardize=standardize,
             validation=0.0,
             dt=step,
         )
@@ -288,38 +277,35 @@ class NextGenerationReservoirSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
-        fitted = self.result or self._fit_reservoir(
-            self.series,
+        series = self._get_lorenz_series(self.samples, self.step) if self.series is None else self.series
+        values = np.asarray(series, dtype=float).reshape(len(series), -1)
+        fitted = self._fit_reservoir(
+            values,
             self.variables,
             delay=self.delay,
             order=self.order,
             ridge=self.ridge,
             standardize=self.standardize,
-            samples=self.samples,
             step=self.step,
         )
-        if fitted.step.kind != REQUIRED_KIND:
-            error_msg = f'The readout comes from a {REQUIRED_KIND!r} reservoir, not from a {fitted.step.kind!r} one.'
-            raise ValidationError(error_msg)
-        names = fitted.states[: len(fitted.labels)]
-        readout = fitted.step
-        delay = (len(fitted.states) - len(names)) // len(names)
-        memory = fitted.samples.series[-1][-delay:][::-1]
+        names = fitted['states'][: len(fitted['labels'])]
+        memory = values[-self.delay :][::-1]
         initial = {name: memory[:, index].tolist() for index, name in enumerate(names)}
         element = self._get_reservoir_element(initial)
-        weights = np.asarray(readout.readout.Wout, dtype=float)
-        bias = np.ravel(np.asarray(readout.readout.bias, dtype=float))
+        readout = fitted['readout']
+        weights = np.asarray(readout.Wout, dtype=float)
+        bias = np.ravel(np.asarray(readout.bias, dtype=float))
         increments = {
             name: functools.partial(
                 self._increment,
                 names=names,
-                delay=delay,
-                powers=readout.get_monomials(),
+                delay=self.delay,
+                powers=np.asarray(fitted['node']._monomial_idx, dtype=int),
                 weights=weights[:, index],
                 bias=float(bias[index]),
-                mean=readout.mean,
-                scale=readout.scale,
-                spread=float(readout.scale[index]),
+                mean=fitted['mean'],
+                scale=fitted['scale'],
+                spread=float(fitted['scale'][index]),
             )
             for index, name in enumerate(names)
         }

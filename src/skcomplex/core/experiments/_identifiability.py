@@ -19,7 +19,7 @@ from ..errors import ValidationError
 from ..types import Array
 from ._calibration import _CalibrationObjective, _check_priors, _check_settings, _series_of, calibrate
 from ._runs import _check_count, _check_source
-from ._utils import _check_experiment, check_executor, get_method_params, get_seeds, map_calls
+from ._utils import _check_experiment, check_executor, get_method_params, get_seeds, map_calls, set_verbosity
 from .types import Bounds, SystemSource
 
 METHOD_PARAMS: dict[str, dict[str, object]] = {
@@ -166,6 +166,7 @@ def _get_refits(
     dt: float | None,
     random_state: int,
     executor: str | Executor,
+    verbose: int,
 ) -> IdentifiabilityResult:
     """Return the average relative errors of refits to noisy copies of the best fit.
 
@@ -173,7 +174,7 @@ def _get_refits(
     simulates at the data times, and is refitted from the best fit. A parameter takes its worst verdict over the levels.
     """
     fit_seed, noise_seed = get_seeds(random_state, 2)
-    best = calibrate(source, data, bounds, dt=dt, random_state=fit_seed)
+    best = calibrate(source, data, bounds, dt=dt, random_state=fit_seed, verbose=verbose)
     series = _series_of(data)
     rng = np.random.default_rng(noise_seed)
     fit = functools.partial(
@@ -183,6 +184,7 @@ def _get_refits(
         method_params={'initial': best.estimates},
         dt=dt,
         random_state=fit_seed,
+        verbose=verbose,
     )
     errors: dict[str, dict[float, float]] = {name: {} for name in best.estimates}
     verdicts = dict.fromkeys(best.estimates, VERDICTS[0])
@@ -214,6 +216,7 @@ def identifiability(
     dt: float | None = None,
     random_state: int | None = None,
     executor: str | Executor = 'serial',
+    verbose: int = 0,
 ) -> IdentifiabilityResult:
     """Return which model parameters of a system the observed time series determine.
 
@@ -262,6 +265,10 @@ def identifiability(
         executor:
             `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor that runs the refits.
 
+        verbose:
+            The level of the messages of the `skcomplex` logger during the call, 0 for warnings only, 1 for progress,
+            and 2 for details.
+
     Returns:
         result:
             The best fit, the verdicts, and the profiles and intervals or the relative errors.
@@ -285,31 +292,33 @@ def identifiability(
         >>> identifiability(LogisticGrowthSystem(), data, {'r': (0.1, 2.0), 'K': (50.0, 500.0)}).verdicts
         {'r': 'identifiable', 'K': 'identifiable'}
     """
-    source = _check_source(system)
-    _check_experiment(identifiability, source)
-    settings = get_method_params('identifiability', method, method_params, METHOD_PARAMS)
-    check_executor(executor)
-    _check_settings('local', 'likelihood', data, bounds, 1)
-    seed, run_seed = get_seeds(random_state, 2)
-    if method == 'refits':
-        noise = settings['noise']
-        if not noise or any(not float(item) > 0 for item in noise):
-            error_msg = f'identifiability has the noise levels {tuple(noise)!r}. They must be positive.'
+    with set_verbosity(verbose):
+        source = _check_source(system)
+        _check_experiment(identifiability, source)
+        settings = get_method_params('identifiability', method, method_params, METHOD_PARAMS)
+        check_executor(executor)
+        _check_settings('local', 'likelihood', data, bounds, 1)
+        seed, run_seed = get_seeds(random_state, 2)
+        if method == 'refits':
+            noise = settings['noise']
+            if not noise or any(not float(item) > 0 for item in noise):
+                error_msg = f'identifiability has the noise levels {tuple(noise)!r}. They must be positive.'
+                raise ValidationError(error_msg)
+            _check_count('n_copies', settings['n_copies'])
+            return _get_refits(
+                source,
+                data,
+                bounds,
+                noise=tuple(float(item) for item in noise),
+                n_copies=settings['n_copies'],
+                dt=dt,
+                random_state=seed,
+                executor=executor,
+                verbose=verbose,
+            )
+        if not 0 < settings['level'] < 1:
+            error_msg = f'identifiability has level={settings["level"]!r}. It must lie between 0 and 1.'
             raise ValidationError(error_msg)
-        _check_count('n_copies', settings['n_copies'])
-        return _get_refits(
-            source,
-            data,
-            bounds,
-            noise=tuple(float(item) for item in noise),
-            n_copies=settings['n_copies'],
-            dt=dt,
-            random_state=seed,
-            executor=executor,
-        )
-    if not 0 < settings['level'] < 1:
-        error_msg = f'identifiability has level={settings["level"]!r}. It must lie between 0 and 1.'
-        raise ValidationError(error_msg)
-    _check_count('n_starts', settings['n_starts'])
-    objective = _CalibrationObjective(source, _series_of(data), _check_priors(bounds), seeds=[run_seed], dt=dt)
-    return _get_profiles(objective, settings['level'], settings['n_starts'], seed)
+        _check_count('n_starts', settings['n_starts'])
+        objective = _CalibrationObjective(source, _series_of(data), _check_priors(bounds), seeds=[run_seed], dt=dt)
+        return _get_profiles(objective, settings['level'], settings['n_starts'], seed)
