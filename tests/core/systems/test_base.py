@@ -193,3 +193,46 @@ def test_simulate_a_static_system_needs_no_end_time():
     trajectory = System(elements=[Element('p', values={'x': 0.0})], interactions=[bowl]).prepare().simulate()
     assert trajectory.times.tolist() == [0.0]
     assert trajectory.get_values('p.x')[-1] == pytest.approx(2.0, abs=1e-6)
+
+
+class SettingsMeadowSystem(BaseSystem):
+    """System of one Lotka-Volterra meadow whose run settings are constructor parameters with tuned defaults."""
+
+    def __init__(
+        self,
+        r: float = 1.1,
+        *,
+        label: str = 'system',
+        random_state: int | None = None,
+        until: float | None = 3.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: dict[str, float] | None = None,
+        solver: BaseSolver | str = 'auto',
+        backend: BaseBackend | str = 'auto',
+    ) -> None:
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
+        self.r = r
+
+    def _prepare(self, context: None = None) -> None:
+        """Set the system of the meadow."""
+        super()._prepare(context)
+        self.system_ = System(self.label, systems=[LotkaVolterraSystem(label='meadow', r=self.r)])
+
+
+def test_run_settings_of_a_ready_made_system_are_parameters():
+    """Test that `simulate` reads the run settings a ready-made system takes, which `set_params` and `clone` see."""
+    system = SettingsMeadowSystem()
+    assert {'until', 'dt', 'observables', 'invariants', 'random_state'} <= set(system.get_params())
+    assert system.prepare().simulate().times.tolist() == pytest.approx([0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0])
+    longer = clone(system).set_params(until=4.0, dt=1.0).prepare().simulate()
+    assert longer.times.tolist() == pytest.approx([0.0, 1.0, 2.0, 3.0, 4.0])

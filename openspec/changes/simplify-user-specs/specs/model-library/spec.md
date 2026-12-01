@@ -5,6 +5,25 @@
 
 ## MODIFIED Requirements
 
+### Requirement: Ready-made systems are classes
+Every ready-made system SHALL be a class on `BaseSystem`, or on a general system of `skcomplex.systems.general` such as
+`ReactionNetworkSystem`, `DynamicalSystem`, `NetworkDynamicalSystem`, `ReactionDiffusionSystem`, or `StockFlowSystem`,
+in the module of its subfield. It SHALL take its model parameters and its run settings `until`, `dt`, `observables`,
+`invariants` and `random_state` as arguments of its constructor, which `simulate` reads, and SHALL hold none of these
+settings as a class attribute. It SHALL give its topics as the private class attribute `_topics` and its references as
+a References section of its docstring, as scikit-learn keeps references in docstrings. `all_systems()` SHALL find
+every such class, and SHALL list no general system of `skcomplex.systems.general`, which has no field.
+
+#### Scenario: Browse the catalog
+- **WHEN** a user calls `all_systems(field='biology')` or `all_systems(field='biology/ecology')`
+- **THEN** the result holds the name and class of every system of that field or subfield, each class gives its field
+  through `get_field()`, and its docstring lists its references in a References section
+
+#### Scenario: Create by name
+- **WHEN** a user builds `LotkaVolterraSystem(a=0.2)`, imported from `skcomplex.systems.biology.ecology`
+- **THEN** the result is a system that `simulate` runs like the same system built from its components, to the tuned
+  end time that is the default of its parameter `until`
+
 ### Requirement: Specific realizations live in the system library
 The library SHALL hold every specific realization of a core primitive or a general analysis, and every recipe, in its
 own private module of the system package that uses it, next to the system definitions, exported from that package. A

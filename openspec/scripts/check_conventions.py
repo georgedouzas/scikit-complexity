@@ -118,6 +118,7 @@ FIELD_TERMS = (
     'Wolf',
     'Worker',
 )
+RUN_SETTINGS = ('until', 'dt', 'observables', 'invariants')
 MOLECULAR_TERMS = ('rna', 'protein', 'genotype', 'hydrophobicity', 'residue', 'nucleotide')
 ALLOWED_MAGIC_READS = frozenset(
     [
@@ -2069,11 +2070,41 @@ def _field_imports(path: Path, field: Path) -> set[Path]:
 
 
 def _defines_topics(node: ast.ClassDef) -> bool:
-    """Return whether a class body gives the class variable `topics`, which makes the class a system class."""
+    """Return whether a class body gives the class variable `_topics`, which makes the class a system class."""
     return any(
-        isinstance(item, ast.Assign) and any(getattr(target, 'id', None) == 'topics' for target in item.targets)
+        isinstance(item, ast.Assign) and any(getattr(target, 'id', None) == '_topics' for target in item.targets)
         for item in node.body
     )
+
+
+def _run_setting_attributes(path: Path) -> list[tuple[int, str, str]]:
+    """Return every run setting that a system class of a module gives as a class attribute, with its line and class."""
+    found = []
+    for node in _read_tree(path).body:
+        if not isinstance(node, ast.ClassDef) or not node.name.endswith('System'):
+            continue
+        for item in node.body:
+            if isinstance(item, ast.Assign):
+                targets = item.targets
+            elif isinstance(item, ast.AnnAssign) and item.value is not None:
+                targets = [item.target]
+            else:
+                continue
+            found += [
+                (item.lineno, node.name, target.id)
+                for target in targets
+                if isinstance(target, ast.Name) and target.id in RUN_SETTINGS
+            ]
+    return found
+
+
+def check_systems_take_run_settings_as_parameters(root: Path) -> list[str]:
+    """Return every run setting that a ready-made system gives as a class attribute, not a constructor parameter."""
+    return [
+        f'{path.relative_to(root)}:{line}: {name} gives the run setting {setting} as a class attribute'
+        for path in sorted((root / SOURCE / 'systems').rglob('*.py'))
+        for line, name, setting in _run_setting_attributes(path)
+    ]
 
 
 def _defines_system(path: Path) -> bool:
@@ -2562,6 +2593,29 @@ def check_foreign_private_imports_are_named(folder: Path) -> list[str]:
     return _expected('_foreign_private_imports', _foreign_private_imports(folder, ('skcomplex.core.engine',)), expected)
 
 
+def check_run_setting_attributes_are_named(folder: Path) -> list[str]:
+    """Return a finding unless the run settings a system class gives as class attributes are named, and no other."""
+    path = _write_module(
+        folder,
+        'planted',
+        """
+        class PendulumSystem:
+            _topics = ('pendulum',)
+            until = 10.0
+            dt: float = 0.1
+
+            def __init__(self, observables=()):
+                self.observables = observables
+
+
+        class PendulumElement:
+            until = 1.0
+        """,
+    )
+    expected = [(4, 'PendulumSystem', 'until'), (5, 'PendulumSystem', 'dt')]
+    return _expected('_run_setting_attributes', _run_setting_attributes(path), expected)
+
+
 def check_part_names_are_named(folder: Path) -> list[str]:
     """Return a finding unless a class and a docstring that call a component a part are named, and kept meanings not."""
     path = _write_module(
@@ -2643,6 +2697,7 @@ def check_layout_faults_are_named(folder: Path) -> list[str]:
 
 SELF_CHECKS = (
     check_layout_faults_are_named,
+    check_run_setting_attributes_are_named,
     check_misplaced_constants_are_named,
     check_constant_gaps_are_named,
     check_unowned_functions_are_named,
@@ -2701,6 +2756,7 @@ CHECKS = (
     check_elements_keep_reserved_names_for_settings,
     check_components_prepare_and_never_apply,
     check_systems_prepare_and_simulate,
+    check_systems_take_run_settings_as_parameters,
 )
 
 
